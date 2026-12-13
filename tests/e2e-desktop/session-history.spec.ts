@@ -410,7 +410,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       const current = panel.locator('[aria-current="step"]');
       await expect(current).toContainText('Edit text');
-      await current.press('ArrowUp');
+      await current.press('ArrowDown');
       await page.keyboard.press('Enter');
       await expect(current).toContainText('Rename material · Shared clip');
       expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
@@ -448,17 +448,17 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await entry.click();
       await expect(panel.locator('.desktop-history-row')).toHaveCount(previousRows + 101 + 1);
       await expect(current).toBeInViewport();
-      await current.press('Home');
+      await current.press('End');
       const start = panel.getByRole('button', { name: /Start of available history/ });
       await expect(start).toBeFocused();
       await expect(start).toBeInViewport();
-      await page.keyboard.press('End');
+      await page.keyboard.press('Home');
       await expect(current).toBeFocused();
       await expect(current).toBeInViewport();
       expect((await flags())[1]).toBe(!original[1]);
       await panel
         .getByRole('button', { name: /Edit text/ })
-        .last()
+        .first()
         .click();
       await expect(current).toContainText('Edit text');
       expect(await flags()).toEqual(original);

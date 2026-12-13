@@ -92,6 +92,8 @@ source_of_truth: desktop-operation-history-spec
 
 - 按用户要求将操作历史移至首页列表下方右端、转写状态栏语段计数右侧。沿用编辑菜单与快捷键。独立 Electron 窗口在 1280×820、960×680 下验证两页按钮均为 28×28，距窗口右边 16px、下边 2px，点击打开，Esc 关闭后焦点返回按钮。手测窗口使用独立配置，正式默认值不变。
 
+- 2026-12-13 对照 Pixso 294:2、294:50 和 294:100 核实标题、关闭按钮、范围选择、行高、共享标记及确认区。按用户新决定反向展示，按稳定步骤身份跳回。Electron 独立测试窗口在 1280×820 亮色和 960×680 深色各显示五行，含当前行和起点，尺寸分别为 536×382、416×402。标题 20px，关闭按钮 28px，范围框 32px，普通行 40px，当前行 38px。保留键盘焦点框，共享标记沿用亮暗主题的 mark-secondary。
+
 ## 退出
 
 - [x] 跑 `npm run typecheck`、上述定向测试、`npm run check:changed`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 和 `npm run check:agent-evals:smoke`。触及 src/ai 时执行 `npm run check:agent-evals:full`。

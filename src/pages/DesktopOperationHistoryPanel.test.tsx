@@ -56,6 +56,15 @@ it('only applies the safe prefix after a separate decision and excludes unrelate
     current = 'a';
     return { status: 'committed' };
   });
+  const start = await screen.findByRole('button', { name: /Start of available/ });
+  const currentRow = screen.getByRole('button', { name: /Current/ });
+  const shared = screen.getByRole('button', { name: /Edit project material/ });
+  expect(currentRow.nextElementSibling).toBe(shared);
+  expect(shared.nextElementSibling).toBe(start);
+  fireEvent.keyDown(currentRow, { key: 'ArrowDown' });
+  expect(shared).toHaveFocus();
+  fireEvent.keyDown(shared, { key: 'ArrowUp' });
+  expect(currentRow).toHaveFocus();
   await press(/Start of available/);
   await press(/Cancel/);
   expect(writes).toEqual([]);
@@ -64,7 +73,9 @@ it('only applies the safe prefix after a separate decision and excludes unrelate
   await screen.findByText(/Other edits in Manuscript · Clip/);
   expect(current).toBe('b');
   await press(/Jump to before/);
-  await screen.findByRole('button', { name: /Edit project material.*Current/ });
+  const restored = await screen.findByRole('button', { name: /Edit project material.*Current/ });
+  expect(restored.previousElementSibling).toHaveTextContent('Can redo');
+  expect(restored.nextElementSibling).toHaveTextContent('Start of available');
   expect(writes).toHaveLength(2);
   expect(writes[0]).toMatchObject({ revisions: book.revisions });
   expect(writes[1]).toMatchObject({ target: { kind: 'after', frameId: 'a' } });

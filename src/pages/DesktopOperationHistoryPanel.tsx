@@ -26,7 +26,9 @@ function HistoryRows({
   jump: ReturnType<typeof useDesktopHistoryJump>;
 }) {
   const locale = useLocale();
-  const current = book.rows.findIndex((r) => r.frameId === book.current) + 1;
+  // Only the presentation is newest-first. Jump planning uses the writer's original order.
+  const rows = [null, ...book.rows].reverse();
+  const current = rows.findIndex((row) => (row?.frameId ?? null) === book.current);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const active = list.current?.querySelector<HTMLButtonElement>('[aria-current="step"]');
@@ -52,9 +54,9 @@ function HistoryRows({
         ]?.focus();
       }}
     >
-      {[null, ...book.rows].map((row, i) => {
+      {rows.map((row, i) => {
         const active = i === current,
-          future = i > current;
+          future = i < current;
         return (
           <button
             type="button"
@@ -79,7 +81,9 @@ function HistoryRows({
               {row?.segment && ' · ' + tf(locale, 'app.history.segment', { number: row.segment })}
             </span>
             {row && row.scopeIds.length > 1 && (
-              <small>{tf(locale, 'app.history.shared', { count: row.scopeIds.length })}</small>
+              <small className="desktop-history-shared">
+                {tf(locale, 'app.history.shared', { count: row.scopeIds.length })}
+              </small>
             )}
             {active || future ? (
               <small>{t(locale, active ? 'app.history.current' : 'app.history.redoable')}</small>
@@ -136,6 +140,8 @@ export function DesktopOperationHistoryPanel({
       title={title}
       ariaLabel={title}
       className="desktop-history"
+      headerClassName="desktop-history-header"
+      titleClassName="desktop-history-title"
       bodyClassName="desktop-history-body"
       closeDisabled={locked}
       closeLabel={t(locale, 'app.history.close')}

@@ -319,7 +319,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await expect(row).toContainText(/Complete source alignment|完成来源对齐/, {
               timeout: 5000,
             });
-          await row.press(action === 'undo' ? 'ArrowUp' : 'ArrowDown');
+          await row.press(action === 'undo' ? 'ArrowDown' : 'ArrowUp');
           await page.keyboard.press('Enter');
         };
         if (viaHistory) {
