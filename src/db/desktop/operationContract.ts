@@ -1975,6 +1975,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.setHeight',
   'layers.setStyle',
   'layers.move',
+  'layers.replaceLaneLocks',
+  'layers.clearLaneLocks',
   'layers.delete',
   'layers.restore',
   'recordings.createPair',
@@ -4620,15 +4622,15 @@ export const desktopOperations = {
     { layerId: string; speakerId: string; laneIndex: number }[]
   >('read', laneLockList),
   'layers.replaceLaneLocks': spec<
-    'keep',
-    { layerId: string; locks: { speakerId: string; laneIndex: number }[] },
+    'undoable',
+    { operationId?: string; layerId: string; locks: { speakerId: string; laneIndex: number }[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('keep', laneLockReplace),
+  >('undoable', layerEdit(laneLockReplace)),
   'layers.clearLaneLocks': spec<
-    'keep',
-    { layerId: string; speakerIds: string[] },
+    'undoable',
+    { operationId?: string; layerId: string; speakerIds: string[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('keep', laneLockClear),
+  >('undoable', layerEdit(laneLockClear)),
   'conversations.create': spec<'keep', ConversationCreate, Conversation>(
     'keep',
     conversationCreate,

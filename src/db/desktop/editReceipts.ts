@@ -24,6 +24,8 @@ export type EditReceiptKind =
   | 'layers.setHeight'
   | 'layers.setStyle'
   | 'layers.move'
+  | 'layers.replaceLaneLocks'
+  | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
   | 'recordings.createPair'

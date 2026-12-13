@@ -140,3 +140,4 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 层元数据、新建、替换宿主、解除旧宿主、放置、改名、调高、字体、移动 9 项转 undoable。显式指定测试层序，核独立步骤、同号重试、原稿撤销重做、其他稿历史、重开。20 文件 475 项、typecheck、ESLint 与历史门禁通过。89 场景，170 项待迁。
 - [x] layers.restore 经 desktop:call 转 undoable。核恢复后首选宿主、撤销、重做、同号重试、重开。另测 layers.delete 的 soft 和 migrate，核语段及正文身份、所属层和双向回放。软删除时从 SQLite 核对隐藏语段。20 文件 478 项、typecheck、ESLint、历史门禁通过。Electron 层记录中英文、新建、宿主移动和拖动 5/5 通过。90 场景，169 项待迁。
 - [x] 用户批准 C-layers.delete-purge。仅层及子层已删除、保留期满并通过引用和历史检查才可永久清除，保留其余历史。门禁逐一要求 soft 和 migrate 可撤销、purge 保留原历史，按实际入参核对。临时库核到期前和历史持有拒绝、清除后同号重试、跨稿重做与重开。20 文件 479 项、typecheck、ESLint、历史门禁通过。93 场景，168 项待迁。
+- [x] 层泳道锁。替换与部分解除复用层差异回放和回执，重载后刷新锁定状态。核交换、重复行拒绝、无变化、同号重试、撤销重做、重开。22 文件 490 项、typecheck、ESLint、历史门禁通过。Electron 首轮解锁后快捷键未恢复，改用已有 closeMenu 确认退出层样式对话框再按撤销和重做，中英文 2/2 通过。95 场景，166 项待迁。

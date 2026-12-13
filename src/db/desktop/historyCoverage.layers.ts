@@ -84,7 +84,48 @@ function deletion(mode: 'soft' | 'migrate') {
     },
   };
 }
+function locked() {
+  const f = fixture(),
+    layerId = f.a.unit.layerId;
+  const locks = ['Ada', 'Bo'].map((name, laneIndex) => ({
+    speakerId: f.call<{ id: string }>('speakers.create', { name }).id,
+    laneIndex,
+  }));
+  const read = () => f.call('layers.listLaneLocks', { manuscriptId: f.a.scope.slice(11) });
+  f.call('layers.replaceLaneLocks', { layerId, locks });
+  return { f, layerId, locks, read };
+}
 export const coverageScenarios = {
+  'layers.replaceLaneLocks|swap|desktop:call': (verify) => {
+    const { f, layerId, locks, read } = locked();
+    const swapped = [...locks]
+      .reverse()
+      .map(({ speakerId }, laneIndex) => ({ speakerId, laneIndex }));
+    const expected = swapped.map((row) => ({ layerId, ...row }));
+    const c = change(f, { layerId, locks: swapped }, read, expected);
+    const before = c.effect.capture().histories;
+    expect(() =>
+      f.call('layers.replaceLaneLocks', {
+        layerId,
+        locks: locks.map((row) => ({ ...row, laneIndex: 0 })),
+      }),
+    ).toThrow('lane index repeats');
+    expect(f.histories()).toEqual(before);
+    expect(verify(c.effect)).toEqual(expected);
+    c.replay(() => f.call('layers.replaceLaneLocks', c.effect.input));
+  },
+  'layers.clearLaneLocks|partial|desktop:call': (verify) => {
+    const { f, layerId, locks, read } = locked();
+    const expected = [{ layerId, ...locks[1] }];
+    const params = { layerId, speakerIds: [locks[0]!.speakerId] };
+    const c = change(f, params, read, expected);
+    expect(verify(c.effect)).toEqual(expected);
+    const saved = f.histories();
+    f.call('layers.clearLaneLocks', params);
+    expect(f.histories()).toEqual(saved);
+    c.replay(() => f.call('layers.clearLaneLocks', c.effect.input));
+  },
+
   'layers.delete|soft|desktop:call': (verify) => {
     const { f, id, c, finish } = deletion('soft');
     expect(verify(c.effect)).toEqual({ id });

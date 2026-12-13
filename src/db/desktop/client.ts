@@ -64,6 +64,8 @@ type EditMethod =
   | 'layers.setHeight'
   | 'layers.setStyle'
   | 'layers.move'
+  | 'layers.replaceLaneLocks'
+  | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
   | 'recordings.createPair'
@@ -133,6 +135,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'layers.setHeight': 'layers.setHeight',
   'layers.setStyle': 'layers.setStyle',
   'layers.move': 'layers.move',
+  'layers.replaceLaneLocks': 'layers.replaceLaneLocks',
+  'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
   'recordings.createPair': 'recordings.createPair',

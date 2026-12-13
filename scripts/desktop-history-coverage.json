@@ -96,7 +96,7 @@
     "history.state": ["history.state|shared|desktop:call"],
     "history.undo": ["history.undo|undo|desktop:call"],
     "layers.clearHosts": ["layers.clearHosts|legacy|desktop:call"],
-    "layers.clearLaneLocks": "pending",
+    "layers.clearLaneLocks": ["layers.clearLaneLocks|partial|desktop:call"],
     "layers.create": ["layers.create|root|desktop:call"],
     "layers.delete": [
       "layers.delete|soft|desktop:call",
@@ -115,7 +115,7 @@
     "layers.place": ["layers.place|first|desktop:call"],
     "layers.previewHosts": ["layers.previewHosts|replace|desktop:call"],
     "layers.rename": ["layers.rename|title|desktop:call"],
-    "layers.replaceLaneLocks": "pending",
+    "layers.replaceLaneLocks": ["layers.replaceLaneLocks|swap|desktop:call"],
     "layers.restore": ["layers.restore|soft|desktop:call"],
     "layers.setHeight": ["layers.setHeight|taller|desktop:call"],
     "layers.setHosts": ["layers.setHosts|replace|desktop:call"],
@@ -269,6 +269,24 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "layers.replaceLaneLocks|swap|desktop:call": {
+      "method": "layers.replaceLaneLocks",
+      "branch": "swap",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.replaceLaneLocks.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.clearLaneLocks|partial|desktop:call": {
+      "method": "layers.clearLaneLocks",
+      "branch": "partial",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.clearLaneLocks.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
     "layers.delete|soft|desktop:call": {
       "method": "layers.delete",
       "branch": "soft",
@@ -1118,7 +1136,16 @@
       "test": "src/db/desktop/historyCoverage.test.ts"
     }
   },
-  "writerCases": {},
+  "writerCases": {
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.layers.replaceLaneLocks|receipt:layers.replaceLaneLocks": {
+      "count": 1,
+      "cases": ["layers.replaceLaneLocks|swap|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.layers.clearLaneLocks|receipt:layers.clearLaneLocks": {
+      "count": 1,
+      "cases": ["layers.clearLaneLocks|partial|desktop:call"]
+    }
+  },
   "decisions": [
     {
       "id": "C-layers.delete-purge",
@@ -1333,7 +1360,7 @@
     "history.state": "AR readSessionHistory",
     "history.undo": "AH replaySessionHistory",
     "layers.clearHosts": "CU layerEditReceipt clearLayerHosts",
-    "layers.clearLaneLocks": "CU clearLaneLocks",
+    "layers.clearLaneLocks": "CU layerEditReceipt clearLaneLocks",
     "layers.create": "CU withEditReceipt recordLayerChange createLayer",
     "layers.delete": "CU withEditReceipt purgeDeletedLayer historyHoldsIds manuscriptScope layerEditReceipt deleteLayer",
     "layers.list": "CR listLayers",
@@ -1348,7 +1375,7 @@
     "layers.place": "CU layerEditReceipt placeLayer",
     "layers.previewHosts": "CR previewLayerHosts",
     "layers.rename": "CU layerEditReceipt renameLayer",
-    "layers.replaceLaneLocks": "CU replaceLaneLocks",
+    "layers.replaceLaneLocks": "CU layerEditReceipt replaceLaneLocks",
     "layers.restore": "CU layerEditReceipt restoreLayer",
     "layers.setHeight": "CU layerEditReceipt setLayerHeight",
     "layers.setHosts": "CU layerEditReceipt setLayerHosts",
