@@ -35,9 +35,9 @@
     "assets.previewDelete": ["assets.previewDelete|linked|desktop:call"],
     "assets.previewPurge": ["assets.previewPurge|deleted|desktop:call"],
     "assets.purge": "pending",
-    "assets.reconnect": "pending",
+    "assets.reconnect": ["assets.reconnect|identical|desktop:call"],
     "assets.releasePreview": ["assets.releasePreview|revoke|desktop:call"],
-    "assets.reminder": "pending",
+    "assets.reminder": ["assets.reminder|acknowledge|desktop:call"],
     "assets.reminders": ["assets.reminders|due|desktop:call"],
     "assets.restore": ["assets.restore|recycle|desktop:call"],
     "assets.targets": ["assets.targets|manuscripts|desktop:call"],
@@ -265,6 +265,26 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "assets.reconnect|identical|desktop:call": {
+      "method": "assets.reconnect",
+      "decisionId": "B-assets.reconnect",
+      "branch": "identical",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.reconnect.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.repairs.ts"
+    },
+    "assets.reminder|acknowledge|desktop:call": {
+      "method": "assets.reminder",
+      "decisionId": "B-assets.reminder",
+      "branch": "acknowledge",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.reminder.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.repairs.ts"
+    },
     "attachments.publish|lexeme|desktop:call": {
       "method": "attachments.publish",
       "branch": "lexeme",
@@ -876,6 +896,28 @@
   },
   "writerCases": {},
   "decisions": [
+    {
+      "id": "B-assets.reconnect",
+      "kind": "policy",
+      "key": "assets.reconnect|identical|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "同摘要原位修复，不因回放编辑再次损坏文件",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户确认资料重连和确认已阅均保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.repairs.ts#assets.reconnect|identical|desktop:call"
+    },
+    {
+      "id": "B-assets.reminder",
+      "kind": "policy",
+      "key": "assets.reminder|acknowledge|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "本次回收周期内保留首次确认已阅时间，旧编辑不能覆盖，不授权清除",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户确认资料重连和确认已阅均保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.repairs.ts#assets.reminder|acknowledge|desktop:call"
+    },
     {
       "id": "A-units.discardTextDraft",
       "kind": "policy",

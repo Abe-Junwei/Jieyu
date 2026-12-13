@@ -1,3 +1,4 @@
+import { coverageScenarios as repairs } from './historyCoverage.repairs';
 import { coverageScenarios as links } from './historyCoverage.links';
 import { coverageScenarios as assets } from './historyCoverage.assets';
 import { coverageScenarios as drafts } from './historyCoverage.drafts';
@@ -375,6 +376,7 @@ const coverageScenarios = {
   ...controls,
   ...assets,
   ...links,
+  ...repairs,
   ...drafts,
   ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,

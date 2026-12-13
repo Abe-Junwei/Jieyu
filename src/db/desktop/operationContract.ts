@@ -2851,8 +2851,8 @@ export const desktopOperations = {
     'undoable',
     inputChecks.checkAssetLifecycle,
   ),
-  'assets.reminder': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
-    'keep',
+  'assets.reminder': spec<'preserve', AssetLifecycleEdit, AssetSnapshot>(
+    'preserve',
     inputChecks.checkAssetLifecycle,
   ),
   'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
@@ -2872,8 +2872,8 @@ export const desktopOperations = {
     'read',
     inputChecks.checkAssetPreviewRelease,
   ),
-  'assets.reconnect': spec<'keep', AssetReconnect, { assetId: string; status: 'ready' }>(
-    'keep',
+  'assets.reconnect': spec<'preserve', AssetReconnect, { assetId: string; status: 'ready' }>(
+    'preserve',
     inputChecks.checkAssetReconnect,
   ),
   'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
