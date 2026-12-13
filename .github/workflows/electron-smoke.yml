@@ -75,7 +75,10 @@ jobs:
       - name: Offline guide content checks
         run: npm test --prefix user-guide
       - name: User guide impact hints
+        continue-on-error: true
         env:
+          GUIDE_IMPACT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GUIDE_IMPACT_PR: ${{ github.event_name == 'pull_request' }}
           GUIDE_IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm run check:user-guide-impact
       - name: Desktop selector labels

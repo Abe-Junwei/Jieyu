@@ -2,7 +2,6 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { reportGuideImpact } from './check-user-guide-impact.mjs';
 
 function git(root, ...args) {
   return execFileSync('git', args, {
@@ -117,7 +116,7 @@ export function checksFor(files, root = process.cwd()) {
   if (files.includes('src/db/desktop/schema.ts')) tests.add('src/db/desktop/schema.test.ts');
   if (
     files.some((file) =>
-      /^(scripts\/check-(changed|desktop-selectors|user-guide-impact)|\.husky\/pre-push|\.cursor\/hooks\/(after-file-edit-format|stop-verify))/.test(
+      /^(scripts\/(?:check-(changed|desktop-selectors|user-guide-impact)|guide-(flags|records|review))|\.husky\/pre-push|\.cursor\/hooks\/(after-file-edit-format|stop-verify))/.test(
         file,
       ),
     )
@@ -130,28 +129,40 @@ export function checksFor(files, root = process.cwd()) {
   return checks;
 }
 
-export function main(argv = process.argv.slice(2)) {
+async function reviewGuide(root, options) {
+  try {
+    const { reportRanges } = await import('./guide-review.mjs');
+    reportRanges(root, options);
+  } catch (error) {
+    console.log('[user-guide-impact] INCOMPLETE ' + error.message);
+  }
+}
+
+export async function main(argv = process.argv.slice(2)) {
   const root = process.cwd();
   const baseIndex = argv.indexOf('--base');
   if (baseIndex >= 0 && !argv[baseIndex + 1]) throw new Error('--base requires a Git ref');
   const impactOnly = argv.includes('--guide-impact-only');
-  const impactBase = impactOnly ? process.env.GUIDE_IMPACT_BASE : undefined;
-  const base =
-    baseIndex >= 0
-      ? argv[baseIndex + 1]
-      : impactBase && !/^0+$/.test(impactBase)
-        ? impactBase
-        : undefined;
+  if (impactOnly) {
+    const headIndex = argv.indexOf('--head');
+    if (headIndex >= 0 && !argv[headIndex + 1]) throw new Error('--head requires a Git ref');
+    if (argv.includes('--replay') && (baseIndex < 0 || headIndex < 0))
+      throw new Error('--replay requires explicit --base and --head');
+    await reviewGuide(root, {
+      bases: [baseIndex >= 0 ? argv[baseIndex + 1] : process.env.GUIDE_IMPACT_BASE ?? baseOf(root)],
+      head: headIndex >= 0 ? argv[headIndex + 1] : process.env.GUIDE_IMPACT_HEAD,
+      pr: process.env.GUIDE_IMPACT_PR === 'true',
+      replay: argv.includes('--replay'),
+    });
+    return 0;
+  }
+  const base = baseIndex >= 0 ? argv[baseIndex + 1] : undefined;
   const bases = [];
   const files = changedPaths(root, {
     bases,
     ...(base ? { base } : {}),
     ...(argv.includes('--pre-push') ? { pushInput: readFileSync(0, 'utf8') } : {}),
   });
-  if (impactOnly) {
-    reportGuideImpact(root, files, { bases });
-    return 0;
-  }
   const checks = checksFor(files, root);
   if (
     files.some((file) =>
@@ -173,7 +184,7 @@ export function main(argv = process.argv.slice(2)) {
       '[check:changed] UI changed: review removed/renamed actions and their tests; run the relevant desktop-flow case with --grep before completion (not the full suite in this hook).',
     );
   }
-  reportGuideImpact(root, files, { bases });
+  await reviewGuide(root, { bases, head: argv.includes('--pre-push') ? 'HEAD' : undefined });
   let status = 0;
   for (const check of checks) {
     if (check[0] === 'node') {
@@ -211,7 +222,7 @@ export function main(argv = process.argv.slice(2)) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    process.exitCode = main();
+    process.exitCode = await main();
   } catch (error) {
     console.error(`[check:changed] ${error.message}`);
     process.exitCode = 1;

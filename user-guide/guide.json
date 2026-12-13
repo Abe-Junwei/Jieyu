@@ -108,6 +108,9 @@
         "from-empty-practice-import-reopen",
         "transcription-inline-save-reopen",
         "transcription-visual-capture",
+        "playback-scroll",
+        "paired-reading",
+        "replay-controls",
         "transcription-visual-reading",
         "untimed-text-manuscript",
         "untimed-alignment-queue",
@@ -559,9 +562,44 @@
   ],
   "scenarios": [
     {
+      "id": "playback-scroll",
+      "testFile": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
+      "testTitle": "waveform playback scroll modes, manual suspension and readback ${locale}",
+      "flagKeys": [
+        "desktopWaveformPlaybackScrollV1Enabled"
+      ],
+      "sourcePaths": [
+        "src/pages/useDesktopTranscriptionMediaController.ts"
+      ]
+    },
+    {
+      "id": "paired-reading",
+      "testFile": "tests/e2e-desktop/paired-reading.spec.ts",
+      "testTitle": "1c-4a paired reading and 1c-4b dual editing ${locale}",
+      "flagKeys": [
+        "desktopPairedReadingV1Enabled"
+      ],
+      "sourcePaths": [
+        "src/pages/DesktopPairedReading.tsx"
+      ]
+    },
+    {
+      "id": "replay-controls",
+      "testFile": "tests/e2e-desktop/playback-views.spec.ts",
+      "testTitle": "1c-2 JKL leaves the audition range and seeks the real audio ${locale}",
+      "flagKeys": [
+        "desktopPlaybackControlsV1Enabled",
+        "desktopReplayHotkeysV1Enabled"
+      ],
+      "sourcePaths": [
+        "src/pages/useDesktopTranscriptionMediaController.ts"
+      ]
+    },
+    {
       "id": "vad-desktop",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "VAD auto segment desktop write undo redo and reopen",
+      "flagKeys": ["desktopTranscriptionAutoSegmentEnabled", "desktopTranscriptionWorkspaceEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionAutoSegmentController.ts",
         "src/pages/DesktopTranscriptionWorkspaceControls.tsx",
@@ -623,6 +661,7 @@
       "id": "transcription-inline-save-reopen",
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: transcription inline editing saves and reads back in the real workspace",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopTranscriptionLane.tsx",
@@ -713,6 +752,7 @@
       "id": "guide-updates-baseline",
       "testFile": "tests/e2e-desktop/manual-updates.spec.ts",
       "testTitle": "manual: updates first launch establishes a quiet baseline and history stays available",
+      "flagKeys": ["desktopHelpEnabled"],
       "sourcePaths": [
         "src/desktop/helpUpdateState.ts",
         "src/desktop/helpUpdateReceipt.ts",
@@ -739,6 +779,7 @@
       "id": "guide-updates-context",
       "testFile": "tests/e2e-desktop/manual-updates.spec.ts",
       "testTitle": "manual: updates contextual quick start clears its feature cue without consuming the summary",
+      "flagKeys": ["desktopHelpEnabled"],
       "sourcePaths": [
         "src/desktop/helpUpdateState.ts",
         "src/desktop/helpUpdateReceipt.ts",
@@ -753,11 +794,11 @@
       "id": "transcription-layer-orthography",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "正字法转写：添加、合并取消和按层清空保留宿主",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
       "sourcePaths": [
         "src/pages/desktopTranscriptionLayerCommands.ts",
         "src/pages/useDesktopTranscriptionLayerController.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -765,11 +806,11 @@
       "id": "transcription-points",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "point layer create edit move delete undo redo and reopen",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionPointTrack.tsx",
         "src/pages/useDesktopTranscriptionPointController.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -777,13 +818,13 @@
       "id": "transcription-metadata",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription complete batch flow: merge certainty notes undo redo reopen",
+      "flagKeys": ["desktopTranscriptionBatchEditingEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMetadataController.tsx",
         "src/pages/DesktopTranscriptionNotesDialog.tsx",
         "src/db/desktop/unitCertainty.ts",
         "src/db/desktop/unitNotes.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -791,11 +832,11 @@
       "id": "transcription-processing-speakers",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription batch editing: three mixed skip states and new speaker undo redo reopen",
+      "flagKeys": ["desktopTranscriptionBatchEditingEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionSpeakerController.tsx",
         "src/db/desktop/unitProcessing.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -803,11 +844,11 @@
       "id": "transcription-menu-scope",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "context menu scopes selection text editing and layer certainty",
+      "flagKeys": ["desktopTranscriptionBatchEditingEnabled", "desktopLayerRecordsEnabled"],
       "sourcePaths": [
         "src/pages/desktopTranscriptionMenuContext.ts",
         "src/pages/DesktopTranscriptionWaveMenu.tsx",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -815,11 +856,11 @@
       "id": "transcription-split",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "split unit survives close and reopen",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionSplitController.tsx",
         "src/db/desktop/unitSplit.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -827,11 +868,11 @@
       "id": "transcription-merge",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "merge unit keeps both texts and command m does not minimize",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMergeController.tsx",
         "src/db/desktop/unitMerge.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -839,11 +880,11 @@
       "id": "transcription-edge",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription edge writes survive close and reopen",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionEdgeController.ts",
         "src/db/desktop/unitSpan.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -851,12 +892,12 @@
       "id": "transcription-speaker-filter",
       "testFile": "tests/e2e-desktop/segment-search.spec.ts",
       "testTitle": "片段搜索 hides misses, keeps a broken match until refresh, and clears before merge",
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
       "sourcePaths": [
         "src/pages/useDesktopSegmentFilterController.ts",
         "src/pages/DesktopTranscriptionSegmentFilter.tsx",
         "src/pages/desktopTranscriptionViewHost.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-        "src/ai/config/featureFlags.ts",
         "src/styles/pages/desktop-transcription-workspace.css"
       ]
     },
@@ -957,19 +998,20 @@
       "id": "untimed-text-manuscript",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 start empty without a recording creates a text manuscript",
+      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
       "sourcePaths": [
         "src/pages/DesktopNoAudioState.tsx",
         "src/pages/desktopUntimedCommandView.tsx",
         "src/pages/DesktopTranscriptionDocumentActions.tsx",
         "src/pages/useDesktopUntimedCommands.tsx",
-        "src/pages/DesktopTranscriptionSegmentAdd.tsx",
-        "src/ai/config/featureFlags.ts"
+        "src/pages/DesktopTranscriptionSegmentAdd.tsx"
       ]
     },
     {
       "id": "untimed-alignment-queue",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 approved recording dialog and mixed alignment queue",
+      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
       "sourcePaths": [
         "src/pages/DesktopMediaPicker.tsx",
         "src/pages/useDesktopRecordingAttach.tsx",
@@ -982,6 +1024,7 @@
       "id": "untimed-merge",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 selected untimed paragraphs merge in order cancel undo redo and reopen",
+      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
       "sourcePaths": [
         "src/pages/desktopTranscriptionMerge.ts",
         "src/pages/useDesktopTranscriptionMergeController.tsx"
@@ -991,6 +1034,7 @@
       "id": "project-assets-library",
       "testFile": "tests/e2e-desktop/project-assets-ui.spec.ts",
       "testTitle": "1d2 asset library UI import duplicate edit preview and reopen",
+      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopVideoAnnotationEnabled", "desktopVideoSyncV1Enabled"],
       "sourcePaths": [
         "src/pages/DesktopProjectAssets.tsx",
         "src/pages/DesktopAssetForm.tsx",
@@ -1001,7 +1045,6 @@
         "src/pages/DesktopRecentProjectsPage.tsx",
         "src/pages/DesktopVideoWorkspace.tsx",
         "src/pages/useDesktopVideoProxy.ts",
-        "src/ai/config/featureFlags.ts",
         "src/db/desktop/projectAssetImport.ts",
         "src/db/desktop/projectExchange.ts",
         "src/db/desktop/projectAssetLifecycle.ts",
@@ -1025,6 +1068,7 @@
       "id": "material-source-selection",
       "testFile": "tests/e2e-desktop/material-source-picker.spec.ts",
       "testTitle": "material source picker: asset identity create cancel and process reopen",
+      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopSourceAlignmentV1Enabled"],
       "sourcePaths": [
         "src/pages/DesktopMediaPicker.tsx",
         "src/styles/pages/desktop-media-picker.css",
@@ -1049,8 +1093,8 @@
       "id": "text-languages",
       "testFile": "tests/e2e-desktop/text-languages.spec.ts",
       "testTitle": "text languages ${locale}",
+      "flagKeys": ["desktopTextLanguagesEnabled"],
       "sourcePaths": [
-        "src/ai/config/featureFlags.ts",
         "src/pages/useDesktopTextLanguages.tsx",
         "src/pages/DesktopTextLanguageDialog.tsx",
         "src/pages/DesktopLayerLanguageMembers.tsx",
