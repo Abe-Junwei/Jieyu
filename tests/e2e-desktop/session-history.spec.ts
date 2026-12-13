@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   launch,
+  historyUiEnabled,
   stubFolderDialog,
   desktopCall,
   clipLayer,
@@ -209,9 +210,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
     const entry = page.getByRole('button', { name: /^Operation history/ });
     page.setDefaultTimeout(6000);
     const panel = page.getByRole('dialog', { name: 'Operation history' });
-    const enabled = ['true', '1'].includes(
-      process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '',
-    );
+    const enabled = historyUiEnabled;
     if (enabled) {
       await expect(
         page.locator('.dashboard-history-bar').getByRole('button', { name: /^Operation history/ }),

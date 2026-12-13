@@ -15,10 +15,7 @@
   --icon-btn-min-width: 28px;
   --icon-btn-border-radius: 4px;
   --icon-btn-hover-background: var(--gray-4);
-}
-
-.desktop-history-trigger:focus-visible {
-  outline-offset: 0;
+  margin-block: var(--space-1);
 }
 
 .desktop-history {

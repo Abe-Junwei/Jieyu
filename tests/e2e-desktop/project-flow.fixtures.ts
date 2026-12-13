@@ -11,6 +11,12 @@ import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
+// Only the product home harness exposes the history entry.
+export const historyUiEnabled =
+  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  !['false', '0'].includes(
+    (process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '').trim().toLowerCase(),
+  );
 export const userDataOf = new WeakMap<ElectronApplication, string>();
 export async function launch(
   name: string,

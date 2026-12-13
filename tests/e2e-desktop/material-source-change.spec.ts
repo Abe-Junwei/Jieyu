@@ -8,6 +8,7 @@ import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import {
   launch,
+  historyUiEnabled,
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
@@ -306,9 +307,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.setViewportSize({ width: 1440, height: 900 });
         // Applying or replaying alignment updates row timestamps even at zero offset.
         const comparable = (units: Unit[]) => units.map((unit) => ({ ...unit, updatedAt: null }));
-        const viaHistory =
-          readback === 'redo' &&
-          ['true', '1'].includes(process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '');
+        const viaHistory = readback === 'redo' && historyUiEnabled;
         const panel = () => page.getByRole('dialog', { name: /^(Operation history|操作历史)$/ });
         const jumpAlignment = async (action: string) => {
           await page

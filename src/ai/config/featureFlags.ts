@@ -161,7 +161,7 @@ const aiToolWriteGateDefaultEnabled =
 
 export const featureFlags = {
   desktopOperationHistoryV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   desktopVideoAnnotationEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:
