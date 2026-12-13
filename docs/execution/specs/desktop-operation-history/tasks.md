@@ -100,16 +100,8 @@ source_of_truth: desktop-operation-history-spec
 - [x] 本地回填 D10、旧台账 undo-history-panel、#621 对应范围和主路线图。定向 Vitest 三组分别为 56 文件 557 项、6 文件 109 项、5 文件 66 项；check:changed 20 文件 243 项，存在交集，不相加。pre-commit 含类型检查通过，冒烟评估 8/8；本轮未改 src/ai，完整 26 项见 P3 首轮。
 - [ ] 远端核验后同步工单，自用至少一周后评估放量。全部通过后按 ADR-0051 清理规格，证据留权威入口。
 
-## 后续门禁规划（2026-12-13，待实施）
+## 中断策略门禁（2026-12-13）
 
-核查基线 95e2e235e。运行 operationContract、sessionHistory、historyJump、projectMetadata、projectAssetPurge 共 85 项通过。另用两项临时 SQLite 探针，完成后移除。
-
-- 模拟 units.setSkipProcessing 漏记一次 rememberHistoryFrame，units.get 读回 true，历史与写前相同，同号重试仍未补帧。此为故障注入。直接调用中断策略解析器，虚构的 analysis.future、lexicon.future 配空参数返回空范围，其他未知方法抛错。虚构方法未注册到 IPC。
-- 使用独立合成附件项目，assets.purge 返回 purged，重查资料已不存在，项目 undo 从 2 帧降为 0，revision 从 2 升为 3。该方法声明 keep，实际按资料 ID 移除步骤。
-
-按[设计 §5](./design.md#5-新增写入的历史覆盖门禁拟议基线-95e2e235e)分批验收。
-
-- [ ] 先补独立清单与中断策略穷尽检查。对全部方法列明业务分支、范围、回执和测试归属。新增任一前缀下的 clear 方法，补名单但漏策略时仍须失败。
-- [ ] 先以单稿跳过状态、正文合组、共享资料改名和资料清除跑通真实读写与回放。模拟漏记、错范围、漏共享参与者和错误移除，各自确认测试失败。
-- [ ] 分域迁移 keep 并补齐场景，最后移除旧字面量。验证误标 read、空实现、同号重试、无变化、提交失败、换源帧修订、旧回执兼容和异步完成竞态。逐项复查契约外持久写入。
-- [ ] 在 copilot-instructions.md §八补新增操作检查项。项目／稿件内容写入选择可撤销或登记中断范围，例外须附原因和真实用例。执行类型检查、定向 Vitest、文档及工作流检查，再核对 CI 全量用例是否执行。
+- [x] 保留 33 项独立 clear 名单，解析器逐项穷尽。修复前 analysis.future 和 lexicon.future 绕过拒绝，修复后三种未知方法均拒绝。内存中向契约注入前两项 clear，未补策略时触发 TS1360。
+- [x] SQLite 验证分词、无变化、无关稿件和无链接保存，补语素链接的宿主中断回归。typecheck 通过，定向 Vitest 18 文件 194 项通过。
+- 完整迁移移交[独立任务](../desktop-history-coverage/tasks.md)，不计入本片退出条件。

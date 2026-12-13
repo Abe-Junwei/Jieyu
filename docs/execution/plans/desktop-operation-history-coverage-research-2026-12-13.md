@@ -9,7 +9,7 @@ source_of_truth: execution-plan
 
 # 桌面操作历史的自动登记与回放验证调研
 
-解语希望新增编辑能自动出现在操作历史中，并能正确撤销、重做和跨稿跳回。以下对照 Qt、ProseMirror、Yjs、VS Code、IntelliJ 和 SQLite，供 [1d-5 后续门禁设计](../specs/desktop-operation-history/design.md#5-新增写入的历史覆盖门禁拟议基线-95e2e235e) 取舍。
+解语希望新增编辑能自动出现在操作历史中，并能正确撤销、重做和跨稿跳回。以下对照 Qt、ProseMirror、Yjs、VS Code、IntelliJ 和 SQLite，供 [后续门禁设计](../specs/desktop-history-coverage/design.md) 取舍。
 
 **自动化能覆盖多少，取决于编辑经过哪里，以及这一层知道什么。** 命令栈可以统一展示已提交的命令，结构化编辑步骤可以生成逆操作，共享对象模型可以捕获指定范围的变化。跨资源服务还要知道一次编辑涉及哪些资源。下面分别列出这些前提和可验证的失效条件。
 
@@ -55,9 +55,9 @@ VS Code 1.100.0 把多资源操作包装成同一个工作区步骤，推入每�
 
 ## 7. 对解语 1d-5 的建议
 
-以下是基于分支 e21b37b5 的方案判断，实施与验收进度见[门禁任务](../specs/desktop-operation-history/tasks.md)。
+以下是基于分支 e21b37b5 的方案判断，实施与验收进度见[门禁任务](../specs/desktop-history-coverage/tasks.md)。
 
 1. **沿用现有面板。** 写者已从提交后的历史生成摘要，面板按步骤种类取字典文案。已支持的种类只需正确进入历史即可显示。新种类还需提供逆操作、正向回放、后改保护、范围和文案。[摘要](../../../src/db/desktop/historyJump.ts) · [面板](../../../src/pages/DesktopOperationHistoryPanel.tsx) · [领域回放](../../../src/db/desktop/sessionEdit.ts)
 2. **先锁定业务结果，再逐域迁移记帧。** 沿用既有契约分级，对每个可撤销命令先绑定真实场景。选单稿跳过状态与跨稿资料改名试点，由业务层交出实际结果、撤销数据和参与范围，公共写者在最外层同步事务提交前核验并登记，提交后发布。每条路径只有一个记帧责任方，避免迁移时重复记步。分组、修订原帧、重试及无变化各有独立判据。若处理器错误地报告“无变化”，只验证返回类型仍会漏记，测试必须独立回读。[现有契约规划](../specs/desktop-operation-history/design.md) · [事务与合组](../../../src/db/desktop/sessionHistory.ts) · [资料共享范围](../../../src/db/desktop/projectAssetHistory.ts)
 3. **在共同的业务提交点封住旁路。** 资料永久清除有桌面契约、项目中心和到期清理三个入口，都调用 purgeProjectAsset。项目中心还区分已打开会话和独立连接。建议保留它们共用的定向移除逻辑，分别验证无关帧、换会话、文件结果未知和重复请求。仅在 desktop:call 加统一后处理会遗漏其他入口，且事务结束后才发现漏帧已无法回滚该次写入。[桌面入口](../../../src/db/desktop/desktopCall.ts) · [项目中心](../../../src/db/desktop/projectCenterAccess.ts) · [会话清理](../../../src/db/desktop/projectSession.ts) · [共同实现](../../../src/db/desktop/projectAssetPurge.ts)
-4. **先验证门禁能否抓到错误。** 故意漏记一次、漏掉共享稿件、误报无变化、重做时漏恢复一个字段，要求每次都有对应测试失败。再以真实回放和序列测试验收。首批通过后再扩大迁移，继续沿用通用备注按宿主局部中断的决定。[需求与边界](../specs/desktop-operation-history/requirements.md) · [已复现的漏记场景](../specs/desktop-operation-history/tasks.md)
+4. **先验证门禁能否抓到错误。** 故意漏记一次、漏掉共享稿件、误报无变化、重做时漏恢复一个字段，要求每次都有对应测试失败。再以真实回放和序列测试验收。首批通过后再扩大迁移，继续沿用通用备注按宿主局部中断的决定。[需求与边界](../specs/desktop-operation-history/requirements.md) · [已复现的漏记场景](../specs/desktop-history-coverage/tasks.md)

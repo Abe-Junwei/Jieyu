@@ -100,29 +100,8 @@ source_of_truth: desktop-operation-history-spec
 - 清退与引用：独立新页，无同范围现行稿被替代。已登记 design-registry.json，保留原工具栏与菜单其他操作。
 - 结案：用户已确认，294:475 旧文字按钮已原位换成图标，编辑菜单在重做之后，快捷键 ⌥⌘Z / Ctrl+Alt+Z。实现后单独验收中英、亮暗、焦点、错误与恢复。
 
-## 5. 新增写入的历史覆盖门禁（拟议，基线 95e2e235e）
+## 5. 中断策略穷尽检查
 
-### 5.1 契约与执行边界
+从 desktopOperations 推导 clear 方法联合。prepareHistoryInterruption 使用穷尽分支，显式列出 8 个 analysis 和 5 个 lexicon 方法，按 unitId、candidateId、词条链接等复用解析。保留未知方法拒绝和原有 clear 独立清单。区分合法无宿主与缺少必需目标。sourceEditScopes 负责换源保护，单独验证。
 
-运行时枚举 257 个方法，keep 223、clear 33、replace-on-success 1。operationContract.test.ts 已核对方法全集和 clear 名单，新增方法必须登记，但未把每项登记与写后结果绑定。DesktopOperationHistoryPanel 根据 SessionEdit 的 kind 取 DictKey，类型检查能发现缺键，无法发现少记了一次已有类型的步骤。
-
-沿用 operationContract.ts 的 spec 和 desktopCall.ts 的类型化处理器。分域拆开 keep，先用测试清单锁定现状，再迁移声明。策略只描述历史效果，异步协调和回执另按既有调用链验证。
-
-| 声明 | 代表路径 | 要验证的结果 |
-| --- | --- | --- |
-| read | project.get、history.readSummary | 纯查询。在独立测试连接限制 SQL 写入后走真实查询，核对历史及业务状态。导出、临时授权等副作用另列。 |
-| undoable | units.setSkipProcessing、project.metadata.update | 首次有效独立编辑产生正确步骤。共享、合组、修订和复合命令按下节验。 |
-| replace-on-success | units.updateText | 保留专有返回形状和 remember 分支，纳入可撤销测试。 |
-| clear | notes.update、analysis.apply | 成功且实际影响回放才按宿主截断。核对保留后缀、共享依赖和无关稿件。 |
-| preserve | messages.append、清理和草稿等经核准的独立写入 | 登记理由及回放保护。先建含 redo 的历史，验证写入生效、旧历史仍可用。 |
-| history | history.jump、assets.purge、取消换源对齐 | 逐项声明移动、丢弃或定向移除哪些帧。验证其他帧和共享栈的一致性。 |
-
-units.reorder 仅兼容旧回执，新写拒绝，单列兼容测试。上表是迁移示例；逐项按处理器和真实结果归类。禁止默认将未审方法归为 read 或 preserve。测试目录独立于生产声明，以方法名为键，按类型约束策略与用例，CI 比对全集、执行对应场景。只读场景同样要有有效输入，防止把新写入改标 read 逃过检查。
-
-### 5.2 复用现有验证路径
-
-- 从 desktopOperations 推导 clear 方法联合。prepareHistoryInterruption 使用穷尽分支，显式列出 8 个 analysis 和 5 个 lexicon 方法，按 unitId、candidateId、词条链接等复用解析。保留未知方法拒绝和原有 clear 独立清单。区分合法无宿主与缺少必需目标。sourceEditScopes 负责换源保护，单独验证。
-- 测试复用现有 SQLite 项目、callDesktopSession、history.state 与业务读取。用例给出输入、预期种类和范围、业务前后值，公共断言负责实际调用、回读及撤销重做。预期范围来自夹具，避免用被测实现推导期望。事务提交后比较 frameId、scopeIds、revision、两栈和适用的 operationIds，核对摘要与无关范围。撤销、重做后重查业务字段，允许单调修订继续增长。
-- 独立首写验证新帧；同组正文保持原帧且累积操作 ID。保存对齐可修订已有帧或缺帧时新建，完成对齐会替换临时帧。无变化、重复回执、失败与回滚分别验，避免把每次成功返回都算成新步骤。共享编辑后另验旧 redo 分支联动失效。
-- externallyCoordinated 的 10 个方法仍经 desktop:call、runContract 和参数检查，外层事务由各自路径协调。对涉及异步的写入在真实提交点与等待结束后核对，覆盖等待中新增编辑、换会话、失败或结果未知。禁止直接给异步处理器套同步 clear 分支。独立 IPC、后台写者和渲染本地状态另盘点，仅把确实改变持久项目内容的旁路纳入写者验收。
-- 复用 CI 的 typecheck 和 test:vitest。测试能约束已登记的输入分支，无法自动证明所有参数组合或契约外写者完整覆盖。新增操作评审需复核真实副作用及例外依据。
+链接按业务层的词或语素目标定位稿件。无链接保存词条没有稿件宿主。实际变化仍按写前、写后结果判断。此片保持 SessionEdit 与事务边界不变。拆分 keep、全量写者审计及回放门禁见[独立规格](../desktop-history-coverage/design.md)，不阻塞本片。

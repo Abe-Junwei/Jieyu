@@ -349,6 +349,8 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 
 ### 8.1 按改动触发本地检查
 
+- **桌面持久写入**按入口追到真实写者，核对历史效果、作用范围、业务回读和回放。clear 同步更新独立名单与穷尽解析，禁止前缀兜底。跑 typecheck、operationContract、sessionHistory 和受影响领域测试。不可逆、preserve 或放宽检查须按 [ADR-0183](docs/adr/0183-desktop-write-history-coverage.md) 逐项确认并留证。[全写者自动检查](docs/execution/specs/desktop-history-coverage/tasks.md) 在 1d-5 合并后独立实施。
+
 - **入口**：编辑期间运行 `npm run check:changed`；`--base <ref>` 指定比较起点，`--dry-run` 显示计划。默认比较 upstream 的 merge-base（无 upstream 时依次找 origin/main、main、HEAD），包含暂存、未暂存和未跟踪文件。命中的检查读取整个工作区，不声称只校验暂存内容。
 - **push 前**：`.husky/pre-push` 按 Git 传入的真实本地/远端 SHA 触发同一入口；新分支比较现有主线，远端对象缺失则保守检查全部路径，删除引用不跑源码检查。待推送 commit 须是当前 HEAD，且工作区干净，避免未提交修复掩盖待推送版本。不要自动 stash 或移动用户改动。
 - **CSS**：CSS、生产 TSX、样式工具、token 与 CSS 检查配置触发 `check:css-architecture` / `check:css-a11y` / `test:visual-css`。最后一项只是源码哈希，不是渲染验收；桌面 UI 仍跑相关 `test:e2e:desktop-project -- --grep "<用例>"` 并核对界面。门禁逐项报告耗时，首版保持 pre-commit 轻量，不把 CSS 三件套或全量 vitest/desktop-flow 塞入其中。
