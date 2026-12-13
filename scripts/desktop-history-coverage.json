@@ -66,19 +66,19 @@
     "customFields.addOption": "pending",
     "customFields.createDefinition": "pending",
     "customFields.importDefinition": "pending",
-    "customFields.listDefinitions": "pending",
-    "customFields.locateValues": "pending",
+    "customFields.listDefinitions": ["customFields.listDefinitions|stored|desktop:call"],
+    "customFields.locateValues": ["customFields.locateValues|shared|desktop:call"],
     "customFields.migrateDefinition": "pending",
-    "customFields.missingFields": "pending",
-    "customFields.missingUnitFields": "pending",
-    "customFields.previewMigration": "pending",
-    "customFields.previewPurge": "pending",
-    "customFields.previewUnitValue": "pending",
-    "customFields.previewValue": "pending",
+    "customFields.missingFields": ["customFields.missingFields|required|desktop:call"],
+    "customFields.missingUnitFields": ["customFields.missingUnitFields|required|desktop:call"],
+    "customFields.previewMigration": ["customFields.previewMigration|shared|desktop:call"],
+    "customFields.previewPurge": ["customFields.previewPurge|shared|desktop:call"],
+    "customFields.previewUnitValue": ["customFields.previewUnitValue|unit|desktop:call"],
+    "customFields.previewValue": ["customFields.previewValue|manuscript|desktop:call"],
     "customFields.purgeDefinition": "pending",
     "customFields.removeUnitValue": "pending",
     "customFields.removeValue": "pending",
-    "customFields.searchReferences": "pending",
+    "customFields.searchReferences": ["customFields.searchReferences|paged|desktop:call"],
     "customFields.setUnitValue": "pending",
     "customFields.setValue": "pending",
     "customFields.updateDefinition": "pending",
@@ -287,6 +287,87 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "customFields.previewUnitValue|unit|desktop:call": {
+      "method": "customFields.previewUnitValue",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.previewUnitValue.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.previewValue|manuscript|desktop:call": {
+      "method": "customFields.previewValue",
+      "branch": "manuscript",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.previewValue.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.missingUnitFields|required|desktop:call": {
+      "method": "customFields.missingUnitFields",
+      "branch": "required",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.missingUnitFields.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.missingFields|required|desktop:call": {
+      "method": "customFields.missingFields",
+      "branch": "required",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.missingFields.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.listDefinitions|stored|desktop:call": {
+      "method": "customFields.listDefinitions",
+      "branch": "stored",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.listDefinitions.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.locateValues|shared|desktop:call": {
+      "method": "customFields.locateValues",
+      "branch": "shared",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.locateValues.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.previewMigration|shared|desktop:call": {
+      "method": "customFields.previewMigration",
+      "branch": "shared",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.previewMigration.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.previewPurge|shared|desktop:call": {
+      "method": "customFields.previewPurge",
+      "branch": "shared",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.previewPurge.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.searchReferences|paged|desktop:call": {
+      "method": "customFields.searchReferences",
+      "branch": "paged",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.searchReferences.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
     "catalog.ensureProjectDefinition|new|desktop:call": {
       "method": "catalog.ensureProjectDefinition",
       "branch": "new",

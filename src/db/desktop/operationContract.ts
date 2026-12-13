@@ -4570,8 +4570,8 @@ export const desktopOperations = {
     'keep',
     (input) => allow(input, ['mode', 'definition']),
   ),
-  'customFields.previewUnitValue': spec<'keep', Record<string, unknown>, CustomFieldPreview>(
-    'keep',
+  'customFields.previewUnitValue': spec<'read', Record<string, unknown>, CustomFieldPreview>(
+    'read',
     (input) => allow(input, ['definitionId', 'unitId', 'value']),
   ),
   'customFields.setUnitValue': spec<'clear', Record<string, unknown>, CustomFieldUnitValue>(
@@ -4581,12 +4581,12 @@ export const desktopOperations = {
   'customFields.removeUnitValue': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
     allow(input, ['definitionId', 'unitId']),
   ),
-  'customFields.missingUnitFields': spec<'keep', { unitId: string }, string[]>('keep', (input) => {
+  'customFields.missingUnitFields': spec<'read', { unitId: string }, string[]>('read', (input) => {
     knownKeys(input, ['unitId']);
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
-  'customFields.previewValue': spec<'keep', Record<string, unknown>, CustomFieldHostPreview>(
-    'keep',
+  'customFields.previewValue': spec<'read', Record<string, unknown>, CustomFieldHostPreview>(
+    'read',
     (input) => allow(input, ['definitionId', 'targetType', 'targetId', 'value', 'lexemeId']),
   ),
   'customFields.setValue': spec<'clear', Record<string, unknown>, CustomFieldHostValue>(
@@ -4605,10 +4605,10 @@ export const desktopOperations = {
     allow(input, ['definitionId', 'targetType', 'targetId', 'lexemeId']),
   ),
   'customFields.missingFields': spec<
-    'keep',
+    'read',
     { targetType: string; targetId: string; lexemeId?: string },
     string[]
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['targetType', 'targetId', 'lexemeId']);
     return {
       targetType: requiredString(input.targetType, 'targetType'),
@@ -4618,32 +4618,32 @@ export const desktopOperations = {
         : { lexemeId: requiredString(input.lexemeId, 'lexemeId') }),
     };
   }),
-  'customFields.searchReferences': spec<'keep', CustomReferenceSearch, CustomReferencePage>(
-    'keep',
+  'customFields.searchReferences': spec<'read', CustomReferenceSearch, CustomReferencePage>(
+    'read',
     inputChecks.checkCustomReferenceSearch,
   ),
-  'customFields.listDefinitions': spec<'keep', Record<string, never>, CustomFieldDefinition[]>(
-    'keep',
+  'customFields.listDefinitions': spec<'read', Record<string, never>, CustomFieldDefinition[]>(
+    'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
     },
   ),
-  'customFields.locateValues': spec<'keep', { definitionId: string }, CustomFieldLocation[]>(
-    'keep',
+  'customFields.locateValues': spec<'read', { definitionId: string }, CustomFieldLocation[]>(
+    'read',
     definitionIdOf,
   ),
   'customFields.previewMigration': spec<
-    'keep',
+    'read',
     { definitionId: string },
     CustomFieldMigrationPreview
-  >('keep', definitionIdOf),
+  >('read', definitionIdOf),
   'customFields.migrateDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
     'clear',
     (input) => allow(input, ['definitionId', 'expectedRevision', 'definition', 'conversions']),
   ),
-  'customFields.previewPurge': spec<'keep', { definitionId: string }, CustomFieldPurgePreview>(
-    'keep',
+  'customFields.previewPurge': spec<'read', { definitionId: string }, CustomFieldPurgePreview>(
+    'read',
     definitionIdOf,
   ),
   'customFields.purgeDefinition': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
