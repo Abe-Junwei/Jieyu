@@ -5,7 +5,7 @@ import {
   importDesktopJyt,
 } from './projectExchange';
 import { historyPath, type readHistorySummary } from './historyJump';
-import { manuscriptScope, readCommittedHistory } from './sessionHistory';
+import { interruptHistory, manuscriptScope, readCommittedHistory } from './sessionHistory';
 import { withEditReceipt } from './editReceipts';
 import { getManuscript } from './manuscripts';
 import { createDefinition } from './customFields';
@@ -1494,6 +1494,16 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   f.db.exec('DROP TRIGGER reject_note; DROP TABLE deferred_failure');
   expect(summary()).toEqual(snapshot);
   const note = f.call<{ id: string }>('notes.create', input);
+  expect(summary().interruption).toBeNull();
+  expect(f.state(first).undo.slice(0, -1)).toEqual(before[0]!.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('notes');
+  expect(f.state(second)).toEqual(before[1]);
+  expect(() => path(snapshot.revisions)).toThrow('revision is stale');
+
+  // Exercise the legacy shared-prefix cut separately from the undoable note edit.
+  withHistoryTransaction(f.db, () =>
+    interruptHistory(f.sessionId, [manuscriptScope(a.manuscript.id)], 'notes.create'),
+  );
   expect(summary().interruption).toEqual({
     method: 'notes.create',
     scopes: [first, second],
@@ -1511,6 +1521,12 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   f.call('notes.update', { id: note.id, content: input.content });
   expect(f.state(first)).toEqual(after);
   f.call('notes.delete', { id: note.id });
+  expect(f.state(first).undo.slice(0, -1)).toEqual(after.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('notes');
+  expect(f.state(second).redo).toHaveLength(1);
+  withHistoryTransaction(f.db, () =>
+    interruptHistory(f.sessionId, [manuscriptScope(a.manuscript.id)], 'notes.delete'),
+  );
   expect(f.state(first).undo).toEqual([]);
   expect(f.state(second).redo).toHaveLength(1);
 });

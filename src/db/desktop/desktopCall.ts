@@ -96,7 +96,7 @@ import {
 import { clearUnitSourceRangeReview } from './sourceAlignmentRangeReview';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
 import type { UnitViewGuard } from './operationContract';
-import { editUnitNotes } from './unitNotes';
+import { editUnitNotes, editContentNote } from './unitNotes';
 import { setUnitCertainty } from './unitCertainty';
 import { setUnitsProcessing } from './unitProcessing';
 import { splitTextPreview } from './unitSplitTextPlan';
@@ -401,6 +401,8 @@ const EDIT_METHODS = {
   'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
   'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
   'notes.saveLexeme': 'notes.saveLexeme',
+  noteUpdate: 'notes.update',
+  noteDelete: 'notes.delete',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -1022,24 +1024,21 @@ const operationHandlers = {
   },
   'notes.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.create']['check']>) =>
-      withEditReceipt(
-        ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'noteCreate',
-          payload: { ...input },
-          manuscriptId: (note) => note.manuscriptId,
-        },
-        () => createContentNote(ctx.db, input),
+      editContentNote(ctx.db, ctx.sessionId, 'noteCreate', input, () =>
+        createContentNote(ctx.db, input),
       ),
   },
   'notes.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.update']['check']>) =>
-      updateContentNote(ctx.db, input),
+      editContentNote(ctx.db, ctx.sessionId, 'noteUpdate', input, () =>
+        updateContentNote(ctx.db, input),
+      ),
   },
   'notes.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.delete']['check']>) =>
-      deleteContentNote(ctx.db, input.id),
+      editContentNote(ctx.db, ctx.sessionId, 'noteDelete', input, () =>
+        deleteContentNote(ctx.db, input.id),
+      ),
   },
   'notes.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.list']['check']>) =>

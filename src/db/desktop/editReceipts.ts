@@ -74,6 +74,8 @@ export type EditReceiptKind =
   | 'lexicon.clearTokenLink'
   | 'lexicon.createLinkedEntry'
   | 'notes.saveLexeme'
+  | 'noteUpdate'
+  | 'noteDelete'
   | 'speakerCreate'
   | 'createAndAssign'
   | 'assign'

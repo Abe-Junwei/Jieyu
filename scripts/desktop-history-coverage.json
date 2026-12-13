@@ -192,8 +192,8 @@
     "modelRuns.start": "pending",
     "modelRuns.stopManuscript": "pending",
     "modelRuns.stopRecording": "pending",
-    "notes.create": "pending",
-    "notes.delete": "pending",
+    "notes.create": ["notes.create|project|desktop:call"],
+    "notes.delete": ["notes.delete|unit|desktop:call"],
     "notes.editUnits": [
       "notes.editUnits|batch|desktop:call",
       "notes.editUnits|update|desktop:call",
@@ -202,7 +202,7 @@
     "notes.list": "pending",
     "notes.listLexeme": ["notes.listLexeme|sense|desktop:call"],
     "notes.saveLexeme": ["notes.saveLexeme|sense|desktop:call"],
-    "notes.update": "pending",
+    "notes.update": ["notes.update|unit|desktop:call"],
     "orthographies.create": ["orthographies.create|new|desktop:call"],
     "orthographies.list": ["orthographies.list|language|desktop:call"],
     "orthographies.update": ["orthographies.update|script|desktop:call"],
@@ -292,6 +292,33 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "notes.create|project|desktop:call": {
+      "method": "notes.create",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.contentNotes.ts"
+    },
+    "notes.update|unit|desktop:call": {
+      "method": "notes.update",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.contentNotes.ts"
+    },
+    "notes.delete|unit|desktop:call": {
+      "method": "notes.delete",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.contentNotes.ts"
+    },
     "lexicon.saveEntry|new|desktop:call": {
       "method": "lexicon.saveEntry",
       "branch": "new",
@@ -3914,6 +3941,66 @@
         "lexicon.saveEntry|linked|desktop:call",
         "lexicon.createLinkedEntry|combined|desktop:call"
       ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.noteUpdate|receipt:notes.update": {
+      "count": 1,
+      "cases": ["notes.update|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.noteDelete|receipt:notes.delete": {
+      "count": 1,
+      "cases": ["notes.delete|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.notes.create.run|domain-call:editContentNote": {
+      "count": 1,
+      "cases": ["notes.create|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.notes.update.run|domain-call:editContentNote": {
+      "count": 1,
+      "cases": ["notes.update|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.notes.delete.run|domain-call:editContentNote": {
+      "count": 1,
+      "cases": ["notes.delete|unit|desktop:call"]
+    },
+    "src/db/desktop/notes.ts#deleteContentNote.write|commit:run": {
+      "count": 2,
+      "cases": [
+        "notes.create|project|desktop:call",
+        "notes.update|unit|desktop:call",
+        "notes.delete|unit|desktop:call"
+      ]
+    },
+    "src/db/desktop/notes.ts#deleteContentNote.write|sql:prepare:f86f3a0b1046": {
+      "count": 1,
+      "cases": [
+        "notes.create|project|desktop:call",
+        "notes.update|unit|desktop:call",
+        "notes.delete|unit|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitNotes.ts#editContentNote|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "notes.create|project|desktop:call",
+        "notes.update|unit|desktop:call",
+        "notes.delete|unit|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitNotes.ts#editContentNote.scope|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "notes.create|project|desktop:call",
+        "notes.update|unit|desktop:call",
+        "notes.delete|unit|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitNotes.ts#editContentNote|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "notes.create|project|desktop:call",
+        "notes.update|unit|desktop:call",
+        "notes.delete|unit|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -4319,13 +4406,13 @@
     "modelRuns.start": "FP startModelRun",
     "modelRuns.stopManuscript": "FP stopManuscriptTasks",
     "modelRuns.stopRecording": "FP stopRecordingTasks",
-    "notes.create": "EU withEditReceipt createContentNote",
-    "notes.delete": "EU deleteContentNote",
+    "notes.create": "EU editContentNote createContentNote",
+    "notes.delete": "EU editContentNote deleteContentNote",
     "notes.editUnits": "CU withEditReceipt manuscriptIdOf editUnitNotes rememberSessionEdit",
     "notes.list": "FR listContentNotes",
     "notes.listLexeme": "ER listLexemeNotes",
     "notes.saveLexeme": "EU editLexicon saveLexemeNote",
-    "notes.update": "EU updateContentNote",
+    "notes.update": "EU editContentNote updateContentNote",
     "orthographies.create": "EU editCatalog createOrthography",
     "orthographies.list": "ER listOrthographies",
     "orthographies.update": "EU editCatalog updateOrthography",

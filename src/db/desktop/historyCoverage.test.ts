@@ -1,5 +1,6 @@
 import { coverageScenarios as manuscripts } from './historyCoverage.manuscripts';
 import { coverageScenarios as catalog } from './historyCoverage.catalog';
+import { coverageScenarios as contentNotes } from './historyCoverage.contentNotes';
 import { coverageScenarios as lexicon } from './historyCoverage.lexicon';
 import { coverageScenarios as fields } from './historyCoverage.fields';
 import { coverageScenarios as exchange } from './historyCoverage.exchange';
@@ -399,6 +400,7 @@ const coverageScenarios = {
   ...manuscripts,
   ...catalog,
   ...lexicon,
+  ...contentNotes,
   ...fields,
   ...exchange,
   ...alignment,

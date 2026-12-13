@@ -104,6 +104,8 @@ type EditMethod =
   | 'lexicon.clearTokenLink'
   | 'lexicon.createLinkedEntry'
   | 'notes.saveLexeme'
+  | 'notes.update'
+  | 'notes.delete'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -205,6 +207,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
   'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
   'notes.saveLexeme': 'notes.saveLexeme',
+  'notes.update': 'noteUpdate',
+  'notes.delete': 'noteDelete',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -1045,8 +1049,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         content?: Record<string, string>;
         category?: ContentNoteWrite['category'];
       },
-    ) => once(sessionId, 'notes.update', input),
-    deleteNote: (sessionId: string, id: string) => once(sessionId, 'notes.delete', { id }),
+    ) => receipted(sessionId, 'notes.update', { ...input }),
+    deleteNote: (sessionId: string, id: string) => receipted(sessionId, 'notes.delete', { id }),
     listNotes: (sessionId: string, input: ContentNoteQuery = {}) =>
       once(sessionId, 'notes.list', input),
     saveLexemeNote: (

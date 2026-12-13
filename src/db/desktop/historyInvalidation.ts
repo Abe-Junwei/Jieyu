@@ -107,25 +107,8 @@ export function prepareHistoryInterruption(
   method: ClearMethod,
   input: Record<string, unknown>,
 ): (result: unknown) => HistoryScope[] {
-  const id = typeof input.id === 'string' ? input.id : '';
   let unitId: string;
   switch (method) {
-    case 'notes.create':
-      return (result) => noteScopes(result as ContentNote);
-    case 'notes.update':
-    case 'notes.delete': {
-      const before = readStoredContentNote(db, id);
-      return (result) => {
-        const after = result as ContentNote;
-        if (
-          method === 'notes.update' &&
-          before?.category === after.category &&
-          isDeepStrictEqual(before.content, after.content)
-        )
-          return [];
-        return noteScopes(before);
-      };
-    }
     case 'modelRuns.accept': {
       const target = db
         .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')

@@ -1,5 +1,4 @@
-import { captureCoverage } from './historyCoverage.cases';
-import type { HistoryScope } from './sessionHistory';
+import { edit } from './historyCoverage.edit';
 import { expect } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
@@ -26,39 +25,6 @@ function linked() {
   const link = { tokenId, lexemeId, senseId };
   f.call('lexicon.replaceTokenLink', link);
   return { f, unitId, link };
-}
-function edit<T>(
-  f: ReturnType<typeof fixture>,
-  params: object,
-  read: () => T,
-  value: T,
-  scopes: HistoryScope[] = [f.projectScope],
-) {
-  const before = read(),
-    operationId = 'lex-edit',
-    input = { ...params, operationId },
-    capture = () => captureCoverage(f.db, read(), f.histories());
-  expect(before).not.toEqual(value);
-  return {
-    effect: {
-      input,
-      capture,
-      db: f.db,
-      sessionId: f.sessionId,
-      expected: { value, scopes, kind: 'lexicon', operationId },
-    },
-    check(retry: () => unknown) {
-      const saved = capture();
-      retry();
-      expect(capture()).toEqual(saved);
-      f.call('history.undo', f.request(scopes.at(-1)!, 'undo', 'undo-lex'));
-      expect(read()).toEqual(before);
-      f.call('history.redo', f.request(scopes[0]!, 'redo', 'redo-lex'));
-      expect(read()).toEqual(value);
-      f.reopen();
-      expect(read()).toEqual(value);
-    },
-  };
 }
 function token() {
   const { f } = word(),

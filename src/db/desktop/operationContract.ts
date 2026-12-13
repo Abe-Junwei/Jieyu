@@ -2056,6 +2056,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'lexicon.clearTokenLink',
   'lexicon.createLinkedEntry',
   'notes.saveLexeme',
+  'noteUpdate',
+  'noteDelete',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -4080,8 +4082,8 @@ export const desktopOperations = {
         : { operationId: requiredString(input.operationId, 'operationId') }),
     };
   }),
-  'notes.create': spec<'clear', ContentNoteWrite & { operationId?: string }, ContentNote>(
-    'clear',
+  'notes.create': spec<'undoable', ContentNoteWrite & { operationId?: string }, ContentNote>(
+    'undoable',
     (input) => {
       const { operationId, ...payload } = input;
       return {
@@ -4092,11 +4094,17 @@ export const desktopOperations = {
       };
     },
   ),
-  'notes.update': spec<'clear', ContentNoteRevision, ContentNote>('clear', noteRevise),
-  'notes.delete': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'notes.update': spec<'undoable', ContentNoteRevision & { operationId?: string }, ContentNote>(
+    'undoable',
+    checkedEdit(noteRevise),
+  ),
+  'notes.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['id', 'operationId']);
+      return { ...editOperationId(input), id: requiredString(input.id, 'id') };
+    },
+  ),
   'notes.list': spec<'keep', ContentNoteQuery, ContentNote[]>('keep', noteList),
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
