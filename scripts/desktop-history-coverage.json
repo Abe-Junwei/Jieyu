@@ -87,7 +87,11 @@
     "exchange.exportJym": ["exchange.exportJym|project|desktop:call"],
     "exchange.exportJyt": ["exchange.exportJyt|project|desktop:call"],
     "exchange.exportManuscript": ["exchange.exportManuscript|single|desktop:call"],
-    "exchange.importFile": "pending",
+    "exchange.importFile": [
+      "exchange.importFile|annotation|desktop:call",
+      "exchange.importFile|lift|desktop:call",
+      "exchange.importFile|sourceOnly|desktop:call"
+    ],
     "exchange.releaseImport": ["exchange.releaseImport|roles|desktop:call"],
     "history.drop": ["history.drop|undo|desktop:call"],
     "history.jump": ["history.jump|multiple|desktop:call"],
@@ -283,6 +287,16 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "exchange.importFile|annotation|desktop:call": {
+      "method": "exchange.importFile",
+      "branch": "annotation",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts",
+      "decisionId": "D-exchange.importFile"
+    },
     "exchange.releaseImport|roles|desktop:call": {
       "method": "exchange.releaseImport",
       "branch": "roles",
@@ -1903,6 +1917,24 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.recordings.ts",
       "decisionId": "D-recordings.transcribe.write"
+    },
+    "exchange.importFile|lift|desktop:call": {
+      "method": "exchange.importFile",
+      "branch": "lift",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
+    "exchange.importFile|sourceOnly|desktop:call": {
+      "method": "exchange.importFile",
+      "branch": "sourceOnly",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
     }
   },
   "writerCases": {
@@ -2411,6 +2443,106 @@
     "src/db/desktop/projectCenterAccess.ts#purgeProjectCenterItem|domain-call:purgeSessionManuscript": {
       "count": 1,
       "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#rememberLiftImport|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#rememberLiftImport.undo.assets|domain-call:assetChange": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#replayLiftImport.insert|sql:prepare:205bda23a061": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#replayLiftImport|commit:run": {
+      "count": 2,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#replayLiftImport|domain-call:replayAssetChange": {
+      "count": 3,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#replayLiftImport.remove|sql:prepare:7eacd5860c33": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#replayLiftImport|domain-call:editDigest": {
+      "count": 2,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation.rememberSource|domain-call:rememberAssetChange": {
+      "count": 1,
+      "cases": ["exchange.importFile|sourceOnly|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeTiers|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeTiers.undo|domain-call:captureManuscriptCreation": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeTiers|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#importLift.written.sourceAsset|domain-call:registerSourceAsset": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#importLift|domain-call:rememberLiftImport": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#assetChange|domain-call:readAssetSnapshot": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#assetChange.retainedUnlinks|domain-call:assetTargetAvailability": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#assetChange.retainedUnlinks|domain-call:assetLinkTarget": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayLiftImport": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayLiftImport": {
+      "count": 1,
+      "cases": ["exchange.importFile|lift|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation.registerSource|domain-call:registerSourceAsset": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|sourceOnly|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#material.units|sql:prepare:105212c813b3": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#material.annotation.texts|sql:prepare:a2f6a85c1421": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#material.annotation.points|sql:prepare:9b61c362bfbb": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
     }
   },
   "decisions": [
@@ -2622,6 +2754,17 @@
       "dialogueDate": "2026-12-13",
       "approval": "用户批准定向移除失效步骤",
       "evidence": "src/db/desktop/historyCoverage.manuscripts.ts#manuscripts.purge|expired|desktop:call"
+    },
+    {
+      "id": "D-exchange.importFile",
+      "kind": "policy",
+      "key": "exchange.importFile|annotation|desktop:call",
+      "before": null,
+      "after": "undoable",
+      "reason": "导入标注后撤销新稿，保留项目共用资料和人物",
+      "approval": "用户批准保留关联资料和人物",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.exchange.ts#exchange.importFile|annotation|desktop:call"
     }
   ],
   "handlers": {

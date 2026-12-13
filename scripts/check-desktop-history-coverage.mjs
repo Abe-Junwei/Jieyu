@@ -219,6 +219,11 @@ export function checkHistoryCoverage({
     )
       fail(`unapproved speaker retention case ${key}`);
     if (
+      key === 'exchange.importFile|annotation|desktop:call' &&
+      (!entry.decisionId || !approved('policy', key, null, 'undoable', entry.decisionId))
+    )
+      fail('unapproved annotation retention case ' + key);
+    if (
       (entry.method === 'assets.purge' || entry.method === 'manuscripts.purge') &&
       (entry.expectedPolicy !== 'history' ||
         !entry.decisionId ||

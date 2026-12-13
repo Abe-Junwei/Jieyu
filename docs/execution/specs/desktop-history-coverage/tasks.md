@@ -35,7 +35,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
 | [x] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
 | [x] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
-| [ ] | D 媒体、稿件与交换 | sourceAlignmentOperations.ts、manuscriptCreationHistory.ts、exchangeCommands.ts、electron/main.ts。分录音、创建、换源、导入导出。校验文件等待后版本、备份取消与外部目标，clear 迁出后仍阻止不允许的对齐期编辑 |
+| [x] | D 媒体、稿件与交换 | sourceAlignmentOperations.ts、manuscriptCreationHistory.ts、exchangeCommands.ts、electron/main.ts。分录音、创建、换源、导入导出。校验文件等待后版本、备份取消与外部目标，clear 迁出后仍阻止不允许的对齐期编辑 |
 | [ ] | E 定义、字段、词条与备注 | 从 operationHandlers 逐组到领域函数，联改 historyInvalidation.ts、sessionEdit.ts。先单宿主后多引用，核删除前宿主及恢复顺序。备注保留现有局部中断直至可逆替代通过或取得逐项决定 |
 | [ ] | F 对话、投递与分析 | fieldDelivery.ts、modelRuns.ts、desktopCall.ts 对应处理器。区分原写、恢复投递、任务、候选、采纳和正式分析。先核独立写入不破坏旧编辑，再验正式修改完整回放 |
 | [ ] | 06 组合与故障 | sessionHistory.fuzz.test.ts 扩到项目、甲乙稿及无关丙。独立模型记录可见值、共享步骤和游标。生成分叉、阻断、清理、重试、跳回，逐步比较。分别在首次写后、候选登记后、提交丢回复、外部完成前插入故障，保留 seed、path 和缩减序列 |
@@ -148,7 +148,7 @@ source_of_truth: desktop-history-coverage-spec
 
 - 人物单独创建可撤销，检查项目引用和历史持有，重做沿用原身份。修改按字段校验版本，事务提交后再投递诊断。2026-12-13 用户批准新建并分配只撤销分配，保留名册人物。C 待迁归零，覆盖门禁共 134 场景。定向 Vitest 33 文件 690 项通过，补充事务回滚后 sessionHistory 13 项通过。Electron 人物与泳道复测 5/5，英文批量选择用例已等待侧栏折叠后再选第二张卡。
 
-## D 媒体、稿件与交换（2026-12-13，进行中）
+## D 媒体、稿件与交换（2026-12-13）
 
 - 2026-12-13 用户逐项批准 media.showReminder 与 manuscripts.showReminder 保留历史。manuscripts.purge 在手动确认或自动到期条件满足且清除成功后仅移除依赖该稿的步骤，无法完整回放的共享步骤整步移除，保留无关历史。
 - 同日批准录音挂接、替换、解除分别记步并更新旧断言。撤销或重做仍需的文件继续保留，历史释放且无其他引用才可清理。以上待逐项实施和验证。
@@ -165,3 +165,4 @@ source_of_truth: desktop-history-coverage-spec
 - 对齐开始、保存偏移、读取、完成预览、取消、完成及清除复核已登记。偏移回执追加到原帧，完成只替换临时帧，期间正文仍在。类型、ESLint、门禁 173 场景与 Vitest 38 文件 716 项通过。开启对齐开关后定向 Electron 1 项通过，核换源、逐键保存、重开和按所示偏移完成。
 - 用户逐项批准 D-manuscripts.purge 定向移除失效步骤。自动到期和项目中心手动确认共用活动会话事务，清除成功后按帧身份移除共享步骤。未提醒、未到期、旧确认拒绝，临时项目核共享资料、独立回放、重开和备份副本。类型、ESLint、门禁 174 场景及 Vitest 39 文件 727 项通过。
 - 交换授权释放、JYT、JYM 与单稿导出经只读连接验证。每份包均导入另一临时目录并查回原语段，核文件授权单次消费、释放角色文件和拒绝覆盖项目音频。类型、ESLint、门禁 178 场景与 Vitest 42 文件 772 项通过。
+- D-exchange.importFile 标注分支经用户批准保留项目源文件、音频和人物，项目和新稿共享一个创建步骤。缺配置拒绝，同号重试不重复消费授权。全层排除时单独撤销源登记。LIFT 词条、来源、插图和链接一并回放，核项目重开。D 待迁 0，全域 181 场景、87 方法待迁。类型、ESLint、覆盖门禁、架构、文档、工作流、smoke 8/8、check:changed 660 项通过。桌面库、项目中心、备份取消与门禁测试 1287 项通过，普通 Vitest 跳过 1 项桌面造数，Electron 单独执行。定向 Electron 组词及 IPC 2 项、开启 Dashboard 后中英文标注导入与手动清除重启 3 项通过。导入日志两次提示波形峰值不可用，未核验波形显示。未跑远端 CI。

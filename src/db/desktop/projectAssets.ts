@@ -82,7 +82,7 @@ export function registerSourceAsset(
   source: { relpath: string; sha256: string; format: string },
   name: string,
   byteSize: number,
-): void {
+): string | undefined {
   let row = db
     .prepare('SELECT id FROM project_source_files WHERE relpath=?')
     .get(source.relpath) as { id: string } | undefined;
@@ -100,7 +100,8 @@ export function registerSourceAsset(
       .prepare('SELECT 1 FROM project_assets WHERE source_file_id=? AND deleted_at IS NULL')
       .get(row.id) === undefined
   )
-    registerProjectAsset(db, { kind: 'source', id: row.id }, name);
+    return registerProjectAsset(db, { kind: 'source', id: row.id }, name);
+  return undefined;
 }
 
 export type AssetTarget = { kind: 'project' | 'manuscript' | 'unit' | 'lexeme'; id: string };

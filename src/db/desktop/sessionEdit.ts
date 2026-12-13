@@ -1,3 +1,4 @@
+import { replayLiftImport, type LiftUndo } from './liftHistory';
 import { replayMediaLifecycle, type MediaLifecycleUndo } from './mediaLifecycleHistory';
 import { replayRecording, type RecordingUndo } from './recordingHistory';
 import { replaySpeaker, type SpeakerUndo } from './speakerHistory';
@@ -121,6 +122,7 @@ export type SessionEdit =
   | { kind: 'manuscriptLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
+  | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
@@ -192,11 +194,13 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
             return true;
         }
         const assets =
-          frame.edit.kind === 'projectAsset'
-            ? frame.edit.undo.id === excludingAssetId
-              ? []
-              : [frame.edit.undo.before, frame.edit.undo.after]
-            : [];
+          frame.edit.kind === 'liftImport'
+            ? frame.edit.undo.assets.map((a) => a.after)
+            : frame.edit.kind === 'projectAsset'
+              ? frame.edit.undo.id === excludingAssetId
+                ? []
+                : [frame.edit.undo.before, frame.edit.undo.after]
+              : [];
         for (const value of assets) {
           if (!value) continue;
           const held = assetFileOf(value.asset);
@@ -224,6 +228,10 @@ export function expireSessionEdit(): void {
 
 function fileIdsOf(edit: SessionEdit): string[] {
   switch (edit.kind) {
+    case 'liftImport':
+      return edit.undo.assets.flatMap((a) =>
+        a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
+      );
     case 'projectAsset':
       return [edit.undo.before, edit.undo.after].flatMap((value) =>
         value?.asset.file_id != null ? [value.asset.file_id] : [],
@@ -296,6 +304,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'mediaLifecycle':
       return edit.undo.before.linked[0]?.id ?? edit.undo.id;
     case 'speaker':
+    case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
     case 'manuscriptCreate':
@@ -501,6 +510,7 @@ export function retargetGeneration(
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {
   switch (edit.kind) {
+    case 'liftImport':
     case 'projectAsset':
       return;
     case 'manuscriptCreate':
@@ -593,6 +603,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
+      return [];
+    case 'liftImport':
+      replayLiftImport(db, edit.undo, false);
       return [];
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false);
@@ -702,6 +715,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);
+      return { value: [], edit };
+    case 'liftImport':
+      replayLiftImport(db, edit.undo, true);
       return { value: [], edit };
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true);

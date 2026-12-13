@@ -7,8 +7,9 @@ export interface ManuscriptCreationUndo {
   manuscriptId: string;
   fingerprint: string;
   lifecycleGeneration: number;
+  imported?: boolean;
 }
-function material(db: SqliteDatabase, id: string) {
+function material(db: SqliteDatabase, id: string, imported = false) {
   const row = db.prepare('SELECT * FROM manuscripts WHERE id=?').get(id) as
     Record<string, unknown> | undefined;
   if (!row) throw new Error('manuscript creation undo is stale');
@@ -24,12 +25,37 @@ function material(db: SqliteDatabase, id: string) {
   } = row;
   const layers = db.prepare('SELECT * FROM layers WHERE manuscript_id=? ORDER BY id').all(id);
   const ownedLayers = 'SELECT id FROM layers WHERE manuscript_id=?';
-  const units = db
-    .prepare(`SELECT id FROM units WHERE layer_id IN (${ownedLayers}) LIMIT 1`)
-    .get(id);
+  const units = imported
+    ? db
+        .prepare(
+          `SELECT id,layer_id,speaker_id,parent_unit_id,start_ms,end_ms,sort_order,skip_processing,analysis_graph_json FROM units WHERE layer_id IN (${ownedLayers}) ORDER BY id`,
+        )
+        .all(id)
+    : db.prepare(`SELECT id FROM units WHERE layer_id IN (${ownedLayers}) LIMIT 1`).get(id);
+  const annotation = imported
+    ? {
+        units,
+        texts: db
+          .prepare(`SELECT * FROM unit_texts WHERE layer_id IN (${ownedLayers}) ORDER BY id`)
+          .all(id)
+          .map((row) => {
+            const {
+              updated_at: _time,
+              form_revision: _revision,
+              ...text
+            } = row as Record<string, unknown>;
+            return text;
+          }),
+        points: db
+          .prepare(
+            `SELECT id,layer_id,time_ms,label FROM points WHERE layer_id IN (${ownedLayers}) ORDER BY id`,
+          )
+          .all(id),
+      }
+    : null;
   const notes = db.prepare('SELECT id FROM notes WHERE manuscript_id=? LIMIT 1').get(id);
   const runs = db.prepare('SELECT id FROM model_runs WHERE manuscript_id=? LIMIT 1').get(id);
-  if (units !== undefined || notes !== undefined || runs !== undefined)
+  if ((!imported && units !== undefined) || notes !== undefined || runs !== undefined)
     throw new Error('manuscript creation undo is stale');
   const links = db
     .prepare(
@@ -63,6 +89,7 @@ function material(db: SqliteDatabase, id: string) {
     row,
     fingerprint: editDigest('manuscriptCreation', {
       manuscript,
+      annotation,
       layers,
       links,
       values,
@@ -71,10 +98,15 @@ function material(db: SqliteDatabase, id: string) {
     }),
   };
 }
-export function captureManuscriptCreation(db: SqliteDatabase, id: string): ManuscriptCreationUndo {
-  const initial = material(db, id);
+export function captureManuscriptCreation(
+  db: SqliteDatabase,
+  id: string,
+  imported = false,
+): ManuscriptCreationUndo {
+  const initial = material(db, id, imported);
   return {
     manuscriptId: id,
+    ...(imported ? { imported } : {}),
     fingerprint: initial.fingerprint,
     lifecycleGeneration: Number(initial.row.lifecycle_generation),
   };
@@ -84,7 +116,7 @@ export function replayManuscriptCreation(
   undo: ManuscriptCreationUndo,
   forward: boolean,
 ): void {
-  const current = material(db, undo.manuscriptId);
+  const current = material(db, undo.manuscriptId, undo.imported);
   if (
     current.fingerprint !== undo.fingerprint ||
     current.row.lifecycle_generation !== undo.lifecycleGeneration ||

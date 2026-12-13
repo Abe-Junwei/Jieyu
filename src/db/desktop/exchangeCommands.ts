@@ -33,6 +33,7 @@ export const desktopExchangeHandlers = {
               ? undefined
               : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
           return importForeignFile({
+            sessionId: ctx.sessionId,
             folder: ctx.folder,
             file,
             db: ctx.db,

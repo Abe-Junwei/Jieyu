@@ -146,7 +146,12 @@ export function runCoverageEffect<T>(
       const scopeId = added[0]!;
       expect(scopeId).toMatch(/^manuscript\//);
       before.histories[scopeId] = { scopeId, revision: 0, undo: [], redo: [] };
-      expectIndependentEdit(before, after, { ...effect.expected, scopes: added }, method);
+      expectIndependentEdit(
+        before,
+        after,
+        { ...effect.expected, scopes: [...effect.expected.scopes, ...added] },
+        method,
+      );
     } else expectIndependentEdit(before, after, effect.expected, method);
     return result;
   } finally {

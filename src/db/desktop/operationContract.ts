@@ -4787,8 +4787,8 @@ export const desktopOperations = {
         : { rolesGrantId: requiredString(value.rolesGrantId, 'rolesGrantId') }),
     };
   }),
-  'exchange.importFile': spec<'keep', ReturnType<typeof exchangeImport>, ImportResult>(
-    'keep',
+  'exchange.importFile': spec<'undoable', ReturnType<typeof exchangeImport>, ImportResult>(
+    'undoable',
     exchangeImport,
   ),
   'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
