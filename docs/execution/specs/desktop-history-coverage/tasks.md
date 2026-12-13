@@ -29,7 +29,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | 00 基点对账 | 对照 operationContract.ts、operationCatalog.baseline.ts、desktopCall.ts 及 exchangeCommands.ts。运行时枚举方法和异步集合，相比 257 项的增删逐个解释。沿设计 §5 核对入口、实际事务、文件结果和行为分支，写入入口映射和待迁清单。逐项列出待裁决影响与可逆替代 |
 | [x] | 01 静态检查 | 按设计 §6 接入检查脚本、类型约束与 CI。反例分别添加未登记入口、未知 clear、空场景、误标只读、新 keep、无依据扩张、超范围决定和删除断言。结构错误由静态检查拒绝，误标写入由真实执行拒绝 |
 | [x] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
-| [ ] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
+| [x] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
 | [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
 | [ ] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
 | [ ] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
@@ -91,3 +91,10 @@ source_of_truth: desktop-history-coverage-spec
 - 反例覆盖未登记旁路、未知 clear、空场景、新 keep、待迁扩张、超范围决定、删断言和跳过测试。曾复现删除公共执行器调用却保留断言仍通过，补入调用对比后该反例被拒绝。另验把断言挪到无关函数、借用其他入口的场景、改回执路由。真实 SQLite 入口误标 read 时拒绝写入，业务与历史不变并恢复连接设置。公共执行器成功返回后才记为完成。
 - 以 origin/main 运行 check:desktop-history-coverage，3477 个候选点（含 67 条回执分派），0 违规。check-desktop-history-coverage、check-local-gates、historyCoverage、operationContract、sessionHistory、historyJump 共 6 文件 84 项通过，其中静态门禁 30 项。typecheck、定向 ESLint 和架构检查通过。未新增业务策略、放宽已有保护或批准例外。03、05 与各域场景仍按原表验收。
 - check:changed、文档治理（存量链接告警）、工作流检查及 smoke 8/8 通过。quality 的显式 Vitest 步骤改用 verbose，本地按该命令 43 项通过，日志逐键显示 4 个已登记场景。未推送，未运行远端 CI 或 Electron。
+
+## 03 正文试点（2026-12-13）
+
+- 沿用 units.updateText 的 grouped 场景。定时器测试核第 499 ms 不提交、第 500 ms 提交和连续输入 5 秒上限。组词中跨过两个定时器仍不提交正文，结束即提交最后输入一次。暂存失败时保留输入并阻止关窗。
+- 定向 Electron 使用隔离项目、渲染进程虚拟时钟和派发的 composition 事件，主进程 IPC 与 SQLite 实写。两次空闲保存同组同帧，保留两个不同操作 ID；停顿后换组换帧。组词 5.2 秒期间正文、修订和双栈不变，结束只增一个正文帧，原生撤销重做恢复原文、最终文本及同一帧。未用系统输入法人工操作。
+- 首轮桌面断言通过但出现两次未处理的 text draft conflicts。补 pageerror 检查后复现失败。模拟写后丢回复时，视图串行发送，后续草稿携带了前次提交前的旧基准。useDesktopDraftGuard 现在等同段在途保存结束，仅暂存仍待保存的最新输入。等待时新输入留在编辑器中，尚未单独落盘；恢复后重查正文、无残留草稿和三步逐次撤销。保留原陈旧基准拒绝、语言范围身份回放、故意漏恢复字段和关库重开检查。
+- 最终验证：本页定向 desktop-project 命令 2/2 通过，无未处理冲突。useDesktopDraftGuard、useDesktopTextInputGroups、desktopTranscriptionViewHost、desktopTranscriptionTextKey、historyCoverage、operationContract、sessionHistory、historyJump、unitTextUndo 和 textLanguages 共 10 文件 123 项通过。typecheck、源码 ESLint、格式、check:changed、历史门禁、架构、文档治理、工作流检查及 smoke 8/8 通过。未跑远端 CI。
