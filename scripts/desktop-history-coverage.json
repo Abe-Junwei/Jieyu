@@ -51,12 +51,12 @@
     "bibliography.patch": "pending",
     "bibliography.redeliver": "pending",
     "bridges.create": "pending",
-    "bridges.get": "pending",
-    "bridges.list": "pending",
+    "bridges.get": ["bridges.get|existing|desktop:call"],
+    "bridges.list": ["bridges.list|project|desktop:call"],
     "bridges.update": "pending",
     "catalog.ensureProjectDefinition": "pending",
-    "catalog.getLanguage": "pending",
-    "catalog.listLanguages": "pending",
+    "catalog.getLanguage": ["catalog.getLanguage|existing|desktop:call"],
+    "catalog.listLanguages": ["catalog.listLanguages|project|desktop:call"],
     "catalog.updateLanguage": "pending",
     "conversations.create": "pending",
     "conversations.list": "pending",
@@ -199,7 +199,7 @@
     "notes.saveLexeme": "pending",
     "notes.update": "pending",
     "orthographies.create": "pending",
-    "orthographies.list": "pending",
+    "orthographies.list": ["orthographies.list|language|desktop:call"],
     "orthographies.update": "pending",
     "points.create": ["points.create|event|desktop:call"],
     "points.delete": ["points.delete|event|desktop:call"],
@@ -287,6 +287,51 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "catalog.getLanguage|existing|desktop:call": {
+      "method": "catalog.getLanguage",
+      "branch": "existing",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.getLanguage.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "catalog.listLanguages|project|desktop:call": {
+      "method": "catalog.listLanguages",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.listLanguages.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "orthographies.list|language|desktop:call": {
+      "method": "orthographies.list",
+      "branch": "language",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.orthographies.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "bridges.get|existing|desktop:call": {
+      "method": "bridges.get",
+      "branch": "existing",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.bridges.get.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "bridges.list|project|desktop:call": {
+      "method": "bridges.list",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.bridges.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
     "exchange.importFile|annotation|desktop:call": {
       "method": "exchange.importFile",
       "branch": "annotation",

@@ -1,4 +1,5 @@
 import { coverageScenarios as manuscripts } from './historyCoverage.manuscripts';
+import { coverageScenarios as catalog } from './historyCoverage.catalog';
 import { coverageScenarios as exchange } from './historyCoverage.exchange';
 import { coverageScenarios as alignment } from './historyCoverage.alignment';
 import { coverageScenarios as creations } from './historyCoverage.creations';
@@ -394,6 +395,7 @@ const coverageScenarios = {
   ...speakers,
   ...recordings,
   ...manuscripts,
+  ...catalog,
   ...exchange,
   ...alignment,
   ...creations,

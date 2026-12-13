@@ -3862,11 +3862,11 @@ export const desktopOperations = {
     'keep',
     languageEnsure,
   ),
-  'catalog.getLanguage': spec<'keep', { id: string }, ProjectLanguage | null>('keep', (input) => ({
+  'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'catalog.listLanguages': spec<'keep', Record<string, never>, ProjectLanguage[]>(
-    'keep',
+  'catalog.listLanguages': spec<'read', Record<string, never>, ProjectLanguage[]>(
+    'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
@@ -3888,8 +3888,8 @@ export const desktopOperations = {
     'keep',
     orthographyCreate,
   ),
-  'orthographies.list': spec<'keep', { languageId: string }, ProjectOrthography[]>(
-    'keep',
+  'orthographies.list': spec<'read', { languageId: string }, ProjectOrthography[]>(
+    'read',
     (input) => {
       knownKeys(input, ['languageId']);
       return { languageId: requiredString(input.languageId, 'languageId') };
@@ -3906,10 +3906,10 @@ export const desktopOperations = {
     },
   ),
   'bridges.create': spec<'keep', BridgeCreate, ProjectBridge>('keep', bridgeCreate),
-  'bridges.get': spec<'keep', { id: string }, ProjectBridge | null>('keep', (input) => ({
+  'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'bridges.list': spec<'keep', Record<string, never>, ProjectBridge[]>('keep', (input) => {
+  'bridges.list': spec<'read', Record<string, never>, ProjectBridge[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
