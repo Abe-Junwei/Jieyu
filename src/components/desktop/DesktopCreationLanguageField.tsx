@@ -77,6 +77,7 @@ export function DesktopCreationLanguageField({
   disabled,
   error,
   multipleSelection = false,
+  closeOnSelect = false,
   compact = false,
   addLabel,
   onChange,
@@ -89,6 +90,7 @@ export function DesktopCreationLanguageField({
   disabled: boolean;
   error?: string | undefined;
   multipleSelection?: boolean;
+  closeOnSelect?: boolean;
   compact?: boolean;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
@@ -136,6 +138,7 @@ export function DesktopCreationLanguageField({
     }
     onChange([...selected, { language, orthographyId: null }]);
     catalog.setQuery('');
+    if (closeOnSelect) close();
   };
   const close = () => {
     catalog.setOpen(false);

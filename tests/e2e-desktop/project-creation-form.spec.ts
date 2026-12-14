@@ -1182,6 +1182,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ? '请输入三个小写英文字母，例如 eng。'
             : 'Enter three lowercase letters, for example eng.',
         );
+        const catalogSearch = editor.getByRole('combobox', {
+          name: zh
+            ? '从语言名称库选择（可选）'
+            : 'Choose from the language name catalog (optional)',
+        });
+        await catalogSearch.fill('fra');
+        await editor.getByRole('option', { name: zh ? '法语' : 'French', exact: true }).click();
+        await expect(iso).toHaveValue('fra');
+        await expect(languageName).toHaveValue(zh ? '法语' : 'French');
+        await expect(catalogSearch).toHaveAttribute('aria-expanded', 'false');
         await cancel();
         await action(zh ? '编辑' : 'Edit')
           .first()

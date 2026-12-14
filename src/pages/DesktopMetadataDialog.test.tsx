@@ -454,6 +454,39 @@ it('reveals a missing language in the collapsed role group when saving from anot
   }
 });
 
+it('uses the bundled name catalog for a new project language and reads its identity back', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture(false, false, true);
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New language' }));
+    const search = screen.getByRole('combobox', {
+      name: 'Choose from the language name catalog (optional)',
+    });
+    fireEvent.change(search, { target: { value: 'fra' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'French', exact: true }));
+    expect(screen.getByLabelText('Name')).toHaveValue('French');
+    expect(screen.getByLabelText('ISO 639-3')).toHaveValue('fra');
+    expect(search).toHaveAttribute('aria-expanded', 'false');
+    expect(f.read().revision).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByRole('heading', { name: 'French' });
+    const french = f.read().objectLanguages.at(-1)!;
+    const reopened = await callDesktopSession(f.sessionId, 'catalog.getLanguage', {
+      id: french.languageId,
+    });
+    expect(reopened).toMatchObject({ iso6393: 'fra', sourceType: 'built-in-reviewed' });
+    expect(f.read().workingLanguages).not.toContainEqual(french);
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
 it('keeps new role bindings and defaults when saving a separate project draft', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {
