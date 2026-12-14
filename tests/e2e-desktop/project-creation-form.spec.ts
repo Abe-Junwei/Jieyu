@@ -173,6 +173,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (fieldwork) {
         await expect(spelling).toHaveCount(0);
         const row = objectGroup.locator('.creation-language-minimal');
+        const summary = row.locator('.creation-language-name');
+        await expect(summary).toHaveText(`${labels.english} · eng`);
+        await expect(summary).toHaveCSS('font-size', '13px');
+        await expect(summary).toHaveCSS('line-height', '20px');
+        await expect(summary).toHaveCSS('font-weight', '400');
+        await expect(row).toHaveCSS('height', '28px');
+        await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        const [tagBox, rowBox, searchBox] = await Promise.all([
+          objectGroup.locator('.dialog-field-label').boundingBox(),
+          row.boundingBox(),
+          objectGroup.getByRole('combobox').boundingBox(),
+        ]);
+        expect(rowBox!.y - tagBox!.y - tagBox!.height).toBe(8);
+        expect(searchBox!.y - rowBox!.y - rowBox!.height).toBe(8);
         const rightGap = await row.evaluate(
           (node) =>
             node.getBoundingClientRect().right -
@@ -293,7 +307,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         dialog
           .getByRole('region', { name: labels.working })
-          .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
+          .getByText(`${locale === 'zh-CN' ? '日语' : 'Japanese'}${fieldwork ? ' · jpn' : ''}`, {
+            exact: true,
+          }),
       ).toBeVisible();
       await expect(narrowWorking).toBeFocused();
       await expect

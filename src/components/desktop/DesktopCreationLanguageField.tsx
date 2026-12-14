@@ -30,8 +30,14 @@ function CreationLanguageMember({
       >
         <div className="creation-language-description">
           <span className="creation-language-name">
-            <span>{row.language.label}</span>
-            <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
+            {compact ? (
+              `${row.language.label} · ${row.language.iso6393 ?? t(locale, 'app.creation.noIso')}`
+            ) : (
+              <>
+                <span>{row.language.label}</span>
+                <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
+              </>
+            )}
           </span>
         </div>
         {!compact && (

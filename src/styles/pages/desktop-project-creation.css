@@ -500,6 +500,14 @@
 }
 .creation-language-minimal {
   grid-template-columns: minmax(0, 1fr) 24px;
+  min-height: 28px;
+}
+.creation-language-minimal .creation-language-name {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  font-weight: 400;
+  line-height: var(--type-meta-tool-line);
 }
 .creation-language-member {
   min-width: 0;
