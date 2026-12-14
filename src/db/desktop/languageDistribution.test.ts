@@ -46,6 +46,11 @@ it('keeps independent preferred observations per year and group including unknow
     add.run('a', null, 1, 0);
     add.run('b', 2000, 1, 100);
     add.run('c', 2000, 0, 50);
+    add.run('first', 1, 1, 0);
+    add.run('last', 9999, 1, 100);
+    expect(
+      db.prepare('SELECT year FROM language_observations WHERE is_preferred=1 ORDER BY year').all(),
+    ).toEqual([{ year: null }, { year: 1 }, { year: 2000 }, { year: 9999 }]);
     for (const year of [null, 2000, 0, 10000, 1.5])
       expect(() => add.run('d', year, 1, 10)).toThrow();
     for (const rate of [null, -1, 101]) expect(() => add.run('d', 2001, 0, rate)).toThrow();

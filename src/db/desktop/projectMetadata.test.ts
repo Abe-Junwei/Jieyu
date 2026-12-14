@@ -2187,3 +2187,52 @@ it('keeps family and usage edits separate from preferred observations through hi
   f.call('history.undo', f.request('project/project', 'undo', 'undo-population'));
   expect(read().profile).toMatchObject({ fields, observations: [] });
 });
+
+it('keeps role-specific defaults independent through stale edits, undo, redo and reopen', () => {
+  const f = fixture();
+  const binding = (name: string) => {
+    const { id } = f.call<{ id: string }>('orthographies.create', {
+      name: { und: name },
+      languageId: 'lang',
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+    });
+    return [{ languageId: 'lang', orthographyId: id }];
+  };
+  const objectLanguages = binding('Object');
+  const workingLanguages = binding('Working');
+  const read = () => f.read('project', 'project');
+  const initial = read();
+  const save = (expectedRevision: number, patch: object, operationId: string) =>
+    f.call('project.metadata.update', {
+      id: 'project',
+      expectedRevision,
+      patch: { ...patch, newLanguages: [] },
+      operationId,
+    });
+  save(
+    initial.revision,
+    { objectLanguages, workingLanguages: initial.workingLanguages },
+    'set-object',
+  );
+  const first = read();
+  expect(first).toMatchObject({ objectLanguages, workingLanguages: initial.workingLanguages });
+  expect(() =>
+    save(
+      initial.revision,
+      { objectLanguages: initial.objectLanguages, workingLanguages },
+      'stale-working',
+    ),
+  ).toThrow();
+  expect(read()).toEqual(first);
+  save(first.revision, { objectLanguages, workingLanguages }, 'set-working');
+  expect(read()).toMatchObject({ objectLanguages, workingLanguages });
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-working'));
+  expect(read()).toMatchObject({ objectLanguages, workingLanguages: initial.workingLanguages });
+  f.call('history.redo', f.request('project/project', 'redo', 'redo-working'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
+  ).toMatchObject({ objectLanguages, workingLanguages });
+});
