@@ -274,7 +274,7 @@ export function DesktopLanguageDirectory({
           </div>
         )}
         {context && tab === 'languages' && (
-          <DesktopLanguageDetails {...context} options={options} />
+          <DesktopLanguageDetails key={context.language.id} {...context} options={options} />
         )}
         {context && tab === 'distribution' && <DesktopDistribution {...context} />}
         {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}

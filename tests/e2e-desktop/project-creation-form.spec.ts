@@ -1081,6 +1081,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect.poll(async () => (await split.boundingBox())!.x).toBeCloseTo(before.x - 40, 0);
         await editor.getByRole('tab').nth(1).click();
         await expect(editor.locator('.directory-choice').first()).toHaveCSS('border-width', '0px');
+        await expect(editor.locator('aside input[type=search]')).toHaveCount(0);
+        const selectedRow = editor.locator('.directory-tree-row[data-selected=true]');
+        await expect(selectedRow).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(selectedRow.locator('.directory-choice')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        const rowMenu = selectedRow.getByRole('button', {
+          name: zh ? /的语言操作$/ : /^Language actions for /,
+        });
+        await rowMenu.click();
+        const menu = selectedRow.getByRole('group', {
+          name: zh ? /的语言操作$/ : /^Language actions for /,
+        });
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await rowMenu.click();
+        await menu
+          .getByRole('button', { name: zh ? '移动语言' : 'Move language', exact: true })
+          .click();
+        await expect(editor.locator('.directory-content form select')).toBeVisible();
+        await cancel();
+
         const languageSplit = editor.locator('.directory-split');
         await languageSplit.press('Home');
         await languageSplit.press('ArrowRight');

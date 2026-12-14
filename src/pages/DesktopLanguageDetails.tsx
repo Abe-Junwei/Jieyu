@@ -191,13 +191,7 @@ export function DesktopLanguageDetails(
           <h2>{label}</h2>
           {!editing && (
             <>
-              <PanelButton
-                variant="ghost"
-                onClick={() => {
-                  setParent(language.parentId ?? '');
-                  edit('move');
-                }}
-              >
+              <PanelButton variant="ghost" onClick={() => edit('move')}>
                 {t(locale, 'app.directory.move')}
               </PanelButton>
               <PanelButton variant="ghost" onClick={() => edit('profile')}>
@@ -241,7 +235,13 @@ export function DesktopLanguageDetails(
             {t(locale, 'app.directory.path')}　
             {[allowed.find((o) => o.id === parent)?.path, label].filter(Boolean).join(' / ')}
           </p>
-          <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.move')} />
+          <DirectoryFooter
+            cancel={() => {
+              setParent(language.parentId ?? '');
+              edit('');
+            }}
+            title={t(locale, 'app.directory.move')}
+          />
         </form>
       ) : (
         <ProfileFields context={props} />

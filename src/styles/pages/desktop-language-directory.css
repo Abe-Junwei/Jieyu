@@ -217,7 +217,8 @@
   .panel-button--ghost:focus-visible:not(:disabled, :active) {
   background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
 }
-.directory[data-sidebar] .panel-button.directory-choice[aria-current='true'] {
+.directory[data-sidebar]
+  .panel-button.directory-choice[aria-current='true']:not(.directory-tree-row > .directory-choice) {
   background: var(--gray-4);
 }
 .directory[data-sidebar] .panel-button.panel-button--ghost:active:not(:disabled) {
@@ -519,4 +520,48 @@
 
 .directory-return {
   align-self: flex-start;
+}
+
+.directory-tree-row[data-selected='true'] {
+  background: var(--gray-4);
+}
+.directory-tree-row:hover:not([data-selected='true']) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+.directory[data-sidebar] .directory-tree-row > .directory-choice {
+  background: transparent;
+  padding-inline: 0 8px;
+}
+.directory[data-sidebar] .directory-tree-row[data-selected='true'] .directory-node {
+  font-weight: 600;
+}
+.directory[data-sidebar] .directory-tree-row .directory-tree-toggle,
+.directory[data-sidebar] .directory-tree-actions > .panel-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+.directory-tree-actions > .panel-button {
+  opacity: 0;
+}
+.directory-tree-row[data-selected='true'] .directory-tree-actions > .panel-button,
+.directory-tree-row:hover .directory-tree-actions > .panel-button,
+.directory-tree-row:focus-within .directory-tree-actions > .panel-button,
+.directory-tree-row .directory-tree-actions > .panel-button:focus-visible,
+.directory-tree-actions:has(:popover-open) > .panel-button {
+  opacity: 1;
+}
+.directory-tree-menu {
+  position: fixed;
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: 4px 0 0;
+  min-width: max-content;
+}
+.directory-tree-menu:popover-open {
+  display: grid;
 }

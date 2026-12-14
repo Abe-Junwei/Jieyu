@@ -412,6 +412,7 @@ export const zhCNDictionary = {
   'app.directory.search': '搜索项目语言',
   'app.directory.role': '项目语言角色',
   'app.directory.add': '新建语言',
+  'app.directory.rowActions': '{name}的语言操作',
   'app.directory.move': '移动语言',
   'app.directory.parent': '上级节点',
   'app.directory.root': '顶层',

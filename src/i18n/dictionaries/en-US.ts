@@ -452,6 +452,7 @@ export const enUSDictionary = {
   'app.directory.search': 'Search project languages',
   'app.directory.role': 'Project language roles',
   'app.directory.add': 'New language',
+  'app.directory.rowActions': 'Language actions for {name}',
   'app.directory.move': 'Move language',
   'app.directory.parent': 'Parent language',
   'app.directory.root': 'Top level',

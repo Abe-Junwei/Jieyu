@@ -399,6 +399,7 @@ export const DICT_KEYS = [
   'app.directory.search',
   'app.directory.role',
   'app.directory.add',
+  'app.directory.rowActions',
   'app.directory.move',
   'app.directory.parent',
   'app.directory.root',
