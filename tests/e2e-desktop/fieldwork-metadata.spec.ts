@@ -1,3 +1,4 @@
+import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -11,36 +12,6 @@ import {
   rememberChosenSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
-
-type IpcHost = {
-  ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
-};
-
-// Fail both pre-commit attempts, or drop replies after the real SQLite commit.
-async function interruptSave(app: ElectronApplication, mode: 'before' | 'after') {
-  await app.evaluate((main, mode) => {
-    const calls = (main as unknown as IpcHost).ipcMain._invokeHandlers;
-    const original = calls.get('desktop:call')!;
-    let lost = false;
-    let attempts = 0;
-    calls.set('desktop:call', async (...args) => {
-      if (mode === 'before' && args[2] === 'manuscripts.metadata.update') {
-        if (++attempts === 2) calls.set('desktop:call', original);
-        throw new Error('Write unavailable');
-      }
-      const result = await original(...args);
-      if (args[2] === 'manuscripts.metadata.update' && !lost) {
-        lost = true;
-        throw new Error('Lost save reply');
-      }
-      if (lost && args[2] === 'units.inspectEdit') {
-        calls.set('desktop:call', original);
-        throw new Error('Lost inspection reply');
-      }
-      return result;
-    });
-  }, mode);
-}
 
 type Held = { releaseSource?: () => void };
 async function holdSourceReply(app: ElectronApplication) {

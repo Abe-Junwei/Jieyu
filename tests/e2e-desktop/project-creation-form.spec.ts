@@ -1,3 +1,4 @@
+import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { test, expect, type Locator } from '@playwright/test';
@@ -1086,7 +1087,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('input[name=name]')).toBeFocused();
         await editor.locator('input[name=name]').fill('Field script');
         await editor.locator('input[name=script]').fill('Latn');
+        await interruptSave(app, 'after', 'orthographies.create');
         await action(zh ? '保存正字法' : 'Save orthography').click();
+        await expect(editor.locator('input[name=name]')).toBeDisabled();
+        await action(zh ? '重试' : 'Retry').click();
+        await expect(editor.locator('.directory-content dl').first()).toBeVisible();
+        await expect(
+          editor.getByLabel(zh ? '当前方案' : 'Current orthography').locator('option'),
+        ).toHaveCount(1);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
         const setDefault = action(zh ? '设为默认' : 'Set default');
         const workingRole = zh ? '工作语言' : 'Working languages';
@@ -1212,6 +1220,42 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         await page.screenshot({ path: test.info().outputPath('distribution-dark-large.png') });
         await footer.getByRole('button', { name: zh ? '取消' : 'Cancel' }).click();
+        await app.evaluate((main) => {
+          const handlers = (main as unknown as IpcHost).ipcMain._invokeHandlers;
+          const key = 'desktop:distribution-search';
+          const original = handlers.get(key)!;
+          handlers.set(key, async () => {
+            handlers.set(key, original);
+            await new Promise<void>((resolve) => {
+              (globalThis as { releasePlace?: () => void }).releasePlace = resolve;
+            });
+            return [
+              { description: 'Late valley', latitude: 20, longitude: 30, country_code: null },
+            ];
+          });
+        });
+        await action(zh ? '添加地点' : 'Add place').click();
+        const online = action(zh ? '在线搜索' : 'Search online');
+        await online.click();
+        const query = editor.getByLabel(zh ? '输入地名' : 'Enter a place name');
+        await query.fill('Late valley');
+        await online.click();
+        await expect
+          .poll(() =>
+            app.evaluate(() => typeof (globalThis as { releasePlace?: () => void }).releasePlace),
+          )
+          .toBe('function');
+        await cancel();
+        const languages = editor.locator('.directory-narrow select');
+        await languages.selectOption({ label: japanese });
+        await expect(editor.getByRole('heading', { name: japanese, exact: true })).toBeVisible();
+        await action(zh ? '添加地点' : 'Add place').click();
+        await online.click();
+        await app.evaluate(() => (globalThis as { releasePlace?: () => void }).releasePlace!());
+        await expect(query).toBeEnabled();
+        await expect(editor.getByText('Late valley')).toHaveCount(0);
+        await cancel();
+        await expect(action(zh ? '加载地图' : 'Load map')).toBeVisible();
       } else await form.getByRole('button', { name: labels.create, exact: true }).click();
       if (!fieldwork)
         await expect(
