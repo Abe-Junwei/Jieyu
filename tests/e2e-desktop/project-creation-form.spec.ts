@@ -1084,7 +1084,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(editor, 'directory-scheme');
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(editor.locator('input[name=name]')).toBeFocused();
+        await editor.locator('input[name=name]').fill('Field script');
+        await editor.locator('input[name=script]').fill('Latn');
+        await action(zh ? '保存正字法' : 'Save orthography').click();
+        await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
+        const setDefault = action(zh ? '设为默认' : 'Set default');
+        const workingRole = zh ? '工作语言' : 'Working languages';
+        await setDefault.click();
+        await editor.getByRole('radio', { name: workingRole }).check();
         await cancel();
+        const defaultRoles = editor.locator('.directory-content dd').nth(1);
+        await expect(defaultRoles).toHaveText('—');
+        await setDefault.click();
+        await editor.getByRole('radio', { name: workingRole }).check();
+        await setDefault.click();
+        await expect(defaultRoles).toHaveText(workingRole);
         await editor.getByRole('tab').nth(4).click();
         await action(zh ? '添加记录' : 'Add record')
           .first()
@@ -1095,6 +1109,36 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('input[name=speaker_count_l1]')).toBeFocused();
         await cancel();
         await expect(action(zh ? '添加记录' : 'Add record').first()).toBeFocused();
+        for (const [kind, key, value, source] of [
+          ['population', 'speaker_count_l1', '0', 'A'],
+          ['vitality', 'aes_status', 'shifting', 'V'],
+          ['transmission', 'intergenerational_transmission', 'all_ages', 'T'],
+          ['literacy', 'literacy_rate', '0', 'L'],
+          ['population', 'speaker_count_l1', '122', 'B'],
+        ] as const) {
+          const add = editor.locator('#observation-' + kind);
+          if (!(await add.isVisible())) await add.locator('..').locator('summary').click();
+          await add.click();
+          await editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)').fill('2025');
+          await editor.locator('input[name=source]').fill(source);
+          const input = editor.locator('[name=' + key + ']');
+          if (kind === 'vitality' || kind === 'transmission') await input.selectOption(value);
+          else await input.fill(value);
+          await editor.getByRole('checkbox').check();
+          await action(zh ? '保存记录' : 'Save record').click();
+          await expect(editor.getByText('2025 ' + source, { exact: true })).toBeVisible();
+        }
+        const research = editor
+          .locator('details')
+          .filter({ hasText: zh ? '使用与研究记录' : 'Use and documentation' });
+        await research.locator('summary').click();
+        await research.getByRole('button', { name: zh ? '编辑' : 'Edit' }).click();
+        await editor.locator('textarea[name=domains_json]').fill('Home');
+        await editor
+          .locator('.directory-footer')
+          .getByRole('button', { name: zh ? '保存' : 'Save', exact: true })
+          .click();
+        await expect(editor.getByText('2025 B', { exact: true })).toBeVisible();
         await editor.getByRole('tab').nth(3).click();
         await expect(editor.locator('.directory-narrow')).toBeHidden();
         await expect(editor.locator('.directory-split')).toBeVisible();
@@ -1190,6 +1234,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await details.getByRole('tab').nth(3).click();
         await expect(details.getByText('Test valley')).toBeVisible();
         await expect(details.getByText('0, 0')).toBeVisible();
+        await details.getByRole('tab').nth(4).click();
+        for (const source of ['A', 'B', 'V', 'T', 'L']) {
+          const record = details.getByText('2025 ' + source, { exact: true });
+          await expect(record).toHaveCount(1);
+          const section = record.locator('xpath=ancestor::details');
+          if (!(await record.isVisible())) await section.locator('summary').click();
+          await expect(record).toBeVisible();
+          const preferred = locale === 'zh-CN' ? '首选' : 'Preferred';
+          if (source === 'A') await expect(record.locator('..')).not.toContainText(preferred);
+          else await expect(record.locator('..')).toContainText(preferred);
+        }
+        await details
+          .getByText(locale === 'zh-CN' ? '使用与研究记录' : 'Use and documentation', {
+            exact: true,
+          })
+          .click();
+        await expect(details.getByText('Home', { exact: true })).toBeVisible();
+        await details.getByRole('tab').nth(2).click();
+        await expect(details.getByRole('heading', { name: 'Field script' })).toBeVisible();
+        await expect(details.locator('.directory-content dd').nth(1)).toHaveText(
+          locale === 'zh-CN' ? '工作语言' : 'Working languages',
+        );
         await details.getByRole('tab').nth(1).click();
         await details.locator('.directory-content summary').first().click();
       } else if (tabbed) await details.getByRole('tab').nth(1).click();

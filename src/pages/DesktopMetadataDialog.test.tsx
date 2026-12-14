@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { featureFlags } from '../ai/config/featureFlags';
 import { CreationCatalog } from '../desktop/creationCatalog';
 import { beforeAll, afterEach, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
@@ -22,7 +22,7 @@ import {
 } from '../desktop/openProjectSession';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
+import type { DesktopReadHost, PlaceSuggestion } from '../desktop/projectReadHost';
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 
 const roots: string[] = [];
@@ -89,11 +89,16 @@ function fixture(
   const { sessionId } = openDesktopSession(folder, [folder]);
   rememberOpenProjectSession(sessionId);
   let drop = unknown;
+  let failRefresh = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
+      if (failRefresh && method === 'catalog.listLanguages') {
+        failRefresh = false;
+        throw Error('directory read interrupted');
+      }
       const result = await callDesktopSession(session, method, args);
       if (
         drop &&
@@ -149,6 +154,10 @@ function fixture(
     sessionId,
     close,
     read,
+    host,
+    interruptRefresh: () => {
+      failRefresh = true;
+    },
     allow: () => {
       drop = false;
     },
@@ -556,3 +565,107 @@ it.each([false, true])(
     }
   },
 );
+
+it('keeps the parent draft when retrying a failed refresh after a successful role write', async () => {
+  const enabled = featureFlags.desktopFieldworkPanelsEnabled;
+  const tabs = featureFlags.desktopProjectInfoTabsEnabled;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    fireEvent.change(await screen.findByDisplayValue('Original'), {
+      target: { value: 'Draft project' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New language' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Island' } });
+    fireEvent.change(screen.getByLabelText('Project language roles'), {
+      target: { value: 'both' },
+    });
+    f.interruptRefresh();
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    const committed = f.read();
+    expect(committed.objectLanguages).toHaveLength(2);
+    expect(committed.title.und).toBe('Original');
+    fireEvent.click(retry);
+    await screen.findByRole('heading', { name: 'Island' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+    expect(screen.getByDisplayValue('Draft project')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
+    expect(f.read()).toMatchObject({
+      title: { und: 'Draft project' },
+      objectLanguages: committed.objectLanguages,
+      workingLanguages: committed.workingLanguages,
+    });
+  } finally {
+    Object.assign(featureFlags, {
+      desktopProjectInfoTabsEnabled: tabs,
+      desktopFieldworkPanelsEnabled: enabled,
+    });
+  }
+});
+
+it('ignores a late place lookup after cancellation and switching languages, without writing either draft', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    const click = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    await click('New language');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Island' } });
+    await click('Save language');
+    await screen.findByRole('heading', { name: 'Island' });
+    const ids = new Set(
+      [...f.read().objectLanguages, ...f.read().workingLanguages].map((r) => r.languageId),
+    );
+    const profiles = () =>
+      [...ids].map((id) => callDesktopSession(f.sessionId, 'catalog.getLanguage', { id }));
+    const before = profiles();
+    expect(before).toHaveLength(2);
+    let finish!: () => void;
+    const search = vi.fn(
+      () =>
+        new Promise<PlaceSuggestion[]>((resolve) => {
+          finish = () =>
+            resolve([
+              { description: 'Late result', country_code: null, latitude: 12, longitude: 23 },
+            ]);
+        }),
+    );
+    f.host.searchPlace = search;
+    fireEvent.click(screen.getByRole('tab', { name: 'Language distribution' }));
+    await click('Add place');
+    await click('Search online');
+    fireEvent.change(screen.getByLabelText('Enter a place name'), { target: { value: 'Island' } });
+    expect(search).not.toHaveBeenCalled();
+    await click('Search online');
+    expect(search).toHaveBeenCalledOnce();
+    await click('Cancel');
+    await click('Karang');
+    await screen.findByRole('heading', { name: 'Karang' });
+    await click('Add place');
+    const description = screen.getByLabelText('Administrative area or description');
+    fireEvent.change(description, { target: { value: 'Manual draft' } });
+    await click('Search online');
+    await act(async () => {
+      finish();
+    });
+    expect(description).toHaveValue('Manual draft');
+    expect(screen.getByLabelText('Enter a place name')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Use' })).toBeNull();
+    await click('Cancel');
+    expect(profiles()).toEqual(before);
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});

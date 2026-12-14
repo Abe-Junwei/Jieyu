@@ -62,6 +62,10 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
 
   const fail = (error: unknown) => {
     if (error instanceof Error && error.message === 'speaker assign is empty') return;
+    if (error instanceof Error && error.message.includes('revision conflict')) {
+      setError(t(locale, 'app.directory.failed'));
+      return;
+    }
     setError(t(locale, 'app.desktopRead.loadFailed'));
   };
 
@@ -105,16 +109,30 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
         .catch(fail);
     },
     saveLanguage: (id: string, value: string) => {
+      const expectedRevision = languages.find((row) => row.id === id)?.revision;
+      if (expectedRevision === undefined) {
+        setError(t(locale, 'app.directory.failed'));
+        return Promise.resolve();
+      }
       setError('');
       return createDesktopClient({ desktopCall: host.desktopCall })
-        .updateLanguage(sessionId, { id, locale: 'zh', value })
+        .updateLanguage(sessionId, {
+          id,
+          expectedRevision,
+          change: { action: 'profile', fields: {}, rename: { locale: 'zh', value } },
+        })
         .then(() => load({ speakerId: speakerId ?? undefined, languageId: id }))
         .catch(fail);
     },
     saveOrthography: (id: string, scriptTag: string) => {
+      const expectedRevision = orthographies.find((row) => row.id === id)?.revision;
+      if (expectedRevision === undefined) {
+        setError(t(locale, 'app.directory.failed'));
+        return Promise.resolve();
+      }
       setError('');
       return createDesktopClient({ desktopCall: host.desktopCall })
-        .updateOrthography(sessionId, { id, scriptTag })
+        .updateOrthography(sessionId, { id, scriptTag, expectedRevision })
         .then(() =>
           load({
             speakerId: speakerId ?? undefined,

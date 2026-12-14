@@ -45,7 +45,7 @@ export function useDesktopMetadataController(
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<boolean | { revision: number }>(false);
   const [location, setLocation] = useState('');
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
@@ -107,7 +107,7 @@ export function useDesktopMetadataController(
         setLists(merged);
       } else adopt(next, entries);
     } catch {
-      if (current()) setFailed(true);
+      if (current()) setFailed(preserve ?? true);
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -260,12 +260,13 @@ export function useDesktopMetadataController(
     fieldValues,
     setFieldValues,
     busy,
-    failed,
+    failed: !!failed,
     unknown,
     conflict,
     leaving,
     dirty,
-    load: () => load(),
+    // Retry only the read after a directory commit, keeping the parent draft and its merge base.
+    load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
     width,
     setWidth,

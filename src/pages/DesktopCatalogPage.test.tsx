@@ -128,6 +128,54 @@ describe('DesktopCatalogPage', () => {
     expect(await screen.findByRole('button', { name: 'Sample' })).toBeTruthy();
   });
 
+  it.each(['language', 'orthography'] as const)(
+    'refuses a stale %s draft after a directory edit',
+    async (section) => {
+      const { folder, sessionId } = openFolder();
+      const language = seedLanguage(sessionId);
+      const scheme = callDesktopSession(sessionId, 'orthographies.create', {
+        languageId: language.id,
+        name: { en: 'Initial' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      }) as { id: string };
+      const view = renderCatalog(sessionId, section, []);
+      const isLanguage = section === 'language';
+      const field = await screen.findByRole('textbox', {
+        name: isLanguage ? 'Language name' : 'Script',
+      });
+      fireEvent.change(field, { target: { value: isLanguage ? 'Old draft' : 'Cyrl' } });
+      if (isLanguage)
+        callDesktopSession(sessionId, 'catalog.updateLanguage', {
+          id: language.id,
+          expectedRevision: 0,
+          change: { action: 'profile', fields: {}, rename: { locale: 'zh', value: 'New name' } },
+        });
+      else
+        callDesktopSession(sessionId, 'orthographies.update', {
+          id: scheme.id,
+          expectedRevision: 0,
+          scriptTag: 'Arab',
+        });
+      fireEvent.click(
+        screen.getByRole('button', { name: isLanguage ? 'Save language' : 'Save orthography' }),
+      );
+      await screen.findByRole('alert');
+      expect(field).toHaveValue(isLanguage ? 'Old draft' : 'Cyrl');
+      view.unmount();
+      resetDesktopSessions();
+      const reopened = openDesktopSession(folder, [folder]);
+      if (isLanguage)
+        expect(
+          callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: language.id }),
+        ).toMatchObject({ name: { zh: 'New name' } });
+      else
+        expect(
+          callDesktopSession(reopened.sessionId, 'orthographies.list', { languageId: language.id }),
+        ).toMatchObject([{ id: scheme.id, scriptTag: 'Arab' }]);
+    },
+  );
+
   it('keeps the language name when the new name is empty', async () => {
     const { folder, sessionId } = openFolder();
     const language = seedLanguage(sessionId);
