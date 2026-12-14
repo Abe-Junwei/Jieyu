@@ -49,21 +49,6 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
-  const parents = new Map(input.newLanguages.map(({ draftId, parentId }) => [draftId, parentId]));
-  const checked = new Set<string>();
-  for (const draft of drafts) {
-    const path = new Set<string>();
-    for (
-      let id: string | undefined = draft;
-      id !== undefined && !checked.has(id);
-      id = parents.get(id)
-    ) {
-      if (!drafts.has(id)) throw new FreshCreationLanguageError('project parent is missing');
-      if (path.has(id)) throw new FreshCreationLanguageError('language hierarchy contains a cycle');
-      path.add(id);
-    }
-    for (const id of path) checked.add(id);
-  }
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */

@@ -7,7 +7,6 @@ import { editDigest, withEditReceipt } from './editReceipts';
 import { createManuscript, type Manuscript } from './manuscripts';
 import {
   prepareCreationLanguages,
-  assertFreshCreationLanguages,
   insertProjectLanguages,
   insertManuscriptLanguages,
   type CreationLanguages,
@@ -81,25 +80,8 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
         if (project === null || project.id !== input.projectId)
           throw new Error('project readback failed');
         writeRequiredFieldValues(db, 'project', project.id, input.fieldValues);
-        assertFreshCreationLanguages(input);
-        const lists = prepareCreationLanguages(db, {
-          ...input,
-          newLanguages: input.newLanguages.map(({ draftId, definition }) => ({
-            draftId,
-            definition,
-          })),
-        });
+        const lists = prepareCreationLanguages(db, input);
         insertProjectLanguages(db, project.id, lists);
-        // Draft IDs only resolve after all nodes have been registered in this transaction.
-        const setParent = db.prepare('UPDATE languages SET parent_id=? WHERE id=?');
-        for (const { draftId, parentId } of input.newLanguages) {
-          if (parentId === undefined) continue;
-          const id = lists.identities.get(draftId);
-          const parent = lists.identities.get(parentId);
-          if (id === undefined || id.length === 0 || parent === undefined || parent.length === 0)
-            throw new Error('project parent is missing');
-          setParent.run(parent, id);
-        }
         return {
           project,
           metadataRevision: revisionOf(db, 'project', project.id),

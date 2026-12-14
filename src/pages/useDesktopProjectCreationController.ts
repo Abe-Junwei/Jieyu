@@ -11,7 +11,6 @@ import {
   creationFields,
   type CreationLanguageLists,
   type CreationRole,
-  type SelectedCreationLanguage,
 } from './desktopProjectCreationDraft';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
@@ -161,41 +160,6 @@ export function useDesktopProjectCreationController(
       );
     });
   };
-  const setDialects = (
-    role: CreationRole,
-    parentId: string,
-    rows: readonly SelectedCreationLanguage[],
-  ) => {
-    setLists((previous) => {
-      const all = [...previous.object, ...previous.working];
-      const selected = new Map<string, SelectedCreationLanguage>();
-      for (const row of rows) {
-        const candidate = row.language;
-        const match =
-          row.language.parentId === parentId
-            ? row
-            : all.find(
-                ({ language }) =>
-                  language.parentId === parentId &&
-                  language.iso6393 === candidate.iso6393 &&
-                  language.label === candidate.label,
-              );
-        const dialect = match ?? {
-          ...row,
-          catalogDraftId: candidate.draftId,
-          language: { ...candidate, draftId: crypto.randomUUID(), parentId },
-        };
-        selected.set(dialect.language.draftId, dialect);
-      }
-      return {
-        ...previous,
-        [role]: [
-          ...previous[role].filter(({ language }) => language.parentId !== parentId),
-          ...selected.values(),
-        ],
-      };
-    });
-  };
   return {
     error,
     validationAttempt,
@@ -208,7 +172,6 @@ export function useDesktopProjectCreationController(
     location,
     lists,
     setLists,
-    setDialects,
     localLanguages,
     result,
     busy,

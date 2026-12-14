@@ -72,59 +72,6 @@ function count(db: ReturnType<typeof openProject>['db'], table: string): number 
   return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 }
 
-it('resolves a new dialect parent by draft ID and preserves the hierarchy on reopen', async () => {
-  const item = empty();
-  const request = projectRequest(item.folder);
-  const input = {
-    ...request,
-    objectLanguages: [...request.objectLanguages, { languageId: 'local-english' }],
-    // Deliberately put the child first. The standard parent receives a different ID in SQLite.
-    newLanguages: [
-      {
-        draftId: 'local-english',
-        parentId: 'english-draft',
-        definition: { name: { und: 'Local English' }, sourceType: 'user-custom' },
-      },
-      ...request.newLanguages,
-    ],
-  };
-  const created = createConfiguredProject(item.db, input);
-  const parentId = created.workingLanguages[0]!.languageId;
-  expect(parentId).not.toBe('english-draft');
-  item.project.close();
-  projects.splice(projects.indexOf(item.project), 1);
-  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
-  expect(
-    await callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'local-english' }),
-  ).toMatchObject({
-    parentId,
-    name: { und: 'Local English' },
-  });
-  expect(created.objectLanguages.map((row) => row.languageId)).toContain('local-english');
-  expect(created.workingLanguages.map((row) => row.languageId)).not.toContain('local-english');
-  expect(createConfiguredProject(requireDesktopSession(sessionId).db, input)).toEqual(created);
-});
-
-it.each(['missing', 'cycle'] as const)(
-  'rejects a %s in a fresh language hierarchy without publishing roles',
-  (reason) => {
-    const item = empty();
-    const request = projectRequest(item.folder);
-    const [first, second] = request.newLanguages;
-    expect(() =>
-      createConfiguredProject(item.db, {
-        ...request,
-        newLanguages: [
-          { ...first, parentId: reason === 'cycle' ? 'english-draft' : 'absent' },
-          { ...second, ...(reason === 'cycle' ? { parentId: 'karang' } : {}) },
-        ],
-      }),
-    ).toThrow(reason === 'cycle' ? /cycle/ : /parent is missing/);
-    expect(count(item.db, 'languages')).toBe(0);
-    expect(count(item.db, 'project_languages')).toBe(0);
-  },
-);
-
 it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
   const item = openConfigured();
   const client = createDesktopClient({

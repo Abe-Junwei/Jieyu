@@ -3,16 +3,14 @@ import { newCatalogUuid as uuid } from '../../services/projectCatalogScope';
 import { ModalPanel } from '../ui/ModalPanel';
 import { FormField } from '../ui/FormField';
 import { PanelButton } from '../ui/PanelButton';
-import { t, useLocale, type DictKey } from '../../i18n';
+import { t, useLocale } from '../../i18n';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 export function DesktopCreationLanguageRegistration({
   onClose,
   onSave,
-  title = 'app.creation.registerTitle',
 }: {
   onClose: () => void;
   onSave: (language: CreationCatalogLanguage) => void;
-  title?: DictKey;
 }) {
   const locale = useLocale();
   const [attempted, setAttempted] = useState(false);
@@ -44,7 +42,7 @@ export function DesktopCreationLanguageRegistration({
     <ModalPanel
       isOpen
       onClose={onClose}
-      title={t(locale, title)}
+      title={t(locale, 'app.creation.registerTitle')}
       closeLabel={t(locale, 'app.dashboard.close')}
       className="desktop-creation-dialog"
       titleClassName="creation-dialog-title"
@@ -57,7 +55,7 @@ export function DesktopCreationLanguageRegistration({
             {t(locale, 'app.dashboard.cancel')}
           </PanelButton>
           <PanelButton variant="primary" onClick={save}>
-            {t(locale, title)}
+            {t(locale, 'app.creation.registerTitle')}
           </PanelButton>
         </>
       }

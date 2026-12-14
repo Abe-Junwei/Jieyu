@@ -1,11 +1,11 @@
-import { createElement, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { createElement, useEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
 import { useDesktopCreationCatalogController } from '../../pages/useDesktopCreationCatalogController';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { PanelButton } from '../ui/PanelButton';
-import { t, tf, useLocale } from '../../i18n';
+import { t, useLocale } from '../../i18n';
 
 function CreationLanguageMember({
   row,
@@ -13,17 +13,14 @@ function CreationLanguageMember({
   compact,
   onRemove,
   onOrthography,
-  details,
 }: {
   row: SelectedCreationLanguage;
   disabled: boolean;
   compact: boolean;
   onRemove: () => void;
   onOrthography: (orthographyId: string | null) => void;
-  details?: { content: ReactNode; expanded: boolean; toggle: () => void } | undefined;
 }) {
   const locale = useLocale();
-  const detailsId = useId();
   return (
     <div className="creation-language-member">
       <div
@@ -32,20 +29,6 @@ function CreationLanguageMember({
         }
       >
         <div className="creation-language-description">
-          {details && (
-            <PanelButton
-              className="creation-dialect-toggle"
-              variant="ghost"
-              size="compact"
-              aria-label={tf(locale, 'app.creation.dialectsOf', { name: row.language.label })}
-              aria-expanded={details.expanded}
-              aria-controls={detailsId}
-              disabled={disabled}
-              onClick={details.toggle}
-            >
-              <JieyuIcon name={details.expanded ? 'ChevronDown' : 'ChevronRight'} />
-            </PanelButton>
-          )}
           <span className="creation-language-name">
             <span>{row.language.label}</span>
             <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
@@ -82,11 +65,6 @@ function CreationLanguageMember({
           <JieyuIcon name="X" />
         </button>
       </div>
-      {details && (
-        <div className="creation-dialect-details" id={detailsId} hidden={!details.expanded}>
-          {details.expanded && details.content}
-        </div>
-      )}
     </div>
   );
 }
@@ -104,7 +82,6 @@ export function DesktopCreationLanguageField({
   addLabel,
   onChange,
   onRegister,
-  renderLanguageDetails,
 }: {
   host: DesktopReadHost;
   label: string;
@@ -119,11 +96,6 @@ export function DesktopCreationLanguageField({
   addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
   onRegister?: () => void;
-  renderLanguageDetails?: (row: SelectedCreationLanguage) => {
-    content: ReactNode;
-    expanded: boolean;
-    toggle: () => void;
-  };
 }) {
   const locale = useLocale();
   const id = useId();
@@ -196,7 +168,6 @@ export function DesktopCreationLanguageField({
         <CreationLanguageMember
           key={row.language.draftId}
           row={row}
-          details={renderLanguageDetails?.(row)}
           disabled={disabled}
           compact={compact}
           onRemove={() => onChange(selected.filter((_, at) => at !== index))}

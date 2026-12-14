@@ -844,8 +844,6 @@ export const zhCNDictionary = {
   'app.creation.preview': '将新建：',
   'app.creation.object': '对象语言（至少一种）',
   'app.creation.working': '工作语言（至少一种）',
-  'app.creation.dialectsOf': '{name}的方言',
-  'app.creation.registerDialect': '登记方言',
   'app.creation.searchAndAdd': '搜索并添加语言…',
   'app.creation.search': '搜索并选择语言…',
   'app.creation.noOrthography': '未选正字法',

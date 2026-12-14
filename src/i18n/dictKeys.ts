@@ -830,8 +830,6 @@ export const DICT_KEYS = [
   'app.creation.preview',
   'app.creation.object',
   'app.creation.working',
-  'app.creation.dialectsOf',
-  'app.creation.registerDialect',
   'app.creation.searchAndAdd',
   'app.creation.search',
   'app.creation.noOrthography',
