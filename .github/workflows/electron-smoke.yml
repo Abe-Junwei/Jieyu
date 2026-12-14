@@ -108,7 +108,7 @@ jobs:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork|1d-1 project creation form|project language varieties stay aligned|1d-1 Dashboard browse'
+        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork|1d-1 project creation form|project language directory and role bindings persist after reopening|1d-1 Dashboard browse'
       - name: Operation history UI (default setting)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
