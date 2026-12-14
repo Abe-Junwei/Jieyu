@@ -8,7 +8,7 @@ import type { CreationRole } from '../../pages/desktopProjectCreationDraft';
 import { ModalPanel } from '../ui/ModalPanel';
 import { PanelButton } from '../ui/PanelButton';
 import { FormField } from '../ui/FormField';
-import { DesktopCreationLanguageField } from './DesktopCreationLanguageField';
+import { ProjectCreationLanguageRoles } from './ProjectCreationLanguageRoles';
 import { DesktopCreationLanguageRegistration } from './DesktopCreationLanguageRegistration';
 import { t, useLocale } from '../../i18n';
 import '../../styles/pages/desktop-project-creation.css';
@@ -29,19 +29,31 @@ export function DesktopProjectCreationDialog({
   const missingLocation = model.validationAttempt > 0 && !model.location;
   const missingName = model.invalidName || (model.validationAttempt > 0 && !model.name.trim());
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const [registration, setRegistration] = useState<CreationRole | null>(null);
+  const [registration, setRegistration] = useState<{
+    role: CreationRole;
+    parentId?: string;
+  } | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const composing = useRef(false);
-  const focusRole = useRef<CreationRole | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const focusRole = useRef<typeof registration>(null);
   useEffect(() => {
     if (!registration && focusRole.current) {
-      const role = focusRole.current;
+      const { role, parentId } = focusRole.current;
       focusRole.current = null;
-      const frame = requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLInputElement>(`[data-creation-role="${role}"] input[role="combobox"]`)
-          ?.focus(),
-      );
+      const frame = requestAnimationFrame(() => {
+        const group = document.querySelector(`[data-creation-role="${role}"]`);
+        const dialects =
+          parentId &&
+          Array.from(group?.querySelectorAll<HTMLElement>('[data-dialect-for]') ?? []).find(
+            (section) => section.dataset.dialectFor === parentId,
+          );
+        (dialects || group)
+          ?.querySelector<HTMLInputElement>(
+            ':scope > section > .creation-combobox input[role="combobox"]',
+          )
+          ?.focus();
+      });
       return () => cancelAnimationFrame(frame);
     }
     return undefined;
@@ -219,26 +231,21 @@ export function DesktopProjectCreationDialog({
                 </span>
               )}
             </FormField>
-            {(['object', 'working'] as const).map((role) => (
-              <div key={role} data-creation-role={role}>
-                <DesktopCreationLanguageField
-                  compact={featureFlags.desktopFieldworkPanelsEnabled}
-                  multipleSelection={!featureFlags.desktopFieldworkPanelsEnabled}
-                  host={host}
-                  error={
-                    model.validationAttempt > 0 && !model.lists[role].length
-                      ? t(locale, `app.metadata.${role}Required`)
-                      : undefined
-                  }
-                  label={t(locale, `app.creation.${role}`)}
-                  selected={model.lists[role]}
-                  local={model.localLanguages}
-                  disabled={model.busy}
-                  onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
-                  onRegister={() => setRegistration(role)}
-                />
-              </div>
-            ))}
+            <ProjectCreationLanguageRoles
+              host={host}
+              model={model}
+              expanded={expanded}
+              toggle={(key) =>
+                setExpanded((previous) => {
+                  const next = new Set(previous);
+                  if (!next.delete(key)) next.add(key);
+                  return next;
+                })
+              }
+              onRegister={(role, parentId) =>
+                setRegistration({ role, ...(parentId ? { parentId } : {}) })
+              }
+            />
             {!featureFlags.desktopFieldworkPanelsEnabled && (
               <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
             )}
@@ -298,12 +305,19 @@ export function DesktopProjectCreationDialog({
       )}
       {registration && (
         <DesktopCreationLanguageRegistration
+          {...(registration.parentId ? ({ title: 'app.creation.registerDialect' } as const) : {})}
           onClose={() => {
             focusRole.current = registration;
             setRegistration(null);
           }}
           onSave={(language) => {
-            model.register(registration, language);
+            const { role, parentId } = registration;
+            if (parentId) {
+              model.setDialects(role, parentId, [
+                ...model.lists[role].filter((row) => row.language.parentId === parentId),
+                { language, orthographyId: null },
+              ]);
+            } else model.register(role, language);
             focusRole.current = registration;
             setRegistration(null);
           }}

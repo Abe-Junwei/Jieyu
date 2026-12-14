@@ -67,6 +67,40 @@ async function fill() {
     fireEvent.blur(input);
   }
 }
+it('restores the folded dialect picker and submits the selected child with its parent', async () => {
+  const app = show();
+  await fill();
+  const object = screen.getByRole('region', { name: 'Object languages (at least one)' });
+  const toggle = within(object).getByRole('button', { name: 'Dialects of English' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(toggle);
+  expect(within(object).getByRole('combobox', { name: 'Dialects of English' })).toBeVisible();
+  fireEvent.click(within(object).getByRole('button', { name: 'Register dialect' }));
+  fireEvent.change(screen.getByLabelText('Language name (required)'), {
+    target: { value: 'Local English' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Register dialect' }));
+  const restored = await screen.findByRole('region', { name: 'Object languages (at least one)' });
+  const restoredToggle = within(restored).getByRole('button', { name: 'Dialects of English' });
+  expect(restoredToggle).toHaveAttribute('aria-expanded', 'true');
+  await waitFor(() =>
+    expect(within(restored).getByRole('combobox', { name: 'Dialects of English' })).toHaveFocus(),
+  );
+  fireEvent.click(restoredToggle);
+  fireEvent.click(restoredToggle);
+  expect(within(restored).getByText('Local English')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await waitFor(() => expect(app.submitted()).not.toBeNull());
+  const submitted = app.submitted()!;
+  const child = submitted.newLanguages.find((row) => row.definition.name.und === 'Local English')!;
+  expect(child.parentId).toBe('catalog:eng');
+  expect(submitted.objectLanguages.map((row) => row.languageId)).toEqual([
+    'catalog:eng',
+    child.draftId,
+  ]);
+  expect(submitted.workingLanguages.map((row) => row.languageId)).toEqual(['catalog:eng']);
+});
+
 it('shows required fields inline without submitting', async () => {
   const app = show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));

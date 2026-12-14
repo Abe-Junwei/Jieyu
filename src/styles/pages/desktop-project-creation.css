@@ -504,3 +504,39 @@
 .creation-language-member {
   min-width: 0;
 }
+
+.creation-language-description:has(> .creation-dialect-toggle) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.desktop-creation-dialog:is(.panel-design-match) .creation-dialect-toggle {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.desktop-creation-dialog:is(.panel-design-match) .creation-dialect-toggle:hover:not(:disabled),
+.desktop-creation-dialog:is(.panel-design-match)
+  .creation-dialect-toggle:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+.creation-dialect-details:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-block: 8px 12px;
+  border-block: 1px solid var(--border-subtle);
+}
+.creation-dialect-details > [data-dialect-for] {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.creation-dialect-details .creation-languages {
+  width: 100%;
+}

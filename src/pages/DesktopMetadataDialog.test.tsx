@@ -469,7 +469,7 @@ it('uses the bundled name catalog for a new project language and reads its ident
       name: 'Choose from the language name catalog (optional)',
     });
     fireEvent.change(search, { target: { value: 'fra' } });
-    fireEvent.click(await screen.findByRole('option', { name: 'French', exact: true }));
+    fireEvent.click(await screen.findByRole('option', { name: /^French$/ }));
     expect(screen.getByLabelText('Name')).toHaveValue('French');
     expect(screen.getByLabelText('ISO 639-3')).toHaveValue('fra');
     expect(search).toHaveAttribute('aria-expanded', 'false');

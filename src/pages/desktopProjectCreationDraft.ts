@@ -4,6 +4,7 @@ export type CreationRole = 'object' | 'working';
 export interface SelectedCreationLanguage {
   language: CreationCatalogLanguage;
   orthographyId: string | null;
+  catalogDraftId?: string;
 }
 export type CreationLanguageLists = Record<CreationRole, SelectedCreationLanguage[]>;
 export function creationFields(name: string, lists: CreationLanguageLists): ProjectCreationFields {
@@ -29,7 +30,11 @@ export function creationFields(name: string, lists: CreationLanguageLists): Proj
     title: { und: name },
     objectLanguages: select('object'),
     workingLanguages: select('working'),
-    newLanguages: languages.map(({ draftId, definition }) => ({ draftId, definition })),
+    newLanguages: languages.map(({ draftId, definition, parentId }) => ({
+      draftId,
+      definition,
+      ...(parentId !== undefined ? { parentId } : {}),
+    })),
     ...(orthographies.length
       ? {
           newOrthographies: orthographies.map(({ draftId, definition }) => ({

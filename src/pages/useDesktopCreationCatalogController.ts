@@ -60,7 +60,10 @@ export function useDesktopCreationCatalogController(
           : []),
       ].map((item) => [item.draftId, item] as const),
     ).values(),
-  ].filter((item) => !selected.some((row) => row.language.draftId === item.draftId));
+  ].filter(
+    (item) =>
+      !selected.some((row) => (row.catalogDraftId ?? row.language.draftId) === item.draftId),
+  );
   return {
     query,
     setQuery,

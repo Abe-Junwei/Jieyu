@@ -899,6 +899,8 @@ export const enUSDictionary = {
   'app.creation.preview': 'New folder:',
   'app.creation.object': 'Object languages (at least one)',
   'app.creation.working': 'Working languages (at least one)',
+  'app.creation.dialectsOf': 'Dialects of {name}',
+  'app.creation.registerDialect': 'Register dialect',
   'app.creation.searchAndAdd': 'Search and add a language…',
   'app.creation.search': 'Search and select a language…',
   'app.creation.noOrthography': 'No orthography selected',
