@@ -1,7 +1,6 @@
 .directory aside,
 .directory-content,
-.directory form,
-.directory details[open] {
+.directory form {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -11,8 +10,8 @@
   top: 0;
   max-height: 75vh;
   overflow: auto;
-  gap: 0;
-  padding: 4px;
+  gap: 16px;
+  padding: 6px;
   box-sizing: border-box;
 }
 .directory-node {
@@ -23,7 +22,6 @@
 .directory-row[aria-current='true'] {
   background: var(--gray-4);
 }
-.directory summary:focus-visible,
 .directory-row:focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
@@ -38,19 +36,10 @@
 .directory .directory-narrow {
   display: none;
 }
-.directory summary {
-  cursor: pointer;
-  font-weight: 600;
-  line-height: 36px;
-}
-.directory details,
 .directory-row,
 .directory-footer {
   border-top: 1px solid var(--border-subtle);
   padding-block: 12px;
-}
-.directory details[open] summary {
-  margin-bottom: 12px;
 }
 .directory-row,
 .directory header,
@@ -60,7 +49,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.directory h2,
+.directory header h2,
 .directory-row > div:first-child,
 .directory-row > strong {
   flex: 1;
@@ -68,13 +57,15 @@
   overflow-wrap: anywhere;
 }
 .directory h2 {
-  font-size: 18px;
-  line-height: 28px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: calc(20px * var(--ui-font-scale, 1));
+  line-height: 1.4;
 }
 .directory-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px 16px;
   margin: 0;
 }
 .directory dt,
@@ -91,6 +82,7 @@
 .directory-footer {
   position: sticky;
   bottom: -24px;
+  margin-top: auto;
   background: var(--surface-panel);
   justify-content: flex-end;
   z-index: 2;
@@ -99,19 +91,14 @@
 .directory-map {
   isolation: isolate;
   position: relative;
-  min-height: 200px;
   display: grid;
-  place-content: center;
-  text-align: center;
-  justify-items: center;
+  justify-items: start;
   gap: 12px;
-  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  overflow: hidden;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
 }
 .directory-map p {
-  max-width: 36ch;
+  max-width: 100%;
 }
 .directory-pin {
   display: grid;
@@ -126,7 +113,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--surface-panel);
-  background: var(--brand-solid);
+  background: var(--text-primary);
 }
 .directory-pin[data-empty='true'] {
   color: var(--text-secondary);
@@ -134,10 +121,18 @@
   background: transparent;
 }
 @container project (width < 800px) {
-  .directory aside {
+  .directory aside:not([data-tab='languages'], [data-tab='orthographies']),
+  .directory aside .directory-options {
     display: none;
   }
-  .directory .directory-narrow {
+  .directory aside {
+    position: static;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    margin-bottom: 16px;
+  }
+  .directory .directory-narrow:not([hidden]) {
     display: block;
   }
 }
@@ -153,6 +148,10 @@
 }
 .directory-map:has(.directory-canvas) {
   height: 280px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
 }
 .directory-map .directory-overview {
   position: absolute;
@@ -169,8 +168,19 @@
   z-index: 1;
 }
 
-.directory aside > :first-child {
-  margin-bottom: 16px;
+.directory-options {
+  display: flex;
+  flex-direction: column;
+}
+.directory-options .directory-node small {
+  max-width: none;
+  display: block;
+  text-align: start;
+}
+.directory-groups {
+  display: grid;
+  min-width: 0;
+  gap: 0;
 }
 .directory[data-sidebar] .panel-button.directory-choice,
 .directory[data-sidebar] .panel-button.panel-button--ghost {
@@ -209,4 +219,215 @@
 }
 .directory-place p {
   margin-top: 4px;
+}
+
+.directory-content {
+  align-self: stretch;
+}
+.directory-content > form:has(.directory-footer) {
+  flex: 1;
+}
+.directory .directory-narrow select {
+  width: 100%;
+}
+.directory aside h2,
+.directory h3 {
+  font-size: calc(16px * var(--ui-font-scale, 1));
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 0;
+  flex: none;
+}
+.directory-options > :not(button) + .directory-choice {
+  margin-top: 16px;
+}
+.directory-choice small {
+  max-width: 55%;
+  text-align: end;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.directory-title p {
+  margin-top: 8px;
+}
+.directory-properties {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.directory-properties > div {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.directory-properties dd {
+  margin: 0;
+  line-height: 1.6;
+  user-select: text;
+}
+.directory-content > .directory-properties {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.scheme-example {
+  display: grid;
+  gap: 12px;
+}
+.directory .scheme-preview {
+  padding: 16px;
+  color: var(--text-primary);
+  background: var(--gray-3);
+  font-size: calc(22px * var(--ui-font-scale, 1));
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.directory-disclosure {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 2px 3px;
+}
+.directory-disclosure > summary {
+  display: flex;
+  cursor: pointer;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.directory-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.directory-disclosure > summary:hover,
+.directory-disclosure > summary:focus-visible {
+  background: var(--gray-3);
+  box-shadow:
+    6px 0 var(--gray-3),
+    -6px 0 var(--gray-3);
+}
+.directory-disclosure > summary:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 0;
+}
+.directory-disclosure > summary > span:first-child {
+  margin-inline-end: auto;
+}
+.directory-caption {
+  color: var(--text-secondary);
+  font-weight: 400;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.directory-disclosure > summary > svg {
+  flex-shrink: 0;
+}
+.directory-disclosure[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.directory-disclosure-body {
+  padding-block: 8px 13px;
+  display: grid;
+  gap: 12px;
+}
+.directory-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+.observation-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.observation-table th,
+.observation-table td {
+  padding: 16px 12px;
+  vertical-align: top;
+  font-weight: 400;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.observation-table thead th {
+  background: var(--gray-3);
+  padding-block: 8px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+}
+.observation-table tr > :first-child {
+  width: 31%;
+}
+.observation-table tr > :last-child {
+  width: min(30%, 9em);
+  text-align: end;
+}
+.observation-table tbody tr + tr {
+  border-top: 1px solid var(--border-subtle);
+}
+.observation-table small,
+.observation-preferred {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.observation-preferred {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--radius-lg);
+  background: var(--gray-3);
+}
+@container detail (width < 510px) {
+  .observation-table :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+
+.directory-locale {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+}
+.directory .directory-locale h3 {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.directory > .directory-content > form > .directory-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.observation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.directory .observation-table .observation-prefer {
+  display: block;
+  margin-inline-start: -8px;
+  margin-top: 4px;
+  text-align: start;
+  white-space: normal;
+}
+.directory aside header {
+  justify-content: space-between;
+}
+.directory-content .panel-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

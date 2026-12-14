@@ -1,8 +1,7 @@
-import { comparableForm } from './annotation/annotationCharacterVariants';
+import { CharacterList } from './OrthographyCharacterList';
 import { RemoveRecord } from './DesktopLanguageRecords';
-import { useState } from 'react';
 import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
-import { fieldLabel } from './DesktopLanguageDetails';
+import { fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, useLocale } from '../i18n';
@@ -26,42 +25,6 @@ const keys = [
   'font',
   'notes',
 ] as const;
-function CharacterList({
-  characters,
-  order,
-  variants,
-}: {
-  characters: string;
-  order: string;
-  variants: string;
-}) {
-  const locale = useLocale();
-  const [query, setQuery] = useState('');
-  const groups = variants
-    .split('\n')
-    .map((line) => line.trim().split(/\s+/))
-    .filter((g): g is [string, ...string[]] => g.length > 1);
-  const rank = new Map(order.split(/\s+/).map((ch, i) => [ch.normalize('NFC'), i]));
-  const position = (ch: string) => rank.get(ch.normalize('NFC')) ?? rank.size;
-  const term = comparableForm(query.trim(), groups);
-  const values = characters
-    .split(/\s+/)
-    .filter((ch) => comparableForm(ch, groups).includes(term))
-    .sort((a, b) => position(a) - position(b));
-  return (
-    <>
-      <input
-        className="panel-input"
-        type="search"
-        aria-label={t(locale, 'app.directory.findCharacter')}
-        placeholder={t(locale, 'app.directory.findCharacter')}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      <p aria-live="polite">{values.join(' ') || t(locale, 'app.directory.empty')}</p>
-    </>
-  );
-}
 export function DesktopSchemes({
   language,
   label,
@@ -71,9 +34,10 @@ export function DesktopSchemes({
   sessionId,
   model,
   run,
-}: DirectoryContext) {
+  selected,
+  select,
+}: DirectoryContext & { selected: string; select: (id: string) => void }) {
   const locale = useLocale();
-  const [selected, select] = useState('');
   const snapshot = model.snapshot!;
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
   const current = schemes.find((s) => s.id === selected) ?? schemes[0];
@@ -254,25 +218,10 @@ export function DesktopSchemes({
     );
   return (
     <>
-      <header>
-        <h2>{label}</h2>
-        <PanelButton onClick={() => edit('new')}>
-          {t(locale, 'app.directory.newScheme')}
-        </PanelButton>
-      </header>
       {!scheme ? (
         <p>{t(locale, 'app.directory.empty')}</p>
       ) : (
         <>
-          <FormField label={t(locale, 'app.directory.current')}>
-            <select value={scheme.id} onChange={(e) => select(e.target.value)}>
-              {schemes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {dashboardTitle(s.name, locale)} · {s.scriptTag}
-                </option>
-              ))}
-            </select>
-          </FormField>
           <header>
             <h2>{name}</h2>
             <PanelButton onClick={() => edit('default')}>
@@ -282,7 +231,22 @@ export function DesktopSchemes({
               {t(locale, 'app.directory.edit')}
             </PanelButton>
           </header>
-          <dl className="directory-grid">
+          <p>
+            {label} · {scheme.scriptTag}
+          </p>
+          {scheme.fields?.characters && (
+            <div className="scheme-example">
+              <h3>{t(locale, 'app.info.example')}</h3>
+              <CharacterList
+                key={scheme.id}
+                characters={scheme.fields.characters}
+                order={scheme.fields.collation ?? ''}
+                variants={scheme.fields.variantGroups ?? ''}
+              />
+            </div>
+          )}
+          <h3>{t(locale, 'app.info.schemeSettings')}</h3>
+          <dl className="directory-properties">
             <div>
               <dt>{t(locale, 'app.directory.script')}</dt>
               <dd>{scheme.scriptTag}</dd>
@@ -300,23 +264,14 @@ export function DesktopSchemes({
                   .join(' · ') || '—'}
               </dd>
             </div>
-            {keys.map((k) => (
-              <div key={k}>
-                <dt>{fieldLabel(locale, k)}</dt>
-                <dd>
-                  {k === 'characters' && scheme.fields?.characters ? (
-                    <CharacterList
-                      key={scheme.id}
-                      characters={scheme.fields.characters}
-                      order={scheme.fields.collation ?? ''}
-                      variants={scheme.fields.variantGroups ?? ''}
-                    />
-                  ) : (
-                    caption(k, scheme.fields?.[k] ?? '—')
-                  )}
-                </dd>
-              </div>
-            ))}
+            {keys
+              .filter((k) => k !== 'characters' && scheme.fields?.[k])
+              .map((k) => (
+                <div key={k}>
+                  <dt>{fieldLabel(locale, k)}</dt>
+                  <dd>{caption(k, scheme.fields?.[k] ?? '')}</dd>
+                </div>
+              ))}
           </dl>
         </>
       )}

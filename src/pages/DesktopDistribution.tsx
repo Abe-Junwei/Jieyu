@@ -60,7 +60,7 @@ export function DesktopDistribution({
         <h2>
           {editing
             ? t(locale, draft.id ? 'app.directory.editPlace' : 'app.directory.addPlace')
-            : label}
+            : t(locale, 'app.directory.distribution')}
         </h2>
         {!editing && (
           <PanelButton ref={add} onClick={() => start(empty)}>
@@ -69,7 +69,13 @@ export function DesktopDistribution({
         )}
       </header>
       {!editing && (
-        <p>{tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}</p>
+        <div className="directory-locale">
+          <h3>{label}</h3>
+          <span>·</span>
+          <span>
+            {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
+          </span>
+        </div>
       )}
       <DesktopPlaceMap
         host={host}

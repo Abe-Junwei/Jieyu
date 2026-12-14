@@ -69,7 +69,7 @@ export function useDesktopMetadataController(
     setConflict(null);
     request.current = null;
   };
-  const [width, setWidth] = useState(240);
+  const [widths, setWidths] = useState<Record<string, number>>({});
   const [recordOpen, setRecordOpen] = useState(false);
   const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
   const load = async (preserve?: { revision: number }) => {
@@ -268,8 +268,8 @@ export function useDesktopMetadataController(
     // Retry only the read after a directory commit, keeping the parent draft and its merge base.
     load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
-    width,
-    setWidth,
+    widths,
+    setWidths,
     recordOpen,
     setRecordOpen,
     refreshDirectory: (revision: number) => load({ revision }),

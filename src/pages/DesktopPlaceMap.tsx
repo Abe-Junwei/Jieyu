@@ -242,7 +242,7 @@ export function DesktopPlaceMap(props: Props) {
           <OnlineMap {...props} fail={() => setState('failed')} />
         ) : (
           <>
-            <strong>OpenStreetMap</strong>
+            <strong>{t(locale, 'app.directory.map')} · OpenStreetMap</strong>
             <p>{t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}</p>
             <PanelButton onClick={() => setState('online')}>
               {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}

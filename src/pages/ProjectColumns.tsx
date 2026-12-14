@@ -3,12 +3,14 @@ import { t, useLocale } from '../i18n';
 
 export function ProjectColumns({
   basic = false,
+  catalog = false,
   width,
   setWidth,
   children,
 }: {
   basic?: boolean;
-  width: number;
+  catalog?: boolean;
+  width: number | undefined;
   setWidth: (value: number) => void;
   children: [ReactNode, ReactNode];
 }) {
@@ -25,16 +27,18 @@ export function ProjectColumns({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const min = basic ? 320 : 180;
-  const gap = basic ? 32 : 16;
+  const min = basic ? 320 : catalog ? 304 : 180;
+  const gap = basic || catalog ? 32 : 16;
   const max = Math.max(min, Math.floor(available) - 2 * gap - 1 - (basic ? 300 : 400));
   const clamp = (value: number) => Math.min(max, Math.max(min, Math.round(value)));
-  const current = clamp(width);
+  const defaultWidth = basic ? 448 : catalog ? 336 : 240;
+  const current = clamp(width ?? defaultWidth);
   return (
     <div
       ref={container}
       className={basic ? 'project-columns project-basic' : 'project-columns directory'}
       data-sidebar={current}
+      data-catalog={catalog}
     >
       {children[0]}
       <div
@@ -58,7 +62,7 @@ export function ProjectColumns({
           if (drag.current !== null && e.currentTarget.hasPointerCapture(e.pointerId))
             setWidth(clamp(e.clientX - drag.current));
         }}
-        onDoubleClick={() => setWidth(basic ? 448 : 240)}
+        onDoubleClick={() => setWidth(defaultWidth)}
         onKeyDown={(e) => {
           const step = 16;
           const next = {

@@ -470,12 +470,14 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await click('Save record');
     await screen.findByText('2000');
     expect(document.activeElement?.textContent).toBe('Edit');
-    const literacy = screen.getByText(/Literacy.*·/);
+    const literacy = screen.getByText('Literacy', { selector: 'summary span' });
     fireEvent.click(literacy);
     const section = literacy.closest('details')!;
     fireEvent.click(section.querySelector('button')!);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByText(/Literacy.*·/).closest('details')?.open).toBe(true);
+    expect(
+      screen.getByText('Literacy', { selector: 'summary span' }).closest('details')?.open,
+    ).toBe(true);
     expect(document.activeElement?.textContent).toBe('Add record');
     tab('Basic information');
     expect(await screen.findByText('Schemes: 1')).toBeVisible();

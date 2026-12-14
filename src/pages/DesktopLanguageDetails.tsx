@@ -1,79 +1,13 @@
+import { dashboardTitle } from './desktopDashboardDisplay';
+import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { type DirectoryContext, DirectoryFooter } from './DesktopLanguageDirectory';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
-import type { DictKey } from '../i18n/dictKeys';
+import { ProfileField } from './LanguageProfileField';
 
-const choices: Record<string, string[]> = {
-  scope: ['individual', 'macrolanguage', 'collection', 'special', 'private-use'],
-  language_type: ['living', 'historical', 'extinct', 'ancient', 'constructed', 'special'],
-  modality: ['spoken', 'signed', 'written', 'mixed'],
-  macroarea: ['Africa', 'Eurasia', 'Papunesia', 'Australia', 'North America', 'South America'],
-  official_status: ['national', 'regional', 'recognized_minority', 'none'],
-  documentation_level: ['undocumented', 'marginally', 'fragmentary', 'fair', 'well_documented'],
-  speaker_trend: ['growing', 'stable', 'shrinking', 'unknown'],
-  endangerment_level: [
-    'safe',
-    'vulnerable',
-    'definitely_endangered',
-    'severely_endangered',
-    'critically_endangered',
-    'extinct',
-  ],
-  aes_status: ['not_endangered', 'threatened', 'shifting', 'moribund', 'nearly_extinct', 'extinct'],
-  intergenerational_transmission: ['all_ages', 'adults_only', 'elderly_only', 'very_few', 'none'],
-};
-export function fieldLabel(locale: ReturnType<typeof useLocale>, key: string) {
-  return t(locale, `app.directory.${key}` as DictKey);
-}
-export function ProfileField({
-  field,
-  value,
-  read = false,
-}: {
-  field: string;
-  value: string;
-  read?: boolean;
-}) {
-  const locale = useLocale();
-  const options = choices[field];
-  const label = fieldLabel(locale, field);
-  if (read)
-    return (
-      <div>
-        <dt>{label}</dt>
-        <dd>{value ? (options?.includes(value) ? fieldLabel(locale, value) : value) : '—'}</dd>
-      </div>
-    );
-  return (
-    <FormField label={label}>
-      {options ? (
-        <select name={field} defaultValue={value}>
-          <option value="">—</option>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {fieldLabel(locale, o)}
-            </option>
-          ))}
-        </select>
-      ) : field.endsWith('_json') ? (
-        <textarea
-          name={field}
-          defaultValue={value}
-          placeholder={field === 'notes_json' ? '' : t(locale, 'app.directory.lines')}
-        />
-      ) : (
-        <input
-          name={field}
-          defaultValue={value}
-          pattern={field === 'iso6393' ? '[a-z]{3}' : undefined}
-        />
-      )}
-    </FormField>
-  );
-}
 const main = [
   'autonym',
   'iso6393',
@@ -120,30 +54,48 @@ export function ProfileFields({
     : Object.hasOwn(language.name, 'und')
       ? 'und'
       : locale;
-  const items = keys.map((field) => (
-    <ProfileField
-      key={field}
-      field={field}
-      read={!editing}
-      value={
-        field === 'notes_json'
-          ? (notes[noteLocale] ?? '')
-          : field.endsWith('_json')
-            ? (JSON.parse(fields[field] ?? '[]') as string[]).join('\n')
-            : (fields[field] ?? '')
-      }
-    />
-  ));
-  if (!research)
-    items.unshift(
-      <ProfileField
-        key="abbreviation"
-        field="abbreviation"
-        read={!editing}
-        value={language.profile?.abbreviation ?? ''}
-      />,
+  const valueFor = (field: string) => {
+    if (field === 'abbreviation') return language.profile?.abbreviation ?? '';
+    if (field === 'notes_json') return notes[noteLocale] ?? '';
+    if (field.endsWith('_json')) return (JSON.parse(fields[field] ?? '[]') as string[]).join('\n');
+    return fields[field] ?? '';
+  };
+  const fieldRow = (field: string) => (
+    <ProfileField key={field} field={field} read={!editing} value={valueFor(field)} />
+  );
+  const base = ['abbreviation', 'autonym', 'iso6393', 'glottocode'];
+  const classification = main.slice(main.indexOf('language_type'), main.indexOf('language_code'));
+  const codes = main.slice(main.indexOf('language_code'));
+  if (!editing) {
+    const parent = context.model.nodes.find((n) => n.id === language.parentId);
+    return (
+      <dl className="directory-properties">
+        {research ? (
+          usage.map(fieldRow)
+        ) : (
+          <>
+            {base.filter((field) => field !== 'glottocode' || valueFor(field)).map(fieldRow)}
+            <div>
+              <dt>{t(locale, 'app.directory.parent')}</dt>
+              <dd>
+                {parent ? dashboardTitle(parent.name, locale) : t(locale, 'app.directory.root')}
+              </dd>
+            </div>
+            <div>
+              <dt>{t(locale, 'app.directory.orthographies')}</dt>
+              <dd>
+                {context.model.schemes
+                  .filter((s) => s.languageId === language.id)
+                  .map((s) => dashboardTitle(s.name, locale))
+                  .join(' · ') || '—'}
+              </dd>
+            </div>
+            {[...classification, ...codes].filter(valueFor).map(fieldRow)}
+          </>
+        )}
+      </dl>
     );
-  if (!editing) return <dl className="directory-grid">{items}</dl>;
+  }
   return (
     <form
       onSubmit={(e) => {
@@ -184,8 +136,18 @@ export function ProfileFields({
             <input name="name" defaultValue={label} required pattern=".*\S.*" />
           </FormField>
         )}
-        {items}
+        {(research ? usage : base).map(fieldRow)}
       </div>
+      {!research && (
+        <div className="directory-groups">
+          <DirectoryDisclosure title={t(locale, 'app.info.classification')}>
+            <div className="directory-grid">{classification.map(fieldRow)}</div>
+          </DirectoryDisclosure>
+          <DirectoryDisclosure title={t(locale, 'app.info.codes')}>
+            <div className="directory-grid">{codes.map(fieldRow)}</div>
+          </DirectoryDisclosure>
+        </div>
+      )}
       <DirectoryFooter
         cancel={() => edit('')}
         title={t(locale, research ? 'app.directory.save' : 'app.directory.saveLanguage')}
@@ -194,7 +156,7 @@ export function ProfileFields({
   );
 }
 export function DesktopLanguageDetails(
-  props: DirectoryContext & { roles: ReactNode; options: { id: string; path: string }[] },
+  props: DirectoryContext & { options: { id: string; path: string }[] },
 ) {
   const { language, edit, editing, label, save, options, model } = props;
   const locale = useLocale();
@@ -218,9 +180,6 @@ export function DesktopLanguageDetails(
         <h2>{label}</h2>
         {!editing && (
           <>
-            <PanelButton onClick={() => edit('register')}>
-              {t(locale, 'app.directory.add')}
-            </PanelButton>
             <PanelButton
               onClick={() => {
                 setParent(language.parentId ?? '');
@@ -272,12 +231,6 @@ export function DesktopLanguageDetails(
         </form>
       ) : (
         <ProfileFields context={props} />
-      )}
-      {!editing && (
-        <details>
-          <summary>{t(locale, 'app.directory.role')}</summary>
-          {props.roles}
-        </details>
       )}
     </>
   );

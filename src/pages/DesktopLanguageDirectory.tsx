@@ -9,7 +9,7 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { useDesktopMetadataController } from './useDesktopMetadataController';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
+import { LanguageDirectoryNavigation } from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { useLocale, t } from '../i18n';
 import { DesktopDistribution } from './DesktopDistribution';
@@ -72,8 +72,8 @@ export function DesktopLanguageDirectory({
   const [retrySave, setRetrySave] = useState<(() => void) | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [query, setQuery] = useState('');
-  const { width, setWidth } = model;
+  const [selectedScheme, selectScheme] = useState('');
+  const catalog = tab === 'languages' || tab === 'orthographies';
   const lock = useRef(false);
   const { nodes, snapshot } = model;
   const members = new Set(
@@ -185,38 +185,20 @@ export function DesktopLanguageDirectory({
             }),
         }
       : null;
+  const schemes = model.schemes.filter((s) => s.languageId === id);
+  const schemeId = (schemes.find((s) => s.id === selectedScheme) ?? schemes[0])?.id ?? '';
   return (
-    <ProjectColumns width={width} setWidth={setWidth}>
-      <aside>
-        <FormField label={t(locale, 'app.directory.select')}>
-          <input
-            disabled={!!editing || busy || !!retrySave}
-            type="search"
-            placeholder={t(locale, 'app.directory.search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </FormField>
-        {options
-          .filter((o) => o.path.toLowerCase().includes(query.toLowerCase()))
-          .map((o) => (
-            <PanelButton
-              className="directory-choice"
-              key={o.id}
-              aria-current={id === o.id}
-              disabled={!!editing || busy || !!retrySave}
-              title={o.path}
-              onClick={() => selectNode(o.id)}
-            >
-              <span
-                className="directory-node"
-                data-depth={Math.min(o.path.split(' / ').length - 1, 5)}
-              >
-                {o.label}
-              </span>
-            </PanelButton>
-          ))}
-      </aside>
+    <ProjectColumns
+      catalog={catalog}
+      width={model.widths[tab]}
+      setWidth={(value) => model.setWidths((prev) => ({ ...prev, [tab]: value }))}
+    >
+      <LanguageDirectoryNavigation
+        {...{ tab, options, model, edit, roles, schemeId, selectScheme }}
+        selected={id}
+        choose={selectNode}
+        locked={!!editing || busy || model.busy || !!retrySave || !context}
+      />
       <fieldset
         disabled={busy || model.busy || model.unknown || !!retrySave}
         className="directory-content"
@@ -229,7 +211,7 @@ export function DesktopLanguageDirectory({
             </PanelButton>
           </legend>
         )}
-        <div className="directory-narrow">
+        <div className="directory-narrow" hidden={!!editing || tab === 'orthographies'}>
           <select
             className="select-caret"
             aria-label={t(locale, 'app.directory.select')}
@@ -256,11 +238,13 @@ export function DesktopLanguageDirectory({
           </div>
         )}
         {context && tab === 'languages' && (
-          <DesktopLanguageDetails {...context} roles={roles} options={options} />
+          <DesktopLanguageDetails {...context} options={options} />
         )}
         {context && tab === 'distribution' && <DesktopDistribution {...context} />}
         {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
-        {context && tab === 'orthographies' && <DesktopSchemes {...context} />}
+        {context && tab === 'orthographies' && (
+          <DesktopSchemes {...context} selected={schemeId} select={selectScheme} />
+        )}
       </fieldset>
     </ProjectColumns>
   );

@@ -1,0 +1,79 @@
+import { FormField } from '../components/ui/FormField';
+import { t, useLocale } from '../i18n';
+import type { DictKey } from '../i18n/dictKeys';
+
+const choices: Record<string, string[]> = {
+  scope: ['individual', 'macrolanguage', 'collection', 'special', 'private-use'],
+  language_type: ['living', 'historical', 'extinct', 'ancient', 'constructed', 'special'],
+  modality: ['spoken', 'signed', 'written', 'mixed'],
+  macroarea: ['Africa', 'Eurasia', 'Papunesia', 'Australia', 'North America', 'South America'],
+  official_status: ['national', 'regional', 'recognized_minority', 'none'],
+  documentation_level: ['undocumented', 'marginally', 'fragmentary', 'fair', 'well_documented'],
+  speaker_trend: ['growing', 'stable', 'shrinking', 'unknown'],
+  endangerment_level: [
+    'safe',
+    'vulnerable',
+    'definitely_endangered',
+    'severely_endangered',
+    'critically_endangered',
+    'extinct',
+  ],
+  aes_status: ['not_endangered', 'threatened', 'shifting', 'moribund', 'nearly_extinct', 'extinct'],
+  intergenerational_transmission: ['all_ages', 'adults_only', 'elderly_only', 'very_few', 'none'],
+};
+export function fieldLabel(locale: ReturnType<typeof useLocale>, key: string) {
+  return t(locale, `app.directory.${key}` as DictKey);
+}
+export function profileDisplayValue(
+  locale: ReturnType<typeof useLocale>,
+  field: string,
+  value: string,
+) {
+  return choices[field]?.includes(value) ? fieldLabel(locale, value) : value;
+}
+export function ProfileField({
+  field,
+  value,
+  read = false,
+}: {
+  field: string;
+  value: string;
+  read?: boolean;
+}) {
+  const locale = useLocale();
+  const options = choices[field];
+  const label = fieldLabel(locale, field);
+  if (read)
+    return (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value ? profileDisplayValue(locale, field, value) : '—'}</dd>
+      </div>
+    );
+  return (
+    <FormField label={label}>
+      {options ? (
+        <select name={field} defaultValue={value}>
+          <option value="">—</option>
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {fieldLabel(locale, o)}
+            </option>
+          ))}
+        </select>
+      ) : field.endsWith('_json') ? (
+        <textarea
+          name={field}
+          defaultValue={value}
+          placeholder={field === 'notes_json' ? '' : t(locale, 'app.directory.lines')}
+        />
+      ) : (
+        <input
+          name={field}
+          defaultValue={value}
+          pattern={field === 'iso6393' ? '[a-z]{3}' : undefined}
+        />
+      )}
+    </FormField>
+  );
+}

@@ -114,7 +114,8 @@
   outline: 1.5px solid var(--focus-color);
   outline-offset: -2px;
 }
-.project-basic {
+.project-basic,
+.project-columns[data-catalog='true'] {
   column-gap: 32px;
 }
 .project-settings,
