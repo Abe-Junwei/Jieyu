@@ -16,7 +16,20 @@ import type {
   ProjectCreationHistoryChange,
 } from './projectCreationTypes';
 import type { CreationCatalogPage } from './creationCatalogTypes';
+export interface PlaceSuggestion {
+  description: string;
+  latitude: number;
+  longitude: number;
+  country_code: string | null;
+}
 export interface DesktopReadHost {
+  mapTile?(sessionId: string, id: string, path: string): Promise<ArrayBuffer>;
+  searchPlace?(
+    sessionId: string,
+    id: string,
+    query: string,
+    locale: string,
+  ): Promise<PlaceSuggestion[]>;
   projectCenter?(
     input: import('./projectCenterTypes').ProjectCenterRequest,
   ): Promise<import('./projectCenterTypes').ProjectCenterResult>;

@@ -1,0 +1,196 @@
+import { DesktopPlaceMap } from './DesktopPlaceMap';
+import { useState, useRef, useEffect } from 'react';
+import type { Place } from '../app/desktopProjectReadPageAccess';
+import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
+import { RemoveRecord } from './DesktopLanguageRecords';
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
+import { t, tf, useLocale } from '../i18n';
+import { getCountryOptions } from './languageMetadataWorkspace.country';
+
+const noPlaces: Place[] = [];
+const empty: Place = {
+  id: '',
+  latitude: null,
+  longitude: null,
+  description: null,
+  country_code: null,
+};
+export function DesktopDistribution({
+  host,
+  sessionId,
+  language,
+  label,
+  editing,
+  edit,
+  save,
+}: DirectoryContext) {
+  const locale = useLocale();
+  const countries = getCountryOptions(locale);
+  const places = language.profile?.places ?? noPlaces;
+  const [draft, setDraft] = useState(empty);
+  const [selected, select] = useState('');
+  const restore = useRef<string | null | undefined>(undefined);
+  const add = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (editing || restore.current === undefined) return;
+    const target =
+      places.find((p) => p.id === restore.current) ??
+      (restore.current === '' ? places.at(-1) : undefined);
+    restore.current = undefined;
+    if (target) {
+      select(target.id);
+      document.getElementById('place-' + target.id)?.focus();
+    } else add.current?.focus();
+  }, [editing, places]);
+  const start = (place: Place) => {
+    restore.current = place.id || null;
+    setDraft(place);
+    select(place.id);
+    edit('place');
+  };
+  const marked = places.filter((p) => p.latitude !== null);
+  const title = (p: Place) =>
+    [countries.find((c) => c.value === p.country_code)?.label ?? p.country_code, p.description]
+      .filter(Boolean)
+      .join(' · ') || t(locale, 'app.directory.place');
+  return (
+    <>
+      <header>
+        <h2>
+          {editing
+            ? t(locale, draft.id ? 'app.directory.editPlace' : 'app.directory.addPlace')
+            : label}
+        </h2>
+        {!editing && (
+          <PanelButton ref={add} onClick={() => start(empty)}>
+            {t(locale, 'app.directory.addPlace')}
+          </PanelButton>
+        )}
+      </header>
+      <DesktopPlaceMap
+        host={host}
+        sessionId={sessionId}
+        languageId={language.id}
+        places={places}
+        draft={editing ? draft : null}
+        selected={selected}
+        select={(id) => {
+          select(id);
+          if (id && !editing) document.getElementById('place-' + id)?.focus();
+        }}
+        change={(values) => setDraft((p) => ({ ...p, ...values }))}
+      />
+      {editing ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            restore.current = draft.id;
+            save({
+              action: 'place',
+              value: { ...draft, description: draft.description?.trim() || null },
+            });
+          }}
+        >
+          <div className="directory-grid">
+            <FormField label={t(locale, 'app.directory.country')}>
+              <select
+                value={draft.country_code ?? ''}
+                onChange={(e) => setDraft({ ...draft, country_code: e.target.value || null })}
+              >
+                <option value="">—</option>
+                {countries.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label={t(locale, 'app.directory.description')}>
+              <input
+                value={draft.description ?? ''}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                required={
+                  !draft.country_code && draft.latitude === null && draft.longitude === null
+                }
+              />
+            </FormField>
+            {(['latitude', 'longitude'] as const).map((k) => {
+              const limit = k === 'latitude' ? 90 : 180;
+              return (
+                <FormField key={k} label={t(locale, `app.directory.${k}`)}>
+                  <input
+                    type="number"
+                    step="any"
+                    min={-limit}
+                    max={limit}
+                    required={draft[k === 'latitude' ? 'longitude' : 'latitude'] !== null}
+                    value={draft[k] ?? ''}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        [k]: e.target.value === '' ? null : e.target.valueAsNumber,
+                      })
+                    }
+                  />
+                </FormField>
+              );
+            })}
+          </div>
+          <div className="directory-row">
+            {t(locale, 'app.directory.coords')}
+            <PanelButton
+              variant="ghost"
+              onClick={() => setDraft({ ...draft, latitude: null, longitude: null })}
+            >
+              {t(locale, 'app.directory.clear')}
+            </PanelButton>
+          </div>
+          {draft.id && (
+            <RemoveRecord remove={() => save({ action: 'removePlace', recordId: draft.id })} />
+          )}
+          <DirectoryFooter
+            cancel={() => {
+              restore.current = draft.id || null;
+              edit('');
+            }}
+            title={t(locale, 'app.directory.savePlace')}
+          />
+        </form>
+      ) : (
+        <>
+          <p>
+            {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
+          </p>
+          {places.map((p, index) => (
+            <div
+              key={p.id}
+              id={'place-' + p.id}
+              tabIndex={-1}
+              className="directory-row"
+              aria-current={p.id === selected}
+            >
+              <span className="directory-pin" data-empty={p.latitude === null}>
+                {index + 1}
+              </span>
+              <strong>{title(p)}</strong>
+              <span>
+                {p.latitude === null
+                  ? t(locale, 'app.directory.missing')
+                  : [p.latitude, p.longitude].join(', ')}
+              </span>
+              {p.latitude !== null && (
+                <PanelButton variant="ghost" size="compact" onClick={() => select(p.id)}>
+                  {t(locale, 'app.directory.locate')}
+                </PanelButton>
+              )}
+              <PanelButton variant="ghost" size="compact" onClick={() => start(p)}>
+                {t(locale, 'app.directory.edit')}
+              </PanelButton>
+            </div>
+          ))}
+        </>
+      )}
+    </>
+  );
+}

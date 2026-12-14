@@ -68,7 +68,7 @@ export function DesktopLayerLanguageMembers(props: {
                 )
               }
             >
-              <option value="">{t(locale, 'app.desktopTranscription.layerVarietyUnset')}</option>
+              <option value="">{t(locale, 'app.desktopTranscription.layerBindingUnset')}</option>
               {(orthographies.data?.[member.languageId] ?? []).map((o) => (
                 <option key={o.id} value={o.id}>
                   {layerLabel(o.name, locale, o.id)}

@@ -30,11 +30,6 @@ export function desktopMetadataSections({
   onRegister: (role: CreationRole) => void;
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
-  const blockedVarieties = [
-    ...new Set(
-      model.varietyUses.filter((item) => item.replacement === null).map((item) => item.name),
-    ),
-  ].join('、');
   const basic = (
     <>
       <FormField label={t(locale, 'app.metadata.name')} htmlFor="metadata-name">
@@ -75,13 +70,7 @@ export function desktopMetadataSections({
       {(['object', 'working'] as const).map((role) => (
         <div key={role} data-metadata-role={role}>
           <DesktopCreationLanguageField
-            withVarieties={kind === 'project'}
-            onRenameVariety={
-              kind === 'project' && featureFlags.desktopLayerRecordsEnabled
-                ? (languageId, list, from, to) =>
-                    model.renameVariety(role, languageId, list, from, to)
-                : undefined
-            }
+            multipleSelection={kind === 'project'}
             host={host}
             invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
             label={t(locale, `app.creation.${role}`)}
@@ -93,32 +82,6 @@ export function desktopMetadataSections({
           />
         </div>
       ))}
-      {model.varietyUses.length ? (
-        <div>
-          {blockedVarieties && (
-            <p className="panel-form-error" role="alert">
-              {t(locale, 'app.metadata.varietyInUse')}
-            </p>
-          )}
-          <ul>
-            {model.varietyUses.map((item) => (
-              <li key={JSON.stringify([item.id, item.name, item.replacement])}>
-                {item.replacement === null
-                  ? item.name
-                  : tf(locale, 'app.metadata.varietyRenameImpact', {
-                      from: item.name,
-                      to: item.replacement,
-                    })}
-                {' · '}
-                {dashboardTitle(item.manuscriptTitle, locale)}
-                {' · '}
-                {dashboardTitle(item.layerName, locale)}
-                {item.deleted ? ` · ${t(locale, 'app.metadata.varietyLayerDeleted')}` : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </>
   );
   const custom = (

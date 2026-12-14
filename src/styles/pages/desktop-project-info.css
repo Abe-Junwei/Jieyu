@@ -26,7 +26,7 @@
 .project-info-scroll {
   overflow: auto;
   padding: 24px var(--project-inset);
-  container-type: inline-size;
+  container: project / inline-size;
 }
 .project-info-page .project-info-fields.panel-design-match {
   width: min(100%, 628px);
@@ -60,4 +60,8 @@
 }
 .project-info-page .desktop-tabs-underline button[aria-selected='true'] {
   border-bottom-color: var(--brand-solid);
+}
+
+.project-info-page .project-info-fields.panel-design-match[data-directory='true'] {
+  width: 100%;
 }

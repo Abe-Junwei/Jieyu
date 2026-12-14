@@ -705,3 +705,60 @@ it('keeps capture identity across history, reads partial times and rejects stale
   f.call('reopen');
   expect(f.get().capture?.locationText).toBe('Elsewhere');
 });
+it('persists project language bindings with the asset and replays the change as one action', () => {
+  const f = fixture();
+  const { languageId } = f.db
+    .prepare('SELECT language_id AS languageId FROM project_languages LIMIT 1')
+    .get() as { languageId: string };
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    name: { und: 'Local' },
+    languageId,
+    sourceType: 'user-custom',
+    scriptTag: 'Latn',
+  });
+  const languages = [{ languageId, orthographyId: scheme.id }];
+  const assetId = f.get().asset.id;
+  expect(() =>
+    f.call('assets.patch', {
+      ...f.patchInput(),
+      patch: { languages: [...languages, ...languages] },
+    }),
+  ).toThrow();
+  f.call('assets.patch', { ...f.patchInput(), patch: { languages, description: 'Updated' } });
+  expect(f.get().languages).toEqual(languages);
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().languages).toEqual([]);
+  f.call('history.redo', f.request('redo'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(callDesktopSession(reopened.sessionId, 'assets.get', { assetId })).toMatchObject({
+    languages,
+    asset: { description: 'Updated' },
+  });
+});
+it('rejects an orthography on audio and rolls back the information patch', () => {
+  const f = fixture();
+  const { languageId } = f.db
+    .prepare('SELECT language_id AS languageId FROM project_languages LIMIT 1')
+    .get() as { languageId: string };
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    name: { und: 'A' },
+    languageId,
+    sourceType: 'user-custom',
+    scriptTag: 'Latn',
+  });
+  f.db
+    .prepare("UPDATE attachment_files SET kind='audio',mime_type='audio/wav' WHERE id=?")
+    .run(f.get().asset.file_id);
+  const before = f.get();
+  expect(() =>
+    f.call('assets.patch', {
+      ...f.patchInput(),
+      patch: { description: 'failed', languages: [{ languageId, orthographyId: scheme.id }] },
+    }),
+  ).toThrow('audio');
+  expect(f.get()).toEqual(before);
+  const languages = [{ languageId, orthographyId: null }];
+  f.call('assets.patch', { ...f.patchInput(), patch: { languages } });
+  expect(f.get().languages).toEqual(languages);
+});

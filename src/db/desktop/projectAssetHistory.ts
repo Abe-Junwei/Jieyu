@@ -1,3 +1,4 @@
+import { writeAssetLanguages } from './projectAssets';
 import { writeAssetCapture } from './assetCapture';
 import {
   restoreRegistration,
@@ -49,7 +50,12 @@ function content(value: AssetSnapshot | null) {
     updated_at: _time,
     ...asset
   } = value.asset;
-  return { asset, capture: value.capture ?? null, links: value.links.map(linkContent) };
+  return {
+    asset,
+    languages: value.languages ?? [],
+    capture: value.capture ?? null,
+    links: value.links.map(linkContent),
+  };
 }
 export function rememberAssetChange(
   db: Sqlite,
@@ -104,6 +110,7 @@ export function assetChange(
     affectsInformation:
       before === null ||
       after === null ||
+      JSON.stringify(before.languages) !== JSON.stringify(after.languages) ||
       JSON.stringify(before.capture) !== JSON.stringify(after.capture) ||
       (
         [
@@ -199,6 +206,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       db.prepare(`INSERT INTO project_assets (${keys}) VALUES (${keys.map(() => '?')})`).run(
         ...keys.map((k) => row[k]),
       );
+    writeAssetLanguages(db, undo.id, target.languages ?? []);
     writeAssetCapture(db, undo.id, current?.capture ?? null, target.capture ?? null);
     for (const link of target.links) {
       const live = liveLinks.get(link.id);

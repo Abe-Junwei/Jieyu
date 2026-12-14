@@ -1,3 +1,4 @@
+import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
 import { DesktopCaptureFields } from './DesktopCaptureFields';
 import '../styles/pages/desktop-fieldwork.css';
@@ -88,7 +89,9 @@ export function DesktopAssetForm({
               </PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={retained || model.busy || !ready || model.conflict !== null}
+                disabled={
+                  !!model.binding || retained || model.busy || !ready || model.conflict !== null
+                }
                 onClick={() => void (model.unknown ? model.check() : model.save())}
               >
                 {t(
@@ -206,12 +209,24 @@ export function DesktopAssetForm({
                   </div>
                 )}
                 {model.captureEnabled && key === 'description' && (
-                  <DesktopCaptureFields
-                    disabled={disabled}
-                    draft={model.capture}
-                    onChange={model.setCapture}
-                    attempted={model.invalid}
-                  />
+                  <>
+                    <DesktopAssetLanguages
+                      host={host}
+                      sessionId={sessionId}
+                      assetId={model.snapshot!.asset.id}
+                      rows={model.languages}
+                      pending={model.binding}
+                      confirm={model.setBinding}
+                      change={model.setLanguages}
+                      disabled={disabled}
+                    />
+                    <DesktopCaptureFields
+                      disabled={disabled}
+                      draft={model.capture}
+                      onChange={model.setCapture}
+                      attempted={model.invalid}
+                    />
+                  </>
                 )}
               </Fragment>
             );
@@ -281,7 +296,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={model.conflict !== null}
+                disabled={!!model.binding || model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}

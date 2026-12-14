@@ -40,6 +40,9 @@ const desktop = {
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),
   closeDesktopSession: (sessionId: string) =>
     ipcRenderer.invoke('desktop:close-session', sessionId),
+  mapTile: (sessionId: string, id: string, path: string) => ipcRenderer.invoke('desktop:distribution-tile', sessionId, id, path),
+  searchPlace: (sessionId: string, id: string, query: string, locale: string) =>
+    ipcRenderer.invoke('desktop:distribution-search', sessionId, id, query, locale),
   desktopCall: (sessionId: string, method: string, args: unknown) =>
     ipcRenderer.invoke('desktop:call', sessionId, method, args),
   chooseLocalWhisper: (sessionId: string) =>

@@ -455,11 +455,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
 
-    getMetadataVarietyUses: (
-      sessionId: string,
-      input: Parameters<DesktopOperations['metadata.varietyUses']['check']>[0],
-    ) => once(sessionId, 'metadata.varietyUses', input),
-
     getMetadataLanguageUses: (
       sessionId: string,
       kind: 'project' | 'manuscript',
@@ -1007,18 +1002,25 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
       receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
-    createOrthography: (sessionId: string, input: OrthographyCreate) =>
-      receipted(sessionId, 'orthographies.create', { ...input }),
+    createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
+      receipted(sessionId, 'orthographies.create', { ...input }, operationId),
     createBridge: (sessionId: string, input: BridgeCreate) =>
       receipted(sessionId, 'bridges.create', { ...input }),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
-    updateLanguage: (sessionId: string, input: { id: string; locale: string; value: string }) =>
-      receipted(sessionId, 'catalog.updateLanguage', input),
+    updateLanguage: (
+      sessionId: string,
+      input:
+        import('./languageProfile').LanguageEdit | { id: string; locale: string; value: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'catalog.updateLanguage', { ...input }, operationId),
     listOrthographies: (sessionId: string, languageId: string) =>
       once(sessionId, 'orthographies.list', { languageId }),
-    updateOrthography: (sessionId: string, input: { id: string; scriptTag: string }) =>
-      receipted(sessionId, 'orthographies.update', input),
+    updateOrthography: (
+      sessionId: string,
+      input: import('./orthographyProfile').SchemeUpdate,
+      operationId?: string,
+    ) => receipted(sessionId, 'orthographies.update', { ...input }, operationId),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
       receipted(sessionId, 'bridges.update', input),

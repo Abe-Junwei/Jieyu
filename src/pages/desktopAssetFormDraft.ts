@@ -62,8 +62,18 @@ export function buildAssetFormAttempt(
             assetId: source.assetId,
             assetExpectedRevision: snapshot!.asset.metadata_revision,
             assetExpectedGeneration: snapshot!.asset.lifecycle_generation,
-            patch: information,
+            patch: { ...information },
           },
         };
   return saved;
+}
+
+export function initialAssetInformation(source: AssetFormSource): AssetInformation {
+  return {
+    displayName: source.kind === 'import' ? source.candidate.filename : '',
+    description: null,
+    sourceText: null,
+    licenseText: null,
+    accessText: null,
+  };
 }

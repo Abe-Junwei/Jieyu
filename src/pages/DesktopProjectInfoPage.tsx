@@ -4,7 +4,7 @@ import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-info.css';
 
-const tabs = ['basic', 'languages', 'custom'] as const;
+const tabs = ['basic', 'languages', 'orthographies', 'distribution', 'usage', 'custom'] as const;
 export type ProjectInfoTab = (typeof tabs)[number];
 
 export function DesktopProjectInfoPage({
@@ -16,6 +16,7 @@ export function DesktopProjectInfoPage({
   loaded,
   validationAttempt,
   hasCustom,
+  directory,
   sections,
 }: {
   root: RefObject<HTMLDivElement | null>;
@@ -26,15 +27,27 @@ export function DesktopProjectInfoPage({
   loaded: boolean;
   validationAttempt: number;
   hasCustom: boolean;
+  directory: boolean;
   sections: Record<ProjectInfoTab, ReactNode>;
 }) {
   const locale = useLocale();
   const title = t(locale, 'app.workspace.info');
   const items = tabs
-    .filter((id) => id !== 'custom' || hasCustom)
+    .filter(
+      (id) =>
+        (id !== 'custom' || hasCustom) &&
+        (directory || id === 'basic' || id === 'custom' || id === 'languages'),
+    )
     .map((id) => ({
       id,
-      label: t(locale, id === 'languages' ? 'app.metadata.projectLanguages' : `app.metadata.${id}`),
+      label: t(
+        locale,
+        id === 'languages'
+          ? 'app.metadata.projectLanguages'
+          : id === 'custom' || id === 'basic'
+            ? `app.metadata.${id}`
+            : `app.directory.${id}`,
+      ),
     }));
   const selected = tab === 'custom' && !hasCustom ? 'basic' : tab;
   useLayoutEffect(() => {
@@ -59,7 +72,10 @@ export function DesktopProjectInfoPage({
         onChange={setTab}
       />
       <div className="project-info-scroll">
-        <div className="desktop-creation-dialog panel-design-match project-info-fields">
+        <div
+          className="desktop-creation-dialog panel-design-match project-info-fields"
+          data-directory={directory && selected !== 'basic' && selected !== 'custom'}
+        >
           {feedback}
           {items.map(({ id }) => (
             <div

@@ -1,0 +1,193 @@
+.directory {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, min(attr(data-sidebar px, 240px), calc(100% - 433px)))
+    1px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.directory aside,
+.directory-content,
+.directory form,
+.directory details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.directory aside {
+  position: sticky;
+  top: 0;
+  max-height: 75vh;
+  overflow: auto;
+  gap: 4px;
+}
+.directory-node {
+  flex: 1;
+  text-align: start;
+  padding-inline-start: calc(attr(data-depth type(<integer>), 0) * 12px);
+}
+.directory-row[aria-current='true'] {
+  background: var(--surface-header);
+}
+.directory-split:focus-visible,
+.directory summary:focus-visible,
+.directory-row:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+.directory-split {
+  align-self: stretch;
+  width: 11px;
+  margin-inline: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--border-subtle), var(--border-subtle)) center/1px 100% no-repeat;
+}
+.directory-split:is(:hover, :focus-visible) {
+  background-image: linear-gradient(var(--brand-solid), var(--brand-solid));
+}
+.directory-content {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  container: detail / inline-size;
+}
+.directory .directory-narrow {
+  display: none;
+}
+.directory summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 36px;
+}
+.directory details,
+.directory-row,
+.directory-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 12px;
+}
+.directory details[open] summary {
+  margin-bottom: 12px;
+}
+.directory-row,
+.directory header,
+.directory-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.directory h2,
+.directory-row > div:first-child,
+.directory-row > strong {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.directory h2 {
+  font-size: 18px;
+  line-height: 28px;
+}
+.directory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.directory dt,
+.directory p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+.directory dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.directory-footer {
+  position: sticky;
+  bottom: -24px;
+  background: var(--surface-panel);
+  justify-content: flex-end;
+  z-index: 2;
+  padding-block: 16px 24px;
+}
+.directory-map {
+  isolation: isolate;
+  position: relative;
+  min-height: 200px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  justify-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.directory-map p {
+  max-width: 36ch;
+}
+.directory-pin {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--surface-panel);
+  border-radius: 50%;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--surface-panel);
+  background: var(--brand-solid);
+}
+.directory-pin[data-empty='true'] {
+  color: var(--text-secondary);
+  border: 1px dashed currentColor;
+  background: transparent;
+}
+@container project (width < 800px) {
+  .directory {
+    display: block;
+  }
+  .directory aside,
+  .directory-split {
+    display: none;
+  }
+  .directory .directory-narrow {
+    display: block;
+  }
+}
+@container detail (width < 390px) {
+  .directory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.directory-canvas {
+  position: absolute;
+  inset: 0;
+  text-align: left;
+}
+.directory-map:has(.directory-canvas) {
+  height: 280px;
+}
+.directory-map .directory-overview {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--surface-panel);
+}
+.directory-map .directory-pin {
+  cursor: pointer;
+  box-shadow: var(--shadow-popover);
+}
+.directory-map .directory-pin[aria-pressed='true'] {
+  outline: 3px solid var(--brand-solid);
+  z-index: 1;
+}

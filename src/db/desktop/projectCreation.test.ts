@@ -459,7 +459,7 @@ it('rejects invalid default/mode/name/missing operation id and does not leak a d
   expect(count(item.db, 'layers')).toBe(0);
 });
 
-it('rejects two draft identities resolving to the same catalog language instead of silently merging role members', () => {
+it('creates independent same-code language nodes for distinct project drafts', () => {
   const item = openConfigured();
   const input = {
     ...manuscriptRequest(item),
@@ -473,11 +473,16 @@ it('rejects two draft identities resolving to the same catalog language instead 
     })),
     operationId: 'duplicate-resolution',
   };
-  expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
-    'language is duplicated in role',
-  );
-  expect(count(item.db, 'languages')).toBe(2);
-  expect(count(item.db, 'manuscripts')).toBe(0);
+  const project = empty();
+  const created = createConfiguredProject(project.db, {
+    ...projectRequest(project.folder),
+    objectLanguages: input.objectLanguages,
+    workingLanguages: [input.objectLanguages[0]!],
+    newLanguages: input.newLanguages,
+  });
+  expect(new Set(created.objectLanguages.map((m) => m.languageId)).size).toBe(2);
+  expect(created.objectLanguages[0]?.languageId).toBe(created.workingLanguages[0]?.languageId);
+  expect(count(project.db, 'languages')).toBe(2);
 });
 
 it('keeps same-name code-less registrations distinct through manuscript and layer creation', () => {
@@ -622,16 +627,13 @@ it('still accepts and validates legacy starting-layer payloads without creating 
   expect(count(item.db, 'manuscripts')).toBe(before);
 });
 
-it('preserves role-specific varieties through project creation, edit, undo, and reopen', () => {
+it('preserves role-specific language IDs through project creation, edit, undo, and reopen', () => {
   const item = empty();
   const request = projectRequest(item.folder);
   const created = createConfiguredProject(item.db, {
     ...request,
-    objectLanguages: [
-      request.objectLanguages[0],
-      { languageId: 'english-draft', dialects: ['Scots English', 'Northern English'] },
-    ],
-    workingLanguages: [{ languageId: 'english-draft', vernaculars: ['Local English'] }],
+    objectLanguages: [request.objectLanguages[0], { languageId: 'english-draft' }],
+    workingLanguages: [{ languageId: 'english-draft' }],
   });
   item.project.close();
   projects.splice(projects.indexOf(item.project), 1);
@@ -642,21 +644,18 @@ it('preserves role-specific varieties through project creation, edit, undo, and 
       id: created.project.id,
     }) as import('./metadataSnapshot').MetadataSnapshot;
   const before = read();
-  expect(before.objectLanguages[1]?.dialects).toEqual(['Scots English', 'Northern English']);
-  expect(before.workingLanguages[0]?.vernaculars).toEqual(['Local English']);
-  const { dialects: _dialects, ...selection } = before.objectLanguages[1]!;
   callDesktopSession(sessionId, 'project.metadata.update', {
     id: created.project.id,
     expectedRevision: before.revision,
-    operationId: 'remove-dialects',
+    operationId: 'remove-member',
     patch: {
       title: before.title.und,
-      objectLanguages: [before.objectLanguages[0], selection],
+      objectLanguages: [before.objectLanguages[0]],
       workingLanguages: before.workingLanguages,
       newLanguages: [],
     },
   });
-  expect(read().objectLanguages[1]?.dialects).toBeUndefined();
+  expect(read().objectLanguages).toHaveLength(1);
   const scopeId = `project/${created.project.id}`;
   const state = callDesktopSession(sessionId, 'history.state', { scopeId }) as {
     revision: number;
@@ -666,7 +665,7 @@ it('preserves role-specific varieties through project creation, edit, undo, and 
     scopeId,
     frameId: state.undo.at(-1)!.frameId,
     revisions: { [scopeId]: state.revision },
-    operationId: 'undo-remove-dialects',
+    operationId: 'undo-remove-member',
   });
   resetDesktopSessions();
   sessionId = session();

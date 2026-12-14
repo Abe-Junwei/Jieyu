@@ -138,9 +138,21 @@ export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
     'locationText',
     'coordinates',
     'capturePeriod',
+    'languages',
   ]);
   if (Object.keys(patch).length === 0) throw new Error('asset patch is empty');
   const parsed: AssetPatch['patch'] = {};
+  if ('languages' in patch) {
+    if (!Array.isArray(patch.languages)) throw Error('invalid asset languages');
+    parsed.languages = patch.languages.map((value) => {
+      const row = assetObject(value);
+      assetKeys(row, ['languageId', 'orthographyId']);
+      return {
+        languageId: assetString(row.languageId),
+        orthographyId: row.orthographyId === null ? null : assetString(row.orthographyId),
+      };
+    });
+  }
   if ('locationText' in patch) parsed.locationText = assetText(patch.locationText);
   if ('coordinates' in patch) {
     if (patch.coordinates === null) parsed.coordinates = null;

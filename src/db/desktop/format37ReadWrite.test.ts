@@ -291,9 +291,7 @@ it('keeps three current-format backups, restores the multilingual project and pr
   const receipt = item.db
     .prepare('SELECT project_id,manuscript_id,result_json FROM edit_receipts')
     .get();
-  item.db
-    .prepare("UPDATE project_languages SET dialects_json=? WHERE role='object'")
-    .run(JSON.stringify(['Field variety']));
+  item.db.exec("UPDATE languages SET parent_id='a',family='Field family' WHERE id='b'");
   const backupDir = directory();
   const originals = [
     join(backupDir, '2026-12-04.jym'),
@@ -331,10 +329,8 @@ it('keeps three current-format backups, restores the multilingual project and pr
   try {
     expect(getLayer(restored.db, item.layer.id)?.orthographyId).toBe(item.oa);
     expect(
-      restored.db
-        .prepare("SELECT DISTINCT dialects_json FROM project_languages WHERE role='object'")
-        .all(),
-    ).toEqual([{ dialects_json: '["Field variety"]' }]);
+      restored.db.prepare("SELECT parent_id,family FROM languages WHERE id='b'").get(),
+    ).toEqual({ parent_id: 'a', family: 'Field family' });
     expect(readStoredUnit(restored.db, created.id)?.text).toBe('backed-up body');
     expect(
       restored.db.prepare('SELECT project_id,manuscript_id,result_json FROM edit_receipts').get(),

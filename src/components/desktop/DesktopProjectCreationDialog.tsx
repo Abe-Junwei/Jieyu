@@ -214,7 +214,7 @@ export function DesktopProjectCreationDialog({
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
                   compact={featureFlags.desktopFieldworkPanelsEnabled}
-                  withVarieties={!featureFlags.desktopFieldworkPanelsEnabled}
+                  multipleSelection={!featureFlags.desktopFieldworkPanelsEnabled}
                   host={host}
                   invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}

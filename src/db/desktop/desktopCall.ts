@@ -12,8 +12,6 @@ import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
-import { editDigest } from './editReceipts';
-import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
 import {
   previewLayerMetadata,
@@ -677,7 +675,7 @@ const operationHandlers = {
   },
   'assets.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.patch']['check']>) =>
-      patchProjectAsset(ctx.db, ctx.sessionId, input),
+      patchProjectAsset(ctx.db, ctx.sessionId, ctx.folder, input),
   },
   'assets.link': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
@@ -692,15 +690,6 @@ const operationHandlers = {
       unlinkProjectAsset(ctx.db, ctx.sessionId, input),
   },
 
-  'metadata.varietyUses': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['metadata.varietyUses']['check']>,
-    ) => {
-      const uses = layerVarietyUses(ctx.db, input, input.renames);
-      return { uses, basis: editDigest('varietyUses', { uses }) };
-    },
-  },
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,

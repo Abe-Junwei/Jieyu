@@ -1,7 +1,7 @@
+import type { LanguageEdit } from './languageProfile';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
 import type { LayerDefaultRestore } from './layerStructure';
-import type { VarietyRename, layerVarietyUses } from './layerVarietyRename';
 import type {
   LayerMetadataPatch,
   LayerMetadataUpdate,
@@ -351,31 +351,16 @@ function configuredName(value: unknown, name: string): Record<string, string> {
     throw new Error(`${name} is empty`);
   return Object.fromEntries(entries.map(([key, text]) => [key, text.trim().normalize('NFC')]));
 }
-function varietyNames(value: unknown): string[] {
-  if (!Array.isArray(value)) throw new Error('language variety names must be a list');
-  const names = value.map((item) =>
-    requiredString(item, 'language variety').trim().normalize('NFC'),
-  );
-  if (names.some((name) => name.length === 0)) throw new Error('language variety name is empty');
-  return [...new Set(names)];
-}
-function configuredMembers(value: unknown, varieties = false): LanguageSelection[] {
+function configuredMembers(value: unknown): LanguageSelection[] {
   if (!Array.isArray(value)) throw new Error('languages must be a list');
   const members = value.map((item: unknown): LanguageSelection => {
     const row = objectArg(item);
-    knownKeys(
-      row,
-      varieties
-        ? ['languageId', 'orthographyId', 'dialects', 'vernaculars']
-        : ['languageId', 'orthographyId'],
-    );
+    knownKeys(row, ['languageId', 'orthographyId']);
     return {
       languageId: configuredId(row.languageId, 'languageId'),
       orthographyId:
         ('orthographyId' in row ? optionalString(row.orthographyId, 'orthographyId') : null) ??
         null,
-      ...('dialects' in row ? { dialects: varietyNames(row.dialects) } : {}),
-      ...('vernaculars' in row ? { vernaculars: varietyNames(row.vernaculars) } : {}),
     };
   });
   if (members.length === 0) throw new Error('language role must not be empty');
@@ -414,12 +399,12 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
 }
 
-function configuredLanguages(input: Record<string, unknown>, varieties = false): CreationLanguages {
+function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
   const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
     const row = objectArg(item);
-    knownKeys(row, ['draftId', 'definition']);
+    knownKeys(row, ['draftId', 'definition', 'parentId']);
     const definition = objectArg(row.definition);
     knownKeys(definition, [
       'name',
@@ -443,6 +428,7 @@ function configuredLanguages(input: Record<string, unknown>, varieties = false):
     });
     return {
       draftId: configuredId(row.draftId, 'draftId'),
+      ...('parentId' in row ? { parentId: configuredId(row.parentId, 'parentId') } : {}),
       definition: {
         ...normalized,
         name: configuredName(definition.name, 'language name'),
@@ -473,8 +459,8 @@ function configuredLanguages(input: Record<string, unknown>, varieties = false):
   return {
     // Empty registration lists preserve the accepted encoding-v1 receipt digest.
     ...(newOrthographies.length > 0 ? { newOrthographies } : {}),
-    objectLanguages: configuredMembers(input.objectLanguages, varieties),
-    workingLanguages: configuredMembers(input.workingLanguages, varieties),
+    objectLanguages: configuredMembers(input.objectLanguages),
+    workingLanguages: configuredMembers(input.workingLanguages),
     newLanguages,
   };
 }
@@ -503,7 +489,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
-    ...configuredLanguages(input, true),
+    ...configuredLanguages(input),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -651,8 +637,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
   const textKeys = [
     'languageId',
     'orthographyId',
-    'dialect',
-    'vernacular',
     'bridgeId',
     'parentId',
     'participantLabel',
@@ -662,7 +646,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
   knownKeys(input, [
     ...textKeys,
     'name',
-    'varietyRole',
     'isDefault',
     'modality',
     'tierType',
@@ -677,13 +660,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
         key === 'delimiter' ? optionalString(input[key], key) : unitRecordText(input[key], key);
   }
   if (input.name !== undefined) patch.name = stringMap(input.name, 'name');
-  if (
-    input.varietyRole === null ||
-    input.varietyRole === 'object' ||
-    input.varietyRole === 'working'
-  )
-    patch.varietyRole = input.varietyRole;
-  else if (input.varietyRole !== undefined) throw new Error('layer variety role is invalid');
   if (input.modality === 'text' || input.modality === 'audio') patch.modality = input.modality;
   else if (input.modality !== undefined) throw new Error('layer modality is invalid');
   if (
@@ -923,6 +899,7 @@ function languageEnsure(input: Record<string, unknown>): LanguageEnsure {
 
 function orthographyCreate(input: Record<string, unknown>): OrthographyCreate {
   return {
+    ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
     languageId: requiredString(input.languageId, 'languageId'),
     name: stringMap(input.name, 'name'),
     scriptTag: requiredString(input.scriptTag, 'scriptTag'),
@@ -1809,36 +1786,17 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
-function varietyRenames(raw: unknown): VarietyRename[] {
-  if (!Array.isArray(raw)) throw new Error('varietyRenames must be an array');
-  return raw.map((value) => {
-    const item = objectArg(value);
-    knownKeys(item, ['role', 'languageId', 'field', 'from', 'to']);
-    if (item.role !== 'object' && item.role !== 'working')
-      throw new Error('variety rename role is invalid');
-    if (item.field !== 'dialect' && item.field !== 'vernacular')
-      throw new Error('variety rename field is invalid');
-    return {
-      role: item.role,
-      field: item.field,
-      languageId: requiredString(item.languageId, 'languageId'),
-      from: requiredString(item.from, 'old variety name').trim(),
-      to: requiredString(item.to, 'new variety name').trim(),
-    };
-  });
-}
-
-export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUpdate {
+export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpdate {
   const input = objectArg(raw);
   knownKeys(input, [
     'id',
     'expectedRevision',
     'operationId',
     'patch',
-    ...(varieties ? [] : ['expectedGeneration']),
+    ...(project ? [] : ['expectedGeneration']),
   ]);
   if (
-    !varieties &&
+    !project &&
     (!Number.isSafeInteger(input.expectedGeneration) || Number(input.expectedGeneration) < 0)
   )
     throw new Error('invalid manuscript generation');
@@ -1859,21 +1817,14 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
     'newLanguages',
     'newOrthographies',
     'fieldValues',
-    ...(varieties ? ['varietyRenames', 'varietyBasis'] : []),
   ]);
   return {
     id: configuredId(input.id, 'id'),
     expectedRevision: revision,
-    ...(varieties ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
+    ...(project ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch, varieties),
-      ...(patch.varietyRenames === undefined
-        ? {}
-        : { varietyRenames: varietyRenames(patch.varietyRenames) }),
-      ...(patch.varietyBasis === undefined
-        ? {}
-        : { varietyBasis: requiredString(patch.varietyBasis, 'varietyBasis') }),
+      ...configuredLanguages(patch),
       ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
       ...(patch.description === undefined
         ? {}
@@ -2890,22 +2841,6 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
-  'metadata.varietyUses': spec<
-    'read',
-    {
-      objectLanguages: LanguageSelection[];
-      workingLanguages: LanguageSelection[];
-      renames: VarietyRename[];
-    },
-    { uses: ReturnType<typeof layerVarietyUses>; basis: string }
-  >('read', (input) => {
-    knownKeys(input, ['objectLanguages', 'workingLanguages', 'renames']);
-    return {
-      objectLanguages: configuredMembers(input.objectLanguages, true),
-      workingLanguages: configuredMembers(input.workingLanguages, true),
-      renames: varietyRenames(input.renames),
-    };
-  }),
   'metadata.languageUses': spec<
     'read',
     {
@@ -2922,8 +2857,8 @@ export const desktopOperations = {
     return {
       id: configuredId(input.id, 'id'),
       kind: input.kind,
-      objectLanguages: configuredMembers(input.objectLanguages, input.kind === 'project'),
-      workingLanguages: configuredMembers(input.workingLanguages, input.kind === 'project'),
+      objectLanguages: configuredMembers(input.objectLanguages),
+      workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
   'assets.previewPurge': spec<'read', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
@@ -3966,9 +3901,24 @@ export const desktopOperations = {
   ),
   'catalog.updateLanguage': spec<
     'undoable',
-    { operationId?: string; id: string; locale: string; value: string },
+    LanguageEdit | { operationId?: string; id: string; locale: string; value: string },
     ProjectLanguage
   >('undoable', (input) => {
+    if ('change' in input) {
+      knownKeys(input, ['operationId', 'id', 'expectedRevision', 'change']);
+      if (
+        typeof input.expectedRevision !== 'number' ||
+        !Number.isSafeInteger(input.expectedRevision) ||
+        input.expectedRevision < 0
+      )
+        throw Error('invalid catalog revision');
+      return {
+        ...editOperationId(input),
+        id: requiredString(input.id, 'id'),
+        expectedRevision: input.expectedRevision,
+        change: objectArg(input.change) as LanguageEdit['change'],
+      };
+    }
     knownKeys(input, ['operationId', 'id', 'locale', 'value']);
     return {
       ...editOperationId(input),
@@ -3994,11 +3944,30 @@ export const desktopOperations = {
   ),
   'orthographies.update': spec<
     'undoable',
-    { operationId?: string; id: string; scriptTag: string },
+    { operationId?: string } & import('./orthographyProfile').SchemeUpdate,
     ProjectOrthography
   >('undoable', (input) => {
-    knownKeys(input, ['operationId', 'id', 'scriptTag']);
+    if ('remove' in input) {
+      knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
+      if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
+        throw Error('invalid scheme removal');
+      return {
+        ...editOperationId(input),
+        id: requiredString(input.id, 'id'),
+        scriptTag: requiredString(input.scriptTag, 'scriptTag'),
+        expectedRevision: input.expectedRevision as number,
+        remove: true as const,
+      };
+    }
+    knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
+    if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
+      throw Error('invalid revision');
     return {
+      ...('expectedRevision' in input
+        ? { expectedRevision: input.expectedRevision as number }
+        : {}),
+      ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
+      ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
       ...editOperationId(input),
       id: requiredString(input.id, 'id'),
       scriptTag: requiredString(input.scriptTag, 'scriptTag'),

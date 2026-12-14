@@ -54,11 +54,7 @@ export function useDesktopCreationCatalogController(
         ),
         ...(!failed && !busy
           ? page.entries.map((item) => {
-              const known = local.find(
-                (row) =>
-                  row.draftId === item.draftId ||
-                  (item.iso6393 !== null && item.iso6393 === row.iso6393),
-              );
+              const known = local.find((row) => row.draftId === item.draftId);
               return known ? mergeCreationCatalogLanguage(known, item) : item;
             })
           : []),

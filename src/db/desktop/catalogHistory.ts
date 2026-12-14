@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { editDigest, withEditReceipt } from './editReceipts';
-import { rememberHistoryFrame } from './sessionHistory';
+import { editHistory, historyHoldsIds, rememberHistoryFrame } from './sessionHistory';
 import { getProjectIdentity } from './projectIdentity';
 
 type Db = InstanceType<typeof Database>;
@@ -9,7 +9,13 @@ const tables = {
   orthography: 'orthographies',
   'orthography-bridge': 'orthography_bridges',
 } as const;
-const details = ['language_display_names', 'language_aliases', 'language_catalog_history'] as const;
+const details = [
+  'language_display_names',
+  'language_aliases',
+  'language_catalog_history',
+  'language_distribution_places',
+  'language_observations',
+] as const;
 type Target = keyof typeof tables;
 type Row = Record<string, string | number | null>;
 type Snapshot = { row: Row; details: Row[][]; fields: Row[] };
@@ -17,7 +23,7 @@ export interface CatalogUndo {
   id: string;
   target: Target;
   before: Snapshot | null;
-  after: Snapshot;
+  after: Snapshot | null;
 }
 function snapshot(db: Db, target: Target, id: string): Snapshot | null {
   const row = db.prepare(`SELECT * FROM ${tables[target]} WHERE id=?`).get(id) as Row | undefined;
@@ -38,6 +44,15 @@ function snapshot(db: Db, target: Target, id: string): Snapshot | null {
       .all(target, id) as Row[],
   };
 }
+export function registrationSnapshot(
+  db: Db,
+  target: 'language' | 'orthography',
+  id: string,
+): CatalogUndo {
+  const after = snapshot(db, target, id);
+  if (!after) throw Error('registration is missing');
+  return { id, target, before: null, after };
+}
 type CatalogKind =
   | 'languageEnsure'
   | 'languageUpdate'
@@ -50,19 +65,25 @@ export function editCatalog<T extends { id: string }>(
   sessionId: string,
   kind: CatalogKind,
   target: Target,
-  input: { operationId?: string; id?: string },
+  input: { operationId?: string; id?: string; remove?: true },
   write: (created: () => void) => T,
 ): T {
   const { operationId, ...payload } = input;
   return withEditReceipt(db, { operationId, kind, payload, manuscriptId: () => null }, () => {
     const before = kind.endsWith('Update') ? snapshot(db, target, input.id!) : null;
+    if (input.remove === true && target === 'orthography' && input.id !== undefined) {
+      const scopes = editHistory().books.get(sessionId);
+      for (const scope of scopes?.keys() ?? [])
+        if (historyHoldsIds(sessionId, scope, new Set([input.id])))
+          throw Error('scheme history is in use');
+    }
     let inserted = false;
     const result = write(() => {
       inserted = true;
     });
     if (kind === 'languageEnsure' && !inserted) return result;
     const after = snapshot(db, target, result.id);
-    if (!after) throw new Error('catalog readback failed');
+    if ((after === null) !== (input.remove === true)) throw new Error('catalog readback failed');
     if (editDigest('catalog', { value: before }) !== editDigest('catalog', { value: after })) {
       const project = getProjectIdentity(db);
       if (!project) throw new Error('project is missing');
@@ -85,18 +106,32 @@ function insert(
     `INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`,
   ).run(...Object.values(row));
 }
+// Compare business values. Revision counters must advance even when replaying an older state.
+function fingerprint(value: Snapshot | null) {
+  if (!value) return null;
+  const { catalog_revision: _catalog, revision: _revision, ...row } = value.row;
+  return editDigest('catalog', { value: { ...value, row } });
+}
 export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
   const { id, target } = undo,
     table = tables[target];
   const expected = forward ? undo.before : undo.after,
     next = forward ? undo.after : undo.before;
-  if (
-    editDigest('catalog', { value: snapshot(db, target, id) }) !==
-    editDigest('catalog', { value: expected })
-  )
+  if (fingerprint(snapshot(db, target, id)) !== fingerprint(expected))
     throw new Error('catalog history is stale');
+  // Remove changed rows first so a preferred-record switch never hits a transient duplicate.
+  const changed = details.map((_, i) => {
+    const old = new Map(expected?.details[i]?.map((row) => [row.id, JSON.stringify(row)]));
+    const fresh = new Map(next?.details[i]?.map((row) => [row.id, JSON.stringify(row)]));
+    return new Set(
+      [...old.keys(), ...fresh.keys()].filter((key) => old.get(key) !== fresh.get(key)),
+    );
+  });
   if (target === 'language' && expected)
-    for (const detail of details) db.prepare(`DELETE FROM ${detail} WHERE language_id=?`).run(id);
+    details.forEach((detail, i) => {
+      for (const key of changed[i]!)
+        db.prepare(`DELETE FROM ${detail} WHERE language_id=? AND id=?`).run(id, key);
+    });
   if (!next) {
     db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
       target,
@@ -108,25 +143,23 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
       insert(db, table, next.row);
       for (const field of next.fields) insert(db, 'custom_field_values', field);
     } else {
-      const column =
-        target === 'language'
-          ? 'name_json'
-          : target === 'orthography'
-            ? 'script_tag'
-            : 'rules_json';
-      db.prepare(`UPDATE ${table} SET ${column}=?,updated_at=? WHERE id=?`).run(
-        next.row[column],
-        next.row.updated_at,
-        id,
+      const counter =
+        target === 'language' ? 'catalog_revision' : target === 'orthography' ? 'revision' : null;
+      const columns = Object.keys(next.row).filter(
+        (key) => key !== 'id' && key !== counter && next.row[key] !== expected.row[key],
       );
+      const updates = columns.map((key) => key + '=?');
+      if (counter !== null) updates.push(counter + '=' + counter + '+1');
+      if (updates.length > 0)
+        db.prepare(`UPDATE ${table} SET ${updates.join(',')} WHERE id=?`).run(
+          ...columns.map((key) => next.row[key]),
+          id,
+        );
     }
     next.details.forEach((rows, index) => {
-      for (const row of rows) insert(db, details[index]!, row);
+      for (const row of rows) if (changed[index]!.has(row.id)) insert(db, details[index]!, row);
     });
   }
-  if (
-    editDigest('catalog', { value: snapshot(db, target, id) }) !==
-    editDigest('catalog', { value: next })
-  )
+  if (fingerprint(snapshot(db, target, id)) !== fingerprint(next))
     throw new Error('catalog replay readback failed');
 }

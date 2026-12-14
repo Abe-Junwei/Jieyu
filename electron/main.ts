@@ -1,3 +1,4 @@
+import { distributionService } from './distributionService';
 import { openDesktopManuscriptPackage } from '../src/db/desktop/projectExchange';
 import { emergencyVideoProxyUrl } from './videoProxyPlayback';
 import { registerVideoProxyIpc } from './videoProxyIpc';
@@ -55,7 +56,7 @@ import {
   reopenLockedSqliteStorage,
   writeProjectLibraryMarker,
 } from '@sqlite-host';
-import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
+import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
 import { probeDesktopMedia } from './mediaProbe';
 import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
@@ -440,6 +441,24 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  const maps = distributionService((url, options) =>
+    session.fromPartition(String(url).startsWith('https://tile.openstreetmap.org/') ? 'persist:distribution' : 'distribution-search').fetch(String(url), options),
+  );
+  const requireMapLanguage = (sessionId: unknown, id: unknown) => {
+    if (typeof sessionId !== 'string' || typeof id !== 'string' ||
+        !callDesktopSession(sessionId, 'catalog.getLanguage', { id }))
+      throw Error('invalid project language');
+  };
+  ipcMain.handle('desktop:distribution-tile', (event, sessionId: unknown, id: unknown, path: unknown) => {
+    if (!trustedHelpSender(event)) throw Error('invalid window');
+    requireMapLanguage(sessionId, id);
+    return maps.tile(path);
+  });
+  ipcMain.handle('desktop:distribution-search', (event, sessionId: unknown, id: unknown, query: unknown, locale: unknown) => {
+    if (!trustedHelpSender(event)) throw Error('invalid window');
+    requireMapLanguage(sessionId, id);
+    return maps.search(query, locale);
+  });
   ipcMain.on('desktop:history-menu', (event, label: unknown) => {
     if (!trustedHelpSender(event)) return;
     if (label === null) installAppMenu();

@@ -13,7 +13,6 @@ const english: CreationCatalogLanguage = {
   english: 'English',
   iso6393: 'eng',
   orthographies: [],
-  dialects: ['Scots English'],
   definition: { name: { und: 'English' }, iso6393: 'eng', sourceType: 'built-in-reviewed' },
 };
 beforeAll(() => preloadLocaleDictionary('en-US'));
@@ -287,31 +286,10 @@ it('finishes a recovered committed result before Done can close it', async () =>
   expect(onClose).not.toHaveBeenCalled();
 });
 
-it('previews multiple varieties next to each role’s language and submits them independently', async () => {
-  const app = show();
+it('does not offer retired variety arrays during creation', async () => {
+  show();
   await fill();
-  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
-  const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
-  for (const [role, label, value] of [
-    [object, 'Dialects', 'Scots English'],
-    [object, 'Dialects', 'Northern English'],
-    [working, 'Vernaculars', 'Local English'],
-  ] as const) {
-    const toggle = role.getByRole('button', { name: 'English Dialects and vernaculars' });
-    fireEvent.click(toggle);
-    const input = role.getByLabelText(label);
-    fireEvent.change(input, { target: { value } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    fireEvent.click(toggle);
-  }
-  expect(object.getByText('Dialects: Scots English, Northern English')).toBeVisible();
-  expect(working.getByText('Vernaculars: Local English')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
-  await screen.findByRole('button', { name: 'Check creation result' });
-  expect(app.submitted()?.objectLanguages[0]).toMatchObject({
-    dialects: ['Scots English', 'Northern English'],
-  });
-  expect(app.submitted()?.workingLanguages[0]).toMatchObject({ vernaculars: ['Local English'] });
+  expect(screen.queryByRole('button', { name: /Dialects and vernaculars/ })).toBeNull();
 });
 
 it('removes the name validation toast when its field is corrected', async () => {

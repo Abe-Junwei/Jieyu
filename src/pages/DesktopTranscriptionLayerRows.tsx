@@ -74,6 +74,7 @@ export interface LayerRowLayer {
   orthographyId?: string | null;
   orthographyName?: Record<string, string> | null;
   orthographyScriptTag?: string | null;
+  orthographyFont?: string;
   displayFont?: string | null;
   displayFontSize?: number | null;
   displayBold?: boolean;
@@ -630,7 +631,7 @@ export function laneHeightStyle(
 
 export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined {
   const style = desktopAnnotationStyle({
-    ...(layer.displayFont === undefined ? {} : { displayFont: layer.displayFont }),
+    displayFont: layer.displayFont ?? layer.orthographyFont ?? null,
     ...(layer.displayFontSize === undefined ? {} : { displayFontSize: layer.displayFontSize }),
     ...(layer.displayBold === undefined ? {} : { displayBold: layer.displayBold }),
     ...(layer.displayItalic === undefined ? {} : { displayItalic: layer.displayItalic }),

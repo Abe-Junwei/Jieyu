@@ -20,18 +20,13 @@ import {
   previewLayerHosts,
   setLayerHosts,
 } from './layerHosts';
-import { assertLayerVarietyReferences } from './projectIntegrity';
 
 type Db = InstanceType<typeof Database>;
-export type VarietyRole = 'object' | 'working';
 export interface LayerMetadataPatch {
   languages?: import('./layerLanguages').LayerLanguageMember[];
   name?: Record<string, string>;
   languageId?: string | null;
   orthographyId?: string | null;
-  dialect?: string | null;
-  vernacular?: string | null;
-  varietyRole?: VarietyRole | null;
   bridgeId?: string | null;
   participantLabel?: string | null;
   dataCategory?: string | null;
@@ -50,9 +45,6 @@ export interface LayerMetadataUpdate {
 }
 
 const fields = {
-  dialect: 'dialect',
-  vernacular: 'vernacular',
-  varietyRole: 'variety_role',
   bridgeId: 'bridge_id',
   participantLabel: 'participant_label',
   dataCategory: 'data_category',
@@ -75,7 +67,7 @@ export function readLayerMetadata(db: Db, id: string) {
   const extra = db
     .prepare(
       `
-    SELECT dialect, vernacular, variety_role AS varietyRole, bridge_id AS bridgeId,
+    SELECT bridge_id AS bridgeId,
       participant_label AS participantLabel, data_category AS dataCategory,
       delimiter, is_default AS isDefault
     FROM layers WHERE id=? AND deleted_at IS NULL
@@ -85,19 +77,6 @@ export function readLayerMetadata(db: Db, id: string) {
     (Required<Pick<LayerMetadataPatch, keyof typeof fields>> & { isDefault: 0 | 1 }) | undefined;
   if (!layer || !extra) throw new Error('layer is missing');
   const members = readLayerLanguageMembers(db, id);
-  const varieties = db
-    .prepare(
-      `
-    SELECT role,language_id AS languageId,dialects_json,vernaculars_json
-    FROM project_languages ORDER BY role,sort_order
-  `,
-    )
-    .all() as {
-    role: VarietyRole;
-    languageId: string;
-    dialects_json: string;
-    vernaculars_json: string;
-  }[];
   const links = listLayerLinks(db, layer.manuscriptId);
   const currentDefault = db
     .prepare(
@@ -153,16 +132,10 @@ export function readLayerMetadata(db: Db, id: string) {
     availableLayers: listLayers(db, layer.manuscriptId),
     hosts: links.filter((row) => row.layerId === id),
     used: content.length + pointCount,
-    varieties: varieties.map(({ dialects_json, vernaculars_json, ...row }) => ({
-      ...row,
-      dialects: JSON.parse(dialects_json) as string[],
-      vernaculars: JSON.parse(vernaculars_json) as string[],
-    })),
     baseline: editDigest('layerMetadata', {
       metadata,
       links,
       members,
-      varieties,
       revision,
       active,
       content,
@@ -272,14 +245,6 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
     !(patch.languages ?? view.members).some((member) => member.languageId === languageId)
   )
     throw new Error('default language is not a layer member');
-  if (
-    languageId !== before.languageId &&
-    ((before.dialect !== null && !Object.hasOwn(patch, 'dialect')) ||
-      (before.vernacular !== null && !Object.hasOwn(patch, 'vernacular')))
-  )
-    throw new Error('reselect layer language varieties');
-  const dialect = patch.dialect === undefined ? before.dialect : patch.dialect;
-  const vernacular = patch.vernacular === undefined ? before.vernacular : patch.vernacular;
   const modality = patch.modality ?? before.modality;
   const tierType = patch.tierType ?? before.tierType;
   const parentId = patch.parentId === undefined ? before.parentId : patch.parentId;
@@ -292,24 +257,9 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
   db.prepare(
     `
     UPDATE layers SET language_id=?,modality=?,tier_type=?,parent_id=?,is_default=?,
-      dialect=?,vernacular=?,variety_role=?,updated_at=? WHERE id=?
+      updated_at=? WHERE id=?
   `,
-  ).run(
-    languageId,
-    modality,
-    tierType,
-    parentId,
-    isDefault ? 1 : 0,
-    dialect,
-    vernacular,
-    dialect === null && vernacular === null
-      ? null
-      : patch.varietyRole === undefined
-        ? before.varietyRole
-        : patch.varietyRole,
-    new Date().toISOString(),
-    id,
-  );
+  ).run(languageId, modality, tierType, parentId, isDefault ? 1 : 0, new Date().toISOString(), id);
   for (const key of ['bridgeId', 'participantLabel', 'dataCategory', 'delimiter'] as const) {
     if (Object.hasOwn(patch, key))
       db.prepare(`UPDATE layers SET ${fields[key]}=? WHERE id=?`).run(patch[key], id);
@@ -325,7 +275,6 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
     clearLayerHosts(db, { layerId: id, sortOrder: before.sortOrder });
   const after = readLayerMetadata(db, id);
   assertLayerBridgeOrthography(db, id, after.metadata.orthographyId);
-  assertLayerVarietyReferences(db);
   return after;
 }
 

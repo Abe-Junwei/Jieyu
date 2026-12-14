@@ -464,7 +464,14 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     expect(isDesktopOperation(entry.method)).toBe(true);
     if (!isDesktopOperation(entry.method)) throw new Error('unregistered desktop method');
     const method = entry.method;
-    expect(entry.entry).toBe('desktop:call');
+    if (
+      key === 'catalog.getLanguage|tile|desktop:distribution-tile' ||
+      key === 'catalog.getLanguage|search|desktop:distribution-search'
+    ) {
+      expect(entry.entry).toBe('desktop:distribution-' + entry.branch);
+      expect(entry.method).toBe('catalog.getLanguage');
+      expect(entry.expectedPolicy).toBe('read');
+    } else expect(entry.entry).toBe('desktop:call');
     assertSupportedPolicy(entry);
     let checked = false;
     let attempts = 0;

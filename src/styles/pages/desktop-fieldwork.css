@@ -67,3 +67,29 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.asset-language-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.asset-language-fields legend {
+  font-weight: 600;
+  padding: 0 0 12px;
+}
+.asset-language-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.asset-language-row .dialog-field {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.asset-language-row select {
+  width: 100%;
+  min-width: 0;
+}

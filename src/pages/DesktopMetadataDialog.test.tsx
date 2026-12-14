@@ -97,7 +97,8 @@ function fixture(
       const result = await callDesktopSession(session, method, args);
       if (
         drop &&
-        (method === 'project.metadata.update' ||
+        (method === 'orthographies.create' ||
+          method === 'project.metadata.update' ||
           method === 'manuscripts.createConfigured' ||
           method === 'units.inspectEdit')
       )
@@ -377,6 +378,181 @@ it.each([false, true])(
       expect(read.source).toBeNull();
     } finally {
       Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: previous });
+    }
+  },
+);
+
+it('keeps the project draft while saving a local distribution place separately', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const context = fixture(false, true);
+    fireEvent.change(await screen.findByDisplayValue('Original'), {
+      target: { value: 'Pending project title' },
+    });
+    expect(screen.getAllByRole('tab')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('tab', { name: 'Language distribution' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add place' }));
+    fireEvent.change(screen.getByLabelText('Administrative area or description'), {
+      target: { value: 'Local hamlet' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+    expect(screen.getByDisplayValue('Local hamlet')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Save place' }));
+    expect(await screen.findByText('Local hamlet')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+    expect(screen.getByDisplayValue('Pending project title')).toBeVisible();
+    expect(context.read().revision).toBe(0);
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
+it('keeps new role bindings and defaults when saving a separate project draft', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    const click = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.change(await screen.findByDisplayValue('Original'), {
+      target: { value: 'Title draft' },
+    });
+    tab('Project languages');
+    await click('New language');
+    fill('Name', 'Valley');
+    fill('Project language roles', 'both');
+    fill('Parent language', 'language');
+    await click('Save language');
+    await screen.findByRole('heading', { name: 'Valley' });
+    expect(f.read().title).toEqual({ und: 'Original' });
+    const id = f.read().objectLanguages[1]!.languageId;
+    expect(f.read().workingLanguages[1]!.languageId).toBe(id);
+    tab('Orthographies');
+    await click('New orthography');
+    fill('Name', 'Practical');
+    fill('Script code', 'Latn');
+    fill('Example characters (space-separated)', 'a b c');
+    fill('Equivalent variants (one group per line, space-separated)', 'a ɑ');
+    fill('Display order (space-separated, unlisted characters keep their order)', 'b a');
+    await click('Save orthography');
+    await screen.findByText('b a c');
+    fill('Find characters in this orthography', 'ɑ');
+    expect(screen.getByText('a')).toBeVisible();
+    await click('Set default');
+    fireEvent.click(screen.getByLabelText('Both'));
+    await click('Set default');
+    await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).not.toBeNull());
+    await screen.findByRole('button', { name: 'New orthography' });
+    tab('Population and use');
+    const add = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+    fireEvent.click(add);
+    fill('First-language speakers', '0');
+    fill('Year (optional)', '2000');
+    await click('Save record');
+    await screen.findByText('2000');
+    expect(document.activeElement?.textContent).toBe('Edit');
+    const literacy = screen.getByText(/Literacy.*·/);
+    fireEvent.click(literacy);
+    const section = literacy.closest('details')!;
+    fireEvent.click(section.querySelector('button')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText(/Literacy.*·/).closest('details')?.open).toBe(true);
+    expect(document.activeElement?.textContent).toBe('Add record');
+    tab('Basic information');
+    expect(screen.getByDisplayValue('Title draft')).toBeVisible();
+    await click('Save changes');
+    await waitFor(() => expect(f.read().title).toEqual({ und: 'Title draft' }));
+    const row = f.read().objectLanguages[1]!;
+    expect(row.languageId).toBe(id);
+    expect(row.orthographyId).not.toBeNull();
+    expect(f.read().workingLanguages[1]).toEqual(row);
+    expect(callDesktopSession(f.sessionId, 'catalog.getLanguage', { id })).toMatchObject({
+      parentId: 'language',
+      profile: { observations: [{ year: 2000, values: { speaker_count_l1: 0 } }] },
+    });
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
+it('retries the same scheme operation after losing both the commit and inspection responses', async () => {
+  const enabled = featureFlags.desktopFieldworkPanelsEnabled;
+  const tabs = featureFlags.desktopProjectInfoTabsEnabled;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture(true);
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New orthography' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Unique scheme' } });
+    fireEvent.change(screen.getByLabelText('Script code'), { target: { value: 'Latn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save orthography' }));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.getByDisplayValue('Unique scheme')).toBeDisabled();
+    const schemes = () =>
+      callDesktopSession(f.sessionId, 'orthographies.list', { languageId: 'language' });
+    expect(schemes()).toHaveLength(1);
+    f.allow();
+    fireEvent.click(retry);
+    await screen.findByRole('heading', { name: 'Unique scheme' });
+    expect(schemes()).toHaveLength(1);
+  } finally {
+    Object.assign(featureFlags, {
+      desktopProjectInfoTabsEnabled: tabs,
+      desktopFieldworkPanelsEnabled: enabled,
+    });
+  }
+});
+
+it.each([false, true])(
+  'preserves directory data on a title edit with fieldwork off and tabs=%s',
+  async (tabs) => {
+    const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+    Object.assign(featureFlags, {
+      desktopProjectInfoTabsEnabled: tabs,
+      desktopFieldworkPanelsEnabled: false,
+    });
+    try {
+      const f = fixture();
+      const name = await screen.findByDisplayValue('Original');
+      expect(screen.queryByRole('tab', { name: 'Orthographies' })).toBeNull();
+      const place = {
+        id: '',
+        description: 'Offline',
+        country_code: null,
+        latitude: 0,
+        longitude: 0,
+      };
+      const saved = callDesktopSession(f.sessionId, 'catalog.updateLanguage', {
+        id: 'language',
+        operationId: 'offline-place',
+        expectedRevision: 0,
+        change: { action: 'place', value: place },
+      });
+      fireEvent.change(name, { target: { value: 'Renamed' } });
+      fireEvent.click(screen.getByRole('button', { name: tabs ? 'Save changes' : 'Save' }));
+      await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
+      expect(f.read().title.und).toBe('Renamed');
+      resetDesktopSessions();
+      const reopened = openDesktopSession(f.folder, [f.folder]);
+      expect(
+        callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'language' }),
+      ).toEqual(saved);
+    } finally {
+      Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
     }
   },
 );

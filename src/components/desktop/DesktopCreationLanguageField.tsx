@@ -5,31 +5,22 @@ import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreatio
 import { useDesktopCreationCatalogController } from '../../pages/useDesktopCreationCatalogController';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { PanelButton } from '../ui/PanelButton';
-import { DesktopCreationVarieties, varietyKinds } from './DesktopCreationVarieties';
 import { t, useLocale } from '../../i18n';
 
 function CreationLanguageMember({
   row,
   disabled,
-  withVarieties,
   compact,
   onRemove,
   onOrthography,
-  onRenameVariety,
-  onVarieties,
 }: {
   row: SelectedCreationLanguage;
   disabled: boolean;
-  withVarieties: boolean;
   compact: boolean;
   onRemove: () => void;
   onOrthography: (orthographyId: string | null) => void;
-  onRenameVariety?:
-    ((kind: (typeof varietyKinds)[number], from: string, to: string) => void) | undefined;
-  onVarieties: (next: SelectedCreationLanguage) => void;
 }) {
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
   return (
     <div className="creation-language-member">
       <div
@@ -37,35 +28,11 @@ function CreationLanguageMember({
           compact ? 'creation-language-row creation-language-minimal' : 'creation-language-row'
         }
       >
-        {withVarieties && (
-          <button
-            type="button"
-            className="creation-variety-toggle"
-            disabled={disabled}
-            aria-expanded={open}
-            aria-label={`${row.language.label} ${t(locale, 'app.creation.varieties')}`}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <JieyuIcon name={open ? 'ChevronDown' : 'ChevronRight'} />
-          </button>
-        )}
         <div className="creation-language-description">
           <span className="creation-language-name">
             <span>{row.language.label}</span>
             <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
           </span>
-          {withVarieties &&
-            !open &&
-            varietyKinds.map((kind) => {
-              const names = row[kind];
-              return names?.length ? (
-                <span className="creation-variety-preview" key={kind}>
-                  {t(locale, `app.creation.${kind}`)}
-                  {locale === 'zh-CN' ? '：' : ': '}
-                  {names.join(locale === 'zh-CN' ? '、' : ', ')}
-                </span>
-              ) : null;
-            })}
         </div>
         {!compact && (
           <select
@@ -98,14 +65,6 @@ function CreationLanguageMember({
           <JieyuIcon name="X" />
         </button>
       </div>
-      {withVarieties && open && (
-        <DesktopCreationVarieties
-          row={row}
-          disabled={disabled}
-          onRename={onRenameVariety}
-          onChange={onVarieties}
-        />
-      )}
     </div>
   );
 }
@@ -117,12 +76,11 @@ export function DesktopCreationLanguageField({
   local,
   disabled,
   invalid = false,
-  withVarieties = false,
+  multipleSelection = false,
   compact = false,
   addLabel,
   onChange,
   onRegister,
-  onRenameVariety,
 }: {
   host: DesktopReadHost;
   label: string;
@@ -130,15 +88,12 @@ export function DesktopCreationLanguageField({
   local: CreationCatalogLanguage[];
   disabled: boolean;
   invalid?: boolean;
-  withVarieties?: boolean;
+  multipleSelection?: boolean;
   compact?: boolean;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
   onRegister?: () => void;
-  onRenameVariety?:
-    | ((languageId: string, kind: (typeof varietyKinds)[number], from: string, to: string) => void)
-    | undefined;
 }) {
   const locale = useLocale();
   const id = useId();
@@ -173,7 +128,7 @@ export function DesktopCreationLanguageField({
         : [...current, language],
     );
   };
-  const multiple = withVarieties || compact;
+  const multiple = multipleSelection || compact;
   const selectCandidate = (language: CreationCatalogLanguage) => {
     if (multiple) {
       toggle(language);
@@ -199,12 +154,7 @@ export function DesktopCreationLanguageField({
     close();
   };
   return (
-    <section
-      className={
-        multiple ? 'creation-languages creation-languages--with-varieties' : 'creation-languages'
-      }
-      aria-label={label}
-    >
+    <section className="creation-languages" aria-label={label}>
       <label
         className="dialog-field-label"
         htmlFor={addLabel ? (candidates.length > 0 ? `${id}-add` : undefined) : `${id}-input`}
@@ -217,20 +167,11 @@ export function DesktopCreationLanguageField({
           row={row}
           disabled={disabled}
           compact={compact}
-          withVarieties={withVarieties}
           onRemove={() => onChange(selected.filter((_, at) => at !== index))}
           onOrthography={(orthographyId) =>
             onChange(
               selected.map((value, at) => (at === index ? { ...value, orthographyId } : value)),
             )
-          }
-          onRenameVariety={
-            onRenameVariety
-              ? (kind, from, to) => onRenameVariety(row.language.draftId, kind, from, to)
-              : undefined
-          }
-          onVarieties={(next) =>
-            onChange(selected.map((value, at) => (at === index ? next : value)))
           }
         />
       ))}

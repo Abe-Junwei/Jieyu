@@ -1,4 +1,3 @@
-import { assertLayerVarietyReferences } from './projectIntegrity';
 import type Database from 'better-sqlite3';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
@@ -45,25 +44,13 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   if (!row) throw new Error('metadata object is missing');
   const members = db
     .prepare(
-      `SELECT role,language_id AS languageId,orthography_id AS orthographyId${kind === 'project' ? ',dialects_json AS dialectsJson,vernaculars_json AS vernacularsJson' : ''} FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
+      `SELECT role,language_id AS languageId,orthography_id AS orthographyId FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
     )
     .all(id) as (LanguageSelection & {
     role: string;
-    dialectsJson?: string;
-    vernacularsJson?: string;
   })[];
   const role = (name: string) =>
-    members
-      .filter((member) => member.role === name)
-      .map(({ role: _role, dialectsJson, vernacularsJson, ...member }) => {
-        const dialects = JSON.parse(dialectsJson ?? '[]') as string[];
-        const vernaculars = JSON.parse(vernacularsJson ?? '[]') as string[];
-        return {
-          ...member,
-          ...(dialects.length > 0 ? { dialects } : {}),
-          ...(vernaculars.length > 0 ? { vernaculars } : {}),
-        };
-      });
+    members.filter((member) => member.role === name).map(({ role: _role, ...member }) => member);
   const values = db
     .prepare(
       'SELECT definition_id,value_json FROM custom_field_values WHERE target_type=? AND target_id=?',
@@ -153,6 +140,25 @@ export function assertLanguageRemoval(
   before: MetadataSnapshot,
   after: MetadataSnapshot,
 ): void {
+  if (before.kind === 'project') {
+    const retained = new Set(
+      [...after.objectLanguages, ...after.workingLanguages].map((row) => row.languageId),
+    );
+    for (const { languageId } of [...before.objectLanguages, ...before.workingLanguages]) {
+      if (
+        !retained.has(languageId) &&
+        db
+          .prepare(
+            `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 OR (id=?1 AND parent_id IS NOT NULL))
+ OR EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)`,
+          )
+          .get({ 1: languageId }) !== undefined
+      )
+        throw Error('metadata language is in use');
+    }
+  }
   if (metadataLanguageRemovalUses(db, before, after).length > 0)
     throw new Error('metadata language is in use');
 }
@@ -182,7 +188,6 @@ export function writeMetadataSnapshot(
     target.id,
     target,
   );
-  if (target.kind === 'project') assertLayerVarietyReferences(db);
   db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
     target.kind,
     target.id,

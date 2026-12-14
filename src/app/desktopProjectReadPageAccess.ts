@@ -92,7 +92,6 @@ export type {
   SplitRecordChoice,
   SplitRecordField,
 } from '../db/desktop/unitRecordTransforms';
-export type { VarietyRename } from '../db/desktop/layerVarietyRename';
 export type { SegmentFormRange } from '../db/desktop/segmentFormRanges';
 export type { UnitFormEdit, UnitFormState } from '../db/desktop/unitFormEdits';
 export type { UnitRecord, UnitRecordTarget, UnitRecordUpdate } from '../db/desktop/unitRecords';
@@ -110,3 +109,4 @@ export { mapTextLanguages, isPendingLanguageSelection } from '../db/desktop/text
 export { mapFormRanges } from '../db/desktop/segmentFormRanges';
 
 export { capturePeriod, type CaptureDate } from '../db/desktop/capturePeriod';
+export type { Place, Observation, Metric, ProfileChange } from '../db/desktop/languageProfile';

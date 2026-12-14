@@ -443,11 +443,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.manuscript-language-choice .creation-variety-preview {
-  padding-inline-start: 0;
-  font-weight: 600;
-}
-
 .desktop-creation-dialog .dashboard-tabs {
   margin-bottom: 0;
 }
@@ -498,110 +493,14 @@
   width: 100%;
 }
 
-.creation-variety-preview {
-  display: block;
-  color: var(--text-muted);
-  font-size: var(--type-code-time-size);
-}
-
-.creation-languages--with-varieties > .creation-language-member {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--chrome-context-bg);
-}
-.creation-languages--with-varieties
-  > .creation-language-member
-  + :is(.creation-language-member, .creation-combobox) {
-  margin-block-start: var(--space-2);
-}
-.creation-languages--with-varieties .creation-language-row {
-  grid-template-columns: 24px minmax(0, 1fr) calc(152px * var(--ui-font-scale, 1)) 24px;
-  gap: 8px;
-  min-height: 32px;
-}
-.creation-variety-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-}
-.creation-variety-toggle svg {
-  width: 16px;
-  height: 16px;
-}
-
-.creation-varieties {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 8px;
-  row-gap: 8px;
-}
-
-.creation-variety-field {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  row-gap: 6px;
-  align-items: center;
-}
-.creation-variety-field > label {
-  grid-column: 1;
-  grid-row: 2;
-  color: var(--text-secondary);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
-  font-weight: 500;
-}
-.creation-variety-values {
-  grid-column: 2;
-  grid-row: 1;
-}
-.creation-variety-input {
-  grid-column: 2;
-  grid-row: 2;
-}
-.creation-variety-field:not(:has(.creation-variety-values)) > label,
-.creation-variety-field:not(:has(.creation-variety-values)) > .creation-variety-input {
-  grid-row: 1;
-}
-
-.creation-variety-input {
-  display: flex;
-  gap: 8px;
-}
-
-.creation-variety-input > input {
-  flex: 1;
-}
-
-.creation-variety-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.desktop-creation-dialog:is(.panel-design-match) .creation-variety-values .panel-button {
-  min-height: 24px;
-  font-size: var(--type-code-time-size);
-  line-height: var(--type-code-time-line);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-
-.creation-languages--with-varieties .creation-language-minimal {
-  grid-template-columns: minmax(0, 1fr) 24px;
-  min-height: 32px;
-}
 .manuscript-language-choice.language-summary {
   min-height: 32px;
   align-items: center;
   user-select: text;
+}
+.creation-language-minimal {
+  grid-template-columns: minmax(0, 1fr) 24px;
+}
+.creation-language-member {
+  min-width: 0;
 }

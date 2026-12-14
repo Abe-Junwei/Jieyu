@@ -47,10 +47,6 @@ export function DesktopManuscriptCreationDialog({
   const assets = useDesktopAssetImportPicker(host, sessionId, model.setSource);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const disabled = model.busy || model.unknown;
-  const dialectLine = (names: string[] | undefined) =>
-    names?.length
-      ? `${t(locale, 'app.creation.dialects')}${locale === 'zh-CN' ? '：' : ': '}${names.join(locale === 'zh-CN' ? '、' : ', ')}`
-      : null;
   return (
     <>
       <ModalPanel
@@ -158,7 +154,6 @@ export function DesktopManuscriptCreationDialog({
                     const checked = model.lists[role].some(
                       (row) => row.language.draftId === entry.language.draftId,
                     );
-                    const dialect = dialectLine(entry.dialects);
                     if (
                       featureFlags.desktopFieldworkPanelsEnabled &&
                       model.allowed[role].length === 1
@@ -169,7 +164,6 @@ export function DesktopManuscriptCreationDialog({
                           className="manuscript-language-choice language-summary"
                         >
                           <span>{entry.language.label}</span>
-                          {dialect && <span className="creation-variety-preview">{dialect}</span>}
                         </div>
                       );
                     return (
@@ -198,9 +192,6 @@ export function DesktopManuscriptCreationDialog({
                           />
                           <span>{entry.language.label}</span>
                         </label>
-                        {dialect ? (
-                          <span className="creation-variety-preview">{dialect}</span>
-                        ) : null}
                       </div>
                     );
                   })}
