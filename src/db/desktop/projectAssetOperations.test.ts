@@ -762,3 +762,54 @@ it('rejects an orthography on audio and rolls back the information patch', () =>
   f.call('assets.patch', { ...f.patchInput(), patch: { languages } });
   expect(f.get().languages).toEqual(languages);
 });
+
+it('rolls back a cross-language scheme and restores both asset rows and history before a valid change', () => {
+  const f = fixture();
+  const current = f.call<import('./metadataSnapshot').MetadataSnapshot>('project.metadata.get', {
+    id: f.project.id,
+  });
+  const original = current.objectLanguages[0]!;
+  const second = { languageId: 'second-language', orthographyId: null };
+  f.call('project.metadata.update', {
+    id: f.project.id,
+    expectedRevision: current.revision,
+    operationId: 'add-second',
+    patch: {
+      objectLanguages: [original, second],
+      workingLanguages: current.workingLanguages,
+      newLanguages: [
+        {
+          draftId: second.languageId,
+          definition: { name: { und: 'Second' }, sourceType: 'user-custom' },
+        },
+      ],
+    },
+  });
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    name: { und: 'Primary' },
+    languageId: original.languageId,
+    sourceType: 'user-custom',
+    scriptTag: 'Latn',
+  });
+  const first = { languageId: original.languageId, orthographyId: scheme.id };
+  const patch = (rows: NonNullable<AssetSnapshot['languages']>, description: string) =>
+    f.call('assets.patch', { ...f.patchInput(), patch: { languages: rows, description } });
+  patch([first, second], 'Before');
+  const before = f.get(),
+    history = f.state();
+  expect(() =>
+    patch([original, { ...second, orthographyId: scheme.id }], 'Must roll back'),
+  ).toThrow();
+  expect(f.get()).toEqual(before);
+  expect(f.state()).toEqual(history);
+  patch([first], 'After');
+  expect(f.get().languages).toEqual([first]);
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().languages).toEqual(before.languages);
+  f.call('history.redo', f.request('redo'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'assets.get', { assetId: before.asset.id }),
+  ).toMatchObject({ languages: [first], asset: { description: 'After' } });
+});
