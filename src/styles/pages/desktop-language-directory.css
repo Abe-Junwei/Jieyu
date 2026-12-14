@@ -207,22 +207,21 @@
 .directory[data-sidebar] .directory-choice:focus-visible:not(:disabled) {
   background: var(--gray-3);
 }
-.directory[data-sidebar] .panel-button--ghost:hover:not(:disabled),
-.directory[data-sidebar] .panel-button--ghost:focus-visible:not(:disabled) {
-  background: var(--context);
+.directory[data-sidebar] .panel-button--ghost:hover:not(:disabled, :active),
+.directory[data-sidebar] .panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: var(--chrome-context-bg);
 }
-[data-theme='dark'] .directory[data-sidebar] .panel-button--ghost:hover:not(:disabled),
-[data-theme='dark'] .directory[data-sidebar] .panel-button--ghost:focus-visible:not(:disabled) {
-  background: var(
-    --menu-item-hover,
-    color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel))
-  );
+[data-theme='dark'] .directory[data-sidebar] .panel-button--ghost:hover:not(:disabled, :active),
+[data-theme='dark']
+  .directory[data-sidebar]
+  .panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
 }
 .directory[data-sidebar] .panel-button.directory-choice[aria-current='true'] {
   background: var(--gray-4);
 }
 .directory[data-sidebar] .panel-button.panel-button--ghost:active:not(:disabled) {
-  background: var(--selection);
+  background: var(--timeline-selection-bg);
 }
 .directory-row > .directory-place {
   flex: 1 1 10em;

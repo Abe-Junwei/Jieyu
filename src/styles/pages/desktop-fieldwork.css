@@ -105,22 +105,20 @@
   min-height: 28px;
   padding: 3px 8px;
 }
-:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost:hover:not(:disabled),
 :is(.metadata-source, .creation-location)
-  .panel-button.panel-button--ghost:focus-visible:not(:disabled) {
-  background: var(--context);
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
+:is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: var(--chrome-context-bg);
 }
 [data-theme='dark']
   :is(.metadata-source, .creation-location)
-  .panel-button.panel-button--ghost:hover:not(:disabled),
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
 [data-theme='dark']
   :is(.metadata-source, .creation-location)
-  .panel-button.panel-button--ghost:focus-visible:not(:disabled) {
-  background: var(
-    --menu-item-hover,
-    color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel))
-  );
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
 }
 :is(.metadata-source, .creation-location) .panel-button.panel-button--ghost:active:not(:disabled) {
-  background: var(--selection);
+  background: var(--timeline-selection-bg);
 }

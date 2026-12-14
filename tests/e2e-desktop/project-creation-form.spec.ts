@@ -1089,7 +1089,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('tab').nth(1).click();
         await expect(languageSplit).toHaveAttribute('aria-valuenow', savedWidth!);
 
-        await action(zh ? '新建语言' : 'New language').click();
+        const newLanguage = action(zh ? '新建语言' : 'New language');
+        for (const theme of ['light', 'dark'] as const) {
+          await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+          await page.mouse.move(0, 0);
+          await expect(newLanguage).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await newLanguage.hover();
+          await expect(newLanguage).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(newLanguage).toHaveCSS(
+            'background-color',
+            theme === 'light' ? 'rgb(245, 245, 245)' : /color\(srgb/,
+          );
+          const hover = await newLanguage.evaluate(
+            (button) => getComputedStyle(button).backgroundColor,
+          );
+          expect(hover).not.toBe('rgba(0, 0, 0, 0)');
+          await page.mouse.down();
+          try {
+            await expect(newLanguage).not.toHaveCSS('background-color', hover);
+            await expect(newLanguage).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          } finally {
+            await page.mouse.move(0, 0);
+            await page.mouse.up();
+          }
+        }
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+        await newLanguage.click();
         await capturePanelThemes(editor, 'directory-register');
         const languageName = editor.locator('input[name=name]');
         expect(
@@ -1269,6 +1294,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await expect(locate).toHaveCSS('border-width', '0px');
         await expect(locate).toHaveCSS('height', '28px');
+        await locate.hover();
+        await expect(locate).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await page.mouse.move(0, 0);
         await page.screenshot({ path: test.info().outputPath('distribution.png') });
         await app.evaluate((electron) => {
           const { session } = electron as TestMapSession;
