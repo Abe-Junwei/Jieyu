@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode, type RefObject } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { t, useLocale } from '../i18n';
@@ -14,7 +14,6 @@ export function DesktopProjectInfoPage({
   actions,
   feedback,
   loaded,
-  validationAttempt,
   hasCustom,
   directory,
   sections,
@@ -25,7 +24,6 @@ export function DesktopProjectInfoPage({
   actions: ReactNode;
   feedback: ReactNode;
   loaded: boolean;
-  validationAttempt: number;
   hasCustom: boolean;
   directory: boolean;
   sections: Record<ProjectInfoTab, ReactNode>;
@@ -50,13 +48,6 @@ export function DesktopProjectInfoPage({
       ),
     }));
   const selected = tab === 'custom' && !hasCustom ? 'basic' : tab;
-  useLayoutEffect(() => {
-    if (!validationAttempt) return;
-    const first = root.current?.querySelector('[aria-invalid="true"]:not([readonly])');
-    const invalid = first?.closest<HTMLElement>('[role="tabpanel"]')?.dataset.section;
-    const target = tabs.find((id) => id === invalid);
-    if (target) setTab(target);
-  }, [validationAttempt, root, setTab]);
   return (
     <div role="region" aria-label={title} className="project-info-page" ref={root}>
       <DesktopPageHeader

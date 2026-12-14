@@ -140,7 +140,7 @@ export function useDesktopMetadataController(
       refreshed ? 'success' : 'warning',
     );
   };
-  const save = async () => {
+  const save = async (reveal?: (section: 'basic' | 'languages' | 'custom') => void) => {
     if (!snapshot || pending.current || unknown || conflict) return;
     setErrorText(null);
     setValidationAttempt((value) => value + 1);
@@ -150,12 +150,12 @@ export function useDesktopMetadataController(
     }
     if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
       setLeaving(false);
-      setErrorText(t(locale, 'app.metadata.required'));
+      reveal?.(!name.trim() ? 'basic' : 'languages');
       return;
     }
     if (!validDesktopFields(definitions, fieldValues)) {
       setLeaving(false);
-      setErrorText(t(locale, 'app.customFields.invalid'));
+      reveal?.('custom');
       return;
     }
     const input = {

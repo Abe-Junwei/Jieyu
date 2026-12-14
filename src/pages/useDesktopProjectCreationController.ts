@@ -148,7 +148,7 @@ export function useDesktopProjectCreationController(
       return;
     }
     if (!location || !lists.object.length || !lists.working.length) {
-      notify('app.creation.required');
+      setError(null);
       return;
     }
     void run(async (isCurrent) => {
@@ -167,7 +167,6 @@ export function useDesktopProjectCreationController(
     invalidName,
     setName: (value: string) => {
       setInvalidName(false);
-      if (error === 'app.creation.required') setError(null);
       setName(value);
     },
     location,

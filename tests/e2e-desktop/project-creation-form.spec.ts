@@ -1085,6 +1085,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(editor, 'directory-register');
         await action(zh ? '保存语言' : 'Save language').click();
         await expect(editor.locator('input[name=name]')).toBeFocused();
+        await expect(editor.locator('input[name=name]')).toHaveAccessibleDescription(
+          zh ? '请填写此必填项。' : 'Fill in this field.',
+        );
+        await editor.locator('input[name=name]').fill('Test');
+        await expect(editor.locator('.dialog-field-error')).toHaveCount(0);
+        const iso = editor.getByLabel('ISO 639-3');
+        await iso.fill('ab');
+        await action(zh ? '保存语言' : 'Save language').click();
+        await expect(iso).toBeFocused();
+        await expect(iso).toHaveAccessibleDescription(
+          zh ? '请输入三个小写英文字母，例如 eng。' : 'Enter three lowercase letters, for example eng.',
+        );
         await cancel();
         await action(zh ? '编辑' : 'Edit')
           .first()

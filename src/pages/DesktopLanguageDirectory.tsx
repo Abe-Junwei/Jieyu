@@ -194,7 +194,8 @@ export function DesktopLanguageDirectory({
       setWidth={(value) => model.setWidths((prev) => ({ ...prev, [tab]: value }))}
     >
       <LanguageDirectoryNavigation
-        {...{ tab, options, model, edit, roles, schemeId, selectScheme }}
+        {...{ tab, options, model, edit, schemeId, selectScheme }}
+        roles={editing || busy || model.busy || retrySave ? null : roles}
         selected={id}
         choose={selectNode}
         locked={!!editing || busy || model.busy || !!retrySave || !context}

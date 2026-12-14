@@ -20,6 +20,7 @@ export function DesktopCustomFields({
   onChange,
   disabled,
   validationAttempt,
+  inlineErrors = false,
 }: {
   host: Pick<DesktopReadHost, 'desktopCall'>;
   sessionId: string;
@@ -28,6 +29,7 @@ export function DesktopCustomFields({
   onChange: (next: Record<string, unknown>) => void;
   disabled: boolean;
   validationAttempt: number;
+  inlineErrors?: boolean;
 }) {
   const locale = useLocale();
   const prefix = useId();
@@ -62,16 +64,31 @@ export function DesktopCustomFields({
           definition.required ? 'app.customFields.requiredName' : 'app.customFields.optionalName',
           { name: dashboardTitle(definition.name, locale) },
         );
+        const invalid = validationAttempt > 0 && !validDesktopField(definition, value);
+        const error = inlineErrors && invalid;
         const common = {
           id,
           disabled,
-          'aria-invalid': validationAttempt > 0 && !validDesktopField(definition, value),
+          'aria-invalid': invalid,
+          'aria-describedby': error ? `${id}-error` : undefined,
           'aria-required': definition.required,
         };
         return (
           <FormField
             key={definition.id}
             htmlFor={id}
+            error={
+              error ? (
+                <span id={`${id}-error`}>
+                  {t(
+                    locale,
+                    value === undefined
+                      ? 'app.metadata.fieldRequired'
+                      : 'app.metadata.fieldInvalid',
+                  )}
+                </span>
+              ) : undefined
+            }
             label={label}
             hint={definition.helpText ? dashboardTitle(definition.helpText, locale) : undefined}
           >

@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { FormField } from '../components/ui/FormField';
 import { t, useLocale } from '../i18n';
 import type { DictKey } from '../i18n/dictKeys';
@@ -68,7 +69,7 @@ export function ProfileField({
           placeholder={field === 'notes_json' ? '' : t(locale, 'app.directory.lines')}
         />
       ) : (
-        <input
+        <DirectoryInput
           name={field}
           defaultValue={value}
           pattern={field === 'iso6393' ? '[a-z]{3}' : undefined}

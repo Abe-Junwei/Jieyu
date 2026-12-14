@@ -119,7 +119,7 @@ export function DesktopMetadataDialog({
       void model.check();
       return;
     }
-    void model.save();
+    void model.save(page ? setTab : undefined);
   };
   const actions = (
     <>
@@ -183,7 +183,6 @@ export function DesktopMetadataDialog({
           actions={model.recordOpen ? null : actions}
           feedback={feedback}
           loaded={!!model.snapshot}
-          validationAttempt={model.validationAttempt}
           hasCustom={model.definitions.length > 0}
           sections={{
             basic: directory ? (

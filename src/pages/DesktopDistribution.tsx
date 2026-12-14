@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { DesktopPlaceMap } from './DesktopPlaceMap';
 import { useState, useRef, useEffect } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
@@ -116,7 +117,12 @@ export function DesktopDistribution({
               </select>
             </FormField>
             <FormField label={t(locale, 'app.directory.description')}>
-              <input
+              <DirectoryInput
+                pattern={
+                  !draft.country_code && draft.latitude === null && draft.longitude === null
+                    ? '.*\\S.*'
+                    : undefined
+                }
                 value={draft.description ?? ''}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                 required={
@@ -128,7 +134,7 @@ export function DesktopDistribution({
               const limit = k === 'latitude' ? 90 : 180;
               return (
                 <FormField key={k} label={t(locale, `app.directory.${k}`)}>
-                  <input
+                  <DirectoryInput
                     type="number"
                     step="any"
                     min={-limit}

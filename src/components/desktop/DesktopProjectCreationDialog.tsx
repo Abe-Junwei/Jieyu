@@ -26,6 +26,8 @@ export function DesktopProjectCreationDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopProjectCreationController(host, onOpened, onClose, recovery);
+  const missingLocation = model.validationAttempt > 0 && !model.location;
+  const missingName = model.invalidName || (model.validationAttempt > 0 && !model.name.trim());
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
@@ -159,7 +161,7 @@ export function DesktopProjectCreationDialog({
               label={t(locale, 'app.creation.name')}
               htmlFor="creation-project-name"
               error={
-                model.invalidName ? (
+                missingName ? (
                   <span id="creation-project-name-error" role="alert">
                     {t(locale, 'app.creation.nameInvalid')}
                   </span>
@@ -167,10 +169,8 @@ export function DesktopProjectCreationDialog({
               }
             >
               <input
-                aria-invalid={
-                  model.validationAttempt > 0 && (model.invalidName || !model.name.trim())
-                }
-                aria-describedby={model.invalidName ? 'creation-project-name-error' : undefined}
+                aria-invalid={missingName}
+                aria-describedby={missingName ? 'creation-project-name-error' : undefined}
                 id="creation-project-name"
                 autoFocus
                 value={model.name}
@@ -181,6 +181,13 @@ export function DesktopProjectCreationDialog({
             <FormField
               label={t(locale, 'app.creation.location')}
               htmlFor="creation-project-location"
+              error={
+                missingLocation ? (
+                  <span id="project-location-error">
+                    {t(locale, 'app.creation.locationRequired')}
+                  </span>
+                ) : undefined
+              }
             >
               <div className="creation-location creation-location--chooser">
                 <input
@@ -192,8 +199,10 @@ export function DesktopProjectCreationDialog({
                   value={model.location?.parentPath ?? t(locale, 'app.creation.locationEmpty')}
                 />
                 <PanelButton
-                  aria-describedby="creation-project-location"
-                  aria-invalid={model.validationAttempt > 0 && model.location === null}
+                  aria-describedby={
+                    missingLocation ? 'project-location-error' : 'creation-project-location'
+                  }
+                  aria-invalid={missingLocation}
                   disabled={model.busy}
                   onClick={() => void model.choose()}
                 >
@@ -216,7 +225,11 @@ export function DesktopProjectCreationDialog({
                   compact={featureFlags.desktopFieldworkPanelsEnabled}
                   multipleSelection={!featureFlags.desktopFieldworkPanelsEnabled}
                   host={host}
-                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+                  error={
+                    model.validationAttempt > 0 && !model.lists[role].length
+                      ? t(locale, `app.metadata.${role}Required`)
+                      : undefined
+                  }
                   label={t(locale, `app.creation.${role}`)}
                   selected={model.lists[role]}
                   local={model.localLanguages}

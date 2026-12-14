@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { ObservationTable } from './ObservationTable';
 import { useEffect, useRef, useState } from 'react';
@@ -130,7 +131,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         </h2>
         <div className="directory-grid">
           <FormField label={t(locale, 'app.directory.year')}>
-            <input
+            <DirectoryInput
               type="number"
               min={1}
               max={9999}
@@ -144,7 +145,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           {columns[kind].map((key) =>
             numeric(key) ? (
               <FormField key={key} label={fieldLabel(locale, key)}>
-                <input
+                <DirectoryInput
                   name={key}
                   type="number"
                   min={0}

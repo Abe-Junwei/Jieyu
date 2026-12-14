@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
@@ -133,7 +134,7 @@ export function ProfileFields({
       <div className="directory-grid">
         {!research && (
           <FormField label={t(locale, 'app.directory.name')}>
-            <input name="name" defaultValue={label} required pattern=".*\S.*" />
+            <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
           </FormField>
         )}
         {(research ? usage : base).map(fieldRow)}

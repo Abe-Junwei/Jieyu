@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost, PlaceSuggestion } from '../desktop/projectReadHost';
@@ -196,12 +197,16 @@ function Search({
     >
       <p>Nominatim · {t(locale, 'app.directory.disclose')}</p>
       <FormField label={t(locale, 'app.directory.query')}>
-        <input
+        <DirectoryInput
           name="query"
+          pattern=".*\S.*"
           required
           maxLength={160}
           disabled={pending}
-          onChange={() => setItems(null)}
+          onChange={() => {
+            setItems(null);
+            setFailed(false);
+          }}
         />
       </FormField>
       <div>
@@ -210,7 +215,7 @@ function Search({
           {t(locale, 'app.directory.online')}
         </PanelButton>
       </div>
-      {failed && <p role="alert">{t(locale, 'app.directory.error')}</p>}
+      {failed && <p role="alert">{t(locale, 'app.directory.searchError')}</p>}
       {items?.length === 0 && <p>{t(locale, 'app.directory.empty')}</p>}
       {items?.map((item, i) => (
         <div className="directory-row" key={i}>
@@ -243,7 +248,9 @@ export function DesktopPlaceMap(props: Props) {
         ) : (
           <>
             <strong>{t(locale, 'app.directory.map')} · OpenStreetMap</strong>
-            <p>{t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}</p>
+            <p role={state === 'failed' ? 'alert' : undefined}>
+              {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
+            </p>
             <PanelButton onClick={() => setState('online')}>
               {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}
             </PanelButton>

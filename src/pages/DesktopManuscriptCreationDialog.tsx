@@ -46,6 +46,12 @@ export function DesktopManuscriptCreationDialog({
   );
   const assets = useDesktopAssetImportPicker(host, sessionId, model.setSource);
   const formRoot = useFormValidationFocus(model.validationAttempt);
+  const missingName = model.validationAttempt > 0 && !model.name.trim();
+  const missingSource = model.validationAttempt > 0 && model.mode !== 'none' && !model.source;
+  const sourceProps = {
+    'aria-invalid': missingSource,
+    'aria-describedby': missingSource ? 'source-error' : undefined,
+  };
   const disabled = model.busy || model.unknown;
   return (
     <>
@@ -89,9 +95,18 @@ export function DesktopManuscriptCreationDialog({
           <p role="status">{t(locale, 'app.workspace.loading')}</p>
         ) : (
           <>
-            <FormField label={t(locale, 'app.manuscript.name')} htmlFor="manuscript-name">
+            <FormField
+              label={t(locale, 'app.manuscript.name')}
+              htmlFor="manuscript-name"
+              error={
+                missingName ? (
+                  <span id="manuscript-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
+                ) : undefined
+              }
+            >
               <input
-                aria-invalid={model.validationAttempt > 0 && !model.name.trim()}
+                aria-invalid={missingName}
+                aria-describedby={missingName ? 'manuscript-name-error' : undefined}
                 id="manuscript-name"
                 autoFocus
                 value={model.name}
@@ -120,6 +135,7 @@ export function DesktopManuscriptCreationDialog({
               </div>
               {model.mode === 'existing' && (
                 <PanelButton
+                  {...sourceProps}
                   disabled={disabled}
                   onClick={() => {
                     setSelection(model.source);
@@ -131,14 +147,23 @@ export function DesktopManuscriptCreationDialog({
               )}
               {model.mode === 'import' && (
                 <PanelButton
+                  {...sourceProps}
                   disabled={disabled || !host.chooseProjectAsset}
                   onClick={() => void assets.choose()}
                 >
                   {model.source?.asset.display_name ?? t(locale, 'app.assets.import')}
                 </PanelButton>
               )}
-              {model.mode === 'import' && assets.chooseFailed && (
-                <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
+              {model.mode === 'import' && assets.chooseFailed ? (
+                <p id="source-error" role="alert">
+                  {t(locale, 'app.assets.chooseFailed')}
+                </p>
+              ) : (
+                missingSource && (
+                  <span id="source-error" className="dialog-field-error">
+                    {t(locale, 'app.manuscript.sourceRequired')}
+                  </span>
+                )
               )}
               {model.source && (
                 <DesktopMediaQualification
@@ -149,6 +174,11 @@ export function DesktopManuscriptCreationDialog({
             {(['object', 'working'] as const).map((role) => (
               <fieldset key={role} className="manuscript-recording">
                 <legend>{t(locale, `app.creation.${role}`)}</legend>
+                {model.validationAttempt > 0 && !model.lists[role].length && (
+                  <span className="dialog-field-error" id={role + '-error'}>
+                    {t(locale, `app.metadata.${role}Required`)}
+                  </span>
+                )}
                 <div className="manuscript-language-list">
                   {model.allowed[role].map((entry) => {
                     const checked = model.lists[role].some(
@@ -173,6 +203,11 @@ export function DesktopManuscriptCreationDialog({
                             type="checkbox"
                             checked={checked}
                             disabled={disabled}
+                            aria-describedby={
+                              model.validationAttempt > 0 && !model.lists[role].length
+                                ? role + '-error'
+                                : undefined
+                            }
                             aria-invalid={
                               model.validationAttempt > 0 && model.lists[role].length === 0
                             }
@@ -199,6 +234,7 @@ export function DesktopManuscriptCreationDialog({
               </fieldset>
             ))}
             <DesktopCustomFields
+              inlineErrors
               host={host}
               sessionId={sessionId}
               definitions={model.manuscriptDefinitions}

@@ -67,10 +67,15 @@ async function fill() {
     fireEvent.blur(input);
   }
 }
-it('requires the minimum fields and keeps validation in toast without submitting', async () => {
+it('shows required fields inline without submitting', async () => {
   const app = show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await screen.findByText('Enter a project name that can be used as a folder name.');
+  expect(screen.getByRole('button', { name: 'Choose location…' })).toHaveAccessibleDescription(
+    'Choose a save location.',
+  );
+  expect(screen.getByText('Select at least one working language.')).toBeVisible();
+  expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
   expect(app.submitted()).toBe(null);
   expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy();
 });
@@ -296,6 +301,11 @@ it('removes the name validation toast when its field is corrected', async () => 
   show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await screen.findByText('Enter a project name that can be used as a folder name.');
+  expect(screen.getByRole('button', { name: 'Choose location…' })).toHaveAccessibleDescription(
+    'Choose a save location.',
+  );
+  expect(screen.getByText('Select at least one working language.')).toBeVisible();
+  expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
   fireEvent.change(screen.getByLabelText('Project name (required)'), {
     target: { value: 'Corrected project' },
   });

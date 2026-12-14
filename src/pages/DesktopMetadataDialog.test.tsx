@@ -338,7 +338,10 @@ it('retains project drafts across tabs, reveals invalid fields and commits all t
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(name).toHaveFocus());
     expect(context.read().revision).toBe(0);
+    expect(name).toHaveAccessibleDescription('Enter a name.');
+    expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
     fireEvent.change(name, { target: { value: 'Revised project' } });
+    expect(name).not.toHaveAttribute('aria-describedby');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
@@ -415,6 +418,37 @@ it('keeps the project draft while saving a local distribution place separately',
     fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
     expect(screen.getByDisplayValue('Pending project title')).toBeVisible();
     expect(context.read().revision).toBe(0);
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
+it('reveals a missing language in the collapsed role group when saving from another tab', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    await screen.findByDisplayValue('Original');
+    const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+    tab('Project languages');
+    fireEvent.click(await screen.findByText('Project language roles'));
+    const group = screen.getByRole('region', { name: 'Object languages (at least one)' });
+    for (const button of within(group).getAllByRole('button', { name: /Remove language/ }))
+      fireEvent.click(button);
+    tab('Orthographies');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    const input = await screen.findByRole('combobox', { name: 'Object languages (at least one)' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input.closest('details')).toHaveAttribute('open');
+    expect(input).toHaveAccessibleDescription('Select at least one object language.');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
+    expect(f.read().revision).toBe(0);
+    tab('Basic information');
+    expect(screen.getByDisplayValue('Original')).toBeVisible();
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }

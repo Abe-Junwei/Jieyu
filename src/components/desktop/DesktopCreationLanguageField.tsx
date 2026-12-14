@@ -75,7 +75,7 @@ export function DesktopCreationLanguageField({
   selected,
   local,
   disabled,
-  invalid = false,
+  error,
   multipleSelection = false,
   compact = false,
   addLabel,
@@ -87,7 +87,7 @@ export function DesktopCreationLanguageField({
   selected: SelectedCreationLanguage[];
   local: CreationCatalogLanguage[];
   disabled: boolean;
-  invalid?: boolean;
+  error?: string | undefined;
   multipleSelection?: boolean;
   compact?: boolean;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
@@ -182,7 +182,8 @@ export function DesktopCreationLanguageField({
             id={`${id}-add`}
             value=""
             disabled={disabled}
-            aria-invalid={invalid}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${id}-error` : undefined}
             onChange={(event) => {
               const language = candidates.find((item) => item.draftId === event.target.value);
               if (language) onChange([...selected, { language, orthographyId: null }]);
@@ -239,13 +240,16 @@ export function DesktopCreationLanguageField({
                 catalog.open && catalog.entries[active] ? `${id}-option-${active}` : undefined
               }
               disabled={disabled}
-              aria-invalid={invalid}
+              aria-invalid={!!error}
+              aria-describedby={error ? `${id}-error` : undefined}
               value={catalog.query}
               placeholder={t(
                 locale,
                 multiple ? 'app.creation.searchAndAdd' : 'app.creation.search',
               )}
-              onFocus={() => catalog.setOpen(true)}
+              onFocus={() => {
+                if (!error) catalog.setOpen(true);
+              }}
               onClick={() => catalog.setOpen(true)}
               onChange={(event) => {
                 catalog.setQuery(event.target.value);
@@ -350,6 +354,11 @@ export function DesktopCreationLanguageField({
             </div>
           )}
         </div>
+      )}
+      {error && (
+        <span id={`${id}-error`} className="dialog-field-error">
+          {error}
+        </span>
       )}
     </section>
   );

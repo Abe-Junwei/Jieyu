@@ -1,3 +1,5 @@
+import { DirectoryInput } from './DirectoryInput';
+import { useState } from 'react';
 import { CharacterList } from './OrthographyCharacterList';
 import { RemoveRecord } from './DesktopLanguageRecords';
 import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
@@ -38,6 +40,7 @@ export function DesktopSchemes({
   select,
 }: DirectoryContext & { selected: string; select: (id: string) => void }) {
   const locale = useLocale();
+  const [missingRole, setMissingRole] = useState(false);
   const snapshot = model.snapshot!;
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
   const current = schemes.find((s) => s.id === selected) ?? schemes[0];
@@ -59,6 +62,11 @@ export function DesktopSchemes({
         onSubmit={(e) => {
           e.preventDefault();
           const role = new FormData(e.currentTarget).get('role');
+          if (!role) {
+            setMissingRole(true);
+            e.currentTarget.querySelector('input')?.focus();
+            return;
+          }
           const apply = (k: (typeof roles)[number]) =>
             snapshot[k].map((row) =>
               row.languageId === language.id && (role === 'both' || role === k)
@@ -86,13 +94,18 @@ export function DesktopSchemes({
           {name} · {t(locale, 'app.directory.default')}
         </h2>
         <p>{t(locale, 'app.directory.scopeDefault')}</p>
+        {missingRole && (
+          <span role="alert" className="dialog-field-error">
+            {t(locale, 'app.directory.roleError')}
+          </span>
+        )}
         {roles.map((r) => (
           <label className="panel-radio" key={r}>
             <input
               type="radio"
               name="role"
               value={r}
-              required
+              onChange={() => setMissingRole(false)}
               defaultChecked={roles.length === 1}
             />
             {roleLabel(r)}
@@ -100,11 +113,17 @@ export function DesktopSchemes({
         ))}
         {roles.length === 2 && (
           <label className="panel-radio">
-            <input type="radio" name="role" value="both" />
+            <input type="radio" name="role" value="both" onChange={() => setMissingRole(false)} />
             {t(locale, 'app.directory.both')}
           </label>
         )}
-        <DirectoryFooter title={t(locale, 'app.directory.default')} cancel={() => edit('')} />
+        <DirectoryFooter
+          title={t(locale, 'app.directory.default')}
+          cancel={() => {
+            setMissingRole(false);
+            edit('');
+          }}
+        />
       </form>
     );
   if (editing)
@@ -154,10 +173,15 @@ export function DesktopSchemes({
         </h2>
         <div className="directory-grid">
           <FormField label={t(locale, 'app.directory.name')}>
-            <input required name="name" defaultValue={name} />
+            <DirectoryInput required pattern=".*\S.*" name="name" defaultValue={name} />
           </FormField>
           <FormField label={t(locale, 'app.directory.script')}>
-            <input required name="script" defaultValue={scheme?.scriptTag ?? ''} />
+            <DirectoryInput
+              required
+              pattern=".*\S.*"
+              name="script"
+              defaultValue={scheme?.scriptTag ?? ''}
+            />
           </FormField>
           {keys.map((key) => {
             const props = { name: key, defaultValue: scheme?.fields?.[key] ?? '' };

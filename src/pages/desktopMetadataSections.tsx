@@ -30,12 +30,22 @@ export function desktopMetadataSections({
   onRegister: (role: CreationRole) => void;
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
+  const missingName = model.validationAttempt > 0 && !model.name.trim();
   const basic = (
     <>
-      <FormField label={t(locale, 'app.metadata.name')} htmlFor="metadata-name">
+      <FormField
+        label={t(locale, 'app.metadata.name')}
+        htmlFor="metadata-name"
+        error={
+          missingName ? (
+            <span id="metadata-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
+          ) : undefined
+        }
+      >
         <input
           autoFocus
-          aria-invalid={model.validationAttempt > 0 && !model.name.trim()}
+          aria-invalid={missingName}
+          aria-describedby={missingName ? 'metadata-name-error' : undefined}
           id="metadata-name"
           value={model.name}
           disabled={disabled}
@@ -72,7 +82,11 @@ export function desktopMetadataSections({
           <DesktopCreationLanguageField
             multipleSelection={kind === 'project'}
             host={host}
-            invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+            error={
+              model.validationAttempt > 0 && !model.lists[role].length
+                ? t(locale, `app.metadata.${role}Required`)
+                : undefined
+            }
             label={t(locale, `app.creation.${role}`)}
             selected={model.lists[role]}
             local={model.catalog}
@@ -86,6 +100,7 @@ export function desktopMetadataSections({
   );
   const custom = (
     <DesktopCustomFields
+      inlineErrors
       host={host}
       sessionId={sessionId}
       definitions={model.definitions}

@@ -133,7 +133,7 @@ export function LanguageDirectoryNavigation({
                 );
               })}
           </div>
-          {languageTab && !locked && (
+          {languageTab && roles && (
             <DirectoryDisclosure
               title={t(locale, 'app.directory.role')}
               caption={tf(locale, 'app.info.roleCounts', {

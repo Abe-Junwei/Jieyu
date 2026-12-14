@@ -431,8 +431,7 @@ export const enUSDictionary = {
   'app.manuscript.addLanguage': 'Add a project language…',
   'app.manuscript.default': 'Default language (choose one)',
   'app.manuscript.chooseDefault': 'Choose a default language',
-  'app.manuscript.required':
-    'Enter a transcript name, choose object and working languages, and a recording if needed.',
+  'app.manuscript.sourceRequired': 'Choose or import a recording.',
   'app.manuscript.failed':
     'Could not create the transcript. Your form is kept. Check the fields and recording before retrying.',
   'app.manuscript.recordingMissing':
@@ -462,6 +461,11 @@ export const enUSDictionary = {
   'app.directory.deleteConfirm': 'Remove this record?',
   'app.directory.failed': 'Could not save. Check the fields and the latest revision.',
   'app.directory.error': 'Could not load',
+  'app.directory.rangeError': 'Enter a value from {min} to {max}.',
+  'app.directory.integerError': 'Enter a whole number.',
+  'app.directory.isoError': 'Enter three lowercase letters, for example eng.',
+  'app.directory.roleError': 'Choose which language roles to apply the default to.',
+  'app.directory.searchError': 'Place search failed. Try again or enter the place manually.',
   'app.directory.retry': 'Retry',
   'app.directory.place': 'Place',
   'app.directory.addPlace': 'Add place',
@@ -700,7 +704,11 @@ export const enUSDictionary = {
   'app.metadata.name': 'Name (required)',
   'app.metadata.save': 'Save',
   'app.metadata.saved': 'Details saved. You can undo this in the current session.',
-  'app.metadata.required': 'Enter a name and choose at least one object and working language.',
+  'app.metadata.nameRequired': 'Enter a name.',
+  'app.metadata.objectRequired': 'Select at least one object language.',
+  'app.metadata.workingRequired': 'Select at least one working language.',
+  'app.metadata.fieldRequired': 'Fill in this field.',
+  'app.metadata.fieldInvalid': 'Check the format or allowed range.',
   'app.metadata.failed':
     'Could not save. Your draft is kept. Check for languages in use or changed content.',
   'app.metadata.unknown': 'The save result is unconfirmed. Check the result before continuing.',
@@ -925,7 +933,7 @@ export const enUSDictionary = {
   'app.creation.failed':
     'This action did not finish. Check the creation result before submitting again.',
   'app.creation.nameInvalid': 'Enter a project name that can be used as a folder name.',
-  'app.creation.required': 'Choose a save location and at least one object and working language.',
+  'app.creation.locationRequired': 'Choose a save location.',
   'app.creation.unsupported':
     'Configured creation is not enabled for this project format yet. Your form is kept.',
   'app.creation.targetExists':

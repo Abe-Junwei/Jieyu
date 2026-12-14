@@ -1,3 +1,4 @@
+import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
 import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
@@ -68,7 +69,7 @@ export function DesktopLanguageRegistration({
     >
       <h2>{t(locale, 'app.directory.add')}</h2>
       <FormField label={t(locale, 'app.directory.iso6393')}>
-        <input
+        <DirectoryInput
           value={code}
           pattern="[a-z]{3}"
           maxLength={3}
@@ -94,7 +95,7 @@ export function DesktopLanguageRegistration({
         </>
       )}
       <FormField label={t(locale, 'app.directory.name')}>
-        <input name="name" required disabled={!!reuse} pattern=".*\S.*" />
+        <DirectoryInput name="name" required disabled={!!reuse} pattern=".*\S.*" />
       </FormField>
       {!reuse && (
         <FormField label={t(locale, 'app.directory.parent')}>

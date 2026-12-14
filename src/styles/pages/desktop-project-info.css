@@ -90,6 +90,9 @@
   align-items: start;
   min-width: 0;
 }
+.project-info-fields > :not([role='tabpanel']) ~ [role='tabpanel'] .project-split {
+  margin-top: 0;
+}
 .project-split {
   --rail-edge: var(--border-soft);
   --rail-fill: var(--gray-3);
