@@ -6,10 +6,12 @@ export function DirectoryFooter({
   cancel,
   title,
   heading,
+  saveDisabled = false,
 }: {
   cancel: () => void;
   title: string;
   heading?: ReactNode;
+  saveDisabled?: boolean;
 }) {
   const locale = useLocale();
   return (
@@ -18,7 +20,7 @@ export function DirectoryFooter({
       <PanelButton variant="ghost" onClick={cancel}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
-      <PanelButton type="submit" variant="primary">
+      <PanelButton type="submit" variant="primary" disabled={saveDisabled}>
         {title}
       </PanelButton>
     </footer>

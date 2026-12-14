@@ -454,6 +454,41 @@ it('reveals a missing language in the collapsed role group when saving from anot
   }
 });
 
+it('opens a language editor immediately and keeps a draft until it is saved or cancelled', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    const save = screen.getByRole('button', { name: 'Save language' });
+    expect(save).toBeDisabled();
+    expect(f.read().revision).toBe(0);
+    fireEvent.change(name, { target: { value: 'Discard draft' } });
+    expect(save).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Karang');
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeEnabled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Saved language' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByRole('heading', { name: 'Saved language' });
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Saved language');
+    expect(
+      await callDesktopSession(f.sessionId, 'catalog.getLanguage', { id: 'language' }),
+    ).toMatchObject({ name: { und: 'Saved language' } });
+    expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
 it('uses the bundled name catalog for a new project language and reads its identity back', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {

@@ -1209,11 +1209,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(languageName).toHaveValue(zh ? '法语' : 'French');
         await expect(catalogSearch).toHaveAttribute('aria-expanded', 'false');
         await cancel();
-        await action(zh ? '编辑' : 'Edit')
-          .first()
-          .click();
+        const editName = editor.locator('.directory-content input[name=name]');
+        const saveLanguage = action(zh ? '保存语言' : 'Save language');
+        await expect(editName).toBeVisible();
+        await expect(editor.locator('.directory-content .directory-properties')).toHaveCount(0);
+        await expect(saveLanguage).toBeDisabled();
+        const originalLanguageName = await editName.inputValue();
         await capturePanelThemes(editor, 'directory-profile');
+        await editName.fill('Discard draft');
+        await expect(saveLanguage).toBeEnabled();
+        await expect(editor.getByRole('tab').nth(2)).toBeDisabled();
+        await expect(
+          editor.locator('.directory-choice').filter({ hasText: japanese }),
+        ).toBeDisabled();
         await cancel();
+        await expect(editName).toHaveValue(originalLanguageName);
+        await editor.locator('.directory-choice').filter({ hasText: japanese }).click();
+        await expect(editName).toHaveValue(japanese);
+        await editor.locator('.directory-choice').filter({ hasText: labels.language }).click();
+        await expect(editName).toHaveValue(originalLanguageName);
         await editor.getByRole('tab').nth(2).click();
         await action(zh ? '新建正字法' : 'New orthography').click();
         await capturePanelThemes(editor, 'directory-scheme');
@@ -1403,6 +1417,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await firstLanguage.click();
         const back = editor.getByRole('button', { name: zh ? '返回目录' : 'Back to directory' });
         await expect(back).toBeFocused();
+        await expect(editor.locator('.directory-content input[name=name]')).toBeVisible();
         await back.click();
         await expect(firstLanguage).toBeFocused();
         await editor.getByRole('tab').nth(3).click();

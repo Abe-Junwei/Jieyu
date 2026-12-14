@@ -1,12 +1,10 @@
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
 import { useState } from 'react';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
-import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
 import { ProfileField } from './LanguageProfileField';
@@ -64,41 +62,12 @@ export function ProfileFields({
     return fields[field] ?? '';
   };
   const fieldRow = (field: string) => (
-    <ProfileField key={field} field={field} read={!editing} value={valueFor(field)} />
+    <ProfileField key={field} field={field} read={research && !editing} value={valueFor(field)} />
   );
   const base = ['abbreviation', 'autonym', 'iso6393', 'glottocode'];
   const classification = main.slice(main.indexOf('language_type'), main.indexOf('language_code'));
   const codes = main.slice(main.indexOf('language_code'));
-  if (!editing) {
-    const parent = context.model.nodes.find((n) => n.id === language.parentId);
-    return (
-      <dl className="directory-properties">
-        {research ? (
-          usage.map(fieldRow)
-        ) : (
-          <>
-            {base.filter((field) => field !== 'glottocode' || valueFor(field)).map(fieldRow)}
-            <div>
-              <dt>{t(locale, 'app.directory.parent')}</dt>
-              <dd>
-                {parent ? dashboardTitle(parent.name, locale) : t(locale, 'app.directory.root')}
-              </dd>
-            </div>
-            <div>
-              <dt>{t(locale, 'app.directory.orthographies')}</dt>
-              <dd>
-                {context.model.schemes
-                  .filter((s) => s.languageId === language.id)
-                  .map((s) => dashboardTitle(s.name, locale))
-                  .join(' · ') || '—'}
-              </dd>
-            </div>
-            {[...classification, ...codes].filter(valueFor).map(fieldRow)}
-          </>
-        )}
-      </dl>
-    );
-  }
+  if (research && !editing) return <dl className="directory-properties">{usage.map(fieldRow)}</dl>;
   return (
     <form
       onKeyDownCapture={protectCompositionEnter}
@@ -137,6 +106,7 @@ export function ProfileFields({
       {!research && (
         <DirectoryFooter
           heading={label}
+          saveDisabled={!context.model.recordOpen}
           cancel={() => edit('')}
           title={t(locale, 'app.directory.saveLanguage')}
         />
@@ -181,71 +151,51 @@ export function DesktopLanguageDetails(
   });
   if (editing === 'register')
     return <DesktopLanguageRegistration context={props} options={options} />;
-  const roles = (['objectLanguages', 'workingLanguages'] as const).filter((k) =>
-    model.snapshot?.[k].some((r) => r.languageId === language.id),
-  );
+  if (editing !== 'move') return <ProfileFields context={props} />;
   return (
     <>
-      {editing !== 'profile' && (
-        <header>
-          <h2>{label}</h2>
-          {!editing && (
-            <>
-              <PanelButton variant="ghost" onClick={() => edit('move')}>
-                {t(locale, 'app.directory.move')}
-              </PanelButton>
-              <PanelButton variant="ghost" onClick={() => edit('profile')}>
-                {t(locale, 'app.directory.edit')}
-              </PanelButton>
-            </>
-          )}
-        </header>
-      )}
-      {!editing && <p>{roles.map((r) => t(locale, `app.workspace.${r}`)).join(' · ')}</p>}
-      {editing === 'move' ? (
-        <form
-          onKeyDownCapture={protectCompositionEnter}
-          onSubmit={(e) => {
-            e.preventDefault();
-            save({
-              action: 'move',
-              parentId: parent || null,
-              ...(parent
-                ? { parentRevision: model.nodes.find((n) => n.id === parent)!.revision! }
-                : {}),
-            });
+      <header>
+        <h2>{label}</h2>
+      </header>
+      <form
+        onKeyDownCapture={protectCompositionEnter}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save({
+            action: 'move',
+            parentId: parent || null,
+            ...(parent
+              ? { parentRevision: model.nodes.find((n) => n.id === parent)!.revision! }
+              : {}),
+          });
+        }}
+      >
+        <FormField label={t(locale, 'app.directory.parent')}>
+          <select value={parent} onChange={(e) => setParent(e.target.value)}>
+            <option value="">{t(locale, 'app.directory.root')}</option>
+            {allowed.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.path}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <p>
+          {t(locale, 'app.directory.priorPath')}　{options.find((o) => o.id === language.id)?.path}
+        </p>
+        <p>{language.profile && tf(locale, 'app.directory.impact', language.profile.impact)}</p>
+        <p>
+          {t(locale, 'app.directory.path')}　
+          {[allowed.find((o) => o.id === parent)?.path, label].filter(Boolean).join(' / ')}
+        </p>
+        <DirectoryFooter
+          cancel={() => {
+            setParent(language.parentId ?? '');
+            edit('');
           }}
-        >
-          <FormField label={t(locale, 'app.directory.parent')}>
-            <select value={parent} onChange={(e) => setParent(e.target.value)}>
-              <option value="">{t(locale, 'app.directory.root')}</option>
-              {allowed.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.path}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <p>
-            {t(locale, 'app.directory.priorPath')}　
-            {options.find((o) => o.id === language.id)?.path}
-          </p>
-          <p>{language.profile && tf(locale, 'app.directory.impact', language.profile.impact)}</p>
-          <p>
-            {t(locale, 'app.directory.path')}　
-            {[allowed.find((o) => o.id === parent)?.path, label].filter(Boolean).join(' / ')}
-          </p>
-          <DirectoryFooter
-            cancel={() => {
-              setParent(language.parentId ?? '');
-              edit('');
-            }}
-            title={t(locale, 'app.directory.move')}
-          />
-        </form>
-      ) : (
-        <ProfileFields context={props} />
-      )}
+          title={t(locale, 'app.directory.move')}
+        />
+      </form>
     </>
   );
 }
