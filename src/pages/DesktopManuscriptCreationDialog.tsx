@@ -200,7 +200,7 @@ export function DesktopManuscriptCreationDialog({
                       );
                     return (
                       <div key={entry.language.draftId} className="manuscript-language-choice">
-                        <label>
+                        <label className="panel-checkbox">
                           <input
                             type="checkbox"
                             checked={checked}

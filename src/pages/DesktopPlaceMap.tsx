@@ -2,9 +2,15 @@ import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
-import type { DesktopReadHost, PlaceSuggestion } from '../desktop/projectReadHost';
+import type {
+  BasemapSummary,
+  DesktopReadHost,
+  PlaceSearchSummary,
+  PlaceSuggestion,
+} from '../desktop/projectReadHost';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
+import { DesktopBasemapSettings } from './DesktopBasemapSettings';
 import { useLocale, t } from '../i18n';
 import type { Map as MapView } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -31,7 +37,8 @@ function OnlineMap({
   select,
   change,
   fail,
-}: Props & { fail: () => void }) {
+  connectionKey,
+}: Props & { fail: () => void; connectionKey: string }) {
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<{ map: MapView; gl: typeof import('maplibre-gl') } | null>(null);
@@ -49,9 +56,14 @@ function OnlineMap({
         if (!host.mapTile) throw Error('offline');
         gl.setWorkerUrl(workerUrl);
         gl.addProtocol(scheme, async ({ url }, controller) => {
-          const bytes = await host.mapTile!(sessionId, languageId, url.slice(scheme.length + 3));
+          const bytes = await host.mapTile!(
+            sessionId,
+            languageId,
+            url.slice(scheme.length + 3),
+            connectionKey,
+          );
           controller.signal.throwIfAborted();
-          return { data: await createImageBitmap(new Blob([bytes], { type: 'image/png' })) };
+          return { data: await createImageBitmap(new Blob([bytes])) };
         });
         cleanup = () => gl.removeProtocol(scheme);
         const map = new gl.Map({
@@ -101,7 +113,7 @@ function OnlineMap({
       active = false;
       cleanup?.();
     };
-  }, [host.mapTile, sessionId, languageId]);
+  }, [host.mapTile, sessionId, languageId, connectionKey]);
   const points = draft ? [...places.filter((p) => p.id !== draft.id), draft] : places;
   const coords = JSON.stringify(
     points.map((p) => [
@@ -180,6 +192,130 @@ function Search({
   const [items, setItems] = useState<PlaceSuggestion[] | null>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [config, setConfig] = useState<PlaceSearchSummary | null | undefined>(undefined);
+  const [settings, setSettings] = useState(false);
+  const [provider, setProvider] = useState<'locationiq' | 'nominatim'>('locationiq');
+  useEffect(() => {
+    let active = true;
+    void host.getPlaceSearchConfig?.().then(
+      (value) => {
+        if (active) setConfig(value);
+      },
+      () => {
+        if (active) setConfig(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [host]);
+  if (config === undefined) {
+    return (
+      <PanelButton variant="ghost" onClick={close}>
+        {t(locale, 'app.directory.back')}
+      </PanelButton>
+    );
+  }
+  if (config === null || settings) {
+    async function save(value: string | null) {
+      if (!host.setPlaceSearchConfig || pending) return;
+      setPending(true);
+      setFailed(false);
+      try {
+        setConfig(
+          await host.setPlaceSearchConfig(
+            value === null
+              ? null
+              : provider === 'locationiq'
+                ? { provider, token: value }
+                : { provider, endpoint: value },
+          ),
+        );
+        setSettings(false);
+        setItems(null);
+      } catch {
+        setFailed(true);
+      } finally {
+        setPending(false);
+      }
+    }
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save(String(new FormData(event.currentTarget).get('providerValue') ?? ''));
+        }}
+      >
+        <FormField label={t(locale, 'app.directory.searchSettings')}>
+          <select
+            value={provider}
+            disabled={pending}
+            onChange={(event) =>
+              setProvider(event.target.value === 'nominatim' ? 'nominatim' : 'locationiq')
+            }
+          >
+            <option value="locationiq">{t(locale, 'app.directory.locationIq')}</option>
+            <option value="nominatim">{t(locale, 'app.directory.nominatim')}</option>
+          </select>
+        </FormField>
+        {provider === 'locationiq' && (
+          <a href="https://my.locationiq.com/" target="_blank" rel="noreferrer">
+            {t(locale, 'app.directory.getSearchToken')}
+          </a>
+        )}
+        <FormField
+          label={t(
+            locale,
+            provider === 'locationiq'
+              ? 'app.directory.searchToken'
+              : 'app.directory.searchEndpoint',
+          )}
+        >
+          <DirectoryInput
+            key={provider}
+            name="providerValue"
+            type={provider === 'locationiq' ? 'password' : 'url'}
+            defaultValue={
+              provider === 'nominatim' && config?.provider === 'nominatim' ? config.endpoint : ''
+            }
+            autoComplete="off"
+            required
+            disabled={pending}
+          />
+        </FormField>
+        <div className="directory-row">
+          <PanelButton
+            variant="ghost"
+            type="button"
+            onClick={
+              config
+                ? () => {
+                    setFailed(false);
+                    setSettings(false);
+                  }
+                : close
+            }
+          >
+            {t(locale, 'app.directory.back')}
+          </PanelButton>
+          {config && (
+            <PanelButton
+              variant="ghost"
+              type="button"
+              disabled={pending}
+              onClick={() => void save(null)}
+            >
+              {t(locale, 'app.directory.removeSearchSettings')}
+            </PanelButton>
+          )}
+          <PanelButton type="submit" disabled={pending}>
+            {t(locale, 'app.directory.saveSearchSettings')}
+          </PanelButton>
+        </div>
+        {failed && <p role="alert">{t(locale, 'app.directory.searchSettingsError')}</p>}
+      </form>
+    );
+  }
   return (
     <form
       onKeyDownCapture={protectCompositionEnter}
@@ -191,13 +327,34 @@ function Search({
         setFailed(false);
         setItems(null);
         void host
-          .searchPlace(sessionId, languageId, query, locale)
+          .searchPlace(sessionId, languageId, query, locale, config)
           .then(setItems)
           .catch(() => setFailed(true))
           .finally(() => setPending(false));
       }}
     >
-      <p>Nominatim · {t(locale, 'app.directory.disclose')}</p>
+      <p>
+        {t(locale, 'app.directory.disclose')}{' '}
+        {config.provider === 'nominatim' && new URL(config.endpoint).host}
+      </p>
+      {config.sessionOnly && <p>{t(locale, 'app.directory.searchSessionOnly')}</p>}
+      {config.provider === 'locationiq' && (
+        <a href="https://locationiq.com/" target="_blank" rel="noreferrer">
+          {t(locale, 'app.directory.searchAttribution')}
+        </a>
+      )}
+      <PanelButton
+        variant="ghost"
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          setFailed(false);
+          setProvider(config.provider);
+          setSettings(true);
+        }}
+      >
+        {t(locale, 'app.directory.searchSettings')}
+      </PanelButton>
       <FormField label={t(locale, 'app.directory.query')}>
         <DirectoryInput
           name="query"
@@ -238,31 +395,99 @@ function Search({
 export function DesktopPlaceMap(props: Props) {
   const locale = useLocale();
   const [state, setState] = useState<'idle' | 'online' | 'failed'>('idle');
+  const [connection, setConnection] = useState<BasemapSummary | null>();
+  const [configuring, configure] = useState(false);
+  const loadButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
   const [search, setSearch] = useState(false);
+  const { getBasemap, setBasemap } = props.host;
+  useEffect(() => {
+    let mounted = true;
+    void getBasemap?.().then(
+      (value) => {
+        if (mounted) setConnection(value);
+      },
+      () => {
+        if (mounted) setConnection(null);
+      },
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [getBasemap]);
   useEffect(() => {
     if (!props.draft) setSearch(false);
   }, [props.draft]);
+  useEffect(() => {
+    if (!configuring && returnFocus.current) {
+      returnFocus.current = false;
+      loadButton.current?.focus();
+    }
+  }, [configuring]);
+  const closeSettings = () => {
+    returnFocus.current = true;
+    configure(false);
+  };
   return (
     <>
       <div className="directory-map">
-        {state === 'online' ? (
-          <OnlineMap {...props} fail={() => setState('failed')} />
+        {configuring && setBasemap ? (
+          <DesktopBasemapSettings
+            current={connection ?? null}
+            setBasemap={setBasemap}
+            changed={(value) => {
+              setConnection(value);
+              closeSettings();
+            }}
+            close={closeSettings}
+          />
+        ) : state === 'online' && connection ? (
+          <OnlineMap {...props} connectionKey={connection.key} fail={() => setState('failed')} />
         ) : (
           <>
-            <strong>{t(locale, 'app.directory.map')} · OpenStreetMap</strong>
+            <strong>{t(locale, 'app.directory.map')}</strong>
             <p role={state === 'failed' ? 'alert' : undefined}>
               {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
             </p>
+            {connection && <p>{connection.host}</p>}
+            {connection?.sessionOnly && <p>{t(locale, 'app.directory.basemapSessionOnly')}</p>}
             <PanelButton
+              ref={loadButton}
               variant="ghost"
               size={state === 'failed' ? 'compact' : 'default'}
-              onClick={() => setState('online')}
+              disabled={!setBasemap || connection === undefined}
+              onClick={() => (connection ? setState('online') : configure(true))}
             >
               {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}
             </PanelButton>
           </>
         )}
       </div>
+      {connection && !configuring && (
+        <div className="directory-row">
+          {state === 'online' && (
+            <small>
+              {connection.provider === 'osm' ? (
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                  {t(locale, 'app.directory.attribution')}
+                </a>
+              ) : (
+                connection.attribution
+              )}
+            </small>
+          )}
+          <PanelButton
+            variant="ghost"
+            size="compact"
+            onClick={() => {
+              setState('idle');
+              configure(true);
+            }}
+          >
+            {t(locale, 'app.directory.basemap')}
+          </PanelButton>
+        </div>
+      )}
       {props.draft &&
         (search ? (
           <Search
@@ -280,7 +505,6 @@ export function DesktopPlaceMap(props: Props) {
             </PanelButton>
           </div>
         ))}
-      <small>© OpenStreetMap contributors · ODbL · openstreetmap.org/copyright</small>
     </>
   );
 }

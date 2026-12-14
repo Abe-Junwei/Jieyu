@@ -261,6 +261,134 @@ describe('desktop JYT exchange', () => {
     dest.close();
   });
 
+  it('keeps only the single manuscript catalog and restores full backups without trimming it', () => {
+    const sourceDir = folder();
+    const source = openProject(sourceDir);
+    try {
+      const createVideo = (id: string) => {
+        const file = wav(sourceDir, id + '.mp4', id);
+        source.db
+          .prepare(
+            'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,3,?)',
+          )
+          .run(id, file.relpath, file.sha256, file.relpath, T);
+        return source.manuscripts.create({ title: { und: id }, mediaId: id });
+      };
+      const selected = createVideo('selected-video');
+      const other = createVideo('other-video');
+      source.db.exec(`
+        INSERT INTO languages(id,name_json,source_type,created_at,updated_at,iso6393) VALUES
+          ('parent','{"und":"Parent"}','user-custom','t','t','eng'),
+          ('child','{"und":"Child"}','user-custom','t','t','eng'),
+          ('other','{"und":"Other"}','user-custom','t','t','eng');
+        UPDATE languages SET parent_id='parent' WHERE id IN ('child','other');
+        INSERT INTO orthographies(id,language_id,name_json,created_at,updated_at) VALUES
+          ('used','child','{"und":"Used"}','t','t'),('unused','child','{"und":"Unused"}','t','t');
+        INSERT INTO project_languages(project_id,role,language_id,orthography_id,sort_order)
+          SELECT id,'object','parent',NULL,1 FROM project
+          UNION ALL SELECT id,'object','child','used',2 FROM project
+          UNION ALL SELECT id,'object','other',NULL,3 FROM project;
+        INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES
+          ('child-place','child',0,0,0),('other-place','other',0,20,30);
+        INSERT INTO language_observations(id,language_id,kind,year,is_preferred,literacy_rate) VALUES
+          ('parent-observation','parent','literacy',1,1,0),
+          ('child-observation','child','literacy',9999,0,100),
+          ('other-observation','other','literacy',2000,1,50);
+      `);
+      const assetLanguage = source.db.prepare(
+        'INSERT INTO fieldwork_asset_languages(asset_id,language_id) VALUES (?,?)',
+      );
+      assetLanguage.run(selected.assetId, 'child');
+      assetLanguage.run(other.assetId, 'other');
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=1 WHERE id=?')
+        .run(selected.assetId);
+      for (const [archive, install] of [
+        [exportDesktopManuscriptJyt(source.db, [selected.id]), importDesktopJyt],
+        [
+          exportDesktopVideoManuscript(source.db, sourceDir, selected.id, 'annotations'),
+          importDesktopJyt,
+        ],
+        [
+          exportDesktopVideoManuscript(source.db, sourceDir, selected.id, 'original'),
+          importDesktopJym,
+        ],
+      ] as const) {
+        const dest = folder();
+        install(dest, archive);
+        const reopened = openProject(dest);
+        try {
+          expect(
+            reopened.db
+              .prepare("SELECT id,parent_id FROM languages WHERE iso6393='eng' ORDER BY id")
+              .all(),
+          ).toEqual([
+            { id: 'child', parent_id: 'parent' },
+            { id: 'parent', parent_id: null },
+          ]);
+          expect(reopened.db.prepare('SELECT id FROM orthographies').all()).toEqual([
+            { id: 'used' },
+          ]);
+          expect(
+            reopened.db
+              .prepare('SELECT id,latitude,longitude FROM language_distribution_places')
+              .all(),
+          ).toEqual([{ id: 'child-place', latitude: 0, longitude: 0 }]);
+          expect(
+            reopened.db
+              .prepare('SELECT id,year,literacy_rate FROM language_observations ORDER BY year')
+              .all(),
+          ).toEqual([
+            { id: 'parent-observation', year: 1, literacy_rate: 0 },
+            { id: 'child-observation', year: 9999, literacy_rate: 100 },
+          ]);
+          expect(
+            reopened.db.prepare('SELECT asset_id,language_id FROM fieldwork_asset_languages').all(),
+          ).toEqual([{ asset_id: selected.assetId, language_id: 'child' }]);
+        } finally {
+          reopened.close();
+        }
+      }
+      const backup = folder();
+      importDesktopJym(backup, exportDesktopJym(source.db, sourceDir, 'backup'));
+      const restored = openProject(backup);
+      try {
+        for (const [table, count] of [
+          ['language_distribution_places', 2],
+          ['language_observations', 3],
+          ['fieldwork_asset_languages', 2],
+        ] as const) {
+          expect(restored.db.prepare('SELECT count(*) AS count FROM ' + table).get()).toEqual({
+            count,
+          });
+        }
+      } finally {
+        restored.close();
+      }
+
+      const entries = unzipSync(exportDesktopJyt(source.db));
+      const payload = JSON.parse(strFromU8(entries['data/project.json']!));
+      const original = payload.tables.language_observations[0];
+      for (const [patch, error] of [
+        [{ year: '2000' }, 'must be numbers'],
+        [{ literacy_rate: '50' }, 'must be numbers'],
+        [{ year: 0 }, 'CHECK constraint failed'],
+        [{ year: 10000 }, 'CHECK constraint failed'],
+        [{ year: 1.5 }, 'CHECK constraint failed'],
+        [{ literacy_rate: -1 }, 'CHECK constraint failed'],
+        [{ literacy_rate: 101 }, 'CHECK constraint failed'],
+      ] as const) {
+        payload.tables.language_observations[0] = { ...original, ...patch };
+        entries['data/project.json'] = strToU8(JSON.stringify(payload));
+        const dest = folder();
+        expect(() => importDesktopJyt(dest, zipSync(entries))).toThrow(error);
+        expect(existsSync(join(dest, 'project.sqlite'))).toBe(false);
+      }
+    } finally {
+      source.close();
+    }
+  });
+
   it('exports points and links that still name a selected unit', () => {
     const sourceDir = folder();
     const source = openProject(sourceDir);

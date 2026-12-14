@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from 'react';
+import { joinClassNames } from '../components/ui/classNames';
 import { t, tf, useLocale } from '../i18n';
 
 // Keep native constraint checks, but place the correction next to the field, including in closed groups.
@@ -24,6 +25,7 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
     <>
       <input
         {...props}
+        className={joinClassNames('panel-input', props.className)}
         ref={ref}
         aria-invalid={!!error}
         aria-describedby={error ? id : undefined}
@@ -32,7 +34,8 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
           const input = event.currentTarget;
           validate(input);
           if (
-            input.form?.querySelector('input:invalid, select:invalid, textarea:invalid') === input
+            Array.from(input.form?.elements ?? []).find((field) => field.matches(':invalid')) ===
+            input
           ) {
             const group = input.closest('details');
             if (group) group.open = true;

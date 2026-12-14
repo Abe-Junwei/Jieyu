@@ -3,6 +3,8 @@ import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
+import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
+import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import { FormField } from '../components/ui/FormField';
 import { useLocale, t } from '../i18n';
 
@@ -13,13 +15,17 @@ export function DesktopLanguageRegistration({
   context: DirectoryContext;
   options: { id: string; path: string }[];
 }) {
-  const { model, run, edit, client, sessionId } = context;
+  const { host, model, run, edit, client, sessionId } = context;
   const locale = useLocale();
+  const [name, setName] = useState('');
+  const [catalogLanguage, setCatalogLanguage] = useState<CreationCatalogLanguage | null>(null);
   const [code, setCode] = useState('');
   const [reuse, setReuse] = useState('');
   const snapshot = model.snapshot!;
   const matches = code
-    ? options.filter((o) => model.nodes.some((n) => n.id === o.id && n.iso6393 === code))
+    ? options.filter((option) =>
+        model.nodes.some((node) => node.id === option.id && node.iso6393 === code),
+      )
     : [];
   return (
     <form
@@ -35,7 +41,6 @@ export function DesktopLanguageRegistration({
             return rows;
           return [...rows, { languageId: draftId, orthographyId: null }];
         };
-        const name = String(data.get('name') ?? '').trim();
         run(async (operationId) => {
           const result = await client.updateProjectMetadata(
             sessionId,
@@ -50,9 +55,8 @@ export function DesktopLanguageRegistration({
                   : [
                       {
                         draftId,
-                        ...(data.get('parent') ? { parentId: String(data.get('parent')) } : {}),
-                        definition: {
-                          name: { und: name },
+                        definition: catalogLanguage?.definition ?? {
+                          name: { und: name.trim() },
                           sourceType: 'user-custom',
                           ...(code ? { iso6393: code } : {}),
                         },
@@ -71,12 +75,29 @@ export function DesktopLanguageRegistration({
       }}
     >
       <h2>{t(locale, 'app.directory.add')}</h2>
+      <DesktopCreationLanguageField
+        host={host}
+        label={t(locale, 'app.directory.lookupLanguage')}
+        selected={[]}
+        local={[]}
+        disabled={model.busy || model.unknown}
+        closeOnSelect
+        onChange={(rows) => {
+          const picked = rows[0]?.language;
+          if (!picked) return;
+          setCatalogLanguage(picked);
+          setName(picked.label);
+          setCode(picked.iso6393 ?? '');
+          setReuse('');
+        }}
+      />
       <FormField label={t(locale, 'app.directory.iso6393')}>
         <DirectoryInput
           value={code}
           pattern="[a-z]{3}"
           maxLength={3}
           onChange={(e) => {
+            setCatalogLanguage(null);
             setCode(e.target.value.toLowerCase());
             setReuse('');
           }}
@@ -98,22 +119,20 @@ export function DesktopLanguageRegistration({
         </>
       )}
       <FormField label={t(locale, 'app.directory.name')}>
-        <DirectoryInput name="name" required disabled={!!reuse} pattern=".*\S.*" />
+        <DirectoryInput
+          name="name"
+          required
+          disabled={!!reuse}
+          pattern=".*\S.*"
+          value={name}
+          onChange={(event) => {
+            setCatalogLanguage(null);
+            setName(event.target.value);
+          }}
+        />
       </FormField>
-      {!reuse && (
-        <FormField label={t(locale, 'app.directory.parent')}>
-          <select name="parent" defaultValue={context.language.parentId ?? ''}>
-            <option value="">{t(locale, 'app.directory.root')}</option>
-            {options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.path}
-              </option>
-            ))}
-          </select>
-        </FormField>
-      )}
       <FormField label={t(locale, 'app.directory.role')}>
-        <select name="role">
+        <select name="role" defaultValue="objectLanguages">
           <option value="objectLanguages">{t(locale, 'app.workspace.objectLanguages')}</option>
           <option value="workingLanguages">{t(locale, 'app.workspace.workingLanguages')}</option>
           <option value="both">{t(locale, 'app.directory.both')}</option>

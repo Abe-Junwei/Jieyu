@@ -10,6 +10,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
 import { getCountryOptions } from './languageMetadataWorkspace.country';
+import { featureFlags } from '../ai/config/featureFlags';
 
 const noPlaces: Place[] = [];
 const empty: Place = {
@@ -29,6 +30,7 @@ export function DesktopDistribution({
   save,
 }: DirectoryContext) {
   const locale = useLocale();
+  const online = featureFlags.desktopDistributionOnlineEnabled;
   const countries = getCountryOptions(locale);
   const places = language.profile?.places ?? noPlaces;
   const [draft, setDraft] = useState(empty);
@@ -83,19 +85,21 @@ export function DesktopDistribution({
           </span>
         </div>
       )}
-      <DesktopPlaceMap
-        host={host}
-        sessionId={sessionId}
-        languageId={language.id}
-        places={places}
-        draft={editing ? draft : null}
-        selected={selected}
-        select={(id) => {
-          select(id);
-          if (id && !editing) document.getElementById('place-' + id)?.focus();
-        }}
-        change={(values) => setDraft((p) => ({ ...p, ...values }))}
-      />
+      {online && (
+        <DesktopPlaceMap
+          host={host}
+          sessionId={sessionId}
+          languageId={language.id}
+          places={places}
+          draft={editing ? draft : null}
+          selected={selected}
+          select={(id) => {
+            select(id);
+            if (id && !editing) document.getElementById('place-' + id)?.focus();
+          }}
+          change={(values) => setDraft((p) => ({ ...p, ...values }))}
+        />
+      )}
       {editing ? (
         <form
           onKeyDownCapture={protectCompositionEnter}
@@ -198,7 +202,7 @@ export function DesktopDistribution({
                   : [p.latitude, p.longitude].join(', ')}
               </p>
               <div className="directory-place-actions">
-                {p.latitude !== null && (
+                {online && p.latitude !== null && (
                   <PanelButton
                     variant="ghost"
                     size="compact"

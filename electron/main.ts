@@ -1,4 +1,6 @@
 import { distributionService } from './distributionService';
+import { basemapPreferences, placeSearchPreferences } from './distributionPreferences';
+import { featureFlags } from '../src/ai/config/featureFlags';
 import { openDesktopManuscriptPackage } from '../src/db/desktop/projectExchange';
 import { emergencyVideoProxyUrl } from './videoProxyPlayback';
 import { registerVideoProxyIpc } from './videoProxyIpc';
@@ -41,6 +43,7 @@ import {
   protocol,
   safeStorage,
   session,
+  shell,
 } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron';
 import fs from 'node:fs';
@@ -441,24 +444,64 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
-  const maps = distributionService((url, options) =>
-    session.fromPartition(String(url).startsWith('https://tile.openstreetmap.org/') ? 'persist:distribution' : 'distribution-search').fetch(String(url), options),
-  );
-  const requireMapLanguage = (sessionId: unknown, id: unknown) => {
-    if (typeof sessionId !== 'string' || typeof id !== 'string' ||
-        !callDesktopSession(sessionId, 'catalog.getLanguage', { id }))
-      throw Error('invalid project language');
-  };
-  ipcMain.handle('desktop:distribution-tile', (event, sessionId: unknown, id: unknown, path: unknown) => {
-    if (!trustedHelpSender(event)) throw Error('invalid window');
-    requireMapLanguage(sessionId, id);
-    return maps.tile(path);
-  });
-  ipcMain.handle('desktop:distribution-search', (event, sessionId: unknown, id: unknown, query: unknown, locale: unknown) => {
-    if (!trustedHelpSender(event)) throw Error('invalid window');
-    requireMapLanguage(sessionId, id);
-    return maps.search(query, locale);
-  });
+  if (featureFlags.desktopFieldworkPanelsEnabled && featureFlags.desktopDistributionOnlineEnabled) {
+    const placePreferences = placeSearchPreferences(app.getPath('userData'));
+    const tilePreferences = basemapPreferences(app.getPath('userData'));
+    const maps = distributionService(
+      (url, options) => session.fromPartition('distribution-search').fetch(String(url), options),
+      (url, options) =>
+        session
+          .fromPartition(
+            String(url).startsWith('https://tile.openstreetmap.org/')
+              ? 'persist:distribution'
+              : 'distribution-tiles',
+          )
+          .fetch(String(url), options),
+    );
+    ipcMain.handle('desktop:distribution-config', (event) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return placePreferences.summary();
+    });
+    ipcMain.handle('desktop:distribution-set-config', (event, input) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return placePreferences.save(input);
+    });
+    ipcMain.handle('desktop:distribution-basemap', (event) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return tilePreferences.summary();
+    });
+    ipcMain.handle('desktop:distribution-set-basemap', (event, input) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return tilePreferences.save(input);
+    });
+    const requireMapLanguage = (event: IpcMainInvokeEvent, sessionId: unknown, id: unknown) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      if (
+        typeof sessionId !== 'string' ||
+        typeof id !== 'string' ||
+        !callDesktopSession(sessionId, 'catalog.getLanguage', { id })
+      ) {
+        throw Error('invalid project language');
+      }
+    };
+    ipcMain.handle('desktop:distribution-tile', async (event, sessionId, id, path, connectionKey) => {
+      requireMapLanguage(event, sessionId, id);
+      const connection = await tilePreferences.read();
+      if (!connection || tilePreferences.summarize(connection)?.key !== connectionKey)
+        throw Error('basemap connection changed');
+      requireMapLanguage(event, sessionId, id);
+      return maps.tile(connection, path);
+    });
+    ipcMain.handle('desktop:distribution-search', async (event, sessionId, id, query, locale, expected) => {
+      requireMapLanguage(event, sessionId, id);
+      const config = await placePreferences.read();
+      if (config?.provider !== expected?.provider ||
+          (config?.provider === 'nominatim' && config.endpoint !== expected.endpoint)) {
+        throw Error('place search provider changed');
+      }
+      return maps.search(config, query, locale);
+    });
+  }
   ipcMain.on('desktop:history-menu', (event, label: unknown) => {
     if (!trustedHelpSender(event)) return;
     if (label === null) installAppMenu();
@@ -979,7 +1022,12 @@ async function openWindow(): Promise<BrowserWindow> {
       if (abandoned !== null) releaseDesktopMediaSession(abandoned);
     });
   });
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === 'https://locationiq.com/' || url === 'https://my.locationiq.com/' ||
+        url === 'https://www.openstreetmap.org/copyright')
+      void shell.openExternal(url).catch(() => {});
+    return { action: 'deny' };
+  });
   // 渲染进程有未保存正文时会取消 beforeunload。先尝试保存；失败才问用户。
   let acceptingClose = false;
   let closeFlight: Promise<void> | null = null;

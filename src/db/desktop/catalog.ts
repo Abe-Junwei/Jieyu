@@ -34,7 +34,10 @@ export interface ProjectLanguageName {
   isPreferred: boolean;
 }
 
+export type LanguageVarietyKind = 'dialect' | 'vernacular';
+
 export interface ProjectLanguage {
+  varietyKind?: LanguageVarietyKind | null;
   parentId?: string | null;
   revision?: number;
   profile?: ReturnType<typeof languageProfile>;
@@ -186,12 +189,13 @@ export function getProjectLanguage(
 ): ProjectLanguage | null {
   const row = db
     .prepare(
-      'SELECT id, name_json, iso6393, glottocode, source_type,parent_id,catalog_revision FROM languages WHERE id = ?',
+      'SELECT id, name_json, iso6393, glottocode, source_type,parent_id,variety_kind,catalog_revision FROM languages WHERE id = ?',
     )
     .get(id) as
     | {
         id: string;
         parent_id: string | null;
+        variety_kind: LanguageVarietyKind | null;
         catalog_revision: number;
         name_json: string;
         iso6393: string | null;
@@ -220,6 +224,7 @@ export function getProjectLanguage(
   return {
     id: row.id,
     parentId: row.parent_id,
+    varietyKind: row.variety_kind,
     revision: row.catalog_revision,
     ...(detail ? { profile: languageProfile(db, id) } : {}),
     name: readStringMap(row.name_json),

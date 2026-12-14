@@ -25,6 +25,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { openProject } from './openProject';
 import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import { projectManuscriptCatalog } from './projectExchangeCatalog';
 import {
   insertProjectPayload,
   assertCurrentProjectPayload,
@@ -169,7 +170,9 @@ export function exportDesktopManuscriptJyt(
   manuscriptIds: readonly string[],
 ): Uint8Array {
   const selected = [...new Set(manuscriptIds)];
-  return pack(manuscriptExchangeTables(db, selected), selected, null, null, null);
+  const tables = manuscriptExchangeTables(db, selected);
+  projectManuscriptCatalog(tables);
+  return pack(tables, selected, null, null, null);
 }
 
 function manuscriptExchangeTables(
@@ -198,6 +201,10 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'languages',
   'language_display_names',
   'language_aliases',
+  'language_catalog_history',
+  'language_distribution_places',
+  'language_observations',
+  'fieldwork_asset_languages',
   'orthographies',
   'orthography_bridges',
   'manuscripts',
@@ -208,6 +215,8 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'units',
   'layer_lane_locks',
   'unit_texts',
+  'unit_text_language_ranges',
+  'unit_text_language_evidence',
   'points',
   'tokens',
   'morphemes',
@@ -228,7 +237,6 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
   const speakers = new Set(
     [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])].map((row) => row.speaker_id),
   );
-  tables.speakers = (tables.speakers ?? []).filter((row) => speakers.has(row.id));
   tables.notes = (tables.notes ?? []).filter((row) => row.anchor_kind !== 'project');
   const noteIds = new Set(tables.notes.map((row) => row.id));
   tables.custom_field_values = (tables.custom_field_values ?? []).filter((row) => {
@@ -241,7 +249,13 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
         return ['manuscript', 'layer', 'unit', 'media'].includes(String(row.target_type));
     }
   });
+  projectManuscriptCatalog(tables);
   const definitions = new Set(tables.custom_field_values.map((row) => row.definition_id));
+  for (const row of tables.languages ?? []) {
+    if (typeof row.custom_fields_json === 'string') {
+      for (const id of Object.keys(JSON.parse(row.custom_fields_json) as Row)) definitions.add(id);
+    }
+  }
   tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter((row) =>
     definitions.has(row.id),
   );
@@ -481,6 +495,7 @@ function filterManuscripts(
 function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
   if (name === 'fieldwork_metadata') return scope.assetIds.has(String(row.asset_id));
+  if (name === 'fieldwork_asset_languages') return scope.assetIds.has(String(row.asset_id));
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));

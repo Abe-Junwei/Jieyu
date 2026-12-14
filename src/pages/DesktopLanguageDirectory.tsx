@@ -60,6 +60,7 @@ export function DesktopLanguageDirectory({
   const detailRef = useRef<HTMLFieldSetElement>(null);
   const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
+  const [profileVersion, resetProfile] = useState(0);
   const [detail, setDetail] = useState<ProjectLanguage | null>(null);
   const [busy, setBusy] = useState(false);
   const [retrySave, setRetrySave] = useState<(() => void) | null>(null);
@@ -130,6 +131,13 @@ export function DesktopLanguageDirectory({
     if (invalidRoles) setShowDetail(false);
   }, [invalidRoles, validationAttempt]);
   const edit = (key: string) => {
+    if (key === 'profile') {
+      requestAnimationFrame(() =>
+        detailRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus(),
+      );
+      return;
+    }
+    if (!key && tab === 'languages' && editing !== 'child') resetProfile((value) => value + 1);
     if (key) setShowDetail(true);
     model.setRecordOpen(!!key);
     setEditing(key);
@@ -159,7 +167,7 @@ export function DesktopLanguageDirectory({
       }
       setRetrySave(null);
       setFailed(true);
-      model.setRecordOpen(!!editing);
+      model.setRecordOpen(!!editing || model.recordOpen);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -204,7 +212,7 @@ export function DesktopLanguageDirectory({
     >
       <LanguageDirectoryNavigation
         {...{ tab, options, model, edit, schemeId, selectScheme }}
-        roles={editing || busy || model.busy || retrySave ? null : roles}
+        roles={model.recordOpen || busy || model.busy || retrySave ? null : roles}
         selected={id}
         directoryRef={directoryRef}
         choose={(next) => {
@@ -212,13 +220,16 @@ export function DesktopLanguageDirectory({
           if (tab === 'languages') selectDetail();
         }}
         openScheme={selectDetail}
-        locked={!!editing || busy || model.busy || !!retrySave || !context}
+        locked={model.recordOpen || busy || model.busy || !!retrySave || !context}
       />
       <fieldset
         disabled={busy || model.busy || model.unknown || !!retrySave}
         className="directory-content"
         ref={detailRef}
-        data-editing={!!editing && catalog}
+        data-editing={catalog && (!!editing || tab === 'languages')}
+        onChange={() => {
+          if (tab === 'languages' && !editing && !model.recordOpen) model.setRecordOpen(true);
+        }}
       >
         {retrySave && (
           <legend role="alert">
@@ -228,7 +239,7 @@ export function DesktopLanguageDirectory({
             </PanelButton>
           </legend>
         )}
-        {catalog && !editing && (
+        {catalog && !model.recordOpen && (
           <PanelButton
             className="directory-narrow directory-return"
             variant="ghost"
@@ -262,7 +273,9 @@ export function DesktopLanguageDirectory({
             ))}
           </select>
         </div>
-        {editing && !retrySave && <p role="status">{t(locale, 'app.directory.stay')}</p>}
+        {model.recordOpen && !retrySave && editing !== 'child' && (
+          <p role="status">{t(locale, 'app.directory.stay')}</p>
+        )}
         {failed && (
           <div role="alert">
             {t(locale, detail ? 'app.directory.failed' : 'app.directory.error')}
@@ -274,7 +287,11 @@ export function DesktopLanguageDirectory({
           </div>
         )}
         {context && tab === 'languages' && (
-          <DesktopLanguageDetails {...context} options={options} />
+          <DesktopLanguageDetails
+            key={`${context.language.id}/${profileVersion}`}
+            {...context}
+            options={options}
+          />
         )}
         {context && tab === 'distribution' && <DesktopDistribution {...context} />}
         {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}

@@ -3,6 +3,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
+import { LanguageDirectoryRowActions } from './LanguageDirectoryRowActions';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -108,15 +109,17 @@ export function LanguageDirectoryNavigation({
       ) : (
         <>
           <div className="directory-options">
-            <FormField label={t(locale, 'app.directory.select')}>
-              <input
-                disabled={locked}
-                type="search"
-                placeholder={t(locale, 'app.directory.search')}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </FormField>
+            {!languageTab && (
+              <FormField label={t(locale, 'app.directory.select')}>
+                <input
+                  disabled={locked}
+                  type="search"
+                  placeholder={t(locale, 'app.directory.search')}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </FormField>
+            )}
             {visible.map((o) => {
               const depth = o.path.split(' / ').length - 1;
               const children = visible.filter((child) => child.parent === o.id);
@@ -126,8 +129,13 @@ export function LanguageDirectoryNavigation({
                 model.snapshot?.[k].some((row) => row.languageId === o.id),
               );
               return (
-                <div className="directory-tree-row" key={o.id} data-depth={Math.min(depth, 5)}>
-                  {expandable && (
+                <div
+                  className="directory-tree-row"
+                  key={o.id}
+                  data-depth={Math.min(depth, 5)}
+                  data-selected={selected === o.id}
+                >
+                  {expandable ? (
                     <PanelButton
                       variant="ghost"
                       size="compact"
@@ -143,6 +151,8 @@ export function LanguageDirectoryNavigation({
                     >
                       <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
                     </PanelButton>
+                  ) : (
+                    <span className="directory-tree-toggle" aria-hidden="true" />
                   )}
                   <PanelButton
                     className="directory-choice"
@@ -177,6 +187,16 @@ export function LanguageDirectoryNavigation({
                       </small>
                     )}
                   </PanelButton>
+                  {languageTab && (
+                    <LanguageDirectoryRowActions
+                      name={o.label}
+                      disabled={locked}
+                      onAction={() => {
+                        choose(o.id);
+                        edit('profile');
+                      }}
+                    />
+                  )}
                 </div>
               );
             })}

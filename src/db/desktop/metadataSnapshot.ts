@@ -139,6 +139,7 @@ export function assertLanguageRemoval(
   db: SqliteDatabase,
   before: MetadataSnapshot,
   after: MetadataSnapshot,
+  retiringRegistrations?: ReadonlySet<string>,
 ): void {
   if (before.kind === 'project') {
     const retained = new Set(
@@ -150,11 +151,12 @@ export function assertLanguageRemoval(
         db
           .prepare(
             `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
- OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 OR (id=?1 AND parent_id IS NOT NULL))
+ OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
  OR EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
  OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)`,
           )
-          .get({ 1: languageId }) !== undefined
+          .get({ 1: languageId, 2: retiringRegistrations?.has(languageId) === true ? 1 : 0 }) !==
+          undefined
       )
         throw Error('metadata language is in use');
     }
@@ -166,10 +168,11 @@ export function writeMetadataSnapshot(
   db: SqliteDatabase,
   target: MetadataSnapshot,
   current: MetadataSnapshot,
+  retiringRegistrations?: ReadonlySet<string>,
 ): MetadataSnapshot {
   if (current.revision >= Number.MAX_SAFE_INTEGER)
     throw new Error('metadata revision is exhausted');
-  assertLanguageRemoval(db, current, target);
+  assertLanguageRemoval(db, current, target, retiringRegistrations);
   const table = target.kind === 'project' ? 'project' : 'manuscripts';
   db.prepare(
     `UPDATE ${table} SET title_json=?,description=?,metadata_revision=?,updated_at=? WHERE id=?`,

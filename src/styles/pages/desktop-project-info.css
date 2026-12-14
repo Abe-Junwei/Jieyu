@@ -24,9 +24,6 @@
   transition: color var(--duration-instant);
   padding-inline: 12px;
 }
-.project-info-page .desktop-tabs-underline button[aria-selected='false'] {
-  border-bottom-color: transparent;
-}
 .project-info-page .desktop-tabs-underline button:focus-visible {
   outline-offset: -4px;
 }

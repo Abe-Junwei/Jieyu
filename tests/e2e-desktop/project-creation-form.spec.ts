@@ -9,10 +9,11 @@ import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 type TestMapSession = {
-  mapRequests: { tiles: number; searches: number };
-  session: { fromPartition: (name: string) => { fetch: () => Promise<Response> } };
+  mapRequests: { tiles: number; custom: number; searches: number };
+  session: { fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> } };
 };
 const fieldwork = process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED === '1';
+const onlineDistribution = process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED === '1';
 const tabbed = fieldwork || process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED === '1';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 async function checkMetadataFooter(panel: Locator) {
@@ -173,6 +174,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (fieldwork) {
         await expect(spelling).toHaveCount(0);
         const row = objectGroup.locator('.creation-language-minimal');
+        const summary = row.locator('.creation-language-name');
+        await expect(summary).toHaveText(`${labels.english} · eng`);
+        await expect(summary).toHaveCSS('font-size', '13px');
+        await expect(summary).toHaveCSS('line-height', '20px');
+        await expect(summary).toHaveCSS('font-weight', '400');
+        await expect(row).toHaveCSS('height', '28px');
+        await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        const [tagBox, rowBox, searchBox] = await Promise.all([
+          objectGroup.locator('.dialog-field-label').boundingBox(),
+          row.boundingBox(),
+          objectGroup.getByRole('combobox').boundingBox(),
+        ]);
+        expect(rowBox!.y - tagBox!.y - tagBox!.height).toBe(8);
+        expect(searchBox!.y - rowBox!.y - rowBox!.height).toBe(8);
         const rightGap = await row.evaluate(
           (node) =>
             node.getBoundingClientRect().right -
@@ -293,7 +308,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         dialog
           .getByRole('region', { name: labels.working })
-          .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
+          .getByText(`${locale === 'zh-CN' ? '日语' : 'Japanese'}${fieldwork ? ' · jpn' : ''}`, {
+            exact: true,
+          }),
       ).toBeVisible();
       await expect(narrowWorking).toBeFocused();
       await expect
@@ -323,7 +340,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await dialog.getByLabel(labels.name).fill(name);
       await dialog.getByRole('button', { name: labels.choose, exact: true }).click();
       for (const role of [labels.object, labels.working]) {
-        await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
+        await dialog.getByRole('combobox', { name: role, exact: true }).fill('eng');
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
         await dialog.locator('.creation-candidate-confirm').click();
       }
@@ -370,7 +387,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await titleField.fill(name);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork) await details.locator('.directory summary').press('Enter');
+        if (fieldwork) await details.locator('.directory aside summary').press('Enter');
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
         await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
@@ -477,6 +494,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       );
       if (await page.locator('.dashboard-pane-backdrop').count())
         await page.keyboard.press('Escape');
+      if (fieldwork) {
+        const current = await page.evaluate(() => (
+          window as unknown as { jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> } }
+        ).jieyuDesktop.restoreStartupProject());
+        await desktopCall(page, current.sessionId, 'customFields.createDefinition', {
+          targetType: 'manuscript', fieldType: 'text', name: { und: 'Closeout note' }, required: false,
+        });
+      }
       await page
         .getByRole('button', {
           name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
@@ -669,6 +694,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(manuscriptInfo.locator('#metadata-name')).toHaveValue(
         'Synthetic audio manuscript',
       );
+      if (fieldwork) {
+        const custom = manuscriptInfo.locator('.creation-custom-fields');
+        const note = custom.getByLabel(/Closeout note/);
+        await expect(note).toBeEditable();
+        await note.fill('Temporary evidence');
+        await expect(note).toHaveValue('Temporary evidence');
+        await note.clear();
+        await capturePanelThemes(custom, 'manuscript-custom-fields');
+      }
       await capturePanelThemes(manuscriptInfo, 'manuscript-information');
       if (fieldwork) {
         await checkMetadataFooter(manuscriptInfo);
@@ -934,21 +968,42 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const profile = path.join(root, 'profile');
     const parent = path.join(root, 'projects');
     fs.mkdirSync(parent);
-    const entry = await buildCreationTestApp(output);
+    const entry = process.env.JIEYU_PACKAGED_APP ? undefined : await buildCreationTestApp(output);
     let app = await launch('creation-directory', profile, undefined, undefined, locale, entry);
     try {
-      // Stub both isolated sessions before opening a project or visiting any tab.
+      // Stub the isolated network sessions before opening a project or visiting any tab.
       await app.evaluate((electron) => {
         const api = electron as TestMapSession;
-        const counts = { tiles: 0, searches: 0 };
+        const counts = { tiles: 0, custom: 0, searches: 0 };
         api.mapRequests = counts;
-        api.session.fromPartition('distribution-search').fetch = async () => {
+        api.session.fromPartition('distribution-search').fetch = async (href) => {
+          const url = new URL(href);
+          if (url.host === 'search.example.test') {
+            return url.searchParams.has('key')
+              ? new Response(null, { status: 400 })
+              : Response.json([{ display_name: 'Self-hosted valley', lat: '12', lon: '23' }]);
+          }
           counts.searches++;
           return Response.json([{ display_name: 'Synthetic valley', lat: '12', lon: '23' }]);
         };
         api.session.fromPartition('persist:distribution').fetch = async () => {
           counts.tiles++;
           return new Response(null, { status: 503 });
+        };
+        api.session.fromPartition('distribution-tiles').fetch = async (href) => {
+          if (
+            !/^https:\/\/tiles\.example\.test\/\d+\/\d+\/\d+\.png\?key=xyz-synthetic$/.test(href)
+          ) {
+            return new Response(null, { status: 400 });
+          }
+          counts.custom++;
+          return new Response(
+            Buffer.from(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+              'base64',
+            ),
+            { headers: { 'content-type': 'image/png' } },
+          );
         };
       });
       const requests = () => app.evaluate((electron) => (electron as TestMapSession).mapRequests);
@@ -1081,6 +1136,52 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect.poll(async () => (await split.boundingBox())!.x).toBeCloseTo(before.x - 40, 0);
         await editor.getByRole('tab').nth(1).click();
         await expect(editor.locator('.directory-choice').first()).toHaveCSS('border-width', '0px');
+        await expect(editor.locator('aside input[type=search]')).toHaveCount(0);
+        const selectedRow = editor.locator('.directory-tree-row[data-selected=true]');
+        await expect(selectedRow).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(selectedRow.locator('.directory-choice')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        const selectedChoice = selectedRow.locator('.directory-choice');
+        for (const theme of ['light', 'dark'] as const) {
+          await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+          await selectedChoice.hover();
+          await expect(selectedChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await page.mouse.move(0, 0);
+          await page.keyboard.press('Tab');
+          await selectedChoice.focus();
+          await expect(selectedChoice).toHaveCSS('outline-style', 'solid');
+          await expect(selectedChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+        const rowMenu = selectedRow.getByRole('button', {
+          name: zh ? /的语言操作$/ : /^Language actions for /,
+        });
+        await rowMenu.press('Enter');
+        const menu = selectedRow.getByRole('group', {
+          name: zh ? /的语言操作$/ : /^Language actions for /,
+        });
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(rowMenu).toBeFocused();
+        await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
+        const sections = editor.locator('.directory-content .directory-disclosure > summary');
+        const headings = zh
+          ? ['方言与土语', '类型与谱系', '语言标识']
+          : ['Dialects and local varieties', 'Type and family', 'Language identifiers'];
+        await expect(sections).toHaveCount(headings.length);
+        for (const [index, heading] of headings.entries())
+          await expect(sections.nth(index)).toContainText(heading);
+        const heights = await sections.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().height),
+        );
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
+        await rowMenu.click();
+        await expect(menu.getByRole('button')).toHaveCount(1);
+        await page.keyboard.press('Escape');
+
         const languageSplit = editor.locator('.directory-split');
         await languageSplit.press('Home');
         await languageSplit.press('ArrowRight');
@@ -1146,12 +1247,48 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ? '请输入三个小写英文字母，例如 eng。'
             : 'Enter three lowercase letters, for example eng.',
         );
+        const catalogSearch = editor.getByRole('combobox', {
+          name: zh
+            ? '从语言名称库选择（可选）'
+            : 'Choose from the language name catalog (optional)',
+        });
+        await catalogSearch.fill('fra');
+        await editor.getByRole('option', { name: zh ? '法语' : 'French', exact: true }).click();
+        await expect(iso).toHaveValue('fra');
+        await expect(languageName).toHaveValue(zh ? '法语' : 'French');
+        await expect(catalogSearch).toHaveAttribute('aria-expanded', 'false');
         await cancel();
-        await action(zh ? '编辑' : 'Edit')
-          .first()
-          .click();
+        const editName = editor.locator('.directory-content input[name=name]');
+        const saveLanguage = action(zh ? '保存语言' : 'Save language');
+        await expect(editName).toBeVisible();
+        await expect(editor.locator('.directory-content .directory-properties')).toHaveCount(0);
+        await expect(saveLanguage).toBeDisabled();
+        const originalLanguageName = await editName.inputValue();
+        const childGroup = editor.locator('.directory-content details').filter({
+          hasText: zh ? '方言与土语' : 'Dialects and local varieties',
+        });
+        await childGroup.locator('summary').press('Enter');
+        const addChild = childGroup.getByRole('button', {
+          name: zh ? '添加方言或土语' : 'Add dialect or local variety',
+        });
+        await addChild.press('Enter');
+        await expect(childGroup.getByRole('combobox').first()).toBeFocused();
+        await capturePanelThemes(childGroup, 'directory-children');
+        await childGroup.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
+        await expect(addChild).toBeFocused();
         await capturePanelThemes(editor, 'directory-profile');
+        await editName.fill('Discard draft');
+        await expect(saveLanguage).toBeEnabled();
+        await expect(editor.getByRole('tab').nth(2)).toBeDisabled();
+        await expect(
+          editor.locator('.directory-choice').filter({ hasText: japanese }),
+        ).toBeDisabled();
         await cancel();
+        await expect(editName).toHaveValue(originalLanguageName);
+        await editor.locator('.directory-choice').filter({ hasText: japanese }).click();
+        await expect(editName).toHaveValue(japanese);
+        await editor.locator('.directory-choice').filter({ hasText: labels.language }).click();
+        await expect(editName).toHaveValue(originalLanguageName);
         await editor.getByRole('tab').nth(2).click();
         await action(zh ? '新建正字法' : 'New orthography').click();
         await capturePanelThemes(editor, 'directory-scheme');
@@ -1159,6 +1296,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('input[name=name]')).toBeFocused();
         await editor.locator('input[name=name]').fill('Field script');
         await editor.locator('input[name=script]').fill('Latn');
+        const characters = editor.locator('textarea[name=characters]');
+        const characterGroup = characters.locator('xpath=ancestor::details');
+        if (await characterGroup.count() && !(await characters.isVisible()))
+          await characterGroup.locator('summary').click();
+        await characters.fill('a b c');
         await interruptSave(app, 'after', 'orthographies.create');
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(editor.locator('input[name=name]')).toBeDisabled();
@@ -1166,6 +1308,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-content dl').first()).toBeVisible();
         await expect(editor.locator('aside .directory-choice')).toHaveCount(1);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
+        const characterPreview = editor.locator('.scheme-example');
+        const characterSearch = characterPreview.getByRole('searchbox');
+        await capturePanelThemes(characterPreview, 'directory-characters');
+        await characterSearch.fill('b');
+        await expect(characterPreview.locator('.scheme-preview')).toHaveText('b');
+        await characterSearch.fill('z');
+        await expect(characterPreview.locator('.scheme-preview')).not.toContainText('a b c');
         const setDefault = action(zh ? '设为默认' : 'Set default');
         const workingRole = zh ? '工作语言' : 'Working languages';
         await setDefault.click();
@@ -1229,6 +1378,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         await expect(groups.first().getByRole('table')).toBeVisible();
         await expect(groups.first().getByRole('columnheader')).toHaveCount(4);
+        await capturePanelThemes(groups.first().getByRole('table'), 'directory-observations');
         await expect(vitality).toHaveAttribute('open');
         await heading.click();
         await editor.getByRole('tab').nth(2).click();
@@ -1255,6 +1405,31 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .click();
         await expect(editor.getByText('2025 B', { exact: true })).toBeVisible();
         await editor.getByRole('tab').nth(3).click();
+        if (!onlineDistribution) {
+          expect(
+            await app.evaluate((main) => {
+              const handlers = (main as unknown as IpcHost).ipcMain._invokeHandlers;
+              return [
+                handlers.has('desktop:distribution-tile'),
+                handlers.has('desktop:distribution-search'),
+                handlers.has('desktop:distribution-basemap'),
+                handlers.has('desktop:distribution-set-basemap'),
+              ];
+            }),
+          ).toEqual([false, false, false, false]);
+          await expect(editor.locator('.directory-map')).toHaveCount(0);
+          await editor.getByRole('button', { name: zh ? '添加地点' : 'Add place' }).click();
+          await editor
+            .getByLabel(zh ? '行政区划或地点描述' : 'Administrative area or description')
+            .fill('Offline valley');
+          await expect(
+            editor.getByRole('button', { name: zh ? '在线搜索' : 'Search online' }),
+          ).toHaveCount(0);
+          await editor.getByRole('button', { name: zh ? '保存地点' : 'Save place' }).click();
+          await expect(editor.getByText('Offline valley')).toBeVisible();
+          expect(await requests()).toEqual({ tiles: 0, custom: 0, searches: 0 });
+          return;
+        }
         await expect(editor.locator('.directory-narrow')).toBeHidden();
         await expect(editor.locator('.directory-split')).toBeVisible();
         await expect(editor.locator('.directory aside')).toHaveCSS('width', '240px');
@@ -1264,8 +1439,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(
           editor.getByRole('button', { name: zh ? '加载地图' : 'Load map' }),
         ).toBeVisible();
-        expect(await requests()).toEqual({ tiles: 0, searches: 0 });
-        await editor.getByRole('button', { name: zh ? '加载地图' : 'Load map' }).click();
+        await expect(editor.locator('.directory-map')).toContainText(
+          zh ? '仍留在此设备' : 'stay on this device',
+        );
+        expect(await requests()).toEqual({ tiles: 0, custom: 0, searches: 0 });
+        const loadMap = editor.getByRole('button', { name: zh ? '加载地图' : 'Load map' });
+        const basemapLabel = zh ? '底图来源' : 'Basemap source';
+        const saveBasemap = editor.getByRole('button', { name: zh ? '保存底图' : 'Save basemap' });
+        await loadMap.click();
+        await expect(saveBasemap).toBeDisabled();
+        await expect(editor.getByLabel(basemapLabel)).toBeFocused();
+        await editor.getByLabel(basemapLabel).selectOption('osm');
+        await saveBasemap.click();
+        await expect(loadMap).toBeFocused();
+        expect(await requests()).toEqual({ tiles: 0, custom: 0, searches: 0 });
+        await loadMap.click();
         await expect(editor.getByRole('button', { name: zh ? '重试' : 'Retry' })).toBeVisible({
           timeout: 12000,
         });
@@ -1273,10 +1461,42 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('button', { name: zh ? '添加地点' : 'Add place' }).click();
         await capturePanelThemes(editor, 'directory-distribution');
         await editor.getByRole('button', { name: zh ? '在线搜索' : 'Search online' }).click();
+        await expect(editor.getByLabel(zh ? '输入地名' : 'Enter a place name')).toHaveCount(0);
+        const providerLabel = zh ? '地名搜索服务' : 'Place search provider';
+        const saveProvider = editor.getByRole('button', {
+          name: zh ? '保存服务' : 'Save provider',
+        });
+        await editor.getByLabel(providerLabel).selectOption('nominatim');
+        await editor
+          .getByLabel(zh ? 'HTTPS 搜索端点' : 'HTTPS search endpoint')
+          .fill('https://search.example.test/search');
+        await saveProvider.click();
+        await editor.getByLabel(zh ? '输入地名' : 'Enter a place name').fill('Public village');
+        await editor.getByRole('button', { name: zh ? '在线搜索' : 'Search online' }).click();
+        await expect(editor.getByText('Self-hosted valley')).toBeVisible();
+        await editor.getByRole('button', { name: providerLabel }).click();
+        await editor.getByRole('button', { name: zh ? '移除服务' : 'Remove provider' }).click();
+        await expect(editor.getByLabel(zh ? '输入地名' : 'Enter a place name')).toHaveCount(0);
+        expect(fs.existsSync(path.join(profile, 'preferences', 'place-search.bin'))).toBe(false);
+        await editor.getByLabel(providerLabel).selectOption('locationiq');
+        await editor
+          .getByLabel(zh ? 'LocationIQ API 令牌' : 'LocationIQ API token')
+          .fill('pk.synthetic');
+        await editor.getByRole('button', { name: zh ? '保存服务' : 'Save provider' }).click();
+        await expect(
+          editor.getByLabel(zh ? '输入地名' : 'Enter a place name').locator('xpath=ancestor::form'),
+        ).toContainText('LocationIQ');
+        await expect(
+          editor.getByRole('link', { name: 'Search by LocationIQ.com' }),
+        ).toHaveAttribute('href', 'https://locationiq.com/');
         await editor.getByLabel(zh ? '输入地名' : 'Enter a place name').fill('Synthetic');
         expect((await requests()).searches).toBe(0);
+        // The app-wide cooldown still applies after changing providers.
+        await new Promise((resolve) => setTimeout(resolve, 1100));
         await editor.getByRole('button', { name: zh ? '在线搜索' : 'Search online' }).click();
-        await editor.getByRole('button', { name: zh ? '选用' : 'Use', exact: true }).click();
+        await editor.getByRole('button', { name: zh ? '选用' : 'Use', exact: true }).click({
+          timeout: 5000,
+        });
         expect((await requests()).searches).toBe(1);
         await expect(editor.getByLabel(zh ? '纬度（可选）' : 'Latitude (optional)')).toHaveValue(
           '12',
@@ -1341,6 +1561,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await firstLanguage.click();
         const back = editor.getByRole('button', { name: zh ? '返回目录' : 'Back to directory' });
         await expect(back).toBeFocused();
+        await expect(editor.locator('.directory-content input[name=name]')).toBeVisible();
         await back.click();
         await expect(firstLanguage).toBeFocused();
         await editor.getByRole('tab').nth(3).click();
@@ -1380,6 +1601,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.getByText('Late valley')).toHaveCount(0);
         await cancel();
         await expect(action(zh ? '加载地图' : 'Load map')).toBeVisible();
+        await editor.getByRole('button', { name: basemapLabel }).click();
+        await editor.getByRole('button', { name: zh ? '移除底图' : 'Remove basemap' }).click();
+        await expect(loadMap).toBeVisible();
+        expect(fs.existsSync(path.join(profile, 'preferences', 'basemap.bin'))).toBe(false);
+        await loadMap.click();
+        await editor.getByLabel(basemapLabel).selectOption('xyz');
+        await capturePanelThemes(editor.locator('.directory-map'), 'directory-basemap');
+        const tileUrl = editor.getByLabel(zh ? 'XYZ 瓦片地址' : 'XYZ tile URL');
+        await tileUrl.fill('http://tiles.example.test/{z}/{x}/{y}.png');
+        await editor.getByLabel(zh ? '底图署名' : 'Map attribution').fill('Synthetic tiles ©');
+        await saveBasemap.click();
+        await expect(editor.getByRole('alert')).toContainText(
+          zh ? '无法保存底图' : 'Could not save the basemap',
+        );
+        await tileUrl.fill('https://tiles.example.test/{z}/{x}/{y}.png?key=xyz-synthetic');
+        await saveBasemap.click();
+        expect((await requests()).custom).toBe(0);
+        await loadMap.click();
+        await expect(editor.locator('.directory-canvas[data-loaded=true]')).toBeVisible();
+        await expect(editor.getByText('Synthetic tiles ©')).toBeVisible();
+        expect((await requests()).custom).toBeGreaterThan(0);
       } else await form.getByRole('button', { name: labels.create, exact: true }).click();
       if (!fieldwork)
         await expect(
@@ -1388,6 +1630,42 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await app.close();
       app = await launch('creation-directory-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
+      if (fieldwork && onlineDistribution) {
+        const saved = path.join(profile, 'preferences', 'place-search.bin');
+        const persisted = fs.existsSync(saved);
+        if (persisted) expect(fs.readFileSync(saved).includes('pk.synthetic')).toBe(false);
+        const getSummary = () =>
+          page.evaluate(() => {
+            const host = (
+              window as unknown as {
+                jieyuDesktop: { getPlaceSearchConfig(): Promise<unknown> };
+              }
+            ).jieyuDesktop;
+            return host.getPlaceSearchConfig();
+          });
+        expect(await getSummary()).toEqual(persisted ? { provider: 'locationiq' } : null);
+        const basemapFile = path.join(profile, 'preferences', 'basemap.bin');
+        const basemapPersisted = fs.existsSync(basemapFile);
+        if (process.env.JIEYU_VERIFY_MAP_KEYCHAIN === '1') expect(basemapPersisted).toBe(true);
+        if (basemapPersisted)
+          expect(fs.readFileSync(basemapFile).includes('xyz-synthetic')).toBe(false);
+        const getBasemap = () =>
+          page.evaluate(() =>
+            (
+              window as unknown as { jieyuDesktop: { getBasemap(): Promise<unknown> } }
+            ).jieyuDesktop.getBasemap(),
+          );
+        expect(await getBasemap()).toEqual(
+          basemapPersisted
+            ? {
+                provider: 'xyz',
+                host: 'tiles.example.test',
+                attribution: 'Synthetic tiles ©',
+                key: expect.any(String),
+              }
+            : null,
+        );
+      }
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
       if (
         await page
@@ -1436,6 +1714,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         details.getByRole('region', { name: labels.working }).locator('.creation-language-member'),
       ).toHaveCount(1);
+      if (process.env.JIEYU_PACKAGED_APP) {
+        const { DatabaseSync } = await import('node:sqlite');
+        const projects = fs
+          .readdirSync(parent, { withFileTypes: true })
+          .filter((e) => e.isDirectory());
+        expect(projects).toHaveLength(1);
+        const db = new DatabaseSync(path.join(parent, projects[0]!.name, 'project.sqlite'), {
+          readOnly: true,
+        });
+        try {
+          expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 50 });
+          expect(db.prepare('SELECT description FROM language_distribution_places').all()).toEqual([
+            { description: 'Test valley' },
+          ]);
+        } finally {
+          db.close();
+        }
+      }
     } finally {
       await app.close();
       fs.rmSync(root, { recursive: true, force: true });

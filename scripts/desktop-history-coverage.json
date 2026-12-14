@@ -5185,6 +5185,18 @@
         "catalog.getLanguage|search|desktop:distribution-search"
       ]
     },
+    "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:languageIdsOf": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:projectManuscriptCatalog": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:projectManuscriptCatalog": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
     "electron/main.ts#registerIpc|ipc:'desktop:distribution-tile'": {
       "count": 1,
       "cases": ["catalog.getLanguage|tile|desktop:distribution-tile"]
@@ -5377,7 +5389,7 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
-    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages|sql:prepare:cfdd85ca5ad9": {
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages|sql:prepare:9d480c112562": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
@@ -5406,6 +5418,28 @@
     }
   },
   "decisions": [
+    {
+      "id": "D-xyz-basemap-device-preference",
+      "kind": "device-preference",
+      "key": "xyz-basemap",
+      "before": null,
+      "after": "encrypted-device-only",
+      "approval": "批准底图连接加密保存并登记",
+      "reason": "设备级底图连接使用独立加密文件，可移除，不包含项目数据",
+      "dialogueDate": "2026-12-14",
+      "evidence": "tests/e2e-desktop/project-creation-form.spec.ts#project language directory and role bindings persist after reopening"
+    },
+    {
+      "id": "D-place-search-device-preference",
+      "kind": "device-preference",
+      "key": "place-search",
+      "before": null,
+      "after": "encrypted-device-only",
+      "approval": "批准，仅限地名搜索设备偏好",
+      "reason": "设备级搜索配置加密保存，可移除，不属于项目写入和撤销历史",
+      "dialogueDate": "2026-12-14",
+      "evidence": "tests/e2e-desktop/project-creation-form.spec.ts#project language directory and role bindings persist after reopening"
+    },
     {
       "id": "D-media.delete",
       "kind": "policy",
@@ -6166,7 +6200,11 @@
     "storage:call": "callLockedSqliteStorage → callStorageMethod → sqliteStoragePort，见 branches",
     "storage:reopen": "reopenLockedSqliteStorage 关闭后重开两库",
     "desktop:distribution-tile": "校验会话与语言后只读获取地图瓦片",
-    "desktop:distribution-search": "校验会话与语言后只读查询地名"
+    "desktop:distribution-search": "校验会话与语言后由用户配置的服务只读查询地名",
+    "desktop:distribution-config": "可信主框架读取设备级地名服务摘要，不返回原始凭据",
+    "desktop:distribution-set-config": "可信主框架写入或清除设备级加密偏好，不操作项目库",
+    "desktop:distribution-basemap": "可信主框架读取设备级底图摘要，不返回瓦片模板",
+    "desktop:distribution-set-basemap": "可信主框架保存或移除设备级加密底图连接"
   },
   "branches": {
     "desktop:call/contract": "同步默认 withHistoryTransaction → runContract，按 handlers 的批次及目标查需求矩阵同名行。coordinated 逐项替代外层；clear 在写前取宿主，成功后 interruptHistory。失败回滚；无变化、重投、冲突、丢回复与无回执方法分验。",

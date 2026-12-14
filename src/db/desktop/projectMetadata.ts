@@ -134,7 +134,16 @@ export function replayMetadata(
   });
   try {
     if (forward) for (const entry of undo.registrations ?? []) replayCatalog(db, entry, true);
-    const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
+    const retiringRegistrations = forward
+      ? undefined
+      : new Set(
+          undo.registrations
+            ?.filter((entry) => entry.target === 'language')
+            .map((entry) => entry.id),
+        );
+    const saved = target.map((item, index) =>
+      writeMetadataSnapshot(db, item, current[index]!, retiringRegistrations),
+    );
     if (!forward)
       for (const entry of [...(undo.registrations ?? [])].reverse())
         replayCatalog(db, entry, false);

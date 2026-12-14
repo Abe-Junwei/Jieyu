@@ -49,7 +49,8 @@
         "transcription-inline-save-reopen",
         "from-empty-practice-import-reopen",
         "guide-updates-context",
-        "untimed-text-manuscript"
+        "untimed-text-manuscript",
+        "project-language-distribution"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -1086,6 +1087,17 @@
         "src/pages/DesktopManuscriptAttachmentPicker.tsx",
         "src/pages/useDesktopManuscriptAttachmentsController.ts",
         "src/db/desktop/projectAssetContent.ts"
+      ]
+    },
+    {
+      "id": "project-language-distribution",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "project language directory and role bindings persist after reopening ${locale}",
+      "flagKeys": ["desktopFieldworkPanelsEnabled", "desktopDistributionOnlineEnabled"],
+      "sourcePaths": [
+        "src/pages/DesktopDistribution.tsx",
+        "src/pages/DesktopPlaceMap.tsx",
+        "electron/distributionService.ts"
       ]
     },
     {

@@ -178,6 +178,8 @@ export const featureFlags = {
   // UI only. Format and file protection remain active when this flag is off.
   desktopFieldworkPanelsEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? false,
+  desktopDistributionOnlineEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ?? false,
   desktopProjectInfoTabsEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) === true ||
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,

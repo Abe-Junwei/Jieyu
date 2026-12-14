@@ -22,13 +22,37 @@ export interface PlaceSuggestion {
   longitude: number;
   country_code: string | null;
 }
+export type PlaceSearchConfig =
+  { provider: 'locationiq'; token: string } | { provider: 'nominatim'; endpoint: string };
+export type PlaceSearchSummary =
+  | { provider: 'locationiq'; sessionOnly?: true }
+  | { provider: 'nominatim'; endpoint: string; sessionOnly?: true };
+export type BasemapConnection =
+  { provider: 'osm' } | { provider: 'xyz'; template: string; attribution: string };
+export type BasemapSummary = {
+  provider: BasemapConnection['provider'];
+  host: string;
+  attribution?: string;
+  key: string;
+  sessionOnly?: true;
+};
 export interface DesktopReadHost {
-  mapTile?(sessionId: string, id: string, path: string): Promise<ArrayBuffer>;
+  getPlaceSearchConfig?(): Promise<PlaceSearchSummary | null>;
+  setPlaceSearchConfig?(config: PlaceSearchConfig | null): Promise<PlaceSearchSummary | null>;
+  getBasemap?(): Promise<BasemapSummary | null>;
+  setBasemap?(connection: BasemapConnection | null): Promise<BasemapSummary | null>;
+  mapTile?(
+    sessionId: string,
+    id: string,
+    path: string,
+    connectionKey: string,
+  ): Promise<ArrayBuffer>;
   searchPlace?(
     sessionId: string,
     id: string,
     query: string,
     locale: string,
+    expected: PlaceSearchSummary,
   ): Promise<PlaceSuggestion[]>;
   projectCenter?(
     input: import('./projectCenterTypes').ProjectCenterRequest,
