@@ -973,9 +973,19 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(dialog).not.toContainText('Cancelled variety');
       await objectToggle.press('Enter');
       const dialectInput = objectRole.getByRole('textbox', { name: dialectLabel, exact: true });
+      const vernacularInput = objectRole.getByRole('textbox', { name: vernacularLabel, exact: true });
+      const expectAligned = async (field: Locator) => {
+        const centerOffset = await field.evaluate((node: HTMLInputElement) => {
+          const input = node.getBoundingClientRect();
+          const label = node.labels![0]!.getBoundingClientRect();
+          return Math.abs(label.top + label.height / 2 - input.top - input.height / 2);
+        });
+        expect(centerOffset).toBeLessThanOrEqual(1);
+      };
+      await expectAligned(dialectInput);
+      await expectAligned(vernacularInput);
       await dialectInput.fill(dialect);
       await dialectInput.press('Enter');
-      const vernacularInput = objectRole.getByRole('textbox', { name: vernacularLabel, exact: true });
       await vernacularInput.fill(vernacular);
       await vernacularInput.press('Tab');
       await expect(workingRole).toContainText(vernacular);
@@ -997,6 +1007,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.4'));
       await vernacularInput.scrollIntoViewIfNeeded();
       await expect(vernacularInput).toBeInViewport();
+      await expectAligned(dialectInput);
+      await expectAligned(vernacularInput);
       await capturePanelThemes(dialog, 'project-create-varieties-narrow');
       await expect(dialog.getByRole('button', { name: labels.create, exact: true })).toBeInViewport();
       await page.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));

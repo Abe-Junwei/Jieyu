@@ -182,7 +182,7 @@
     }
   },
   {
-    "capturedAt": "2026-12-14T15:56:01.062Z",
+    "capturedAt": "2026-12-14T16:03:51.681Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -190,17 +190,17 @@
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "98625e26475ee555",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "11d0c28a13c494c1",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "7ba9db37dd9663c9"
+      "src/styles/pages/desktop-project-creation.css": "c930decbd55fda72"
     },
     "light": {
-      "image": "f07b8aae6bf305b6",
+      "image": "148155b583569ad7",
       "focused": 18
     },
     "dark": {
-      "image": "14374b2367fd1b5d",
+      "image": "b697045fcbb77342",
       "focused": 18
     },
-    "keyboard": "逐控件核对亮暗焦点。Enter 展开和添加，Tab 离开输入确认，移除标签后回到该组输入。收起显示两类名称。",
+    "keyboard": "逐控件核对亮暗焦点。Enter 展开和添加，Tab 离开输入确认，移除标签后回到该组输入。收起显示两类名称。两个字段的标签在未填和已填状态下均与输入框垂直居中。",
     "error": "取消方言草稿后重开表单无残留。同名目录被拒绝后保留方言、土语及正字法，改名重试成功。重启 Electron 后读回角色及语言目录。",
     "exceptions": {
       "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
@@ -213,13 +213,13 @@
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:01.031Z",
+        "capturedAt": "2026-12-14T16:03:51.681Z",
         "light": {
-          "image": "b1a28ba288d0433e",
+          "image": "87e63e51124fbb7b",
           "focused": 18
         },
         "dark": {
-          "image": "4d3abdfa6bb372ed",
+          "image": "e924f84b3b8693ba",
           "focused": 18
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
@@ -227,13 +227,13 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:01.322Z",
+        "capturedAt": "2026-12-14T16:03:51.974Z",
         "light": {
-          "image": "13eea2416be47a88",
+          "image": "b937c343aff04f71",
           "focused": 18
         },
         "dark": {
-          "image": "0d3892213d7400a2",
+          "image": "eec4942ac7d1cb3f",
           "focused": 18
         },
         "result": "800×600 窗口及 140% 字号下滚动至土语输入，创建按钮留在固定页脚。"
@@ -241,13 +241,13 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:01.306Z",
+        "capturedAt": "2026-12-14T16:03:51.974Z",
         "light": {
-          "image": "4bbcd217a9b892ad",
+          "image": "e6149b69e7703528",
           "focused": 18
         },
         "dark": {
-          "image": "c63b99c9cf1e1275",
+          "image": "4b5b9091bc6cb744",
           "focused": 18
         },
         "result": "英文 800×600 窗口及 140% 字号复核双组对齐与固定页脚。"
