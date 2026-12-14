@@ -260,7 +260,7 @@
       "scope": "project-creation/language-varieties",
       "status": "current",
       "nodeIds": ["223:27893"],
-      "basis": "用户按桌面运行态裁决。中文 Electron project language varieties stay aligned and persist by role after reopening 通过；语言行内箭头、展开两行属性、已填收起摘要及按角色重开回读。"
+      "basis": "语言行内箭头、展开两行属性和已填收起摘要，以原节点四态为依据。2026-12-14 原位复用 Modal 11:29920、关闭 IconButton 11:29453、紧凑 IconButton 11:29484 和键盘焦点 11:29499；保留 Input、Select、InputTag 和 Button 实例。语言卡、文字及占位文案绑定现行主题变量。已读回四态和组件引用，检查四态亮色及展开已填暗色截图。该记录只用于设计，创建后语言目录归属和运行读回另验。"
     },
     {
       "scope": "transcription/playback-tooltip",

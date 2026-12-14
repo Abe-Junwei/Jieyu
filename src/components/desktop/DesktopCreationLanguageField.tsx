@@ -1,66 +1,103 @@
 import { createElement, useEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
-import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
+import type {
+  CreationVarieties,
+  CreationVariety,
+  SelectedCreationLanguage,
+} from '../../pages/desktopProjectCreationDraft';
 import { useDesktopCreationCatalogController } from '../../pages/useDesktopCreationCatalogController';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { PanelButton } from '../ui/PanelButton';
-import { t, useLocale } from '../../i18n';
+import { t, tf, useLocale } from '../../i18n';
+import {
+  creationVarietyGroups,
+  DesktopCreationVarietyFields,
+} from './DesktopCreationVarietyFields';
+
+type VarietyEditor = {
+  entries: CreationVarieties;
+  add: (languageId: string, kind: CreationVariety['kind'], value: string) => void;
+  remove: (languageId: string, draftId: string) => void;
+};
 
 function CreationLanguageMember({
   row,
   disabled,
-  compact,
+  varieties,
   onRemove,
   onOrthography,
 }: {
   row: SelectedCreationLanguage;
   disabled: boolean;
-  compact: boolean;
+  varieties: VarietyEditor | undefined;
   onRemove: () => void;
   onOrthography: (orthographyId: string | null) => void;
 }) {
   const locale = useLocale();
+  const [expanded, setExpanded] = useState(false);
+  const varietyId = useId();
+  const languageId = row.language.draftId;
+  const entries = varieties?.entries[languageId] ?? [];
+  const summary = expanded
+    ? []
+    : creationVarietyGroups.flatMap(([kind, label]) => {
+        const names = entries.filter((entry) => entry.kind === kind).map((entry) => entry.name);
+        return names.length
+          ? [
+              tf(locale, 'app.creation.varietySummary', {
+                kind: t(locale, label),
+                names: new Intl.ListFormat(locale).format(names),
+              }),
+            ]
+          : [];
+      });
   return (
-    <div className="creation-language-member">
-      <div
-        className={
-          compact ? 'creation-language-row creation-language-minimal' : 'creation-language-row'
-        }
-      >
+    <div
+      className={
+        varieties ? 'creation-language-member creation-language-card' : 'creation-language-member'
+      }
+    >
+      <div className="creation-language-row">
+        {varieties && (
+          <button
+            type="button"
+            className="icon-btn"
+            disabled={disabled}
+            aria-label={`${row.language.label} · ${t(locale, 'app.directory.varieties')}`}
+            aria-expanded={expanded}
+            aria-controls={expanded ? varietyId : undefined}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
+          </button>
+        )}
         <div className="creation-language-description">
           <span className="creation-language-name">
-            {compact ? (
-              `${row.language.label} · ${row.language.iso6393 ?? t(locale, 'app.creation.noIso')}`
-            ) : (
-              <>
-                <span>{row.language.label}</span>
-                <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
-              </>
-            )}
+            <span>{row.language.label}</span>
+            <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
           </span>
+          {summary.length > 0 && <small>{summary.join(' · ')}</small>}
         </div>
-        {!compact && (
-          <select
-            className="select-caret"
-            value={row.orthographyId ?? ''}
-            disabled={disabled || row.language.orthographies.length === 0}
-            aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-            title={
-              row.language.orthographies.find((item) => item.draftId === row.orthographyId)
-                ?.label ?? t(locale, 'app.creation.noOrthography')
-            }
-            onChange={(event) => onOrthography(event.target.value || null)}
-          >
-            <button type="button">{createElement('selectedcontent')}</button>
-            <option value="">{t(locale, 'app.creation.noOrthography')}</option>
-            {row.language.orthographies.map((item) => (
-              <option key={item.draftId} value={item.draftId}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        )}
+        <select
+          className="select-caret"
+          value={row.orthographyId ?? ''}
+          disabled={disabled || row.language.orthographies.length === 0}
+          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+          title={
+            row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
+            t(locale, 'app.creation.noOrthography')
+          }
+          onChange={(event) => onOrthography(event.target.value || null)}
+        >
+          <button type="button">{createElement('selectedcontent')}</button>
+          <option value="">{t(locale, 'app.creation.noOrthography')}</option>
+          {row.language.orthographies.map((item) => (
+            <option key={item.draftId} value={item.draftId}>
+              {item.label}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           className="icon-btn"
@@ -71,6 +108,15 @@ function CreationLanguageMember({
           <JieyuIcon name="X" />
         </button>
       </div>
+      {varieties && expanded && (
+        <DesktopCreationVarietyFields
+          id={varietyId}
+          entries={entries}
+          disabled={disabled}
+          onAdd={(kind, value) => varieties.add(languageId, kind, value)}
+          onRemove={(draftId) => varieties.remove(languageId, draftId)}
+        />
+      )}
     </div>
   );
 }
@@ -84,7 +130,7 @@ export function DesktopCreationLanguageField({
   error,
   multipleSelection = false,
   closeOnSelect = false,
-  compact = false,
+  varieties,
   addLabel,
   onChange,
   onRegister,
@@ -97,7 +143,7 @@ export function DesktopCreationLanguageField({
   error?: string | undefined;
   multipleSelection?: boolean;
   closeOnSelect?: boolean;
-  compact?: boolean;
+  varieties?: VarietyEditor;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
@@ -136,7 +182,7 @@ export function DesktopCreationLanguageField({
         : [...current, language],
     );
   };
-  const multiple = multipleSelection || compact;
+  const multiple = multipleSelection;
   const selectCandidate = (language: CreationCatalogLanguage) => {
     if (multiple) {
       toggle(language);
@@ -175,7 +221,7 @@ export function DesktopCreationLanguageField({
           key={row.language.draftId}
           row={row}
           disabled={disabled}
-          compact={compact}
+          varieties={varieties}
           onRemove={() => onChange(selected.filter((_, at) => at !== index))}
           onOrthography={(orthographyId) =>
             onChange(

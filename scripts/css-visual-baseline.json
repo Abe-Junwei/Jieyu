@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-14T13:05:05.225Z",
-  "aggregate": "6005f11ddb2e383b26b8252d4d786afc138d4b4278bdaca67313c8a8733d8fa5",
+  "generatedAt": "2026-12-14T15:57:22.076Z",
+  "aggregate": "adcf55002161a67de89c1224f7381798eff39ff3e1f7dbb1623620dec27a7a1e",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -34,7 +34,7 @@
     "src/styles/pages/desktop-dashboard.css": "ffbc870a2a21bd5e89f45018003a7b3a8ce766c42a59e6bac6c7900e0284e7ea",
     "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "3b80c4e436ff4dda7873471276818814c1016cdcc18f671b5d0cb00c3aa29167",
+    "src/styles/pages/desktop-language-directory.css": "c3570872fa1b8c9bdcd06efc99f29491d9da2fee814e5f22e22a18ebfd181f92",
     "src/styles/pages/desktop-media-picker.css": "5e1c1f12e81d6f04411cdda21d73f9b38154a2e53f59bdd7cbb3974e0b392aec",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60d893f7c5b1960952b663d7ec33d7d06ebbf183d6507a70e6",
@@ -42,7 +42,7 @@
     "src/styles/pages/desktop-paired-reading.css": "c220d21274fd02d10c10ebd87615708f059302d42ec2f2effbeb630d3f282723",
     "src/styles/pages/desktop-project-assets.css": "2de5a410c52bc301cf7ce7c73df5b10d7561093725a4ae03dcc315a7c53eb7f6",
     "src/styles/pages/desktop-project-center.css": "3973d776ee8e11b81fde052cb9cf11e7f4a79ad0156cdc54c20b867302f13d7e",
-    "src/styles/pages/desktop-project-creation.css": "38f8f651863591f6b9cd0d22e55513a94b56a104a9c80376013643830e02353e",
+    "src/styles/pages/desktop-project-creation.css": "7ba9db37dd9663c903e9cdf7f1773ff3b25364694344a42c68fabfc6d72a5354",
     "src/styles/pages/desktop-project-info.css": "27ad6d60496b78e71785ee6dbed1abb6ec4bceb44af506e46402f8e7f43eaaa4",
     "src/styles/pages/desktop-project-read.css": "ed929ec75a67f47aaae1964fe386d50c6e08ff56671c8b27481c974adc3b2c25",
     "src/styles/pages/desktop-recent-projects.css": "669406d39d1f72a3896ce19dbc684e99427d8bcd31ea97790611a6f187ad23c0",

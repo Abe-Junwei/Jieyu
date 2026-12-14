@@ -38,17 +38,22 @@ export class FreshCreationLanguageError extends Error {
 }
 
 export function assertFreshCreationLanguages(input: CreationLanguages): void {
-  const drafts = new Set<string>();
-  for (const registration of input.newLanguages) {
-    if (drafts.has(registration.draftId))
-      throw new FreshCreationLanguageError('language draft identity is duplicated');
-    drafts.add(registration.draftId);
-  }
-  const used = new Set(
-    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
+  const drafts = new Map(input.newLanguages.map((entry) => [entry.draftId, entry]));
+  if (drafts.size !== input.newLanguages.length)
+    throw new FreshCreationLanguageError('language draft identity is duplicated');
+  const roles = [input.objectLanguages, input.workingLanguages].map(
+    (members) => new Set(members.map((member) => member.languageId)),
   );
-  for (const draftId of drafts)
+  const used = new Set(roles.flatMap((members) => [...members]));
+  for (const { draftId, parentId, varietyKind } of drafts.values()) {
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
+    if (parentId === undefined) continue;
+    const parent = drafts.get(parentId);
+    if (varietyKind === undefined || !parent || parent.parentId !== undefined)
+      throw new FreshCreationLanguageError('new project variety requires a root language');
+    if (roles.some((members) => members.has(parentId) !== members.has(draftId)))
+      throw new FreshCreationLanguageError('language variety must inherit its parent roles');
+  }
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
 }
@@ -76,7 +81,9 @@ export function prepareCreationLanguages(
   db: SqliteDatabase,
   input: CreationLanguages,
   additional: LanguageSelection[] = [],
+  freshProject = false,
 ) {
+  if (freshProject) assertFreshCreationLanguages(input);
   const used = new Set(
     [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
   );
@@ -102,27 +109,29 @@ export function prepareCreationLanguages(
       db.prepare('SELECT id FROM languages WHERE id=?').get(registration.draftId) !== undefined
     )
       throw new Error('language draft identity conflicts');
-    if (registration.parentId !== undefined) {
+    identities.set(registration.draftId, language.id);
+  }
+  for (const { draftId, parentId, varietyKind } of input.newLanguages) {
+    if (parentId === undefined) continue;
+    if (!freshProject) {
       const parent = db
         .prepare(
           'SELECT variety_kind FROM languages WHERE id=? AND EXISTS(SELECT 1 FROM project_languages WHERE language_id=languages.id)',
         )
-        .get(registration.parentId) as { variety_kind: LanguageVarietyKind | null } | undefined;
-      if (!used.has(registration.parentId) || !parent) throw Error('project parent is missing');
+        .get(parentId) as { variety_kind: LanguageVarietyKind | null } | undefined;
+      if (!used.has(parentId) || !parent) throw Error('project parent is missing');
       if (
         parent.variety_kind === 'vernacular' ||
-        (parent.variety_kind === 'dialect' && registration.varietyKind !== 'vernacular')
+        (parent.variety_kind === 'dialect' && varietyKind !== 'vernacular')
       )
         throw Error('language variety hierarchy is invalid');
-      if (registration.varietyKind !== undefined)
-        assertInheritedVarietyRoles(db, registration.parentId, registration.draftId, input);
-      db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
-        registration.parentId,
-        registration.varietyKind ?? null,
-        language.id,
-      );
+      if (varietyKind !== undefined) assertInheritedVarietyRoles(db, parentId, draftId, input);
     }
-    identities.set(registration.draftId, language.id);
+    db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
+      freshProject ? identities.get(parentId)! : parentId,
+      varietyKind ?? null,
+      identities.get(draftId)!,
+    );
   }
   const orthographies = new Map<string, string>();
   const usedOrthographies = new Set(

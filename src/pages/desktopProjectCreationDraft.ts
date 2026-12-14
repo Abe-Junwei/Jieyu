@@ -1,12 +1,20 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
+import type { LanguageVarietyKind } from '../app/desktopProjectReadPageAccess';
 export type CreationRole = 'object' | 'working';
 export interface SelectedCreationLanguage {
   language: CreationCatalogLanguage;
   orthographyId: string | null;
 }
 export type CreationLanguageLists = Record<CreationRole, SelectedCreationLanguage[]>;
-export function creationFields(name: string, lists: CreationLanguageLists): ProjectCreationFields {
+export type CreationVariety = { draftId: string; kind: LanguageVarietyKind; name: string };
+export type CreationVarieties = Partial<Record<string, CreationVariety[]>>;
+
+export function creationFields(
+  name: string,
+  lists: CreationLanguageLists,
+  varieties: CreationVarieties = {},
+): ProjectCreationFields {
   const members = [...lists.object, ...lists.working];
   const languages = [
     ...new Map(members.map((row) => [row.language.draftId, row.language])).values(),
@@ -21,15 +29,26 @@ export function creationFields(name: string, lists: CreationLanguageLists): Proj
     ).values(),
   ];
   const select = (role: CreationRole) =>
-    lists[role].map((row) => ({
-      languageId: row.language.draftId,
-      orthographyId: row.orthographyId,
-    }));
+    lists[role].flatMap((row) => [
+      { languageId: row.language.draftId, orthographyId: row.orthographyId },
+      ...(varieties[row.language.draftId] ?? []).map(({ draftId }) => ({
+        languageId: draftId,
+        orthographyId: null,
+      })),
+    ]);
   return {
     title: { und: name },
     objectLanguages: select('object'),
     workingLanguages: select('working'),
-    newLanguages: languages.map(({ draftId, definition }) => ({ draftId, definition })),
+    newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
+      { draftId: parentId, definition },
+      ...(varieties[parentId] ?? []).map(({ draftId, kind, name }) => ({
+        draftId,
+        parentId,
+        varietyKind: kind,
+        definition: { name: { und: name }, sourceType: 'user-custom' as const },
+      })),
+    ]),
     ...(orthographies.length
       ? {
           newOrthographies: orthographies.map(({ draftId, definition }) => ({

@@ -291,10 +291,30 @@ it('finishes a recovered committed result before Done can close it', async () =>
   expect(onClose).not.toHaveBeenCalled();
 });
 
-it('does not offer retired variety arrays during creation', async () => {
-  show();
+it('shares variety drafts across roles and submits them as catalog children', async () => {
+  const app = show();
   await fill();
-  expect(screen.queryByRole('button', { name: /Dialects and vernaculars/ })).toBeNull();
+  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+  const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
+  fireEvent.click(object.getByRole('button', { name: /Dialects and local varieties/ }));
+  const dialect = object.getByRole('textbox', { name: 'Dialects' });
+  fireEvent.change(dialect, { target: { value: ' River Valley ' } });
+  fireEvent.keyDown(dialect, { key: 'Enter', isComposing: true });
+  expect(dialect).toHaveValue(' River Valley ');
+  fireEvent.keyDown(dialect, { key: 'Enter' });
+  expect(working.getByText('Dialects: River Valley')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await waitFor(() => expect(app.submitted()).not.toBeNull());
+  const fields = app.submitted()!;
+  expect(fields.newLanguages).toHaveLength(2);
+  const child = fields.newLanguages.find((entry) => entry.varietyKind === 'dialect')!;
+  expect(child).toMatchObject({
+    parentId: english.draftId,
+    definition: { name: { und: 'River Valley' } },
+  });
+  const membership = { languageId: child.draftId, orthographyId: null };
+  expect(fields.objectLanguages).toContainEqual(membership);
+  expect(fields.workingLanguages).toContainEqual(membership);
 });
 
 it('removes the name validation toast when its field is corrected', async () => {

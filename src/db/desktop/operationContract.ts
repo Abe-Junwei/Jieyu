@@ -502,7 +502,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
-    ...configuredLanguages(input),
+    ...configuredLanguages(input, true),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }

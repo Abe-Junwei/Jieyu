@@ -11,6 +11,8 @@ import {
   creationFields,
   type CreationLanguageLists,
   type CreationRole,
+  type CreationVarieties,
+  type CreationVariety,
 } from './desktopProjectCreationDraft';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
@@ -30,11 +32,14 @@ export function useDesktopProjectCreationController(
   const [location, setLocation] = useState<{ grantId: string; parentPath: string } | null>(
     recovery ? { grantId: recovery.grantId, parentPath: recovery.parentPath } : null,
   );
-  const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
+  const [{ lists, varieties }, setDraft] = useState<{
+    lists: CreationLanguageLists;
+    varieties: CreationVarieties;
+  }>({ lists: { object: [], working: [] }, varieties: {} });
   const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
   const [result, setResult] = useState<ProjectCreationResult | null>(recovery?.result ?? null);
   const [busy, setBusy] = useState(false);
-  useEffect(clearToast, [name, location, lists, clearToast]);
+  useEffect(clearToast, [name, location, lists, varieties, clearToast]);
   const live = useRef(false);
   const epoch = useRef(0);
   const pending = useRef(false);
@@ -155,7 +160,10 @@ export function useDesktopProjectCreationController(
       if (!host.createConfiguredProject) throw new Error('unavailable');
       setResult({ state: 'unknown' });
       await adopt(
-        await host.createConfiguredProject(location.grantId, creationFields(name, lists)),
+        await host.createConfiguredProject(
+          location.grantId,
+          creationFields(name, lists, varieties),
+        ),
         isCurrent,
       );
     });
@@ -171,7 +179,43 @@ export function useDesktopProjectCreationController(
     },
     location,
     lists,
-    setLists,
+    varieties,
+    setRole: (role: CreationRole, members: CreationLanguageLists[CreationRole]) =>
+      setDraft((previous) => {
+        const lists = { ...previous.lists, [role]: members };
+        const selected = new Set(
+          [...lists.object, ...lists.working].map(({ language }) => language.draftId),
+        );
+        return {
+          lists,
+          varieties: Object.fromEntries(
+            Object.entries(previous.varieties).filter(([id]) => selected.has(id)),
+          ),
+        };
+      }),
+    addVariety: (languageId: string, kind: CreationVariety['kind'], value: string) => {
+      const name = value.trim().normalize('NFC');
+      if (!name) return;
+      const draftId = crypto.randomUUID();
+      setDraft((previous) => {
+        const entries = previous.varieties[languageId] ?? [];
+        if (entries.some((entry) => entry.kind === kind && entry.name === name)) return previous;
+        return {
+          ...previous,
+          varieties: { ...previous.varieties, [languageId]: [...entries, { draftId, kind, name }] },
+        };
+      });
+    },
+    removeVariety: (languageId: string, draftId: string) =>
+      setDraft((previous) => ({
+        ...previous,
+        varieties: {
+          ...previous.varieties,
+          [languageId]: previous.varieties[languageId]?.filter(
+            (entry) => entry.draftId !== draftId,
+          ),
+        },
+      })),
     localLanguages,
     result,
     busy,
@@ -187,12 +231,17 @@ export function useDesktopProjectCreationController(
       setLocalLanguages((previous) =>
         previous.some((row) => row.draftId === known.draftId) ? previous : [...previous, known],
       );
-      setLists((previous) => ({
-        ...previous,
-        [role]: previous[role].some((row) => row.language.draftId === known.draftId)
-          ? previous[role]
-          : [...previous[role], { language: known, orthographyId: null }],
-      }));
+      setDraft((previous) => {
+        const members = previous.lists[role];
+        if (members.some((row) => row.language.draftId === known.draftId)) return previous;
+        return {
+          ...previous,
+          lists: {
+            ...previous.lists,
+            [role]: [...members, { language: known, orthographyId: null }],
+          },
+        };
+      });
     },
     close: () => {
       if (pending.current) return;

@@ -891,6 +891,8 @@ export const zhCNDictionary = {
   'app.creation.confirmLanguages': '确定',
   'app.creation.more': '加载更多语言',
   'app.creation.remove': '移除语言',
+  'app.creation.addVarietyName': '添加名称',
+  'app.creation.varietySummary': '{kind}：{names}',
   'app.creation.registerNameRequired': '请输入语言名称。',
   'app.creation.registerIsoInvalid': 'ISO 代码可留空，填写时须为三个字母。',
   'app.creation.creating': '正在创建项目',

@@ -72,6 +72,29 @@ function count(db: ReturnType<typeof openProject>['db'], table: string): number 
   return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 }
 
+it('rejects a fresh project variety with roles that differ from its parent', () => {
+  const { folder, db } = empty();
+  const request = projectRequest(folder);
+  const draftId = 'dialect-draft';
+  expect(() =>
+    createConfiguredProject(db, {
+      ...request,
+      objectLanguages: [...request.objectLanguages, { languageId: draftId }],
+      newLanguages: [
+        ...request.newLanguages,
+        {
+          draftId,
+          parentId: 'english-draft',
+          varietyKind: 'dialect',
+          definition: { name: { und: 'River Valley' }, sourceType: 'user-custom' },
+        },
+      ],
+    }),
+  ).toThrow('language variety must inherit its parent roles');
+  expect(getProjectIdentity(db)).toBeNull();
+  expect(count(db, 'languages')).toBe(0);
+});
+
 it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
   const item = openConfigured();
   const client = createDesktopClient({

@@ -138,6 +138,8 @@ depends_on:
 
 ## 联合收尾
 
+2026-12-14，新建项目语言行按 Pixso `223:27893` 恢复。中英文「project creation varieties persist after reopening」验证取消、同名拒绝后改名重试、双角色草稿同步、分别选择正字法、子条目一次登记及重启后从项目与语言目录读回。常规创建和目录重开用例同时复跑，亮暗与 800×600、140% 字号截图指纹登记于 `panel-acceptance.json` 的 `project-create-varieties`。
+
 2026-12-14 [#781](https://github.com/Abe-Junwei/Jieyu/pull/781) 的 fb989373f 与合并提交 ca8d49b91 树相同。10 项检查通过。[Linux 桌面流程](https://github.com/Abe-Junwei/Jieyu/actions/runs/49123819508/job/151111025526) 默认组 262 通过、54 跳过，另跑首页与资料 40 项、f1 开启 7 项、历史 3 项均通过。macOS 本地在 fb989373f 复跑 f1 同组 7 项通过。Windows 安装包视频撤销提示首次超时，[原提交重跑](https://github.com/Abe-Junwei/Jieyu/actions/runs/49123819508/job/151121130499)通过。精稿、截图指纹与复验命令见 design、panel-acceptance.json 和 PR UI1–UI3。默认开放另审。
 
 ## f2 后续门

@@ -949,6 +949,8 @@ export const enUSDictionary = {
   'app.creation.confirmLanguages': 'Confirm',
   'app.creation.more': 'Show more languages',
   'app.creation.remove': 'Remove language',
+  'app.creation.addVarietyName': 'Add a name',
+  'app.creation.varietySummary': '{kind}: {names}',
   'app.creation.registerNameRequired': 'Enter a language name.',
   'app.creation.registerIsoInvalid': 'Leave the ISO code blank or enter three letters.',
   'app.creation.creating': 'Creating project',
