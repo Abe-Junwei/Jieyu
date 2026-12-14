@@ -40,7 +40,7 @@ export function DesktopLanguageRegistration({
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         const role = data.get('role');
-        const parentId = asChild ? context.language.id : String(data.get('parent') ?? '');
+        const parentId = asChild ? context.language.id : null;
         const draftId = reuse || crypto.randomUUID();
         const members = (k: 'objectLanguages' | 'workingLanguages') => {
           const rows = snapshot[k];
@@ -140,23 +140,6 @@ export function DesktopLanguageRegistration({
           }}
         />
       </FormField>
-      {asChild && (
-        <FormField label={t(locale, 'app.directory.parent')}>
-          <input readOnly value={context.label} />
-        </FormField>
-      )}
-      {!asChild && !reuse && (
-        <FormField label={t(locale, 'app.directory.parent')}>
-          <select name="parent" defaultValue={context.language.parentId ?? ''}>
-            <option value="">{t(locale, 'app.directory.root')}</option>
-            {options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.path}
-              </option>
-            ))}
-          </select>
-        </FormField>
-      )}
       <FormField label={t(locale, 'app.directory.role')}>
         <select name="role" defaultValue={asChild ? parentRole : 'objectLanguages'}>
           <option value="objectLanguages">{t(locale, 'app.workspace.objectLanguages')}</option>

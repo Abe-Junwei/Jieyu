@@ -1992,8 +1992,14 @@ it('moves a child by id, guards the parent revision and retains short aliases an
     });
   expect(read('child').parentId).toBe('lang');
   expect(() =>
-    write('lang', { action: 'move', parentId: 'child', parentRevision: 0 }, 'cycle'),
-  ).toThrow();
+    f.call('catalog.updateLanguage', {
+      id: 'child',
+      change: { action: 'move', parentId: null },
+      expectedRevision: read('child').revision,
+      operationId: 'retired-move',
+    }),
+  ).toThrow('invalid language operation');
+  expect(read('child').parentId).toBe('lang');
   write(
     'child',
     {
@@ -2083,21 +2089,13 @@ it('moves a child by id, guards the parent revision and retains short aliases an
     }),
   ).toThrow('conflict');
   expect(read('child').profile!.observations).toEqual(observations);
-  write('child', { action: 'move', parentId: null }, 'detach');
-  expect(() =>
-    write('child', { action: 'move', parentId: 'lang', parentRevision: 99 }, 'stale-parent'),
-  ).toThrow();
-  f.call('history.undo', f.request('project/project', 'undo', 'undo-detach'));
-  expect(read('child').parentId).toBe('lang');
-  expect(read('child').profile!.observations).toEqual(observations);
   expect(read('lang').profile!.observations).toEqual([]);
-  f.call('history.redo', f.request('project/project', 'redo', 'redo-detach'));
   resetDesktopSessions();
   const opened = openDesktopSession(f.folder, [f.folder]);
   expect(
     callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'child' }),
   ).toMatchObject({
-    parentId: null,
+    parentId: 'lang',
     name: { und: 'Named child' },
     profile: { abbreviation: 'Ch', fields: { family: 'Test family' }, observations },
   });

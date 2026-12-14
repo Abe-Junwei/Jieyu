@@ -11,7 +11,7 @@ export function LanguageDirectoryRowActions({
 }: {
   name: string;
   disabled: boolean;
-  onAction: (action: 'profile' | 'move') => void;
+  onAction: () => void;
 }) {
   const locale = useLocale();
   const menu = useId();
@@ -34,17 +34,14 @@ export function LanguageDirectoryRowActions({
         role="group"
         aria-label={label}
       >
-        {(['profile', 'move'] as const).map((action) => (
-          <button
-            key={action}
-            type="button"
-            popoverTarget={menu}
-            popoverTargetAction="hide"
-            onClick={() => onAction(action)}
-          >
-            {t(locale, action === 'profile' ? 'app.directory.edit' : 'app.directory.move')}
-          </button>
-        ))}
+        <PanelButton
+          type="button"
+          popoverTarget={menu}
+          popoverTargetAction="hide"
+          onClick={onAction}
+        >
+          {t(locale, 'app.directory.edit')}
+        </PanelButton>
       </div>
     </div>
   );

@@ -32,7 +32,8 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
           const input = event.currentTarget;
           validate(input);
           if (
-            input.form?.querySelector('input:invalid, select:invalid, textarea:invalid') === input
+            Array.from(input.form?.elements ?? []).find((field) => field.matches(':invalid')) ===
+            input
           ) {
             const group = input.closest('details');
             if (group) group.open = true;

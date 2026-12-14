@@ -1126,12 +1126,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
+        const sections = editor.locator('.directory-content .directory-disclosure > summary');
+        const headings = zh
+          ? ['方言与土语', '类型与谱系', '语言标识']
+          : ['Dialects and local varieties', 'Type and family', 'Language identifiers'];
+        await expect(sections).toHaveCount(headings.length);
+        for (const [index, heading] of headings.entries())
+          await expect(sections.nth(index)).toContainText(heading);
+        const heights = await sections.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().height),
+        );
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
         await rowMenu.click();
-        await menu
-          .getByRole('button', { name: zh ? '移动语言' : 'Move language', exact: true })
-          .click();
-        await expect(editor.locator('.directory-content form select')).toBeVisible();
-        await cancel();
+        await expect(menu.getByRole('button')).toHaveCount(1);
+        await page.keyboard.press('Escape');
 
         const languageSplit = editor.locator('.directory-split');
         await languageSplit.press('Home');

@@ -36,10 +36,12 @@ export function ProfileField({
   field,
   value,
   read = false,
+  form,
 }: {
   field: string;
   value: string;
   read?: boolean;
+  form?: string;
 }) {
   const locale = useLocale();
   const options = choices[field];
@@ -54,7 +56,7 @@ export function ProfileField({
   return (
     <FormField label={label}>
       {options ? (
-        <select name={field} defaultValue={value}>
+        <select form={form} name={field} defaultValue={value}>
           <option value="">—</option>
           {options.map((o) => (
             <option key={o} value={o}>
@@ -64,12 +66,14 @@ export function ProfileField({
         </select>
       ) : field.endsWith('_json') ? (
         <textarea
+          form={form}
           name={field}
           defaultValue={value}
           placeholder={field === 'notes_json' ? '' : t(locale, 'app.directory.lines')}
         />
       ) : (
         <DirectoryInput
+          form={form}
           name={field}
           defaultValue={value}
           pattern={field === 'iso6393' ? '[a-z]{3}' : undefined}

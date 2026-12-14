@@ -458,9 +458,6 @@ export const enUSDictionary = {
   'app.directory.noChildren': 'No dialects or local varieties.',
   'app.directory.childrenCount': '{count} items',
   'app.directory.rowActions': 'Language actions for {name}',
-  'app.directory.move': 'Move language',
-  'app.directory.parent': 'Parent language',
-  'app.directory.root': 'Top level',
   'app.directory.save': 'Save',
   'app.directory.edit': 'Edit',
   'app.directory.delete': 'Remove',
@@ -576,7 +573,6 @@ export const enUSDictionary = {
   'app.directory.resize': 'Resize columns',
   'app.directory.current': 'Current orthography',
   'app.directory.stay': 'Save or cancel this edit first.',
-  'app.directory.path': 'New path',
   'app.directory.both': 'Both',
   'app.directory.nameConflict':
     'Another language uses this ISO code. Creating a language keeps it separate.',
@@ -672,9 +668,6 @@ export const enUSDictionary = {
   'app.directory.acceptBinding': 'Confirm change',
   'app.directory.addBinding': 'Add language',
   'app.directory.saveLanguage': 'Save language',
-  'app.directory.priorPath': 'Previous path',
-  'app.directory.impact':
-    'Affects {children} descendants, {manuscripts} transcripts, {layers} layers and {assets} assets. Bindings stay unchanged.',
   'app.directory.dropBinding':
     'Removing this language also clears its orthography. Other rows stay unchanged.',
   'app.directory.confirmDrop': 'Confirm removal',

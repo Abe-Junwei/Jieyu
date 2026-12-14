@@ -477,12 +477,17 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
       target: { value: 'Saved language' },
     });
+    fireEvent.click(screen.getByText('Language identifiers', { selector: 'summary span' }));
+    fireEvent.change(screen.getByLabelText('Canonical tag'), { target: { value: 'kth' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await screen.findByRole('heading', { name: 'Saved language' });
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Saved language');
     expect(
       await callDesktopSession(f.sessionId, 'catalog.getLanguage', { id: 'language' }),
-    ).toMatchObject({ name: { und: 'Saved language' } });
+    ).toMatchObject({
+      name: { und: 'Saved language' },
+      profile: { fields: { canonical_tag: 'kth' } },
+    });
     expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
@@ -515,7 +520,7 @@ it('adds a child from the varieties disclosure and keeps the parent selected', a
     if (!folded.open) fireEvent.click(folded.querySelector('summary')!);
     const childPanel = within(folded);
     fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect or local variety' }));
-    expect(childPanel.getByLabelText('Parent language')).toHaveValue('English');
+    expect(childPanel.queryByLabelText('Parent language')).not.toBeInTheDocument();
     const search = childPanel.getByRole('combobox', {
       name: 'Choose from the language name catalog (optional)',
     });
@@ -598,7 +603,6 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await click('New language');
     fill('Name', 'Valley');
     fill('Project language roles', 'both');
-    fill('Parent language', 'language');
     await click('Save language');
     await screen.findByRole('heading', { name: 'Valley' });
     expect(f.read().title).toEqual({ und: 'Original' });
@@ -654,7 +658,7 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     expect(row.orthographyId).not.toBeNull();
     expect(f.read().workingLanguages[1]).toEqual(row);
     expect(callDesktopSession(f.sessionId, 'catalog.getLanguage', { id })).toMatchObject({
-      parentId: 'language',
+      parentId: null,
       profile: { observations: [{ year: 2000, values: { speaker_count_l1: 0 } }] },
     });
   } finally {

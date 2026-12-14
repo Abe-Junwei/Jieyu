@@ -24,7 +24,6 @@ export type ProfileChange =
   | { action: 'place'; value: Place }
   | { action: 'observation'; value: Observation }
   | { action: 'removePlace' | 'removeObservation'; recordId: string }
-  | { action: 'move'; parentId: string | null; parentRevision?: number }
   | {
       action: 'profile';
       abbreviation?: string | null;
@@ -93,16 +92,7 @@ export function languageProfile(db: Db, id: string) {
         )
         .get(id) as { alias: string } | undefined
     )?.alias ?? null;
-  const impact = db
-    .prepare(
-      `WITH RECURSIVE subtree(id) AS (SELECT ? UNION SELECT l.id FROM languages l JOIN subtree t ON l.parent_id=t.id)
- SELECT count(*)-1 AS children,
- (SELECT count(DISTINCT manuscript_id) FROM manuscript_languages WHERE language_id IN subtree) AS manuscripts,
- (SELECT count(DISTINCT layer_id) FROM layer_languages WHERE language_id IN subtree) AS layers,
- (SELECT count(DISTINCT asset_id) FROM fieldwork_asset_languages WHERE language_id IN subtree) AS assets FROM subtree`,
-    )
-    .get(id) as Record<string, number>;
-  return { fields, places, observations, abbreviation, impact };
+  return { fields, places, observations, abbreviation };
 }
 function optionalText(v: unknown) {
   if (v === null) return null;
@@ -214,32 +204,6 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
         throw Error('record is missing');
       break;
     }
-    case 'move': {
-      keys(c, ['action', 'parentId', 'parentRevision']);
-      if (
-        c.parentId !== null &&
-        (!Number.isSafeInteger(c.parentRevision) ||
-          db
-            .prepare('SELECT 1 FROM languages WHERE id=? AND catalog_revision=?')
-            .get(c.parentId, c.parentRevision) === undefined)
-      )
-        throw Error('stale parent');
-      const parent = optionalText(c.parentId);
-      if (
-        parent !== null &&
-        db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(parent) === undefined
-      )
-        throw Error('parent is missing');
-      if (
-        db
-          .prepare(
-            'UPDATE languages SET parent_id=? WHERE id=? AND parent_id IS NOT ? RETURNING id',
-          )
-          .get(parent, id, parent) === undefined
-      )
-        return;
-      break;
-    }
     case 'profile': {
       keys(c, ['action', 'fields', 'rename', 'abbreviation']);
       if (c.abbreviation !== undefined) {
@@ -292,7 +256,7 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
     default:
       throw Error('invalid language operation');
   }
-  if (c.action !== 'move' && before === JSON.stringify(languageProfile(db, id))) return;
+  if (before === JSON.stringify(languageProfile(db, id))) return;
   db.prepare(
     'UPDATE languages SET catalog_revision=catalog_revision+1,updated_at=? WHERE id=?',
   ).run(new Date().toISOString(), id);
