@@ -237,7 +237,7 @@
 .directory-content {
   align-self: stretch;
 }
-.directory-content > form:has(.directory-footer) {
+.directory-content > form:has(.directory-footer):not(.directory-language-profile) {
   flex: 1;
 }
 .directory .directory-narrow select {
@@ -566,4 +566,20 @@
 }
 .directory-tree-menu:popover-open {
   display: grid;
+}
+
+.directory-children {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.directory-children > .directory-row {
+  margin: 0;
+}
+.directory-children-tools:has(> .panel-button:only-child) {
+  justify-content: flex-end;
+}
+
+.directory-child-editor .directory-footer {
+  position: static;
 }

@@ -137,7 +137,7 @@ export function DesktopLanguageDirectory({
       );
       return;
     }
-    if (!key && tab === 'languages') resetProfile((value) => value + 1);
+    if (!key && tab === 'languages' && editing !== 'child') resetProfile((value) => value + 1);
     if (key) setShowDetail(true);
     model.setRecordOpen(!!key);
     setEditing(key);

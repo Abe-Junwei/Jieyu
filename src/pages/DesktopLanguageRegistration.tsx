@@ -11,9 +11,11 @@ import { useLocale, t } from '../i18n';
 export function DesktopLanguageRegistration({
   context,
   options,
+  asChild = false,
 }: {
   context: DirectoryContext;
   options: { id: string; path: string }[];
+  asChild?: boolean;
 }) {
   const { host, model, run, edit, client, sessionId } = context;
   const locale = useLocale();
@@ -22,9 +24,15 @@ export function DesktopLanguageRegistration({
   const [code, setCode] = useState('');
   const [reuse, setReuse] = useState('');
   const snapshot = model.snapshot!;
-  const matches = code
-    ? options.filter((o) => model.nodes.some((n) => n.id === o.id && n.iso6393 === code))
-    : [];
+  const parentRole = snapshot.objectLanguages.some((row) => row.languageId === context.language.id)
+    ? snapshot.workingLanguages.some((row) => row.languageId === context.language.id)
+      ? 'both'
+      : 'objectLanguages'
+    : 'workingLanguages';
+  const matches =
+    code && !asChild
+      ? options.filter((o) => model.nodes.some((n) => n.id === o.id && n.iso6393 === code))
+      : [];
   return (
     <form
       onKeyDownCapture={protectCompositionEnter}
@@ -32,6 +40,7 @@ export function DesktopLanguageRegistration({
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         const role = data.get('role');
+        const parentId = asChild ? context.language.id : String(data.get('parent') ?? '');
         const draftId = reuse || crypto.randomUUID();
         const members = (k: 'objectLanguages' | 'workingLanguages') => {
           const rows = snapshot[k];
@@ -53,7 +62,7 @@ export function DesktopLanguageRegistration({
                   : [
                       {
                         draftId,
-                        ...(data.get('parent') ? { parentId: String(data.get('parent')) } : {}),
+                        ...(parentId ? { parentId } : {}),
                         definition: catalogLanguage?.definition ?? {
                           name: { und: name.trim() },
                           sourceType: 'user-custom',
@@ -65,6 +74,7 @@ export function DesktopLanguageRegistration({
             },
             operationId,
           );
+          if (asChild) return { revision: result.revision };
           const select =
             reuse ||
             (role === 'workingLanguages' ? result.workingLanguages : result.objectLanguages).at(-1)!
@@ -73,7 +83,7 @@ export function DesktopLanguageRegistration({
         });
       }}
     >
-      <h2>{t(locale, 'app.directory.add')}</h2>
+      <h2>{t(locale, asChild ? 'app.directory.addChild' : 'app.directory.add')}</h2>
       <DesktopCreationLanguageField
         host={host}
         label={t(locale, 'app.directory.lookupLanguage')}
@@ -130,7 +140,12 @@ export function DesktopLanguageRegistration({
           }}
         />
       </FormField>
-      {!reuse && (
+      {asChild && (
+        <FormField label={t(locale, 'app.directory.parent')}>
+          <input readOnly value={context.label} />
+        </FormField>
+      )}
+      {!asChild && !reuse && (
         <FormField label={t(locale, 'app.directory.parent')}>
           <select name="parent" defaultValue={context.language.parentId ?? ''}>
             <option value="">{t(locale, 'app.directory.root')}</option>
@@ -143,7 +158,7 @@ export function DesktopLanguageRegistration({
         </FormField>
       )}
       <FormField label={t(locale, 'app.directory.role')}>
-        <select name="role">
+        <select name="role" defaultValue={asChild ? parentRole : 'objectLanguages'}>
           <option value="objectLanguages">{t(locale, 'app.workspace.objectLanguages')}</option>
           <option value="workingLanguages">{t(locale, 'app.workspace.workingLanguages')}</option>
           <option value="both">{t(locale, 'app.directory.both')}</option>

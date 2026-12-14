@@ -1,6 +1,7 @@
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
+import { DesktopLanguageChildren } from './DesktopLanguageChildren';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
 import { useState } from 'react';
 import { DirectoryFooter } from './DirectoryFooter';
@@ -70,6 +71,8 @@ export function ProfileFields({
   if (research && !editing) return <dl className="directory-properties">{usage.map(fieldRow)}</dl>;
   return (
     <form
+      className={research ? undefined : 'directory-language-profile'}
+      inert={editing === 'child'}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
@@ -106,7 +109,7 @@ export function ProfileFields({
       {!research && (
         <DirectoryFooter
           heading={label}
-          saveDisabled={!context.model.recordOpen}
+          saveDisabled={editing === 'child' || !context.model.recordOpen}
           cancel={() => edit('')}
           title={t(locale, 'app.directory.saveLanguage')}
         />
@@ -151,7 +154,13 @@ export function DesktopLanguageDetails(
   });
   if (editing === 'register')
     return <DesktopLanguageRegistration context={props} options={options} />;
-  if (editing !== 'move') return <ProfileFields context={props} />;
+  if (editing !== 'move')
+    return (
+      <>
+        <ProfileFields context={props} />
+        <DesktopLanguageChildren context={props} />
+      </>
+    );
   return (
     <>
       <header>

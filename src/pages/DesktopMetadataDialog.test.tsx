@@ -489,6 +489,62 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
   }
 });
 
+it('adds a child from the varieties disclosure and keeps the parent selected', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture(false, false, true);
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const profileName = await screen.findByRole('textbox', { name: 'Name' });
+    const trigger = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
+    const disclosure = trigger.closest('details')!;
+    expect(disclosure).not.toHaveAttribute('open');
+    fireEvent.click(trigger);
+    const panel = within(disclosure);
+    const add = panel.getByRole('button', { name: 'Add dialect or local variety' });
+    fireEvent.change(profileName, { target: { value: 'Unsaved parent' } });
+    expect(add).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    const folded = screen
+      .getByText('Dialects and local varieties', { selector: 'summary span' })
+      .closest('details')!;
+    if (!folded.open) fireEvent.click(folded.querySelector('summary')!);
+    const childPanel = within(folded);
+    fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect or local variety' }));
+    expect(childPanel.getByLabelText('Parent language')).toHaveValue('English');
+    const search = childPanel.getByRole('combobox', {
+      name: 'Choose from the language name catalog (optional)',
+    });
+    fireEvent.change(search, { target: { value: 'fra' } });
+    fireEvent.click(await childPanel.findByRole('option', { name: /^French$/ }));
+    expect(childPanel.getByLabelText('Name')).toHaveValue('French');
+    expect(f.read().revision).toBe(0);
+    fireEvent.change(childPanel.getByLabelText('Project language roles'), {
+      target: { value: 'objectLanguages' },
+    });
+    fireEvent.click(childPanel.getByRole('button', { name: 'Save language' }));
+    await childPanel.findByText('French · fra');
+    const saved = f.read();
+    const child = await callDesktopSession(f.sessionId, 'catalog.getLanguage', {
+      id: saved.objectLanguages.at(-1)!.languageId,
+    });
+    expect(child).toMatchObject({
+      parentId: saved.objectLanguages[0]!.languageId,
+      iso6393: 'fra',
+      sourceType: 'built-in-reviewed',
+    });
+    expect(saved.workingLanguages).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'English' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('English');
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
 it('uses the bundled name catalog for a new project language and reads its identity back', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {
