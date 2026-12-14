@@ -1,3 +1,4 @@
+import { ProjectColumns } from './ProjectColumns';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   createDesktopClient,
@@ -73,7 +74,6 @@ export function DesktopLanguageDirectory({
   const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState('');
   const { width, setWidth } = model;
-  const container = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const { nodes, snapshot } = model;
   const members = new Set(
@@ -157,10 +157,6 @@ export function DesktopLanguageDirectory({
       setBusy(false);
     }
   };
-  const changeWidth = (next: number) =>
-    setWidth(
-      Math.min(Math.max(180, next), Math.max(180, (container.current?.clientWidth ?? 900) - 433)),
-    );
   const context: DirectoryContext | null =
     detail?.id === id
       ? {
@@ -190,7 +186,7 @@ export function DesktopLanguageDirectory({
         }
       : null;
   return (
-    <div ref={container} className="directory" data-sidebar={width}>
+    <ProjectColumns width={width} setWidth={setWidth}>
       <aside>
         <FormField label={t(locale, 'app.directory.select')}>
           <input
@@ -205,7 +201,7 @@ export function DesktopLanguageDirectory({
           .filter((o) => o.path.toLowerCase().includes(query.toLowerCase()))
           .map((o) => (
             <PanelButton
-              variant="choice"
+              className="directory-choice"
               key={o.id}
               aria-current={id === o.id}
               disabled={!!editing || busy || !!retrySave}
@@ -221,27 +217,6 @@ export function DesktopLanguageDirectory({
             </PanelButton>
           ))}
       </aside>
-      <div
-        className="directory-split"
-        role="separator"
-        aria-orientation="vertical"
-        tabIndex={0}
-        aria-label={t(locale, 'app.directory.resize')}
-        aria-valuenow={width}
-        aria-valuemin={180}
-        aria-valuemax={Math.max(width, (container.current?.clientWidth ?? 900) - 433)}
-        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId))
-            changeWidth(e.clientX - container.current!.getBoundingClientRect().left - 16);
-        }}
-        onKeyDown={(e) => {
-          if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-            e.preventDefault();
-            changeWidth(width + (e.key === 'ArrowRight' ? 16 : -16));
-          }
-        }}
-      />
       <fieldset
         disabled={busy || model.busy || model.unknown || !!retrySave}
         className="directory-content"
@@ -287,6 +262,6 @@ export function DesktopLanguageDirectory({
         {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
         {context && tab === 'orthographies' && <DesktopSchemes {...context} />}
       </fieldset>
-    </div>
+    </ProjectColumns>
   );
 }

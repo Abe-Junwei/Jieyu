@@ -1069,7 +1069,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .locator('.directory-footer')
             .getByRole('button', { name: zh ? '取消' : 'Cancel' })
             .click();
+        await expect(editor.locator('.project-summary dl')).toHaveCount(2);
+        const split = editor.locator('.project-basic .project-split');
+        const before = (await split.boundingBox())!;
+        const bar = (await editor.getByRole('tablist').boundingBox())!;
+        expect(Math.abs(before.y - bar.y - bar.height)).toBeLessThan(1);
+        await page.mouse.move(before.x + 5, before.y + 60);
+        await page.mouse.down();
+        await page.mouse.move(before.x - 35, before.y + 60, { steps: 4 });
+        await page.mouse.up();
+        await expect.poll(async () => (await split.boundingBox())!.x).toBeCloseTo(before.x - 40, 0);
         await editor.getByRole('tab').nth(1).click();
+        await expect(editor.locator('.directory-choice').first()).toHaveCSS('border-width', '0px');
         await action(zh ? '新建语言' : 'New language').click();
         await capturePanelThemes(editor, 'directory-register');
         await action(zh ? '保存语言' : 'Save language').click();
@@ -1182,6 +1193,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-footer')).toHaveCSS('border-top-width', '1px');
         await editor.getByRole('button', { name: zh ? '保存地点' : 'Save place' }).click();
         await expect(editor.getByText('Test valley')).toBeVisible();
+        const locate = editor.getByRole('button', { name: zh ? '定位' : 'Locate', exact: true });
+        await expect(locate).toHaveCSS('border-width', '0px');
+        await expect(locate).toHaveCSS('height', '28px');
         await page.screenshot({ path: test.info().outputPath('distribution.png') });
         await app.evaluate((electron) => {
           const { session } = electron as TestMapSession;

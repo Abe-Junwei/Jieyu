@@ -68,6 +68,9 @@ export function DesktopDistribution({
           </PanelButton>
         )}
       </header>
+      {!editing && (
+        <p>{tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}</p>
+      )}
       <DesktopPlaceMap
         host={host}
         sessionId={sessionId}
@@ -159,9 +162,6 @@ export function DesktopDistribution({
         </form>
       ) : (
         <>
-          <p>
-            {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
-          </p>
           {places.map((p, index) => (
             <div
               key={p.id}
@@ -173,12 +173,14 @@ export function DesktopDistribution({
               <span className="directory-pin" data-empty={p.latitude === null}>
                 {index + 1}
               </span>
-              <strong>{title(p)}</strong>
-              <span>
-                {p.latitude === null
-                  ? t(locale, 'app.directory.missing')
-                  : [p.latitude, p.longitude].join(', ')}
-              </span>
+              <div className="directory-place">
+                <strong>{title(p)}</strong>
+                <p>
+                  {p.latitude === null
+                    ? t(locale, 'app.directory.missing')
+                    : [p.latitude, p.longitude].join(', ')}
+                </p>
+              </div>
               {p.latitude !== null && (
                 <PanelButton variant="ghost" size="compact" onClick={() => select(p.id)}>
                   {t(locale, 'app.directory.locate')}

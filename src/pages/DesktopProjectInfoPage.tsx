@@ -74,7 +74,7 @@ export function DesktopProjectInfoPage({
       <div className="project-info-scroll">
         <div
           className="desktop-creation-dialog panel-design-match project-info-fields"
-          data-directory={directory && selected !== 'basic' && selected !== 'custom'}
+          data-directory={directory && selected !== 'custom'}
         >
           {feedback}
           {items.map(({ id }) => (

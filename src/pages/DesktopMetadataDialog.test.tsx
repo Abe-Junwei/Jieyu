@@ -478,6 +478,14 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     expect(screen.getByText(/Literacy.*·/).closest('details')?.open).toBe(true);
     expect(document.activeElement?.textContent).toBe('Add record');
     tab('Basic information');
+    expect(await screen.findByText('Schemes: 1')).toBeVisible();
+    expect(screen.getByText('Places: 0')).toBeVisible();
+    expect(screen.getByText('Transcripts: 0 · Texts: 0')).toBeVisible();
+    const divider = screen.getByRole('separator', { name: 'Resize columns' });
+    fireEvent.keyDown(divider, { key: 'Home' });
+    expect(divider).toHaveAttribute('aria-valuenow', '320');
+    fireEvent.doubleClick(divider);
+    expect(divider).toHaveAttribute('aria-valuenow', '448');
     expect(screen.getByDisplayValue('Title draft')).toBeVisible();
     await click('Save changes');
     await waitFor(() => expect(f.read().title).toEqual({ und: 'Title draft' }));

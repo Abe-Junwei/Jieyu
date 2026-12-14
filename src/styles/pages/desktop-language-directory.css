@@ -1,12 +1,3 @@
-.directory {
-  display: grid;
-  grid-template-columns:
-    minmax(180px, min(attr(data-sidebar px, 240px), calc(100% - 433px)))
-    1px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  min-width: 0;
-}
 .directory aside,
 .directory-content,
 .directory form,
@@ -20,7 +11,9 @@
   top: 0;
   max-height: 75vh;
   overflow: auto;
-  gap: 4px;
+  gap: 0;
+  padding: 4px;
+  box-sizing: border-box;
 }
 .directory-node {
   flex: 1;
@@ -28,24 +21,12 @@
   padding-inline-start: calc(attr(data-depth type(<integer>), 0) * 12px);
 }
 .directory-row[aria-current='true'] {
-  background: var(--surface-header);
+  background: var(--gray-4);
 }
-.directory-split:focus-visible,
 .directory summary:focus-visible,
 .directory-row:focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
-}
-.directory-split {
-  align-self: stretch;
-  width: 11px;
-  margin-inline: -5px;
-  cursor: col-resize;
-  touch-action: none;
-  background: linear-gradient(var(--border-subtle), var(--border-subtle)) center/1px 100% no-repeat;
-}
-.directory-split:is(:hover, :focus-visible) {
-  background-image: linear-gradient(var(--brand-solid), var(--brand-solid));
 }
 .directory-content {
   min-width: 0;
@@ -153,11 +134,7 @@
   background: transparent;
 }
 @container project (width < 800px) {
-  .directory {
-    display: block;
-  }
-  .directory aside,
-  .directory-split {
+  .directory aside {
     display: none;
   }
   .directory .directory-narrow {
@@ -190,4 +167,46 @@
 .directory-map .directory-pin[aria-pressed='true'] {
   outline: 3px solid var(--brand-solid);
   z-index: 1;
+}
+
+.directory aside > :first-child {
+  margin-bottom: 16px;
+}
+.directory[data-sidebar] .panel-button.directory-choice,
+.directory[data-sidebar] .panel-button.panel-button--ghost {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  line-height: 1.54;
+}
+.directory[data-sidebar] .panel-button.directory-choice {
+  border-radius: 0;
+  min-height: 48px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.directory[data-sidebar] .panel-button.panel-button--ghost.panel-button--compact {
+  padding: 3px 8px;
+  min-height: 28px;
+}
+.directory[data-sidebar] .directory-choice:hover:not(:disabled),
+.directory[data-sidebar] .directory-choice:focus-visible:not(:disabled),
+.directory[data-sidebar] .panel-button--ghost:hover:not(:disabled),
+.directory[data-sidebar] .panel-button--ghost:focus-visible:not(:disabled) {
+  background: var(--gray-3);
+}
+.directory[data-sidebar] .panel-button.directory-choice[aria-current='true'],
+.directory[data-sidebar] .panel-button.panel-button--ghost:active:not(:disabled) {
+  background: var(--gray-4);
+}
+.directory-row > .directory-place {
+  flex: 1 1 10em;
+  overflow-wrap: anywhere;
+}
+.directory-place p {
+  margin-top: 4px;
 }

@@ -1,3 +1,4 @@
+import { ProjectBasicInfo } from './ProjectBasicInfo';
 import { DesktopLanguageDirectory } from './DesktopLanguageDirectory';
 import {
   desktopMetadataSections,
@@ -185,7 +186,13 @@ export function DesktopMetadataDialog({
           validationAttempt={model.validationAttempt}
           hasCustom={model.definitions.length > 0}
           sections={{
-            basic,
+            basic: directory ? (
+              <ProjectBasicInfo host={host} sessionId={sessionId} active={tab === 'basic'}>
+                {basic}
+              </ProjectBasicInfo>
+            ) : (
+              basic
+            ),
             custom,
             languages: directory ? tab === 'languages' && directoryPanel : languages,
             orthographies: tab === 'orthographies' && directoryPanel,

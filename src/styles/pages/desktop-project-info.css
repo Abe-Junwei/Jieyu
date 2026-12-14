@@ -21,9 +21,17 @@
 .project-info-page .desktop-tabs-underline button {
   min-height: 40px;
   white-space: nowrap;
+  transition: color var(--duration-instant);
   padding-inline: 12px;
 }
+.project-info-page .desktop-tabs-underline button[aria-selected='false'] {
+  border-bottom-color: transparent;
+}
+.project-info-page .desktop-tabs-underline button:focus-visible {
+  outline-offset: -4px;
+}
 .project-info-scroll {
+  flex: 1;
   overflow: auto;
   padding: 24px var(--project-inset);
   container: project / inline-size;
@@ -64,4 +72,114 @@
 
 .project-info-page .project-info-fields.panel-design-match[data-directory='true'] {
   width: 100%;
+}
+
+.project-info-fields[data-directory='true'] {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.project-info-fields[data-directory='true'] > [role='tabpanel']:not([hidden]) {
+  flex: 1;
+}
+.project-columns {
+  flex: 1;
+  display: grid;
+  grid-template-columns: attr(data-sidebar px, 240px) 1px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.project-split {
+  --rail-edge: var(--border-soft);
+  --rail-fill: var(--gray-3);
+  align-self: stretch;
+  width: 11px;
+  margin: -24px -5px;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(
+      to right,
+      var(--rail-edge) 1px,
+      var(--rail-fill) 1px 4px,
+      var(--rail-edge) 4px
+    )
+    center / 5px 100% no-repeat;
+}
+.project-split:is(:hover, :focus-visible, :active) {
+  --rail-edge: var(--text-muted);
+  --rail-fill: var(--border-soft);
+}
+.project-split:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -2px;
+}
+.project-basic {
+  column-gap: 32px;
+}
+.project-settings,
+.project-summary,
+.project-summary-rows {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.project-basic h2 {
+  margin: 0;
+  font-size: calc(16px * var(--ui-font-scale, 1));
+  line-height: 1.5;
+  font-weight: 600;
+}
+.project-summary dl {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  min-width: 0;
+}
+.project-summary dl + dl {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.project-summary dl > div {
+  display: grid;
+  grid-template-columns: minmax(26%, min(40%, 6em)) minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.project-summary dt {
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  color: var(--text-secondary);
+}
+.project-summary dd {
+  margin: 0;
+  user-select: text;
+}
+@container project (width < 800px) {
+  .project-columns {
+    display: block;
+  }
+  .project-split,
+  .project-settings h2 {
+    display: none;
+  }
+  .project-summary {
+    margin-top: 16px;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 12px;
+  }
+  .project-summary dl {
+    gap: 8px;
+  }
+}
+@container project (600px <= width < 800px) {
+  .project-summary-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project-summary dl + dl {
+    border-top: 0;
+    padding-top: 0;
+  }
 }
