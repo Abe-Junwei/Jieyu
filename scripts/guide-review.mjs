@@ -82,6 +82,7 @@ function reviewRecords(git, range, objects, before, after) {
       warn('INCOMPLETE ' + sha + ' ' + error.message);
       continue;
     }
+    const commitEntries = new Map();
     for (const { line, value } of rows) {
       const source = sha + ':' + line;
       const key = value.split(/\s+/)[0];
@@ -91,8 +92,10 @@ function reviewRecords(git, range, objects, before, after) {
       }
       if (!seen.has(key)) seen.set(key, new Set());
       const entries = seen.get(key);
+      if (commitEntries.has(key) && commitEntries.get(key) !== value)
+        warn('CONFLICT ' + key + ' ' + source);
+      commitEntries.set(key, value);
       if (entries.has(value)) continue;
-      if (entries.size) warn('CONFLICT ' + key + ' ' + source);
       entries.add(value);
       try {
         const issue = validateRecord(value, before, after);

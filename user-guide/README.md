@@ -104,7 +104,7 @@ Guide-Impact: spec/desktop-user-guide-sync none 仅调整开发检查，读者�
 
 - `npm run check:user-guide-impact -- --base HEAD` 预览工作区，不判断未提交内容缺记录。默认命令另查上游共同基线至 HEAD。
 - `npm run check:user-guide-impact -- --base HEAD^ --head HEAD` 只查已提交区间。PR 用目标分支与实际 head 的共同祖先，push 用前后提交。区间不同，结论可能不同。
-- 目标未包含试行基线时只预览，历史缺失报 INCOMPLETE。仅回放旧样本时显式传 `--replay --base f87cabd67^ --head f87cabd67`。MISSING 查缺项，INVALID 查理由或目标，CONFLICT 查同对象多种记录，UNMAPPED 查缺映射。任何提示都不能证明内容正确。
+- 目标未包含试行基线时只预览，历史缺失报 INCOMPLETE。仅回放旧样本时显式传 `--replay --base f87cabd67^ --head f87cabd67`。MISSING 查缺项，INVALID 查理由或目标，CONFLICT 查同一提交内同对象多种记录，UNMAPPED 查缺映射。任何提示都不能证明内容正确。
 
 ### 教学表达
 
