@@ -564,6 +564,19 @@ it('saves both varieties lists together and keeps the parent selected', async ()
     });
     expect(screen.getByRole('heading', { name: 'English' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('English');
+    fireEvent.click(screen.getByRole('button', { name: /^Hill dialect/ }));
+    await screen.findByRole('heading', { name: 'Hill dialect' });
+    const dialectFold = screen
+      .getByText('Dialects and local varieties', { selector: 'summary span' })
+      .closest('details')!;
+    if (!dialectFold.open) fireEvent.click(dialectFold.querySelector('summary')!);
+    expect(within(dialectFold).getByRole('button', { name: 'Add local variety' })).toBeEnabled();
+    expect(within(dialectFold).queryByRole('button', { name: 'Add dialect' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Valley speech/ }));
+    await screen.findByRole('heading', { name: 'Valley speech' });
+    expect(
+      screen.queryByText('Dialects and local varieties', { selector: 'summary span' }),
+    ).toBeNull();
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }

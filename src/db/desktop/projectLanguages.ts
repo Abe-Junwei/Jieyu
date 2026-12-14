@@ -103,13 +103,17 @@ export function prepareCreationLanguages(
     )
       throw new Error('language draft identity conflicts');
     if (registration.parentId !== undefined) {
+      const parent = db
+        .prepare(
+          'SELECT variety_kind FROM languages WHERE id=? AND EXISTS(SELECT 1 FROM project_languages WHERE language_id=languages.id)',
+        )
+        .get(registration.parentId) as { variety_kind: LanguageVarietyKind | null } | undefined;
+      if (!used.has(registration.parentId) || !parent) throw Error('project parent is missing');
       if (
-        !used.has(registration.parentId) ||
-        db
-          .prepare('SELECT 1 FROM project_languages WHERE language_id=?')
-          .get(registration.parentId) === undefined
+        parent.variety_kind === 'vernacular' ||
+        (parent.variety_kind === 'dialect' && registration.varietyKind !== 'vernacular')
       )
-        throw Error('project parent is missing');
+        throw Error('language variety hierarchy is invalid');
       if (registration.varietyKind !== undefined)
         assertInheritedVarietyRoles(db, registration.parentId, registration.draftId, input);
       db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(

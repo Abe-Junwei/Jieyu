@@ -1987,6 +1987,24 @@ it('registers both variety kinds as one undoable batch and preserves them on reo
   f.call('history.undo', f.request(scope, 'undo', 'undo-varieties'));
   for (const kind of kinds) expect(f.call('catalog.getLanguage', { id: kind })).toBeNull();
   f.call('history.redo', f.request(scope, 'redo', 'redo-varieties'));
+  const registerUnder = (parentId: string, varietyKind: (typeof kinds)[number]) => {
+    const input = f.input(f.read('project', 'project'), 'Original', 'nested-variety');
+    const entry = { languageId: 'nested', orthographyId: null };
+    input.patch.objectLanguages.push(entry);
+    input.patch.workingLanguages.push(entry);
+    input.patch.newLanguages.push({
+      draftId: entry.languageId,
+      parentId,
+      varietyKind,
+      definition: { name: { und: 'Nested' }, sourceType: 'user-custom' },
+    });
+    return f.call('project.metadata.update', input);
+  };
+  expect(() => registerUnder('dialect', 'dialect')).toThrow('hierarchy is invalid');
+  expect(() => registerUnder('vernacular', 'dialect')).toThrow('hierarchy is invalid');
+  expect(() => registerUnder('vernacular', 'vernacular')).toThrow('hierarchy is invalid');
+  expect(f.call('catalog.getLanguage', { id: 'nested' })).toBeNull();
+  registerUnder('dialect', 'vernacular');
   resetDesktopSessions();
   const reopened = openDesktopSession(f.folder, [f.folder]);
   for (const kind of kinds)
@@ -1997,6 +2015,9 @@ it('registers both variety kinds as one undoable batch and preserves them on reo
       varietyKind: kind,
       iso6393: null,
     });
+  expect(
+    callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'nested' }),
+  ).toMatchObject({ parentId: 'dialect', varietyKind: 'vernacular' });
 });
 
 it('rejects legacy moves and preserves unclassified children, short aliases and family on reopen', () => {
