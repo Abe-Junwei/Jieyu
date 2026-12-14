@@ -1088,6 +1088,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           'background-color',
           'rgba(0, 0, 0, 0)',
         );
+        const selectedChoice = selectedRow.locator('.directory-choice');
+        for (const theme of ['light', 'dark'] as const) {
+          await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+          await selectedChoice.hover();
+          await expect(selectedChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await page.mouse.move(0, 0);
+          await page.keyboard.press('Tab');
+          await selectedChoice.focus();
+          await expect(selectedChoice).toHaveCSS('outline-style', 'solid');
+          await expect(selectedChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
         const rowMenu = selectedRow.getByRole('button', {
           name: zh ? /的语言操作$/ : /^Language actions for /,
         });

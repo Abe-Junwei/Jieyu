@@ -203,8 +203,10 @@
   padding: 3px 8px;
   min-height: 28px;
 }
-.directory[data-sidebar] .directory-choice:hover:not(:disabled),
-.directory[data-sidebar] .directory-choice:focus-visible:not(:disabled) {
+.directory[data-sidebar]
+  .directory-choice:not(.directory-tree-row > .directory-choice):hover:not(:disabled),
+.directory[data-sidebar]
+  .directory-choice:not(.directory-tree-row > .directory-choice):focus-visible:not(:disabled) {
   background: var(--gray-3);
 }
 .directory[data-sidebar] .panel-button--ghost:hover:not(:disabled, :active),
