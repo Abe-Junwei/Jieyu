@@ -273,7 +273,9 @@ export function DesktopLanguageDirectory({
             ))}
           </select>
         </div>
-        {model.recordOpen && !retrySave && <p role="status">{t(locale, 'app.directory.stay')}</p>}
+        {model.recordOpen && !retrySave && editing !== 'child' && (
+          <p role="status">{t(locale, 'app.directory.stay')}</p>
+        )}
         {failed && (
           <div role="alert">
             {t(locale, detail ? 'app.directory.failed' : 'app.directory.error')}

@@ -494,7 +494,7 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
   }
 });
 
-it('adds a child from the varieties disclosure and keeps the parent selected', async () => {
+it('saves both varieties lists together and keeps the parent selected', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {
     desktopProjectInfoTabsEnabled: true,
@@ -510,7 +510,7 @@ it('adds a child from the varieties disclosure and keeps the parent selected', a
     expect(disclosure).not.toHaveAttribute('open');
     fireEvent.click(trigger);
     const panel = within(disclosure);
-    const add = panel.getByRole('button', { name: 'Add dialect or local variety' });
+    const add = panel.getByRole('button', { name: 'Add dialect' });
     fireEvent.change(profileName, { target: { value: 'Unsaved parent' } });
     expect(add).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -519,30 +519,49 @@ it('adds a child from the varieties disclosure and keeps the parent selected', a
       .closest('details')!;
     if (!folded.open) fireEvent.click(folded.querySelector('summary')!);
     const childPanel = within(folded);
-    fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect or local variety' }));
-    expect(childPanel.queryByLabelText('Parent language')).not.toBeInTheDocument();
-    const search = childPanel.getByRole('combobox', {
-      name: 'Choose from the language name catalog (optional)',
+    fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect' }));
+    const dialect = childPanel.getByRole('textbox', { name: 'Dialects, entry 1' });
+    expect(dialect).toHaveFocus();
+    fireEvent.change(dialect, { target: { value: 'Hill dialect' } });
+    fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect' }));
+    fireEvent.change(childPanel.getByRole('textbox', { name: 'Dialects, entry 2' }), {
+      target: { value: 'Discarded' },
     });
-    fireEvent.change(search, { target: { value: 'fra' } });
-    fireEvent.click(await childPanel.findByRole('option', { name: /^French$/ }));
-    expect(childPanel.getByLabelText('Name')).toHaveValue('French');
+    fireEvent.click(childPanel.getByRole('button', { name: 'Remove Dialects, Discarded' }));
+    expect(dialect).toHaveFocus();
+    fireEvent.click(childPanel.getByRole('button', { name: 'Add local variety' }));
+    const vernacular = childPanel.getByRole('textbox', { name: 'Local varieties, entry 1' });
+    expect(vernacular).toHaveFocus();
+    expect(childPanel.queryByRole('combobox')).not.toBeInTheDocument();
+    const save = childPanel.getByRole('button', { name: 'Save new entries' });
+    expect(save).toBeDisabled();
+    fireEvent.change(vernacular, { target: { value: 'Valley speech' } });
     expect(f.read().revision).toBe(0);
-    fireEvent.change(childPanel.getByLabelText('Project language roles'), {
-      target: { value: 'objectLanguages' },
-    });
-    fireEvent.click(childPanel.getByRole('button', { name: 'Save language' }));
-    await childPanel.findByText('French · fra');
+    fireEvent.click(save);
+    await within(childPanel.getByRole('list', { name: 'Local varieties' })).findByText(
+      'Valley speech',
+    );
+    expect(
+      within(childPanel.getByRole('list', { name: 'Dialects' })).getByText('Hill dialect'),
+    ).toBeVisible();
     const saved = f.read();
-    const child = await callDesktopSession(f.sessionId, 'catalog.getLanguage', {
-      id: saved.objectLanguages.at(-1)!.languageId,
+    const readLanguage = (id: string) =>
+      callDesktopSession(f.sessionId, 'catalog.getLanguage', { id });
+    const parentId = saved.objectLanguages[0]!.languageId;
+    expect(saved.objectLanguages.slice(1)).toEqual(saved.workingLanguages.slice(1));
+    expect(saved.objectLanguages).toHaveLength(3);
+    expect(await readLanguage(saved.objectLanguages[1]!.languageId)).toMatchObject({
+      parentId,
+      varietyKind: 'dialect',
+      iso6393: null,
+      name: { und: 'Hill dialect' },
     });
-    expect(child).toMatchObject({
-      parentId: saved.objectLanguages[0]!.languageId,
-      iso6393: 'fra',
-      sourceType: 'built-in-reviewed',
+    expect(await readLanguage(saved.objectLanguages[2]!.languageId)).toMatchObject({
+      parentId,
+      varietyKind: 'vernacular',
+      iso6393: null,
+      name: { und: 'Valley speech' },
     });
-    expect(saved.workingLanguages).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'English' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('English');
   } finally {

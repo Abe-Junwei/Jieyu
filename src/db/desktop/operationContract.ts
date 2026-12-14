@@ -399,12 +399,24 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
 }
 
-function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
+function configuredLanguages(
+  input: Record<string, unknown>,
+  allowVarieties = false,
+): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
   const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
     const row = objectArg(item);
-    knownKeys(row, ['draftId', 'definition', 'parentId']);
+    knownKeys(row, ['draftId', 'definition', 'parentId', 'varietyKind']);
+    const varietyKind = row.varietyKind;
+    if (
+      varietyKind !== undefined &&
+      (!allowVarieties ||
+        row.parentId === undefined ||
+        (varietyKind !== 'dialect' && varietyKind !== 'vernacular'))
+    )
+      throw new Error('language variety kind is invalid');
+
     const definition = objectArg(row.definition);
     knownKeys(definition, [
       'name',
@@ -428,6 +440,7 @@ function configuredLanguages(input: Record<string, unknown>): CreationLanguages 
     });
     return {
       draftId: configuredId(row.draftId, 'draftId'),
+      ...(varietyKind === 'dialect' || varietyKind === 'vernacular' ? { varietyKind } : {}),
       ...('parentId' in row ? { parentId: configuredId(row.parentId, 'parentId') } : {}),
       definition: {
         ...normalized,
@@ -1824,7 +1837,7 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     ...(project ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch),
+      ...configuredLanguages(patch, project),
       ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
       ...(patch.description === undefined
         ? {}

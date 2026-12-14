@@ -1962,7 +1962,44 @@ it('rejects malformed observation years, preserves unknown years and boundary pe
     [null, 0],
   ]);
 });
-it('moves a child by id, guards the parent revision and retains short aliases and family on reopen', () => {
+it('registers both variety kinds as one undoable batch and preserves them on reopen', () => {
+  const f = fixture();
+  const before = f.read('project', 'project');
+  const input = f.input(f.read('project', 'project'), 'Original', 'register-varieties');
+  const scope = 'project/project';
+  const kinds = ['dialect', 'vernacular'] as const;
+  for (const kind of kinds) {
+    input.patch.newLanguages.push({
+      draftId: kind,
+      parentId: 'lang',
+      varietyKind: kind,
+      definition: { name: { und: kind }, sourceType: 'user-custom' },
+    });
+    input.patch.objectLanguages.push({ languageId: kind, orthographyId: null });
+  }
+  expect(() => f.call('project.metadata.update', input)).toThrow('must inherit its parent roles');
+  expect(f.call('catalog.getLanguage', { id: 'dialect' })).toBeNull();
+  expect(f.read('project', 'project')).toEqual(before);
+  for (const kind of kinds)
+    input.patch.workingLanguages.push({ languageId: kind, orthographyId: null });
+  const saved = f.call('project.metadata.update', input);
+  expect(f.call('project.metadata.update', input)).toEqual(saved);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-varieties'));
+  for (const kind of kinds) expect(f.call('catalog.getLanguage', { id: kind })).toBeNull();
+  f.call('history.redo', f.request(scope, 'redo', 'redo-varieties'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  for (const kind of kinds)
+    expect(
+      callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: kind }),
+    ).toMatchObject({
+      parentId: 'lang',
+      varietyKind: kind,
+      iso6393: null,
+    });
+});
+
+it('rejects legacy moves and preserves unclassified children, short aliases and family on reopen', () => {
   const f = fixture();
   const before = f.read('project', 'project');
   const input = f.input(before, 'Original', 'register-child');
@@ -2096,6 +2133,7 @@ it('moves a child by id, guards the parent revision and retains short aliases an
     callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'child' }),
   ).toMatchObject({
     parentId: 'lang',
+    varietyKind: null,
     name: { und: 'Named child' },
     profile: { abbreviation: 'Ch', fields: { family: 'Test family' }, observations },
   });

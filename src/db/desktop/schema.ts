@@ -124,6 +124,7 @@ CREATE TABLE languages (
   catalog_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(catalog_revision)='integer' AND catalog_revision BETWEEN 0 AND 9007199254740991),
   name_json TEXT NOT NULL CHECK (json_valid(name_json) AND json_type(name_json) = 'object'),
   parent_id TEXT REFERENCES languages(id) CHECK(parent_id IS NOT id),
+  variety_kind TEXT CHECK (variety_kind IS NULL OR (parent_id IS NOT NULL AND variety_kind IN ('dialect', 'vernacular'))),
   language_code TEXT CHECK (language_code IS NULL OR length(language_code) > 0),
   canonical_tag TEXT CHECK (canonical_tag IS NULL OR length(canonical_tag) > 0),
   iso6391 TEXT CHECK (iso6391 IS NULL OR iso6391 GLOB '[a-z][a-z]'),

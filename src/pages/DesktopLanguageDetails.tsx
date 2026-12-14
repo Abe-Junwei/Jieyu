@@ -119,6 +119,7 @@ export function ProfileFields({
         {!research && (
           <DirectoryFooter
             heading={label}
+            cancelDisabled={editing === 'child'}
             saveDisabled={editing === 'child' || !context.model.recordOpen}
             cancel={() => edit('')}
             title={t(locale, 'app.directory.saveLanguage')}

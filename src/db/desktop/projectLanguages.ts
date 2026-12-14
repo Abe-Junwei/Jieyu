@@ -3,6 +3,7 @@ import {
   createOrthography,
   ensureProjectLanguage,
   type LanguageEnsure,
+  type LanguageVarietyKind,
   type OrthographyCreate,
 } from './catalog';
 
@@ -12,6 +13,7 @@ export interface LanguageSelection {
   orthographyId: string | null;
 }
 export interface InlineLanguage {
+  varietyKind?: LanguageVarietyKind;
   parentId?: string;
   draftId: string;
   definition: Omit<LanguageEnsure, 'id'>;
@@ -49,6 +51,24 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
+}
+
+function assertInheritedVarietyRoles(
+  db: SqliteDatabase,
+  parentId: string,
+  draftId: string,
+  lists: CreationLanguages,
+) {
+  const rows = db
+    .prepare('SELECT role FROM project_languages WHERE language_id=?')
+    .all(parentId) as { role: string }[];
+  for (const [role, members] of [
+    ['object', lists.objectLanguages],
+    ['working', lists.workingLanguages],
+  ] as const) {
+    if (rows.some((row) => row.role === role) !== members.some((row) => row.languageId === draftId))
+      throw new Error('language variety must inherit its parent roles');
+  }
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */
@@ -90,8 +110,11 @@ export function prepareCreationLanguages(
           .get(registration.parentId) === undefined
       )
         throw Error('project parent is missing');
-      db.prepare('UPDATE languages SET parent_id=? WHERE id=?').run(
+      if (registration.varietyKind !== undefined)
+        assertInheritedVarietyRoles(db, registration.parentId, registration.draftId, input);
+      db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
         registration.parentId,
+        registration.varietyKind ?? null,
         language.id,
       );
     }
