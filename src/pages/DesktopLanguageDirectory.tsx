@@ -1,5 +1,6 @@
+import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   createDesktopClient,
   EDIT_OUTCOME_UNKNOWN,
@@ -42,19 +43,6 @@ export interface DirectoryContext {
   ) => void;
   save: (change: ProfileChange) => void;
 }
-export function DirectoryFooter({ cancel, title }: { cancel: () => void; title: string }) {
-  const locale = useLocale();
-  return (
-    <footer className="directory-footer">
-      <PanelButton variant="ghost" onClick={cancel}>
-        {t(locale, 'app.dashboard.cancel')}
-      </PanelButton>
-      <PanelButton type="submit" variant="primary">
-        {title}
-      </PanelButton>
-    </footer>
-  );
-}
 export function DesktopLanguageDirectory({
   host,
   sessionId,
@@ -66,6 +54,11 @@ export function DesktopLanguageDirectory({
 }: Props) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
+  const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
+  const [showDetail, setShowDetail] = useState(false);
+  const directoryRef = useRef<HTMLElement>(null);
+  const detailRef = useRef<HTMLFieldSetElement>(null);
+  const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
   const [detail, setDetail] = useState<ProjectLanguage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,7 +93,7 @@ export function DesktopLanguageDirectory({
     return parts.join(' / ');
   };
   const options = active
-    .map((n) => ({ id: n.id, path: path(n), label: name(n) }))
+    .map((n) => ({ id: n.id, parent: n.parentId ?? null, path: path(n), label: name(n) }))
     .sort((a, b) => a.path.localeCompare(b.path, locale));
   useEffect(() => {
     let current = true;
@@ -122,7 +115,22 @@ export function DesktopLanguageDirectory({
       current = false;
     };
   }, [id, sessionId, host.desktopCall, retry]);
+  const selectDetail = () => {
+    directoryScroll.current = directoryRef.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
+    setShowDetail(true);
+    requestAnimationFrame(() => {
+      const back = detailRef.current?.querySelector<HTMLElement>('.directory-return');
+      if (back?.getClientRects().length) back.focus();
+    });
+  };
+  const { validationAttempt, lists } = model;
+  const invalidRoles =
+    tab === 'languages' && validationAttempt > 0 && (!lists.object.length || !lists.working.length);
+  useLayoutEffect(() => {
+    if (invalidRoles) setShowDetail(false);
+  }, [invalidRoles, validationAttempt]);
   const edit = (key: string) => {
+    if (key) setShowDetail(true);
     model.setRecordOpen(!!key);
     setEditing(key);
     setFailed(false);
@@ -190,29 +198,56 @@ export function DesktopLanguageDirectory({
   return (
     <ProjectColumns
       catalog={catalog}
-      width={model.widths[tab]}
-      setWidth={(value) => model.setWidths((prev) => ({ ...prev, [tab]: value }))}
+      narrowDetail={catalog && showDetail}
+      width={width ?? undefined}
+      setWidth={setWidth}
     >
       <LanguageDirectoryNavigation
         {...{ tab, options, model, edit, schemeId, selectScheme }}
         roles={editing || busy || model.busy || retrySave ? null : roles}
         selected={id}
-        choose={selectNode}
+        directoryRef={directoryRef}
+        choose={(next) => {
+          selectNode(next);
+          if (tab === 'languages') selectDetail();
+        }}
+        openScheme={selectDetail}
         locked={!!editing || busy || model.busy || !!retrySave || !context}
       />
       <fieldset
         disabled={busy || model.busy || model.unknown || !!retrySave}
         className="directory-content"
+        ref={detailRef}
+        data-editing={!!editing && catalog}
       >
         {retrySave && (
           <legend role="alert">
             {t(locale, 'app.metadata.unknown')}{' '}
-            <PanelButton disabled={busy} onClick={retrySave}>
+            <PanelButton variant="ghost" size="compact" disabled={busy} onClick={retrySave}>
               {t(locale, 'app.directory.retry')}
             </PanelButton>
           </legend>
         )}
-        <div className="directory-narrow" hidden={!!editing || tab === 'orthographies'}>
+        {catalog && !editing && (
+          <PanelButton
+            className="directory-narrow directory-return"
+            variant="ghost"
+            onClick={() => {
+              setShowDetail(false);
+              requestAnimationFrame(() => {
+                const aside = directoryRef.current;
+                aside?.closest('.project-info-scroll')?.scrollTo({ top: directoryScroll.current });
+                const target =
+                  aside?.querySelector<HTMLElement>('.directory-choice[aria-current="true"]') ??
+                  aside?.querySelector<HTMLElement>('select,input');
+                target?.focus({ preventScroll: true });
+              });
+            }}
+          >
+            {t(locale, 'app.directory.backToDirectory')}
+          </PanelButton>
+        )}
+        <div className="directory-narrow" hidden={!!editing || catalog}>
           <select
             className="select-caret"
             aria-label={t(locale, 'app.directory.select')}
@@ -232,7 +267,7 @@ export function DesktopLanguageDirectory({
           <div role="alert">
             {t(locale, detail ? 'app.directory.failed' : 'app.directory.error')}
             {!detail && (
-              <PanelButton onClick={() => setRetry((x) => x + 1)}>
+              <PanelButton variant="ghost" size="compact" onClick={() => setRetry((x) => x + 1)}>
                 {t(locale, 'app.directory.retry')}
               </PanelButton>
             )}

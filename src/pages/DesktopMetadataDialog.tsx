@@ -180,6 +180,7 @@ export function DesktopMetadataDialog({
           setTab={(next) => {
             if (!model.recordOpen) setTab(next);
           }}
+          editing={model.recordOpen}
           actions={model.recordOpen ? null : actions}
           feedback={feedback}
           loaded={!!model.snapshot}

@@ -1081,8 +1081,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect.poll(async () => (await split.boundingBox())!.x).toBeCloseTo(before.x - 40, 0);
         await editor.getByRole('tab').nth(1).click();
         await expect(editor.locator('.directory-choice').first()).toHaveCSS('border-width', '0px');
+        const languageSplit = editor.locator('.directory-split');
+        await languageSplit.press('Home');
+        await languageSplit.press('ArrowRight');
+        const savedWidth = await languageSplit.getAttribute('aria-valuenow');
+        await editor.getByRole('tab').nth(2).click();
+        await editor.getByRole('tab').nth(1).click();
+        await expect(languageSplit).toHaveAttribute('aria-valuenow', savedWidth!);
+
         await action(zh ? '新建语言' : 'New language').click();
         await capturePanelThemes(editor, 'directory-register');
+        const languageName = editor.locator('input[name=name]');
+        expect(
+          await languageName.evaluate((input) =>
+            input.dispatchEvent(
+              new KeyboardEvent('keydown', {
+                key: 'Enter',
+                isComposing: true,
+                bubbles: true,
+                cancelable: true,
+              }),
+            ),
+          ),
+        ).toBe(false);
+        await expect(action(zh ? '新建语言' : 'New language')).toHaveCSS('border-width', '0px');
         await action(zh ? '保存语言' : 'Save language').click();
         await expect(editor.locator('input[name=name]')).toBeFocused();
         await expect(editor.locator('input[name=name]')).toHaveAccessibleDescription(
@@ -1095,7 +1117,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(zh ? '保存语言' : 'Save language').click();
         await expect(iso).toBeFocused();
         await expect(iso).toHaveAccessibleDescription(
-          zh ? '请输入三个小写英文字母，例如 eng。' : 'Enter three lowercase letters, for example eng.',
+          zh
+            ? '请输入三个小写英文字母，例如 eng。'
+            : 'Enter three lowercase letters, for example eng.',
         );
         await cancel();
         await action(zh ? '编辑' : 'Edit')
@@ -1115,9 +1139,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('input[name=name]')).toBeDisabled();
         await action(zh ? '重试' : 'Retry').click();
         await expect(editor.locator('.directory-content dl').first()).toBeVisible();
-        await expect(
-          editor.getByLabel(zh ? '当前方案' : 'Current orthography').locator('option'),
-        ).toHaveCount(1);
+        await expect(editor.locator('aside .directory-choice')).toHaveCount(1);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
         const setDefault = action(zh ? '设为默认' : 'Set default');
         const workingRole = zh ? '工作语言' : 'Working languages';
@@ -1182,6 +1204,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         await expect(groups.first().getByRole('table')).toBeVisible();
         await expect(groups.first().getByRole('columnheader')).toHaveCount(4);
+        await expect(vitality).toHaveAttribute('open');
+        await heading.click();
+        await editor.getByRole('tab').nth(2).click();
+        await editor.getByRole('tab').nth(4).click();
+        await expect(vitality).not.toHaveAttribute('open');
         await expect(vitality.locator('.directory-caption')).toContainText('1');
         const sourceRow = editor.getByText('2025 A', { exact: true }).locator('xpath=ancestor::tr');
         await sourceRow.locator('.observation-prefer').click();
@@ -1237,7 +1264,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-footer')).toHaveCSS('border-top-width', '1px');
         await editor.getByRole('button', { name: zh ? '保存地点' : 'Save place' }).click();
         await expect(editor.getByText('Test valley')).toBeVisible();
-        const locate = editor.getByRole('button', { name: zh ? '定位' : 'Locate', exact: true });
+        const locate = editor.getByRole('button', {
+          name: zh ? /^定位 .*Test valley/ : /^Locate .*Test valley/,
+        });
         await expect(locate).toHaveCSS('border-width', '0px');
         await expect(locate).toHaveCSS('height', '28px');
         await page.screenshot({ path: test.info().outputPath('distribution.png') });
@@ -1278,6 +1307,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         await page.screenshot({ path: test.info().outputPath('distribution-dark-large.png') });
         await footer.getByRole('button', { name: zh ? '取消' : 'Cancel' }).click();
+        await editor.getByRole('tab').nth(1).click();
+        await expect(editor.locator('.directory-content')).toBeHidden();
+        const firstLanguage = editor.locator('.directory-choice[aria-current="true"]');
+        await firstLanguage.click();
+        const back = editor.getByRole('button', { name: zh ? '返回目录' : 'Back to directory' });
+        await expect(back).toBeFocused();
+        await back.click();
+        await expect(firstLanguage).toBeFocused();
+        await editor.getByRole('tab').nth(3).click();
         await app.evaluate((main) => {
           const handlers = (main as unknown as IpcHost).ipcMain._invokeHandlers;
           const key = 'desktop:distribution-search';

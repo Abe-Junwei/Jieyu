@@ -86,10 +86,12 @@ export function DesktopManuscriptCreationDialog({
       >
         {model.failed ? (
           <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.load()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <div className="metadata-source" role="alert">
+              <span>{t(locale, 'app.workspace.loadFailed')}</span>
+              <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           </>
         ) : model.busy && model.catalog.length === 0 ? (
           <p role="status">{t(locale, 'app.workspace.loading')}</p>

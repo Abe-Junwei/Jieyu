@@ -1,8 +1,10 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DesktopPlaceMap } from './DesktopPlaceMap';
 import { useState, useRef, useEffect } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
-import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
+import { DirectoryFooter } from './DirectoryFooter';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { RemoveRecord } from './DesktopLanguageRecords';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
@@ -41,7 +43,10 @@ export function DesktopDistribution({
     restore.current = undefined;
     if (target) {
       select(target.id);
-      document.getElementById('place-' + target.id)?.focus();
+      document
+        .getElementById('place-' + target.id)
+        ?.querySelector<HTMLButtonElement>('button:last-child')
+        ?.focus();
     } else add.current?.focus();
   }, [editing, places]);
   const start = (place: Place) => {
@@ -64,7 +69,7 @@ export function DesktopDistribution({
             : t(locale, 'app.directory.distribution')}
         </h2>
         {!editing && (
-          <PanelButton ref={add} onClick={() => start(empty)}>
+          <PanelButton variant="ghost" ref={add} onClick={() => start(empty)}>
             {t(locale, 'app.directory.addPlace')}
           </PanelButton>
         )}
@@ -93,6 +98,7 @@ export function DesktopDistribution({
       />
       {editing ? (
         <form
+          onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {
             e.preventDefault();
             restore.current = draft.id;
@@ -179,28 +185,50 @@ export function DesktopDistribution({
               key={p.id}
               id={'place-' + p.id}
               tabIndex={-1}
-              className="directory-row"
+              className="directory-row directory-place-row"
               aria-current={p.id === selected}
             >
               <span className="directory-pin" data-empty={p.latitude === null}>
                 {index + 1}
               </span>
-              <div className="directory-place">
-                <strong>{title(p)}</strong>
-                <p>
-                  {p.latitude === null
-                    ? t(locale, 'app.directory.missing')
-                    : [p.latitude, p.longitude].join(', ')}
-                </p>
-              </div>
-              {p.latitude !== null && (
-                <PanelButton variant="ghost" size="compact" onClick={() => select(p.id)}>
-                  {t(locale, 'app.directory.locate')}
+              <strong className="directory-place">{title(p)}</strong>
+              <p className="directory-place-coordinates">
+                {p.latitude === null
+                  ? t(locale, 'app.directory.missing')
+                  : [p.latitude, p.longitude].join(', ')}
+              </p>
+              <div className="directory-place-actions">
+                {p.latitude !== null && (
+                  <PanelButton
+                    variant="ghost"
+                    size="compact"
+                    aria-label={
+                      t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)
+                    }
+                    onClick={() => {
+                      select(p.id);
+                      requestAnimationFrame(() => {
+                        (
+                          document.getElementById('map-place-' + p.id) ??
+                          document.getElementById('place-' + p.id)
+                        )?.focus();
+                      });
+                    }}
+                  >
+                    {t(locale, 'app.directory.locate')}
+                  </PanelButton>
+                )}
+                <PanelButton
+                  variant="ghost"
+                  size="compact"
+                  aria-label={
+                    t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)
+                  }
+                  onClick={() => start(p)}
+                >
+                  {t(locale, 'app.directory.edit')}
                 </PanelButton>
-              )}
-              <PanelButton variant="ghost" size="compact" onClick={() => start(p)}>
-                {t(locale, 'app.directory.edit')}
-              </PanelButton>
+              </div>
             </div>
           ))}
         </>

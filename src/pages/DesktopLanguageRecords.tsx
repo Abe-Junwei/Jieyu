@@ -1,9 +1,11 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { ObservationTable } from './ObservationTable';
 import { useEffect, useRef, useState } from 'react';
 import type { Metric, Observation } from '../app/desktopProjectReadPageAccess';
-import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
+import { DirectoryFooter } from './DirectoryFooter';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { ProfileFields } from './DesktopLanguageDetails';
 import { ProfileField, fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -23,7 +25,9 @@ export function RemoveRecord({ remove }: { remove: () => void }) {
       <PanelButton onClick={() => setConfirm(false)}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
-      <PanelButton onClick={remove}>{t(locale, 'app.directory.delete')}</PanelButton>
+      <PanelButton variant="danger" onClick={remove}>
+        {t(locale, 'app.directory.delete')}
+      </PanelButton>
     </div>
   ) : (
     <PanelButton variant="ghost" onClick={() => setConfirm(true)}>
@@ -76,6 +80,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   if (record && intent === 'remove')
     return (
       <form
+        onKeyDownCapture={protectCompositionEnter}
         onSubmit={(e) => {
           e.preventDefault();
           save({ action: 'removeObservation', recordId: record.id });
@@ -105,6 +110,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   if (editing)
     return (
       <form
+        onKeyDownCapture={protectCompositionEnter}
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
@@ -208,7 +214,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                   {count}
                   {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
                 </span>
-                <PanelButton id={'observation-' + k} onClick={() => open(k)}>
+                <PanelButton variant="ghost" id={'observation-' + k} onClick={() => open(k)}>
                   {t(locale, 'app.directory.addRecord')}
                 </PanelButton>
               </div>

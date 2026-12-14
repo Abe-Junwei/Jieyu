@@ -1,6 +1,8 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
-import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
+import { DirectoryFooter } from './DirectoryFooter';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
 import { useLocale, t } from '../i18n';
 
@@ -21,6 +23,7 @@ export function DesktopLanguageRegistration({
     : [];
   return (
     <form
+      onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);

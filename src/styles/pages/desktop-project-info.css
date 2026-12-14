@@ -187,3 +187,20 @@
     padding-top: 0;
   }
 }
+
+.project-info-navigation {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.project-info-navigation > [role='tablist'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.project-info-tab-picker {
+  flex: 0 1 10em;
+  width: 10em;
+  min-width: 6em;
+  margin-inline-end: var(--project-inset);
+}

@@ -67,7 +67,12 @@ export function desktopMetadataSections({
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
           <div className="creation-location">
             <input id="metadata-location" readOnly value={model.location} />
-            <PanelButton data-metadata-return="location" onClick={onLocation}>
+            <PanelButton
+              variant="ghost"
+              size="compact"
+              data-metadata-return="location"
+              onClick={onLocation}
+            >
               {t(locale, 'app.dashboard.path')}
             </PanelButton>
           </div>
@@ -117,10 +122,12 @@ export function desktopMetadataSections({
       )}
       {model.failed && (
         <>
-          <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-          <PanelButton onClick={() => void model.load()}>
-            {t(locale, 'app.dashboard.retry')}
-          </PanelButton>
+          <div className="metadata-source" role="alert">
+            <span>{t(locale, 'app.workspace.loadFailed')}</span>
+            <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          </div>
         </>
       )}
       {model.snapshot && (
@@ -185,6 +192,7 @@ export function TranscriptSource({
           <div className="metadata-source">
             <span>{model.snapshot.source.displayName}</span>
             <PanelButton
+              variant="ghost"
               ref={sourceButton}
               disabled={model.busy || model.unknown}
               onClick={() => {

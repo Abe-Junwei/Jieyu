@@ -67,6 +67,8 @@ export function DesktopCaptureFields({
       <label className="panel-checkbox metadata-range">
         <input
           type="checkbox"
+          aria-invalid={blocked}
+          aria-describedby={blocked ? 'capture-range-error' : undefined}
           checked={draft.range}
           disabled={disabled}
           onChange={(event) => {
@@ -80,13 +82,17 @@ export function DesktopCaptureFields({
         />
         {t(locale, 'app.metadata.range')}
       </label>
+      {blocked && (
+        <p id="capture-range-error" className="dialog-field-error" role="alert">
+          {t(locale, 'app.metadata.clearEnd')}
+        </p>
+      )}
       {draft.range && (
         <div className="metadata-pair">
           {field('endDate')}
           {field('endTime')}
         </div>
       )}
-      {blocked && <p role="alert">{t(locale, 'app.metadata.clearEnd')}</p>}
       {field('locationText')}
       <div role="group" aria-label={t(locale, 'app.metadata.coords')}>
         <div className="dialog-field-label">{t(locale, 'app.metadata.coords')}</div>

@@ -1,8 +1,10 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
 import { CharacterList } from './OrthographyCharacterList';
 import { RemoveRecord } from './DesktopLanguageRecords';
-import { DirectoryFooter, type DirectoryContext } from './DesktopLanguageDirectory';
+import { DirectoryFooter } from './DirectoryFooter';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
@@ -59,6 +61,7 @@ export function DesktopSchemes({
   if (editing === 'default' && scheme)
     return (
       <form
+        onKeyDownCapture={protectCompositionEnter}
         onSubmit={(e) => {
           e.preventDefault();
           const role = new FormData(e.currentTarget).get('role');
@@ -129,6 +132,7 @@ export function DesktopSchemes({
   if (editing)
     return (
       <form
+        onKeyDownCapture={protectCompositionEnter}
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
@@ -168,9 +172,12 @@ export function DesktopSchemes({
           });
         }}
       >
-        <h2>
-          {name || t(locale, 'app.directory.newScheme')} · {label}
-        </h2>
+        <DirectoryFooter
+          heading={name || t(locale, 'app.directory.newScheme')}
+          cancel={() => edit('')}
+          title={t(locale, 'app.directory.saveScheme')}
+        />
+        <p>{label}</p>
         <div className="directory-grid">
           <FormField label={t(locale, 'app.directory.name')}>
             <DirectoryInput required pattern=".*\S.*" name="name" defaultValue={name} />
@@ -237,7 +244,6 @@ export function DesktopSchemes({
               }
             />
           ))}
-        <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.saveScheme')} />
       </form>
     );
   return (
@@ -248,10 +254,10 @@ export function DesktopSchemes({
         <>
           <header>
             <h2>{name}</h2>
-            <PanelButton onClick={() => edit('default')}>
+            <PanelButton variant="ghost" onClick={() => edit('default')}>
               {t(locale, 'app.directory.default')}
             </PanelButton>
-            <PanelButton onClick={() => edit('scheme')}>
+            <PanelButton variant="ghost" onClick={() => edit('scheme')}>
               {t(locale, 'app.directory.edit')}
             </PanelButton>
           </header>

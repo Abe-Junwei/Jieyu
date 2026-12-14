@@ -31,7 +31,9 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
           event.preventDefault();
           const input = event.currentTarget;
           validate(input);
-          if (input.form?.querySelector(':invalid') === input) {
+          if (
+            input.form?.querySelector('input:invalid, select:invalid, textarea:invalid') === input
+          ) {
             const group = input.closest('details');
             if (group) group.open = true;
             input.focus();

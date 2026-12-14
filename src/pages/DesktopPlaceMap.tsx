@@ -1,3 +1,4 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
@@ -181,6 +182,7 @@ function Search({
   const [failed, setFailed] = useState(false);
   return (
     <form
+      onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
         if (!host.searchPlace || pending) return;
@@ -251,7 +253,11 @@ export function DesktopPlaceMap(props: Props) {
             <p role={state === 'failed' ? 'alert' : undefined}>
               {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
             </p>
-            <PanelButton onClick={() => setState('online')}>
+            <PanelButton
+              variant="ghost"
+              size={state === 'failed' ? 'compact' : 'default'}
+              onClick={() => setState('online')}
+            >
               {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}
             </PanelButton>
           </>
@@ -269,7 +275,7 @@ export function DesktopPlaceMap(props: Props) {
         ) : (
           <div className="directory-row">
             {state === 'online' && t(locale, 'app.directory.hint')}
-            <PanelButton onClick={() => setSearch(true)}>
+            <PanelButton variant="ghost" onClick={() => setSearch(true)}>
               {t(locale, 'app.directory.online')}
             </PanelButton>
           </div>

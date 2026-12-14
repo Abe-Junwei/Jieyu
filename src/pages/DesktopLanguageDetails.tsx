@@ -1,9 +1,11 @@
+import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
 import { useState } from 'react';
-import { type DirectoryContext, DirectoryFooter } from './DesktopLanguageDirectory';
+import { DirectoryFooter } from './DirectoryFooter';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
@@ -99,6 +101,7 @@ export function ProfileFields({
   }
   return (
     <form
+      onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -131,6 +134,13 @@ export function ProfileFields({
         });
       }}
     >
+      {!research && (
+        <DirectoryFooter
+          heading={label}
+          cancel={() => edit('')}
+          title={t(locale, 'app.directory.saveLanguage')}
+        />
+      )}
       <div className="directory-grid">
         {!research && (
           <FormField label={t(locale, 'app.directory.name')}>
@@ -149,10 +159,9 @@ export function ProfileFields({
           </DirectoryDisclosure>
         </div>
       )}
-      <DirectoryFooter
-        cancel={() => edit('')}
-        title={t(locale, research ? 'app.directory.save' : 'app.directory.saveLanguage')}
-      />
+      {research && (
+        <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
+      )}
     </form>
   );
 }
@@ -177,27 +186,31 @@ export function DesktopLanguageDetails(
   );
   return (
     <>
-      <header>
-        <h2>{label}</h2>
-        {!editing && (
-          <>
-            <PanelButton
-              onClick={() => {
-                setParent(language.parentId ?? '');
-                edit('move');
-              }}
-            >
-              {t(locale, 'app.directory.move')}
-            </PanelButton>
-            <PanelButton onClick={() => edit('profile')}>
-              {t(locale, 'app.directory.edit')}
-            </PanelButton>
-          </>
-        )}
-      </header>
+      {editing !== 'profile' && (
+        <header>
+          <h2>{label}</h2>
+          {!editing && (
+            <>
+              <PanelButton
+                variant="ghost"
+                onClick={() => {
+                  setParent(language.parentId ?? '');
+                  edit('move');
+                }}
+              >
+                {t(locale, 'app.directory.move')}
+              </PanelButton>
+              <PanelButton variant="ghost" onClick={() => edit('profile')}>
+                {t(locale, 'app.directory.edit')}
+              </PanelButton>
+            </>
+          )}
+        </header>
+      )}
       {!editing && <p>{roles.map((r) => t(locale, `app.workspace.${r}`)).join(' · ')}</p>}
       {editing === 'move' ? (
         <form
+          onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {
             e.preventDefault();
             save({
