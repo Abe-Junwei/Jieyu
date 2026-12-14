@@ -263,6 +263,7 @@
   position-anchor: --creation-language-anchor;
   position-area: block-end;
   position-try-fallbacks: flip-block;
+  position-try-order: most-height;
   inset: auto;
   width: anchor-size(width);
   max-height: calc(100dvh - 32px);
@@ -272,7 +273,6 @@
   color: var(--text-primary);
 }
 .creation-language-options {
-  min-height: 192px;
   max-height: 192px;
   overflow-y: auto;
 }
