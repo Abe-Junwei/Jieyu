@@ -222,6 +222,7 @@ export function DesktopProjectCreationDialog({
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
                   multipleSelection
+                  inlineOptions
                   varieties={{
                     entries: model.varieties,
                     add: model.addVariety,

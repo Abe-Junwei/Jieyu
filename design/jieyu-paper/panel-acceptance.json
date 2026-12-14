@@ -182,25 +182,25 @@
     }
   },
   {
-    "capturedAt": "2026-12-14T16:08:38.579Z",
+    "capturedAt": "2026-12-14T16:14:35.130Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "0919807331badac2",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "5b71ff8cb86e40ff",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "98625e26475ee555",
-      "src/components/desktop/DesktopProjectCreationDialog.tsx": "11d0c28a13c494c1",
+      "src/components/desktop/DesktopProjectCreationDialog.tsx": "94c0e5117d3e3d8f",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
       "src/styles/pages/desktop-project-creation.css": "a55ca626066b01bd"
     },
     "light": {
-      "image": "912cb798bdec6e16",
+      "image": "c6472d1431204d03",
       "focused": 18
     },
     "dark": {
-      "image": "e457dae58ec662ed",
+      "image": "2de19d8b36f4a206",
       "focused": 18
     },
-    "keyboard": "逐控件核对亮暗焦点。Enter 展开和添加，Tab 离开输入确认，移除标签后回到该组输入。收起显示两类名称。两个字段的标签在未填和已填状态下均与输入框垂直居中。",
+    "keyboard": "逐控件核对亮暗焦点。Enter 展开和添加，Tab 离开输入确认，移除标签后回到该组输入。收起显示两类名称。两个字段的标签在未填和已填状态下均与输入框垂直居中。按 Esc 收起候选；确认后焦点回到搜索框。",
     "error": "取消方言草稿后重开表单无残留。同名目录被拒绝后保留方言、土语及正字法，改名重试成功。重启 Electron 后读回角色及语言目录。",
     "exceptions": {
       "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
@@ -213,13 +213,13 @@
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T16:08:33.245Z",
+        "capturedAt": "2026-12-14T16:14:30.796Z",
         "light": {
-          "image": "6989b571673c4ddb",
+          "image": "7d70aa7092bb5d1d",
           "focused": 18
         },
         "dark": {
-          "image": "108a55c598e35203",
+          "image": "76192e03a1478d55",
           "focused": 18
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
@@ -227,7 +227,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T16:08:38.874Z",
+        "capturedAt": "2026-12-14T16:14:35.430Z",
         "light": {
           "image": "b937c343aff04f71",
           "focused": 18
@@ -241,7 +241,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T16:08:33.496Z",
+        "capturedAt": "2026-12-14T16:14:31.075Z",
         "light": {
           "image": "e6149b69e7703528",
           "focused": 18
@@ -255,16 +255,16 @@
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T16:08:36.732Z",
+        "capturedAt": "2026-12-14T16:14:33.282Z",
         "light": {
-          "image": "892a6bcc6d38687b",
+          "image": "e8f063691b53ae3e",
           "focused": 2
         },
         "dark": {
-          "image": "0d67e36859bb29d9",
+          "image": "08aee31ae365c704",
           "focused": 2
         },
-        "result": "仅一条候选时按当前行高收起。无匹配时只显示提示，多条时在 192px 内滚动。窄窗口候选浮层保留页脚操作区。"
+        "result": "单条候选按行收高，无匹配时显示提示，多条在 192px 内滚动。800×600 窗口向下展开，正文滚动后候选位于固定页脚上方。"
       }
     ]
   },

@@ -253,13 +253,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         animations: 'disabled',
       });
       const window = await app.browserWindow(page);
-      await window.evaluate((win) => win.setContentSize(960, 760));
+      await window.evaluate((win) => win.setContentSize(800, 600));
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
-      const anchor = await dialog
-        .locator('.creation-dialog-body')
-        .evaluate((body) => body.scrollTop);
+      const pageScroll = await page.evaluate(() => globalThis.scrollY);
       const candidate = dialog.getByRole('option', {
         name: locale === 'zh-CN' ? '日语' : 'Japanese',
         exact: true,
@@ -272,13 +270,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/creation-form-${locale}-working-narrow.png`),
         animations: 'disabled',
       });
-      const popupBottom = await dialog
-        .locator('.creation-language-popover')
-        .evaluate((element) => element.getBoundingClientRect().bottom);
+      const popup = (await dialog.locator('.creation-language-popover').boundingBox())!;
+      const input = (await narrowWorking.boundingBox())!;
       const footerTop = await dialog
         .locator('.creation-dialog-footer')
         .evaluate((element) => element.getBoundingClientRect().top);
-      expect(popupBottom).toBeLessThanOrEqual(footerTop);
+      expect(popup.y).toBeGreaterThanOrEqual(input.y + input.height);
+      expect(popup.y + popup.height).toBeLessThanOrEqual(footerTop);
       await narrowWorking.press('Enter');
       await expect(candidate).toHaveAttribute('aria-selected', 'true');
       await dialog.locator('.creation-candidate-confirm').click();
@@ -290,20 +288,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           }),
       ).toBeVisible();
       await expect(narrowWorking).toBeFocused();
-      await expect
-        .poll(async () =>
-          Math.abs(
-            (await dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop)) -
-              anchor,
-          ),
-        )
-        .toBeLessThanOrEqual(32);
+      await expect(narrowWorking).toBeInViewport();
+      expect(await page.evaluate(() => globalThis.scrollY)).toBe(pageScroll);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
         animations: 'disabled',
       });
       const bounds = await dialog.boundingBox();
-      expect(bounds!.height).toBeLessThanOrEqual(760 * 0.85 + 2);
+      expect(bounds!.height).toBeLessThanOrEqual(600 * 0.85 + 2);
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
       expect(fs.readdirSync(parent)).toEqual([]);
       await page

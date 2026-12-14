@@ -130,6 +130,7 @@ export function DesktopCreationLanguageField({
   error,
   multipleSelection = false,
   closeOnSelect = false,
+  inlineOptions = false,
   varieties,
   addLabel,
   onChange,
@@ -143,6 +144,7 @@ export function DesktopCreationLanguageField({
   error?: string | undefined;
   multipleSelection?: boolean;
   closeOnSelect?: boolean;
+  inlineOptions?: boolean;
   varieties?: VarietyEditor;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
@@ -151,12 +153,17 @@ export function DesktopCreationLanguageField({
 }) {
   const locale = useLocale();
   const id = useId();
+  const combobox = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const popover = useRef<HTMLDivElement>(null);
+  const dismissAfterPointer = useRef(false);
   const catalog = useDesktopCreationCatalogController(host, locale, selected, local);
+  const { setOpen } = catalog;
+  const resultCount = catalog.entries.length;
   const [active, setActive] = useState(0);
   const [pending, setPending] = useState<CreationCatalogLanguage[]>([]);
   const nativePopover =
+    !inlineOptions &&
     typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
     CSS.supports('anchor-scope: --creation-language-anchor') &&
@@ -164,6 +171,36 @@ export function DesktopCreationLanguageField({
   useEffect(() => {
     if (catalog.open && nativePopover) popover.current?.showPopover();
   }, [catalog.open, nativePopover]);
+  useEffect(() => {
+    if (catalog.open && inlineOptions) popover.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [catalog.open, catalog.busy, resultCount, inlineOptions]);
+  useEffect(() => {
+    if (!catalog.open || !inlineOptions) return;
+    let frame = 0;
+    const start = (event: PointerEvent) => {
+      dismissAfterPointer.current = !combobox.current?.contains(event.target as Node);
+    };
+    const finish = () => {
+      if (!dismissAfterPointer.current) return;
+      dismissAfterPointer.current = false;
+      // In-flow options would shift the outside click target if removed on pointerdown blur.
+      frame = requestAnimationFrame(() => {
+        setOpen(false);
+        setPending([]);
+        setActive(0);
+      });
+    };
+    document.addEventListener('pointerdown', start, true);
+    document.addEventListener('pointerup', finish, true);
+    document.addEventListener('pointercancel', finish, true);
+    return () => {
+      dismissAfterPointer.current = false;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', start, true);
+      document.removeEventListener('pointerup', finish, true);
+      document.removeEventListener('pointercancel', finish, true);
+    };
+  }, [catalog.open, inlineOptions, setOpen]);
   useEffect(() => {
     if (!catalog.open) return;
     const row = document.getElementById(`${id}-option-${active}`);
@@ -255,8 +292,10 @@ export function DesktopCreationLanguageField({
       ) : (
         <div
           className="creation-combobox"
+          ref={combobox}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) close();
+            if (!dismissAfterPointer.current && !event.currentTarget.contains(event.relatedTarget))
+              close();
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || !catalog.open || event.nativeEvent.isComposing) return;
