@@ -319,13 +319,14 @@ export function DesktopProjectCreationDialog({
       )}
       {scheme && (
         <CreationSchemeDialog
+          lists={model.lists}
           language={scheme.language}
           onClose={() => {
             focusRole.current = scheme.role;
             schemeFocus.current = scheme.language.draftId;
             setScheme(null);
           }}
-          onSave={(name, script) => model.addScheme(scheme.role, scheme.language, name, script)}
+          onSave={(input) => model.addScheme(scheme.role, scheme.language, input)}
         />
       )}
       {registration && (

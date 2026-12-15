@@ -401,7 +401,7 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
 
 function configuredLanguages(
   input: Record<string, unknown>,
-  allowVarieties = false,
+  { allowVarieties = false, allowSchemeFields = false } = {},
 ): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
@@ -459,7 +459,14 @@ function configuredLanguages(
     const row = objectArg(raw);
     knownKeys(row, ['draftId', 'definition']);
     const definition = objectArg(row.definition);
-    knownKeys(definition, ['languageId', 'name', 'scriptTag', 'sourceType', 'fieldValues']);
+    knownKeys(definition, [
+      'languageId',
+      'name',
+      'scriptTag',
+      'sourceType',
+      'fieldValues',
+      ...(allowSchemeFields ? ['fields'] : []),
+    ]);
     return {
       draftId: configuredId(row.draftId, 'orthography draftId'),
       definition: {
@@ -502,7 +509,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
-    ...configuredLanguages(input, true),
+    ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -1837,7 +1844,7 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     ...(project ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch, project),
+      ...configuredLanguages(patch, { allowVarieties: project }),
       ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
       ...(patch.description === undefined
         ? {}

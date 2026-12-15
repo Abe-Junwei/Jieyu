@@ -569,13 +569,24 @@ it('registers selected orthography drafts atomically and preserves empty-list en
       },
     ],
   };
-  const result = createConfiguredProject(item.db, configured);
+  const withFields = {
+    ...configured,
+    newOrthographies: configured.newOrthographies.map((row) => ({
+      ...row,
+      definition: { ...row.definition, fields: { direction: 'rtl', notes: 'Field notes' } },
+    })),
+  };
+  expect(configuredProjectDigest(withFields)).not.toBe(configuredProjectDigest(configured));
+  const result = createConfiguredProject(item.db, withFields);
   const id = result.objectLanguages[0]!.orthographyId;
   expect(id).not.toBe('spelling');
   expect(
     item.db.prepare('SELECT language_id,name_json FROM orthographies WHERE id=?').get(id),
   ).toEqual({ language_id: 'karang', name_json: JSON.stringify({ und: 'Karang spelling' }) });
-  expect(createConfiguredProject(item.db, configured)).toEqual(result);
+  expect(
+    item.db.prepare('SELECT direction,notes_json FROM orthographies WHERE id=?').get(id),
+  ).toEqual({ direction: 'rtl', notes_json: JSON.stringify({ und: 'Field notes' }) });
+  expect(createConfiguredProject(item.db, withFields)).toEqual(result);
   expect(item.db.prepare('SELECT COUNT(*) AS n FROM orthographies').get()).toEqual({ n: 1 });
 });
 it('rolls back all creation rows when a new orthography belongs to another selected language', () => {

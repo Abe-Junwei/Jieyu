@@ -26,7 +26,7 @@ export function LanguageDirectoryNavigation({
   options: { id: string; parent: string | null; label: string; path: string }[];
   selected: string;
   choose: (key: string) => void;
-  model: DirectoryContext['model'];
+  model: Pick<DirectoryContext['model'], 'schemes' | 'lists' | 'snapshot'>;
   edit: DirectoryContext['edit'];
   locked: boolean;
   roles: ReactNode;

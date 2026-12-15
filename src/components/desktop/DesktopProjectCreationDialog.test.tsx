@@ -431,3 +431,33 @@ it('retains the first page on a failed append, retries once and ignores late pag
   expect(screen.getAllByRole('option')).toHaveLength(1);
   expect(screen.getByRole('option', { name: 'German' })).toBeVisible();
 });
+
+it('opens Project details on Orthographies and returns to the working language draft', async () => {
+  const app = show();
+  await fill();
+  const selects = () => document.querySelectorAll('select[data-language-id]');
+  fireEvent.change(selects()[1]!, { target: { value: 'new-scheme' } });
+  const info = screen.getByRole('region', { name: 'Project details' });
+  expect(info.querySelector('#project-info-orthographies-tab')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const form = info.querySelector('form')!;
+  for (const [name, value] of Object.entries({
+    name: 'Local',
+    script: 'Latn',
+    notes: 'Field notes',
+  })) {
+    fireEvent.change(form.querySelector('[name="' + name + '"]')!, { target: { value } });
+  }
+  const variants = form.querySelector('textarea[name="variantGroups"]')!;
+  fireEvent.change(variants, { target: { value: 'a b\nb c' } });
+  fireEvent.submit(form);
+  expect(screen.getByRole('alert')).toHaveTextContent('Each variant can appear only once');
+  fireEvent.change(variants, { target: { value: 'a b' } });
+  fireEvent.submit(form);
+  expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
+  expect(selects()[0]).toHaveValue('');
+  expect(selects()[1]).not.toHaveValue('');
+  expect(app.submitted()).toBeNull();
+});

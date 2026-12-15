@@ -1,5 +1,5 @@
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
-import { DirectoryInput } from './DirectoryInput';
+import { SchemeEditor, schemeCaption, keys } from './SchemeEditor';
 import { useState } from 'react';
 import { CharacterList } from './OrthographyCharacterList';
 import { RemoveRecord } from './DesktopLanguageRecords';
@@ -7,28 +7,9 @@ import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
+
 import { t, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
-const options: Record<string, string[]> = {
-  type: ['phonemic', 'phonetic', 'practical', 'historical', 'other'],
-  direction: ['ltr', 'rtl', 'ttb', 'btt'],
-  normalization: ['NFC', 'NFD', 'NFKC', 'NFKD', 'none'],
-};
-const keys = [
-  'abbreviation',
-  'type',
-  'direction',
-  'locale_tag',
-  'region_tag',
-  'variant_tag',
-  'characters',
-  'variantGroups',
-  'normalization',
-  'collation',
-  'font',
-  'notes',
-] as const;
 export function DesktopSchemes({
   language,
   label,
@@ -52,12 +33,7 @@ export function DesktopSchemes({
     snapshot[k].some((row) => row.languageId === language.id),
   );
   const roleLabel = (r: (typeof roles)[number]) => t(locale, `app.workspace.${r}`);
-  const caption = (key: string, value: string) =>
-    key === 'normalization' && value !== 'none'
-      ? value
-      : options[key]?.includes(value)
-        ? fieldLabel(locale, value)
-        : value;
+  const caption = schemeCaption(locale);
   if (editing === 'default' && scheme)
     return (
       <form
@@ -131,19 +107,11 @@ export function DesktopSchemes({
     );
   if (editing)
     return (
-      <form
-        onKeyDownCapture={protectCompositionEnter}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          const get = (key: string) => String(data.get(key) ?? '').trim();
-          const fields = Object.fromEntries(
-            keys
-              .filter((k) => get(k) !== (scheme?.fields?.[k] ?? ''))
-              .map((k) => [k, get(k) || null]),
-          );
-          const version = scheme && Object.hasOwn(scheme.name, locale) ? locale : 'und';
-          const input = { name: { [version]: get('name') }, scriptTag: get('script'), fields };
+      <SchemeEditor
+        label={label}
+        scheme={scheme}
+        cancel={() => edit('')}
+        save={(input) => {
           run(async (operationId) => {
             if (scheme)
               await client.updateOrthography(
@@ -172,53 +140,6 @@ export function DesktopSchemes({
           });
         }}
       >
-        <DirectoryFooter
-          heading={name || t(locale, 'app.directory.newScheme')}
-          cancel={() => edit('')}
-          title={t(locale, 'app.directory.saveScheme')}
-        />
-        <p>{label}</p>
-        <div className="directory-grid">
-          <FormField label={t(locale, 'app.directory.name')}>
-            <DirectoryInput required pattern=".*\S.*" name="name" defaultValue={name} />
-          </FormField>
-          <FormField label={t(locale, 'app.directory.script')}>
-            <DirectoryInput
-              required
-              pattern=".*\S.*"
-              name="script"
-              defaultValue={scheme?.scriptTag ?? ''}
-            />
-          </FormField>
-          {keys.map((key) => {
-            const props = { name: key, defaultValue: scheme?.fields?.[key] ?? '' };
-            return (
-              <FormField
-                key={key}
-                label={
-                  key === 'collation'
-                    ? t(locale, 'app.directory.characterOrder')
-                    : fieldLabel(locale, key)
-                }
-              >
-                {options[key] ? (
-                  <select {...props}>
-                    <option value="">—</option>
-                    {options[key].map((v) => (
-                      <option key={v} value={v}>
-                        {caption(key, v)}
-                      </option>
-                    ))}
-                  </select>
-                ) : ['notes', 'variantGroups', 'characters', 'collation'].includes(key) ? (
-                  <textarea {...props} />
-                ) : (
-                  <input {...props} />
-                )}
-              </FormField>
-            );
-          })}
-        </div>
         {scheme &&
           (scheme.references?.length ? (
             <p>
@@ -244,7 +165,7 @@ export function DesktopSchemes({
               }
             />
           ))}
-      </form>
+      </SchemeEditor>
     );
   return (
     <>

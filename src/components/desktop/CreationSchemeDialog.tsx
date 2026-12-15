@@ -1,93 +1,90 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
-import { t, tf, useLocale } from '../../i18n';
-import { protectCompositionEnter } from '../../hooks/ui/protectCompositionEnter';
+import type { CreationLanguageLists } from '../../pages/desktopProjectCreationDraft';
+import { t, useLocale } from '../../i18n';
 import { ModalPanel } from '../ui/ModalPanel';
-import { PanelButton } from '../ui/PanelButton';
-import { FormField } from '../ui/FormField';
+import { DesktopProjectInfoPage } from '../../pages/DesktopProjectInfoPage';
+import { ProjectColumns } from '../../pages/ProjectColumns';
+import { LanguageDirectoryNavigation } from '../../pages/LanguageDirectoryNavigation';
+import { SchemeEditor, type SchemeInput } from '../../pages/SchemeEditor';
+import '../../styles/pages/desktop-language-directory.css';
 
 export function CreationSchemeDialog({
   language,
+  lists,
   onSave,
   onClose,
 }: {
   language: CreationCatalogLanguage;
-  onSave: (name: string, script: string) => void;
+  lists: CreationLanguageLists;
+  onSave: (input: SchemeInput) => void;
   onClose: () => void;
 }) {
   const locale = useLocale();
-  const [name, setName] = useState('');
-  const [script, setScript] = useState('');
-  const label = name.trim().normalize('NFC');
-  const duplicate = language.orthographies.some((item) => item.label.normalize('NFC') === label);
-  const valid = !!label && !!script.trim() && !duplicate;
+  const root = useRef<HTMLDivElement>(null);
+  const directoryRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState<number>();
+  const { draftId: id, label, orthographies } = language;
+  const schemes = orthographies.map(({ draftId, definition }) => ({ ...definition, id: draftId }));
+  // No session exists yet. Keep navigation locked just like an open record in Project details.
+  const locked = () => {};
+  const editor = (
+    <ProjectColumns catalog narrowDetail width={width} setWidth={setWidth}>
+      <LanguageDirectoryNavigation
+        tab="orthographies"
+        directoryRef={directoryRef}
+        options={[{ id, label, path: label, parent: null }]}
+        selected={id}
+        locked
+        model={{ schemes, lists, snapshot: null }}
+        roles={null}
+        schemeId=""
+        edit={locked}
+        choose={locked}
+        selectScheme={locked}
+        openScheme={locked}
+      />
+      <fieldset className="directory-content" data-editing="true">
+        <SchemeEditor
+          label={label}
+          existing={orthographies}
+          cancel={onClose}
+          save={(input) => {
+            onSave(input);
+            onClose();
+          }}
+        />
+      </fieldset>
+    </ProjectColumns>
+  );
   return (
     <ModalPanel
       isOpen
-      hideCloseButton
+      renderShell={false}
+      opaqueOverlay
       onClose={onClose}
-      title={t(locale, 'app.directory.newScheme')}
-      closeLabel={t(locale, 'app.dashboard.close')}
-      className="desktop-creation-dialog"
-      titleClassName="creation-dialog-title"
-      headerClassName="creation-dialog-header"
-      bodyClassName="creation-dialog-body"
-      footerClassName="creation-dialog-footer"
-      footer={
-        <>
-          <PanelButton variant="ghost" onClick={onClose}>
-            {t(locale, 'app.dashboard.cancel')}
-          </PanelButton>
-          <PanelButton type="submit" form="creation-scheme" variant="primary" disabled={!valid}>
-            {t(locale, 'app.creation.schemeSave')}
-          </PanelButton>
-        </>
-      }
+      ariaLabel={t(locale, 'app.workspace.info')}
+      layoutStyle={{ width: '100%', height: '100%', maxHeight: '100%' }}
     >
-      <form
-        id="creation-scheme"
-        onKeyDownCapture={protectCompositionEnter}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!valid) return;
-          onSave(label, script.trim());
-          onClose();
+      <DesktopProjectInfoPage
+        root={root}
+        tab="orthographies"
+        setTab={locked}
+        editing
+        directory
+        loaded
+        hasCustom={false}
+        actions={null}
+        feedback={null}
+        sections={{
+          basic: null,
+          languages: null,
+          orthographies: editor,
+          distribution: null,
+          usage: null,
+          custom: null,
         }}
-      >
-        <p className="creation-hint">
-          {tf(locale, 'app.creation.schemeHint', { language: language.label })}
-        </p>
-        <FormField
-          label={t(locale, 'app.creation.schemeName')}
-          htmlFor="creation-scheme-name"
-          error={
-            duplicate ? (
-              <span role="alert" id="scheme-duplicate">
-                {t(locale, 'app.creation.schemeDuplicate')}
-              </span>
-            ) : undefined
-          }
-        >
-          <input
-            id="creation-scheme-name"
-            required
-            autoFocus
-            value={name}
-            aria-invalid={duplicate}
-            aria-describedby={duplicate ? 'scheme-duplicate' : undefined}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </FormField>
-        <FormField label={t(locale, 'app.creation.schemeScript')} htmlFor="creation-scheme-script">
-          <input
-            id="creation-scheme-script"
-            required
-            placeholder="Latn"
-            value={script}
-            onChange={(e) => setScript(e.target.value)}
-          />
-        </FormField>
-      </form>
+      />
     </ModalPanel>
   );
 }

@@ -5,6 +5,7 @@ import type {
   ProjectCreationRecovery,
 } from '../desktop/projectCreationTypes';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
+import { dashboardTitle } from './desktopDashboardDisplay';
 import { projectCreationName } from '../desktop/projectCreationName';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import {
@@ -196,10 +197,13 @@ export function useDesktopProjectCreationController(
     addScheme: (
       role: CreationRole,
       language: CreationCatalogLanguage,
-      label: string,
-      scriptTag: string,
+      input: Pick<
+        CreationCatalogLanguage['orthographies'][number]['definition'],
+        'name' | 'scriptTag' | 'fields'
+      >,
     ) => {
       const draftId = crypto.randomUUID();
+      const label = dashboardTitle(input.name, locale).normalize('NFC');
       const updated: CreationCatalogLanguage = {
         ...language,
         orthographies: [
@@ -210,7 +214,8 @@ export function useDesktopProjectCreationController(
             definition: {
               languageId: language.draftId,
               name: { und: label },
-              scriptTag,
+              scriptTag: input.scriptTag,
+              ...(input.fields && Object.keys(input.fields).length ? { fields: input.fields } : {}),
               sourceType: 'user-custom',
             },
           },

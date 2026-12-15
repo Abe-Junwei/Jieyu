@@ -272,7 +272,7 @@
       "scope": "project-creation/language-field-layout",
       "status": "current",
       "nodeIds": ["326:2116"],
-      "basis": "2026-12-15 用户采用 B，统一对象语言和工作语言。对照 2f331d2e1 的 DesktopCreationLanguageField 和上轮 Electron panel-project-create-varieties-light.png。沿用 326:1272 标签、326:415 行操作及 Input 11:29516、Select 11:29554。标题常规 Ghost 11:29211，辅助操作紧凑 Ghost 11:29224。首项直搜、已填后标题右侧追加，内联向下多选并按数量确认。已复核亮暗、单项、多项、分页、收起摘要与焦点。A 对照稿已隐藏。2026-12-15 用户确认列表触底续载和无预设时可新建正字法。326:3033 隐藏分页按钮，326:2432 保留选择器，326:3577 / 326:3723 复用 Modal、Input 和页脚按钮，同步 Electron 新建方案亮暗态。"
+      "basis": "2026-12-15 用户采用 B，统一对象语言和工作语言。对照 2f331d2e1 的 DesktopCreationLanguageField 和上轮 Electron panel-project-create-varieties-light.png。沿用 326:1272 标签、326:415 行操作及 Input 11:29516、Select 11:29554。标题常规 Ghost 11:29211，辅助操作紧凑 Ghost 11:29224。首项直搜、已填后标题右侧追加，内联向下多选并按数量确认。已复核亮暗、单项、多项、分页、收起摘要与焦点。A 对照稿已隐藏。2026-12-15 用户确认列表触底续载和无预设时可新建正字法。326:3033 隐藏分页按钮，326:2432 保留选择器，用户后续指定从新建入口进入项目信息的正字法页，复用该页完整编辑表单。326:3577 / 326:3723 独立弹窗方案已撤回。"
     },
     {
       "scope": "transcription/playback-tooltip",

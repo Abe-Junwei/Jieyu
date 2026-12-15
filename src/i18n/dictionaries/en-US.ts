@@ -672,6 +672,8 @@ export const enUSDictionary = {
   'app.directory.region_tag': 'Region tag',
   'app.directory.variant_tag': 'Variant tag',
   'app.directory.characters': 'Example characters (space-separated)',
+  'app.directory.variantGroupError':
+    'Enter at least two variants per line. Each variant can appear only once.',
   'app.directory.variantGroups': 'Equivalent variants (one group per line, space-separated)',
   'app.directory.normalization': 'Normalization',
   'app.directory.collation': 'Collation rules',
@@ -942,8 +944,6 @@ export const enUSDictionary = {
   'app.creation.search': 'Search and select a language…',
   'app.creation.schemeHint':
     'Create an orthography for {language}. Selected schemes are saved when you create the project.',
-  'app.creation.schemeName': 'Orthography name (required)',
-  'app.creation.schemeScript': 'Script code (required)',
   'app.creation.schemeDuplicate': 'This orthography name is already in use.',
   'app.creation.schemeSave': 'Add and select',
   'app.creation.chooseOrthography': 'Orthography',

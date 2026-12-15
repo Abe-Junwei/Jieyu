@@ -308,14 +308,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const emptyScheme = customLanguage.locator('select');
       await expect(emptyScheme).toBeEnabled();
       await emptyScheme.selectOption('new-scheme');
-      await page.locator('#creation-scheme-name').fill('Draft');
+      await page.locator('#project-info-orthographies input[name="name"]').fill('Draft');
       await page.keyboard.press('Escape');
       await expect(emptyScheme).toHaveValue('');
       await expect(emptyScheme).toBeFocused();
       await emptyScheme.selectOption('new-scheme');
-      await page.locator('#creation-scheme-name').fill('Local writing');
-      await page.locator('#creation-scheme-script').fill('Latn');
-      await page.locator('button[form="creation-scheme"]').click();
+      await page.locator('#project-info-orthographies input[name="name"]').fill('Local writing');
+      await page.locator('#project-info-orthographies input[name="script"]').fill('Latn');
+      await page.locator('#project-info-orthographies button[type="submit"]').click();
       await expect(emptyScheme.locator('option:checked')).toHaveText('Local writing');
       const remove = customLanguage.getByRole('button', { name: /^(Remove language|移除语言)/ });
       await expect(remove).toHaveText(/^(Remove language|移除语言)$/);
@@ -1047,11 +1047,13 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const objectSpelling = objectRole.locator('select');
       const workingSpelling = workingRole.locator('select');
       await objectSpelling.selectOption('new-scheme');
-      const schemeDialog = page.getByRole('dialog').filter({ has: page.locator('#creation-scheme') });
-      await schemeDialog.locator('#creation-scheme-name').fill('Field writing');
-      await schemeDialog.locator('#creation-scheme-script').fill('Latn');
+      const schemeDialog = page.getByRole('region', { name: /^(Project details|项目信息)$/i });
+      await expect(schemeDialog.locator('#project-info-orthographies-tab')).toHaveAttribute('aria-selected', 'true');
+      await schemeDialog.locator('#project-info-orthographies input[name="name"]').fill('Field writing');
+      await schemeDialog.locator('#project-info-orthographies input[name="script"]').fill('Latn');
       await capturePanelThemes(schemeDialog, 'creation-scheme');
-      await schemeDialog.locator('button[form="creation-scheme"]').click();
+      await schemeDialog.locator('textarea[name="notes"]').fill('Draft scheme notes');
+      await schemeDialog.locator('#project-info-orthographies button[type="submit"]').click();
       await expect(objectSpelling.locator('option:checked')).toHaveText('Field writing');
       await expect(workingSpelling.locator('option')).toContainText(['Field writing']);
       const orthographyLabel = await objectSpelling.locator('option:checked').textContent();
@@ -1147,7 +1149,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const schemes = await desktopCall<{id:string;name:{und:string};scriptTag:string}[]>(page, reopened, 'orthographies.list', {languageId:language.id});
       expect(schemes).toContainEqual(expect.objectContaining({
         id: objects.find((entry) => entry.languageId === language.id)?.orthographyId,
-        name:{und:'Field writing'},scriptTag:'Latn'
+        name:{und:'Field writing'},scriptTag:'Latn', fields: expect.objectContaining({notes:'Draft scheme notes'})
       }));
       expect(workers.find((entry) => entry.languageId === language.id)?.orthographyId).toBeNull();
       for (const child of children) {
