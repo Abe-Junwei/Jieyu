@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { FormField } from '../components/ui/FormField';
@@ -132,7 +133,7 @@ export function desktopMetadataSections({
       )}
       {model.snapshot && (
         <>
-          {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
+          {model.unknown && <SaveOutcomeToast />}
           {model.conflict && (
             <div className="creation-languages" role="alert">
               <p>{t(locale, 'app.metadata.conflict')}</p>

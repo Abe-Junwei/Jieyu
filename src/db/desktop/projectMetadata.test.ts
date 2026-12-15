@@ -1962,12 +1962,12 @@ it('rejects malformed observation years, preserves unknown years and boundary pe
     [null, 0],
   ]);
 });
-it('registers both variety kinds as one undoable batch and preserves them on reopen', () => {
+it('registers dialects and allows local varieties only below dialects on reopen', () => {
   const f = fixture();
   const before = f.read('project', 'project');
   const input = f.input(f.read('project', 'project'), 'Original', 'register-varieties');
   const scope = 'project/project';
-  const kinds = ['dialect', 'vernacular'] as const;
+  const kinds = ['dialect'] as const;
   for (const kind of kinds) {
     input.patch.newLanguages.push({
       draftId: kind,
@@ -1987,7 +1987,7 @@ it('registers both variety kinds as one undoable batch and preserves them on reo
   f.call('history.undo', f.request(scope, 'undo', 'undo-varieties'));
   for (const kind of kinds) expect(f.call('catalog.getLanguage', { id: kind })).toBeNull();
   f.call('history.redo', f.request(scope, 'redo', 'redo-varieties'));
-  const registerUnder = (parentId: string, varietyKind: (typeof kinds)[number]) => {
+  const registerUnder = (parentId: string, varietyKind: 'dialect' | 'vernacular') => {
     const input = f.input(f.read('project', 'project'), 'Original', 'nested-variety');
     const entry = { languageId: 'nested', orthographyId: null };
     input.patch.objectLanguages.push(entry);
@@ -2001,8 +2001,7 @@ it('registers both variety kinds as one undoable batch and preserves them on reo
     return f.call('project.metadata.update', input);
   };
   expect(() => registerUnder('dialect', 'dialect')).toThrow('hierarchy is invalid');
-  expect(() => registerUnder('vernacular', 'dialect')).toThrow('hierarchy is invalid');
-  expect(() => registerUnder('vernacular', 'vernacular')).toThrow('hierarchy is invalid');
+  expect(() => registerUnder('lang', 'vernacular')).toThrow('hierarchy is invalid');
   expect(f.call('catalog.getLanguage', { id: 'nested' })).toBeNull();
   registerUnder('dialect', 'vernacular');
   resetDesktopSessions();
@@ -2293,3 +2292,150 @@ it('keeps role-specific defaults independent through stale edits, undo, redo and
     callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
   ).toMatchObject({ objectLanguages, workingLanguages });
 });
+
+it('commits profile, default, role changes and child replacement once, rolls back late failure and reopens', () => {
+  const f = fixture(),
+    scope = 'project/project';
+  const read = () => f.read('project', 'project');
+  const language = (id: string) =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id });
+  const member = (languageId: string) => ({ languageId, orthographyId: null });
+  const child = (draftId: string) => ({
+    draftId,
+    parentId: 'lang',
+    varietyKind: 'dialect' as const,
+    definition: { name: { und: draftId }, sourceType: 'user-custom' },
+  });
+  const seed = f.input(read(), 'Original', 'seed');
+  seed.patch.newLanguages = [
+    child('old'),
+    { draftId: 'other', definition: { name: { und: 'Other' }, sourceType: 'user-custom' } },
+  ];
+  seed.patch.objectLanguages.push(member('old'));
+  seed.patch.workingLanguages.push(member('old'), member('other'));
+  f.call('project.metadata.update', seed);
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    name: { und: 'Latin' },
+    languageId: 'lang',
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const initial = read(),
+    before = language('lang'),
+    old = language('old'),
+    frames = f.state(scope).undo.length;
+  const input = f.input(read(), 'Original', 'combined');
+  input.patch.languageProfile = {
+    id: 'lang',
+    expectedRevision: before.revision!,
+    change: {
+      action: 'profile',
+      rename: { locale: 'und', value: 'Renamed' },
+      fields: { family: 'Family' },
+      abbreviation: 'RN',
+    },
+  };
+  input.patch.objectLanguages = [{ languageId: 'lang', orthographyId: scheme.id }, member('new')];
+  input.patch.workingLanguages = [member('other')];
+  input.patch.newLanguages = [child('new')];
+  input.patch.removeLanguages = [{ id: 'old', expectedRevision: old.revision! }];
+  const write = () => f.call('project.metadata.update', input);
+  f.db.exec(
+    "CREATE TRIGGER fail_delete BEFORE DELETE ON languages WHEN OLD.id='old' BEGIN SELECT RAISE(ABORT,'late failure'); END",
+  );
+  expect(write).toThrow('late failure');
+  expect(read()).toEqual(initial);
+  expect(language('lang')).toEqual(before);
+  expect(language('old')).toEqual(old);
+  expect(language('new')).toBeNull();
+  expect(f.state(scope).undo).toHaveLength(frames);
+  f.db.exec('DROP TRIGGER fail_delete');
+  const saved = write();
+  expect(write()).toEqual(saved);
+  expect(f.state(scope).undo).toHaveLength(frames + 1);
+  expect(language('old')).toBeNull();
+  expect(language('new')).toMatchObject({ parentId: 'lang' });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-all'));
+  expect(language('old')).toEqual(old);
+  expect(language('new')).toBeNull();
+  expect(language('lang').name).toEqual(before.name);
+  expect(read()).toMatchObject({
+    objectLanguages: initial.objectLanguages,
+    workingLanguages: initial.workingLanguages,
+  });
+  f.call('history.redo', f.request(scope, 'redo', 'redo-all'));
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  const get = (id: string) => callDesktopSession(sessionId, 'catalog.getLanguage', { id });
+  expect(get('lang')).toMatchObject({
+    name: { und: 'Renamed' },
+    profile: { abbreviation: 'RN', fields: { family: 'Family' } },
+  });
+  expect(get('old')).toBeNull();
+  expect(get('new')).toMatchObject({ parentId: 'lang', varietyKind: 'dialect' });
+  expect(callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' })).toMatchObject({
+    objectLanguages: input.patch.objectLanguages,
+    workingLanguages: input.patch.workingLanguages,
+  });
+});
+
+it('rejects a stale or referenced language deletion even after role removal', () => {
+  const f = fixture();
+  const change = f.input(f.read('project', 'project'), 'Original', 'remove');
+  const target = { id: 'lang', expectedRevision: 99 };
+  change.patch.removeLanguages = [target];
+  change.patch.newLanguages = [
+    { draftId: 'next', definition: { name: { und: 'Next' }, sourceType: 'user-custom' } },
+  ];
+  change.patch.objectLanguages = change.patch.workingLanguages = [
+    { languageId: 'next', orthographyId: null },
+  ];
+  const write = () => f.call('project.metadata.update', change);
+  expect(write).toThrow('revision');
+  target.expectedRevision = 0;
+  f.call('orthographies.create', {
+    name: { und: 'Latin' },
+    languageId: 'lang',
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  expect(write).toThrow('in use');
+  expect(f.call('catalog.getLanguage', { id: 'next' })).toBeNull();
+  expect(f.read('project', 'project').revision).toBe(0);
+});
+
+it.each(['speaker', 'default', 'value'])(
+  'guards %s language references during physical removal',
+  (source) => {
+    const f = fixture();
+    const ref = { targetType: 'language', targetId: 'lang' };
+    const input = f.input(f.read('project', 'project'), 'Original', 'delete-ref');
+    if (source === 'speaker')
+      f.db
+        .prepare(
+          "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
+        )
+        .run(JSON.stringify(['lang']));
+    else {
+      const definition = createDefinition(f.db, {
+        targetType: 'project',
+        fieldType: 'ref',
+        targetTypes: ['language'],
+        cardinality: 'one',
+        name: { und: 'Language' },
+        ...(source === 'default' ? { defaultValue: ref } : {}),
+      });
+      if (source === 'value') input.patch.fieldValues = { [definition.id]: ref };
+    }
+    input.patch.removeLanguages = [{ id: 'lang', expectedRevision: 0 }];
+    input.patch.newLanguages = [
+      { draftId: 'next', definition: { name: { und: 'Next' }, sourceType: 'user-custom' } },
+    ];
+    input.patch.objectLanguages = input.patch.workingLanguages = [
+      { languageId: 'next', orthographyId: null },
+    ];
+    expect(() => f.call('project.metadata.update', input)).toThrow('in use');
+    expect(f.call('catalog.getLanguage', { id: 'lang' })).not.toBeNull();
+    expect(f.call('catalog.getLanguage', { id: 'next' })).toBeNull();
+  },
+);

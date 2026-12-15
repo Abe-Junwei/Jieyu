@@ -184,7 +184,6 @@ export function DesktopDashboardDeleteDialog({
           <PanelButton onClick={() => void load()}>{t(locale, 'app.dashboard.retry')}</PanelButton>
         </>
       )}
-      {unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
     </ModalPanel>
   );
 }

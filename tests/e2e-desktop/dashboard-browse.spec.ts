@@ -197,7 +197,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     ).toBeVisible();
     await page
       .getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true })
-      .getByRole('button', { name: 'Cancel', exact: true })
+      .getByRole('button', { name: tabbed ? 'Close' : 'Cancel', exact: true })
       .click();
     await expect(
       page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),

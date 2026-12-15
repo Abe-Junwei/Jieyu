@@ -1,8 +1,10 @@
-import { useId } from 'react';
+import { FormDeleteConfirmation } from '../components/ui/FormLayout';
+import { dashboardTitle } from './desktopDashboardDisplay';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { t, tf, useLocale } from '../i18n';
+import type { DirectoryContext } from './DesktopLanguageDirectory';
 
 export function LanguageDirectoryRowActions({
   name,
@@ -14,35 +16,84 @@ export function LanguageDirectoryRowActions({
   onAction: () => void;
 }) {
   const locale = useLocale();
-  const menu = useId();
-  const label = tf(locale, 'app.directory.rowActions', { name });
   return (
     <div className="directory-tree-actions">
       <PanelButton
         variant="ghost"
         size="compact"
-        aria-label={label}
+        aria-label={tf(locale, 'app.directory.deleteLanguage', { name })}
         disabled={disabled}
-        popoverTarget={menu}
+        onClick={onAction}
       >
-        <JieyuIcon name="MoreVertical" className={JIEYU_ICON_INLINE} />
+        <JieyuIcon name="Trash2" className={JIEYU_ICON_INLINE} />
       </PanelButton>
-      <div
-        id={menu}
-        popover="auto"
-        className="desktop-action-menu directory-tree-menu"
-        role="group"
-        aria-label={label}
-      >
-        <PanelButton
-          type="button"
-          popoverTarget={menu}
-          popoverTargetAction="hide"
-          onClick={onAction}
-        >
-          {t(locale, 'app.directory.edit')}
-        </PanelButton>
-      </div>
     </div>
+  );
+}
+
+export function DeleteLanguage({ context }: { context: DirectoryContext }) {
+  const { model, edit, run, client, sessionId } = context;
+
+  const language = model.nodes.find((node) => node.id === context.editing.slice('delete/'.length))!;
+  const locale = useLocale();
+  const label = dashboardTitle(language.name, locale);
+  const snapshot = model.snapshot!;
+  const objectLanguages = snapshot.objectLanguages.filter((row) => row.languageId !== language.id);
+  const workingLanguages = snapshot.workingLanguages.filter(
+    (row) => row.languageId !== language.id,
+  );
+  const blocked =
+    model.nodes.some((node) => node.parentId === language.id) ||
+    model.schemes.some((s) => s.languageId === language.id);
+  return (
+    <FormDeleteConfirmation
+      title={tf(locale, 'app.directory.deleteLanguage', { name: label })}
+      description={t(
+        locale,
+        blocked
+          ? 'app.directory.languageInUse'
+          : !objectLanguages.length
+            ? 'app.metadata.objectRequired'
+            : !workingLanguages.length
+              ? 'app.metadata.workingRequired'
+              : 'app.directory.deleteWarning',
+      )}
+      confirm={t(locale, 'app.directory.confirmDeleteLanguage')}
+      onCancel={() => edit('')}
+      blocked={blocked || !objectLanguages.length || !workingLanguages.length}
+      onConfirm={() => {
+        const expectedRevision = language.revision;
+        if (
+          blocked ||
+          !objectLanguages.length ||
+          !workingLanguages.length ||
+          expectedRevision === undefined
+        )
+          return;
+        run(async (operationId) => {
+          const saved = await client.updateProjectMetadata(
+            sessionId,
+            {
+              id: snapshot.id,
+              expectedRevision: snapshot.revision,
+              patch: {
+                objectLanguages,
+                workingLanguages,
+                newLanguages: [],
+                removeLanguages: [{ id: language.id, expectedRevision }],
+              },
+            },
+            operationId,
+          );
+          return {
+            revision: saved.revision,
+            select:
+              context.language.id === language.id
+                ? objectLanguages[0]!.languageId
+                : context.language.id,
+          };
+        });
+      }}
+    />
   );
 }

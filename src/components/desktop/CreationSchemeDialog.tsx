@@ -37,7 +37,6 @@ export function CreationSchemeDialog({
         selected={id}
         locked
         model={{ schemes, lists, snapshot: null }}
-        roles={null}
         schemeId=""
         edit={locked}
         choose={locked}

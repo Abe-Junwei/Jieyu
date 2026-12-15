@@ -41,11 +41,13 @@ export function ProfileField({
   value,
   read = false,
   form,
+  validate,
 }: {
   field: string;
   value: string;
   read?: boolean;
   form?: string;
+  validate?: ((value: string) => string) | undefined;
 }) {
   const locale = useLocale();
   const options = choices[field];
@@ -77,10 +79,19 @@ export function ProfileField({
         />
       ) : (
         <DirectoryInput
+          validateValue={validate}
           form={form}
           name={field}
           defaultValue={value}
-          pattern={field === 'iso6393' ? '[a-z]{3}' : undefined}
+          pattern={
+            field === 'glottocode'
+              ? '[a-z]{4}[0-9]{4}'
+              : field === 'iso6391'
+                ? '[a-z]{2}'
+                : ['iso6393', 'iso6392b', 'iso6392t'].includes(field)
+                  ? '[a-z]{3}'
+                  : undefined
+          }
         />
       )}
     </FormField>

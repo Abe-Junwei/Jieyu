@@ -10,8 +10,14 @@
   padding: 20px var(--project-inset);
 }
 .project-info-actions {
+  min-height: 32px;
   display: flex;
   gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-body-reg-size);
 }
 .project-info-page .desktop-tabs-underline {
   padding-inline: var(--project-inset);
@@ -26,6 +32,10 @@
 }
 .project-info-page .desktop-tabs-underline button:focus-visible {
   outline-offset: -4px;
+}
+.project-info-page > .form-action-bar {
+  margin-inline: var(--project-inset);
+  flex-shrink: 0;
 }
 .project-info-scroll {
   flex: 1;

@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
@@ -249,7 +250,7 @@ export function DesktopManuscriptCreationDialog({
             {model.busy && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
             {model.unknown && (
               <>
-                <p role="status">{t(locale, 'app.metadata.unknown')}</p>
+                <SaveOutcomeToast />
                 <p>{t(locale, 'app.metadata.unconfirmedHint')}</p>
               </>
             )}

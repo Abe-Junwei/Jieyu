@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -93,7 +94,7 @@ export function DesktopAssetLifecycleDialog({
         </>
       )}
       {model.cleanupUnknown && <p role="alert">{t(locale, 'app.assets.cleanupUnknown')}</p>}
-      {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+      {model.unknown && <SaveOutcomeToast />}
     </ModalPanel>
   );
 }

@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
-import { DirectoryFooter } from './DirectoryFooter';
+import { FormGrid, FormActionBar, FormSaveStatus } from '../components/ui/FormLayout';
+import { FormDisclosure, useFormErrorCount } from '../components/ui/FormDisclosure';
 import { fieldLabel } from './LanguageProfileField';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
@@ -41,128 +42,200 @@ export function SchemeEditor({
   existing,
   cancel,
   save,
-  children,
+  removal,
+  failure,
+  saving,
+  clearFailure,
 }: {
   scheme?: ProjectOrthography | undefined;
   label: string;
   existing?: { label: string }[];
   cancel: () => void;
   save: (input: SchemeInput) => void;
-  children?: ReactNode;
+  removal?: (dirty: boolean) => ReactNode;
+  failure?: string;
+  saving?: boolean;
+  clearFailure?: () => void;
 }) {
   const locale = useLocale();
   const caption = schemeCaption(locale);
-  const [invalidVariants, setInvalidVariants] = useState(false);
-  const [duplicate, setDuplicate] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const errors = useFormErrorCount(form);
+  const errorId = useId();
   const name = scheme ? dashboardTitle(scheme.name, locale) : '';
+  const read = (element: HTMLFormElement) => {
+    const data = new FormData(element);
+    const get = (key: string) => String(data.get(key) ?? '').trim();
+    const fields = Object.fromEntries(
+      keys.filter((k) => get(k) !== (scheme?.fields?.[k] ?? '')).map((k) => [k, get(k) || null]),
+    );
+    const version = scheme && Object.hasOwn(scheme.name, locale) ? locale : 'und';
+    return {
+      input: { name: { [version]: get('name') }, scriptTag: get('script'), fields },
+      changed:
+        get('name') !== name ||
+        get('script') !== (scheme?.scriptTag ?? '') ||
+        Object.keys(fields).length > 0,
+    };
+  };
+  const field = (key: (typeof keys)[number]) => {
+    const props = { name: key, defaultValue: scheme?.fields?.[key] ?? '' };
+    const long = ['notes', 'variantGroups', 'characters', 'collation'].includes(key);
+    const variants = key === 'variantGroups';
+    return (
+      <FormField
+        key={key}
+        {...(long ? { span: 'full' as const } : {})}
+        label={
+          key === 'collation' ? t(locale, 'app.directory.characterOrder') : fieldLabel(locale, key)
+        }
+        error={
+          variants && invalid ? (
+            <span id={errorId}>{t(locale, 'app.directory.variantGroupError')}</span>
+          ) : undefined
+        }
+      >
+        {options[key] ? (
+          <select {...props}>
+            <option value="">—</option>
+            {options[key].map((v) => (
+              <option key={v} value={v}>
+                {caption(key, v)}
+              </option>
+            ))}
+          </select>
+        ) : long ? (
+          <textarea
+            {...props}
+            rows={key === 'notes' ? 4 : 2}
+            aria-invalid={variants && invalid}
+            aria-describedby={variants && invalid ? errorId : undefined}
+            onChange={variants ? () => setInvalid(false) : undefined}
+          />
+        ) : (
+          <DirectoryInput {...props} />
+        )}
+      </FormField>
+    );
+  };
   return (
     <form
+      ref={form}
+      className="scheme-editor"
       onKeyDownCapture={protectCompositionEnter}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const get = (key: string) => String(data.get(key) ?? '').trim();
-        const fields = Object.fromEntries(
-          keys
-            .filter((k) => get(k) !== (scheme?.fields?.[k] ?? ''))
-            .map((k) => [k, get(k) || null]),
-        );
-        const version = scheme && Object.hasOwn(scheme.name, locale) ? locale : 'und';
-        const input = { name: { [version]: get('name') }, scriptTag: get('script'), fields };
-        if (
-          existing?.some((item) => item.label.normalize('NFC') === get('name').normalize('NFC'))
-        ) {
-          setDuplicate(true);
-          e.currentTarget.querySelector('input')?.focus();
-          return;
-        }
-        if (fields.variantGroups) {
-          const groups = fields.variantGroups.split('\n').map((line) => line.trim().split(/\s+/));
+      onChange={(event) => {
+        clearFailure?.();
+        setDirty(read(event.currentTarget).changed);
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const { input } = read(event.currentTarget);
+        if (input.fields.variantGroups) {
+          const groups = input.fields.variantGroups
+            .split('\n')
+            .map((line) => line.trim().split(/\s+/));
           const characters = groups.flat();
           if (
             groups.some((group) => group.length < 2) ||
             new Set(characters).size !== characters.length
           ) {
-            setInvalidVariants(true);
-            e.currentTarget
-              .querySelector<HTMLTextAreaElement>('textarea[name="variantGroups"]')
-              ?.focus();
+            setInvalid(true);
+            const target = event.currentTarget.querySelector<HTMLTextAreaElement>(
+              'textarea[name=variantGroups]',
+            )!;
+            target.closest('details')!.open = true;
+            target.focus();
             return;
           }
         }
         save(input);
       }}
     >
-      <DirectoryFooter
-        heading={name || t(locale, 'app.directory.newScheme')}
+      <header className="directory-language-heading">
+        <h2>{name || t(locale, 'app.directory.newScheme')}</h2>
+        <span className="directory-language-summary">
+          {existing ? tf(locale, 'app.creation.schemeHint', { language: label }) : label}
+        </span>
+      </header>
+      <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
+        <FormGrid>
+          <FormField label={t(locale, 'app.directory.name')}>
+            <DirectoryInput
+              required
+              pattern=".*\S.*"
+              name="name"
+              autoFocus={!!existing}
+              validateValue={(value) =>
+                existing?.some((item) => item.label.normalize('NFC') === value.normalize('NFC'))
+                  ? t(locale, 'app.creation.schemeDuplicate')
+                  : ''
+              }
+              defaultValue={name}
+            />
+          </FormField>
+          {field('abbreviation')}
+          <FormField label={t(locale, 'app.directory.script')}>
+            <DirectoryInput
+              required
+              pattern=".*\S.*"
+              name="script"
+              defaultValue={scheme?.scriptTag ?? ''}
+            />
+          </FormField>
+          {field('type')}
+          {field('font')}
+        </FormGrid>
+      </FormDisclosure>
+      <FormDisclosure title={t(locale, 'app.info.schemeSettings')} initial>
+        <FormGrid>
+          {field('direction')}
+          {field('normalization')}
+        </FormGrid>
+      </FormDisclosure>
+      <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')} initial>
+        <FormGrid>
+          {field('characters')}
+          {field('variantGroups')}
+          {field('collation')}
+        </FormGrid>
+      </FormDisclosure>
+      <FormDisclosure title={t(locale, 'app.directory.schemeTags')}>
+        <FormGrid>
+          {field('locale_tag')}
+          {field('region_tag')}
+          {field('variant_tag')}
+        </FormGrid>
+      </FormDisclosure>
+      <FormDisclosure
+        title={t(locale, 'app.directory.notes')}
+        initial={!!existing || !!scheme?.fields?.notes}
+      >
+        <FormGrid>{field('notes')}</FormGrid>
+      </FormDisclosure>
+      {removal?.(dirty)}
+      <FormActionBar
         cancel={cancel}
+        disabled={!!scheme && !dirty}
+        cancelDisabled={false}
         title={t(locale, existing ? 'app.creation.schemeSave' : 'app.directory.saveScheme')}
+        status={
+          <FormSaveStatus
+            error={
+              failure ||
+              (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
+            }
+            message={
+              saving
+                ? t(locale, 'app.directory.saving')
+                : dirty
+                  ? t(locale, 'app.directory.stay')
+                  : undefined
+            }
+          />
+        }
       />
-      <p>{existing ? tf(locale, 'app.creation.schemeHint', { language: label }) : label}</p>
-      <div className="directory-grid">
-        <FormField
-          label={t(locale, 'app.directory.name')}
-          error={
-            duplicate ? (
-              <span role="alert">{t(locale, 'app.creation.schemeDuplicate')}</span>
-            ) : undefined
-          }
-        >
-          <DirectoryInput
-            required
-            pattern=".*\S.*"
-            name="name"
-            autoFocus={!!existing}
-            onChange={() => setDuplicate(false)}
-            defaultValue={name}
-          />
-        </FormField>
-        <FormField label={t(locale, 'app.directory.script')}>
-          <DirectoryInput
-            required
-            pattern=".*\S.*"
-            name="script"
-            defaultValue={scheme?.scriptTag ?? ''}
-          />
-        </FormField>
-        {keys.map((key) => {
-          const props = { name: key, defaultValue: scheme?.fields?.[key] ?? '' };
-          return (
-            <FormField
-              key={key}
-              error={
-                key === 'variantGroups' && invalidVariants ? (
-                  <span role="alert">{t(locale, 'app.directory.variantGroupError')}</span>
-                ) : undefined
-              }
-              label={
-                key === 'collation'
-                  ? t(locale, 'app.directory.characterOrder')
-                  : fieldLabel(locale, key)
-              }
-            >
-              {options[key] ? (
-                <select {...props}>
-                  <option value="">—</option>
-                  {options[key].map((v) => (
-                    <option key={v} value={v}>
-                      {caption(key, v)}
-                    </option>
-                  ))}
-                </select>
-              ) : ['notes', 'variantGroups', 'characters', 'collation'].includes(key) ? (
-                <textarea
-                  {...props}
-                  onChange={key === 'variantGroups' ? () => setInvalidVariants(false) : undefined}
-                />
-              ) : (
-                <input {...props} />
-              )}
-            </FormField>
-          );
-        })}
-      </div>
-      {children}
     </form>
   );
 }

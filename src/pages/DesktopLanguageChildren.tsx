@@ -1,209 +1,291 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { LanguageVarietyKind } from '../app/desktopProjectReadPageAccess';
+import type { Draft, useLanguageDraft } from './useLanguageDraft';
 import { PanelButton } from '../components/ui/PanelButton';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { DirectoryDisclosure } from './DirectoryDisclosure';
-import { DirectoryFooter } from './DirectoryFooter';
+import {
+  BranchRemove,
+  LanguageBranch,
+  useBranchFocus,
+  useBranchLayout,
+  navigateBranches,
+} from './LanguageBranch';
+import { IconTipButton } from '../components/ui/IconTip';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { FormSectionHeading } from '../components/ui/FormLayout';
 import { DirectoryInput } from './DirectoryInput';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 
-const varietyKinds = ['dialect', 'vernacular'] as const;
-type Draft = { id: string; kind: LanguageVarietyKind; name: string };
+type Node = DirectoryContext['model']['nodes'][number];
+const trigger = (draft: Draft) =>
+  draft.kind === 'dialect' ? 'dialect' : 'local-' + draft.parentId;
 
-export function DesktopLanguageChildren({ context }: { context: DirectoryContext }) {
-  const { language, model, editing, edit, run, client, sessionId } = context;
+export function DesktopLanguageChildren({
+  context,
+  rootName,
+  formId,
+  drafts,
+  setDrafts,
+  removed,
+  setRemoved,
+  view: { children, dialects, locals, visible },
+}: { context: DirectoryContext; rootName: string; formId: string } & ReturnType<
+  typeof useLanguageDraft
+>['childrenDraft']) {
+  const { language, model } = context;
   const locale = useLocale();
-  const children = model.nodes.filter((child) => child.parentId === language.id);
-  const unclassified = children.filter((child) => !child.varietyKind);
-  const editingChildren = editing === 'child';
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [selected, setSelected] = useState<Partial<Record<LanguageVarietyKind, string>>>({});
-  const form = useRef<HTMLFormElement>(null);
-  const focus = useRef<string | null>(null);
-  const returnFocus = useRef<LanguageVarietyKind | null>(null);
-
-  useLayoutEffect(() => {
-    if (!editingChildren && returnFocus.current) {
-      focus.current = returnFocus.current;
-      returnFocus.current = null;
-      setDrafts([]);
-      setSelected({});
-    }
-    if (!focus.current) return;
-    const target = form.current?.elements.namedItem(focus.current);
-    if (target instanceof HTMLElement) target.focus();
-    focus.current = null;
-  }, [drafts, editingChildren]);
-
-  const add = (kind: LanguageVarietyKind) => {
+  const tree = useBranchLayout();
+  const { form, focus, findControl } = useBranchFocus(drafts);
+  if (language.varietyKind === 'vernacular' && !children.length) return null;
+  const title = (n: Node) => dashboardTitle(n.name, locale);
+  const assigned = (id: string) =>
+    [...model.lists.object, ...model.lists.working].some((row) => row.language.draftId === id);
+  const blocked = (id: string) =>
+    model.nodes.some((n) => n.parentId === id) || drafts.some((d) => d.parentId === id)
+      ? t(locale, 'app.directory.hasChildren')
+      : model.schemes.some((s) => s.languageId === id)
+        ? t(locale, 'app.directory.hasSchemes')
+        : undefined;
+  const trash = <JieyuIcon name="Trash2" className={JIEYU_ICON_INLINE} />;
+  const actionLabel = (n: Node) =>
+    tf(
+      locale,
+      removed.includes(n.id) ? 'app.directory.restoreLanguage' : 'app.directory.deleteLanguage',
+      { name: title(n) },
+    );
+  const toggle = (id: string) =>
+    setRemoved((ids) => (ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id]));
+  const link = (n: Node) => (
+    <PanelButton
+      variant="ghost"
+      size="compact"
+      data-child={n.id}
+      disabled={model.recordOpen}
+      onClick={() => context.chooseLanguage(n.id)}
+    >
+      {title(n)}
+    </PanelButton>
+  );
+  const add = (kind: Draft['kind'], parentId: string) => {
     const id = crypto.randomUUID();
     focus.current = id;
-    returnFocus.current = kind;
-    setDrafts((current) => [...current, { id, kind, name: '' }]);
-    edit('child');
+    setDrafts((current) => [...current, { id, kind, parentId, name: '' }]);
   };
-  const remove = (kind: LanguageVarietyKind, group: Draft[], index: number) => {
-    const next = drafts.filter((draft) => draft.id !== group[index]?.id);
-    const neighbor = group[index + 1] ?? group[index - 1];
-    returnFocus.current = kind;
-    focus.current = neighbor?.id ?? kind;
-    setDrafts(next);
-    setSelected((current) => ({ ...current, [kind]: neighbor?.id }));
-    if (!next.length) edit('');
+  const entries = (parentId: string, kind: Draft['kind']) =>
+    drafts.filter((d) => d.parentId === parentId && d.kind === kind);
+  const discard = (draft: Draft) => {
+    const group = entries(draft.parentId, draft.kind);
+    const index = group.indexOf(draft);
+    const next = group[index + 1] ?? group[index - 1];
+    focus.current = next && !next.ready ? next.id : trigger(draft);
+    setDrafts((current) => current.filter((d) => d.id !== draft.id));
   };
-  const save = () => {
-    const snapshot = model.snapshot;
-    if (
-      !editingChildren ||
-      !snapshot ||
-      !drafts.length ||
-      drafts.some((draft) => !draft.name.trim())
-    )
-      return;
-    const inheritRole = (role: 'objectLanguages' | 'workingLanguages') => {
-      const members = snapshot[role];
-      if (!members.some((row) => row.languageId === language.id)) return members;
-      return [
-        ...members,
-        ...drafts.map((draft) => ({ languageId: draft.id, orthographyId: null })),
-      ];
-    };
-    const newLanguages = drafts.map((draft) => ({
-      draftId: draft.id,
-      parentId: language.id,
-      varietyKind: draft.kind,
-      definition: { name: { und: draft.name.trim() }, sourceType: 'user-custom' },
-    }));
-    run(async (operationId) => {
-      const result = await client.updateProjectMetadata(
-        sessionId,
-        {
-          id: snapshot.id,
-          expectedRevision: snapshot.revision,
-          patch: {
-            objectLanguages: inheritRole('objectLanguages'),
-            workingLanguages: inheritRole('workingLanguages'),
-            newLanguages,
-          },
-        },
-        operationId,
-      );
-      return { revision: result.revision };
+  const field = (draft: Draft, index: number, owner: string) => {
+    const local = draft.kind === 'vernacular';
+    const group = t(locale, local ? 'app.directory.vernaculars' : 'app.directory.dialects');
+    const removeLabel = tf(locale, 'app.directory.removeVariety', {
+      group,
+      name: draft.name.trim() || String(index + 1),
     });
-  };
-
-  if (language.varietyKind === 'vernacular' && children.length === 0) return null;
-
-  return (
-    <DirectoryDisclosure
-      title={t(locale, 'app.directory.varieties')}
-      {...(children.length
-        ? { caption: tf(locale, 'app.directory.childrenCount', { count: children.length }) }
-        : {})}
-    >
-      <form
-        ref={form}
-        className="directory-child-editor"
-        onKeyDownCapture={protectCompositionEnter}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save();
+    if (draft.ready)
+      return (
+        <LanguageBranch
+          key={draft.id}
+          label={
+            <>
+              <span>{draft.name}</span>
+              <div className="variety-tools">
+                <IconTipButton
+                  label={removeLabel}
+                  className="icon-btn"
+                  onClick={() => discard(draft)}
+                >
+                  {trash}
+                </IconTipButton>
+              </div>
+            </>
+          }
+        />
+      );
+    const update = (patch: Partial<Draft>) =>
+      setDrafts((current) => current.map((d) => (d.id === draft.id ? { ...d, ...patch } : d)));
+    const accept = () => {
+      const input = findControl(draft.id);
+      if (!input?.reportValidity()) return;
+      focus.current = trigger(draft);
+      update({ ready: true, name: draft.name.trim().normalize() });
+    };
+    const input = (
+      <DirectoryInput
+        form={formId}
+        name={draft.id}
+        required
+        pattern=".*\S.*"
+        aria-label={tf(locale, 'app.directory.varietyEntry', { group, index: index + 1 })}
+        value={draft.name}
+        onChange={(e) => update({ name: e.target.value })}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            discard(draft);
+          }
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            accept();
+          }
         }}
-      >
-        {varietyKinds.map((kind) => {
-          const label = t(
-            locale,
-            kind === 'dialect' ? 'app.directory.dialects' : 'app.directory.vernaculars',
-          );
-          const existing = children.filter((child) => child.varietyKind === kind);
-          const canAdd =
-            language.varietyKind !== 'vernacular' &&
-            (language.varietyKind !== 'dialect' || kind === 'vernacular');
-          if (!canAdd && !existing.length) return null;
-          const group = editingChildren ? drafts.filter((draft) => draft.kind === kind) : [];
-          const selectedIndex = group.findIndex((draft) => draft.id === selected[kind]);
-          const currentIndex = group.length === 1 ? 0 : selectedIndex;
-          const current = group[currentIndex];
-          return (
-            <div className="directory-variety-group" role="group" aria-label={label} key={kind}>
-              <span className="directory-variety-label">{label}</span>
-              <ul className="directory-children" aria-label={label}>
-                {existing.map((child) => (
-                  <li key={child.id}>{dashboardTitle(child.name, locale)}</li>
-                ))}
-                {group.map((draft, index) => (
-                  <li key={draft.id}>
-                    <DirectoryInput
-                      name={draft.id}
-                      required
-                      pattern=".*\S.*"
-                      aria-label={tf(locale, 'app.directory.varietyEntry', {
-                        group: label,
-                        index: index + 1,
-                      })}
-                      value={draft.name}
-                      onFocus={() => setSelected((state) => ({ ...state, [kind]: draft.id }))}
-                      onChange={(event) => {
-                        const name = event.target.value;
-                        setDrafts((drafts) =>
-                          drafts.map((item) => (item.id === draft.id ? { ...item, name } : item)),
-                        );
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-              {canAdd && (
-                <div className="directory-variety-actions">
-                  <PanelButton
-                    variant="ghost"
-                    disabled={!current}
-                    aria-label={tf(locale, 'app.directory.removeVariety', {
-                      group: label,
-                      name: current?.name.trim() || String(currentIndex + 1),
-                    })}
-                    onClick={() => remove(kind, group, currentIndex)}
-                  >
-                    {t(locale, 'app.directory.delete')}
-                  </PanelButton>
-                  <PanelButton
-                    name={kind}
-                    variant="ghost"
-                    disabled={model.recordOpen && !editingChildren}
-                    aria-label={t(
-                      locale,
-                      kind === 'dialect'
-                        ? 'app.directory.addDialect'
-                        : 'app.directory.addVernacular',
-                    )}
-                    onClick={() => add(kind)}
-                  >
-                    {t(locale, 'app.directory.addVariety')}
-                  </PanelButton>
-                </div>
+        validateValue={(value) => {
+          const same = (name: string) => name.trim().normalize() === value.normalize();
+          const duplicate =
+            visible.some((n) => n.parentId === draft.parentId && same(title(n))) ||
+            drafts.some((d) => d.id !== draft.id && d.parentId === draft.parentId && same(d.name));
+          return value && duplicate
+            ? tf(locale, 'app.creation.duplicateVariety', { name: value, parent: owner })
+            : '';
+        }}
+      />
+    );
+    return (
+      <LanguageBranch
+        key={draft.id}
+        editing
+        label={
+          <div className="directory-local-entry">
+            <div>{input}</div>
+            <PanelButton variant="ghost" aria-label={removeLabel} onClick={() => discard(draft)}>
+              {t(locale, 'app.dashboard.cancel')}
+            </PanelButton>
+            <PanelButton disabled={!draft.name.trim()} onClick={accept}>
+              {t(locale, 'app.directory.addVariety')}
+            </PanelButton>
+          </div>
+        }
+      />
+    );
+  };
+  const root = !language.parentId;
+  const branch = (n: Node, current = false): React.ReactNode => {
+    const dialect = current && root;
+    const kind = dialect ? 'dialect' : 'vernacular';
+    const group = entries(n.id, kind);
+    const nested = dialect ? dialects : [];
+    const leaves = locals.filter((child) => child.parentId === n.id);
+    const pending = removed.includes(n.id);
+    const open = group.find((draft) => !draft.ready);
+    const canAdd = dialect || n.varietyKind === 'dialect';
+    const hasChildren = !!(nested.length || leaves.length || group.length);
+    const name = current ? rootName : title(n);
+    const label = dialect
+      ? t(locale, 'app.directory.addDialect')
+      : current
+        ? t(locale, 'app.directory.addVernacular')
+        : tf(locale, 'app.creation.localFor', { name });
+    return (
+      <LanguageBranch
+        key={n.id}
+        group={name}
+        active={!!open || pending || (current && !hasChildren)}
+        label={
+          <>
+            {current ? <strong>{name}</strong> : link(n)}
+            <div className="variety-tools" data-removed={pending}>
+              {canAdd && !pending && (
+                <IconTipButton
+                  className="icon-btn"
+                  label={label}
+                  name={dialect ? 'dialect' : 'local-' + n.id}
+                  disabled={!assigned(n.id)}
+                  onClick={() => {
+                    if (!dialect && open) findControl(open.id)?.focus();
+                    else add(kind, n.id);
+                  }}
+                >
+                  <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
+                </IconTipButton>
               )}
+              {!current &&
+                !open &&
+                (pending ? (
+                  <PanelButton
+                    variant="ghost"
+                    size="compact"
+                    aria-label={actionLabel(n)}
+                    onClick={() => toggle(n.id)}
+                  >
+                    {t(locale, 'app.directory.undoRemoval')}
+                  </PanelButton>
+                ) : (
+                  <BranchRemove
+                    label={actionLabel(n)}
+                    reason={blocked(n.id)}
+                    onRemove={() => toggle(n.id)}
+                  >
+                    {trash}
+                  </BranchRemove>
+                ))}
             </div>
-          );
-        })}
-        {unclassified.length > 0 && (
-          <p className="directory-unclassified-varieties">
-            {tf(locale, 'app.directory.unclassifiedVarieties', {
-              names: new Intl.ListFormat(locale).format(
-                unclassified.map((child) => dashboardTitle(child.name, locale)),
-              ),
+          </>
+        }
+      >
+        {hasChildren && (
+          <>
+            {nested.map((child) => branch(child))}
+            {leaves.map((child) => branch(child))}
+            {group.map((draft, index) => field(draft, index, name))}
+          </>
+        )}
+      </LanguageBranch>
+    );
+  };
+  return (
+    <section className="directory-varieties">
+      <FormSectionHeading>{t(locale, 'app.directory.varieties')}</FormSectionHeading>
+      <div ref={form} className="directory-child-editor" onKeyDownCapture={protectCompositionEnter}>
+        {removed.length > 0 && (
+          <p role="status">
+            {tf(locale, 'app.directory.pendingDeletion', {
+              names: visible
+                .filter((n) => removed.includes(n.id))
+                .map((n) => {
+                  const dialect = dialects.find((d) => d.id === n.parentId);
+                  return dialect ? title(dialect) + ' / ' + title(n) : title(n);
+                })
+                .join(' · '),
             })}
           </p>
         )}
-        {editingChildren && (
-          <DirectoryFooter
-            title={t(locale, 'app.directory.saveVarieties')}
-            saveDisabled={drafts.length === 0 || drafts.some((draft) => !draft.name.trim())}
-            cancel={() => edit('')}
-          />
-        )}
-      </form>
-    </DirectoryDisclosure>
+        {!assigned(language.id) && <p>{t(locale, 'app.directory.assignRoleFirst')}</p>}
+        <div className="variety-scroll">
+          <div className="variety-headings" aria-hidden="true">
+            {root && <span>{t(locale, 'app.projectFields.target.language')}</span>}
+            <span>{t(locale, 'app.creation.dialect')}</span>
+            <span>{t(locale, 'app.creation.local')}</span>
+          </div>
+          <ul
+            ref={tree}
+            onKeyDown={navigateBranches}
+            className="variety-tree"
+            aria-label={t(locale, 'app.directory.varieties')}
+          >
+            {branch(language, true)}
+          </ul>
+        </div>
+        {children
+          .filter((n) => !n.varietyKind)
+          .map((n) => (
+            <PanelButton
+              key={n.id}
+              disabled={model.recordOpen}
+              variant="ghost"
+              onClick={() => context.chooseLanguage(n.id)}
+            >
+              {tf(locale, 'app.directory.unclassifiedVarieties', { names: title(n) })}
+            </PanelButton>
+          ))}
+      </div>
+    </section>
   );
 }

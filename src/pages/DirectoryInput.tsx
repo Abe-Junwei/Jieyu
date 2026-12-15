@@ -3,7 +3,12 @@ import { joinClassNames } from '../components/ui/classNames';
 import { t, tf, useLocale } from '../i18n';
 
 // Keep native constraint checks, but place the correction next to the field, including in closed groups.
-export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
+export function DirectoryInput({
+  validateValue,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & {
+  validateValue?: ((value: string) => string) | undefined;
+}) {
   const locale = useLocale();
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
@@ -11,16 +16,27 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
   const validate = (input: HTMLInputElement) => {
     const v = input.validity;
     if (v.valid) return setError('');
+    if (v.customError) return setError(input.validationMessage);
     if (v.rangeOverflow || v.rangeUnderflow)
       return setError(tf(locale, 'app.directory.rangeError', { min: input.min, max: input.max }));
     if (v.stepMismatch) return setError(t(locale, 'app.directory.integerError'));
+    if (v.patternMismatch && props.pattern === '[a-z]{2}')
+      return setError(t(locale, 'app.directory.isoShortError'));
+    if (v.patternMismatch && props.name === 'glottocode')
+      return setError(t(locale, 'app.directory.glottoError'));
     if (v.patternMismatch && props.pattern === '[a-z]{3}')
       return setError(t(locale, 'app.directory.isoError'));
     setError(t(locale, v.badInput ? 'app.metadata.fieldInvalid' : 'app.metadata.fieldRequired'));
   };
   useLayoutEffect(() => {
-    if (ref.current?.validity.valid) setError('');
-  }, [props.required, props.disabled, props.value]);
+    const input = ref.current;
+    if (!input) return;
+    // A sibling edit can change a controlled field's uniqueness without changing its value.
+    if (validateValue && props.value !== undefined) {
+      input.setCustomValidity(validateValue(input.value.trim()));
+    }
+    if (input.validity.valid) setError('');
+  }, [props.required, props.disabled, props.value, validateValue]);
   return (
     <>
       <input
@@ -34,8 +50,14 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
           const input = event.currentTarget;
           validate(input);
           if (
-            Array.from(input.form?.elements ?? []).find((field) => field.matches(':invalid')) ===
-            input
+            Array.from(input.form?.elements ?? []).find(
+              (field) =>
+                (field instanceof HTMLInputElement ||
+                  field instanceof HTMLSelectElement ||
+                  field instanceof HTMLTextAreaElement) &&
+                field.willValidate &&
+                !field.validity.valid,
+            ) === input
           ) {
             const group = input.closest('details');
             if (group) group.open = true;
@@ -43,6 +65,8 @@ export function DirectoryInput(props: InputHTMLAttributes<HTMLInputElement>) {
           }
         }}
         onChange={(event) => {
+          if (validateValue)
+            event.currentTarget.setCustomValidity(validateValue(event.currentTarget.value.trim()));
           if (error) validate(event.currentTarget);
           props.onChange?.(event);
         }}

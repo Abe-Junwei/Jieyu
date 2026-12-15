@@ -6,6 +6,7 @@ import { IconTipButton } from '../ui/IconTip';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { ModalPanel } from '../ui/ModalPanel';
 import { PanelButton } from '../ui/PanelButton';
+import { VarietyRow, AddLocalVariety } from './VarietyRow';
 import { CreationInputTag } from './CreationInputTag';
 import type { useCreationVarietyInput } from './useCreationVarietyInput';
 
@@ -62,11 +63,7 @@ export function DesktopCreationVarietyFields({
         return;
       }
       onAdd({ name, ...(parent ? { dialectId: parent.draftId } : {}) });
-      if (isDialect) input.close();
-      else {
-        input.change('');
-        document.getElementById(field)?.focus();
-      }
+      input.close();
     }
     const trigger = { id: target, disabled, onClick: () => input.start(target) };
     if (isDialect && !current) return null;
@@ -89,19 +86,11 @@ export function DesktopCreationVarietyFields({
             />
           ))}
         {!current ? (
-          !isDialect && items.length ? (
-            <IconTipButton {...trigger} label={label} className="icon-btn">
-              <JieyuIcon name="Plus" />
-            </IconTipButton>
-          ) : (
-            <PanelButton {...trigger} variant="ghost" size="compact" aria-label={label}>
-              {t(locale, 'app.directory.addVernacular')}
-            </PanelButton>
-          )
+          <AddLocalVariety {...trigger} label={label} compact={!!items.length} />
         ) : (
           <FormField
             className="creation-variety-edit"
-            label={label}
+            label={isDialect ? undefined : label}
             htmlFor={field}
             error={
               current.error ? (
@@ -114,6 +103,7 @@ export function DesktopCreationVarietyFields({
             <div className="creation-entry">
               <input
                 id={field}
+                aria-label={isDialect ? label : undefined}
                 autoFocus
                 disabled={disabled}
                 value={current.value}
@@ -157,10 +147,10 @@ export function DesktopCreationVarietyFields({
   return (
     <div id={id} className="creation-variety-fields">
       {dialects.map((dialect) => (
-        <div className="creation-dialect" key={dialect.draftId}>
-          <div className="creation-dialect-row">
-            <span className="creation-kind">{t(locale, 'app.creation.dialect')}</span>
-            <strong>{dialect.name}</strong>
+        <VarietyRow
+          key={dialect.draftId}
+          name={<strong>{dialect.name}</strong>}
+          action={
             <IconTipButton
               label={tf(locale, 'app.creation.removeDialect', { name: dialect.name })}
               disabled={disabled}
@@ -173,9 +163,10 @@ export function DesktopCreationVarietyFields({
             >
               <JieyuIcon name="Trash" />
             </IconTipButton>
-          </div>
+          }
+        >
           {group(dialect)}
-        </div>
+        </VarietyRow>
       ))}
       {group()}
       {confirm && (

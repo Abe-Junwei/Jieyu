@@ -101,6 +101,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           },
         });
       const newer = await change(saved, 'Second');
+      // The error notification persists until dismissed. Recovery must remain available afterwards.
+      const warning = dialog.locator('.transcription-toast').filter({
+        hasText: /The save result is unconfirmed|保存结果尚未确认/,
+      });
+      await warning.locator('.transcription-toast-close').click();
+      await expect(warning).toHaveCount(0);
+      await expect(check).toBeEnabled();
       await check.click();
       const asset = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
       await asset.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
@@ -155,6 +162,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await expect(view).toBeFocused();
       await expect(dialog.locator('.metadata-source')).toContainText(other.source!.displayName);
+      const changedSource = dialog.locator('.toast-warning').filter({
+        hasText: /The source has changed|来源已变化/,
+      });
+      await changedSource.locator('.transcription-toast-close').click();
+      await expect(changedSource).toHaveCount(0);
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();

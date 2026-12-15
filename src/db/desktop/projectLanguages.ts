@@ -71,20 +71,12 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
 }
 
-function assertInheritedVarietyRoles(
-  db: SqliteDatabase,
-  parentId: string,
-  draftId: string,
-  lists: CreationLanguages,
-) {
-  const rows = db
-    .prepare('SELECT role FROM project_languages WHERE language_id=?')
-    .all(parentId) as { role: string }[];
-  for (const [role, members] of [
-    ['object', lists.objectLanguages],
-    ['working', lists.workingLanguages],
-  ] as const) {
-    if (rows.some((row) => row.role === role) !== members.some((row) => row.languageId === draftId))
+function assertInheritedVarietyRoles(parentId: string, draftId: string, lists: CreationLanguages) {
+  for (const members of [lists.objectLanguages, lists.workingLanguages]) {
+    if (
+      members.some((row) => row.languageId === parentId) !==
+      members.some((row) => row.languageId === draftId)
+    )
       throw new Error('language variety must inherit its parent roles');
   }
 }
@@ -128,17 +120,19 @@ export function prepareCreationLanguages(
     if (parentId === undefined) continue;
     if (!freshProject) {
       const parent = db
-        .prepare(
-          'SELECT variety_kind FROM languages WHERE id=? AND EXISTS(SELECT 1 FROM project_languages WHERE language_id=languages.id)',
-        )
-        .get(parentId) as { variety_kind: LanguageVarietyKind | null } | undefined;
-      if (!used.has(parentId) || !parent) throw Error('project parent is missing');
+        .prepare('SELECT variety_kind,parent_id FROM languages WHERE id=?')
+        .get(parentId) as
+        { variety_kind: LanguageVarietyKind | null; parent_id: string | null } | undefined;
+      if (identities.has(parentId) || !used.has(parentId) || !parent)
+        throw Error('project parent is missing');
       if (
+        (varietyKind === 'vernacular' && parent.variety_kind !== 'dialect') ||
+        (varietyKind === 'dialect' && parent.parent_id !== null) ||
         parent.variety_kind === 'vernacular' ||
         (parent.variety_kind === 'dialect' && varietyKind !== 'vernacular')
       )
         throw Error('language variety hierarchy is invalid');
-      if (varietyKind !== undefined) assertInheritedVarietyRoles(db, parentId, draftId, input);
+      if (varietyKind !== undefined) assertInheritedVarietyRoles(parentId, draftId, input);
     }
     db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
       freshProject ? identities.get(parentId)! : parentId,

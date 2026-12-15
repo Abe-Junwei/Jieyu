@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -55,7 +56,7 @@ export function DesktopAssetReconnect({
       <p>{source.candidate.filename}</p>
       <p>{t(locale, 'app.assets.reconnectHint')}</p>
       {model.busy && <p role="status">{t(locale, 'app.assets.checking')}</p>}
-      {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+      {model.unknown && <SaveOutcomeToast />}
       {model.failed && <p role="alert">{t(locale, 'app.assets.reconnectFailed')}</p>}
       {(model.loadFailed || model.failed) && (
         <PanelButton onClick={() => void model.load()}>

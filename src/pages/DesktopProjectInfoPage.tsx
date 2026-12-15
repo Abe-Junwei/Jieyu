@@ -1,3 +1,6 @@
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_PANEL } from '../utils/jieyuIcon';
+import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DirectoryDisclosureState } from './DirectoryDisclosure';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
@@ -13,6 +16,7 @@ export function DesktopProjectInfoPage({
   tab,
   setTab,
   actions,
+  footer,
   editing,
   feedback,
   loaded,
@@ -24,6 +28,7 @@ export function DesktopProjectInfoPage({
   tab: ProjectInfoTab;
   setTab: (tab: ProjectInfoTab) => void;
   actions: ReactNode;
+  footer?: ReactNode;
   editing: boolean;
   feedback: ReactNode;
   loaded: boolean;
@@ -126,6 +131,27 @@ export function DesktopProjectInfoPage({
           </div>
         </div>
       </DirectoryDisclosureState.Provider>
+      {footer}
     </div>
+  );
+}
+
+export function ProjectInfoTitleActions({
+  name,
+  close,
+}: {
+  name: string;
+  close: (() => void) | null;
+}) {
+  const label = t(useLocale(), 'app.dashboard.close');
+  return (
+    <>
+      <span>{name}</span>
+      {close && (
+        <PanelButton variant="ghost" aria-label={label} title={label} onClick={close}>
+          <JieyuIcon name="X" className={JIEYU_ICON_PANEL} />
+        </PanelButton>
+      )}
+    </>
   );
 }

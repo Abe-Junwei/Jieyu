@@ -8,7 +8,11 @@ import { beforeAll, afterEach, expect, it, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
-import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
+import {
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from '../db/desktop/projectSession';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import { createDefinition } from '../db/desktop/customFields';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -38,6 +42,7 @@ function fixture(
   optionalField = false,
   english = false,
   create?: { multipleObjects: boolean; created: (id: string) => void },
+  prepare?: (sessionId: string) => void,
 ) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-ui-'));
   roots.push(folder);
@@ -67,6 +72,9 @@ function fixture(
       },
     ],
   });
+  project.db
+    .prepare('UPDATE languages SET classification_path = ? WHERE id = ?')
+    .run('Existing path', 'language');
   if (optionalField) {
     const field = createDefinition(project.db, {
       targetType: 'project',
@@ -87,17 +95,29 @@ function fixture(
   }
   project.close();
   const { sessionId } = openDesktopSession(folder, [folder]);
+  prepare?.(sessionId);
   rememberOpenProjectSession(sessionId);
   let drop = unknown;
   let failRefresh = false;
+  let failDetail = false;
+  let roleOnly = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
+      if (failDetail && method === 'catalog.getLanguage') {
+        failDetail = false;
+        throw Error('detail interrupted');
+      }
       if (failRefresh && method === 'catalog.listLanguages') {
         failRefresh = false;
         throw Error('directory read interrupted');
+      }
+      if (roleOnly && method === 'project.metadata.update') {
+        const { patch } = args as { patch: Record<string, unknown> };
+        if (Object.hasOwn(patch, 'removeLanguages') || Object.hasOwn(patch, 'languageProfile'))
+          throw Error('unsupported metadata field');
       }
       const result = await callDesktopSession(session, method, args);
       if (
@@ -155,6 +175,12 @@ function fixture(
     close,
     read,
     host,
+    requireRoleOnly: () => {
+      roleOnly = true;
+    },
+    interruptDetail: () => {
+      failDetail = true;
+    },
     interruptRefresh: () => {
       failRefresh = true;
     },
@@ -423,7 +449,7 @@ it('keeps the project draft while saving a local distribution place separately',
   }
 });
 
-it('reveals a missing language in the collapsed role group when saving from another tab', async () => {
+it('reveals a missing language at its role checkbox before committing a language draft', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {
     desktopProjectInfoTabsEnabled: true,
@@ -434,19 +460,16 @@ it('reveals a missing language in the collapsed role group when saving from anot
     await screen.findByDisplayValue('Original');
     const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
     tab('Project languages');
-    fireEvent.click(await screen.findByText('Project language roles'));
-    const group = screen.getByRole('region', { name: 'Object languages (at least one)' });
-    for (const button of within(group).getAllByRole('button', { name: /Remove language/ }))
-      fireEvent.click(button);
-    tab('Orthographies');
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    const input = await screen.findByRole('combobox', { name: 'Object languages (at least one)' });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Object languages' }));
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    const input = await screen.findByRole('checkbox', { name: 'Object languages' });
     await waitFor(() => expect(input).toHaveFocus());
-    expect(input.closest('details')).toHaveAttribute('open');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Select at least one object language.');
-    expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
     expect(f.read().revision).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     tab('Basic information');
     expect(screen.getByDisplayValue('Original')).toBeVisible();
   } finally {
@@ -465,11 +488,28 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const name = await screen.findByRole('textbox', { name: 'Name' });
-    const save = screen.getByRole('button', { name: 'Save language' });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     expect(f.read().revision).toBe(0);
+    expect(screen.queryByLabelText('Classification path')).toBeNull();
+    const iso = screen.getByLabelText('ISO 639-3');
+    fireEvent.change(name, { target: { value: '' } });
+    fireEvent.change(iso, { target: { value: 'XX' } });
+    const save = screen.getByRole('button', { name: 'Save language' });
+    const basic = name.closest('details')!;
+    fireEvent.click(basic.querySelector('summary')!);
+    fireEvent.click(save);
+    expect(basic.open).toBe(true);
+    expect(name).toHaveFocus();
+    const bar = within(save.closest('footer')!);
+    await bar.findByText('Errors: 2');
+    fireEvent.change(name, { target: { value: 'Karang' } });
+    expect(iso).toHaveAttribute('aria-invalid', 'true');
+    await bar.findByText('Errors: 1');
+    fireEvent.change(iso, { target: { value: '' } });
+    expect(save).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeEnabled();
     fireEvent.change(name, { target: { value: 'Discard draft' } });
-    expect(save).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save language' })).toBeEnabled();
     expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Karang');
@@ -486,15 +526,24 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
       await callDesktopSession(f.sessionId, 'catalog.getLanguage', { id: 'language' }),
     ).toMatchObject({
       name: { und: 'Saved language' },
-      profile: { fields: { canonical_tag: 'kth' } },
+      profile: { fields: { canonical_tag: 'kth', classification_path: 'Existing path' } },
     });
-    expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
+    cleanup();
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      await callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'language' }),
+    ).toMatchObject({
+      name: { und: 'Saved language' },
+      profile: { fields: { canonical_tag: 'kth', classification_path: 'Existing path' } },
+    });
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }
 });
 
-it('saves both varieties lists together and keeps the parent selected', async () => {
+it('keeps only root languages in the directory and adds local varieties under dialects', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {
     desktopProjectInfoTabsEnabled: true,
@@ -505,19 +554,21 @@ it('saves both varieties lists together and keeps the parent selected', async ()
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const profileName = await screen.findByRole('textbox', { name: 'Name' });
-    const trigger = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
-    const disclosure = trigger.closest('details')!;
-    expect(disclosure).not.toHaveAttribute('open');
-    fireEvent.click(trigger);
-    const panel = within(disclosure);
+    const trigger = screen.getByText('Dialects and local varieties', { selector: 'h3' });
+    const panel = within(trigger.closest('section')!);
+    expect(panel.getByRole('list')).toBeVisible();
     const add = panel.getByRole('button', { name: 'Add dialect' });
+    const working = screen.getByRole('checkbox', { name: 'Working languages' });
+    fireEvent.click(working);
+    expect(add).toBeEnabled();
+    fireEvent.click(working);
+    expect(add).toBeEnabled();
     fireEvent.change(profileName, { target: { value: 'Unsaved parent' } });
-    expect(add).toBeDisabled();
+    expect(add).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     const folded = screen
-      .getByText('Dialects and local varieties', { selector: 'summary span' })
-      .closest('details')!;
-    if (!folded.open) fireEvent.click(folded.querySelector('summary')!);
+      .getByText('Dialects and local varieties', { selector: 'h3' })
+      .closest('section')!;
     const childPanel = within(folded);
     fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect' }));
     const dialect = childPanel.getByRole('textbox', { name: 'Dialects, entry 1' });
@@ -529,21 +580,34 @@ it('saves both varieties lists together and keeps the parent selected', async ()
     });
     fireEvent.click(childPanel.getByRole('button', { name: 'Remove Dialects, Discarded' }));
     expect(dialect).toHaveFocus();
-    fireEvent.click(childPanel.getByRole('button', { name: 'Add local variety' }));
-    const vernacular = childPanel.getByRole('textbox', { name: 'Local varieties, entry 1' });
-    expect(vernacular).toHaveFocus();
-    expect(childPanel.queryByRole('combobox')).not.toBeInTheDocument();
-    const save = childPanel.getByRole('button', { name: 'Save new entries' });
-    expect(save).toBeDisabled();
-    fireEvent.change(vernacular, { target: { value: 'Valley speech' } });
+    expect(childPanel.queryByRole('button', { name: 'Add local variety' })).toBeNull();
     expect(f.read().revision).toBe(0);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Parent saved' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByRole('heading', { name: 'Parent saved' });
+    expect(f.read().revision).toBe(1);
+    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
+    const hill = await screen.findByRole('button', { name: 'Hill dialect' });
+    expect(within(screen.getByRole('complementary')).queryByText('Hill dialect')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
+    expect(screen.getByRole('checkbox', { name: 'Object languages' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
+    fireEvent.click(hill);
+    await screen.findByRole('heading', { name: 'Hill dialect' });
+    const sub = screen.getByText('Dialects and local varieties', { selector: 'h3' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add local variety' }));
+    const vernacular = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
+    expect(vernacular).toHaveFocus();
+    const save = screen.getByRole('button', { name: 'Save language' });
+    expect(vernacular).toBeInvalid();
+    fireEvent.change(vernacular, { target: { value: 'Valley speech' } });
     fireEvent.click(save);
-    await within(childPanel.getByRole('list', { name: 'Local varieties' })).findByText(
-      'Valley speech',
-    );
-    expect(
-      within(childPanel.getByRole('list', { name: 'Dialects' })).getByText('Hill dialect'),
-    ).toBeVisible();
+    await waitFor(() => expect(f.read().revision).toBe(2));
+    await waitFor(() => expect(sub).not.toBeInTheDocument());
+    await screen.findByText('Dialects and local varieties', { selector: 'h3' });
+    await screen.findByRole('button', { name: 'Valley speech' });
     const saved = f.read();
     const readLanguage = (id: string) =>
       callDesktopSession(f.sessionId, 'catalog.getLanguage', { id });
@@ -557,26 +621,93 @@ it('saves both varieties lists together and keeps the parent selected', async ()
       name: { und: 'Hill dialect' },
     });
     expect(await readLanguage(saved.objectLanguages[2]!.languageId)).toMatchObject({
-      parentId,
+      parentId: saved.objectLanguages[1]!.languageId,
       varietyKind: 'vernacular',
       iso6393: null,
       name: { und: 'Valley speech' },
     });
-    expect(screen.getByRole('heading', { name: 'English' })).toBeVisible();
-    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('English');
-    fireEvent.click(screen.getByRole('button', { name: /^Hill dialect/ }));
-    await screen.findByRole('heading', { name: 'Hill dialect' });
-    const dialectFold = screen
-      .getByText('Dialects and local varieties', { selector: 'summary span' })
-      .closest('details')!;
-    if (!dialectFold.open) fireEvent.click(dialectFold.querySelector('summary')!);
-    expect(within(dialectFold).getByRole('button', { name: 'Add local variety' })).toBeEnabled();
-    expect(within(dialectFold).queryByRole('button', { name: 'Add dialect' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add dialect' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Valley speech/ }));
     await screen.findByRole('heading', { name: 'Valley speech' });
+    expect(screen.queryByText('Dialects and local varieties', { selector: 'h3' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Hill dialect/ }));
+    await screen.findByRole('heading', { name: 'Hill dialect' });
+    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
+    const leaf = saved.objectLanguages[2]!.languageId;
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
+    expect(await readLanguage(leaf)).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Valley speech' }));
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Hill renamed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByRole('heading', { name: 'Hill renamed' });
+    expect(f.read().revision).toBe(3);
+    cleanup();
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: leaf })).toBeNull();
     expect(
-      screen.queryByText('Dialects and local varieties', { selector: 'summary span' }),
-    ).toBeNull();
+      callDesktopSession(sessionId, 'catalog.getLanguage', {
+        id: saved.objectLanguages[1]!.languageId,
+      }),
+    ).toMatchObject({ name: { und: 'Hill renamed' } });
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
+it('retains unassigned language records across session reopen and role undo/redo', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    await screen.findByDisplayValue('Original');
+    const languages = () => fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    languages();
+    fireEvent.click(await screen.findByRole('button', { name: 'New language' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Island' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByRole('heading', { name: 'Island' });
+    const id = f.read().objectLanguages[1]!.languageId;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Object languages' }));
+    expect(screen.getByText('No role', { selector: '.form-inline-label' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await waitFor(() => expect(f.read().objectLanguages).toHaveLength(1));
+    expect(f.close).not.toHaveBeenCalled();
+    expect(f.read().title).toEqual({ und: 'Original' });
+    cleanup();
+    const scopeId = 'project/project';
+    const state = (scope: string) =>
+      callDesktopSession(f.sessionId, 'history.state', { scopeId: scope }) as ReturnType<
+        typeof import('../db/desktop/sessionHistory').historyState
+      >;
+    const replay = (direction: 'undo' | 'redo') => {
+      const frame = state(scopeId)[direction].at(-1)!;
+      return callDesktopSession(f.sessionId, 'history.' + direction, {
+        scopeId,
+        operationId: direction + '-role',
+        frameId: frame.frameId,
+        revisions: Object.fromEntries(
+          frame.scopeIds.map((scope) => [scope, state(scope).revision]),
+        ),
+      });
+    };
+    await replay('undo');
+    expect(f.read().objectLanguages[1]?.languageId).toBe(id);
+    await replay('redo');
+    expect(f.read().objectLanguages).toHaveLength(1);
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    const read = () =>
+      callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' }) as MetadataSnapshot;
+    expect(read().objectLanguages).toHaveLength(1);
+    expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id })).toMatchObject({
+      name: { und: 'Island' },
+    });
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }
@@ -634,13 +765,17 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     tab('Project languages');
     await click('New language');
     fill('Name', 'Valley');
-    fill('Project language roles', 'both');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
     await click('Save language');
     await screen.findByRole('heading', { name: 'Valley' });
     expect(f.read().title).toEqual({ und: 'Original' });
     const id = f.read().objectLanguages[1]!.languageId;
     expect(f.read().workingLanguages[1]!.languageId).toBe(id);
-    tab('Orthographies');
+    await click('Manage orthographies');
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await click('New orthography');
     fill('Name', 'Practical');
     fill('Script code', 'Latn');
@@ -649,6 +784,33 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     fill('Display order (space-separated, unlisted characters keep their order)', 'b a');
     await click('Save orthography');
     await screen.findByText('b a c');
+    tab('Project languages');
+    const firstPicker = await screen.findByRole('combobox', {
+      name: 'Object languages · Orthographies',
+    });
+    const choice = within(firstPicker).getByRole('option', {
+      name: /Practical/,
+    }) as HTMLOptionElement;
+    fireEvent.change(firstPicker, { target: { value: choice.value } });
+    expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeDisabled();
+    await click('Save language');
+    await waitFor(() => expect(firstPicker).not.toBeInTheDocument());
+    await click('Manage orthographies');
+    await screen.findByText('b a c');
+    await click('Edit');
+    expect(screen.getByText(/This orthography is in use/)).toBeVisible();
+    await click('Cancel');
+    tab('Project languages');
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Object languages · Orthographies' }),
+      { target: { value: '' } },
+    );
+    await click('Save language');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeEnabled(),
+    );
+    await click('Manage orthographies');
+    await screen.findByText('b a c');
     fill('Find characters in this orthography', 'ɑ');
     expect(screen.getByText('a')).toBeVisible();
     await click('Set default');
@@ -656,6 +818,20 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await click('Set default');
     await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).not.toBeNull());
     await screen.findByRole('button', { name: 'New orthography' });
+    tab('Project languages');
+    const objectDefault = await screen.findByRole('combobox', {
+      name: 'Object languages · Orthographies',
+    });
+    const workingDefault = screen.getByRole('combobox', {
+      name: 'Working languages · Orthographies',
+    });
+    const defaultId = f.read().workingLanguages[1]!.orthographyId;
+    expect(objectDefault).toHaveValue(defaultId);
+    fireEvent.change(workingDefault, { target: { value: '' } });
+    expect(objectDefault).toHaveValue(defaultId);
+    expect(f.read().workingLanguages[1]!.orthographyId).toBe(defaultId);
+    await click('Save language');
+    await waitFor(() => expect(workingDefault).not.toBeInTheDocument());
     tab('Population and use');
     const add = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
     fireEvent.click(add);
@@ -688,8 +864,16 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     const row = f.read().objectLanguages[1]!;
     expect(row.languageId).toBe(id);
     expect(row.orthographyId).not.toBeNull();
-    expect(f.read().workingLanguages[1]).toEqual(row);
-    expect(callDesktopSession(f.sessionId, 'catalog.getLanguage', { id })).toMatchObject({
+    expect(f.read().workingLanguages[1]).toEqual({ languageId: id, orthographyId: null });
+    cleanup();
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    const data = (await callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+      id: 'project',
+    })) as MetadataSnapshot;
+    expect(data.objectLanguages[1]).toEqual(row);
+    expect(data.workingLanguages[1]).toEqual({ languageId: id, orthographyId: null });
+    expect(callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id })).toMatchObject({
       parentId: null,
       profile: { observations: [{ year: 2000, values: { speaker_count_l1: 0 } }] },
     });
@@ -715,6 +899,13 @@ it('retries the same scheme operation after losing both the commit and inspectio
     fireEvent.click(screen.getByRole('button', { name: 'Save orthography' }));
     const retry = await screen.findByRole('button', { name: 'Retry' });
     expect(screen.getByDisplayValue('Unique scheme')).toBeDisabled();
+    expect(retry).toHaveFocus();
+    expect(await screen.findByText(/The save result is unconfirmed/)).toHaveClass(
+      'transcription-toast-text',
+    );
+    expect(document.querySelector('.directory-content')).not.toHaveTextContent(
+      'The save result is unconfirmed',
+    );
     const schemes = () =>
       callDesktopSession(f.sessionId, 'orthographies.list', { languageId: 'language' });
     expect(schemes()).toHaveLength(1);
@@ -785,9 +976,7 @@ it('keeps the parent draft when retrying a failed refresh after a successful rol
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     fireEvent.click(await screen.findByRole('button', { name: 'New language' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Island' } });
-    fireEvent.change(screen.getByLabelText('Project language roles'), {
-      target: { value: 'both' },
-    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
     f.interruptRefresh();
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     const retry = await screen.findByRole('button', { name: 'Retry' });
@@ -885,3 +1074,386 @@ it('ignores a late place lookup after cancellation and switching languages, with
     });
   }
 });
+
+it('confirms deletion of a different directory row and retains the unrelated project draft', async () => {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    const f = fixture();
+    fireEvent.change(await screen.findByDisplayValue('Original'), { target: { value: 'Pending' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const click = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    await click('New language');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Island' } });
+    await click('Save language');
+    await screen.findByRole('heading', { name: 'Island' });
+    const id = f.read().objectLanguages[1]!.languageId;
+    fireEvent.click(screen.getByRole('button', { name: /^Karang/ }));
+    await screen.findByRole('heading', { name: 'Karang' });
+    await click('Delete Island');
+    await click('Cancel');
+    expect(f.read().objectLanguages).toHaveLength(2);
+    await click('Delete Island');
+    await click('Delete language');
+    await screen.findByRole('heading', { name: 'Karang' });
+    expect(f.read().objectLanguages).toHaveLength(1);
+    expect(f.read().title).toEqual({ und: 'Original' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+    expect(screen.getByDisplayValue('Pending')).toBeVisible();
+    cleanup();
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id })).toBeNull();
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+});
+
+async function withDirectory(
+  run: (f: ReturnType<typeof fixture>) => Promise<void>,
+  prepare?: (sessionId: string) => void,
+) {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    await run(fixture(false, false, false, undefined, prepare));
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+}
+
+it('identifies an existing Glottocode before submitting a language draft', () =>
+  withDirectory(
+    async (f) => {
+      await screen.findByDisplayValue('Original');
+      fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+      await screen.findByDisplayValue('Karang');
+      const code = screen.getByLabelText('Glottocode');
+      fireEvent.change(code, { target: { value: 'demo1234' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+      expect(code).toHaveFocus();
+      expect(code).toHaveAccessibleDescription(/Other/);
+      fireEvent.change(code, { target: { value: 'demo1235' } });
+      expect(code).toHaveAttribute('aria-invalid', 'false');
+      expect(f.read().revision).toBe(0);
+    },
+    (sessionId) => {
+      callDesktopSession(sessionId, 'catalog.ensureProjectDefinition', {
+        name: { und: 'Other' },
+        sourceType: 'user-custom',
+        glottocode: 'demo1234',
+      });
+    },
+  ));
+
+it('recovers the detail after a read error and focuses invalid codes across folded sections', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    f.interruptDetail();
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(retry.closest('[data-narrow-detail]')).toHaveAttribute('data-narrow-detail', 'true');
+    fireEvent.click(retry);
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveFocus();
+    const codes = ['glottocode', 'iso6391', 'iso6392b', 'iso6392t'].map((key) =>
+      document.querySelector<HTMLInputElement>('input[name=' + key + ']')!,
+    );
+    for (const input of codes) fireEvent.change(input, { target: { value: 'X' } });
+    const save = screen.getByRole('button', { name: 'Save language' });
+    for (const input of codes) {
+      fireEvent.click(save);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.change(input, { target: { value: '' } });
+    }
+    expect(save).not.toBeInTheDocument();
+    expect(f.read().revision).toBe(0);
+  }));
+
+it('keeps the whole draft and names the referenced dialect when a batch deletion fails', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const showChildren = async () => {
+      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
+    };
+    await showChildren();
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    for (const [index, value] of ['First', 'Second'].entries()) {
+      click('Add dialect');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Dialects, entry ' + (index + 1) }), {
+        target: { value },
+      });
+    }
+    click('Save language');
+    await waitFor(() => expect(f.read().revision).toBe(1));
+    await showChildren();
+    const before = f.read();
+    requireDesktopSession(f.sessionId)
+      .db.prepare(
+        "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
+      )
+      .run(JSON.stringify([before.objectLanguages[2]!.languageId]));
+    click('Delete First');
+    click('Delete Second');
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(name, { target: { value: 'Changed parent' } });
+    click('Save language');
+    const error = await screen.findByRole('alert');
+    expect(error).toHaveTextContent('Second');
+    expect(error).toHaveFocus();
+    expect(name).toHaveValue('Changed parent');
+    expect(f.read()).toEqual(before);
+    click('Keep Second');
+    click('Save language');
+    await screen.findByRole('heading', { name: 'Changed parent' });
+    expect(f.read().objectLanguages.map((row) => row.languageId)).toEqual([
+      before.objectLanguages[0]!.languageId,
+      before.objectLanguages[2]!.languageId,
+    ]);
+  }));
+
+it('adds the object role without sending removals and preserves the working default across reopen', async () => {
+  let lang = '',
+    scheme = '';
+  await withDirectory(
+    async (f) => {
+      f.requireRoleOnly();
+      await screen.findByDisplayValue('Original');
+      fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Chinese/ }));
+      await screen.findByRole('heading', { name: 'Chinese' });
+      const object = screen.getByRole('checkbox', { name: 'Object languages' });
+      expect(object).not.toBeChecked();
+      fireEvent.click(object);
+      fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+      await waitFor(() => expect(f.read().revision).toBe(2));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeEnabled(),
+      );
+      cleanup();
+      resetDesktopSessions();
+      const reopened = openDesktopSession(f.folder, [f.folder]);
+      const saved = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot;
+      expect(saved.objectLanguages).toContainEqual({ languageId: lang, orthographyId: null });
+      expect(saved.workingLanguages).toEqual([{ languageId: lang, orthographyId: scheme }]);
+    },
+    (session) => {
+      lang = (
+        callDesktopSession(session, 'catalog.ensureProjectDefinition', {
+          iso6393: 'zho',
+          name: { und: 'Chinese' },
+          sourceType: 'user-custom',
+        }) as { id: string }
+      ).id;
+      scheme = (
+        callDesktopSession(session, 'orthographies.create', {
+          name: { und: 'Hanyu Pinyin' },
+          languageId: lang,
+          sourceType: 'user-custom',
+          scriptTag: 'Latn',
+        }) as { id: string }
+      ).id;
+      callDesktopSession(session, 'project.metadata.update', {
+        id: 'project',
+        operationId: 'setup',
+        expectedRevision: 0,
+        patch: {
+          objectLanguages: [{ languageId: 'language', orthographyId: null }],
+          workingLanguages: [{ languageId: lang, orthographyId: scheme }],
+          newLanguages: [],
+        },
+      });
+    },
+  );
+});
+
+it('saves scheme details, cancels removal safely and deletes only the selected scheme on reopen', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    const click = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
+    await click('New orthography');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Field spelling' } });
+    fireEvent.change(screen.getByLabelText('Script code'), { target: { value: 'Latn' } });
+    await click('Save orthography');
+    await screen.findByRole('heading', { name: 'Field spelling' });
+    await click('Edit');
+    expect(screen.getByRole('button', { name: 'Save orthography' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Revised spelling' } });
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+    await click('Save orthography');
+    await screen.findByRole('heading', { name: 'Revised spelling' });
+    const list = (sessionId: string) =>
+      callDesktopSession(sessionId, 'orthographies.list', { languageId: 'language' });
+    expect(list(f.sessionId)).toMatchObject([
+      { name: { und: 'Revised spelling' }, scriptTag: 'Latn' },
+    ]);
+    await click('Edit');
+    await click('Remove');
+    await click('Cancel');
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    expect(list(f.sessionId)).toHaveLength(1);
+    await click('Remove');
+    await click('Remove orthography');
+    expect(await screen.findByText(/Undo or redo history still references/)).toHaveClass(
+      'transcription-toast-text',
+    );
+    expect(list(f.sessionId)).toHaveLength(1);
+    cleanup();
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    rememberOpenProjectSession(sessionId);
+    render(
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '/',
+            element: (
+              <LocaleProvider locale="en-US">
+                <ToastProvider>
+                  <DesktopMetadataDialog
+                    host={f.host}
+                    sessionId={sessionId}
+                    kind="project"
+                    id="project"
+                    onClose={f.close}
+                  />
+                </ToastProvider>
+              </LocaleProvider>
+            ),
+          },
+        ])}
+      />,
+    );
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
+    await screen.findByRole('heading', { name: 'Revised spelling' });
+    await click('Edit');
+    await click('Remove');
+    await click('Remove orthography');
+    await waitFor(() => expect(list(sessionId)).toHaveLength(0));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'New orthography' })).toBeEnabled(),
+    );
+    cleanup();
+    resetDesktopSessions();
+    expect(list(openDesktopSession(f.folder, [f.folder]).sessionId)).toEqual([]);
+  }));
+
+it('shows one action bar for the active draft and restores the project draft after cancelling language edits', () =>
+  withDirectory(async (f) => {
+    const title = await screen.findByDisplayValue('Original');
+    const bar = () => document.querySelector('.form-action-bar');
+    expect(bar()).toBeNull();
+    fireEvent.change(title, { target: { value: 'New title' } });
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.change(name, { target: { value: 'Draft' } });
+    expect(bar()).toHaveTextContent('Save language');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.click(screen.getAllByRole('tab')[0]!);
+    fireEvent.change(title, { target: { value: 'Original' } });
+    expect(bar()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(f.close).toHaveBeenCalledOnce();
+    expect(f.read().revision).toBe(0);
+  }));
+
+it('groups same-named local varieties by saved dialect, inherits its roles and reopens the atomic edit', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const button = (name: string) => screen.getByRole('button', { name });
+    const click = (name: string) => fireEvent.click(button(name));
+    const expand = async () => {
+      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
+    };
+    await expand();
+    for (const [i, name] of ['South', 'West'].entries()) {
+      click('Add dialect');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Dialects, entry ' + (i + 1) }), {
+        target: { value: name },
+      });
+    }
+    click('Save language');
+    await screen.findByRole('button', { name: 'South' });
+    await expand();
+    const [root, south, west] = f.read().objectLanguages;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
+    for (const name of ['South', 'West']) {
+      click('Add local variety to ' + name);
+      const input = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
+      fireEvent.change(input, { target: { value: 'River' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(input).not.toBeInTheDocument();
+      expect(button('Add local variety to ' + name)).toHaveFocus();
+    }
+    expect(button('Delete South')).toHaveAttribute('aria-disabled', 'true');
+    click('Save language');
+    await waitFor(() => expect(f.read().revision).toBe(2));
+    await expand();
+    const saved = f.read();
+    expect(saved.objectLanguages).toHaveLength(5);
+    expect(saved.workingLanguages).toEqual(saved.objectLanguages.slice(1));
+    expect(saved.workingLanguages.some((n) => n.languageId === root!.languageId)).toBe(false);
+    const rows = screen
+      .getAllByRole('listitem')
+      .filter((li) => li.matches('.variety-tree > li > ul > li'));
+    expect(rows).toHaveLength(2);
+    for (const row of rows)
+      expect(within(row).getByRole('button', { name: 'River' })).toBeVisible();
+    const southRow = within(button('South').closest('li')!);
+    fireEvent.click(southRow.getByRole('button', { name: 'Delete River' }));
+    expect(screen.getByText(/South \/ River/, { selector: 'p' })).toBeVisible();
+    click('Add local variety to South');
+    const duplicate = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
+    fireEvent.change(duplicate, { target: { value: 'River' } });
+    fireEvent.keyDown(duplicate, { key: 'Enter' });
+    expect(duplicate).toBeInvalid();
+    fireEvent.keyDown(duplicate, { key: 'Escape' });
+    fireEvent.click(southRow.getByRole('button', { name: 'Keep River' }));
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
+    cleanup();
+    const state = (scopeId: string) =>
+      callDesktopSession(f.sessionId, 'history.state', { scopeId }) as ReturnType<
+        typeof import('../db/desktop/sessionHistory').historyState
+      >;
+    for (const direction of ['undo', 'redo'] as const) {
+      const scopeId = 'project/project';
+      const frame = state(scopeId)[direction].at(-1)!;
+      await callDesktopSession(f.sessionId, 'history.' + direction, {
+        scopeId,
+        operationId: direction + '-variety',
+        frameId: frame.frameId,
+        revisions: Object.fromEntries(frame.scopeIds.map((id) => [id, state(id).revision])),
+      });
+      expect(f.read().objectLanguages).toHaveLength(direction === 'undo' ? 3 : 5);
+    }
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    for (const [index, parent] of [south, west].entries()) {
+      expect(
+        await callDesktopSession(sessionId, 'catalog.getLanguage', {
+          id: saved.objectLanguages[index + 3]!.languageId,
+        }),
+      ).toMatchObject({
+        parentId: parent!.languageId,
+        varietyKind: 'vernacular',
+        name: { und: 'River' },
+      });
+    }
+  }));
