@@ -2,7 +2,7 @@ import { useId, useRef } from 'react';
 import { t, useLocale } from '../../i18n';
 import type { CreationVariety } from '../../pages/desktopProjectCreationDraft';
 import { FormField } from '../ui/FormField';
-import { JieyuIcon } from '../ui/JieyuIcon';
+import { CreationInputTag } from './CreationInputTag';
 
 export const creationVarietyGroups = [
   ['dialect', 'app.directory.dialects'],
@@ -41,37 +41,44 @@ export function DesktopCreationVarietyFields({
             label={t(locale, key)}
             htmlFor={inputId}
           >
-            <div className="creation-variety-values">
-              {group.length > 0 && (
-                <div className="creation-variety-tags">
-                  {group.map(({ draftId, name }) => (
-                    <button
-                      key={draftId}
-                      type="button"
-                      className="creation-pending-language"
-                      disabled={disabled}
-                      aria-label={`${t(locale, 'app.dashboard.remove')} ${name}`}
-                      onClick={() => {
-                        onRemove(draftId);
-                        inputs.current[kind]?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <span>{name}</span>
-                      <JieyuIcon name="X" />
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div
+              className="creation-variety-values"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  event.preventDefault();
+                  inputs.current[kind]?.focus();
+                }
+              }}
+            >
+              {group.map(({ draftId, name }) => (
+                <CreationInputTag
+                  key={draftId}
+                  name={name}
+                  disabled={disabled}
+                  removeLabel={t(locale, 'app.dashboard.remove')}
+                  onRemove={() => {
+                    onRemove(draftId);
+                    inputs.current[kind]?.focus({ preventScroll: true });
+                  }}
+                />
+              ))}
               <input
                 id={inputId}
                 ref={(element) => {
                   inputs.current[kind] = element;
                 }}
                 disabled={disabled}
-                placeholder={t(locale, 'app.creation.addVarietyName')}
+                placeholder={group.length ? '' : t(locale, 'app.creation.addVarietyName')}
                 onBlur={(event) => add(event.currentTarget)}
                 onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === 'Backspace' && !event.currentTarget.value && group.length) {
+                    event.preventDefault();
+                    if (!event.repeat)
+                      event.currentTarget.previousElementSibling?.querySelector('button')?.focus();
+                    return;
+                  }
+                  if (event.key !== 'Enter') return;
                   event.preventDefault();
                   add(event.currentTarget);
                 }}

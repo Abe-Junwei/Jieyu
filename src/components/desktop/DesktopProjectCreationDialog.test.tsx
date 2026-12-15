@@ -63,7 +63,7 @@ async function fill() {
     expect(
       within(input.closest('section')!).queryByRole('button', { name: 'Remove language English' }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 language' }));
     fireEvent.blur(input);
   }
 }
@@ -145,6 +145,7 @@ it('preserves selected languages when the catalog fails and only offers an expli
   });
   await fill();
   fails = true;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add language' })[0]!);
   const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: 'other' } });
@@ -346,4 +347,40 @@ it('keeps an occupied target in the editable creation form with a specific corre
   expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
   expect(screen.getByDisplayValue('/fieldwork')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Check creation result' })).toBeNull();
+});
+
+it('cancels pending additions independently and returns to direct search after the last removal', async () => {
+  const french: CreationCatalogLanguage = {
+    ...english,
+    draftId: 'catalog:fra',
+    label: 'French',
+    english: 'French',
+    iso6393: 'fra',
+    definition: { ...english.definition, name: { und: 'French' }, iso6393: 'fra' },
+  };
+  show({
+    searchCreationLanguages: async () => ({ entries: [english, french], total: 2, next: null }),
+  });
+  await fill();
+  for (const name of ['Object languages (at least one)', 'Working languages (at least one)']) {
+    const group = within(screen.getByRole('region', { name }));
+    const append = group.getByRole('button', { name: 'Add language' });
+    expect(group.queryByRole('combobox', { name })).toBeNull();
+    fireEvent.click(append);
+    const input = group.getByRole('combobox', { name });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'fra' } });
+    fireEvent.click(await group.findByRole('option', { name: 'French' }));
+    expect(group.getByRole('button', { name: 'Deselect French' })).toBeVisible();
+    fireEvent.click(group.getByRole('button', { name: 'Cancel search' }));
+    expect(append).toHaveFocus();
+    expect(group.queryByText('French')).toBeNull();
+    fireEvent.click(append);
+    expect(group.getByRole('combobox', { name })).toHaveValue('');
+    expect(group.queryByRole('button', { name: 'Deselect French' })).toBeNull();
+    fireEvent.keyDown(group.getByRole('combobox', { name }), { key: 'Escape' });
+    fireEvent.click(group.getByRole('button', { name: 'Remove language English' }));
+    expect(group.getByRole('combobox', { name })).toBeVisible();
+    expect(group.queryByRole('button', { name: 'Add language' })).toBeNull();
+  }
 });

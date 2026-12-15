@@ -82,7 +82,10 @@ export async function capturePanelThemes(
             )
               continue;
             node.focus({ preventScroll: true });
-            const style = getComputedStyle(node);
+            // The composite tag field draws the input halo around the entire group.
+            const surface = node.matches('.creation-variety-values > input')
+              ? node.parentElement! : node;
+            const style = getComputedStyle(surface);
             results.push({
               tag: node.tagName,
               className: node.className,

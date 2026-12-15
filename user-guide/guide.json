@@ -50,6 +50,7 @@
         "from-empty-practice-import-reopen",
         "guide-updates-context",
         "untimed-text-manuscript",
+        "creation-language-groups",
         "project-language-distribution"
       ],
       "dictKeys": [
@@ -86,6 +87,15 @@
         "app.creation.locationEmpty",
         "app.creation.changeLocation",
         "app.creation.preview",
+        "app.creation.objectTitle",
+        "app.creation.workingTitle",
+        "app.creation.minimum",
+        "app.creation.append",
+        "app.creation.cancelAppend",
+        "app.creation.addOne",
+        "app.creation.addMany",
+        "app.creation.chooseOrthography",
+        "app.creation.continueSearch",
         "app.creation.searchAndAdd",
         "app.creation.confirmLanguages",
         "app.creation.deselectLanguage",
@@ -1087,6 +1097,19 @@
         "src/pages/DesktopManuscriptAttachmentPicker.tsx",
         "src/pages/useDesktopManuscriptAttachmentsController.ts",
         "src/db/desktop/projectAssetContent.ts"
+      ]
+    },
+    {
+      "id": "creation-language-groups",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "project creation varieties persist after reopening ${locale}",
+      "sourcePaths": [
+        "src/components/desktop/DesktopProjectCreationDialog.tsx",
+        "src/components/desktop/DesktopCreationLanguageField.tsx",
+        "src/components/desktop/CreationLanguageMember.tsx",
+        "src/components/desktop/DesktopCreationVarietyFields.tsx",
+        "src/components/desktop/CreationInputTag.tsx",
+        "src/styles/pages/desktop-project-creation.css"
       ]
     },
     {

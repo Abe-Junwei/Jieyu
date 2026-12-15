@@ -38,7 +38,9 @@ export function DesktopProjectCreationDialog({
       focusRole.current = null;
       const frame = requestAnimationFrame(() =>
         document
-          .querySelector<HTMLInputElement>(`[data-creation-role="${role}"] input[role="combobox"]`)
+          .querySelector<HTMLElement>(
+            `[data-creation-role="${role}"] :is(.creation-add-language, input[role="combobox"])`,
+          )
           ?.focus(),
       );
       return () => cancelAnimationFrame(frame);
@@ -222,6 +224,10 @@ export function DesktopProjectCreationDialog({
             {(['object', 'working'] as const).map((role) => (
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
+                  groupTitle={t(
+                    locale,
+                    role === 'object' ? 'app.creation.objectTitle' : 'app.creation.workingTitle',
+                  )}
                   multipleSelection
                   inlineOptions
                   varieties={{

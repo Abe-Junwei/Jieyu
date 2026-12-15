@@ -219,37 +219,6 @@
   }
 }
 
-.creation-pending-language {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  min-height: 24px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control);
-  color: var(--text-primary);
-  background: var(--theme-accent-tint);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.creation-pending-language:hover {
-  background: color-mix(in srgb, var(--text-primary) 12%, var(--surface-panel));
-}
-
-.creation-pending-language > span {
-  min-width: 0;
-}
-
-.creation-pending-language > svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
 .creation-language-popover {
   position: relative;
   margin-top: 4px;
@@ -503,13 +472,18 @@
   min-width: 0;
 }
 
-.creation-language-card {
-  container-type: inline-size;
-  padding: var(--space-2);
+.creation-language-group {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
 }
 
+.creation-language-card {
+  container-type: inline-size;
+  padding: var(--space-2);
+}
+.creation-language-card + .creation-language-card {
+  border-top: 1px solid var(--border-soft);
+}
 .creation-language-card .creation-language-row {
   display: flex;
   min-height: 32px;
@@ -609,27 +583,137 @@
   align-items: center;
 }
 
-.creation-variety-values {
-  display: contents;
+.creation-languages:has(.creation-language-heading) {
+  gap: var(--space-1);
 }
-
-.creation-variety-field > .dialog-field-label {
-  grid-column: 1;
-}
-
-.creation-variety-values > input {
-  grid-column: 2;
-}
-
-.creation-variety-field:has(.creation-variety-tags) > .dialog-field-label,
-.creation-variety-field:has(.creation-variety-tags) .creation-variety-values > input {
-  grid-row: 2;
-}
-
-.creation-variety-tags {
-  grid-column: 2;
-  grid-row: 1;
+.creation-language-heading {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.creation-language-heading small {
+  font-size: var(--type-meta-tool-size);
+  color: var(--text-muted);
+}
+.creation-add-language {
+  margin-inline-start: auto;
+}
+.creation-add-language svg,
+.creation-language-check svg {
+  width: 16px;
+  height: 16px;
+}
+.creation-language-more {
+  display: flex;
+  justify-content: center;
+}
+.creation-language-option:has(.creation-language-check) {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+.creation-variety-field > .dialog-field-label {
+  align-self: start;
+  min-height: max(36px, calc(var(--type-body-reg-line) + 12px));
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+}
+.creation-variety-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px;
+  border: 1px solid var(--border-control);
+  background: var(--surface-panel);
+  border-radius: var(--radius-control);
+  cursor: text;
+}
+.creation-variety-values:focus-within {
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+.desktop-creation-dialog:is(.panel-design-match) .creation-variety-values > input {
+  line-height: var(--type-body-reg-line);
+  flex: 1 1 3em;
+  min-width: 0;
+  width: auto;
+  min-height: 24px;
+  height: auto;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.creation-pending-language,
+.creation-variety-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding-inline-start: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--theme-accent-tint);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.creation-pending-language > span,
+.creation-variety-tag > span {
+  min-width: 0;
+}
+.creation-pending-language .icon-btn,
+.creation-variety-tag .icon-btn {
+  flex: none;
+  --icon-btn-border: 0;
+  --icon-btn-background: transparent;
+  --icon-btn-min-width: 24px;
+  --icon-btn-height: 24px;
+  --icon-btn-border-radius: var(--radius-sm);
+  --icon-btn-padding: var(--space-1);
+}
+.creation-pending-language svg,
+.creation-variety-tag svg {
+  width: 16px;
+  height: 16px;
+}
+.creation-variety-tag svg {
+  opacity: 0;
+}
+.creation-variety-tag:hover svg,
+.creation-variety-tag:focus-within svg {
+  opacity: 1;
+}
+@media (hover: none), (forced-colors: active) {
+  .creation-variety-tag svg {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .creation-variety-values:focus-within {
+    outline: 1.5px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
+.desktop-creation-dialog .creation-languages .panel-button--ghost {
+  border: 0;
+  background: transparent;
+  font-size: var(--type-meta-tool-size);
+  color: var(--text-secondary);
+}
+.desktop-creation-dialog .creation-languages .panel-button--ghost:hover:not(:disabled),
+.desktop-creation-dialog .creation-languages .panel-button--ghost:focus-visible:not(:disabled) {
+  background-color: var(--overlay-hover-soft);
+  color: var(--text-primary);
+}
+.desktop-creation-dialog .creation-candidate-actions .panel-button--compact {
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2);
 }

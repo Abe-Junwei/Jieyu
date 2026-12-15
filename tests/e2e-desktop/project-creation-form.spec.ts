@@ -163,6 +163,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await object.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
       await dialog.locator('.creation-candidate-confirm').click();
+      const appendLanguage = dialog
+        .getByRole('region', { name: labels.object })
+        .locator('.creation-add-language');
+      await appendLanguage.click();
       await object.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       await expect(
         dialog.getByRole('option', { name: locale === 'zh-CN' ? '日语' : 'Japanese', exact: true }),
@@ -187,6 +191,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await working.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
       await dialog.locator('.creation-candidate-confirm').click();
+      await appendLanguage.click();
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
@@ -209,10 +214,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill(locale === 'zh-CN' ? '卡朗语合成示例' : 'Synthetic Karang');
       await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
       dialog = page.getByRole('dialog', { name: labels.title, exact: true });
-      await expect(
-        dialog.getByRole('combobox', { name: labels.object, exact: true }),
-      ).toBeFocused();
-      await page.keyboard.press('Escape'); // closes only the active language list
+      await expect(appendLanguage).toBeFocused();
+      await appendLanguage.click();
+      await object.press('Escape');
+      await expect(appendLanguage).toBeFocused();
       await expect(dialog).toBeVisible();
       expect(fs.readdirSync(parent)).toEqual([]);
       expect(fs.existsSync(path.join(profile, 'preferences', 'project-creations'))).toBe(false);
@@ -255,6 +260,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await window.evaluate((win) => win.setContentSize(800, 600));
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
+      const addWorking = dialog
+        .getByRole('region', { name: labels.working })
+        .locator('.creation-add-language');
+      await addWorking.click();
       await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       const pageScroll = await page.evaluate(() => globalThis.scrollY);
       const candidate = dialog.getByRole('option', {
@@ -286,8 +295,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             exact: true,
           }),
       ).toBeVisible();
-      await expect(narrowWorking).toBeFocused();
-      await expect(narrowWorking).toBeInViewport();
+      await expect(addWorking).toBeFocused();
+      await expect(addWorking).toBeInViewport();
       expect(await page.evaluate(() => globalThis.scrollY)).toBe(pageScroll);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
@@ -1018,9 +1027,22 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await workingDialect.fill('Discarded variety');
       await workingDialect.press('Enter');
       await expect(objectRole).toContainText('Discarded variety');
-      await workingRole.getByRole('button', { name: /Discarded variety/ }).click();
+      const removeTag = workingRole.getByRole('button', { name: /Discarded variety/ });
+      await expect(removeTag).toHaveCSS('width', '24px');
+      await expect(removeTag).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(removeTag).toHaveCSS('border-top-width', '0px');
+      await removeTag.hover();
+      await expect(removeTag.locator('svg')).toHaveCSS('opacity', '1');
+      await removeTag.click();
       await expect(workingDialect).toBeFocused();
       await expect(objectRole).not.toContainText('Discarded variety');
+      await workingDialect.fill('Temporary name');
+      await workingDialect.press('Enter');
+      await workingDialect.press('Backspace');
+      await expect(workingRole.getByRole('button', { name: /Temporary name/ })).toBeFocused();
+      await page.keyboard.press('Backspace');
+      await expect(workingDialect).toBeFocused();
+      await expect(objectRole).not.toContainText('Temporary name');
       await workingToggle.click();
       await expect(workingRole).toContainText(dialect);
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
@@ -1083,7 +1105,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const labels =
       locale === 'zh-CN'
         ? {
-            confirm: '确定',
             create: '创建项目',
             newProject: '新建项目',
             name: '项目名称（必填）',
@@ -1097,7 +1118,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             details: '项目信息',
           }
         : {
-            confirm: 'Confirm',
             create: 'Create project',
             newProject: 'New project',
             name: 'Project name (required)',
@@ -1197,7 +1217,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: `test-results/project-language-pending-${locale}.png`,
         animations: 'disabled',
       });
-      await pendingTag.click();
+      await pendingTag.getByRole('button').click();
       await expect(hoverCandidate).toHaveAttribute('aria-selected', 'false');
       await expect(pendingTag).toHaveCount(0);
       await hoverCandidate.click();
@@ -1223,12 +1243,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(japaneseOption).toHaveAttribute('aria-selected', 'true');
         }
         const popup = form.locator('.creation-language-popover');
-        const confirm = popup.getByRole('button', { name: labels.confirm, exact: true });
+        const count = role === labels.object ? 2 : 1;
+        const text = locale === 'zh-CN'
+          ? `添加 ${count} 种语言`
+          : `Add ${count} language${count === 1 ? '' : 's'}`;
+        const confirm = popup.getByRole('button', { name: text, exact: true });
         const lastButton = popup.getByRole('button').last();
-        await expect(lastButton).toHaveText(labels.confirm);
+        await expect(lastButton).toHaveText(text);
         await confirm.click();
         await expect(popup).toHaveCount(0);
-        await expect(picker).toBeFocused();
+        await expect(form.getByRole('region', { name: role }).locator('.creation-add-language')).toBeFocused();
       }
       if (fieldwork) {
         await expect(form.locator('.creation-variety-toggle')).toHaveCount(0);

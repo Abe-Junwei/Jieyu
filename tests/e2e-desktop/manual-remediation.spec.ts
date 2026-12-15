@@ -63,6 +63,10 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
         ),
       });
     }
+    const addLanguage = page
+      .getByRole('region', { name: 'Object languages (at least one)' })
+      .getByRole('button', { name: 'Add language', exact: true });
+    await addLanguage.click();
     const languageSearch = page.getByRole('combobox', {
       name: 'Object languages (at least one)',
       exact: true,
@@ -75,14 +79,15 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     await expect(page.getByRole('option', { name: 'French', exact: true })).toBeVisible();
     expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
     await languageSearch.press('Escape');
-    await expect(languageSearch).toBeFocused();
-    await expect(languageSearch).toBeInViewport();
+    await expect(addLanguage).toBeFocused();
+    await expect(addLanguage).toBeInViewport();
     // Removing in-flow results can shorten the scroll range at large font sizes.
     const scroll = await body.evaluate((element) => ({
       top: element.scrollTop,
       maximum: element.scrollHeight - element.clientHeight,
     }));
-    expect(scroll.top).toBe(Math.min(scrollBefore, scroll.maximum));
+    // scrollHeight and clientHeight round independently at 140% scale.
+    expect(Math.abs(scroll.top - Math.min(scrollBefore, scroll.maximum))).toBeLessThanOrEqual(1);
     await page.evaluate(() => {
       document.documentElement.style.removeProperty('--ui-font-scale');
       document.documentElement.removeAttribute('data-theme');

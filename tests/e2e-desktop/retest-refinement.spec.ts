@@ -40,37 +40,17 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await expect(page.locator('.transcription-toast')).toHaveCount(0);
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('button', { name: '创建项目', exact: true }).click();
-    const toast = page.locator('.transcription-toast');
-    await expect(toast).toBeVisible();
-    const closeIsReachable = await toast
-      .locator('button')
-      .last()
-      .evaluate((button) => {
-        const box = button.getBoundingClientRect();
-        return button.contains(
-          document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
-        );
-      });
-    expect(closeIsReachable).toBe(true);
-    const geometry = await toast.evaluate((n) => {
-      const stack = n.closest('.transcription-toast-container')!;
-      const box = stack.getBoundingClientRect();
-      return {
-        position: getComputedStyle(stack).position,
-        center: Math.abs(box.x + box.width / 2 - innerWidth / 2),
-        bottom: innerHeight - box.bottom,
-      };
-    });
-    expect(geometry.position).toBe('fixed');
-    expect(geometry.center).toBeLessThan(1);
-    expect(geometry.bottom).toBeCloseTo(64, 0);
-    await toast.evaluate(async (n) => {
-      await Promise.all(n.getAnimations().map((a) => a.finished));
-    });
-    await page.screenshot({ path: info.outputPath('toast-global-bottom-zh.png') });
+    // Validation belongs to the field, not the global notification stack.
+    const invalidName = page.locator('#creation-project-name');
+    await expect(invalidName).toBeFocused();
+    await expect(invalidName).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#creation-project-name-error')).toBeVisible();
+    await expect(page.locator('.transcription-toast')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('project-field-errors-zh.png') });
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByLabel('项目名称（必填）', { exact: true }).fill('Karang retest');
-    await expect(toast).toHaveCount(0);
+    await expect(page.locator('#creation-project-name-error')).toHaveCount(0);
+    await expect(page.locator('.transcription-toast')).toHaveCount(0);
     await stubFolderDialog(app, parent);
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('button', { name: '选择位置…', exact: true }).click();
@@ -81,18 +61,18 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       const register = actions.getByRole('button', { name: '登记新语言…', exact: true });
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-      const more = actions.getByRole('button', { name: /加载更多/ });
+      const more = page
+        .locator('.creation-language-more')
+        .getByRole('button', { name: /加载更多/ });
       await expect(more).toBeVisible();
-      if (await more.count()) {
-        const a = await register.boundingBox();
-        const b = await more.boundingBox();
-        expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
-        expect(await more.getAttribute('class')).toContain('panel-button--primary');
-        const container = await actions.boundingBox();
-        expect.soft(a!.x - container!.x).toBeGreaterThanOrEqual(16);
-        expect(b!.x - (a!.x + a!.width)).toBeGreaterThan(8);
-        expect.soft(container!.x + container!.width - b!.x - b!.width).toBeGreaterThanOrEqual(16);
-      }
+      const confirm = actions.locator('.creation-candidate-confirm');
+      await expect(confirm).toBeDisabled();
+      const a = (await register.boundingBox())!;
+      const b = (await confirm.boundingBox())!;
+      const pagination = (await more.boundingBox())!;
+      expect(pagination.y + pagination.height).toBeLessThanOrEqual(a.y);
+      expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(1);
+      expect(b.x - (a.x + a.width)).toBeGreaterThan(8);
       await page.screenshot({
         path: info.outputPath(
           `language-actions-${name.startsWith('对象') ? 'object' : 'working'}-zh.png`,
@@ -101,7 +81,7 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       await input.fill('eng');
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       await page.getByRole('option', { name: '英语', exact: true }).click();
-      await input.press('Escape');
+      await confirm.click();
     }
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('button', { name: '创建项目', exact: true }).click();
@@ -109,15 +89,10 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('button', { name: '新建文稿', exact: true }).click();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-    const select = page.getByLabel('默认语言（必选一种）', { exact: true });
-    await expect(select).toHaveCSS('appearance', 'base-select');
-    const selectedValue = await select.inputValue();
-    await select.click();
-    await expect(select).toHaveJSProperty('value', selectedValue);
-    await page.screenshot({ path: info.outputPath('default-language-picker-zh.png') });
-    await select.press('Escape');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(select).toHaveValue(selectedValue);
+    const choices = page.getByRole('dialog').getByRole('group', { name: '对象语言（至少一种）' });
+    await expect(choices).toHaveCount(1);
+    await expect(choices).toContainText('英语');
+    await page.screenshot({ path: info.outputPath('object-language-membership-zh.png') });
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
@@ -144,7 +119,7 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await expect(page.getByRole('heading', { name: '备份已恢复，副本已准备好' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('backup-success-zh.png') });
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-    await page.getByRole('button', { name: '打开恢复副本', exact: true }).click();
+    await page.getByRole('button', { name: '打开恢复的副本', exact: true }).click();
     await expect(page.locator('.dashboard-current-project .dashboard-project-row')).toHaveCount(2);
     await expect(page.locator('.dashboard-current-project')).toContainText('恢复副本');
     await expect(page.locator('.dashboard-current-project')).toContainText('restored-copy');
