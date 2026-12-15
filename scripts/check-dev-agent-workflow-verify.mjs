@@ -2,7 +2,7 @@
 // scripts/check-dev-agent-workflow-verify.mjs
 //
 // 开发 Agent（Cursor/Copilot/Kimi）工作流 verify 守卫 — 不是产品内 AI 助手。
-// 在 agent 收尾时检查 Explore→Research→Plan 门禁是否被跳过：
+// 根据变更风险检查规格及设计证据：
 //   1) SDD 触发信号（客观 diff 启发式）出现但 specs/ 无对应活动 → FAIL
 //   2) specs/ 有改动 → 跑 check-spec-research-filled
 //   3) 仅 dev-agent 配置改动 → 跳过 SDD 启发式（避免自举误报）
@@ -33,8 +33,6 @@ const DEV_AGENT_CONFIG_PATHS = [
   'scripts/check-spec-research-filled.test.ts',
 ];
 
-const FEATURE_FLAG_FILES = new Set(['src/ai/config/featureFlags.ts', 'src/featureFlags.ts']);
-
 /**
  * @param {ChangedFile[]} files
  */
@@ -53,41 +51,20 @@ export function isDevAgentConfigOnlyChange(files) {
 export function detectSddTriggerSignals(files) {
   const triggers = [];
   const norm = (p) => p.replace(/\\/g, '/');
-  const isAdd = (f) => f.status === 'A' || f.status === '??';
-  const isTouch = (f) => f.status === 'A' || f.status === 'M' || f.status === '??' || f.status === 'R';
-
-  for (const f of files) {
-    const p = norm(f.path);
-    if (/^src\/pages\/use[A-Z][A-Za-z0-9]*Controller\.ts$/.test(p) && isAdd(f)) {
-      triggers.push({ kind: 'new_controller', detail: p });
-    }
-    if (
-      /^src\/services\/[A-Z][A-Za-z0-9]*\.ts$/.test(p)
-      && isAdd(f)
-      && !p.endsWith('.test.ts')
-    ) {
-      triggers.push({ kind: 'new_service', detail: p });
-    }
-    if (/^src\/db\/migrations\//.test(p) && isAdd(f)) {
+  const paths = files.map((f) => norm(f.path))
+    .filter((p) => !/\.(test|spec)\.[jt]sx?$|\/__tests__\//.test(p));
+  for (const p of paths) {
+    if (p.startsWith('src/db/migrations/') || /^src\/db\/desktop\/\w+Migration\.ts$/.test(p)) {
       triggers.push({ kind: 'schema_migration', detail: p });
     }
-    if (p === 'src/db/schemas.ts' && isTouch(f)) {
+    if (p === 'src/db/schemas.ts' || p === 'src/db/desktop/schema.ts') {
       triggers.push({ kind: 'schema_touch', detail: p });
-    }
-    if (FEATURE_FLAG_FILES.has(p) && isTouch(f)) {
-      triggers.push({ kind: 'feature_flag_touch', detail: p });
     }
   }
 
-  const controllers = files.filter((f) => {
-    const p = norm(f.path);
-    return /^src\/pages\/use[A-Z][A-Za-z0-9]*Controller\.ts$/.test(p) && isTouch(f);
-  });
-  if (controllers.length >= 3) {
-    triggers.push({
-      kind: 'cross_controllers',
-      detail: controllers.map((c) => norm(c.path)).join(', '),
-    });
+  const controllers = paths.filter((p) => /^src\/pages\/use[A-Z]\w*Controller\.ts$/.test(p));
+  if (controllers.length && paths.some((p) => /^src\/(services|db)\//.test(p))) {
+    triggers.push({ kind: 'cross_layer', detail: controllers.join(', ') });
   }
 
   return triggers;
@@ -186,15 +163,8 @@ export function verifyDevAgentWorkflow(changedFiles, injected = {}) {
       [
         'SDD 触发信号已出现，但没有仍存在、且 design 不是 draft 的 specs/<slug>/ 三件套。',
         'specs/README.md、纯删除、以及 draft 都不算 Implement 已有规格。',
-        '按 copilot-instructions.md §5.1.5 / §5.2.1：须先 Research → Plan（含 spec 三件套）再 Implement。',
-        '触发信号：',
+        '按 copilot-instructions.md §5.2.1 关联风险对应的规格，记录复用依据、决策和验证方法。',
         lines,
-        '',
-        'Plan 阶段 checklist（须用户确认后再继续 Implement）：',
-        '1. Research 综述是否写入 spec design.md §1（非占位符）',
-        '2. requirements / design / tasks 三件套是否齐',
-        '3. 落位文件 + 验证命令是否明确',
-        '4. 用户是否已确认 Plan',
       ].join('\n'),
     );
   }
@@ -272,6 +242,7 @@ export function collectWorkingTreeChanges(repoRoot) {
   for (const line of runGitLines(repoRoot, ['diff', '--name-status', 'HEAD'])) {
     const renamed = line.match(/^R\d+\s+(\S+)\s+(\S+)$/);
     if (renamed) {
+      merge('D', renamed[1]);
       merge('R', renamed[2]);
       continue;
     }
@@ -281,6 +252,7 @@ export function collectWorkingTreeChanges(repoRoot) {
   for (const line of runGitLines(repoRoot, ['diff', '--name-status', '--cached'])) {
     const renamed = line.match(/^R\d+\s+(\S+)\s+(\S+)$/);
     if (renamed) {
+      merge('D', renamed[1]);
       merge('R', renamed[2]);
       continue;
     }

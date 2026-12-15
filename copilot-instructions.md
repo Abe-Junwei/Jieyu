@@ -3,7 +3,7 @@ title: 解语 Copilot 项目级开发约束（canonical full text）
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-15
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -11,58 +11,17 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 ## 权威范围与单一事实来源
 
-- **本文件**是解语仓库内 **项目级工程约束**（编排层与 controller 边界、目录落位、复杂度阈值、`check:architecture-guard`、面板 CSS 双层边框规则等）的 **唯一完整正文**；在本仓库工作时，AI 工具应 **通读并遵守** 本文，不得以仅读过摘要替代。
-- **通用代理基线**（Karpathy 风格：Think / Simplicity / Surgical / Goal-Driven，及代码审查数据流要求）以根目录 **`AGENTS.md`** 为唯一权威；Cursor / GitHub Copilot / Kimi-cli 三工具均原生自动加载。本文与 `AGENTS.md` 互补：`AGENTS.md` 是跨工具简短基线，本文是 Jieyu 项目级详细约束。
+- **本文件**是解语仓库内 **项目级工程约束**（编排层与 controller 边界、目录落位、复杂度阈值、`check:architecture-guard`、面板 CSS 双层边框规则等）的 **唯一完整正文**；按影响范围查阅相关章节。
+- [AGENTS.md](AGENTS.md) 定义授权、验证和审查边界。
+
 - **若摘要与本文不一致**，以本文为准；更新项目级约束时只改本文正文，并同步检查 `AGENTS.md` 中的交叉引用是否仍正确。
 - **UI 文案与 AI 内部 formatter 文案分层**：用户可见字符串走 `dictKeys` / `src/i18n`；面向模型/工具输出的固定句式放在 **`src/ai/messages/`**（如 `structuredAnswerCopy.ts`），勿与界面字典混在同一命名空间。
 
 本文件用于约束在本仓库中运行的 AI 编码代理（GitHub Copilot、Cursor、Kimi-cli）。
 
-## 0. 高优先级硬规则（启动即生效）
+## 0. 适用范围
 
-### 0.1 通用代理基线指针
-
-> **Karpathy 4 rules（Think / Simplicity / Surgical / Goal-Driven）与代码审查硬规则**：见 [AGENTS.md](AGENTS.md) §1–4，本文不重复。
-> **新任务工作流（Explore → Research → Plan → Implement → Commit）**：见本文 §五 详细展开；[AGENTS.md](AGENTS.md) 有简短引用。Research 只在新功能、新交互、新算法、新存储、新集成、新架构时强制。
-
-### 0.2 Jieyu 项目级硬规则（每次任务默认启用）
-
-以下规则优先级最高；若与后文的展开说明重复，以本节作为快速执行版本：
-
-1. 编排层强制分离，不是 Hook 强制分离。
-页面、Orchestrator、复杂组件只负责组装、透传、事件绑定；重业务逻辑必须下沉。
-
-2. 不要把所有复杂逻辑机械抽成 custom hook。
-下沉目标按职责选择：纯函数 / service / controller hook / shared hook。
-
-3. 页面或 Orchestrator 中，禁止继续累积成簇业务回调。
-凡是 create / mutate / delete / split / merge / routing / speaker / batch / waveform 这类同类回调成组出现时，优先提取 dedicated controller。
-
-4. 允许留在组件内的只有：纯渲染、简单事件绑定、轻量 UI 状态、严格 UI-only effect。
-数据库写入、异步流程、跨状态协调、重派生计算，不允许继续留在页面层。
-
-5. 单个 hook 超过 300 行，或 `useEffect/useMemo/useCallback` 总数超过 12 个时，必须拆分。
-
-6. 本仓库遵守现有目录结构，不引入外部教程式 `src/features/...` 体系。
-页面专属 controller 放在 `src/pages/useXxxController.ts`。新 hook 放进 `src/hooks/<域>/`，不在 `src/hooks/` 根上新增文件，也不建 `src/hooks/index.ts` 全量 barrel。领域写路径在 `src/services/`。
-
-7. 中等及以上复杂度任务，默认先定落位文件，再写代码。
-优先顺序：先 controller/service，后 UI 接线。
-
-8. 任何结构性拆分，默认必须补：focused tests、结构守卫、必要文档、类型检查与相关回归验证。
-
-9. 禁止制造“薄 hook”或“mega-hook 平移”。
-拆分的目标是减少复杂度，不是转移复杂度。
-
-10. 若 `check:architecture-guard` 已出现 hotspot warning（接近上限），同一任务默认优先处理拆分或给出显式例外，不允许继续在该文件上无上限叠加功能。
-11. **面板 CSS 最多 2 层可见容器边框**。从外壳到最内层内容，同一视觉路径上最多只允许 2 层带 `border` 的容器嵌套（如 Shell → 区域面板）。第 3 层及更深层级的容器**禁止**再添加 `border`，必须改用背景色差异（`background` / `color-mix`）或间距（`gap` / `padding`）来区分层级。此规则适用于所有语言资产面板及未来新增的面板 CSS。
-目标不是“把所有逻辑都塞进 custom hook”，而是强制执行：
-
-1. 编排层只做组装，不承载重业务逻辑。
-2. 复杂逻辑必须从页面或组件中下沉。
-3. 下沉目标按职责选择：纯函数 / service / controller hook / shared hook。
-
-`npm run dev` / `npm run build` 是桌面入口。`dev:legacy` / `build:legacy` / `preview:legacy` 只给尚未迁走的 Chromium 用例。桌面页面、壳层和 `src/db/desktop` 跑 `npm run test:e2e:desktop-project`（以 CI `desktop-flow` 为准；本机只用 `-- --grep` 跑相关用例，窗口默认隐藏）。`npm run test:e2e:chromium` 只覆盖仍走旧网页构建的组。
+页面和组件遵循 §一至四，风险与交付见 §五，路径检查见 §8.1，面板边框见 §九。桌面及旧 Web 用例按 [AI_QUICKSTART §4](AI_QUICKSTART.md) 分流，完整 desktop-flow 交给 CI。
 
 ## 一、核心原则
 
@@ -140,83 +99,25 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 
 如果新逻辑和上述模式相似，优先延续这些边界，而不是重新发明目录结构。
 
-## 五、新任务的默认工作流（Explore → Research → Plan → Implement → Commit）
+## 五、按风险组织工作
 
-中等及以上复杂度任务必须按五阶段推进；**Research 阶段仅在"新功能 / 新交互 / 新算法 / 新存储 / 新集成 / 新架构"时强制**（即"成熟方案优先"原则适用的场景），纯 bug 修复 / UI 微调 / 既有逻辑重构可跳过 Research。小修复（单文件 ≤ 10 行）可跳过 Explore + Research，但 Commit 阶段的验证证据不可省。
+### 5.1 范围
 
-### 5.1 Explore（仅读不改）
+核对真实入口、已有实现与约束。重要产品行为、架构选择、兼容性或授权未决时集中询问。已批准范围直接推进，不重复审批。
 
-**目标**：在动手前对齐"我知道什么 / 我假设什么 / 我不知道什么"。
+### 5.1.5 Research
 
-**只读资源**：
-- `src/`（仅扫读，不改）
-- [仓库现状](docs/architecture/仓库现状与代码地图.md)，以及 [AI_QUICKSTART](AI_QUICKSTART.md) 路由表里本任务那一行。不把 [docs/architecture/](docs/architecture/) 整目录当现状读完
-- 与本任务有关的 [docs/adr/](docs/adr/)
-- 相关 [docs/execution/specs/](docs/execution/specs/)（如有）
-- 既存模式锚点见上文 §四
+按风险和不确定性调研，已有实现或仍有效的研究可直接复用。新技术、算法、存储、外部集成等存在实质不确定性时查证成熟实现和规范。说明复用、适配或自研依据及相关风险。新增依赖交代维护、体积、许可和集成成本。命中 SDD 则在 design.md §1 记录结论或引用和适用范围。
 
-**三工具对应模式**：
-- Cursor：Plan / Ask mode；可委托 `Task` subagent_type=`explore` 做广搜
-- Kimi-cli：`--explore` 模式或主 agent + grep tool
-- GitHub Copilot：主 chat 用 codebase search / ask 模式（无独立 readonly 子 agent）
+### 5.2 方案与验收
 
-**产出**：一份 ≤ 20 行的"已读事实"清单，至少含：
-1. 受影响的页面 / controller / service 列表
-2. 既有最相似的模式参考
-3. 与本次改动冲突的硬约束（编排层 / ReadyWorkspace / 双层边框 / hotspot ratchet 等）
-4. 已确认的假设 vs 待澄清问题
+明确行为、落位边界和验证方式。桌面精稿及实现遵循 §5.2.2。运行截图不入 Git，正式教学图例外仍按 [ADR-0145](docs/adr/0145-formal-user-guide-synthetic-images-in-git.md)。
 
-### 5.1.5 Research（业内成熟方案调研 — 新功能 / 新能力 / 新算法 / 新集成时）
+#### 5.2.1 SDD 三件套触发条件
 
-**目标**：进入 Plan 之前，先把"业内 / 同类产品怎么做"摸清，避免闭门造车与踩已知坑。本阶段是 [AGENTS.md](AGENTS.md)「成熟方案优先」原则从一句话升级为**有产出、可被 Plan 承接的门禁阶段**。
+跨模块新功能、重大架构调整（含 ReadyWorkspace 装配和时间轴单 host 合同）、持久化格式或迁移、复杂交互需要 [规格三件套](docs/execution/specs/_template/)（requirements.md、design.md、tasks.md）。可更新对应的现行规格，实施依据须脱离 draft。
 
-**触发（分两层，避免靠模糊判断"是不是新功能"）**：
-- **机器强制层（L3，可被守卫拦截）**：任一 §5.2.1 SDD 触发条件命中（≥ 1 新 controller / ≥ 1 新 service / 跨 ≥ 3 controller / 触 schema 迁移 / 新 feature flag）→ **必须**做 Research 并写入 spec `design.md` §1；`npm run check:spec-research-filled` 会拦截"非 draft 但 §1 仍留模板占位符"；`npm run check:dev-agent-workflow-verify` 会在 diff 出现 SDD 信号却无 spec 活动时拦截（Cursor stop hook 亦会跑）。
-- **人工闸门层（L2）**：其余"成熟方案优先"场景（新交互 / 算法 / 集成 / 架构但未触发 SDD）仍应做 Research，由 Plan 评审时人工把关（无产物，机器查不到）。
-
-Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调研）回答"业内成熟做法是什么"，两者共同喂给 Plan。
-
-**调研维度（综合后产出，缺一不可视为未完成）**：
-1. **同类产品 / 标杆实现**：该功能在业内产品、知名开源项目、框架原生模式里如何实现。
-2. **业内 best practice / 事实标准 / 规范**：相关库、协议、W3C / ISO / 领域规范。
-3. **公认不可行 / 反模式 / 已弃用方案**：以及"为什么不行"（避免重蹈覆辙）。
-4. **潜在的坑**：边界条件、性能 / 兼容性 / 隐私陷阱、长期维护成本、许可与体积成本（新增依赖时）。
-5. **候选方案对比 + 倾向结论**：复用 / 适配 / 自研，附理由、代价与已知坑规避。
-
-**三工具对应模式**：
-- Cursor：WebSearch + context7（库文档）+ 可委托 `Task` subagent_type=`explore` / `generalPurpose`
-- Kimi-cli：web / search tool + 主 agent
-- GitHub Copilot：主 chat web search
-
-**产出**：一段 ≤ 20 行的"调研综述"，直接承接到 §5.2 Plan 的「成熟方案结论」字段；**SDD 触发时**写入 spec 的 [design.md](docs/execution/specs/_template/design.md) §1「成熟方案扫描 / Research」（不强制新增独立 `research.md`，除非调研体量大）。
-
-**与 mature-solution-first 的关系**：只有在本阶段明确说明"复用不适合"后，才允许自研；新增依赖必须在产出里说明维护、体积、许可与集成成本。
-
-### 5.2 Plan（产出落位 + 验证方式，等用户确认）
-
-**目标**：把"做什么"落到具体文件 + 具体验证命令，等用户拍板后才进入 Implement。
-
-**Plan 必含字段**：
-1. 成熟方案结论（承接 §5.1.5 Research 综述）：复用 / 适配 / 自研 + 理由 + 已知坑规避；新功能未做 Research 不得进入 Plan
-2. 新增逻辑类别归属：`state / derived / effect / actions / routing`
-3. 落位文件清单：`src/pages/useXxxController.ts`、`src/services/XxxService.ts`、`src/hooks/...` 等具体路径
-4. 拆分边界：哪些进 controller、哪些进 service、UI 保留哪些
-5. 验证方式：具体 `npm run` / `vitest` / E2E 命令
-6. 触发 SDD？（见 §5.2.1 触发条件）；触发则同时在 [docs/execution/specs/<slug>/](docs/execution/specs/) 起草三件套
-7. 画桌面精稿、改桌面页面／样式或新建共享组件：先执行 §5.2.2，再把依据写入 spec 的「UI 精稿对照」。有整页精稿写节点 ID 和适用状态；局部控件写 DESIGN.md 章节与「组件」「设计系统」页。实施必须引用非 draft spec。**实运行验收截图**不进 git，PR 正文记录实际命令与证据位置。正式教学图仅按 [ADR-0145](docs/adr/0145-formal-user-guide-synthetic-images-in-git.md) 的窄例外；旧浏览器版 ReadyWorkspace 不在此列。
-
-#### 5.2.1 SDD 三件套触发条件（中等及以上复杂度）
-
-满足任一即触发 [docs/execution/specs/<feature-slug>/](docs/execution/specs/) 三件套（`requirements.md` / `design.md` / `tasks.md`，模板见 [docs/execution/specs/_template/](docs/execution/specs/_template/)）：
-
-- ≥ 1 新 controller hook
-- ≥ 1 新 service 模块
-- 跨 ≥ 3 个 controller 的改动
-- 触及 ReadyWorkspace 装配 / 时间轴单 host 入口
-- 触及持久化 schema / 迁移
-- 新增 feature flag
-
-未触发的中等改动允许直接以 Plan 文本说明（不强制建 specs/ 目录）。
+守卫识别 schema、迁移和页面 controller 同时触及 service 或 db 的跨层风险。其余风险按实际行为判断。单独新增 controller、service、flag 或文件数量不决定是否立项。低风险局部改动直接说明验证范围。桌面 UI 的既有精稿证据门禁独立适用，可关联已有规格。
 
 #### 5.2.2 精稿：先核实 → 定差异 → 出稿 → 采用与清退
 
@@ -245,13 +146,9 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 
 **证据门禁**：新模板与本次改桌面 UI 所关联的 spec 须填设计状态、设计依据、运行证据、变更与授权、组件与变量、清退与引用、结案。候选不能满足实施前置；延期不能以空泛“待审”结案。`check:ui-design-draft` 校验台账结构与仓库引用；纯 Pixso 任务另传当次 MCP 盘点 `--snapshot <JSON>` 核对节点与入链。静态通过只证明记录约束，不证明已操作应用或读过最新画布；人工复核实际证据。存量 spec 不伪造历史证据，下一次相关 UI 改动时补齐。
 
-### 5.3 Implement（执行 Plan，逐步验证）
+### 5.3 实施与验证
 
-- 严格按 Plan 中的落位文件清单执行；不顺手"改进"无关代码（Surgical Changes）。
-- 每完成一个落位文件就跑相关 `typecheck` / 定向 `vitest`，**不要憋到最后**。
-- 涉及 `src/ai/**` 改动时跑 `npm run check:agent-evals:full`；其余改动跑 `npm run check:agent-evals:smoke`。
-- 触及编排 / 复杂度时跑 `npm run check:architecture-guard`。
-- 高风险或 UI 觉察大改默认套 feature flag（`src/ai/config/featureFlags.ts`），`false` 合并，自用 1 周后切默认 `true`；详见 §五.5 feature flag 工作流。
+按完整行为单元验证。交付前完成类型检查、受影响领域回归和 §8.1 适用门禁。编排或复杂度变化运行架构守卫，风险跨域时扩大覆盖。合并与发布要求保持不变。
 
 #### 5.3.1 Agent evals 分层（L1 pre-merge 接线）
 
@@ -298,12 +195,7 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 
 **禁止**：未跑实际命令就在 commit msg 写 "verified" / "tested"。
 
-**交付四问**：PR 描述与任务交付说明逐项回答；不适用时写明原因，未验证时明确范围，不以已有测试文件代替运行证据。
-
-1. **入口**：用户从哪里触发？实际验证了哪个 UI／命令／业务入口？
-2. **结果**：检查了什么业务结果？附实际验证命令与结果。
-3. **读回**：涉及持久化时，是否关闭重开后核对？注明重开范围（连接／会话／进程）。
-4. **失败分支**：验证了哪些失败、取消或重试场景？哪些尚未覆盖？
+交付时说明实际入口、业务结果、相关失败／取消／重试、未验证范围及命令证据。持久化另注明重开层级和读回结果。
 
 ### 5.5 Feature flag 工作流
 
@@ -312,46 +204,15 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 - 构建期默认来自 `import.meta.env` 的 `VITE_*`。`localStorage` 只覆盖 `jieyu.aiAgentRuntimeV2Enabled`，不是每个 flag 的运行时开关。
 - Flag 收口：稳定 1 个 release cycle 后清理 flag 与所有分支，不留长期 dead 分支。
 
-### 5.6 默认工作流（小任务跳过 Explore）
+## 六、结构治理
 
-对于小修复或单点抽离（单文件 ≤ 10 行，无新落位文件）：
-1. 跳过 Explore（但仍需说明假设）。
-2. Plan 可压缩到 1–2 句（改哪个文件 + 验证命令）。
-3. Implement 同上。
-4. Commit 验证证据**不可省**。
+结构拆分按职责降低复杂度，避免薄 hook、mega-hook 平移和提前抽象。保留 focused tests、结构守卫或测试、必要文档、类型和相关回归检查。
 
-## 六、禁止模式
+## 七、协作
 
-禁止以下模式在本仓库中继续扩散：
+主代理核对受影响入口和合并后的证据，确保独立改动在同一版本上成立。
 
-1. 直接在页面组件中写数据库或 service 编排细节。
-2. 在 Orchestrator 中继续累积新的成簇业务回调。
-3. 把大块业务逻辑包进一个新的 mega-hook，只是把问题从组件平移到 hook。
-4. 因为“想复用”就过早抽象，导致边界更模糊。
-5. 引入与当前仓库不一致的目录体系（如强行切到 `src/features/...`）。
-
-## 七、拆分后的必做项
-
-任何结构性拆分完成后，默认应同步完成：
-
-1. focused tests
-2. 结构守卫或结构测试更新
-3. 必要文档更新
-4. 类型检查与相关回归验证
-
-如果用户没有明确排除测试或文档，代理应默认补齐这些项。
-
-## 八、提交前自检
-
-在结束任务前，代理应自问：
-
-1. 新增业务逻辑是否还留在页面编排层？
-2. 下沉目标是否选对了，而不是机械抽成 hook？
-3. 是否触发了 300 行 / 12 hooks 阈值？
-4. 是否补了 focused tests、结构守卫、文档？
-5. 这次改动是在减少未来复杂度，还是只是转移复杂度？
-
-如果答案不理想，应继续重构，而不是直接停止。
+## 八、提交前检查
 
 ### 8.1 按改动触发本地检查
 

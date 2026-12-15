@@ -4,9 +4,4 @@ globs: src/db/**/*.{ts,tsx}
 alwaysApply: false
 ---
 
-# 改 src/db/** （schema / persistence）时
-
-仅为指针，正文以 canonical 为准（不在此分叉规则）：
-
-- **持久化验证硬规则**：写入路径需 写→reload/requery→readback 复验（targeted test / repro / runtime trace），不得只看字段存在 → `AGENTS.md` §4。
-- **schema 迁移触发 SDD 三件套** → `docs/execution/specs/_template/`；触发条件见 `copilot-instructions.md` §5.2.1。
+读回验证见 AGENTS.md §4，迁移与历史见 copilot-instructions.md §5.2.1、§8.1。
