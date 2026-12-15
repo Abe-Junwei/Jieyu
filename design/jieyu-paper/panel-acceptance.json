@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-15T13:26:42.368Z",
+    "capturedAt": "2026-12-15T14:11:36.069Z",
     "light": {
       "image": "d59fbab523e87cfb",
       "focused": 5
@@ -56,7 +56,7 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "ff1bbffd7325b2e7",
+      "src/styles/pages/desktop-language-directory.css": "915d2d83bfecfb7b",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -65,7 +65,7 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T13:26:46.428Z",
+        "capturedAt": "2026-12-15T14:11:40.038Z",
         "light": {
           "image": "6661fcfc99106b00",
           "focused": 25
@@ -78,7 +78,7 @@
       {
         "scope": "directory-code-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T13:26:44.377Z",
+        "capturedAt": "2026-12-15T14:11:37.953Z",
         "light": {
           "image": "9bd59f2817c687ce",
           "focused": 20
@@ -91,7 +91,7 @@
       {
         "scope": "directory-children",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T13:26:44.805Z",
+        "capturedAt": "2026-12-15T14:11:38.337Z",
         "light": {
           "image": "0c916ac14222e5b7",
           "focused": 7
@@ -99,6 +99,32 @@
         "dark": {
           "image": "b5ff49d09247f0de",
           "focused": 7
+        }
+      },
+      {
+        "scope": "directory-tree-fork",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T14:11:39.137Z",
+        "light": {
+          "image": "bf3edf3614d81cb6",
+          "focused": 8
+        },
+        "dark": {
+          "image": "7e2ff7bccc4a50dd",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "directory-varieties",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T14:11:38.905Z",
+        "light": {
+          "image": "fa88032f40bdb643",
+          "focused": 9
+        },
+        "dark": {
+          "image": "e4804c9d213aa971",
+          "focused": 9
         }
       }
     ],
