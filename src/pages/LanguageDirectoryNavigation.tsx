@@ -1,3 +1,4 @@
+import { MotionRows } from '../components/ui/MotionRows';
 import { useState, type RefObject } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
@@ -61,6 +62,12 @@ export function LanguageDirectoryNavigation({
   const schemesTab = tab === 'orthographies';
   return (
     <aside ref={directoryRef} data-tab={tab}>
+      <MotionRows
+        root={directoryRef}
+        selector=".directory-tree-row"
+        scope={JSON.stringify([tab, query])}
+        order={JSON.stringify(visible.map((item) => item.id))}
+      />
       {schemesTab && (
         <FormField label={t(locale, 'app.directory.select')}>
           <select
@@ -168,7 +175,7 @@ export function LanguageDirectoryNavigation({
                       disabled={locked}
                       onClick={() => toggle(o.id)}
                     >
-                      <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
+                      <JieyuIcon name="ChevronRight" />
                     </PanelButton>
                   ) : (
                     !languageTab && <span className="directory-tree-toggle" aria-hidden="true" />

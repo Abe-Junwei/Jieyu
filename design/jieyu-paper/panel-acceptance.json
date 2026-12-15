@@ -1,5 +1,493 @@
 [
   {
+    "scope": "project-create-varieties",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-15T13:26:20.519Z",
+    "light": {
+      "image": "10d94f0eea4d1d2d",
+      "focused": 22
+    },
+    "dark": {
+      "image": "859d982306a26075",
+      "focused": 22
+    },
+    "files": {
+      "src/components/desktop/CreationLanguageMember.tsx": "35bd8a7bc0ad48e3",
+      "src/styles/pages/desktop-project-creation.css": "480ee053fe1c33fc"
+    },
+    "keyboard": "添加变体后输入框获焦，Enter 添加，Esc 取消，窄窗下检查焦点。",
+    "error": "空名称时添加按钮禁用，取消临时输入不创建条目。",
+    "related": [
+      {
+        "scope": "project-create-varieties-narrow",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T13:26:20.865Z",
+        "light": {
+          "image": "f2bc0cd1f0fa312a",
+          "focused": 23
+        },
+        "dark": {
+          "image": "0f135fb1907ed06a",
+          "focused": 23
+        }
+      }
+    ],
+    "exceptions": {
+      "6ec09bec8c94e207": "328:867 行内正字法复用公共箭头，透明底按选中内容收宽。",
+      "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
+      "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
+      "5e5c16c5ad49bcec": "328:867 的行内正字法选择器与相邻 Ghost 按钮使用同一柔和悬停与聚焦背景。",
+      "375e07ce38c4151d": "326:2116 的组操作和辅助按钮还原 Ghost 透明底，覆盖面板通用次按钮边框。",
+      "95b5648629ca2b0f": "仅语言区 Ghost 悬停与键盘焦点统一使用柔和背景。",
+      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。"
+    }
+  },
+  {
+    "scope": "directory-navigation",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-15T13:26:42.368Z",
+    "light": {
+      "image": "d59fbab523e87cfb",
+      "focused": 5
+    },
+    "dark": {
+      "image": "b7a7ebf0044f06fc",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
+      "src/styles/pages/desktop-language-directory.css": "ff1bbffd7325b2e7",
+      "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
+    },
+    "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
+    "error": "语言代码错误显示在字段旁，修改后继续编辑并重开。",
+    "related": [
+      {
+        "scope": "directory-profile",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T13:26:46.428Z",
+        "light": {
+          "image": "6661fcfc99106b00",
+          "focused": 25
+        },
+        "dark": {
+          "image": "735e3f08df57b915",
+          "focused": 25
+        }
+      },
+      {
+        "scope": "directory-code-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T13:26:44.377Z",
+        "light": {
+          "image": "9bd59f2817c687ce",
+          "focused": 20
+        },
+        "dark": {
+          "image": "35633c8c3b5ce566",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "directory-children",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T13:26:44.805Z",
+        "light": {
+          "image": "0c916ac14222e5b7",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b5ff49d09247f0de",
+          "focused": 7
+        }
+      }
+    ],
+    "exceptions": {
+      "b8114c281ff73fc9": "目录分栏是无边框的索引行和工具动作。复用公共按钮的键盘轮廓及禁用语义，背景和字号随目录分栏。",
+      "562de87e338257c7": "目录选择行支持长语言名折行，使用 48px 最小行高、允许多行并保持与角色正文的层级。",
+      "ddf40fc35ebd8e11": "目录 Ghost 紧凑辅助动作和栏标题对齐，最小高度 28px。",
+      "92f0745b4535d503": "亮色目录侧栏的辅助动作采用上下文表面色，焦点仍由公共轮廓提示。",
+      "84bf55c1e615e029": "暗色目录侧栏在表面色上合成轻量悬停背景，区分未悬停状态。",
+      "c72185255ab7a69b": "正字法列表的当前项使用灰阶底色，语言树在整行层级显示选中底色，内层按钮透明。",
+      "3bc63862943e2713": "Ghost 操作按下后使用与悬停不同的公共选择背景，目录用例覆盖亮暗按下。",
+      "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
+      "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
+      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。"
+    }
+  },
+  {
+    "scope": "motion-transcripts",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-15T13:25:56.581Z",
+    "light": {
+      "image": "230462c8f2ab5440",
+      "focused": 11
+    },
+    "dark": {
+      "image": "faf6dc2c7593aa15",
+      "focused": 11
+    },
+    "files": {
+      "src/pages/DesktopDashboardPage.tsx": "db38eea724ab3c93",
+      "src/pages/DesktopDashboardManuscripts.tsx": "1808c9f4f5830753"
+    },
+    "keyboard": "切换资料和转写稿并检查焦点，验证标签容器持续挂载。",
+    "error": "切换本身无校验错误，资料读取失败由资料页展示。",
+    "related": [
+      {
+        "scope": "dashboard-tabs",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-15T13:26:00.380Z",
+        "light": {
+          "image": "14359e2c828f9218",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e3df4a6151ae6dab",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "assets-refresh-error",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-15T13:26:04.371Z",
+    "light": {
+      "image": "094f0221b5fbfe85",
+      "focused": 17
+    },
+    "dark": {
+      "image": "03743959a1b2f3b2",
+      "focused": 17
+    },
+    "files": {
+      "src/pages/DesktopProjectAssets.tsx": "e87e322cf4da011d"
+    },
+    "keyboard": "资料页控件逐项聚焦，排序菜单 Esc 返回，重试后可继续浏览。",
+    "error": "首次读取失败显示重试，刷新失败保留已有列表，覆盖无匹配结果。",
+    "related": [
+      {
+        "scope": "assets-load-error",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-15T13:26:00.610Z",
+        "light": {
+          "image": "b512cc6bcdf63979",
+          "focused": 9
+        },
+        "dark": {
+          "image": "f7b2e3f7838dff15",
+          "focused": 9
+        }
+      },
+      {
+        "scope": "asset-no-results",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-15T13:26:04.643Z",
+        "light": {
+          "image": "1b3c9cc933d44c12",
+          "focused": 9
+        },
+        "dark": {
+          "image": "48ea6a439b79929d",
+          "focused": 9
+        }
+      }
+    ]
+  },
+  {
+    "scope": "dashboard-tabs",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-15T13:26:00.380Z",
+    "light": {
+      "image": "14359e2c828f9218",
+      "focused": 1
+    },
+    "dark": {
+      "image": "e3df4a6151ae6dab",
+      "focused": 1
+    },
+    "files": {
+      "src/components/ui/DesktopTabs.tsx": "00624c020ec9c7e5",
+      "src/styles/foundation/desktop-tabs.css": "768514a2b068ad57"
+    },
+    "keyboard": "左右方向键及 Home、End 切换，验证标签节点身份与指示器位置。",
+    "error": "标签本身无错误态，加载错误保留标签入口。",
+    "related": [
+      {
+        "scope": "motion-transcripts",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-15T13:25:56.581Z",
+        "light": {
+          "image": "230462c8f2ab5440",
+          "focused": 11
+        },
+        "dark": {
+          "image": "faf6dc2c7593aa15",
+          "focused": 11
+        }
+      }
+    ]
+  },
+  {
+    "scope": "asset-sort-menu",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-15T13:26:03.432Z",
+    "light": {
+      "image": "8b138bd51519fe00",
+      "focused": 5
+    },
+    "dark": {
+      "image": "c1f7ade9d28038b3",
+      "focused": 5
+    },
+    "files": {
+      "src/components/ContextMenu.tsx": "64cc253b37477430"
+    },
+    "keyboard": "键盘打开排序菜单，Esc 返回排序按钮，选择名称排序。",
+    "error": "排序菜单无表单校验，资料加载失败在资料页呈现。",
+    "related": [
+      {
+        "scope": "dashboard-tabs",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-15T13:26:00.380Z",
+        "light": {
+          "image": "14359e2c828f9218",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e3df4a6151ae6dab",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "settings-appearance",
+    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
+    "capturedAt": "2026-12-15T13:27:07.673Z",
+    "light": {
+      "image": "a51d0abc701508a3",
+      "focused": 8
+    },
+    "dark": {
+      "image": "87fee15a7310d2bd",
+      "focused": 8
+    },
+    "files": {
+      "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
+      "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
+      "src/styles/foundation/desktop-motion.css": "8fca2524714622d8"
+    },
+    "keyboard": "Esc 关闭并立即回到设置入口，检查重新打开和减少动态。",
+    "error": "快捷键冲突另测，原有冲突提示与取消路径可用。",
+    "related": [
+      {
+        "scope": "settings-shortcuts",
+        "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
+        "capturedAt": "2026-12-15T13:27:07.378Z",
+        "light": {
+          "image": "182dd61b9c54e7fc",
+          "focused": 7
+        },
+        "dark": {
+          "image": "d02b3cc0629fb502",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "motion-context",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-15T13:25:58.094Z",
+        "light": {
+          "image": "0a8fdf91a3f7d81c",
+          "focused": 4
+        },
+        "dark": {
+          "image": "c67466fdf8a56912",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "motion-transcripts",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-15T13:25:56.581Z",
+        "light": {
+          "image": "230462c8f2ab5440",
+          "focused": 11
+        },
+        "dark": {
+          "image": "faf6dc2c7593aa15",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "project-create-varieties",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T13:26:20.519Z",
+        "light": {
+          "image": "10d94f0eea4d1d2d",
+          "focused": 22
+        },
+        "dark": {
+          "image": "859d982306a26075",
+          "focused": 22
+        }
+      }
+    ]
+  },
+  {
+    "scope": "layer-properties-general",
+    "spec": "tests/e2e-desktop/layer-records.spec.ts",
+    "capturedAt": "2026-12-15T12:14:06.780Z",
+    "light": {
+      "image": "cfe76f5d4f6dd28d",
+      "focused": 6
+    },
+    "dark": {
+      "image": "f72f44e2ec2bb955",
+      "focused": 6
+    },
+    "files": {
+      "src/pages/DesktopLayerMetadataDialog.tsx": "32d89756690f66c5"
+    },
+    "keyboard": "切换属性页签并检查焦点，关闭后重新打开编辑。",
+    "error": "标签切换无独立错误态，取消编辑保留已有属性。",
+    "related": [
+      {
+        "scope": "layer-properties",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:18.978Z",
+        "light": {
+          "image": "b52f1a19c666dac5",
+          "focused": 5
+        },
+        "dark": {
+          "image": "1473a158c40e58c0",
+          "focused": 5
+        }
+      }
+    ]
+  },
+  {
+    "scope": "layer-actions",
+    "spec": "tests/e2e-desktop/layer-records.spec.ts",
+    "capturedAt": "2026-12-15T12:14:06.463Z",
+    "light": {
+      "image": "ab934594c5e1e91f",
+      "focused": 13
+    },
+    "dark": {
+      "image": "b82a101308c07cdf",
+      "focused": 13
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "7ee3d0cbece95937"
+    },
+    "keyboard": "打开图层菜单与播放菜单，检查亮暗焦点和 Esc 退出。",
+    "error": "菜单开关无独立校验，不延迟执行原有命令。",
+    "related": [
+      {
+        "scope": "playback-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:05.643Z",
+        "light": {
+          "image": "6d2675e4bfeb8960",
+          "focused": 12
+        },
+        "dark": {
+          "image": "cfe3419ac5cf4c73",
+          "focused": 12
+        }
+      }
+    ]
+  },
+  {
+    "scope": "motion-workspace",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-15T12:14:02.767Z",
+    "light": {
+      "image": "e488f4d97878d185",
+      "focused": 20
+    },
+    "dark": {
+      "image": "9e4d288973e71b32",
+      "focused": 20
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "bbf0d8619851c846",
+      "src/pages/DesktopTranscriptionLane.tsx": "3cb4e7864ec321f0"
+    },
+    "keyboard": "工作区逐项检查焦点，播放操作菜单可用 Esc 收回。",
+    "error": "轨道位置反馈不产生独立错误，选区和保存状态另测。",
+    "related": [
+      {
+        "scope": "playback-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:05.643Z",
+        "light": {
+          "image": "6d2675e4bfeb8960",
+          "focused": 12
+        },
+        "dark": {
+          "image": "cfe3419ac5cf4c73",
+          "focused": 12
+        }
+      }
+    ]
+  },
+  {
+    "scope": "motion-context",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-15T13:25:58.094Z",
+    "light": {
+      "image": "0a8fdf91a3f7d81c",
+      "focused": 4
+    },
+    "dark": {
+      "image": "c67466fdf8a56912",
+      "focused": 4
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000",
+      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66",
+      "src/styles/pages/desktop-transcription-workspace.css": "235e770f3e2c3711"
+    },
+    "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
+    "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
+    "related": [
+      {
+        "scope": "motion-workspace",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-15T12:14:02.767Z",
+        "light": {
+          "image": "e488f4d97878d185",
+          "focused": 20
+        },
+        "dark": {
+          "image": "9e4d288973e71b32",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "layer-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:06.463Z",
+        "light": {
+          "image": "ab934594c5e1e91f",
+          "focused": 13
+        },
+        "dark": {
+          "image": "b82a101308c07cdf",
+          "focused": 13
+        }
+      }
+    ],
+    "exceptions": {
+      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
+    }
+  },
+  {
     "capturedAt": "2026-12-15T08:16:48.118Z",
     "scope": "directory-basemap",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
@@ -40,10 +528,7 @@
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/DesktopApp.tsx": "f70db6aea43439be",
-      "src/pages/DesktopDashboardPage.tsx": "7cb6383c4a196686",
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "d84868a623f27459",
-      "src/components/ui/DesktopTabs.tsx": "d790681459541e4e",
-      "src/styles/foundation/desktop-tabs.css": "15549929e020b51a"
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "d84868a623f27459"
     },
     "light": {
       "image": "d5ade7c9ec4cafdf",
@@ -189,7 +674,6 @@
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "0e44f53c68d8a3d1",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "2307589d4a8e1075",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/components/desktop/CreationLanguageMember.tsx": "34de3e28a397a90f",
       "src/components/desktop/CreationInputTag.tsx": "b3724e166b044e23"
     },
     "light": {
@@ -646,8 +1130,7 @@
     "scope": "layer-properties-languages",
     "spec": "tests/e2e-desktop/text-languages.spec.ts",
     "files": {
-      "src/pages/DesktopLayerLanguageMembers.tsx": "ea815438ad6e827c",
-      "src/pages/DesktopLayerMetadataDialog.tsx": "404840ad292bf9f0"
+      "src/pages/DesktopLayerLanguageMembers.tsx": "ea815438ad6e827c"
     },
     "light": {
       "image": "d705c2207fd47181",
@@ -902,7 +1385,6 @@
     "scope": "asset-reconnect",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "files": {
-      "src/pages/DesktopProjectAssets.tsx": "3d74cf396d4f959e",
       "src/pages/DesktopAssetReconnect.tsx": "1d2af29638df570e"
     },
     "light": {
@@ -1248,43 +1730,6 @@
     },
     "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
     "error": "关系预览失败后更改选项重算"
-  },
-  {
-    "capturedAt": "2026-12-12T13:55:08.735Z",
-    "scope": "layer-delete-confirm",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionLayerList.tsx": "f6dacb4ca4396e62"
-    },
-    "light": {
-      "image": "b4ddf5468fc55d30",
-      "focused": 3
-    },
-    "dark": {
-      "image": "36fe8bca4a4548cc",
-      "focused": 3
-    },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "验证行内改名自动焦点与公共焦点环，以及取消后继续打开迁移和删除",
-    "exceptions": {
-      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
-    },
-    "related": [
-      {
-        "scope": "layer-migrate-target",
-        "spec": "tests/e2e-desktop/project-flow.spec.ts",
-        "capturedAt": "2026-12-12T13:55:09.135Z",
-        "light": {
-          "image": "9e4b9c671dd770e4",
-          "focused": 3
-        },
-        "dark": {
-          "image": "86bb9351238cb0f3",
-          "focused": 3
-        },
-        "result": "兼容层选项及选择前禁用的提交。"
-      }
-    ]
   },
   {
     "capturedAt": "2026-12-15T01:57:30.402Z",
@@ -1747,7 +2192,6 @@
     "scope": "layer-actions",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "4e935a5c75cacaa1",
       "src/pages/DesktopTranscriptionMenuFlyout.tsx": "c82a5aa0505d7e00",
       "src/styles/foundation/context-menu.css": "df2af1d78dc03a04"
     },
@@ -1979,7 +2423,6 @@
     "scope": "manuscript-no-results",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopDashboardManuscripts.tsx": "2eb9b1c07baad06a",
       "src/components/ui/DesktopPageHeader.tsx": "dbff541c68e77ee0",
       "src/styles/pages/desktop-page-header.css": "58069b3dbd9e628e"
     },
@@ -2277,42 +2720,6 @@
     ]
   },
   {
-    "scope": "audio-no-layers",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "8bbef143972e2f59"
-    },
-    "keyboard": "确认软删除有内容的层，再通过空态创建转写层。",
-    "error": "保留录音和波形，空层状态可以继续建层。",
-    "capturedAt": "2026-12-13T02:13:31.743Z",
-    "light": {
-      "image": "09fedd9fb1e2f737",
-      "focused": 1
-    },
-    "dark": {
-      "image": "717f9fc19d7caf2b",
-      "focused": 1
-    }
-  },
-  {
-    "scope": "text-no-layers",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "260b67ea76d69ae2"
-    },
-    "keyboard": "软删除空层后从文本空态重新建层。",
-    "error": "无录音、无层时仍提供建层操作。",
-    "capturedAt": "2026-12-13T02:13:32.366Z",
-    "light": {
-      "image": "3168c3ac55679097",
-      "focused": 1
-    },
-    "dark": {
-      "image": "6edfa254a8f92a00",
-      "focused": 1
-    }
-  },
-  {
     "scope": "pending-assign",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
@@ -2560,13 +2967,11 @@
       "src/pages/DesktopLanguageDirectory.tsx": "b5937367144c96cc",
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
-      "src/styles/pages/desktop-language-directory.css": "227a0dd84d153d8b",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
       "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
       "src/pages/DesktopMetadataDialog.tsx": "54a92ccd587200d8",
-      "src/styles/foundation/form-layout.css": "81b2793523074385",
-      "src/styles/pages/desktop-project-info.css": "99aebc7a0ca14545"
+      "src/styles/foundation/form-layout.css": "81b2793523074385"
     },
     "capturedAt": "2026-12-15T13:22:33.942Z",
     "light": {
@@ -2580,19 +2985,9 @@
     "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
     "error": "名称清空后提交，名称与简称顶对齐，底栏显示一项错误，收起显示错误计数。恢复原名或取消后底栏收起并解除切换锁定。",
     "exceptions": {
-      "b8114c281ff73fc9": "目录分栏是无边框的索引行和工具动作。复用公共按钮的键盘轮廓及禁用语义，背景和字号随目录分栏。",
-      "562de87e338257c7": "目录选择行支持长语言名折行，使用 48px 最小行高、允许多行并保持与角色正文的层级。",
-      "ddf40fc35ebd8e11": "目录 Ghost 紧凑辅助动作和栏标题对齐，最小高度 28px。",
-      "92f0745b4535d503": "亮色目录侧栏的辅助动作采用上下文表面色，焦点仍由公共轮廓提示。",
-      "84bf55c1e615e029": "暗色目录侧栏在表面色上合成轻量悬停背景，区分未悬停状态。",
-      "c72185255ab7a69b": "正字法列表的当前项使用灰阶底色，语言树在整行层级显示选中底色，内层按钮透明。",
-      "3bc63862943e2713": "Ghost 操作按下后使用与悬停不同的公共选择背景，目录用例覆盖亮暗按下。",
-      "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
-      "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
       "052c85aa82405d5b": "方言与土语列表的只读名称行上下各留 6px，使单行文字与 32px 编辑行对齐。含输入框的列表项不加此间距，沿用公共输入框尺寸。",
       "034788eb58739f99": "公共 FormGrid 中带标签的 FormField 使用子网格共享标签、控件、反馈三条行轨，覆盖旧创建弹窗的纵向 flex 布局，错误只增高反馈行。",
-      "31b19ad623d906fe": "资料编辑网格统一沿用公共输入框与选择器的边框、箭头、焦点及禁用态。正文按 14/22 排版，上下内边距各 4px，避免旧面板 6px 内边距使输入框高于 32px 选择器。",
-      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。"
+      "31b19ad623d906fe": "资料编辑网格统一沿用公共输入框与选择器的边框、箭头、焦点及禁用态。正文按 14/22 排版，上下内边距各 4px，避免旧面板 6px 内边距使输入框高于 32px 选择器。"
     },
     "related": [
       {
@@ -3117,7 +3512,6 @@
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageDirectoryNavigation.tsx": "81c85de4ba8b5d79",
       "src/pages/LanguageDirectoryRowActions.tsx": "92f4e961d52e2567"
     },
     "capturedAt": "2026-12-15T11:56:13.153Z",
@@ -3659,33 +4053,6 @@
     "error": "冲突快捷键被拒绝，正常保存后关闭重开及重启读回。"
   },
   {
-    "capturedAt": "2026-12-15T07:39:26.144Z",
-    "light": {
-      "image": "31b0b36b21109e6a",
-      "focused": 7
-    },
-    "dark": {
-      "image": "86d9ea4588b3e5a9",
-      "focused": 7
-    },
-    "scope": "project-create",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "files": {
-      "src/styles/pages/desktop-project-creation.css": "628ecdf2f5f9d2b3"
-    },
-    "keyboard": "亮暗主题核对名称、保存位置和语言控件焦点，正文顶部 16px。",
-    "error": "未填必填项时留在表单，补齐后创建。",
-    "exceptions": {
-      "6ec09bec8c94e207": "328:867 行内正字法复用公共箭头，透明底按选中内容收宽。",
-      "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
-      "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
-      "5e5c16c5ad49bcec": "328:867 的行内正字法选择器与相邻 Ghost 按钮使用同一柔和悬停与聚焦背景。",
-      "375e07ce38c4151d": "326:2116 的组操作和辅助按钮还原 Ghost 透明底，覆盖面板通用次按钮边框。",
-      "95b5648629ca2b0f": "仅语言区 Ghost 悬停与键盘焦点统一使用柔和背景。",
-      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。"
-    }
-  },
-  {
     "capturedAt": "2026-12-15T07:39:26.143Z",
     "light": {
       "image": "5a5990cbe13d441f",
@@ -3738,24 +4105,6 @@
     },
     "keyboard": "核对设置页签和搜索框焦点，800×600 下 140% 字号可关闭。",
     "error": "此页为快捷键列表，冲突错误在录制对话框验证。"
-  },
-  {
-    "capturedAt": "2026-12-15T07:40:27.092Z",
-    "light": {
-      "image": "ba8ebb888475d6c5",
-      "focused": 4
-    },
-    "dark": {
-      "image": "e0d90aed05f1ed41",
-      "focused": 4
-    },
-    "scope": "merge-write-error",
-    "spec": "tests/e2e-desktop/transcription-merge-boundaries.spec.ts",
-    "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "50543226a0b73488"
-    },
-    "keyboard": "合并失败后保留弹窗，取消及重试控件焦点可见。",
-    "error": "首次写入失败后原数据不变，弹窗内重试成功并读回合并结果。"
   },
   {
     "scope": "creation-scheme",

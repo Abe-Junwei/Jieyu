@@ -233,6 +233,7 @@ export function DesktopLayerMetadataDialog(props: {
               }))}
             />
             <div
+              key={tab}
               className="desktop-tx-record-fields"
               role="tabpanel"
               id={`layer-properties-${tab}`}

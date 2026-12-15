@@ -63,6 +63,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   onClearSelection: () => void;
   onSeek: (seconds: number) => void;
   reload: () => Promise<unknown>;
+  tierRootRef?: RefObject<HTMLDivElement | null>;
   tierRef: RefObject<HTMLDivElement | null>;
   scrollLeftPx: number;
   waveCreateRef: MutableRefObject<WaveCreate | null>;

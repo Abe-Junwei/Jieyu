@@ -765,3 +765,7 @@
 .creation-language-row .creation-add-dialect {
   flex: none;
 }
+
+.creation-language-row .icon-btn[aria-expanded='true'] svg {
+  rotate: 90deg;
+}

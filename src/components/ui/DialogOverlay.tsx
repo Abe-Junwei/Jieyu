@@ -1,3 +1,4 @@
+import { overlayMotion } from '../../hooks/ui/motionExit';
 import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { joinClassNames } from './classNames';
 
@@ -37,17 +38,13 @@ export function DialogOverlay({
     if (e.target === e.currentTarget) onClose();
   };
 
-  const interactionProps = closeOn === 'mousedown'
-    ? { onMouseDown: handleInteraction }
-    : { onClick: handleInteraction };
+  const interactionProps =
+    closeOn === 'mousedown' ? { onMouseDown: handleInteraction } : { onClick: handleInteraction };
 
   return (
     <div
-      className={joinClassNames(
-        'dialog-overlay',
-        topmost && 'dialog-overlay-topmost',
-        className,
-      )}
+      ref={overlayMotion}
+      className={joinClassNames('dialog-overlay', topmost && 'dialog-overlay-topmost', className)}
       role="presentation"
       {...interactionProps}
       {...rest}

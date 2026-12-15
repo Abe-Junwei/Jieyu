@@ -17,6 +17,10 @@ import './styles/app-foundation.css';
 import './styles/foundation/desktop-select.css';
 import './styles/pages/transcription-layout.css';
 
+import './styles/foundation/desktop-motion.css';
+import { installDesktopMotion } from './hooks/ui/desktopMotion';
+
+installDesktopMotion();
 const log = createLogger('main.desktop');
 
 installSqliteIpcPortIfEnabled({

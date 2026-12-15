@@ -188,6 +188,7 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
     view,
     chooseView,
     input,
+    query,
     open,
     openRecycle: () => {
       void navigate('/?center=recycle');
