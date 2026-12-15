@@ -3,13 +3,13 @@ title: 1b-7 无录音文稿与逐段补时间 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 ---
 
 # Requirements — 1b-7
 
-> P01–P14 行为已在访谈确认；本文件为正式规划，Pixso 精稿已在本聊天获用户确认，；本轮已按规划实施，本地逐项证据及独立交付门见 tasks。父规格见 [1b](../desktop-4ws-slice1b-transcription-editing/requirements.md)，细节与验证见 [design](./design.md)、[实施计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。
+> P01–P14 行为已在访谈确认；本文件为正式规划，Pixso 精稿已获用户确认；本轮已按规划实施，本地逐项证据及独立交付门见 tasks。父规格见 [1b](../desktop-4ws-slice1b-transcription-editing/requirements.md)，细节与验证见 [design](./design.md)、[实施计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。
 
 ## 1. 目标与边界
 
@@ -43,7 +43,7 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 
 ## 3.1 文字布局修订合同（2026-12-01）
 
-交互与七张精稿已通过本聊天逐项确认；本次代码已实施，自动检查与用户手测分别记账。本节优先于 P04／P05 中无录音排版和 P09 中无录音的带时间语段拆分描述，旧勾选仅代表此前交付。详细数据边界、尺寸提案、精稿和验收见 design 的“文字布局修订”。 最终人工验收已由用户于 2026-12-01 20:18（Asia/Shanghai）确认“我验收完了”，原始对话对账见 tasks 文末；以下核销来自该最终确认，非仅凭自动测试勾选。
+交互与七张精稿已通过本聊天逐项确认；本次代码已实施，自动检查与用户手测分别记账。本节优先于 P04／P05 中无录音排版和 P09 中无录音的带时间语段拆分描述，旧勾选仅代表此前交付。详细数据边界、尺寸提案、精稿和验收见 design 的“文字布局修订”。 最终人工验收已由用户于 2026-12-01 20:18（Asia/Shanghai）确认“我验收完了”，核销见[完成门](tasks.md#完成门)；以下核销来自该最终确认，非仅凭自动测试勾选。
 
 - [x] T01 无录音时所有段按结构顺序进行像素排版，显式存储毫秒与显示位置分离，布局结果不进入写入。
 - [x] T02 无录音禁用播放头拆分；带时间段按光标拆分时一次确认级联清时与拆分，完整预览全部子孙影响，一次撤销恢复。
@@ -62,7 +62,7 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 
 ## 5. 风险与依赖
 
-沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。拟新增默认 false 的 desktopTranscriptionUntimedEnabled；持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。Pixso 不通或未确认不实施；所有能力验收完成才关 #584，按 ADR-0051 删除完成规格。
+沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。desktopTranscriptionUntimedEnabled 的默认值决定与清理条件见[完成门](tasks.md#完成门)。持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。[#584](https://github.com/Abe-Junwei/Jieyu/issues/584) 已关闭，开关退出后按 ADR-0051 清理规格。
 
 
 ### 手测补充：正文居中与元数据反馈（2026-12-01）

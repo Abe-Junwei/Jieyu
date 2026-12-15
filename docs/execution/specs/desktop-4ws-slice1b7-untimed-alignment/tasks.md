@@ -31,7 +31,7 @@ depends_on:
 | P13，F1        | `unitViewScope`、完整视图延迟命令、真实客户端回执八类矩阵和确认恢复测试                                                                        | 创建前等待全部说话人已渲染；隐藏影响整次阻断；未知保持原载荷／编号及恢复入口，切稿后不刷新或抢新稿焦点；反复确认不重复创建                           |
 | V02，A0        | corpus 新旧游标分页；null 分词分析重开；跨层录音转写拒绝缺失 span；JYT/JYM 往返含 null／高 sort_order／多行／点／指向未赋时段引用              | 编辑、语料查询与交换保留同层结构顺序；文字分析和宿主录音转写不凭空造时间；需要时间跨度的跨层路径明确拒绝                                             |
 | V03，E1        | running 拒绝、媒体绑定／撤销／重做单调代际、旧候选拒绝；Electron 重开和媒体哈希                                                                | 只影响当前稿；不删除共享媒体；新绑定前全范围复查，undo 不恢复旧代际                                                                                  |
-| G3/P14         | 默认关闭的独立 flag；Electron `1b7 flag false…` 中英                                                                                           | 已赋时编辑／播放／撤销保持；不扩展自动对齐、VAD、ASR、导出或安装包范围                                                                               |
+| G3/P14         | 初始关闭路径；Electron `1b7 flag false…` 中英                                                                                           | 已赋时编辑／播放／撤销保持；不扩展自动对齐、VAD、ASR、导出或安装包范围                                                                               |
 | F2             | 合成短录音及用户项目只读备份的独立副本，每例重开；中英、亮暗、900px 窄窗、长文截图                                                             | 原用户库和媒体未用于写测试；真实模型／麦克风／用户最终抽验未冒充自动通过                                                                             |
 
 ## 完成门
@@ -43,4 +43,6 @@ depends_on:
 - [x] 原 flag=false 路径通过；精稿实运行截图复核；失败不 force、不 skip，不以模拟麦克风／模型代表真实模型验收。
 - [x] T01–T10 已获最终人工确认。主线 CI、跳过边界和人工记录见 [#584](https://github.com/Abe-Junwei/Jieyu/issues/584)。无需重新手测。
 - [x] 一周观察与默认开启已由 [#567](https://github.com/Abe-Junwei/Jieyu/issues/567) 核销。安装包与真实模型另行验收。
-- [ ] 与父规格一并核对现存开关的退出条件及引用，按 ADR-0051 完成目录清理。
+- [x] 4a6c0d25e 已将 desktopTranscriptionUntimedEnabled 改为默认开启。2026-12-15 复跑中英文 Electron 的 1b7 flag false，确认关闭时保留已赋时编辑、播放与撤销。
+- [ ] 按[工程规范 §5.5](../../../../ENGINEERING.md#55-feature-flag-工作流)核实默认开启后稳定一个发布周期，再清理开关、条件分支及测试配置。2026-12-15 核查远端版本标签与 Releases，尚无该周期证据。
+- [ ] 退出前迁移 [ADR-0153](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md) 的直接建段依据及[父规格](../desktop-4ws-slice1b-transcription-editing/tasks.md)引用，按 ADR-0051 同步清理实施计划与规格。
