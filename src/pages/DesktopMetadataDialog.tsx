@@ -113,7 +113,6 @@ export function DesktopMetadataDialog({
     footerClassName: 'creation-dialog-footer',
     closeLabel: t(locale, 'app.dashboard.close'),
   };
-
   const save = () => {
     if (model.unknown) {
       void model.check();
@@ -121,6 +120,7 @@ export function DesktopMetadataDialog({
     }
     void model.save(page ? setTab : undefined);
   };
+  const showProjectName = directory && tab === 'languages' && !model.dirty && !model.unknown;
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
@@ -181,7 +181,7 @@ export function DesktopMetadataDialog({
             if (!model.recordOpen) setTab(next);
           }}
           editing={model.recordOpen}
-          actions={model.recordOpen ? null : actions}
+          actions={showProjectName ? model.name : model.recordOpen ? null : actions}
           feedback={feedback}
           loaded={!!model.snapshot}
           hasCustom={model.definitions.length > 0}

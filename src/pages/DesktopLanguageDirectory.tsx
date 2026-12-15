@@ -227,9 +227,6 @@ export function DesktopLanguageDirectory({
         className="directory-content"
         ref={detailRef}
         data-editing={catalog && (!!editing || tab === 'languages')}
-        onChange={() => {
-          if (tab === 'languages' && !editing && !model.recordOpen) model.setRecordOpen(true);
-        }}
       >
         {retrySave && (
           <legend role="alert">
@@ -273,7 +270,7 @@ export function DesktopLanguageDirectory({
             ))}
           </select>
         </div>
-        {model.recordOpen && !retrySave && editing !== 'child' && (
+        {model.recordOpen && !retrySave && (tab !== 'languages' || editing === 'register') && (
           <p role="status">{t(locale, 'app.directory.stay')}</p>
         )}
         {failed && (

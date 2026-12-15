@@ -681,7 +681,6 @@
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/pages/DesktopProjectInfoPage.tsx": "ac21e28ffbb26bad",
-      "src/styles/pages/desktop-project-info.css": "27ad6d60496b78e7",
       "src/pages/ProjectBasicInfo.tsx": "4433419b867d7b3b"
     },
     "keyboard": "Tab 在名称和说明间移动，方向键切换项目语言页签，焦点框留在横向滚动区内。",
@@ -2305,7 +2304,6 @@
     "scope": "manuscript-information",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "994b7e77924535f0",
       "src/pages/DesktopTranscriptInfo.tsx": "d47fe230ae20c1f5",
       "src/pages/desktopMetadataSections.tsx": "473d6f23906a95ff"
     },
@@ -2381,23 +2379,29 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageDetails.tsx": "5250ef10317b64f0",
-      "src/pages/DesktopLanguageDirectory.tsx": "dc3309069302cc76",
-      "src/pages/DirectoryInput.tsx": "655739b7b38a899b",
+      "src/pages/DesktopLanguageDetails.tsx": "129635b71936f2b8",
+      "src/pages/DesktopLanguageDirectory.tsx": "1bffb842beb50b66",
+      "src/pages/DirectoryInput.tsx": "0ba8478d506d0322",
       "src/pages/LanguageProfileField.tsx": "8a421c7455e91878",
-      "src/styles/pages/desktop-language-directory.css": "7424bf5b014e3db4"
+      "src/styles/pages/desktop-language-directory.css": "cfaa61f96f15aef2",
+      "src/components/ui/FormDisclosure.tsx": "fb043445fad06c39",
+      "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
+      "src/components/ui/FormLayout.tsx": "26c3bbb727166a62",
+      "src/pages/DesktopMetadataDialog.tsx": "461f3964c4fd4e15",
+      "src/styles/foundation/form-layout.css": "b8392a69bfe10a0d",
+      "src/styles/pages/desktop-project-info.css": "380e5068e3050aef"
     },
-    "capturedAt": "2026-12-15T08:16:59.268Z",
+    "capturedAt": "2026-12-15T09:39:19.286Z",
     "light": {
-      "image": "f673d533ead98192",
-      "focused": 17
+      "image": "262beb06505585a4",
+      "focused": 22
     },
     "dark": {
-      "image": "3cb5cf6c7cf458fd",
-      "focused": 17
+      "image": "a8a01cf8ce333b15",
+      "focused": 22
     },
-    "keyboard": "核查左右分栏、表单输入焦点、目录选中态和日期面板之外的通用字段。",
-    "error": "修改草稿锁定语言切换，取消还原原名字，保留当前项目的其他未提交草稿。",
+    "keyboard": "目录菜单 Esc 回到触发按钮。Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
+    "error": "名称清空后提交，名称与简称顶对齐，底栏显示一项错误，收起显示错误计数。恢复原名后禁用保存，取消草稿还原内容并解除切换锁定。",
     "exceptions": {
       "b8114c281ff73fc9": "目录分栏是无边框的索引行和工具动作。复用公共按钮的键盘轮廓及禁用语义，背景和字号随目录分栏。",
       "562de87e338257c7": "目录选择行支持长语言名折行，使用 48px 最小行高、允许多行并保持与角色正文的层级。",
@@ -2409,50 +2413,51 @@
       "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
       "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
       "052c85aa82405d5b": "方言与土语列表的只读名称行上下各留 6px，使单行文字与 32px 编辑行对齐。含输入框的列表项不加此间距，沿用公共输入框尺寸。",
-      "cb5025a32b3b26bc": "目录分组标题中的错误摘要使用共享危险前景色，使折叠状态也可见。"
+      "034788eb58739f99": "公共 FormGrid 中带标签的 FormField 使用子网格共享标签、控件、反馈三条行轨，覆盖旧创建弹窗的纵向 flex 布局，错误只增高反馈行。",
+      "31b19ad623d906fe": "资料编辑网格统一沿用公共输入框与选择器的边框、箭头、焦点及禁用态。正文按 14/22 排版，上下内边距各 4px，避免旧面板 6px 内边距使输入框高于 32px 选择器。"
     },
     "related": [
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:16:39.773Z",
+        "capturedAt": "2026-12-15T09:39:08.352Z",
         "light": {
-          "image": "ec3207edc1274cc3",
+          "image": "103e4335dbec3d64",
+          "focused": 22
+        },
+        "dark": {
+          "image": "0113da7056434828",
+          "focused": 22
+        },
+        "result": "中英文亮暗模式下实际检查输入、操作按钮及键盘焦点。"
+      },
+      {
+        "scope": "directory-profile-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T09:39:18.650Z",
+        "light": {
+          "image": "519d1c53d3467a87",
           "focused": 17
         },
         "dark": {
-          "image": "e5c2af8382c7cb62",
+          "image": "aeff91013bb41ba0",
           "focused": 17
         },
-        "result": "英文用例同步复核现有入口的亮暗和焦点。"
+        "result": "中英文亮暗模式下实际检查输入、操作按钮及键盘焦点。"
       },
       {
-        "scope": "directory-navigation",
+        "scope": "directory-profile-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:16:57.473Z",
+        "capturedAt": "2026-12-15T09:39:07.741Z",
         "light": {
-          "image": "b2361817223f540c",
-          "focused": 5
+          "image": "b252ea7a280ce01b",
+          "focused": 17
         },
         "dark": {
-          "image": "5607254ffb5db88a",
-          "focused": 5
+          "image": "69f28b7d39e517f7",
+          "focused": 17
         },
-        "result": "复核语言目录导航。"
-      },
-      {
-        "scope": "directory-observations",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:17:01.450Z",
-        "light": {
-          "image": "9b37a6a1d818112e",
-          "focused": 5
-        },
-        "dark": {
-          "image": "034bd09877ac93ad",
-          "focused": 5
-        },
-        "result": "复核人口与使用表格。"
+        "result": "中英文亮暗模式下实际检查输入、操作按钮及键盘焦点。"
       }
     ]
   },
@@ -2632,33 +2637,33 @@
     "scope": "directory-children",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageChildren.tsx": "b81c2cda1dcb246e"
+      "src/pages/DesktopLanguageChildren.tsx": "71ac6f61c9a82bfe"
     },
-    "capturedAt": "2026-12-14T15:56:11.299Z",
+    "capturedAt": "2026-12-15T09:39:18.964Z",
     "light": {
-      "image": "2e5290d439faaa91",
+      "image": "ecc9b406e938f06b",
       "focused": 5
     },
     "dark": {
-      "image": "13ac86ddddbfb4eb",
+      "image": "9dba20091c92ce61",
       "focused": 5
     },
-    "keyboard": "Enter 展开方言与土语，启动编辑后聚焦目录搜索。取消恢复添加按钮焦点。",
-    "error": "取消未完成的方言草稿，恢复空列表状态。",
+    "keyboard": "Enter 展开方言与土语并添加方言，焦点进入新增输入框，取消后返回添加方言按钮。",
+    "error": "空条目禁用保存新增条目，取消后恢复当前语言表单。",
     "related": [
       {
         "scope": "directory-children",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:11.332Z",
+        "capturedAt": "2026-12-15T09:39:08.033Z",
         "light": {
-          "image": "81ad39230fbbed2c",
+          "image": "5d855da5480c5be8",
           "focused": 5
         },
         "dark": {
-          "image": "7c2d40a4877f8d61",
+          "image": "008256e8c2d73af5",
           "focused": 5
         },
-        "result": "英文用例同步复核现有入口的亮暗和焦点。"
+        "result": "中英文亮暗模式下实际检查输入、操作按钮及键盘焦点。"
       }
     ]
   },

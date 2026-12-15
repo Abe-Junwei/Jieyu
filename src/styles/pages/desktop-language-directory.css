@@ -237,7 +237,7 @@
 .directory-content {
   align-self: stretch;
 }
-.directory-content > form:has(.directory-footer):not(.directory-language-profile) {
+.directory-content > form:has(.directory-footer) {
   flex: 1;
 }
 .directory .directory-narrow select {
@@ -294,59 +294,6 @@
   font-size: calc(22px * var(--ui-font-scale, 1));
   overflow-wrap: anywhere;
   user-select: text;
-}
-.directory-disclosure {
-  border-top: 1px solid var(--border-subtle);
-  padding-block: 2px 3px;
-}
-.directory-disclosure > summary {
-  display: flex;
-  cursor: pointer;
-  min-height: 36px;
-  align-items: center;
-  gap: 8px;
-  list-style: none;
-  font-size: calc(13px * var(--ui-font-scale, 1));
-  font-weight: 600;
-  line-height: 1.5;
-  border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-}
-.directory-disclosure > summary::-webkit-details-marker {
-  display: none;
-}
-.directory-disclosure > summary:hover,
-.directory-disclosure > summary:focus-visible {
-  background: var(--gray-3);
-  box-shadow:
-    6px 0 var(--gray-3),
-    -6px 0 var(--gray-3);
-}
-.directory-disclosure > summary:focus-visible {
-  outline: 1.5px solid var(--focus-color);
-  outline-offset: 0;
-}
-.directory-disclosure > summary > span:first-child {
-  margin-inline-end: auto;
-}
-.directory-caption {
-  color: var(--text-secondary);
-  font-weight: 400;
-  max-width: 50%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.directory-disclosure > summary > svg {
-  flex-shrink: 0;
-}
-.directory-disclosure[open] > summary > svg {
-  transform: rotate(90deg);
-}
-.directory-disclosure-body {
-  padding-block: 8px 13px;
-  display: grid;
-  gap: 12px;
 }
 .directory-tools {
   display: flex;
@@ -493,9 +440,6 @@
   }
 }
 
-.directory .directory-caption.dialog-field-error {
-  color: var(--state-danger-text);
-}
 .directory-content[data-editing='true'] > :is(header, form > h2) {
   position: sticky;
   top: -24px;
@@ -505,19 +449,6 @@
 }
 .directory-content[data-editing='true'] :is(input, textarea, select, summary) {
   scroll-margin-block: 64px 80px;
-}
-
-.directory-edit-actions {
-  top: -24px;
-  bottom: auto;
-  border-top: 0;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-top: 0;
-  padding-block: 8px 16px;
-}
-.directory-edit-actions h2 {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .directory-return {
@@ -571,24 +502,6 @@
 .directory .directory-child-editor {
   gap: 20px;
 }
-.directory-variety-group {
-  display: grid;
-  grid-template-columns: var(--variety-label-width, 2.8em) minmax(0, 1fr) max-content;
-  gap: 12px;
-  align-items: start;
-}
-.directory-variety-group:lang(en) {
-  --variety-label-width: 7.5em;
-}
-.directory-variety-label {
-  font-weight: 600;
-  line-height: 20px;
-  padding-block: 6px;
-}
-.directory-variety-actions {
-  display: flex;
-  gap: 8px;
-}
 .directory-children {
   display: grid;
   gap: 8px;
@@ -615,17 +528,46 @@
 .directory .directory-unclassified-varieties {
   font-size: calc(13px * var(--ui-font-scale, 1));
 }
-@container detail (width < 275px) {
-  .directory-variety-group {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    row-gap: 8px;
-  }
-  .directory-variety-actions {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .directory-children {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
+.directory-language-profile {
+  /* Extend the sticky surface through project-info-scroll's bottom padding. */
+  --form-action-inset: 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.directory-language-heading,
+.directory-language-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  overflow-wrap: anywhere;
+}
+.directory-language-heading {
+  justify-content: space-between;
+  padding-bottom: 16px;
+}
+.directory-language-summary {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+.directory-language-heading > h2 {
+  font-weight: 600;
+}
+.directory .directory-content .directory-language-profile > form {
+  gap: 0;
+}
+.directory-edit-actions {
+  top: -24px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-top: 0;
+  padding-block: 8px 16px;
+}
+.directory-edit-actions h2 {
+  flex: 1 1 auto;
+  min-width: 0;
 }

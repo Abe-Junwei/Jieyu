@@ -1491,7 +1491,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const action = (name: string) => editor.getByRole('button', { name, exact: true });
         const cancel = () =>
           editor
-            .locator('.directory-footer')
+            .locator('.directory-footer, .form-action-bar')
             .getByRole('button', { name: zh ? '取消' : 'Cancel' })
             .click();
         await expect(editor.locator('.project-summary dl')).toHaveCount(2);
@@ -1537,10 +1537,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu).toBeHidden();
         await expect(rowMenu).toBeFocused();
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
-        const sections = editor.locator('.directory-content .directory-disclosure > summary');
+        const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
-          ? ['方言与土语', '类型与谱系', '语言标识']
-          : ['Dialects and local varieties', 'Type and family', 'Language identifiers'];
+          ? ['基本信息', '类型与谱系', '方言与土语', '语言标识']
+          : ['Basic information', 'Type and family', 'Dialects and local varieties', 'Language identifiers'];
         await expect(sections).toHaveCount(headings.length);
         for (const [index, heading] of headings.entries())
           await expect(sections.nth(index)).toContainText(heading);
@@ -1634,6 +1634,53 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-content .directory-properties')).toHaveCount(0);
         await expect(saveLanguage).toBeDisabled();
         const originalLanguageName = await editName.inputValue();
+        const grid = editor.locator('.directory-language-profile .form-grid').first();
+        const columns = await grid.evaluate((node) => {
+          const container = node.parentElement!;
+          const previous = container.style.cssText;
+          try {
+            return [944, 624, 304, 660].map((width) => {
+              container.style.width = width + 'px';
+              if (width === 660) container.style.setProperty('--ui-font-scale', '1.4');
+              return getComputedStyle(node).gridTemplateColumns;
+            });
+          } finally {
+            container.style.cssText = previous;
+          }
+        });
+        expect(columns).toEqual(['304px 304px 304px', '304px 304px', '304px', '322px 322px']);
+        const languageProfile = editor.locator('.directory-language-profile');
+        await expect(languageProfile.locator('.form-action-bar')).toBeInViewport({ ratio: 0.95 });
+        await expect(editor.locator('.project-info-actions')).toHaveText('Language directory fixture');
+        await expect(languageProfile.locator('.directory-language-summary')).toContainText(
+          zh ? '对象语言' : 'Object languages',
+        );
+        const bottomGap = await languageProfile.locator('.form-action-bar').evaluate((bar) =>
+          bar.closest('.project-info-scroll')!.getBoundingClientRect().bottom -
+          bar.getBoundingClientRect().bottom,
+        );
+        expect(Math.abs(bottomGap)).toBeLessThan(1);
+        await expect(editName).toHaveCSS('height', '32px');
+        await expect(editName).toHaveCSS('font-size', '14px');
+        await expect(grid.locator('.dialog-field').first()).toHaveCSS('display', 'grid');
+        await expect(languageProfile.locator('select').first()).toHaveCSS('height', '32px');
+        await expect(sections.first()).toHaveCSS('font-size', '16px');
+        await expect(sections.first()).toHaveCSS('font-weight', '600');
+        await editName.fill('');
+        await sections.first().press('Space');
+        await saveLanguage.click();
+        await expect(editName).toBeFocused();
+        await expect(editName).toHaveAttribute('aria-invalid', 'true');
+        await capturePanelThemes(editor, 'directory-profile-error');
+        const tops = await grid.locator('input').evaluateAll((inputs) =>
+          inputs.slice(0, 2).map((input) => input.getBoundingClientRect().top),
+        );
+        expect(tops[0]).toBe(tops[1]);
+        await sections.first().press('Enter');
+        await expect(sections.first().locator('.form-caption')).toContainText('1');
+        await sections.first().press('Enter');
+        await editName.fill(originalLanguageName);
+        await expect(saveLanguage).toBeDisabled();
         const childGroup = editor.locator('.directory-content details').filter({
           hasText: zh ? '方言与土语' : 'Dialects and local varieties',
         });
@@ -1647,6 +1694,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(childGroup, 'directory-children');
         await childGroup.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
         await expect(addChild).toBeFocused();
+        await editName.focus();
+        await editor.locator('.project-info-scroll').evaluate((node) => node.scrollTo(0, 0));
         await capturePanelThemes(editor, 'directory-profile');
         await editName.fill('Discard draft');
         await expect(saveLanguage).toBeEnabled();
@@ -1705,7 +1754,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(vitality).toHaveCSS('height', '42px');
         await expect(heading).toHaveCSS('height', '36px');
         await expect(heading.locator('svg')).toHaveCSS('width', '16px');
-        await expect(heading.locator('.directory-caption')).toHaveCount(0);
+        await expect(heading.locator('.form-caption')).toHaveCount(0);
         const geometry = await heading.evaluate((el) => {
           const row = el.parentElement!.getBoundingClientRect();
           const title = el.firstElementChild!.getBoundingClientRect();
@@ -1755,7 +1804,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('tab').nth(2).click();
         await editor.getByRole('tab').nth(4).click();
         await expect(vitality).not.toHaveAttribute('open');
-        await expect(vitality.locator('.directory-caption')).toContainText('1');
+        await expect(vitality.locator('.form-caption')).toContainText('1');
         const sourceRow = editor.getByText('2025 A', { exact: true }).locator('xpath=ancestor::tr');
         await sourceRow.locator('.observation-prefer').click();
         await expect(editor.getByRole('checkbox')).toBeChecked();

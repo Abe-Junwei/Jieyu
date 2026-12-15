@@ -13,6 +13,12 @@
   display: flex;
   gap: 8px;
 }
+.project-info-page:has(.directory-language-profile) .project-info-actions {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-body-reg-size);
+}
 .project-info-page .desktop-tabs-underline {
   padding-inline: var(--project-inset);
   flex-shrink: 0;

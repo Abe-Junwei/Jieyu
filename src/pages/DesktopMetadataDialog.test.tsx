@@ -67,6 +67,9 @@ function fixture(
       },
     ],
   });
+  project.db
+    .prepare('UPDATE languages SET classification_path = ? WHERE id = ?')
+    .run('Existing path', 'language');
   if (optionalField) {
     const field = createDefinition(project.db, {
       targetType: 'project',
@@ -468,6 +471,23 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
     const save = screen.getByRole('button', { name: 'Save language' });
     expect(save).toBeDisabled();
     expect(f.read().revision).toBe(0);
+    expect(screen.queryByLabelText('Classification path')).toBeNull();
+    const iso = screen.getByLabelText('ISO 639-3');
+    fireEvent.change(name, { target: { value: '' } });
+    fireEvent.change(iso, { target: { value: 'XX' } });
+    const basic = name.closest('details')!;
+    fireEvent.click(basic.querySelector('summary')!);
+    fireEvent.click(save);
+    expect(basic.open).toBe(true);
+    expect(name).toHaveFocus();
+    const bar = within(save.closest('footer')!);
+    await bar.findByText('Errors: 2');
+    fireEvent.change(name, { target: { value: 'Karang' } });
+    expect(iso).toHaveAttribute('aria-invalid', 'true');
+    await bar.findByText('Errors: 1');
+    fireEvent.change(iso, { target: { value: '' } });
+    expect(save).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeEnabled();
     fireEvent.change(name, { target: { value: 'Discard draft' } });
     expect(save).toBeEnabled();
     expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
@@ -486,9 +506,18 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
       await callDesktopSession(f.sessionId, 'catalog.getLanguage', { id: 'language' }),
     ).toMatchObject({
       name: { und: 'Saved language' },
-      profile: { fields: { canonical_tag: 'kth' } },
+      profile: { fields: { canonical_tag: 'kth', classification_path: 'Existing path' } },
     });
     expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+    cleanup();
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      await callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'language' }),
+    ).toMatchObject({
+      name: { und: 'Saved language' },
+      profile: { fields: { canonical_tag: 'kth', classification_path: 'Existing path' } },
+    });
   } finally {
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }

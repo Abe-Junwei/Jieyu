@@ -1,14 +1,15 @@
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
-import { DirectoryDisclosure } from './DirectoryDisclosure';
+import { FormDisclosure, useFormErrorCount } from '../components/ui/FormDisclosure';
+import { FormActionBar, FormGrid } from '../components/ui/FormLayout';
 import { DesktopLanguageChildren } from './DesktopLanguageChildren';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
-import { t, useLocale } from '../i18n';
-import { ProfileField } from './LanguageProfileField';
+import { t, tf, useLocale } from '../i18n';
+import { ProfileField, profileDisplayValue } from './LanguageProfileField';
 
 const main = [
   'autonym',
@@ -20,7 +21,6 @@ const main = [
   'family',
   'subfamily',
   'branch',
-  'classification_path',
   'macroarea',
   'macrolanguage',
   'language_code',
@@ -48,6 +48,8 @@ export function ProfileFields({
   const { language, editing, edit, label, save } = context;
   const locale = useLocale();
   const formId = useId();
+  const profile = useRef<HTMLDivElement>(null);
+  const errors = useFormErrorCount(profile);
   const fields = language.profile?.fields ?? {};
   const keys = research ? usage : main;
   const notes = JSON.parse(fields.notes_json ?? '{}') as Record<string, string>;
@@ -77,83 +79,115 @@ export function ProfileFields({
   const codes = main.slice(main.indexOf('language_code'));
   if (research && !editing)
     return <dl className="directory-properties">{usage.map((field) => fieldRow(field))}</dl>;
-  return (
-    <>
-      <form
-        id={formId}
-        className={research ? undefined : 'directory-language-profile'}
-        inert={editing === 'child'}
-        onKeyDownCapture={protectCompositionEnter}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          const updated: Record<string, string | null> = {};
-          for (const key of keys) {
-            const value = String(data.get(key) ?? '').trim();
-            if (key === 'notes_json') {
-              if (value === (notes[noteLocale] ?? '')) continue;
-              if (value) notes[noteLocale] = value;
-              else delete notes[noteLocale];
-              updated[key] = JSON.stringify(notes);
-            } else
-              updated[key] = key.endsWith('_json')
-                ? JSON.stringify(
-                    value
-                      .split('\n')
-                      .map((x) => x.trim())
-                      .filter(Boolean),
-                  )
-                : value || null;
-          }
-          const name = String(data.get('name') ?? '').trim();
-          save({
-            action: 'profile',
-            fields: updated,
-            ...(!research
-              ? { abbreviation: String(data.get('abbreviation') ?? '').trim() || null }
-              : {}),
-            ...(!research && name !== label ? { rename: { locale: nameLocale, value: name } } : {}),
-          });
-        }}
-      >
-        {!research && (
-          <DirectoryFooter
-            heading={label}
-            cancelDisabled={editing === 'child'}
-            saveDisabled={editing === 'child' || !context.model.recordOpen}
-            cancel={() => edit('')}
-            title={t(locale, 'app.directory.saveLanguage')}
-          />
-        )}
-        <div className="directory-grid">
-          {!research && (
-            <FormField label={t(locale, 'app.directory.name')}>
-              <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
-            </FormField>
-          )}
-          {(research ? usage : base).map((field) => fieldRow(field))}
-        </div>
-        {research && (
+  const form = (
+    <form
+      id={formId}
+
+      inert={editing === 'child'}
+      onKeyDownCapture={protectCompositionEnter}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const updated: Record<string, string | null> = {};
+        for (const key of keys) {
+          const value = String(data.get(key) ?? '').trim();
+          if (key === 'notes_json') {
+            if (value === (notes[noteLocale] ?? '')) continue;
+            if (value) notes[noteLocale] = value;
+            else delete notes[noteLocale];
+            updated[key] = JSON.stringify(notes);
+          } else
+            updated[key] = key.endsWith('_json')
+              ? JSON.stringify(
+                  value
+                    .split('\n')
+                    .map((x) => x.trim())
+                    .filter(Boolean),
+                )
+              : value || null;
+        }
+        const name = String(data.get('name') ?? '').trim();
+        save({
+          action: 'profile',
+          fields: updated,
+          ...(!research
+            ? { abbreviation: String(data.get('abbreviation') ?? '').trim() || null }
+            : {}),
+          ...(!research && name !== label ? { rename: { locale: nameLocale, value: name } } : {}),
+        });
+      }}
+    >
+      {research ? (
+        <>
+          <div className="directory-grid">{usage.map((field) => fieldRow(field))}</div>
           <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
-        )}
-      </form>
-      {/* The profile fields below use formId so the dialect form can save independently. */}
-      {!research && (
-        <div className="directory-groups">
-          <DesktopLanguageChildren context={context} />
-          <div inert={editing === 'child'} onKeyDownCapture={protectCompositionEnter}>
-            <DirectoryDisclosure title={t(locale, 'app.info.classification')}>
-              <div className="directory-grid">
-                {classification.map((field) => fieldRow(field, formId))}
-              </div>
-            </DirectoryDisclosure>
-            <DirectoryDisclosure title={t(locale, 'app.info.codes')}>
-              <div className="directory-grid">{codes.map((field) => fieldRow(field, formId))}</div>
-            </DirectoryDisclosure>
-          </div>
-        </div>
+        </>
+      ) : (
+        <>
+          <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
+            <FormGrid>
+              <FormField label={t(locale, 'app.directory.name')}>
+                <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
+              </FormField>
+              {base.map((field) => fieldRow(field))}
+            </FormGrid>
+          </FormDisclosure>
+          <FormDisclosure title={t(locale, 'app.info.classification')} initial>
+            <FormGrid>{classification.map((field) => fieldRow(field))}</FormGrid>
+          </FormDisclosure>
+        </>
       )}
-    </>
+    </form>
+  );
+  if (research) return form;
+  const dirty = context.model.recordOpen;
+  return (
+    <div
+      className="directory-language-profile"
+      ref={profile}
+      onChange={(event) => {
+        const target = event.target;
+        if (
+          !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement) ||
+          target.form?.id !== formId
+        )
+          return;
+        const data = new FormData(target.form);
+        const changed =
+          String(data.get('name')).trim() !== label ||
+          ['abbreviation', ...main].some((key) => String(data.get(key)).trim() !== valueFor(key));
+        if (dirty !== changed) context.model.setRecordOpen(changed);
+      }}
+    >
+      <div className="directory-language-heading">
+        <h2>{label}</h2>
+        <LanguageSummary context={context} />
+      </div>
+      {form}
+      <DesktopLanguageChildren context={context} />
+      <div inert={editing === 'child'} onKeyDownCapture={protectCompositionEnter}>
+        <FormDisclosure title={t(locale, 'app.info.codes')}>
+          <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
+        </FormDisclosure>
+      </div>
+      {editing !== 'child' && (
+        <FormActionBar
+          form={formId}
+          cancel={() => edit('')}
+          disabled={!dirty}
+          title={t(locale, 'app.directory.saveLanguage')}
+          status={
+            errors ? (
+              <span className="dialog-field-error">
+                {tf(locale, 'app.directory.errors', { count: errors })}
+              </span>
+            ) : dirty ? (
+              t(locale, 'app.directory.stay')
+            ) : null
+          }
+        />
+      )}
+    </div>
   );
 }
 
@@ -163,4 +197,41 @@ export function DesktopLanguageDetails(
   if (props.editing === 'register')
     return <DesktopLanguageRegistration context={props} options={props.options} />;
   return <ProfileFields context={props} />;
+}
+
+function LanguageSummary({ context }: { context: DirectoryContext }) {
+  const { model, language } = context;
+  const locale = useLocale();
+  const roles = (['objectLanguages', 'workingLanguages'] as const)
+    .filter((role) => model.snapshot?.[role].some((row) => row.languageId === language.id))
+    .map((role) => t(locale, `app.workspace.${role}`));
+  const fields = language.profile?.fields ?? {};
+  const classification = ['language_type', 'family', 'subfamily', 'branch']
+    .map((key) => profileDisplayValue(locale, key, fields[key] ?? ''))
+    .filter(Boolean);
+  const children = model.nodes.filter((node) => node.parentId === language.id);
+  const dialects = new Set(
+    children.filter((node) => node.varietyKind === 'dialect').map((node) => node.id),
+  );
+  const varieties = model.nodes.filter(
+    (node) =>
+      node.varietyKind === 'vernacular' &&
+      (node.parentId === language.id || (node.parentId && dialects.has(node.parentId))),
+  );
+  const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
+  return (
+    <div className="directory-language-summary">
+      <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
+      {classification.length > 0 && <span>{classification.join(' / ')}</span>}
+      {(dialects.size > 0 || varieties.length > 0) && (
+        <span>
+          {tf(locale, 'app.directory.varietySummary', {
+            dialects: dialects.size,
+            varieties: varieties.length,
+          })}
+        </span>
+      )}
+      <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
+    </div>
+  );
 }

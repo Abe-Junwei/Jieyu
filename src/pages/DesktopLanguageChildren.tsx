@@ -4,7 +4,8 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { DirectoryDisclosure } from './DirectoryDisclosure';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { FormInlineRow } from '../components/ui/FormLayout';
 import { DirectoryFooter } from './DirectoryFooter';
 import { DirectoryInput } from './DirectoryInput';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -97,7 +98,7 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
   if (language.varietyKind === 'vernacular' && children.length === 0) return null;
 
   return (
-    <DirectoryDisclosure
+    <FormDisclosure
       title={t(locale, 'app.directory.varieties')}
       {...(children.length
         ? { caption: tf(locale, 'app.directory.childrenCount', { count: children.length }) }
@@ -127,8 +128,41 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
           const currentIndex = group.length === 1 ? 0 : selectedIndex;
           const current = group[currentIndex];
           return (
-            <div className="directory-variety-group" role="group" aria-label={label} key={kind}>
-              <span className="directory-variety-label">{label}</span>
+            <FormInlineRow
+              key={kind}
+              title={label}
+              actions={
+                canAdd && (
+                  <>
+                    <PanelButton
+                      variant="ghost"
+                      disabled={!current}
+                      aria-label={tf(locale, 'app.directory.removeVariety', {
+                        group: label,
+                        name: current?.name.trim() || String(currentIndex + 1),
+                      })}
+                      onClick={() => remove(kind, group, currentIndex)}
+                    >
+                      {t(locale, 'app.directory.delete')}
+                    </PanelButton>
+                    <PanelButton
+                      name={kind}
+                      variant="ghost"
+                      disabled={model.recordOpen && !editingChildren}
+                      aria-label={t(
+                        locale,
+                        kind === 'dialect'
+                          ? 'app.directory.addDialect'
+                          : 'app.directory.addVernacular',
+                      )}
+                      onClick={() => add(kind)}
+                    >
+                      {t(locale, 'app.directory.addVariety')}
+                    </PanelButton>
+                  </>
+                )
+              }
+            >
               <ul className="directory-children" aria-label={label}>
                 {existing.map((child) => (
                   <li key={child.id}>{dashboardTitle(child.name, locale)}</li>
@@ -155,36 +189,7 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
                   </li>
                 ))}
               </ul>
-              {canAdd && (
-                <div className="directory-variety-actions">
-                  <PanelButton
-                    variant="ghost"
-                    disabled={!current}
-                    aria-label={tf(locale, 'app.directory.removeVariety', {
-                      group: label,
-                      name: current?.name.trim() || String(currentIndex + 1),
-                    })}
-                    onClick={() => remove(kind, group, currentIndex)}
-                  >
-                    {t(locale, 'app.directory.delete')}
-                  </PanelButton>
-                  <PanelButton
-                    name={kind}
-                    variant="ghost"
-                    disabled={model.recordOpen && !editingChildren}
-                    aria-label={t(
-                      locale,
-                      kind === 'dialect'
-                        ? 'app.directory.addDialect'
-                        : 'app.directory.addVernacular',
-                    )}
-                    onClick={() => add(kind)}
-                  >
-                    {t(locale, 'app.directory.addVariety')}
-                  </PanelButton>
-                </div>
-              )}
-            </div>
+            </FormInlineRow>
           );
         })}
         {unclassified.length > 0 && (
@@ -204,6 +209,6 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
           />
         )}
       </form>
-    </DirectoryDisclosure>
+    </FormDisclosure>
   );
 }
