@@ -40,8 +40,8 @@ source_of_truth: desktop-cli-readonly-spec
 | 主进程入口 | `electron/main.ts` | 修改：CLI 分支、菜单安装命令、接收语言偏好 |
 | 打包 | `electron-builder.yml`、NSIS 脚本、fuse 设置 | 修改 |
 | CLI | `src/desktop/cli/`（新） | 参数解析、命令表、输出、退出码、字典文案 |
-| 只读打开 | `src/db/desktop/readOnlyProject.ts`（新） | 取锁、`readonly` 连接 |
-| 检查 | `src/db/desktop/projectDoctor.ts`（新） | 版本、完整性、外键、孤儿引用 |
+| 只读打开 | 拟在 `src/db/desktop/` 新增 `readOnlyProject.ts` | 取锁、`readonly` 连接 |
+| 检查 | 拟在 `src/db/desktop/` 新增 `projectDoctor.ts` | 版本、完整性、外键、孤儿引用 |
 | 技术日志 | `electron/techLog.ts`（新）、`desktopCall.ts` 调用处 | 新增；写操作结果打点 |
 | i18n | `src/i18n/index.ts`、字典 | 偏好同步到主进程；CLI 文案键 |
 | 复用 | `projectExchange.ts`、`projectLibraryHeaderMatches`、`src/desktop/skeleton/projectLock.ts` | 仅调用 |

@@ -73,10 +73,10 @@ depends_on:
 | `src/pages/desktopTranscriptionLayerDrop.ts`                                | 拖层落点：改归属、同宿主改顺序、回到根，或拒绝                                                                                                                                                      | < 120              |
 | `src/pages/useDesktopTranscriptionLayerDragController.ts`                   | 层头指针拖拽与层菜单单击，只发已有写调用                                                                                                                                                            | < 180 / < 8 hooks  |
 | `src/pages/useDesktopTranscriptionOralController.ts`（计划，后续切片）      | 口译短录音（附件 CAS）与 STT 候选采纳                                                                                                                                                               | < 250 / < 10 hooks |
-| `src/pages/useDesktopTranscriptionEditController.ts`（计划，后续切片）      | 边界／行内草稿／拆合／点层／VAD 批量分段动作与回执                                                                                                                                                  | < 300 / < 12 hooks |
+| `src/pages/useDesktopTranscriptionEdgeController.ts`、`src/pages/useDesktopWorkspaceTextDraft.ts`、`src/pages/useDesktopTranscriptionSplitController.tsx`、`src/pages/useDesktopTranscriptionMergeController.tsx`、`src/pages/useDesktopTranscriptionPointController.ts`、`src/pages/useDesktopTranscriptionAutoSegmentController.ts` | 边界／行内草稿／拆合／点层／VAD 批量分段动作与回执 | < 300 / < 12 hooks |
 | `src/pages/desktopTranscriptionCreateRouting.ts`                            | 纯层路由：目标层、旧版宿主选择、父段和说话人规则                                                                                                                                                    | < 200              |
-| `src/pages/useDesktopTranscriptionCreateController.ts`                      | 桌面 unit 创建、selection hit-test、一次性 receipt 与读回                                                                                                                                           | < 260 / < 10 hooks |
-| `src/pages/DesktopTranscriptionLayers.tsx`                                  | 多层只读装配与每层受控文本轨；页面仅装配                                                                                                                                                            | < 240              |
+| `src/pages/useDesktopWaveformCreate.ts`、`src/pages/desktopTranscriptionEdgeActions.ts`、`src/pages/useDesktopTranscriptionSelectionController.ts` | 桌面 unit 创建、selection hit-test、一次性 receipt 与读回 | < 260 / < 10 hooks |
+| `src/pages/DesktopTranscriptionLayerRows.tsx`、`src/pages/DesktopTranscriptionLane.tsx` | 多层只读装配与每层受控文本轨；页面仅装配 | < 240 |
 | `src/db/desktop/projectRead.ts`、`projectExchange.ts`、`manuscriptPurge.ts` | 按层正文／链接的读回、交换与清理                                                                                                                                                                    | focused            |
 
 约束：守卫 `rules.desktop.mjs` 300 行；页面只装配；面板 CSS 最多两层边框。
@@ -245,8 +245,8 @@ Pixso 精稿页「10 转写 · 6e 局部流程 · 已确认」；用户逐张查
 | typecheck | `npm run typecheck`                                                                                                             | 0 errors                                  |
 | 单库      | `npx vitest run src/db/desktop`                                                                                                 | all pass，含写→关→重开读回                |
 | 页面      | `npx vitest run src/pages/DesktopTranscriptionWorkspacePage.test.tsx src/pages/useDesktopTranscription*`                        | all pass                                  |
-| 创建路由  | `npx vitest run src/pages/desktopTranscriptionCreateRouting.test.ts src/pages/useDesktopTranscriptionCreateController.test.tsx` | 旧版路由、父段和 speaker overlap 结果通过 |
-| 多层正文  | `npx vitest run src/db/desktop/units.test.ts src/db/desktop/textSave.test.ts src/db/desktop/projectRead.test.ts`                | 层间正文／草稿隔离，关闭重开后读回        |
+| 创建路由  | `npx vitest run src/pages/desktopTranscriptionCreateRouting.test.ts src/pages/desktopTranscriptionCreateRoute.test.ts src/pages/useDesktopWaveformCreate.test.ts src/pages/desktopTranscriptionEdgeActions.test.ts` | 旧版路由、父段和 speaker overlap 结果通过 |
+| 多层正文  | `npx vitest run src/db/desktop/unitTextLayers.test.ts src/db/desktop/textSave.test.ts src/db/desktop/projectRead.test.ts`                | 层间正文／草稿隔离，关闭重开后读回        |
 | 结构守卫  | `npm run check:architecture-guard`                                                                                              | OK，无桌面例外新增                        |
 | 文档守卫  | `npm run check:docs-governance`                                                                                                 | OK，含 Research 与 spec frontmatter 检查  |
 | 桌面流程  | `npm run test:e2e:desktop-project`                                                                                              | green（CI `desktop-flow`）                |

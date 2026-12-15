@@ -189,13 +189,13 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面「精稿」`19:6184`，分组「1
 | 文件（现有或拟建） | 职责与类别 | 规模约束 |
 | --- | --- | --- |
 | `src/pages/DesktopTranscriptionWorkspacePage.tsx`、`DesktopTranscriptionLane.tsx` | 现有页面／卡片壳只装配新控制器与显示数据，不加事务、批量循环和重状态机 | 本次只读各 792 行，接近 800；先提取已有纯组装／渲染职责，再接线 |
-| `src/pages/desktopTranscriptionUntimedLayout.ts`（拟建） | derived：结构排序、字数几何、锚点区间、组收纳与显示映射 | 纯函数，目标 <250 行 |
-| `src/pages/useDesktopUntimedDraftController.ts`（拟建） | state/actions/routing：粘贴预览、插入集合、Enter 连续建段意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／连续起草职责拆 |
-| `src/pages/useDesktopAlignmentController.ts`（拟建） | state/actions/effect：补时临时模式、两端预览、解除子孙时间与会话失效 | <250 行／<10 hooks |
-| `src/pages/useDesktopManuscriptMediaController.ts`（拟建） | actions/effect：主录音范围预览、关联／解除确认、异步读回 | <200 行／<8 hooks |
-| `src/pages/DesktopUntimedSegmentGroup.tsx`、`DesktopUntimedPasteDialog.tsx`（拟建） | 纯渲染待对齐组／粘贴预览，复用现有控件，不持有写库流程 | 每组件 <250 行 |
+| `src/pages/desktopUntimedPlacement.ts`、`src/pages/desktopUntimedGroups.ts` | derived：结构排序、字数几何、锚点区间、组收纳与显示映射 | 纯函数，目标 <250 行 |
+| `src/pages/useDesktopUntimedCommands.tsx`、`src/pages/useDesktopUntimedNext.ts` | state/actions/routing：粘贴预览、插入集合、Enter 连续建段意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／连续起草职责拆 |
+| `src/pages/useDesktopTranscriptionTiming.tsx`、`src/pages/useDesktopClearAlignment.tsx` | state/actions/effect：补时临时模式、两端预览、解除子孙时间与会话失效 | <250 行／<10 hooks |
+| `src/pages/useDesktopManuscriptMediaController.tsx` | actions/effect：主录音范围预览、关联／解除确认、异步读回 | <200 行／<8 hooks |
+| `src/pages/DesktopUntimedPendingGroups.tsx`、`src/pages/DesktopUntimedPasteDialog.tsx` | 纯渲染待对齐组／粘贴预览，复用现有控件，不持有写库流程 | 每组件 <250 行 |
 | `src/components/TimelineAnnotationItem.tsx`、`transcription/TimelineDraftEditorSurface.tsx` | P05/P06 未赋时编辑多行、ref／光标／事件适配；已对齐路径不改 | 原组件复用，无新编辑平台 |
-| `src/db/desktop/unitUntimed.ts`、`unitAlignment.ts`、`manuscriptMedia.ts`（拟建） | actions：批量创建、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
+| `src/db/desktop/unitUntimedCreate.ts`、`src/db/desktop/unitAlignment.ts`、`src/db/desktop/manuscriptMedia.ts` | actions：批量创建、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
 | `src/db/desktop/unitSplit.ts`、`unitMerge.ts`、`unitSplitTextPlan.ts` | 扩展无时间与连续子段分界；复用既有身份／依赖搬移；新增路径前提取共用叶函数 | 当前 954／691 行；不得继续堆大函数；行为不变拆分须旧回归 |
 | `src/db/desktop/operationContract.ts`、`desktopCall.ts`、`editReceipts.ts`、`sessionEdit.ts`、`unitViewScope.ts` | 命名业务操作、持久回执／重放、会话内撤销帧与全影响准入；列名不暴露 UI | 先完整登记，再开放入口 |
 | `src/pages/desktopTranscriptionViewHost.ts`、`src/desktop/transcriptionViewMethods.ts`、`src/pages/useDesktopProjectReadQueries.ts` | 6b 客户端冻结 payload／修订与方法分类；编辑全集保留 null 时间与顺序；读回刷新 | 新方法不能作为 unknown 方法绕过保护 |
