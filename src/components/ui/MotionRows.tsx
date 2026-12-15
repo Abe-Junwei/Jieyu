@@ -38,6 +38,8 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
       return;
     }
     if (!before || !root.current || !canMove()) return;
+    // Point guides are drawn outside the lanes. Keep both ends anchored during a fold.
+    if (timeline && root.current.ownerDocument.querySelector('.desktop-tx-point-guide')) return;
     const old = new Map(before.map(({ node, rect }) => [node, rect]));
     for (const { node } of before) running.get(node)?.cancel();
     const after = read(root.current, selector);

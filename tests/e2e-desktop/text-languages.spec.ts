@@ -276,6 +276,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await menu.getByRole('button', { name: /^(Layer|层)$/ }).click();
       await menu.getByRole('menuitem', { name: /^(Layer properties|层属性)$/ }).click();
       const properties = page.getByRole('dialog', { name: /^(Layer properties|层属性)$/ });
+      await expect(properties).toHaveCSS('scale', 'none');
       await capturePanelThemes(properties, 'layer-properties-languages');
       await expect(
         properties.getByText(/^(Layer languages and orthographies|本层语言与正字法)$/),
