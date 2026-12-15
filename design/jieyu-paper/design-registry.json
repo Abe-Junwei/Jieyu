@@ -264,11 +264,17 @@
     },
     {
       "scope": "project-creation/inline-variety-tags",
+      "status": "current",
+      "nodeIds": ["326:1272"],
+      "basis": "2026-12-15 用户确认 326:1272 标签 B 稿，原比较稿 326:853 隐藏。展开后的标签以此为准，整组布局另审。沿用 82de1fd90 Electron project creation varieties persist after reopening 的 panel-project-create-varieties-light.png，产品仍为框外标签。Input 11:29516 与 InputTag 11:29786，框内 4px 圆角，使用 --context、--surface-warm、--border-soft、--focus-color。亮暗六态中默认、悬停及键盘焦点时第二项 x=72、宽 68，只有目标显示移除键。326:2083 为中英文 140% 局部静态模拟。"
+    },
+    {
+      "scope": "project-creation/language-field-layout",
       "status": "deferred",
-      "nodeIds": ["326:1272", "326:853"],
-      "basis": "2026-12-15 用户选择 B 方向，326:1272 为待确认精稿，326:853 为原比较稿。9cf8b1c34 与 82de1fd90 产品一致，沿用 Electron project creation varieties persist after reopening 的 panel-project-create-varieties-light.png，当前标签在框外且常显移除键。候选沿用 326:415 语言行、Input 11:29516 与 InputTag 11:29786，框内 4px 圆角，使用 --context、--surface-warm、--border-soft、--focus-color。已读回亮暗六态，默认、悬停及键盘焦点时第二项 x=72、宽 68，只有目标显示移除键。326:2083 为 260px 中英文 140% 局部静态排版，字号用独立文本模拟。未修改产品或现行稿。",
-      "question": "是否采用 B 稿的框内标签、按需显示移除键和已填后隐藏占位文字？",
-      "resumeWhen": "确认成稿后再同步现行入口与实现，实测移除范围、焦点、输入法、长名称和窄窗。"
+      "nodeIds": ["326:2116"],
+      "basis": "2026-12-15 2796603a 产品与 82de1fd90 相同。对照 panel-project-create-varieties-light.png 及 DesktopCreationLanguageField 现有多选、登记、分页和确认。采用 326:1272 标签，保留 326:415 行操作，使用 Input 11:29516、Select 11:29554、Ghost 11:29224。A 常驻搜索，B 首项直搜、已填后标题右侧追加。两组各选一种时静态稿高度 649 和 597。已查亮暗、多项、单结果、分页、摘要、焦点。工作语言仅示意共用布局。未做整组英文放大及运行验证。",
+      "question": "已填时保留常驻搜索，还是采用标题右侧按需添加？",
+      "resumeWhen": "整组方向确认后补英文、窄窗和异常状态，再同步现行入口。"
     },
     {
       "scope": "transcription/playback-tooltip",
