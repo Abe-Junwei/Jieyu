@@ -1,5 +1,50 @@
 [
   {
+    "scope": "directory-tree-fork",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-15T14:06:52.603Z",
+    "light": {
+      "image": "8b7bfb2bf8de88e1",
+      "focused": 8
+    },
+    "dark": {
+      "image": "d52586d309a48a93",
+      "focused": 8
+    },
+    "files": {
+      "src/styles/pages/desktop-language-directory.css": "879eb4ac90368e48"
+    },
+    "keyboard": "中英文通过方向键在父子间切换，Enter 添加土语，Esc 取消后焦点回到添加入口。",
+    "error": "重复名称触发 aria-invalid，修改后复核相邻中心距 64px、父节点取中与输入框可见范围。",
+    "related": [
+      {
+        "scope": "directory-tree-fork",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T14:06:33.036Z",
+        "light": {
+          "image": "c4e834ee720b5f28",
+          "focused": 8
+        },
+        "dark": {
+          "image": "54efd83999eef813",
+          "focused": 8
+        }
+      }
+    ],
+    "exceptions": {
+      "b8114c281ff73fc9": "目录分栏是无边框的索引行和工具动作。复用公共按钮的键盘轮廓及禁用语义，背景和字号随目录分栏。",
+      "562de87e338257c7": "目录选择行支持长语言名折行，使用 48px 最小行高、允许多行并保持与角色正文的层级。",
+      "ddf40fc35ebd8e11": "目录 Ghost 紧凑辅助动作和栏标题对齐，最小高度 28px。",
+      "92f0745b4535d503": "亮色目录侧栏的辅助动作采用上下文表面色，焦点仍由公共轮廓提示。",
+      "84bf55c1e615e029": "暗色目录侧栏在表面色上合成轻量悬停背景，区分未悬停状态。",
+      "c72185255ab7a69b": "正字法列表的当前项使用灰阶底色，语言树在整行层级显示选中底色，内层按钮透明。",
+      "3bc63862943e2713": "Ghost 操作按下后使用与悬停不同的公共选择背景，目录用例覆盖亮暗按下。",
+      "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
+      "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
+      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。"
+    }
+  },
+  {
     "capturedAt": "2026-12-15T08:16:48.118Z",
     "scope": "directory-basemap",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
@@ -2560,7 +2605,6 @@
       "src/pages/DesktopLanguageDirectory.tsx": "b5937367144c96cc",
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
-      "src/styles/pages/desktop-language-directory.css": "227a0dd84d153d8b",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
       "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
@@ -2580,19 +2624,9 @@
     "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
     "error": "名称清空后提交，名称与简称顶对齐，底栏显示一项错误，收起显示错误计数。恢复原名或取消后底栏收起并解除切换锁定。",
     "exceptions": {
-      "b8114c281ff73fc9": "目录分栏是无边框的索引行和工具动作。复用公共按钮的键盘轮廓及禁用语义，背景和字号随目录分栏。",
-      "562de87e338257c7": "目录选择行支持长语言名折行，使用 48px 最小行高、允许多行并保持与角色正文的层级。",
-      "ddf40fc35ebd8e11": "目录 Ghost 紧凑辅助动作和栏标题对齐，最小高度 28px。",
-      "92f0745b4535d503": "亮色目录侧栏的辅助动作采用上下文表面色，焦点仍由公共轮廓提示。",
-      "84bf55c1e615e029": "暗色目录侧栏在表面色上合成轻量悬停背景，区分未悬停状态。",
-      "c72185255ab7a69b": "正字法列表的当前项使用灰阶底色，语言树在整行层级显示选中底色，内层按钮透明。",
-      "3bc63862943e2713": "Ghost 操作按下后使用与悬停不同的公共选择背景，目录用例覆盖亮暗按下。",
-      "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
-      "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
       "052c85aa82405d5b": "方言与土语列表的只读名称行上下各留 6px，使单行文字与 32px 编辑行对齐。含输入框的列表项不加此间距，沿用公共输入框尺寸。",
       "034788eb58739f99": "公共 FormGrid 中带标签的 FormField 使用子网格共享标签、控件、反馈三条行轨，覆盖旧创建弹窗的纵向 flex 布局，错误只增高反馈行。",
-      "31b19ad623d906fe": "资料编辑网格统一沿用公共输入框与选择器的边框、箭头、焦点及禁用态。正文按 14/22 排版，上下内边距各 4px，避免旧面板 6px 内边距使输入框高于 32px 选择器。",
-      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。"
+      "31b19ad623d906fe": "资料编辑网格统一沿用公共输入框与选择器的边框、箭头、焦点及禁用态。正文按 14/22 排版，上下内边距各 4px，避免旧面板 6px 内边距使输入框高于 32px 选择器。"
     },
     "related": [
       {

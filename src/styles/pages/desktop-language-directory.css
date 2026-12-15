@@ -675,7 +675,8 @@
   align-items: start;
   gap: 8px;
   width: calc(var(--step) - 16px);
-  padding-block: 8px;
+  /* Keep the 32px input centered in its first 64px row even when actions wrap. */
+  padding-block: 16px;
 }
 .directory-local-entry > div {
   flex: 1 1 8em;
