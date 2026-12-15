@@ -3524,7 +3524,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 }
 
 .desktop-tx-merge--batch .desktop-tx-merge__header {
-  padding: 24px 24px 12px;
+  padding: 24px 24px 0;
   border-bottom: 0;
 }
 
@@ -3535,7 +3535,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 }
 
 .desktop-tx-merge--batch .desktop-tx-merge__body {
-  padding: 0 24px 24px;
+  padding: 16px 24px 24px;
   gap: 16px;
 }
 

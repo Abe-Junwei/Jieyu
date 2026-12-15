@@ -46,10 +46,16 @@
       "basis": "1d-6a1／f1 联合审阅。新建项目弹窗、新建转写稿（见 §2.2）、只读时间与原文件属性（见 §2.4）、资料采集及范围与坐标校验、离开与保存状态的亮暗对照。按公共表单与模态规范复核关闭、间距、字段错误、保存位置、语言和受限视口，见面板规格 §4.1。2026-12-13 用户确认四组一起采用，范围限 f1 单项。"
     },
     {
+      "scope": "components/panel-heading-spacing-history-example",
+      "status": "current",
+      "nodeIds": ["298:1"],
+      "basis": "操作历史面板亮暗示例，采用公共规范 289:8214 的 16px 主标题间距。"
+    },
+    {
       "scope": "components/dialog-top-spacing",
       "status": "current",
       "nodeIds": ["289:8214"],
-      "basis": "用户确认将标题到首行、首行到下一组的 12px 间距应用到公共弹窗，字段内 8px 沿用。"
+      "basis": "2026-12-13 用户确认所有面板主标题到首块内容统一为 16px，正文区块 12px、字段内 8px 沿用。"
     },
     {
       "scope": "components/panel-form",
