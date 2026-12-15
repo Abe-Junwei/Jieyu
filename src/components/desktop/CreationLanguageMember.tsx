@@ -65,7 +65,10 @@ export function CreationLanguageMember({
       }
     >
       <div className="creation-language-row">
-        {varieties && (
+        {varieties && dialects === 0 && (
+          <span className="creation-toggle-space" aria-hidden="true" />
+        )}
+        {varieties && dialects > 0 && (
           <button
             type="button"
             className="icon-btn"
@@ -162,7 +165,7 @@ export function CreationLanguageMember({
           onRemove={(draftId) => varieties.remove(languageId, draftId)}
         />
       )}
-      {varieties?.role === 'object' && shared && expanded && (
+      {varieties?.role === 'object' && shared && expanded && dialects > 0 && (
         <p className="creation-hint">
           {tf(locale, 'app.creation.sharedVarieties', { name: row.language.label })}
         </p>

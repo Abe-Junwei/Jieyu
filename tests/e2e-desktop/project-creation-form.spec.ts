@@ -1062,6 +1062,13 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const toggleName = `${labels.english} · ${varietyLabel}`;
       await dialog.getByRole('button', { name: addDialect, exact: true }).press('Enter');
       const cancelled = dialog.getByRole('textbox', { name: dialectLabel, exact: true });
+      await cancelled.fill('Temporary dialect');
+      await cancelled.press('Enter');
+      const toggle = dialog.getByRole('button', { name: toggleName });
+      await expect(toggle).toBeVisible();
+      await dialog.locator('.creation-dialect-row button').click();
+      await expect(toggle).toHaveCount(0);
+      await dialog.getByRole('button', { name: addDialect, exact: true }).click();
       await cancelled.fill('Cancelled variety');
       await cancelled.press('Enter');
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -1098,16 +1105,23 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const dialect = 'River Valley';
       const vernacular = 'Stone Bridge';
       const objectToggle = objectRole.getByRole('button', { name: toggleName });
-      await expect(objectToggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(dialog.getByRole('button', { name: toggleName })).toHaveCount(0);
+      const rowPositions = () =>
+        objectRole
+          .locator('.creation-language-name, select, .creation-add-dialect')
+          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().x));
+      const before = await rowPositions();
       await expect(dialog).not.toContainText('Cancelled variety');
       const add = objectRole.getByRole('button', { name: addDialect, exact: true });
       await expect(objectRole.locator('select + .creation-add-dialect')).toHaveCount(1);
       await add.click();
-      await expect(objectToggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(objectToggle).toHaveCount(0);
       const dialectInput = objectRole.getByRole('textbox', { name: dialectLabel, exact: true });
       await expect(dialectInput).toBeFocused();
       await dialectInput.fill(dialect);
       await dialectInput.press('Enter');
+      await expect(objectToggle).toHaveAttribute('aria-expanded', 'true');
+      expect(await rowPositions()).toEqual(before);
       const localButton = objectRole.getByRole('button', { name: addLocal(dialect), exact: true });
       await localButton.click();
       const vernacularInput = objectRole.getByRole('textbox', {

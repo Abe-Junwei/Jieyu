@@ -182,7 +182,7 @@
     }
   },
   {
-    "capturedAt": "2026-12-15T06:55:42.555Z",
+    "capturedAt": "2026-12-15T07:05:51.594Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -190,20 +190,20 @@
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "777d78aa33fbd4dd",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "2307589d4a8e1075",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "f56baf2389acf651",
-      "src/components/desktop/CreationLanguageMember.tsx": "fa51ec78ae820110",
+      "src/styles/pages/desktop-project-creation.css": "da151ed6b4465f4a",
+      "src/components/desktop/CreationLanguageMember.tsx": "34de3e28a397a90f",
       "src/components/desktop/CreationInputTag.tsx": "dbc64f6bc8185ac7",
       "src/components/desktop/CreationSchemeDialog.tsx": "aca747486ec00bff"
     },
     "light": {
-      "image": "abcec656dace084c",
+      "image": "2049bdab6a4bc64c",
       "focused": 22
     },
     "dark": {
-      "image": "40f9bae68fc26ced",
+      "image": "087dedceca651869",
       "focused": 22
     },
-    "keyboard": "两角色正字法右侧的添加方言支持键盘展开并聚焦。方言内 Enter 连续添加土语，空输入退格聚焦末项，再次退格移除。Esc 关闭回焦。亮暗核对焦点，800×600、140% 操作换行。语言列表向下展开、按内容收高、触底续载。",
+    "keyboard": "没有方言时两角色均隐藏展开键，添加首个方言后显示，移除末项后隐藏，语言名和操作横坐标稳定。两角色正字法右侧的添加方言支持键盘展开并聚焦。方言内 Enter 连续添加土语，空输入退格聚焦末项，再次退格移除。Esc 关闭回焦。亮暗核对焦点，800×600、140% 操作换行。语言列表向下展开、按内容收高、触底续载。",
     "error": "取消后重开无草稿。同名目录失败后保留语言层级及正字法，改名重试成功。重启 Electron 读回两个方言、三个土语及两角色独立正字法，异父同名土语分别归属。",
     "exceptions": {
       "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
@@ -221,13 +221,13 @@
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:28.763Z",
+        "capturedAt": "2026-12-15T07:05:40.645Z",
         "light": {
-          "image": "7de23be3b8d2f3ca",
+          "image": "ca498be9b22d3355",
           "focused": 22
         },
         "dark": {
-          "image": "e92896d9be842e75",
+          "image": "03031623820ea59b",
           "focused": 22
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
@@ -235,7 +235,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:42.961Z",
+        "capturedAt": "2026-12-15T07:05:51.939Z",
         "light": {
           "image": "303fbacc8a55a17d",
           "focused": 23
@@ -249,7 +249,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:29.181Z",
+        "capturedAt": "2026-12-15T07:05:40.995Z",
         "light": {
           "image": "392afc62e2f5fc1e",
           "focused": 23
@@ -263,7 +263,7 @@
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:39.259Z",
+        "capturedAt": "2026-12-15T07:05:48.426Z",
         "light": {
           "image": "a265aecc8a2415c0",
           "focused": 1
@@ -277,7 +277,7 @@
       {
         "scope": "creation-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:41.032Z",
+        "capturedAt": "2026-12-15T07:05:50.241Z",
         "light": {
           "image": "c93df20927784923",
           "focused": 17
@@ -291,7 +291,7 @@
       {
         "scope": "creation-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:55:26.914Z",
+        "capturedAt": "2026-12-15T07:05:39.255Z",
         "light": {
           "image": "7c3e41dd68f27133",
           "focused": 17
@@ -306,7 +306,7 @@
         "scope": "creation-remove-dialect",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "result": "zh-CN 含土语方言移除确认，取消保留，再次确认后两角色同步移除。",
-        "capturedAt": "2026-12-15T06:55:41.865Z",
+        "capturedAt": "2026-12-15T07:05:50.963Z",
         "light": {
           "image": "b62401eafb0ac0f2",
           "focused": 2
@@ -320,7 +320,7 @@
         "scope": "creation-remove-dialect",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "result": "en-US 含土语方言移除确认，取消保留，再次确认后两角色同步移除。",
-        "capturedAt": "2026-12-15T06:55:27.841Z",
+        "capturedAt": "2026-12-15T07:05:40.010Z",
         "light": {
           "image": "c27d6dce0655f7f4",
           "focused": 2

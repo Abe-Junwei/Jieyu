@@ -297,13 +297,16 @@ it('shares variety drafts across roles and submits them as catalog children', as
   await fill();
   const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
   const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
-  fireEvent.click(object.getByRole('button', { name: /Dialects and local varieties/ }));
+  const toggle = { name: /Dialects and local varieties/ };
+  expect(screen.queryByRole('button', toggle)).toBeNull();
   fireEvent.click(object.getByRole('button', { name: 'Add dialect' }));
   const dialect = object.getByRole('textbox', { name: 'Add dialect to English' });
   fireEvent.change(dialect, { target: { value: ' River Valley ' } });
   fireEvent.keyDown(dialect, { key: 'Enter', isComposing: true });
   expect(dialect).toHaveValue(' River Valley ');
   fireEvent.keyDown(dialect, { key: 'Enter' });
+  expect(object.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'true');
+  expect(working.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
   const local = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
   fireEvent.change(local, { target: { value: 'Stone Bridge' } });
