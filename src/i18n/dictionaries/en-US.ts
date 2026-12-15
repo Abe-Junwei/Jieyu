@@ -466,6 +466,18 @@ export const enUSDictionary = {
   'app.directory.referenceBlocked':
     'Language in use. Remove its references first. Your changes have not been saved.',
   'app.directory.pendingDeletion': 'Will be deleted on save: {names}',
+  'app.directory.pendingCount': 'Pending removal ({count})',
+  'app.directory.addedCount': 'New ({count})',
+  'app.directory.confirmDeleteLanguage': 'Delete language',
+  'app.directory.saving': 'Saving…',
+  'app.directory.emptySchemes': 'Use Manage orthographies to create a scheme for this language.',
+  'app.directory.isoShortError': 'Enter two lowercase letters, for example en.',
+  'app.directory.duplicateGlotto': 'This Glottocode is already used by “{name}”.',
+  'app.directory.glottoError':
+    'Enter four lowercase letters followed by four digits, for example stan1293.',
+  'app.directory.hasChildren': 'Remove the child entries first.',
+  'app.directory.hasSchemes': 'Remove the orthographies first.',
+  'app.directory.blockedName': '“{name}” is in use. Remove its references before saving.',
   'app.directory.deleteLanguage': 'Delete {name}',
   'app.directory.restoreLanguage': 'Keep {name}',
   'app.directory.undoRemoval': 'Keep',

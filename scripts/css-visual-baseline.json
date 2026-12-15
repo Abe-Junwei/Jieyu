@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T10:55:13.684Z",
-  "aggregate": "5d8e0812a8d3c9360683584d82d6ea209745a0da49a792a5ebbc1f544042d07b",
+  "generatedAt": "2026-12-15T11:34:15.324Z",
+  "aggregate": "9c8699d906c0ef6ff8346f072a5601e892a86cd92bbdcddf69947a74feb6c0cf",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -15,7 +15,7 @@
     "src/styles/foundation/desktop-select.css": "869607d74556cd1d90c3c41653eb6ddb4be05cfce8045bc6ab94f7c601b8d73c",
     "src/styles/foundation/desktop-tabs.css": "15549929e020b51ae2b9f522223ab320cd2c3e2a6b7aab150453d6e182a4d234",
     "src/styles/foundation/dialog-shell.css": "2f500e0eb23f4214615f49790f4b913b35931b9b0beedd9fb194169bfcebc218",
-    "src/styles/foundation/form-layout.css": "b8392a69bfe10a0df0432db51afcd4b46dc1244e996d36941062941a911c907b",
+    "src/styles/foundation/form-layout.css": "b805c9c9c8db3ecfd783d6f795f79478c32fa80e9b89b16499d144091aadc4ae",
     "src/styles/foundation/global-toast.css": "18f270c791be197963b0a4590c33842fe06ceb6c92412fe5e5e4b0f35e2748c3",
     "src/styles/foundation/jieyu-icon.css": "3703f04b18becd9aa65c3d1d7f03fdc2fda4cefac071e9f7dbd14428e97cf0f7",
     "src/styles/foundation/language-asset-section-contract.css": "0a55099469b806e59c9ac92a4395aff1c69a48c20e935241f30e6ba18b0f0ee8",
@@ -35,7 +35,7 @@
     "src/styles/pages/desktop-dashboard.css": "e23b719c1a9292604f2ca6bc16f3c725fe2cd610e0e647d47661d2ce30cff1bf",
     "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "8fdd3c8478c4e59fc37963c1465fabe2c4911a77a8584559851d38b5d677fceb",
+    "src/styles/pages/desktop-language-directory.css": "227787022a324ad89c70c88d573ef5536a06ce7f439f9c3c57e48050482298f4",
     "src/styles/pages/desktop-media-picker.css": "5e1c1f12e81d6f04411cdda21d73f9b38154a2e53f59bdd7cbb3974e0b392aec",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60d893f7c5b1960952b663d7ec33d7d06ebbf183d6507a70e6",

@@ -8,7 +8,11 @@ import { beforeAll, afterEach, expect, it, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
-import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
+import {
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from '../db/desktop/projectSession';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import { createDefinition } from '../db/desktop/customFields';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -38,6 +42,7 @@ function fixture(
   optionalField = false,
   english = false,
   create?: { multipleObjects: boolean; created: (id: string) => void },
+  prepare?: (sessionId: string) => void,
 ) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-ui-'));
   roots.push(folder);
@@ -90,14 +95,20 @@ function fixture(
   }
   project.close();
   const { sessionId } = openDesktopSession(folder, [folder]);
+  prepare?.(sessionId);
   rememberOpenProjectSession(sessionId);
   let drop = unknown;
   let failRefresh = false;
+  let failDetail = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
+      if (failDetail && method === 'catalog.getLanguage') {
+        failDetail = false;
+        throw Error('detail interrupted');
+      }
       if (failRefresh && method === 'catalog.listLanguages') {
         failRefresh = false;
         throw Error('directory read interrupted');
@@ -158,6 +169,9 @@ function fixture(
     close,
     read,
     host,
+    interruptDetail: () => {
+      failDetail = true;
+    },
     interruptRefresh: () => {
       failRefresh = true;
     },
@@ -1076,7 +1090,7 @@ it('confirms deletion of a different directory row and retains the unrelated pro
     await click('Cancel');
     expect(f.read().objectLanguages).toHaveLength(2);
     await click('Delete Island');
-    await click('Confirm removal');
+    await click('Delete language');
     await screen.findByRole('heading', { name: 'Karang' });
     expect(f.read().objectLanguages).toHaveLength(1);
     expect(f.read().title).toEqual({ und: 'Original' });
@@ -1090,3 +1104,113 @@ it('confirms deletion of a different directory row and retains the unrelated pro
     Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }
 });
+
+async function withDirectory(
+  run: (f: ReturnType<typeof fixture>) => Promise<void>,
+  prepare?: (sessionId: string) => void,
+) {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  try {
+    await run(fixture(false, false, false, undefined, prepare));
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  }
+}
+
+it('identifies an existing Glottocode before submitting a language draft', () =>
+  withDirectory(
+    async (f) => {
+      await screen.findByDisplayValue('Original');
+      fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+      await screen.findByDisplayValue('Karang');
+      const code = screen.getByLabelText('Glottocode');
+      fireEvent.change(code, { target: { value: 'demo1234' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+      expect(code).toHaveFocus();
+      expect(code).toHaveAccessibleDescription(/Other/);
+      fireEvent.change(code, { target: { value: 'demo1235' } });
+      expect(code).toHaveAttribute('aria-invalid', 'false');
+      expect(f.read().revision).toBe(0);
+    },
+    (sessionId) => {
+      callDesktopSession(sessionId, 'catalog.ensureProjectDefinition', {
+        name: { und: 'Other' },
+        sourceType: 'user-custom',
+        glottocode: 'demo1234',
+      });
+    },
+  ));
+
+it('recovers the detail after a read error and focuses invalid codes across folded sections', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    f.interruptDetail();
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(retry.closest('[data-narrow-detail]')).toHaveAttribute('data-narrow-detail', 'true');
+    fireEvent.click(retry);
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveFocus();
+    const codes = ['glottocode', 'iso6391', 'iso6392b', 'iso6392t'].map((key) =>
+      document.querySelector<HTMLInputElement>('input[name=' + key + ']')!,
+    );
+    for (const input of codes) fireEvent.change(input, { target: { value: 'X' } });
+    const save = screen.getByRole('button', { name: 'Save language' });
+    for (const input of codes) {
+      fireEvent.click(save);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.change(input, { target: { value: '' } });
+    }
+    expect(save).toBeDisabled();
+    expect(f.read().revision).toBe(0);
+  }));
+
+it('keeps the whole draft and names the referenced dialect when a batch deletion fails', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const showChildren = async () => {
+      const trigger = await screen.findByText('Dialects and local varieties', {
+        selector: 'summary span',
+      });
+      if (!trigger.closest('details')!.open) fireEvent.click(trigger);
+    };
+    await showChildren();
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    for (const [index, value] of ['First', 'Second'].entries()) {
+      click('Add dialect');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Dialects, entry ' + (index + 1) }), {
+        target: { value },
+      });
+    }
+    click('Save language');
+    await waitFor(() => expect(f.read().revision).toBe(1));
+    await showChildren();
+    const before = f.read();
+    requireDesktopSession(f.sessionId)
+      .db.prepare(
+        "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
+      )
+      .run(JSON.stringify([before.objectLanguages[2]!.languageId]));
+    click('Delete First');
+    click('Delete Second');
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(name, { target: { value: 'Changed parent' } });
+    click('Save language');
+    const error = await screen.findByRole('alert');
+    expect(error).toHaveTextContent('Second');
+    expect(error).toHaveFocus();
+    expect(name).toHaveValue('Changed parent');
+    expect(f.read()).toEqual(before);
+    click('Keep Second');
+    click('Save language');
+    await screen.findByRole('heading', { name: 'Changed parent' });
+    expect(f.read().objectLanguages.map((row) => row.languageId)).toEqual([
+      before.objectLanguages[0]!.languageId,
+      before.objectLanguages[2]!.languageId,
+    ]);
+  }));

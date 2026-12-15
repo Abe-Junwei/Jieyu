@@ -1,11 +1,10 @@
-import { useLayoutEffect, useRef } from 'react';
+import { FormDeleteConfirmation } from '../components/ui/FormLayout';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
-import { DirectoryFooter } from './DirectoryFooter';
 
 export function LanguageDirectoryRowActions({
   name,
@@ -34,8 +33,7 @@ export function LanguageDirectoryRowActions({
 
 export function DeleteLanguage({ context }: { context: DirectoryContext }) {
   const { model, edit, run, client, sessionId } = context;
-  const form = useRef<HTMLFormElement>(null);
-  useLayoutEffect(() => form.current?.querySelector('button')?.focus(), []);
+
   const language = model.nodes.find((node) => node.id === context.editing.slice('delete/'.length))!;
   const locale = useLocale();
   const label = dashboardTitle(language.name, locale);
@@ -48,11 +46,22 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
     model.nodes.some((node) => node.parentId === language.id) ||
     model.schemes.some((s) => s.languageId === language.id);
   return (
-    <form
-      className="directory-delete-language"
-      ref={form}
-      onSubmit={(event) => {
-        event.preventDefault();
+    <FormDeleteConfirmation
+      title={tf(locale, 'app.directory.deleteLanguage', { name: label })}
+      description={t(
+        locale,
+        blocked
+          ? 'app.directory.languageInUse'
+          : !objectLanguages.length
+            ? 'app.metadata.objectRequired'
+            : !workingLanguages.length
+              ? 'app.metadata.workingRequired'
+              : 'app.directory.deleteWarning',
+      )}
+      confirm={t(locale, 'app.directory.confirmDeleteLanguage')}
+      onCancel={() => edit('')}
+      blocked={blocked || !objectLanguages.length || !workingLanguages.length}
+      onConfirm={() => {
         const expectedRevision = language.revision;
         if (
           blocked ||
@@ -85,25 +94,6 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
           };
         });
       }}
-    >
-      <h2>{tf(locale, 'app.directory.deleteLanguage', { name: label })}</h2>
-      <p>
-        {t(
-          locale,
-          blocked
-            ? 'app.directory.languageInUse'
-            : !objectLanguages.length
-              ? 'app.metadata.objectRequired'
-              : !workingLanguages.length
-                ? 'app.metadata.workingRequired'
-                : 'app.directory.deleteWarning',
-        )}
-      </p>
-      <DirectoryFooter
-        cancel={() => edit('')}
-        title={t(locale, 'app.directory.confirmDrop')}
-        saveDisabled={blocked || !objectLanguages.length || !workingLanguages.length}
-      />
-    </form>
+    />
   );
 }

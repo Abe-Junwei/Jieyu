@@ -15,6 +15,7 @@ export function LanguageDirectoryNavigation({
   model,
   edit,
   locked,
+  unavailable = false,
   schemeId,
   selectScheme,
   openScheme,
@@ -27,6 +28,7 @@ export function LanguageDirectoryNavigation({
   model: Pick<DirectoryContext['model'], 'schemes' | 'lists' | 'snapshot'>;
   edit: DirectoryContext['edit'];
   locked: boolean;
+  unavailable?: boolean;
   schemeId: string;
   selectScheme: (key: string) => void;
   openScheme: () => void;
@@ -75,7 +77,7 @@ export function LanguageDirectoryNavigation({
           <h2>{t(locale, languageTab ? 'app.info.catalog' : 'app.directory.orthographies')}</h2>
           <PanelButton
             variant="ghost"
-            disabled={locked}
+            disabled={locked || unavailable}
             onClick={() => edit(languageTab ? 'register' : 'new')}
           >
             {t(locale, languageTab ? 'app.directory.add' : 'app.directory.newScheme')}
@@ -191,7 +193,7 @@ export function LanguageDirectoryNavigation({
                   {languageTab && (
                     <LanguageDirectoryRowActions
                       name={o.label}
-                      disabled={locked}
+                      disabled={locked || unavailable}
                       onAction={() => edit('delete/' + o.id)}
                     />
                   )}

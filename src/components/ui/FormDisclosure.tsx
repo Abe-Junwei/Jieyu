@@ -17,12 +17,14 @@ export const FormDisclosureState = createContext<Map<string, boolean> | null>(nu
 export function FormDisclosure({
   title,
   caption,
+  pending,
   initial = false,
   compact = false,
   children,
 }: {
   title: string;
   caption?: string;
+  pending?: string;
   initial?: boolean;
   compact?: boolean;
   children: ReactNode;
@@ -47,6 +49,7 @@ export function FormDisclosure({
     >
       <summary>
         <span>{title}</span>
+        {!expanded && pending && <span className="form-pending">{pending}</span>}
         {!expanded && summary && (
           <span className="form-caption" data-error={errors > 0}>
             {summary}

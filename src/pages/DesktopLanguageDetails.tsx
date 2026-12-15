@@ -1,20 +1,20 @@
 import { DeleteLanguage } from './LanguageDirectoryRowActions';
 import { useLanguageDraft } from './useLanguageDraft';
-import { LanguageBindings } from './LanguageBindings';
+import { LanguageBindings, LanguageSummary } from './LanguageBindings';
 import { PanelButton } from '../components/ui/PanelButton';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { FormDisclosure, useFormErrorCount } from '../components/ui/FormDisclosure';
-import { FormActionBar, FormGrid } from '../components/ui/FormLayout';
+import { FormActionBar, FormGrid, FormSaveStatus } from '../components/ui/FormLayout';
 import { DesktopLanguageChildren } from './DesktopLanguageChildren';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
-import { ProfileField, profileDisplayValue } from './LanguageProfileField';
+import { ProfileField } from './LanguageProfileField';
 
 const main = [
   'autonym',
@@ -59,6 +59,8 @@ export function ProfileFields({
   const formId = useId();
   const profile = useRef<HTMLDivElement>(null);
   const errors = useFormErrorCount(profile);
+  const restore = useRef('');
+  const [preview, setPreview] = useState<Record<string, string>>({});
   const fields = language.profile?.fields ?? {};
   const keys = research ? usage : main;
   const notes = JSON.parse(fields.notes_json ?? '{}') as Record<string, string>;
@@ -80,6 +82,20 @@ export function ProfileFields({
       field={field}
       read={research && !editing}
       value={valueFor(field)}
+      {...(field === 'glottocode'
+        ? {
+            validate: (code: string) => {
+              const match = context.model.nodes.find(
+                (node) => node.id !== language.id && node.glottocode === code,
+              );
+              return match
+                ? tf(locale, 'app.directory.duplicateGlotto', {
+                    name: dashboardTitle(match.name, locale),
+                  })
+                : '';
+            },
+          }
+        : {})}
       {...(associatedForm ? { form: associatedForm } : {})}
     />
   );
@@ -153,8 +169,21 @@ export function ProfileFields({
     <div
       className="directory-language-profile"
       ref={profile}
+      onClickCapture={(event) => {
+        if (
+          context.failure &&
+          (event.target as HTMLElement).closest('.form-list-action, .form-inline-actions')
+        )
+          context.clearFailure();
+      }}
       onChange={(event) => {
         const target = event.target;
+        context.clearFailure();
+        if (
+          (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) &&
+          target.name
+        )
+          restore.current = target.name;
         if (
           !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement) ||
           target.form?.id !== formId
@@ -165,6 +194,10 @@ export function ProfileFields({
           String(data.get('name')).trim() !== label ||
           ['abbreviation', ...main].some((key) => String(data.get(key)).trim() !== valueFor(key));
         setProfileDirty(changed);
+        if (['language_type', 'family', 'subfamily', 'branch'].includes(target.name)) {
+          const { name, value } = target;
+          setPreview((current) => ({ ...current, [name]: value.trim() }));
+        }
       }}
     >
       {parent && (
@@ -179,7 +212,7 @@ export function ProfileFields({
       )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
-        <LanguageSummary context={local} />
+        <LanguageSummary context={local} preview={preview} draft={childrenDraft} />
       </div>
       {form}
       <DesktopLanguageChildren context={local} formId={formId} {...childrenDraft} />
@@ -196,23 +229,38 @@ export function ProfileFields({
           form={formId}
           cancel={() => {
             const kind = childrenDraft.drafts.at(-1)?.kind;
-            const parent = profile.current?.parentElement;
-            edit('');
-            if (kind)
-              requestAnimationFrame(() =>
-                parent?.querySelector<HTMLElement>(`button[name="${kind}"]`)?.focus(),
-              );
+            edit(
+              '',
+              kind
+                ? `button[name="${kind}"]`
+                : restore.current
+                  ? `[name="${CSS.escape(restore.current)}"]`
+                  : undefined,
+            );
           }}
           disabled={!dirty}
           title={t(locale, 'app.directory.saveLanguage')}
           status={
-            errors ? (
-              <span className="dialog-field-error">
-                {tf(locale, 'app.directory.errors', { count: errors })}
-              </span>
-            ) : dirty ? (
-              t(locale, 'app.directory.stay')
-            ) : null
+            <FormSaveStatus
+              error={
+                context.failure ||
+                (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
+              }
+              pending={
+                childrenDraft.removed.length
+                  ? tf(locale, 'app.directory.pendingCount', {
+                      count: childrenDraft.removed.length,
+                    })
+                  : undefined
+              }
+              message={
+                context.saving
+                  ? t(locale, 'app.directory.saving')
+                  : dirty
+                    ? t(locale, 'app.directory.stay')
+                    : undefined
+              }
+            />
           }
         />
       )}
@@ -227,41 +275,4 @@ export function DesktopLanguageDetails(
   if (props.editing === 'register')
     return <DesktopLanguageRegistration context={props} options={props.options} />;
   return <ProfileFields context={props} />;
-}
-
-function LanguageSummary({ context }: { context: DirectoryContext }) {
-  const { model, language } = context;
-  const locale = useLocale();
-  const roles = (['object', 'working'] as const)
-    .filter((role) => model.lists[role].some((row) => row.language.draftId === language.id))
-    .map((role) => t(locale, `app.workspace.${role}Languages`));
-  const fields = language.profile?.fields ?? {};
-  const classification = ['language_type', 'family', 'subfamily', 'branch']
-    .map((key) => profileDisplayValue(locale, key, fields[key] ?? ''))
-    .filter(Boolean);
-  const children = model.nodes.filter((node) => node.parentId === language.id);
-  const dialects = new Set(
-    children.filter((node) => node.varietyKind === 'dialect').map((node) => node.id),
-  );
-  const varieties = model.nodes.filter(
-    (node) =>
-      node.varietyKind === 'vernacular' &&
-      (node.parentId === language.id || (node.parentId && dialects.has(node.parentId))),
-  );
-  const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
-  return (
-    <div className="directory-language-summary">
-      <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
-      {classification.length > 0 && <span>{classification.join(' / ')}</span>}
-      {(dialects.size > 0 || varieties.length > 0) && (
-        <span>
-          {tf(locale, 'app.directory.varietySummary', {
-            dialects: dialects.size,
-            varieties: varieties.length,
-          })}
-        </span>
-      )}
-      <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
-    </div>
-  );
 }

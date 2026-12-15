@@ -130,7 +130,7 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
       .get(id) !== undefined ||
       hasLanguageReference(db, id))
   )
-    throw Error('metadata language is in use');
+    throw Error('metadata language is in use: ' + id);
   // Remove changed rows first so a preferred-record switch never hits a transient duplicate.
   const changed = details.map((_, i) => {
     const old = new Map(expected?.details[i]?.map((row) => [row.id, JSON.stringify(row)]));

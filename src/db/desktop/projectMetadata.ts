@@ -110,7 +110,7 @@ export function editMetadataBatch(
             )
             .get({ 1: id }) !== undefined
         )
-          throw Error('metadata language is in use');
+          throw Error('metadata language is in use: ' + id);
         removals.push(entry);
       }
       const fields = { ...current.fieldValues, ...input.patch.fieldValues };

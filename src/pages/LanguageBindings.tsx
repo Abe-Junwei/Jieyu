@@ -1,7 +1,9 @@
+import { profileDisplayValue } from './LanguageProfileField';
+import type { useLanguageDraft } from './useLanguageDraft';
 import { useId, useRef, useLayoutEffect } from 'react';
 import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { CreationRole } from './desktopProjectCreationDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -113,6 +115,9 @@ export function LanguageBindings({
       />
       {locked && <p>{t(locale, 'app.directory.hierarchyRole')}</p>}
       <FormSectionHeading>{t(locale, 'app.directory.orthographies')}</FormSectionHeading>
+      {!choices.length && (
+        <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
+      )}
       {active.length === 0 && (
         <FormInlineRow title={t(locale, 'app.directory.noRole')} actions={manage}>
           {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
@@ -123,6 +128,7 @@ export function LanguageBindings({
         return (
           <FormInlineRow title={label} key={role} actions={index === 0 && manage}>
             <select
+              name={role + '-orthography'}
               className="select-caret"
               aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
               disabled={!choices.length}
@@ -147,6 +153,56 @@ export function LanguageBindings({
           </FormInlineRow>
         );
       })}
+    </div>
+  );
+}
+
+export function LanguageSummary({
+  context,
+  preview,
+  draft,
+}: {
+  context: DirectoryContext;
+  preview: Record<string, string>;
+  draft: ReturnType<typeof useLanguageDraft>['childrenDraft'];
+}) {
+  const { model, language } = context;
+  const locale = useLocale();
+  const roles = (['object', 'working'] as const)
+    .filter((role) => model.lists[role].some((row) => row.language.draftId === language.id))
+    .map((role) => t(locale, `app.workspace.${role}Languages`));
+  const fields = language.profile?.fields ?? {};
+  const classification = ['language_type', 'family', 'subfamily', 'branch']
+    .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
+    .filter(Boolean);
+  const nodes = model.nodes.filter((node) => !draft.removed.includes(node.id));
+  const children = nodes.filter((node) => node.parentId === language.id);
+  const dialects = new Set(
+    children.filter((node) => node.varietyKind === 'dialect').map((node) => node.id),
+  );
+  const dialectCount =
+    dialects.size + draft.drafts.filter((item) => item.kind === 'dialect').length;
+  const varieties = nodes.filter(
+    (node) =>
+      node.varietyKind === 'vernacular' &&
+      (node.parentId === language.id || (node.parentId && dialects.has(node.parentId))),
+  );
+  const varietyCount =
+    varieties.length + draft.drafts.filter((item) => item.kind === 'vernacular').length;
+  const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
+  return (
+    <div className="directory-language-summary">
+      <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
+      {classification.length > 0 && <span>{classification.join(' / ')}</span>}
+      {(dialectCount > 0 || varietyCount > 0 || draft.removed.length > 0) && (
+        <span>
+          {tf(locale, 'app.directory.varietySummary', {
+            dialects: dialectCount,
+            varieties: varietyCount,
+          })}
+        </span>
+      )}
+      <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
     </div>
   );
 }

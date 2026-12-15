@@ -237,7 +237,7 @@
 .directory-content {
   align-self: stretch;
 }
-.directory-content > form:has(.directory-footer):not(.directory-delete-language) {
+.directory-content > form:has(.directory-footer) {
   flex: 1;
 }
 .directory .directory-narrow select {
@@ -497,15 +497,11 @@
   margin: 0;
   min-width: 0;
 }
-.directory-children li {
-  min-width: 0;
+.directory-children .panel-button[data-child] {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
-  line-height: 20px;
-}
-.directory-children li:not(:has(input)) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .directory-children input {
   box-sizing: border-box;
@@ -582,4 +578,14 @@
 }
 .directory aside[data-tab='languages'] .directory-tree-row {
   padding-inline-start: 12px;
+}
+
+.language-binding-hint {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  margin: 0 0 8px;
+}
+.directory-language-profile :is(input, select, button, summary) {
+  scroll-margin-block: 48px 116px;
 }

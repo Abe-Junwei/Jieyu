@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { PanelButton } from './PanelButton';
 import { t, useLocale } from '../../i18n';
 import '../../styles/foundation/form-layout.css';
@@ -59,5 +59,110 @@ export function FormActionBar({
         {title ?? t(locale, 'app.metadata.saveChanges')}
       </PanelButton>
     </footer>
+  );
+}
+
+export function FormSaveStatus({
+  error,
+  pending,
+  message,
+}: {
+  error?: string | undefined;
+  pending?: string | undefined;
+  message?: string | undefined;
+}) {
+  return (
+    <>
+      {error && (
+        <span className="dialog-field-error" tabIndex={-1} role="alert">
+          {error}
+        </span>
+      )}
+      {pending && <span className="form-pending">{pending}</span>}
+      {!pending && !error && message}
+    </>
+  );
+}
+
+export function FormListRow({
+  children,
+  action,
+  label,
+  onAction,
+  disabledReason,
+  keepVisible = false,
+}: {
+  children: ReactNode;
+  action: ReactNode;
+  label: string;
+  onAction: () => void;
+  disabledReason?: string | undefined;
+  keepVisible?: boolean;
+}) {
+  const id = useId();
+  return (
+    <li className="form-list-row">
+      <div>{children}</div>
+      <PanelButton
+        variant="ghost"
+        size="compact"
+        className="form-list-action"
+        data-persistent={keepVisible || !!disabledReason}
+        disabled={!!disabledReason}
+        aria-label={label}
+        aria-describedby={disabledReason ? id : undefined}
+        onClick={onAction}
+      >
+        {action}
+      </PanelButton>
+      {disabledReason && <small id={id}>{disabledReason}</small>}
+    </li>
+  );
+}
+
+export function FormDeleteConfirmation({
+  title,
+  description,
+  confirm,
+  blocked,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  description: string;
+  confirm: string;
+  blocked: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const locale = useLocale();
+  const cancel = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => cancel.current?.focus(), []);
+  const id = useId();
+  return (
+    <form
+      className="form-delete-confirmation"
+      aria-labelledby={id}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!blocked) onConfirm();
+      }}
+    >
+      <h2 id={id}>{title}</h2>
+      <p id={id + '-description'}>{description}</p>
+      <footer className="form-delete-actions">
+        <PanelButton ref={cancel} variant="ghost" onClick={onCancel}>
+          {t(locale, 'app.dashboard.cancel')}
+        </PanelButton>
+        <PanelButton
+          variant="danger"
+          type="submit"
+          disabled={blocked}
+          aria-describedby={id + '-description'}
+        >
+          {confirm}
+        </PanelButton>
+      </footer>
+    </form>
   );
 }

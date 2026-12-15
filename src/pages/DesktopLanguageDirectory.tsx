@@ -1,10 +1,12 @@
+import { useDirectorySave } from './useDirectorySave';
+import { useEditorFocus } from '../hooks/ui/useEditorFocus';
+import { useDirectoryDetail } from './useDirectoryDetail';
 import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   createDesktopClient,
-  EDIT_OUTCOME_UNKNOWN,
   type ProjectLanguage,
   type ProfileChange,
 } from '../app/desktopProjectReadPageAccess';
@@ -31,6 +33,7 @@ interface Props {
   selectedNode: string;
   selectNode: (id: string) => void;
 }
+export type DirectoryResult = { revision?: number; select?: string } | void;
 export interface DirectoryContext {
   projectActions: ReactNode;
   manageSchemes: (id: string) => void;
@@ -42,10 +45,11 @@ export interface DirectoryContext {
   sessionId: string;
   model: Model;
   editing: string;
-  edit: (id: string) => void;
-  run: (
-    write: (operationId: string) => Promise<{ revision?: number; select?: string } | void>,
-  ) => void;
+  edit: (id: string, restore?: string) => void;
+  failure: string;
+  clearFailure: () => void;
+  saving: boolean;
+  run: (write: (operationId: string) => Promise<DirectoryResult>) => void;
   save: (change: ProfileChange) => void;
 }
 export function DesktopLanguageDirectory({
@@ -67,14 +71,10 @@ export function DesktopLanguageDirectory({
   const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
   const [profileVersion, resetProfile] = useState(0);
-  const [detail, setDetail] = useState<ProjectLanguage | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [retrySave, setRetrySave] = useState<(() => void) | null>(null);
-  const [failed, setFailed] = useState<boolean | 'inUse'>(false);
-  const [retry, setRetry] = useState(0);
+  const focus = useEditorFocus();
   const [selectedScheme, selectScheme] = useState('');
   const catalog = tab === 'languages' || tab === 'orthographies';
-  const lock = useRef(false);
+
   const { nodes, snapshot } = model;
   const { options, id, root } = languageDirectoryOptions(
     nodes,
@@ -83,26 +83,12 @@ export function DesktopLanguageDirectory({
     catalog,
     locale,
   );
-  useEffect(() => {
-    let current = true;
-    setFailed(false);
-    setDetail((old) => (old?.id === id ? old : null));
-    if (id)
-      void createDesktopClient({ desktopCall: host.desktopCall })
-        .getLanguage(sessionId, id)
-        .then((node) => {
-          if (current) {
-            setDetail(node);
-            setFailed(!node);
-          }
-        })
-        .catch(() => {
-          if (current) setFailed(true);
-        });
-    return () => {
-      current = false;
-    };
-  }, [id, sessionId, host.desktopCall, retry]);
+  const { detail, setDetail, failed, reload } = useDirectoryDetail(host, sessionId, id);
+  const deleting = editing.startsWith('delete/') ? editing.slice(7) : '';
+  const roots = options.filter((o) => !o.parent);
+  const index = roots.findIndex((row) => row.id === deleting);
+  const neighbor = roots[index + 1]?.id ?? roots[index - 1]?.id;
+  const nameSelector = 'input[name="name"]';
   const selectDetail = () => {
     directoryScroll.current = directoryRef.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
     setShowDetail(true);
@@ -111,64 +97,56 @@ export function DesktopLanguageDirectory({
       if (back?.getClientRects().length) back.focus();
     });
   };
-  const edit = (key: string) => {
-    if (!key && editing.startsWith('delete/')) {
-      const row = editing.slice('delete/'.length);
-      requestAnimationFrame(() =>
-        directoryRef.current
-          ?.querySelector<HTMLElement>(`[data-node="${CSS.escape(row)}"]`)
-          ?.focus(),
-      );
+  const edit = (key: string, restore?: string, saved = false) => {
+    if (!key && tab === 'languages') {
+      resetProfile((value) => value + 1);
+      if (deleting || (!saved && editing === 'register')) {
+        const target = deleting ? (saved ? neighbor : deleting) : root;
+        setShowDetail(false);
+        focus(directoryRef, `[data-node="${CSS.escape(target ?? root)}"]`, '.directory-choice');
+      } else {
+        setShowDetail(true);
+        focus(detailRef, restore ?? nameSelector, nameSelector);
+      }
     }
-    if (!key && tab === 'languages') resetProfile((value) => value + 1);
     if (key) setShowDetail(true);
+    if (key === 'register') focus(detailRef, 'input[role=combobox]', nameSelector);
     model.setRecordOpen(!!key);
     setEditing(key);
-    setFailed(false);
+    setFailure('');
   };
-  const run: DirectoryContext['run'] = (write) => {
-    void perform(write, crypto.randomUUID());
-  };
-  const perform = async (write: Parameters<DirectoryContext['run']>[0], operationId: string) => {
-    if (lock.current || !snapshot) return;
-    lock.current = true;
-    setBusy(true);
-    model.setRecordOpen(true);
-    setFailed(false);
-    try {
-      const result = await write(operationId);
-      setRetrySave(null);
-      await model.refreshDirectory(result?.revision ?? snapshot.revision);
+  const { busy, retrySave, failure, setFailure, run } = useDirectorySave(
+    model,
+    editing,
+    focus,
+    detailRef,
+    (result) => {
       if (tab === 'languages' && result?.revision !== undefined) {
-        setDetail(null);
-        setRetry((value) => value + 1);
+        reload();
       }
-      if (result?.select) selectNode(result.select);
-      edit('');
-    } catch (error) {
-      if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
-        setRetrySave(() => () => {
-          void perform(write, operationId);
-        });
-        return;
-      }
-      setRetrySave(null);
-      setFailed(
-        error instanceof Error && error.message.includes('language is in use') ? 'inUse' : true,
-      );
-      model.setRecordOpen(!!editing || model.recordOpen);
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  };
+      if (deleting && neighbor) selectNode(neighbor);
+      else if (result?.select) selectNode(result.select);
+      edit('', undefined, true);
+    },
+  );
   const context: DirectoryContext | null =
     detail?.id === id
       ? {
           host,
           language: detail,
           projectActions,
-          chooseLanguage: selectNode,
+          failure,
+          saving: busy,
+          clearFailure: () => setFailure(''),
+          chooseLanguage: (next) => {
+            setShowDetail(true);
+            focus(
+              detailRef,
+              ...(next === detail.parentId ? [`[data-child="${CSS.escape(id)}"]`] : []),
+              nameSelector,
+            );
+            selectNode(next);
+          },
           manageSchemes: (value) => {
             selectNode(value);
             manageSchemes();
@@ -201,20 +179,22 @@ export function DesktopLanguageDirectory({
   return (
     <ProjectColumns
       catalog={catalog}
-      narrowDetail={catalog && showDetail}
+      narrowDetail={catalog && (showDetail || model.recordOpen || busy || !!retrySave || failed)}
       width={width ?? undefined}
       setWidth={setWidth}
     >
       <LanguageDirectoryNavigation
         {...{ tab, options, model, edit, schemeId, selectScheme }}
-        selected={tab === 'languages' ? root : id}
+        selected={tab === 'languages' ? deleting || root : id}
         directoryRef={directoryRef}
         choose={(next) => {
+          setFailure('');
           selectNode(next);
           if (tab === 'languages') selectDetail();
         }}
         openScheme={selectDetail}
-        locked={model.recordOpen || busy || model.busy || !!retrySave || !context}
+        locked={model.recordOpen || busy || model.busy || !!retrySave || (!context && !failed)}
+        unavailable={!context}
       />
       <fieldset
         disabled={busy || model.busy || model.unknown || !!retrySave}
@@ -230,7 +210,7 @@ export function DesktopLanguageDirectory({
             </PanelButton>
           </legend>
         )}
-        {catalog && !model.recordOpen && (
+        {catalog && !model.recordOpen && !failed && (
           <PanelButton
             className="directory-narrow directory-return"
             variant="ghost"
@@ -267,18 +247,19 @@ export function DesktopLanguageDirectory({
         {model.recordOpen && !retrySave && (tab !== 'languages' || editing === 'register') && (
           <p role="status">{t(locale, 'app.directory.stay')}</p>
         )}
-        {failed && (
-          <div role="alert">
-            {t(
-              locale,
-              failed === 'inUse'
-                ? 'app.directory.referenceBlocked'
-                : detail
-                  ? 'app.directory.failed'
-                  : 'app.directory.error',
-            )}
-            {!detail && (
-              <PanelButton variant="ghost" size="compact" onClick={() => setRetry((x) => x + 1)}>
+        {(failed || (failure && (tab !== 'languages' || editing))) && (
+          <div role="alert" tabIndex={-1}>
+            {failed ? t(locale, 'app.directory.error') : failure}
+            {failed && (
+              <PanelButton
+                variant="ghost"
+                size="compact"
+                onClick={() => {
+                  setShowDetail(true);
+                  focus(detailRef, nameSelector);
+                  reload();
+                }}
+              >
                 {t(locale, 'app.directory.retry')}
               </PanelButton>
             )}
