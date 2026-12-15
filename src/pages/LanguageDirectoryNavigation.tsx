@@ -192,10 +192,7 @@ export function LanguageDirectoryNavigation({
                     <LanguageDirectoryRowActions
                       name={o.label}
                       disabled={locked}
-                      onAction={() => {
-                        choose(o.id);
-                        edit('profile');
-                      }}
+                      onAction={() => edit('delete/' + o.id)}
                     />
                   )}
                 </div>

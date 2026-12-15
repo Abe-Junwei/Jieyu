@@ -5405,12 +5405,32 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|domain-call:hasLanguageReference": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.before|domain-call:registrationSnapshot": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:updateProjectLanguage": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.entry|domain-call:registrationSnapshot": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:replayCatalog": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
     "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:registrationSnapshot": {
-      "count": 2,
+      "count": 3,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
     "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:replayCatalog": {
-      "count": 2,
+      "count": 3,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
     "electron/main.ts#registerIpc.requireMapLanguage|boundary:callDesktopSession": {

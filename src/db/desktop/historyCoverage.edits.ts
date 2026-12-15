@@ -119,6 +119,13 @@ export const coverageScenarios = {
       name: { und: 'North' },
       sourceType: 'user-custom',
     });
+    const retired = f.call<{ id: string }>('catalog.ensureProjectDefinition', {
+      id: 'retired',
+      name: { und: 'Retired' },
+      sourceType: 'user-custom',
+    });
+    const language = (id: string) =>
+      f.call<import('./catalog').ProjectLanguage | null>('catalog.getLanguage', { id });
     const next = {
       objectLanguages: [...objectLanguages, { languageId: member.id, orthographyId: null }],
       workingLanguages,
@@ -136,11 +143,19 @@ export const coverageScenarios = {
       expectedRevision: get().revision,
       patch: {
         ...next,
+        languageProfile: {
+          id: member.id,
+          expectedRevision: language(member.id)!.revision,
+          change: { action: 'profile', fields: { family: 'Family' } },
+        },
+        removeLanguages: [{ id: retired.id, expectedRevision: language(retired.id)!.revision }],
         title: 'Updated',
         description: ' Project notes ',
       },
     };
     const read = () => ({
+      family: language(member.id)?.profile?.fields.family,
+      retired: language(retired.id)?.id ?? null,
       title: get().title,
       description: get().description,
       objectLanguages: get().objectLanguages,
@@ -149,6 +164,8 @@ export const coverageScenarios = {
     const before = capture(),
       scopes = [f.projectScope];
     const value = {
+      family: 'Family',
+      retired: null,
       title: { und: input.patch.title },
       description: input.patch.description,
       objectLanguages: next.objectLanguages,

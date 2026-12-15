@@ -1,7 +1,7 @@
 import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   createDesktopClient,
   EDIT_OUTCOME_UNKNOWN,
@@ -70,7 +70,7 @@ export function DesktopLanguageDirectory({
   const [detail, setDetail] = useState<ProjectLanguage | null>(null);
   const [busy, setBusy] = useState(false);
   const [retrySave, setRetrySave] = useState<(() => void) | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<boolean | 'inUse'>(false);
   const [retry, setRetry] = useState(0);
   const [selectedScheme, selectScheme] = useState('');
   const catalog = tab === 'languages' || tab === 'orthographies';
@@ -111,25 +111,16 @@ export function DesktopLanguageDirectory({
       if (back?.getClientRects().length) back.focus();
     });
   };
-  const { validationAttempt, lists } = model;
-  const invalidRoles =
-    tab === 'languages' && validationAttempt > 0 && (!lists.object.length || !lists.working.length);
-  useLayoutEffect(() => {
-    if (invalidRoles) {
-      setShowDetail(true);
-      detailRef.current
-        ?.querySelector<HTMLInputElement>('.language-role-checks input[aria-invalid=true]')
-        ?.focus();
-    }
-  }, [invalidRoles, validationAttempt, detail]);
   const edit = (key: string) => {
-    if (key === 'profile') {
+    if (!key && editing.startsWith('delete/')) {
+      const row = editing.slice('delete/'.length);
       requestAnimationFrame(() =>
-        detailRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus(),
+        directoryRef.current
+          ?.querySelector<HTMLElement>(`[data-node="${CSS.escape(row)}"]`)
+          ?.focus(),
       );
-      return;
     }
-    if (!key && tab === 'languages' && editing !== 'child') resetProfile((value) => value + 1);
+    if (!key && tab === 'languages') resetProfile((value) => value + 1);
     if (key) setShowDetail(true);
     model.setRecordOpen(!!key);
     setEditing(key);
@@ -148,6 +139,10 @@ export function DesktopLanguageDirectory({
       const result = await write(operationId);
       setRetrySave(null);
       await model.refreshDirectory(result?.revision ?? snapshot.revision);
+      if (tab === 'languages' && result?.revision !== undefined) {
+        setDetail(null);
+        setRetry((value) => value + 1);
+      }
       if (result?.select) selectNode(result.select);
       edit('');
     } catch (error) {
@@ -158,7 +153,9 @@ export function DesktopLanguageDirectory({
         return;
       }
       setRetrySave(null);
-      setFailed(true);
+      setFailed(
+        error instanceof Error && error.message.includes('language is in use') ? 'inUse' : true,
+      );
       model.setRecordOpen(!!editing || model.recordOpen);
     } finally {
       lock.current = false;
@@ -272,7 +269,14 @@ export function DesktopLanguageDirectory({
         )}
         {failed && (
           <div role="alert">
-            {t(locale, detail ? 'app.directory.failed' : 'app.directory.error')}
+            {t(
+              locale,
+              failed === 'inUse'
+                ? 'app.directory.referenceBlocked'
+                : detail
+                  ? 'app.directory.failed'
+                  : 'app.directory.error',
+            )}
             {!detail && (
               <PanelButton variant="ghost" size="compact" onClick={() => setRetry((x) => x + 1)}>
                 {t(locale, 'app.directory.retry')}

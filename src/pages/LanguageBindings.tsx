@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useLayoutEffect } from 'react';
 import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
@@ -51,10 +51,21 @@ export function RoleChecks({
   );
 }
 
-export function LanguageBindings({ context }: { context: DirectoryContext }) {
+export function LanguageBindings({
+  context,
+  adding,
+}: {
+  context: DirectoryContext;
+  adding: boolean;
+}) {
   const { language, model, manageSchemes } = context;
   const locale = useLocale();
   const removed = useRef<Partial<Record<CreationRole, string | null>>>({});
+  const container = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (model.validationAttempt)
+      container.current?.querySelector<HTMLInputElement>('input[aria-invalid=true]')?.focus();
+  }, [model.validationAttempt]);
   const entry = model.catalog.find((row) => row.draftId === language.id);
   if (!entry) return null;
   const choices = model.schemes.filter((s) => s.languageId === language.id);
@@ -63,7 +74,7 @@ export function LanguageBindings({ context }: { context: DirectoryContext }) {
   const active = roles.filter(member);
   const locked =
     active.length === 1 &&
-    (language.parentId || model.nodes.some((n) => n.parentId === language.id))
+    (adding || language.parentId || model.nodes.some((n) => n.parentId === language.id))
       ? active[0]
       : undefined;
   const toggle = (role: CreationRole, on: boolean) => {
@@ -83,12 +94,16 @@ export function LanguageBindings({ context }: { context: DirectoryContext }) {
     });
   };
   const manage = (
-    <PanelButton variant="ghost" onClick={() => manageSchemes(language.id)}>
+    <PanelButton
+      variant="ghost"
+      disabled={model.recordOpen}
+      onClick={() => manageSchemes(language.id)}
+    >
       {t(locale, 'app.directory.manageSchemes')}
     </PanelButton>
   );
   return (
-    <div inert={model.recordOpen} className="language-bindings">
+    <div ref={container} className="language-bindings">
       <FormSectionHeading>{t(locale, 'app.directory.role')}</FormSectionHeading>
       <RoleChecks
         checked={(role) => !!member(role)}

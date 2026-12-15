@@ -1,3 +1,5 @@
+import { DeleteLanguage } from './LanguageDirectoryRowActions';
+import { useLanguageDraft } from './useLanguageDraft';
 import { LanguageBindings } from './LanguageBindings';
 import { PanelButton } from '../components/ui/PanelButton';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -48,7 +50,11 @@ export function ProfileFields({
   context: DirectoryContext;
   research?: boolean;
 }) {
-  const { language, editing, edit, label, save } = context;
+  const { language, editing, edit, label } = context;
+  const { save, dirty, local, setProfileDirty, childrenDraft } = useLanguageDraft(
+    context,
+    research,
+  );
   const locale = useLocale();
   const formId = useId();
   const profile = useRef<HTMLDivElement>(null);
@@ -85,7 +91,6 @@ export function ProfileFields({
   const form = (
     <form
       id={formId}
-      inert={editing === 'child'}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
@@ -142,7 +147,7 @@ export function ProfileFields({
     </form>
   );
   if (research) return form;
-  const dirty = context.model.recordOpen;
+
   const parent = context.model.nodes.find((node) => node.id === language.parentId);
   return (
     <div
@@ -159,7 +164,7 @@ export function ProfileFields({
         const changed =
           String(data.get('name')).trim() !== label ||
           ['abbreviation', ...main].some((key) => String(data.get(key)).trim() !== valueFor(key));
-        if (dirty !== changed) context.model.setRecordOpen(changed);
+        setProfileDirty(changed);
       }}
     >
       {parent && (
@@ -174,12 +179,12 @@ export function ProfileFields({
       )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
-        <LanguageSummary context={context} />
+        <LanguageSummary context={local} />
       </div>
       {form}
-      <DesktopLanguageChildren context={context} />
-      <LanguageBindings context={context} />
-      <div inert={editing === 'child'} onKeyDownCapture={protectCompositionEnter}>
+      <DesktopLanguageChildren context={local} formId={formId} {...childrenDraft} />
+      <LanguageBindings context={local} adding={!!childrenDraft.drafts.length} />
+      <div onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>
           <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
         </FormDisclosure>
@@ -187,23 +192,29 @@ export function ProfileFields({
       {!dirty && context.projectActions ? (
         <footer className="form-action-bar">{context.projectActions}</footer>
       ) : (
-        editing !== 'child' && (
-          <FormActionBar
-            form={formId}
-            cancel={() => edit('')}
-            disabled={!dirty}
-            title={t(locale, 'app.directory.saveLanguage')}
-            status={
-              errors ? (
-                <span className="dialog-field-error">
-                  {tf(locale, 'app.directory.errors', { count: errors })}
-                </span>
-              ) : dirty ? (
-                t(locale, 'app.directory.stay')
-              ) : null
-            }
-          />
-        )
+        <FormActionBar
+          form={formId}
+          cancel={() => {
+            const kind = childrenDraft.drafts.at(-1)?.kind;
+            const parent = profile.current?.parentElement;
+            edit('');
+            if (kind)
+              requestAnimationFrame(() =>
+                parent?.querySelector<HTMLElement>(`button[name="${kind}"]`)?.focus(),
+              );
+          }}
+          disabled={!dirty}
+          title={t(locale, 'app.directory.saveLanguage')}
+          status={
+            errors ? (
+              <span className="dialog-field-error">
+                {tf(locale, 'app.directory.errors', { count: errors })}
+              </span>
+            ) : dirty ? (
+              t(locale, 'app.directory.stay')
+            ) : null
+          }
+        />
       )}
     </div>
   );
@@ -212,6 +223,7 @@ export function ProfileFields({
 export function DesktopLanguageDetails(
   props: DirectoryContext & { options: { id: string; path: string }[] },
 ) {
+  if (props.editing.startsWith('delete/')) return <DeleteLanguage context={props} />;
   if (props.editing === 'register')
     return <DesktopLanguageRegistration context={props} options={props.options} />;
   return <ProfileFields context={props} />;

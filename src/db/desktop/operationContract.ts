@@ -1806,6 +1806,21 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
+function languageTarget(raw: unknown, profile = false) {
+  const value = objectArg(raw);
+  knownKeys(value, profile ? ['id', 'expectedRevision', 'change'] : ['id', 'expectedRevision']);
+  const expectedRevision = requiredNumber(value.expectedRevision, 'expectedRevision');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+    throw Error('invalid language revision');
+  return { id: configuredId(value.id, 'id'), expectedRevision };
+}
+function languageProfileEdit(raw: unknown) {
+  const target = languageTarget(raw, true);
+  const change = objectArg(objectArg(raw).change);
+  if (change.action !== 'profile') throw Error('invalid language profile');
+  objectArg(change.fields);
+  return { ...target, change: change as Extract<LanguageEdit['change'], { action: 'profile' }> };
+}
 export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpdate {
   const input = objectArg(raw);
   knownKeys(input, [
@@ -1837,7 +1852,10 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     'newLanguages',
     'newOrthographies',
     'fieldValues',
+    ...(project ? ['languageProfile', 'removeLanguages'] : []),
   ]);
+  if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
+    throw Error('invalid language removals');
   return {
     id: configuredId(input.id, 'id'),
     expectedRevision: revision,
@@ -1845,6 +1863,12 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.languageProfile === undefined
+        ? {}
+        : { languageProfile: languageProfileEdit(patch.languageProfile) }),
+      ...(patch.removeLanguages === undefined
+        ? {}
+        : { removeLanguages: patch.removeLanguages.map((v: unknown) => languageTarget(v)) }),
       ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
       ...(patch.description === undefined
         ? {}

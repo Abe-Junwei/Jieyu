@@ -1525,17 +1525,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(selectedChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         }
         await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-        const rowMenu = selectedRow.getByRole('button', {
-          name: zh ? /的语言操作$/ : /^Language actions for /,
-        });
-        await rowMenu.press('Enter');
-        const menu = selectedRow.getByRole('group', {
-          name: zh ? /的语言操作$/ : /^Language actions for /,
-        });
-        await expect(menu).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(menu).toBeHidden();
-        await expect(rowMenu).toBeFocused();
+        const removeLanguage=selectedRow.getByRole('button',{name:zh?/^删除「/:/^Delete /});
+        await removeLanguage.press('Enter');
+        await expect(editor.getByRole('heading',{name:zh?/^删除「/:/^Delete /})).toBeVisible();
+        await capturePanelThemes(editor,'directory-delete');
+        await editor.locator('.directory-footer').getByRole('button',{name:zh?'取消':'Cancel'}).click();
+        await expect(selectedChoice).toBeFocused();
+        await removeLanguage.focus();
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
         const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
@@ -1548,9 +1544,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           nodes.map((node) => node.getBoundingClientRect().height),
         );
         expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
-        await rowMenu.click();
-        await expect(menu.getByRole('button')).toHaveCount(1);
-        await page.keyboard.press('Escape');
+
 
         const languageSplit = editor.locator('.directory-split');
         await languageSplit.press('Home');
@@ -1634,6 +1628,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-content .directory-properties')).toHaveCount(0);
         await expect(saveLanguage).toBeDisabled();
         const originalLanguageName = await editName.inputValue();
+        await newLanguage.click();
+        await languageName.fill('Temporary');
+        await saveLanguage.click();
+        await expect(editor.getByRole('heading',{name:'Temporary',exact:true})).toBeVisible();
+        await editor.getByRole('button',{name:zh?'删除「Temporary」':'Delete Temporary'}).click();
+        await capturePanelThemes(editor,'directory-confirm');
+        await action(zh?'确认移除':'Confirm removal').click();
+        await expect(editor.locator('.directory-choice').filter({hasText:'Temporary'})).toHaveCount(0);
+        await editor.locator('.directory-choice').filter({hasText:labels.language}).click();
+        await expect(editName).toHaveValue(originalLanguageName);
         const grid = editor.locator('.directory-language-profile .form-grid').first();
         const columns = await grid.evaluate((node) => {
           const container = node.parentElement!;
@@ -1692,8 +1696,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await addChild.press('Enter');
         await expect(childGroup.getByRole('textbox', { name: zh ? '方言第 1 项' : 'Dialects, entry 1' })).toBeFocused();
         await capturePanelThemes(childGroup, 'directory-children');
-        await childGroup.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
+        await cancel();
+        await expect(childGroup.locator('input')).toHaveCount(0);
         await expect(addChild).toBeFocused();
+        await addChild.click();
+        await childGroup.getByRole('textbox').fill('Trial dialect');
+        await saveLanguage.click();
+        await expect(saveLanguage).toBeDisabled();
+        await expect(childGroup.locator('input')).toHaveCount(0);
+        await expect(childGroup).toHaveAttribute('open');
+        const removeChild=childGroup.getByRole('button',{name:zh?'删除「Trial dialect」':'Delete Trial dialect'});
+        await removeChild.click();
+        await expect(childGroup.getByRole('status')).toContainText('Trial dialect');
+        await capturePanelThemes(childGroup,'directory-removal');
+        await saveLanguage.click();
+        await expect(childGroup.getByText('Trial dialect',{exact:true})).toHaveCount(0);
         await editName.focus();
         await editor.locator('.project-info-scroll').evaluate((node) => node.scrollTo(0, 0));
         await capturePanelThemes(editor, 'directory-profile');

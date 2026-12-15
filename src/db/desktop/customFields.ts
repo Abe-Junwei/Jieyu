@@ -594,6 +594,27 @@ export function locateCustomFieldValues(
   return located;
 }
 
+export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
+  const matches = (value: unknown) =>
+    (Array.isArray(value) ? value : [value]).some(
+      (item: unknown) =>
+        item !== null &&
+        typeof item === 'object' &&
+        'targetType' in item &&
+        item.targetType === 'language' &&
+        'targetId' in item &&
+        item.targetId === id,
+    );
+  return listDefinitions(db).some(
+    (definition) =>
+      definition.fieldType === 'ref' &&
+      (matches(definition.defaultValue) ||
+        locateCustomFieldValues(db, definition.id).some((location) =>
+          matches(readLocatedValue(db, definition.id, location)),
+        )),
+  );
+}
+
 export function currentDefinitionRevisions(db: SqliteDatabase): StoredDefinitionRevision[] {
   // ponytail: copies every current value onto the candidate row; drop the value copy if unit history gets its own table
   return listDefinitions(db)
