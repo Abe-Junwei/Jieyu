@@ -269,6 +269,14 @@
       "basis": "2026-12-15 用户确认 326:1272 标签 B 稿，原比较稿 326:853 隐藏。展开后的标签以此为准，整组布局见 326:2116。沿用 82de1fd90 Electron project creation varieties persist after reopening 的 panel-project-create-varieties-light.png，产品仍为框外标签。Input 11:29516 与 InputTag 11:29786，框内 4px 圆角，使用 --context、--surface-warm、--border-soft、--focus-color。亮暗六态中默认、悬停及键盘焦点时第二项 x=72、宽 68，只有目标显示移除键。326:2083 为中英文 140% 局部静态模拟。"
     },
     {
+      "scope": "project-creation/dialect-groups-a2",
+      "status": "deferred",
+      "nodeIds": ["328:322"],
+      "basis": "2026-12-15 层级辨识改稿待审。d45a3df79，沿用上轮 Electron 中文创建重开亮态和 328:1 的四项业务决定。参考 GitHub、Linear 父项内新增与连续录入、Ant Design Tree 连线。328:324 浏览，328:444 在目标方言下展开输入，328:567 暗色，328:687 空态，328:728 添加方言，328:775 未归属入口。沿用 326:2116 语言行、Input 11:29516、InputTag 11:29786、Ghost 11:29224 与亮暗灰阶，移除确认沿用 328:309。独立 HTML 原型验证连续录入、同组重名、取消、两角色共享、级联移除和窄窗大字号。未改产品或验证新层级落库。",
+      "question": "是否采用同层添加入口、分支连线、单个带归属提示的就地编辑框？",
+      "resumeWhen": "用户确认后归并到新建项目正式稿，并同步处理 328:1，保留有效的移除确认。"
+    },
+    {
       "scope": "project-creation/dialect-groups-a",
       "status": "deferred",
       "nodeIds": ["328:1"],
