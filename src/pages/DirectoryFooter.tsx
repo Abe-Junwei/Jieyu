@@ -1,29 +1,38 @@
-import type { ReactNode } from 'react';
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
 
 export function DirectoryFooter({
   cancel,
   title,
-  heading,
   saveDisabled = false,
   cancelDisabled = false,
 }: {
   cancel: () => void;
   title: string;
-  heading?: ReactNode;
   saveDisabled?: boolean;
   cancelDisabled?: boolean;
 }) {
   const locale = useLocale();
   return (
-    <footer className={heading ? 'directory-footer directory-edit-actions' : 'directory-footer'}>
-      {heading && <h2>{heading}</h2>}
+    <footer className="directory-footer">
       <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
       <PanelButton type="submit" variant="primary" disabled={saveDisabled}>
         {title}
+      </PanelButton>
+    </footer>
+  );
+}
+
+export function DirectoryRecovery({ busy, retry }: { busy: boolean; retry: () => void }) {
+  const locale = useLocale();
+  return (
+    <footer className="form-action-bar directory-recovery">
+      {!busy && <SaveOutcomeToast />}
+      <PanelButton variant="primary" disabled={busy} onClick={retry}>
+        {t(locale, 'app.directory.retry')}
       </PanelButton>
     </footer>
   );

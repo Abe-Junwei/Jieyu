@@ -40,19 +40,21 @@ export function FormActionBar({
   status,
   cancel,
   disabled,
+  cancelDisabled = disabled,
   title,
 }: {
   form?: string;
   status?: ReactNode;
   cancel: () => void;
   disabled: boolean;
+  cancelDisabled?: boolean;
   title?: string;
 }) {
   const locale = useLocale();
   return (
     <footer className="form-action-bar">
       <div role="status">{status}</div>
-      <PanelButton variant="ghost" onClick={cancel} disabled={disabled}>
+      <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
       <PanelButton type="submit" form={form} variant="primary" disabled={disabled}>

@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
 import { DesktopCaptureFields } from './DesktopCaptureFields';
@@ -277,7 +278,7 @@ export function DesktopAssetForm({
             </FormField>
           ))}
         {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
-        {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+        {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>

@@ -53,10 +53,14 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
       ...(profileDirty
         ? { languageProfile: { id: language.id, expectedRevision: language.revision, change } }
         : {}),
-      removeLanguages: removed.map((id) => ({
-        id,
-        expectedRevision: model.nodes.find((node) => node.id === id)!.revision!,
-      })),
+      ...(removed.length
+        ? {
+            removeLanguages: removed.map((id) => ({
+              id,
+              expectedRevision: model.nodes.find((node) => node.id === id)!.revision!,
+            })),
+          }
+        : {}),
       newLanguages: drafts.map((draft) => ({
         draftId: draft.id,
         parentId: language.id,

@@ -600,6 +600,17 @@ export const enUSDictionary = {
   'app.directory.documentationLevel': 'Documentation level',
   'app.directory.notesJson': 'Notes',
   'app.directory.writingSystemsJson': 'Writing systems',
+  'app.directory.schemeCharacters': 'Characters and order',
+  'app.directory.schemeTags': 'Language and region tags',
+  'app.directory.schemeEmpty':
+    'No orthographies for this language. Choose “New orthography” to add one.',
+  'app.directory.schemeNeedsRole': 'Assign a role in Project languages before setting a default.',
+  'app.directory.removeSchemeTitle': 'Remove “{name}”',
+  'app.directory.removeSchemeHint': 'This removes the orthography from the current language.',
+  'app.directory.schemeDefaultFor': 'Default for',
+  'app.directory.schemeEmptyList': 'No orthographies',
+  'app.directory.schemeSaveBeforeRemove':
+    'Save or cancel changes before removing this orthography.',
   'app.directory.newScheme': 'New orthography',
   'app.directory.script': 'Script code',
   'app.directory.default': 'Set default',
@@ -722,6 +733,8 @@ export const enUSDictionary = {
   'app.directory.schemeLayer': 'Layers including Recently Deleted',
   'app.directory.schemeAsset': 'Assets',
   'app.directory.schemeBridge': 'Orthography bridges',
+  'app.directory.schemeHeld':
+    'Undo or redo history still references this orthography. Save other changes and reopen the project before retrying.',
   'app.directory.schemeHistory': 'Undo or redo history',
   'app.directory.schemeReference': 'Custom field references',
   'app.directory.removeScheme': 'Remove orthography',

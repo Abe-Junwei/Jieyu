@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetTargetPicker } from './DesktopAssetTargetPicker';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -163,7 +164,7 @@ export function DesktopAssetAssociationEditor({
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         )}
-        {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+        {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>

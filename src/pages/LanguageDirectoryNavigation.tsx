@@ -63,7 +63,12 @@ export function LanguageDirectoryNavigation({
     <aside ref={directoryRef} data-tab={tab}>
       {schemesTab && (
         <FormField label={t(locale, 'app.directory.select')}>
-          <select value={selected} disabled={locked} onChange={(e) => choose(e.target.value)}>
+          <select
+            className="select-caret"
+            value={selected}
+            disabled={locked}
+            onChange={(e) => choose(e.target.value)}
+          >
             {options.map((o) => (
               <option value={o.id} key={o.id}>
                 {o.path}
@@ -78,6 +83,7 @@ export function LanguageDirectoryNavigation({
           <PanelButton
             variant="ghost"
             disabled={locked || unavailable}
+            data-create-scheme={schemesTab || undefined}
             onClick={() => edit(languageTab ? 'register' : 'new')}
           >
             {t(locale, languageTab ? 'app.directory.add' : 'app.directory.newScheme')}
@@ -87,12 +93,24 @@ export function LanguageDirectoryNavigation({
       {schemesTab ? (
         <>
           <div className="directory-options">
+            {!schemes.length && (
+              <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmptyList')}</p>
+            )}
             {schemes.map((s) => (
               <PanelButton
                 key={s.id}
                 className="directory-choice"
                 disabled={locked}
                 aria-current={s.id === schemeId}
+                onKeyDown={(event) => {
+                  const direction =
+                    event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+                  if (!direction) return;
+                  event.preventDefault();
+                  const buttons =
+                    directoryRef.current?.querySelectorAll<HTMLButtonElement>('.directory-choice');
+                  buttons?.[schemes.indexOf(s) + direction]?.focus();
+                }}
                 onClick={() => {
                   selectScheme(s.id);
                   openScheme();
@@ -204,5 +222,36 @@ export function LanguageDirectoryNavigation({
         </>
       )}
     </aside>
+  );
+}
+
+export function DirectoryReturn({
+  directoryRef,
+  scroll,
+  back,
+}: {
+  directoryRef: RefObject<HTMLElement | null>;
+  scroll: RefObject<number>;
+  back: () => void;
+}) {
+  const locale = useLocale();
+  return (
+    <PanelButton
+      className="directory-narrow directory-return"
+      variant="ghost"
+      onClick={() => {
+        back();
+        requestAnimationFrame(() => {
+          const aside = directoryRef.current;
+          aside?.closest('.project-info-scroll')?.scrollTo({ top: scroll.current });
+          const target =
+            aside?.querySelector<HTMLElement>('.directory-choice[aria-current="true"]') ??
+            aside?.querySelector<HTMLElement>('select,input');
+          target?.focus({ preventScroll: true });
+        });
+      }}
+    >
+      {t(locale, 'app.directory.backToDirectory')}
+    </PanelButton>
   );
 }

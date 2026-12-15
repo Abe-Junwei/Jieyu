@@ -1,3 +1,4 @@
+import { DirectoryRecovery } from './DirectoryFooter';
 import { useDirectorySave } from './useDirectorySave';
 import { useEditorFocus } from '../hooks/ui/useEditorFocus';
 import { useDirectoryDetail } from './useDirectoryDetail';
@@ -13,7 +14,7 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { useDesktopMetadataController } from './useDesktopMetadataController';
 import { PanelButton } from '../components/ui/PanelButton';
-import { LanguageDirectoryNavigation } from './LanguageDirectoryNavigation';
+import { LanguageDirectoryNavigation, DirectoryReturn } from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { useLocale, t } from '../i18n';
 import { DesktopDistribution } from './DesktopDistribution';
@@ -33,7 +34,7 @@ interface Props {
   selectedNode: string;
   selectNode: (id: string) => void;
 }
-export type DirectoryResult = { revision?: number; select?: string } | void;
+export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
 export interface DirectoryContext {
   projectActions: ReactNode;
   manageSchemes: (id: string) => void;
@@ -67,7 +68,7 @@ export function DesktopLanguageDirectory({
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
   const [showDetail, setShowDetail] = useState(false);
   const directoryRef = useRef<HTMLElement>(null);
-  const detailRef = useRef<HTMLFieldSetElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
   const [profileVersion, resetProfile] = useState(0);
@@ -109,6 +110,25 @@ export function DesktopLanguageDirectory({
         focus(detailRef, restore ?? nameSelector, nameSelector);
       }
     }
+    if (tab === 'orthographies') {
+      if (key === 'new' || key === 'scheme')
+        focus(detailRef, restore ?? nameSelector, nameSelector);
+      if (key === 'default') focus(detailRef, 'input[name=role]');
+      if (!key) {
+        if (editing === 'new' && !saved) {
+          setShowDetail(false);
+          focus(directoryRef, '[data-create-scheme]');
+        } else {
+          setShowDetail(true);
+          focus(
+            detailRef,
+            ...(editing === 'default' ? ['[data-scheme-default]'] : []),
+            '[data-scheme-edit]',
+            '.scheme-empty h2',
+          );
+        }
+      }
+    }
     if (key) setShowDetail(true);
     if (key === 'register') focus(detailRef, 'input[role=combobox]', nameSelector);
     model.setRecordOpen(!!key);
@@ -124,6 +144,7 @@ export function DesktopLanguageDirectory({
       if (tab === 'languages' && result?.revision !== undefined) {
         reload();
       }
+      if (result?.schemeId !== undefined) selectScheme(result.schemeId);
       if (deleting && neighbor) selectNode(neighbor);
       else if (result?.select) selectNode(result.select);
       edit('', undefined, true);
@@ -196,88 +217,79 @@ export function DesktopLanguageDirectory({
         locked={model.recordOpen || busy || model.busy || !!retrySave || (!context && !failed)}
         unavailable={!context}
       />
-      <fieldset
-        disabled={busy || model.busy || model.unknown || !!retrySave}
+      <div
         className="directory-content"
         ref={detailRef}
         data-editing={catalog && (!!editing || tab === 'languages')}
+        data-unconfirmed={!!retrySave}
       >
-        {retrySave && (
-          <legend role="alert">
-            {t(locale, 'app.metadata.unknown')}{' '}
-            <PanelButton variant="ghost" size="compact" disabled={busy} onClick={retrySave}>
-              {t(locale, 'app.directory.retry')}
-            </PanelButton>
-          </legend>
-        )}
-        {catalog && !model.recordOpen && !failed && (
-          <PanelButton
-            className="directory-narrow directory-return"
-            variant="ghost"
-            onClick={() => {
-              setShowDetail(false);
-              requestAnimationFrame(() => {
-                const aside = directoryRef.current;
-                aside?.closest('.project-info-scroll')?.scrollTo({ top: directoryScroll.current });
-                const target =
-                  aside?.querySelector<HTMLElement>('.directory-choice[aria-current="true"]') ??
-                  aside?.querySelector<HTMLElement>('select,input');
-                target?.focus({ preventScroll: true });
-              });
-            }}
-          >
-            {t(locale, 'app.directory.backToDirectory')}
-          </PanelButton>
-        )}
-        <div className="directory-narrow" hidden={!!editing || catalog}>
-          <select
-            className="select-caret"
-            aria-label={t(locale, 'app.directory.select')}
-            value={id}
-            disabled={!!editing}
-            onChange={(e) => selectNode(e.target.value)}
-          >
-            {options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.path}
-              </option>
-            ))}
-          </select>
-        </div>
-        {model.recordOpen && !retrySave && (tab !== 'languages' || editing === 'register') && (
-          <p role="status">{t(locale, 'app.directory.stay')}</p>
-        )}
-        {(failed || (failure && (tab !== 'languages' || editing))) && (
-          <div role="alert" tabIndex={-1}>
-            {failed ? t(locale, 'app.directory.error') : failure}
-            {failed && (
-              <PanelButton
-                variant="ghost"
-                size="compact"
-                onClick={() => {
-                  setShowDetail(true);
-                  focus(detailRef, nameSelector);
-                  reload();
-                }}
-              >
-                {t(locale, 'app.directory.retry')}
-              </PanelButton>
-            )}
+        <fieldset
+          className="directory-fields"
+          disabled={busy || model.busy || model.unknown || !!retrySave}
+        >
+          {catalog && !model.recordOpen && !failed && (
+            <DirectoryReturn
+              directoryRef={directoryRef}
+              scroll={directoryScroll}
+              back={() => setShowDetail(false)}
+            />
+          )}
+          <div className="directory-narrow" hidden={!!editing || catalog}>
+            <select
+              className="select-caret"
+              aria-label={t(locale, 'app.directory.select')}
+              value={id}
+              disabled={!!editing}
+              onChange={(e) => selectNode(e.target.value)}
+            >
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.path}
+                </option>
+              ))}
+            </select>
           </div>
+          {model.recordOpen && !retrySave && (!catalog || editing === 'register') && (
+            <p role="status">{t(locale, 'app.directory.stay')}</p>
+          )}
+          {(failed ||
+            (failure &&
+              (!catalog || editing === 'register' || deleting || editing === 'removeScheme'))) && (
+            <div role="alert" tabIndex={-1}>
+              {failed ? t(locale, 'app.directory.error') : failure}
+              {failed && (
+                <PanelButton
+                  variant="ghost"
+                  size="compact"
+                  onClick={() => {
+                    setShowDetail(true);
+                    focus(detailRef, nameSelector, '[data-scheme-edit]', '.scheme-empty h2');
+                    reload();
+                  }}
+                >
+                  {t(locale, 'app.directory.retry')}
+                </PanelButton>
+              )}
+            </div>
+          )}
+          {context && tab === 'languages' && (
+            <DesktopLanguageDetails
+              key={`${context.language.id}/${profileVersion}`}
+              {...context}
+              options={options}
+            />
+          )}
+          {context && tab === 'distribution' && <DesktopDistribution {...context} />}
+          {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
+          {context && tab === 'orthographies' && (
+            <DesktopSchemes {...context} selected={schemeId} />
+          )}
+        </fieldset>
+        {tab === 'orthographies' && !model.recordOpen && projectActions && (
+          <footer className="form-action-bar">{projectActions}</footer>
         )}
-        {context && tab === 'languages' && (
-          <DesktopLanguageDetails
-            key={`${context.language.id}/${profileVersion}`}
-            {...context}
-            options={options}
-          />
-        )}
-        {context && tab === 'distribution' && <DesktopDistribution {...context} />}
-        {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
-        {context && tab === 'orthographies' && (
-          <DesktopSchemes {...context} selected={schemeId} select={selectScheme} />
-        )}
-      </fieldset>
+        {retrySave && <DirectoryRecovery busy={busy} retry={retrySave} />}
+      </div>
     </ProjectColumns>
   );
 }

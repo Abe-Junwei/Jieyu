@@ -1808,23 +1808,78 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editName).toHaveValue(originalLanguageName);
         await editor.getByRole('tab').nth(2).click();
         await action(zh ? '新建正字法' : 'New orthography').click();
+        const schemeName = editor.locator('.scheme-editor input[name=name]');
+        await expect(schemeName).toBeFocused();
+        await expect(editor.locator('.scheme-editor .form-action-bar')).toBeInViewport();
         await capturePanelThemes(editor, 'directory-scheme');
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(editor.locator('input[name=name]')).toBeFocused();
-        await editor.locator('input[name=name]').fill('Field script');
+        await capturePanelThemes(editor, 'directory-scheme-error');
+        await schemeName.fill('Field script');
         await editor.locator('input[name=script]').fill('Latn');
         const characters = editor.locator('textarea[name=characters]');
         const characterGroup = characters.locator('xpath=ancestor::details');
-        if (await characterGroup.count() && !(await characters.isVisible()))
+        if ((await characterGroup.count()) && !(await characters.isVisible()))
           await characterGroup.locator('summary').click();
         await characters.fill('a b c');
+        const variants = editor.locator('textarea[name=variantGroups]');
+        await variants.fill('a');
+        await characterGroup.locator('summary').click();
+        await action(zh ? '保存正字法' : 'Save orthography').click();
+        await expect(variants).toBeFocused();
+        await expect(variants).toHaveAttribute('aria-invalid', 'true');
+        await variants.fill('a ɑ');
         await interruptSave(app, 'after', 'orthographies.create');
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(editor.locator('input[name=name]')).toBeDisabled();
-        await action(zh ? '重试' : 'Retry').click();
+        const saveNotice = page
+          .locator('.transcription-toast-text')
+          .filter({ hasText: /保存结果尚未确认|save result is unconfirmed/ });
+        await expect(saveNotice).toBeInViewport();
+        await expect(editor.locator('legend[role=alert]')).toHaveCount(0);
+        const retrySave = action(zh ? '重试' : 'Retry');
+        await expect(retrySave).toBeInViewport();
+        await expect(retrySave).toBeFocused();
+        await capturePanelThemes(editor, 'directory-scheme-retry');
+        await saveNotice.locator('..').getByRole('button').click();
+        await expect(saveNotice).toHaveCount(0);
+        await expect(retrySave).toBeEnabled();
+        await retrySave.click();
+        await expect(saveNotice).toHaveCount(0);
         await expect(editor.locator('.directory-content dl').first()).toBeVisible();
         await expect(editor.locator('aside .directory-choice')).toHaveCount(1);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
+        const editScheme = editor.locator('[data-scheme-edit]');
+        await expect(editScheme).toBeFocused();
+        await capturePanelThemes(editor, 'directory-scheme-view');
+        await editScheme.press('Enter');
+        await expect(schemeName).toBeFocused();
+        const saveScheme = action(zh ? '保存正字法' : 'Save orthography');
+        await expect(saveScheme).toBeDisabled();
+        const removeScheme = editor.locator('[data-remove-scheme]');
+        await capturePanelThemes(editor, 'directory-scheme-edit');
+        await schemeName.fill('Draft scheme');
+        await expect(saveScheme).toBeEnabled();
+        if (await removeScheme.count()) await expect(removeScheme).toBeDisabled();
+        try {
+          await window.evaluate((win) => win.setContentSize(800, 720));
+          await expect(editor.locator('.directory aside')).toBeHidden();
+          await expect(schemeName).toHaveValue('Draft scheme');
+          await expect(saveScheme).toBeInViewport();
+          await capturePanelThemes(editor, 'directory-scheme-narrow');
+        } finally {
+          await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
+        }
+        await schemeName.fill('Field script');
+        await expect(saveScheme).toBeDisabled();
+        if (await removeScheme.count()) {
+          await removeScheme.click();
+          await capturePanelThemes(editor, 'directory-scheme-delete');
+          await editor.locator('.form-delete-actions button').first().press('Enter');
+          await expect(removeScheme).toBeFocused();
+        }
+        await cancel();
+        await expect(editScheme).toBeFocused();
         const characterPreview = editor.locator('.scheme-example');
         const characterSearch = characterPreview.getByRole('searchbox');
         await capturePanelThemes(characterPreview, 'directory-characters');
@@ -1835,8 +1890,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const setDefault = action(zh ? '设为默认' : 'Set default');
         const workingRole = zh ? '工作语言' : 'Working languages';
         await setDefault.click();
+        await expect(editor.getByRole('radio').first()).toBeFocused();
+        await capturePanelThemes(editor, 'directory-scheme-default');
         await editor.getByRole('radio', { name: workingRole }).check();
         await cancel();
+        await expect(setDefault).toBeFocused();
         const defaultRoles = editor.locator('.directory-content dd').nth(1);
         await expect(defaultRoles).toHaveText('—');
         await setDefault.click();

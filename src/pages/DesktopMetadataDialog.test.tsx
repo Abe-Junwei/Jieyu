@@ -100,6 +100,7 @@ function fixture(
   let drop = unknown;
   let failRefresh = false;
   let failDetail = false;
+  let roleOnly = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
@@ -112,6 +113,11 @@ function fixture(
       if (failRefresh && method === 'catalog.listLanguages') {
         failRefresh = false;
         throw Error('directory read interrupted');
+      }
+      if (roleOnly && method === 'project.metadata.update') {
+        const { patch } = args as { patch: Record<string, unknown> };
+        if (Object.hasOwn(patch, 'removeLanguages') || Object.hasOwn(patch, 'languageProfile'))
+          throw Error('unsupported metadata field');
       }
       const result = await callDesktopSession(session, method, args);
       if (
@@ -169,6 +175,9 @@ function fixture(
     close,
     read,
     host,
+    requireRoleOnly: () => {
+      roleOnly = true;
+    },
     interruptDetail: () => {
       failDetail = true;
     },
@@ -898,6 +907,13 @@ it('retries the same scheme operation after losing both the commit and inspectio
     fireEvent.click(screen.getByRole('button', { name: 'Save orthography' }));
     const retry = await screen.findByRole('button', { name: 'Retry' });
     expect(screen.getByDisplayValue('Unique scheme')).toBeDisabled();
+    expect(retry).toHaveFocus();
+    expect(await screen.findByText(/The save result is unconfirmed/)).toHaveClass(
+      'transcription-toast-text',
+    );
+    expect(document.querySelector('.directory-content')).not.toHaveTextContent(
+      'The save result is unconfirmed',
+    );
     const schemes = () =>
       callDesktopSession(f.sessionId, 'orthographies.list', { languageId: 'language' });
     expect(schemes()).toHaveLength(1);
@@ -1213,4 +1229,135 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
       before.objectLanguages[0]!.languageId,
       before.objectLanguages[2]!.languageId,
     ]);
+  }));
+
+it('adds the object role without sending removals and preserves the working default across reopen', async () => {
+  let lang = '',
+    scheme = '';
+  await withDirectory(
+    async (f) => {
+      f.requireRoleOnly();
+      await screen.findByDisplayValue('Original');
+      fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Chinese/ }));
+      await screen.findByRole('heading', { name: 'Chinese' });
+      const object = screen.getByRole('checkbox', { name: 'Object languages' });
+      expect(object).not.toBeChecked();
+      fireEvent.click(object);
+      fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+      await waitFor(() => expect(f.read().revision).toBe(2));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeEnabled(),
+      );
+      cleanup();
+      resetDesktopSessions();
+      const reopened = openDesktopSession(f.folder, [f.folder]);
+      const saved = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot;
+      expect(saved.objectLanguages).toContainEqual({ languageId: lang, orthographyId: null });
+      expect(saved.workingLanguages).toEqual([{ languageId: lang, orthographyId: scheme }]);
+    },
+    (session) => {
+      lang = (
+        callDesktopSession(session, 'catalog.ensureProjectDefinition', {
+          iso6393: 'zho',
+          name: { und: 'Chinese' },
+          sourceType: 'user-custom',
+        }) as { id: string }
+      ).id;
+      scheme = (
+        callDesktopSession(session, 'orthographies.create', {
+          name: { und: 'Hanyu Pinyin' },
+          languageId: lang,
+          sourceType: 'user-custom',
+          scriptTag: 'Latn',
+        }) as { id: string }
+      ).id;
+      callDesktopSession(session, 'project.metadata.update', {
+        id: 'project',
+        operationId: 'setup',
+        expectedRevision: 0,
+        patch: {
+          objectLanguages: [{ languageId: 'language', orthographyId: null }],
+          workingLanguages: [{ languageId: lang, orthographyId: scheme }],
+          newLanguages: [],
+        },
+      });
+    },
+  );
+});
+
+it('saves scheme details, cancels removal safely and deletes only the selected scheme on reopen', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    const click = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
+    await click('New orthography');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Field spelling' } });
+    fireEvent.change(screen.getByLabelText('Script code'), { target: { value: 'Latn' } });
+    await click('Save orthography');
+    await screen.findByRole('heading', { name: 'Field spelling' });
+    await click('Edit');
+    expect(screen.getByRole('button', { name: 'Save orthography' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Revised spelling' } });
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+    await click('Save orthography');
+    await screen.findByRole('heading', { name: 'Revised spelling' });
+    const list = (sessionId: string) =>
+      callDesktopSession(sessionId, 'orthographies.list', { languageId: 'language' });
+    expect(list(f.sessionId)).toMatchObject([
+      { name: { und: 'Revised spelling' }, scriptTag: 'Latn' },
+    ]);
+    await click('Edit');
+    await click('Remove');
+    await click('Cancel');
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    expect(list(f.sessionId)).toHaveLength(1);
+    await click('Remove');
+    await click('Remove orthography');
+    expect(await screen.findByText(/Undo or redo history still references/)).toHaveClass(
+      'transcription-toast-text',
+    );
+    expect(list(f.sessionId)).toHaveLength(1);
+    cleanup();
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    rememberOpenProjectSession(sessionId);
+    render(
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '/',
+            element: (
+              <LocaleProvider locale="en-US">
+                <ToastProvider>
+                  <DesktopMetadataDialog
+                    host={f.host}
+                    sessionId={sessionId}
+                    kind="project"
+                    id="project"
+                    onClose={f.close}
+                  />
+                </ToastProvider>
+              </LocaleProvider>
+            ),
+          },
+        ])}
+      />,
+    );
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
+    await screen.findByRole('heading', { name: 'Revised spelling' });
+    await click('Edit');
+    await click('Remove');
+    await click('Remove orthography');
+    await waitFor(() => expect(list(sessionId)).toHaveLength(0));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'New orthography' })).toBeEnabled(),
+    );
+    cleanup();
+    resetDesktopSessions();
+    expect(list(openDesktopSession(f.folder, [f.folder]).sessionId)).toEqual([]);
   }));

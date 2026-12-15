@@ -237,7 +237,7 @@
 .directory-content {
   align-self: stretch;
 }
-.directory-content > form:has(.directory-footer) {
+.directory-content > .directory-fields > form:has(.directory-footer) {
   flex: 1;
 }
 .directory .directory-narrow select {
@@ -279,7 +279,7 @@
   line-height: 1.6;
   user-select: text;
 }
-.directory-content > .directory-properties {
+.directory-content > .directory-fields > .directory-properties {
   padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
 }
@@ -440,7 +440,7 @@
   }
 }
 
-.directory-content[data-editing='true'] > :is(header, form > h2) {
+.directory-content[data-editing='true'] > .directory-fields > :is(header, form > h2) {
   position: sticky;
   top: -24px;
   z-index: 2;
@@ -542,18 +542,6 @@
 .directory .directory-content .directory-language-profile > form {
   gap: 0;
 }
-.directory-edit-actions {
-  top: -24px;
-  bottom: auto;
-  border-top: 0;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-top: 0;
-  padding-block: 8px 16px;
-}
-.directory-edit-actions h2 {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 .language-role-checks {
   display: flex;
   flex-wrap: wrap;
@@ -588,4 +576,85 @@
 }
 .directory-language-profile :is(input, select, button, summary) {
   scroll-margin-block: 48px 116px;
+}
+
+.directory-fields {
+  display: contents;
+}
+.directory-content[data-unconfirmed='true']
+  > .directory-fields
+  :is(.form-action-bar, .directory-footer, .form-delete-actions) {
+  display: none;
+}
+.directory-recovery {
+  --form-action-inset: 24px;
+}
+
+.directory .scheme-editor {
+  --textarea-min-height: 64px;
+  --form-action-inset: 24px;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+}
+.scheme-editor .directory-language-heading,
+.scheme-profile .directory-language-heading {
+  gap: 8px;
+}
+.scheme-title {
+  min-width: 0;
+  flex: 1 1 12em;
+}
+.scheme-profile .form-grid {
+  margin: 0;
+  row-gap: 16px;
+}
+.scheme-profile dl {
+  margin: 0;
+  min-width: 0;
+}
+.scheme-profile dt,
+.scheme-title p,
+.scheme-removal p {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+.scheme-profile dd,
+.scheme-notes {
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.scheme-example {
+  padding-bottom: 16px;
+}
+.scheme-example input {
+  width: min(100%, 24em);
+}
+.scheme-removal {
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+}
+.scheme-editor .form-action-bar {
+  margin-top: auto;
+}
+.directory aside[data-tab='orthographies'] .directory-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  min-width: 0;
+}
+.directory aside[data-tab='orthographies'] .directory-choice[aria-current='true'] {
+  font-weight: 600;
+}
+.directory aside[data-tab='orthographies'] .directory-choice small {
+  max-width: 42%;
+  font-weight: 400;
 }

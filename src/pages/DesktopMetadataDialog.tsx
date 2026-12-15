@@ -120,7 +120,8 @@ export function DesktopMetadataDialog({
     }
     void model.save(page ? setTab : undefined);
   };
-  const showProjectName = directory && tab === 'languages' && loaded && !model.unknown;
+  const showProjectName =
+    directory && (tab === 'languages' || tab === 'orthographies') && loaded && !model.unknown;
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (

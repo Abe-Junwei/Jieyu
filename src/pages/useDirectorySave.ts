@@ -1,4 +1,5 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { EDIT_OUTCOME_UNKNOWN } from '../app/desktopProjectReadPageAccess';
 import type { useEditorFocus } from '../hooks/ui/useEditorFocus';
 import { useLocale, t, tf } from '../i18n';
@@ -13,6 +14,10 @@ export function useDirectorySave(
   saved: (result: DirectoryResult) => void,
 ) {
   const locale = useLocale();
+  const { showToast, clearToast } = useDesktopFormToast();
+  useEffect(() => {
+    clearToast();
+  }, [editing, clearToast]);
   const { snapshot, nodes } = model;
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -24,6 +29,7 @@ export function useDirectorySave(
   const perform = async (write: Parameters<DirectoryContext['run']>[0], operationId: string) => {
     if (lock.current || !snapshot) return;
     lock.current = true;
+    clearToast();
     setBusy(true);
     model.setRecordOpen(true);
     setFailure('');
@@ -34,7 +40,7 @@ export function useDirectorySave(
       saved(result);
     } catch (error) {
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
-        focus(detailRef, 'legend button');
+        focus(detailRef, '.directory-recovery button');
         setRetrySave(() => () => {
           void perform(write, operationId);
         });
@@ -42,6 +48,19 @@ export function useDirectorySave(
       }
       setRetrySave(null);
       const message = error instanceof Error ? error.message : '';
+      if (editing === 'removeScheme') {
+        showToast(
+          t(
+            locale,
+            message.includes('scheme history is in use')
+              ? 'app.directory.schemeHeld'
+              : 'app.directory.failed',
+          ),
+          'error',
+        );
+        focus(detailRef, '.form-delete-actions button');
+        return;
+      }
       const blocked = nodes.find((node) => message.endsWith('language is in use: ' + node.id));
       setFailure(
         blocked
