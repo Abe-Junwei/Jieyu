@@ -1,4 +1,5 @@
 import { createDefinition, setFieldValue, readFieldValue } from './customFields';
+import { analysisGraphFingerprint } from '../../annotation/analysisGraphDomain';
 import { createPoint, listPoints } from './points';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,6 +25,8 @@ import {
   importDesktopJyt,
   importDesktopJym,
 } from './projectExchange';
+import { readTextLanguageState, writeTextLanguageRanges } from './textLanguageWrite';
+import { listSpeakers } from './speakers';
 import { getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
 import { assetBytesHash } from './projectAssetFiles';
@@ -56,6 +59,95 @@ function wav(dir: string, name: string, body: string): { relpath: string; sha256
   const bytes = Buffer.from(body);
   writeFileSync(join(dir, name), bytes);
   return { relpath: name, sha256: createHash('sha256').update(bytes).digest('hex') };
+}
+
+function seedVideoSpeakers(
+  db: ReturnType<typeof openProject>['db'],
+  layerId: string,
+  unitId: string,
+) {
+  db.prepare(
+    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_year,dialect,accent,role,access_rights,created_at,updated_at)
+    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender',1987,'private-dialect','private-accent','speaker','confidential',?,?)`,
+  ).run(T, T);
+  db.exec(`INSERT INTO speakers (id,name,consent_status,created_at,updated_at)
+    VALUES ('private-lock','private-lane','granted','${T}','${T}'), ('private-unused','private-unused',NULL,'${T}','${T}')`);
+  db.prepare("UPDATE units SET speaker_id='private-id' WHERE id=?").run(unitId);
+  db.prepare(
+    "INSERT INTO layer_lane_locks VALUES (?, 'private-id', 0), (?, 'private-lock', 1)",
+  ).run(layerId, layerId);
+  const profile = createDefinition(db, {
+    targetType: 'speaker',
+    name: { und: 'private-field' },
+    fieldType: 'select',
+    options: [{ label: { und: 'private-option' } }],
+  });
+  setFieldValue(db, {
+    definitionId: profile.id,
+    targetType: 'speaker',
+    targetId: 'private-id',
+    value: profile.options[0]!.id,
+    expectedRevision: profile.revision,
+  });
+  const ref = createDefinition(db, {
+    targetType: 'unit',
+    name: { und: 'private-link' },
+    fieldType: 'ref',
+    targetTypes: ['speaker'],
+    cardinality: 'one',
+  });
+  setFieldValue(db, {
+    definitionId: ref.id,
+    targetType: 'unit',
+    targetId: unitId,
+    value: { targetType: 'speaker', targetId: 'private-id' },
+    expectedRevision: ref.revision,
+  });
+  const safe = createDefinition(db, {
+    targetType: 'unit',
+    name: { und: 'shared-link' },
+    fieldType: 'ref',
+    targetTypes: ['speaker', 'unit'],
+    cardinality: 'one',
+  });
+  setFieldValue(db, {
+    definitionId: safe.id,
+    targetType: 'unit',
+    targetId: unitId,
+    value: { targetType: 'unit', targetId: unitId },
+    expectedRevision: safe.revision,
+  });
+  const person = { targetType: 'speaker', targetId: 'private-id' };
+  db.prepare('UPDATE languages SET custom_fields_json=?').run(
+    JSON.stringify({ owner: [person], keep: 'shared-language' }),
+  );
+  const text = 'Annotation without media';
+  const graph = {
+    payloadVersion: 1,
+    id: 'g',
+    text,
+    nodes: [
+      {
+        id: 'n',
+        type: 'token',
+        label: text,
+        domain: {
+          form: { default: text },
+          index: 0,
+          createdAt: T,
+          updatedAt: T,
+          provenance: { actorType: 'human', method: 'manual', createdAt: T },
+        },
+        customFields: { owner: person, keep: 'shared-node' },
+      },
+    ],
+    relations: [],
+  };
+  db.prepare('UPDATE units SET analysis_graph_json=?,graph_fingerprint=? WHERE id=?').run(
+    JSON.stringify(graph),
+    analysisGraphFingerprint(graph),
+    unitId,
+  );
 }
 
 describe('desktop JYT exchange', () => {
@@ -628,7 +720,7 @@ describe('desktop JYT exchange', () => {
     missing.close();
   });
 
-  it('backs up only an indispensable verified video copy and preserves the original identity', () => {
+  it('shares video annotations with anonymous speakers and intact language evidence, preserving full backups', () => {
     const dir = folder();
     const source = openProject(dir);
     try {
@@ -638,23 +730,134 @@ describe('desktop JYT exchange', () => {
           'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         )
         .run('video-original', original.relpath, original.sha256, 'source.mp4', 3, T);
-      const manuscript = source.manuscripts.create({
-        title: { und: 'Protected' },
-        mediaId: 'video-original',
+      const annotated = (title: string, mediaId: string | null) => {
+        const manuscript = source.manuscripts.create({
+          title: { und: title },
+          mediaId,
+        });
+        const layer = source.layers.create({
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Transcript' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        });
+        const unit = source.units.create({
+          layerId: layer.id,
+          startMs: 100,
+          endMs: 250,
+          text: 'Annotation without media',
+        });
+        const { basis, defaultId } = readTextLanguageState(source.db, unit.id);
+        writeTextLanguageRanges(source.db, basis.baseTextId, layer.id, [
+          {
+            id: title + '-confirmed',
+            start: 0,
+            end: 2,
+            state: 'confirmed',
+            languageId: defaultId,
+            reason: null,
+            evidence: [],
+          },
+          {
+            id: title + '-pending',
+            start: 2,
+            end: 3,
+            state: 'pending',
+            languageId: null,
+            reason: 'boundary',
+            evidence: [
+              {
+                id: title + '-evidence',
+                languageId: defaultId,
+                sourceRangeId: title + '-previous',
+                wasExplicit: true,
+                sourceBody: title,
+                sourceStartUtf16: 0,
+                sourceEndUtf16: 2,
+              },
+            ],
+          },
+        ]);
+        return { manuscript, unit, layer };
+      };
+      const { manuscript, unit, layer } = annotated('Protected', 'video-original');
+      seedVideoSpeakers(source.db, layer.id, unit.id);
+      const languageId = readTextLanguageState(source.db, unit.id).defaultId;
+      const link = createDefinition(source.db, {
+        targetType: 'language',
+        name: { und: 'language-link' },
+        fieldType: 'ref',
+        targetTypes: ['speaker', 'unit'],
+        cardinality: 'one',
+        defaultValue: { targetType: 'speaker', targetId: 'private-id' },
       });
-      const layer = source.layers.create({
-        manuscriptId: manuscript.id,
-        key: 'tx',
-        name: { und: 'Transcript' },
-        tierType: 'time-aligned',
-        contentType: 'transcription',
+      const safeValue = { targetType: 'unit', targetId: unit.id };
+      setFieldValue(source.db, {
+        definitionId: link.id,
+        targetType: 'language',
+        targetId: languageId,
+        value: safeValue,
+        expectedRevision: link.revision,
       });
-      const unit = source.units.create({
-        layerId: layer.id,
-        startMs: 100,
-        endMs: 250,
-        text: 'Annotation without media',
-      });
+      const originalPeople = listSpeakers(source.db);
+      const packageIds = new Set<string>();
+      annotated('Unselected', null);
+      const expected = readTextLanguageState(source.db, unit.id);
+      expect(expected.ranges.map((range) => range.state)).toEqual(['confirmed', 'pending']);
+      expect(expected.ranges[1]?.evidence).toHaveLength(1);
+      const checkVideoShare = (packed: Uint8Array, restored: string) => {
+        const payload = strFromU8(unzipSync(packed)['data/project.json']!);
+        expect(payload).not.toContain('Unselected');
+        expect(payload).not.toContain('private-');
+        expect(payload).toContain('shared-link');
+        expect(payload).toContain('shared-language');
+        expect(payload).toContain('shared-node');
+        const reopened = openProject(restored);
+        try {
+          expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
+          const stored = reopened.db
+            .prepare('SELECT analysis_graph_json,graph_fingerprint FROM units WHERE id=?')
+            .get(unit.id) as { analysis_graph_json: string; graph_fingerprint: string };
+          expect(analysisGraphFingerprint(JSON.parse(stored.analysis_graph_json))).toBe(
+            stored.graph_fingerprint,
+          );
+          expect(readFieldValue(reopened.db, link.id, 'language', languageId)).toEqual(safeValue);
+          expect(
+            reopened.db
+              .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')
+              .get(link.id),
+          ).toEqual({ default_value_json: null });
+          const people = listSpeakers(reopened.db);
+          expect(people.map((p) => p.name)).toEqual(['S1', 'S2']);
+          for (const person of people) {
+            expect(packageIds.has(person.id)).toBe(false);
+            packageIds.add(person.id);
+            expect(person).toMatchObject({
+              pseudonym: null,
+              address: null,
+              notes: null,
+              birthYear: null,
+              gender: null,
+              languageIds: null,
+              dialect: null,
+              accent: null,
+              role: null,
+              consentStatus: null,
+              accessRights: null,
+            });
+            expect(Object.values(person.revisions).every((n) => n === 0)).toBe(true);
+          }
+          const lanes = reopened.db
+            .prepare('SELECT speaker_id FROM layer_lane_locks ORDER BY lane_index')
+            .all();
+          expect(lanes).toEqual(people.map((p) => ({ speaker_id: p.id })));
+          expect(getUnit(reopened.db, unit.id)?.speakerId).toBe(people[0]!.id);
+          expect(reopened.db.pragma('foreign_key_check')).toEqual([]);
+        } finally {
+          reopened.close();
+        }
+      };
       source.db
         .prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES (?,?,?,?)')
         .run('private-chat', 'Unrelated private conversation', T, T);
@@ -684,6 +887,9 @@ describe('desktop JYT exchange', () => {
         manuscript.id,
         'original',
       );
+      const originalDest = folder();
+      importDesktopJym(originalDest, originalPackage);
+      checkVideoShare(originalPackage, originalDest);
       const originalEntries = unzipSync(originalPackage);
       expect(Buffer.from(originalEntries['media/video-original']!)).toEqual(
         Buffer.from('original bytes'),
@@ -706,6 +912,7 @@ describe('desktop JYT exchange', () => {
       const shared = exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy');
       const sharedCopy = folder();
       importDesktopJym(sharedCopy, shared);
+      checkVideoShare(shared, sharedCopy);
       expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
       expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
       source.db
@@ -731,6 +938,7 @@ describe('desktop JYT exchange', () => {
       );
       const annotationDest = folder();
       importDesktopJyt(annotationDest, annotationPackage);
+      checkVideoShare(annotationPackage, annotationDest);
       const annotationProject = openProject(annotationDest);
       try {
         expect(getUnit(annotationProject.db, unit.id)).toMatchObject({
@@ -756,6 +964,22 @@ describe('desktop JYT exchange', () => {
       expect(existsSync(join(restored, original.relpath))).toBe(false);
       const restoredProject = openProject(restored);
       try {
+        expect(listSpeakers(source.db)).toEqual(originalPeople);
+        expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
+        expect(
+          restoredProject.db
+            .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')
+            .get(link.id),
+        ).toEqual({
+          default_value_json: JSON.stringify({ targetType: 'speaker', targetId: 'private-id' }),
+        });
+        expect(
+          restoredProject.db
+            .prepare('SELECT * FROM custom_field_values ORDER BY definition_id')
+            .all(),
+        ).toEqual(
+          source.db.prepare('SELECT * FROM custom_field_values ORDER BY definition_id').all(),
+        );
         expect(getManuscript(restoredProject.db, manuscript.id)?.mediaId).toBe(manuscript.mediaId);
         expect(
           restoredProject.db.prepare('SELECT sha256 FROM media WHERE id=?').get(manuscript.mediaId),

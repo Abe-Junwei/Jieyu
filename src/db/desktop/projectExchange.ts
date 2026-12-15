@@ -1,3 +1,7 @@
+import {
+  analysisGraphFingerprint,
+  type AnalysisGraphPayload,
+} from '../../annotation/analysisGraphDomain';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
@@ -8,7 +12,8 @@ import {
   restoreBackupVideoProxies,
 } from './videoProxyArchive';
 import type { VideoOriginalProblem } from './videoProxyFiles';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { INITIAL_SPEAKER_REVISIONS_JSON } from './speakers';
 import {
   existsSync,
   mkdirSync,
@@ -190,6 +195,59 @@ function manuscriptExchangeTables(
   return filterManuscripts(readTables(db), selected);
 }
 
+function referencesSpeaker(value: unknown): boolean {
+  return (Array.isArray(value) ? value : [value]).some(
+    (ref) => isRecord(ref) && ref.targetType === 'speaker',
+  );
+}
+
+function removeSpeakerFields(fields: Row): boolean {
+  let changed = false;
+  for (const [key, value] of Object.entries(fields)) {
+    if (!referencesSpeaker(value)) continue;
+    delete fields[key];
+    changed = true;
+  }
+  return changed;
+}
+
+// Keep speaker grouping and lane locks without exporting a reusable identity or profile.
+function anonymizeVideoSpeakers(tables: Record<string, Row[]>): void {
+  const known = new Set((tables.speakers ?? []).map((row) => row.id));
+  const ids = new Map<string, string>();
+  const now = new Date().toISOString();
+  tables.speakers = [];
+  for (const row of [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])]) {
+    const source = row.speaker_id;
+    if (source === null) continue;
+    if (typeof source !== 'string' || !known.has(source)) throw new Error('speaker is missing');
+    let id = ids.get(source);
+    if (id === undefined) {
+      id = randomUUID();
+      ids.set(source, id);
+      tables.speakers.push({
+        id,
+        name: 'S' + ids.size,
+        pseudonym: null,
+        gender: null,
+        birth_year: null,
+        language_ids_json: null,
+        dialect: null,
+        accent: null,
+        role: null,
+        consent_status: null,
+        access_rights: null,
+        address: null,
+        notes_json: null,
+        field_revisions_json: INITIAL_SPEAKER_REVISIONS_JSON,
+        created_at: now,
+        updated_at: now,
+      });
+    }
+    row.speaker_id = id;
+  }
+}
+
 // A video manuscript package carries its annotations and the catalog rows they need.
 const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project',
@@ -234,15 +292,37 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
     return data;
   });
   tables.project = (tables.project ?? []).map((row) => ({ ...row, settings_json: '{}' }));
-  const speakers = new Set(
-    [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])].map((row) => row.speaker_id),
-  );
+  anonymizeVideoSpeakers(tables);
+  // Language and graph extensions live inline, outside custom_field_values.
+  for (const row of tables.languages ?? []) {
+    const fields = JSON.parse(String(row.custom_fields_json)) as Row;
+    if (removeSpeakerFields(fields)) row.custom_fields_json = JSON.stringify(fields);
+  }
+  for (const row of tables.units ?? []) {
+    if (row.analysis_graph_json === null) continue;
+    const graph = JSON.parse(String(row.analysis_graph_json)) as AnalysisGraphPayload;
+    let changed = false;
+    for (const item of [...graph.nodes, ...graph.relations]) {
+      if (item.customFields && removeSpeakerFields(item.customFields)) changed = true;
+    }
+    if (changed) {
+      row.analysis_graph_json = JSON.stringify(graph);
+      row.graph_fingerprint = analysisGraphFingerprint(graph);
+    }
+  }
+  // A shared field can have a safe value but a private speaker as its default.
+  for (const row of tables.custom_field_definitions ?? []) {
+    if (
+      row.default_value_json !== null &&
+      referencesSpeaker(JSON.parse(String(row.default_value_json)))
+    )
+      row.default_value_json = null;
+  }
   tables.notes = (tables.notes ?? []).filter((row) => row.anchor_kind !== 'project');
   const noteIds = new Set(tables.notes.map((row) => row.id));
   tables.custom_field_values = (tables.custom_field_values ?? []).filter((row) => {
+    if (referencesSpeaker(JSON.parse(String(row.value_json)))) return false;
     switch (row.target_type) {
-      case 'speaker':
-        return speakers.has(row.target_id);
       case 'note':
         return noteIds.has(row.target_id);
       default:
@@ -256,8 +336,8 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
       for (const id of Object.keys(JSON.parse(row.custom_fields_json) as Row)) definitions.add(id);
     }
   }
-  tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter((row) =>
-    definitions.has(row.id),
+  tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter(
+    (row) => row.target_type !== 'speaker' && definitions.has(row.id),
   );
   tables.custom_field_options = (tables.custom_field_options ?? []).filter((row) =>
     definitions.has(row.definition_id),

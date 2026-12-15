@@ -5193,6 +5193,10 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:analysisGraphFingerprint": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
     "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:projectManuscriptCatalog": {
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
