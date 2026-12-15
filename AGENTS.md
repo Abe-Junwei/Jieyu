@@ -44,7 +44,8 @@ Transform tasks into verifiable goals:
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
 - Code reviews trace function call chains and end-to-end data flow (input → transform → persistence → readback). File-level / existence-only checks are not sufficient.
-- Persistence paths require concrete verification evidence (targeted tests, repro scripts, or runtime traces), not schema/field presence alone.
+- 持久化行为变更在提交前必须由未参与实施的审查者独立审查。仅交接原始需求、已确认合同、改动范围与验收条件，不传实施推理。审查者独立追踪完整数据流、检查反例，主代理处理发现并复验。
+- 提交时附独立审查结论和实际写入 → 重开 → 读回的业务结果与证据，注明重开层级。涉及迁移、撤销或恢复时覆盖相应路径。
 
 未经实际验证，不得宣称"已完成"或"已修复"。
 

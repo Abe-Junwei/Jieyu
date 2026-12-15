@@ -52,9 +52,15 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 跨项目参考：本地 ASR 集成读 `../Rushi/AGENTS.md`；词典引擎与格式处理读 `../Erya/AGENTS.md`；逐词标注旁路评测读 `../field-matters-igt-2027/README.md`。先遵循目标仓库入口，参考结论不覆盖解语合同。工作区完整导航在本机 `../dev-home/repos.md`，缺失时直接使用上述项目入口。
 
-## 3. 协作
+## 3. 恢复工作与协作
 
-按复杂度选择独立检索、并行调查、实现或审查。明确各自范围，主代理负责冲突处理、整合和验收。
+1. 核实仓库、工作树、分支与 HEAD。
+2. 检查暂存、未暂存及未跟踪文件，区分本次任务与其他工作。
+3. 查阅对应规格的未勾任务、需求与设计依据。
+4. 对照近期提交、实际代码和验证证据，区分已实施、已验证与已验收。
+5. 核实当前授权与未决事项，继续可独立推进的工作。
+
+按复杂度委托检索、调查、实现或审查。持久化行为变更须按 [AGENTS.md](AGENTS.md) 独立审查。主代理负责范围、冲突处理、整合和验收。
 
 ## 4. 合并门槛与机器守卫
 
@@ -73,17 +79,15 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 | 桌面测试 / 字典文案 | `npm run check:desktop-selectors` + 相关 en-US desktop-flow；语言关键路径另有 zh-CN smoke |
 | schema / 桌面领域或 UI / 测试 | `npm run check:changed` 触发独立 schema 合同及现存同名/改动测试；复核移除入口涉及的其他测试 |
 
-**机器守卫（按路径、合并与发布阶段适用）**：
+**机器守卫**（分层见 [package.json](package.json) 头部注释，复杂度以当次架构守卫为准）：
 
 - `npm run check:architecture-guard` — 编排层 / controller 边界 / 复杂度上限
 - `npm run check:agent-evals:smoke`（pre-merge）/ `:full`（AI 改动） — 典型 AI 失误
-- `npm run check:docs-governance` — 文档放错位置
+- `npm run check:docs-governance` — 文档位置、规格任务篇幅与结束规则
 - `npm run check:dev-agent-workflow-verify` — SDD 触发 vs spec 活动 + Research 填实（Cursor stop hook 也会跑）
 - `npm run check:r1-r8` — 三页产品路径 PR 须勾选 R1–R8 或写 N/A（含于 `check:all`）
 - `npm run check:plans-frontmatter` — plans frontmatter 完整性
 - `npm run check:current-state-freshness` — 现状文档 staleness（90d WARN / 180d FAIL）
-
-**完整 L0 / L1 / L2 脚本分层**：见 [package.json](package.json) 头部注释。接近上限的文件以当次 `npm run check:architecture-guard` 为准。
 
 ## 5. 完成标准
 
@@ -101,10 +105,6 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 - 不引入 `src/features/...` / monorepo / nx / turbo。
 - 不在 path-scoped `.cursor/rules/*.mdc` 里**分叉/内联规则正文**。允许 Cursor-only 的 path-scoped `globs:` 规则，但**仅作纯指针**（指向 AGENTS.md / ENGINEERING.md / docs 的 canonical 章节，≤ 10 行）；Kimi 遇到 `globs:` 是惰性忽略（非破坏），故不违反三工具一致。任何**权威规则正文**仍只写进 [AGENTS.md](AGENTS.md) 或 [ENGINEERING.md](ENGINEERING.md)。现有纯指针规则：`path-css-panels` / `path-pages-orchestration` / `path-ai-messages` / `path-db-persistence`。
 - 不维护 **Claude Code 专属工作目录** `.claude/` 作为项目真相源。三工具基线以 **`AGENTS.md`** 为准；根目录 **`CLAUDE.md` 非必需**，若存在应仅为 `AGENTS.md` 镜像，**不得**作为与 `AI_QUICKSTART.md` / `ENGINEERING.md` 冲突的第三套权威正文。
-- 不引 LangSmith / Braintrust SaaS（本地 `run-agent-evals.mjs` 够用）。
-- 产品不引入多 agent 编排。
-- 不强制每 PR 跑 `:full` evals（`:smoke` 即可）。
-
----
+- 产品不引入多 agent 编排。评估用本地 `run-agent-evals.mjs`，不引入 LangSmith / Braintrust SaaS。PR 默认跑 `:smoke`，按 §4 触发 `:full`。
 
 **本文档维护规则**：行数硬上限 200；新增内容必须挤掉旧内容。`last_reviewed` 字段每次重大改动更新。
