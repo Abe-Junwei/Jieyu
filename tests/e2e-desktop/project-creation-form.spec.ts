@@ -935,6 +935,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
         await dialog.locator('.creation-candidate-confirm').click();
       };
       let dialog = await openDialog();
+      await expect(dialog.locator('[data-dialog-close]')).toHaveCount(0);
       const picker = dialog.getByRole('combobox', { name: labels.object, exact: true });
       const results = dialog.getByRole('listbox', { name: labels.object, exact: true });
       const options = results.getByRole('option');
@@ -950,6 +951,13 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(options.nth(4)).toBeAttached();
       await expect(results).toHaveCSS('height', '192px');
       expect(await results.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
+      await picker.press('Escape');
+      await expect(results).toBeHidden();
+      await expect(picker).toBeFocused();
+      await picker.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(page.locator('.desktop-recent-projects').getByRole('button', { name: labels.title, exact: true })).toBeFocused();
+      dialog = await openDialog();
       await selectEnglish(dialog, labels.object);
       const toggleName = `${labels.english} · ${varietyLabel}`;
       await dialog.getByRole('button', { name: toggleName }).press('Enter');

@@ -125,6 +125,7 @@ export function DesktopProjectCreationDialog({
         containerRef={formRoot}
         isOpen={registration === null && !confirmAbandon}
         onClose={model.close}
+        hideCloseButton={form}
         closeDisabled={model.busy || (!form && !dismissible)}
         closeLabel={t(locale, 'app.dashboard.close')}
         title={t(
