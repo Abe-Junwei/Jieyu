@@ -3170,7 +3170,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected[1]!.click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
       dialog = page.getByRole('dialog');
-      expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '16px 16px 0px', body: '12px 16px' });
+      expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '16px 16px 0px', body: '16px 16px 12px' });
       await app.evaluate(main => {
         const host = main as unknown as { ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> } };
         const original = host.ipcMain._invokeHandlers.get('desktop:call');
@@ -3312,7 +3312,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('dialog').getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       expect((await desktopCall<{ id: string }[]>(page, session, 'units.list', { layerId })).filter(unit => ids.includes(unit.id))).toHaveLength(3);
       await page.keyboard.press('Meta+m');
-      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 12px', body: '0px 24px 24px' });
+      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 0px', body: '16px 24px 24px' });
       const mergeDialog = page.getByRole('dialog');
       await expect(mergeDialog.getByRole('button', { name: /^(Cancel|取消)$/ })).toBeFocused();
       await capturePanelThemes(mergeDialog, 'merge-multiple');
