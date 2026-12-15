@@ -257,18 +257,10 @@
       "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。"
     },
     {
-      "scope": "project-creation/inline-orthography-review",
-      "status": "deferred",
-      "nodeIds": ["326:1", "326:415"],
-      "basis": "2026-12-15 候选 A。对照用户截图、Electron 截图 project-creation-footer-cancel-zh-CN-light.png 和 df2da3a87 的 DesktopCreationLanguageField。由 223:27893 四态派生，复用 Modal 11:29920、Select 11:29554、IconButton 11:29484。行内选择器 128×32，次文字 4:14、正文 4:12，悬停底使用正文色 6%，与 32×32 移除按钮间隔 --space-4。Pixso 读回并检查 326:5、326:100、326:204、326:322 亮暗静态图。窄窗、大字号和动态交互待验。",
-      "question": "2026-12-15 增补候选 B（326:415）。参考 Carbon Inline Dropdown 和 WAI-ARIA 可移除列表，在 A 的 Select 11:29554 旁用 --border 分隔 Ghost 11:29224「移除语言」，无可用正字法时隐藏选择入口。已复核 Pixso 326:419、326:514、326:619、326:737 默认、长名称悬停、已填及暗色摘要。是否采用 B 的文字操作和无选项布局？",
-      "resumeWhen": "用户确认候选后，将接受的状态合入新建项目现行稿并复核。"
-    },
-    {
       "scope": "project-creation/language-varieties",
       "status": "current",
-      "nodeIds": ["223:27893"],
-      "basis": "语言行内箭头、展开两行属性和已填收起摘要，以原节点四态为依据。2026-12-14 原位复用 Modal 11:29920、关闭 IconButton 11:29453、紧凑 IconButton 11:29484 和键盘焦点 11:29499；保留 Input、Select、InputTag 和 Button 实例。语言卡、文字及占位文案绑定现行主题变量。已读回四态和组件引用，检查四态亮色及展开已填暗色截图。方言和土语标签与各自输入框中心对齐。2026-12-15 确认普通表单关闭入口使用固定页脚的取消，四态同步隐藏标题栏关闭键。该记录只用于设计，创建后语言目录归属和运行读回另验。"
+      "nodeIds": ["223:27893", "326:415"],
+      "basis": "语言行内箭头、展开两行属性和已填收起摘要，以原节点四态为依据。2026-12-14 原位复用 Modal 11:29920、关闭 IconButton 11:29453、紧凑 IconButton 11:29484 和键盘焦点 11:29499；保留 Input、Select、InputTag 和 Button 实例。语言卡、文字及占位文案绑定现行主题变量。已读回四态和组件引用，检查四态亮色及展开已填暗色截图。方言和土语标签与各自输入框中心对齐。2026-12-15 确认普通表单关闭入口使用固定页脚的取消，四态同步隐藏标题栏关闭键。2026-12-15 用户采用 B 版，现行入口 223:27893 内嵌 326:415 四态。Select 11:29554 按内容宽度显示选择正字法及已选值，无选项时隐藏。短分隔线与 Ghost 11:29224 移除语言独立于标签移除。旧稿和 A 稿 326:1 已隐藏，保留源节点。"
     },
     {
       "scope": "transcription/playback-tooltip",
@@ -316,7 +308,7 @@
       "scope": "project-creation/compact-language-row",
       "status": "current",
       "nodeIds": ["196:5"],
-      "basis": "1d1 手测整改确认的紧凑语言行与正字法左对齐。方言／土语属性行另见 223:27893。"
+      "basis": "紧凑语言行的历史对齐依据。新建项目的语言行、行内正字法与方言／土语统一以 223:27893 为准。"
     },
     {
       "scope": "manuscript/creation-form",

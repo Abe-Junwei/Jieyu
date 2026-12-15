@@ -174,15 +174,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const objectGroup = dialog.getByRole('region', { name: labels.object });
       const spelling = objectGroup.locator('select');
       await expect(spelling).toHaveValue('');
-      await expect(spelling).toHaveCSS(
-        'background-position',
-        'calc(100% - 26px) 50%, calc(100% - 10px) 50%',
-      );
+      await expect(spelling.locator('option:checked')).toHaveText(/^(Orthography|选择正字法)$/);
+      await expect(spelling).toHaveCSS('background-position', 'calc(100% - 10px) 50%');
+      await expect(spelling).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
       await expect(spelling).toHaveCSS('background-image', /url/);
       expect(
         await spelling.evaluate((select) => getComputedStyle(select, '::picker-icon').display),
       ).toBe('none');
-      await expect(spelling).toHaveCSS('padding-right', '34px');
+      await expect(spelling).toHaveCSS('padding-right', '28px');
       await spelling.selectOption({ index: 1 });
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
@@ -294,6 +293,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
         animations: 'disabled',
       });
+      const customLanguage = objectGroup.locator('.creation-language-card').filter({
+        hasText: /Synthetic Karang|卡朗语合成示例/,
+      });
+      await expect(customLanguage.locator('select')).toHaveCount(0);
+      const remove = customLanguage.getByRole('button', { name: /^(Remove language|移除语言)/ });
+      await expect(remove).toHaveText(/^(Remove language|移除语言)$/);
+      await remove.click();
+      await expect(customLanguage).toHaveCount(0);
+      await expect(spelling).not.toHaveValue('');
       const bounds = await dialog.boundingBox();
       expect(bounds!.height).toBeLessThanOrEqual(600 * 0.85 + 2);
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -1022,6 +1030,11 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.4'));
       await vernacularInput.scrollIntoViewIfNeeded();
       await expect(vernacularInput).toBeInViewport();
+      const nameCell = objectRole.locator('.creation-language-name > span');
+      expect(await nameCell.evaluate((el) =>
+        el.getBoundingClientRect().height <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+      )).toBe(true);
+      expect(await objectRole.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await expectAligned(dialectInput);
       await expectAligned(vernacularInput);
       await capturePanelThemes(dialog, 'project-create-varieties-narrow');

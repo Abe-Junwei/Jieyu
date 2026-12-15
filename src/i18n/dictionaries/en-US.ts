@@ -932,6 +932,7 @@ export const enUSDictionary = {
   'app.creation.working': 'Working languages (at least one)',
   'app.creation.searchAndAdd': 'Search and add a language…',
   'app.creation.search': 'Search and select a language…',
+  'app.creation.chooseOrthography': 'Orthography',
   'app.creation.noOrthography': 'No orthography selected',
   'app.creation.orthography': 'Orthography',
   'app.creation.noIso': 'No ISO code',

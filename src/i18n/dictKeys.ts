@@ -859,6 +859,7 @@ export const DICT_KEYS = [
   'app.creation.working',
   'app.creation.searchAndAdd',
   'app.creation.search',
+  'app.creation.chooseOrthography',
   'app.creation.noOrthography',
   'app.creation.addVarietyName',
   'app.creation.varietySummary',

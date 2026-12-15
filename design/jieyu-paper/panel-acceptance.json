@@ -182,22 +182,22 @@
     }
   },
   {
-    "capturedAt": "2026-12-15T01:32:41.136Z",
+    "capturedAt": "2026-12-15T03:50:41.791Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "5b71ff8cb86e40ff",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "977fc358291106e2",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "98625e26475ee555",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "debcfb3cba870d67",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "a55ca626066b01bd"
+      "src/styles/pages/desktop-project-creation.css": "221b71d146605e74"
     },
     "light": {
-      "image": "937b7764a9d85c0b",
+      "image": "71e30acca77b36a4",
       "focused": 17
     },
     "dark": {
-      "image": "e84ef3100c913bfa",
+      "image": "ec959d9207b6f066",
       "focused": 17
     },
     "keyboard": "逐控件核对亮暗焦点。Enter 展开和添加，Tab 离开输入确认，移除标签后回到该组输入。收起显示两类名称。两个字段的标签在未填和已填状态下均与输入框垂直居中。第一次 Esc 收起候选并聚焦搜索框，再按 Esc 关闭表单并回焦新建入口。确认候选后焦点也回到搜索框。",
@@ -207,19 +207,26 @@
       "d6af2ea8b542a0a3": "排除公共字段，仅补复合控件末端空白",
       "a60df40ae8a6a6aa": "只读路径与选择按钮组成一行，保留路径内边距",
       "415672fd516e298e": "方言与土语属性行沿用紧凑标签层级",
-      "e148b8007b959a58": "可移除名称标签复用已有语言候选的标签按钮、悬停和焦点，移除后将焦点交回所属输入。"
+      "e148b8007b959a58": "可移除名称标签复用已有语言候选的标签按钮、悬停和焦点，移除后将焦点交回所属输入。",
+      "6ec09bec8c94e207": "新建项目 326:415 行内 Select 复用公共箭头，透明底按选中内容收宽。",
+      "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
+      "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
+      "5638c8141511064f": "按 326:415 使用小号 Ghost 移除语言，区别于页脚提交操作。",
+      "cea8ba11b8c89f1e": "仅在同一行有选择器时为短分隔线保留间距。",
+      "5dfcba6d6a253b4b": "16px 短线分隔语言移除和正字法选择，无选择器时省略。",
+      "e652da87da740dbf": "B 版行内选择及移除控件用 6% 主文字色标出悬停和键盘聚焦范围。"
     },
     "related": [
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T01:32:31.655Z",
+        "capturedAt": "2026-12-15T03:50:32.975Z",
         "light": {
-          "image": "dbb30e8c11b1c713",
+          "image": "7c6091585a489840",
           "focused": 17
         },
         "dark": {
-          "image": "2795149a27dbaba3",
+          "image": "a32e20379ed07a48",
           "focused": 17
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
@@ -227,13 +234,13 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T01:32:41.429Z",
+        "capturedAt": "2026-12-15T03:50:42.109Z",
         "light": {
-          "image": "02c51204e3c7ca55",
+          "image": "51fed0b58f3eff44",
           "focused": 17
         },
         "dark": {
-          "image": "cdd8fed24f3ede42",
+          "image": "55bb66e5fd8c27ec",
           "focused": 17
         },
         "result": "800×600 窗口及 140% 字号下滚动至土语输入，创建按钮留在固定页脚。"
@@ -241,13 +248,13 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T01:32:31.998Z",
+        "capturedAt": "2026-12-15T03:50:33.307Z",
         "light": {
-          "image": "cb1d5386b1b44e73",
+          "image": "7f9db4f6a7398ffc",
           "focused": 17
         },
         "dark": {
-          "image": "8c1610ea2ea81f23",
+          "image": "99d98a0244d9cbab",
           "focused": 17
         },
         "result": "英文 800×600 窗口及 140% 字号复核双组对齐与固定页脚。"
@@ -255,7 +262,7 @@
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T01:32:39.115Z",
+        "capturedAt": "2026-12-15T03:50:39.837Z",
         "light": {
           "image": "e8f063691b53ae3e",
           "focused": 2

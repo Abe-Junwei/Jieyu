@@ -128,7 +128,8 @@
   gap: 8px;
   min-width: 0;
 }
-.creation-language-description small {
+.creation-language-description small,
+.creation-language-summary {
   color: var(--text-muted);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
@@ -503,15 +504,87 @@
 }
 
 .creation-language-card {
+  container-type: inline-size;
   padding: var(--space-2);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
 }
 
 .creation-language-card .creation-language-row {
-  grid-template-columns: 24px minmax(0, 1fr) min(42%, calc(160px * var(--ui-font-scale, 1))) 24px;
+  display: flex;
   min-height: 32px;
   gap: var(--space-2);
+}
+
+.creation-language-card .creation-language-description {
+  flex: 1;
+  min-width: 6.5em;
+}
+.creation-language-summary {
+  display: block;
+  margin-inline-start: calc(24px + var(--space-2));
+  overflow-wrap: anywhere;
+}
+
+.desktop-creation-dialog .creation-language-card .creation-language-row select {
+  width: fit-content;
+  max-width: 44%;
+  padding-inline-end: 28px;
+  border-color: transparent;
+  background: transparent var(--select-caret-icon) no-repeat right 10px center / 10px 10px;
+}
+.desktop-creation-dialog .creation-language-card .creation-language-row select:focus {
+  border-color: var(--text-secondary);
+}
+.desktop-creation-dialog .creation-language-card select:has(option[value='']:checked) {
+  color: var(--text-muted);
+}
+.desktop-creation-dialog .creation-language-card .creation-language-row .panel-button {
+  position: relative;
+  flex: none;
+  padding-inline: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  font-weight: 400;
+}
+.creation-language-card select + .panel-button {
+  margin-inline-start: var(--space-2);
+}
+.creation-language-card select + .panel-button::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-2));
+  width: 1px;
+  height: var(--space-4);
+  background: var(--border-soft);
+}
+.desktop-creation-dialog
+  .creation-language-card
+  .creation-language-row
+  :is(select, .panel-button):enabled:hover,
+.desktop-creation-dialog
+  .creation-language-card
+  .creation-language-row
+  :is(select, .panel-button):enabled:focus-visible {
+  background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-primary);
+}
+
+@container (width < 26em) {
+  .creation-language-card .creation-language-row:has(select) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .creation-language-row:has(select) .creation-language-description {
+    grid-column: 2 / -1;
+  }
+  .desktop-creation-dialog .creation-language-card .creation-language-row select {
+    grid-column: 1 / 3;
+    justify-self: end;
+    max-width: 100%;
+  }
 }
 
 .creation-language-card .creation-language-name {

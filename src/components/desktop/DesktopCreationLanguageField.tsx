@@ -38,6 +38,11 @@ function CreationLanguageMember({
   const [expanded, setExpanded] = useState(false);
   const varietyId = useId();
   const languageId = row.language.draftId;
+  const emptyLabel = t(
+    locale,
+    varieties ? 'app.creation.chooseOrthography' : 'app.creation.noOrthography',
+  );
+  const removeLabel = t(locale, 'app.creation.remove');
   const entries = varieties?.entries[languageId] ?? [];
   const summary = expanded
     ? []
@@ -77,37 +82,53 @@ function CreationLanguageMember({
             <span>{row.language.label}</span>
             <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
           </span>
-          {summary.length > 0 && <small>{summary.join(' · ')}</small>}
         </div>
-        <select
-          className="select-caret"
-          value={row.orthographyId ?? ''}
-          disabled={disabled || row.language.orthographies.length === 0}
-          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-          title={
-            row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
-            t(locale, 'app.creation.noOrthography')
-          }
-          onChange={(event) => onOrthography(event.target.value || null)}
-        >
-          <button type="button">{createElement('selectedcontent')}</button>
-          <option value="">{t(locale, 'app.creation.noOrthography')}</option>
-          {row.language.orthographies.map((item) => (
-            <option key={item.draftId} value={item.draftId}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="icon-btn"
-          disabled={disabled}
-          aria-label={`${t(locale, 'app.creation.remove')} ${row.language.label}`}
-          onClick={onRemove}
-        >
-          <JieyuIcon name="X" />
-        </button>
+        {(!varieties || row.language.orthographies.length > 0) && (
+          <select
+            className="select-caret"
+            value={row.orthographyId ?? ''}
+            disabled={disabled || row.language.orthographies.length === 0}
+            aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+            title={
+              row.language.orthographies.find((item) => item.draftId === row.orthographyId)
+                ?.label ?? emptyLabel
+            }
+            onChange={(event) => onOrthography(event.target.value || null)}
+          >
+            <button type="button">{createElement('selectedcontent')}</button>
+            <option value="">{emptyLabel}</option>
+            {row.language.orthographies.map((item) => (
+              <option key={item.draftId} value={item.draftId}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {varieties ? (
+          <PanelButton
+            variant="ghost"
+            size="compact"
+            disabled={disabled}
+            aria-label={`${removeLabel} ${row.language.label}`}
+            onClick={onRemove}
+          >
+            {removeLabel}
+          </PanelButton>
+        ) : (
+          <button
+            type="button"
+            className="icon-btn"
+            disabled={disabled}
+            aria-label={`${removeLabel} ${row.language.label}`}
+            onClick={onRemove}
+          >
+            <JieyuIcon name="X" />
+          </button>
+        )}
       </div>
+      {summary.length > 0 && (
+        <small className="creation-language-summary">{summary.join(' · ')}</small>
+      )}
       {varieties && expanded && (
         <DesktopCreationVarietyFields
           id={varietyId}

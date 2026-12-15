@@ -75,7 +75,14 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     await expect(page.getByRole('option', { name: 'French', exact: true })).toBeVisible();
     expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
     await languageSearch.press('Escape');
-    expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
+    await expect(languageSearch).toBeFocused();
+    await expect(languageSearch).toBeInViewport();
+    // Removing in-flow results can shorten the scroll range at large font sizes.
+    const scroll = await body.evaluate((element) => ({
+      top: element.scrollTop,
+      maximum: element.scrollHeight - element.clientHeight,
+    }));
+    expect(scroll.top).toBe(Math.min(scrollBefore, scroll.maximum));
     await page.evaluate(() => {
       document.documentElement.style.removeProperty('--ui-font-scale');
       document.documentElement.removeAttribute('data-theme');
