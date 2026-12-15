@@ -265,10 +265,10 @@
     {
       "scope": "project-creation/inline-variety-tags",
       "status": "deferred",
-      "nodeIds": ["326:853"],
-      "basis": "2026-12-15 基于新建项目 B 版 326:415 和 Electron 中文展开态 panel-project-create-varieties-light.png，复用 Input 11:29516 和 InputTag 11:29786。方言和土语分别在框内显示名称，已检查亮色单行、多项换行与暗色静态稿。仅供评审，现行入口和产品标签未改。",
-      "question": "是否采用框内标签、按名称换行及末尾继续输入的布局？",
-      "resumeWhen": "用户确认后再同步现行精稿与实现，并验证输入法、键盘移除、长名称和窄窗。"
+      "nodeIds": ["326:1272", "326:853"],
+      "basis": "2026-12-15 用户选择 B 方向，326:1272 为待确认精稿，326:853 为原比较稿。9cf8b1c34 与 82de1fd90 产品一致，沿用 Electron project creation varieties persist after reopening 的 panel-project-create-varieties-light.png，当前标签在框外且常显移除键。候选沿用 326:415 语言行、Input 11:29516 与 InputTag 11:29786，框内 4px 圆角，使用 --context、--surface-warm、--border-soft、--focus-color。已读回亮暗六态，默认、悬停及键盘焦点时第二项 x=72、宽 68，只有目标显示移除键。326:2083 为 260px 中英文 140% 局部静态排版，字号用独立文本模拟。未修改产品或现行稿。",
+      "question": "是否采用 B 稿的框内标签、按需显示移除键和已填后隐藏占位文字？",
+      "resumeWhen": "确认成稿后再同步现行入口与实现，实测移除范围、焦点、输入法、长名称和窄窗。"
     },
     {
       "scope": "transcription/playback-tooltip",
