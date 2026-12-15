@@ -49,6 +49,18 @@
 .form-disclosure[open] > summary > svg {
   transform: rotate(90deg);
 }
+.form-disclosure:has(.form-disclosure-action) {
+  position: relative;
+}
+.form-disclosure[open]:has(.form-disclosure-action) > summary {
+  margin-inline-end: 8em;
+}
+.form-disclosure .form-disclosure-action {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 7px;
+  min-height: 32px;
+}
 .form-disclosure-body {
   padding-block: 8px 10px;
   display: grid;
@@ -186,11 +198,9 @@
   gap: 4px;
   min-width: 0;
 }
-.form-list-row > small {
-  grid-column: 1 / -1;
+.form-list-action[aria-disabled='true'] {
+  cursor: not-allowed;
   color: var(--text-secondary);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
 }
 @media (hover: hover) {
   .form-list-row .form-list-action[data-persistent='false'] {

@@ -3,7 +3,33 @@ import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { LanguageVarietyKind, ProfileChange } from '../app/desktopProjectReadPageAccess';
 import { bindingChanges } from './languageDirectoryOptions';
 
-export type Draft = { id: string; kind: LanguageVarietyKind; name: string };
+export type Draft = {
+  id: string;
+  parentId: string;
+  ready?: boolean;
+  kind: LanguageVarietyKind;
+  name: string;
+};
+function varietyView({ model, language }: DirectoryContext, drafts: Draft[], removed: string[]) {
+  const children = model.nodes.filter((n) => n.parentId === language.id);
+  const dialects = children.filter((n) => n.varietyKind === 'dialect');
+  const parents = new Set([language.id, ...dialects.map((n) => n.id)]);
+  const locals = model.nodes.filter(
+    (n) => n.varietyKind === 'vernacular' && n.parentId && parents.has(n.parentId),
+  );
+  const visible = [...children.filter((n) => n.varietyKind !== 'vernacular'), ...locals];
+  const count = (kind: Draft['kind']) =>
+    visible.filter((n) => n.varietyKind === kind && !removed.includes(n.id)).length +
+    drafts.filter((d) => d.kind === kind).length;
+  return {
+    children,
+    dialects,
+    locals,
+    visible,
+    counts: { dialects: count('dialect'), varieties: count('vernacular') },
+  };
+}
+
 export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const { model, language, client, sessionId, run } = context;
   const [lists, setLists] = useState(model.lists);
@@ -37,8 +63,10 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
         languageId: row.language.draftId,
         orthographyId: row.orthographyId,
       }));
-      if (rows.some((row) => row.languageId === language.id))
-        rows.push(...drafts.map((row) => ({ languageId: row.id, orthographyId: null })));
+      const assigned = new Set(rows.map((row) => row.languageId));
+      for (const draft of drafts) {
+        if (assigned.has(draft.parentId)) rows.push({ languageId: draft.id, orthographyId: null });
+      }
       return rows;
     };
     const objectLanguages = members('object'),
@@ -63,7 +91,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
         : {}),
       newLanguages: drafts.map((draft) => ({
         draftId: draft.id,
-        parentId: language.id,
+        parentId: draft.parentId,
         varietyKind: draft.kind,
         definition: { name: { und: draft.name.trim() }, sourceType: 'user-custom' },
       })),
@@ -82,6 +110,12 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     save,
     dirty,
     setProfileDirty,
-    childrenDraft: { drafts, setDrafts, removed, setRemoved },
+    childrenDraft: {
+      drafts,
+      setDrafts,
+      removed,
+      setRemoved,
+      view: varietyView(context, drafts, removed),
+    },
   };
 }

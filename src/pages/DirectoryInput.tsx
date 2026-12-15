@@ -29,8 +29,14 @@ export function DirectoryInput({
     setError(t(locale, v.badInput ? 'app.metadata.fieldInvalid' : 'app.metadata.fieldRequired'));
   };
   useLayoutEffect(() => {
-    if (ref.current?.validity.valid) setError('');
-  }, [props.required, props.disabled, props.value]);
+    const input = ref.current;
+    if (!input) return;
+    // A sibling edit can change a controlled field's uniqueness without changing its value.
+    if (validateValue && props.value !== undefined) {
+      input.setCustomValidity(validateValue(input.value.trim()));
+    }
+    if (input.validity.valid) setError('');
+  }, [props.required, props.disabled, props.value, validateValue]);
   return (
     <>
       <input

@@ -226,11 +226,12 @@ export function ProfileFields({
         dirty={dirty}
         form={formId}
         cancel={() => {
-          const kind = childrenDraft.drafts.at(-1)?.kind;
+          const last = childrenDraft.drafts.at(-1);
+          const kind = last?.kind === 'vernacular' ? 'local-' + last.parentId : last?.kind;
           edit(
             '',
             kind
-              ? `button[name="${kind}"]`
+              ? `button[name="${CSS.escape(kind)}"]`
               : restore.current
                 ? `[name="${CSS.escape(restore.current)}"]`
                 : undefined,

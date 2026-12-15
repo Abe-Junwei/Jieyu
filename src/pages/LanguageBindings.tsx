@@ -175,32 +175,14 @@ export function LanguageSummary({
   const classification = ['language_type', 'family', 'subfamily', 'branch']
     .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
     .filter(Boolean);
-  const nodes = model.nodes.filter((node) => !draft.removed.includes(node.id));
-  const children = nodes.filter((node) => node.parentId === language.id);
-  const dialects = new Set(
-    children.filter((node) => node.varietyKind === 'dialect').map((node) => node.id),
-  );
-  const dialectCount =
-    dialects.size + draft.drafts.filter((item) => item.kind === 'dialect').length;
-  const varieties = nodes.filter(
-    (node) =>
-      node.varietyKind === 'vernacular' &&
-      (node.parentId === language.id || (node.parentId && dialects.has(node.parentId))),
-  );
-  const varietyCount =
-    varieties.length + draft.drafts.filter((item) => item.kind === 'vernacular').length;
+  const { counts } = draft.view;
   const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
   return (
     <div className="directory-language-summary">
       <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
       {classification.length > 0 && <span>{classification.join(' / ')}</span>}
-      {(dialectCount > 0 || varietyCount > 0 || draft.removed.length > 0) && (
-        <span>
-          {tf(locale, 'app.directory.varietySummary', {
-            dialects: dialectCount,
-            varieties: varietyCount,
-          })}
-        </span>
+      {(counts.dialects > 0 || counts.varieties > 0 || draft.removed.length > 0) && (
+        <span>{tf(locale, 'app.directory.varietySummary', counts)}</span>
       )}
       <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
     </div>

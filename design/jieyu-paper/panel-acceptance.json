@@ -181,23 +181,23 @@
     }
   },
   {
-    "capturedAt": "2026-12-15T12:24:04.021Z",
+    "capturedAt": "2026-12-15T12:38:06.307Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/components/desktop/DesktopCreationLanguageField.tsx": "b7a3f74489be321d",
-      "src/components/desktop/DesktopCreationVarietyFields.tsx": "ffdaec3c83f874ba",
+      "src/components/desktop/DesktopCreationVarietyFields.tsx": "0e44f53c68d8a3d1",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "2307589d4a8e1075",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
       "src/components/desktop/CreationLanguageMember.tsx": "34de3e28a397a90f",
-      "src/components/desktop/CreationInputTag.tsx": "dbc64f6bc8185ac7"
+      "src/components/desktop/CreationInputTag.tsx": "b3724e166b044e23"
     },
     "light": {
-      "image": "8b3672107a13666e",
+      "image": "fa08afbea8a23729",
       "focused": 22
     },
     "dark": {
-      "image": "d2fd96c7daa2c740",
+      "image": "f3b9421b68337ef4",
       "focused": 22
     },
     "keyboard": "没有方言时两角色均隐藏展开键，添加首个方言后显示，移除末项后隐藏，语言名和操作横坐标稳定。两角色正字法右侧的添加方言支持键盘展开并聚焦。输入土语后按 Enter 或点添加，成功后收起输入框并回焦当前方言的添加按钮，空输入退格聚焦末项，再次退格移除。Esc 关闭回焦。亮暗核对焦点，800×600、140% 操作换行。语言列表向下展开、按内容收高、触底续载。",
@@ -208,6 +208,20 @@
       "a60df40ae8a6a6aa": "只读路径与选择按钮组成一行，保留路径内边距"
     },
     "related": [
+      {
+        "scope": "project-create-varieties",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:38:06.296Z",
+        "light": {
+          "image": "8c2d516501997742",
+          "focused": 22
+        },
+        "dark": {
+          "image": "c4e69dfe3e423a54",
+          "focused": 22
+        },
+        "result": "英文亮暗主题和焦点复核。"
+      },
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
@@ -279,23 +293,37 @@
         }
       },
       {
-        "scope": "project-create-varieties",
+        "scope": "creation-dialect-input",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:24:04.018Z",
+        "capturedAt": "2026-12-15T12:38:06.306Z",
         "light": {
-          "image": "2d445cbba4dc42b7",
-          "focused": 22
+          "image": "4e338db7b949ee1a",
+          "focused": 15
         },
         "dark": {
-          "image": "94e3f863a2befcb0",
-          "focused": 22
+          "image": "a87e17a1a4274664",
+          "focused": 15
         },
-        "result": "土语提交后收起输入框，焦点回到当前方言添加按钮。"
+        "result": "添加方言不重复显示名称。"
+      },
+      {
+        "scope": "creation-dialect-input",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:38:06.295Z",
+        "light": {
+          "image": "aa4b09d1d07e8a54",
+          "focused": 15
+        },
+        "dark": {
+          "image": "98801bd65e595aa2",
+          "focused": 15
+        },
+        "result": "添加方言不重复显示名称。"
       },
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:24:04.019Z",
+        "capturedAt": "2026-12-15T12:38:06.305Z",
         "light": {
           "image": "23fe6e5bde77accf",
           "focused": 23
@@ -304,12 +332,12 @@
           "image": "1e8670702c6dc35a",
           "focused": 23
         },
-        "result": "窄窗可重新展开输入，Esc 关闭。"
+        "result": "窄窗录入土语。"
       },
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:24:04.016Z",
+        "capturedAt": "2026-12-15T12:38:06.294Z",
         "light": {
           "image": "8a1d8bfa645bfe07",
           "focused": 23
@@ -318,35 +346,7 @@
           "image": "ea06c86fcc270afe",
           "focused": 23
         },
-        "result": "窄窗可重新展开输入，Esc 关闭。"
-      },
-      {
-        "scope": "creation-dialect-input",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:24:04.020Z",
-        "light": {
-          "image": "d55955008211398b",
-          "focused": 15
-        },
-        "dark": {
-          "image": "6a7202089d5233e5",
-          "focused": 15
-        },
-        "result": "方言输入框保留可访问名称和焦点，不显示重复说明。"
-      },
-      {
-        "scope": "creation-dialect-input",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:24:04.017Z",
-        "light": {
-          "image": "89298aea43be9111",
-          "focused": 15
-        },
-        "dark": {
-          "image": "c65b21a5b9417916",
-          "focused": 15
-        },
-        "result": "方言输入框保留可访问名称和焦点，不显示重复说明。"
+        "result": "窄窗录入土语。"
       }
     ]
   },
@@ -2556,25 +2556,25 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageDetails.tsx": "9c85d2a5d5d5748e",
+      "src/pages/DesktopLanguageDetails.tsx": "e3c03b1262653a24",
       "src/pages/DesktopLanguageDirectory.tsx": "b5937367144c96cc",
-      "src/pages/DirectoryInput.tsx": "a00f60b9f026b3c6",
+      "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
-      "src/styles/pages/desktop-language-directory.css": "fc708bf238ea108c",
+      "src/styles/pages/desktop-language-directory.css": "85fd38a20fb2e4c0",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
-      "src/components/ui/FormLayout.tsx": "1ffe37d10ee690f7",
+      "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
       "src/pages/DesktopMetadataDialog.tsx": "54a92ccd587200d8",
-      "src/styles/foundation/form-layout.css": "b805c9c9c8db3ecf",
+      "src/styles/foundation/form-layout.css": "81b2793523074385",
       "src/styles/pages/desktop-project-info.css": "99aebc7a0ca14545"
     },
-    "capturedAt": "2026-12-15T12:17:54.095Z",
+    "capturedAt": "2026-12-15T12:39:47.446Z",
     "light": {
-      "image": "bf09b840bbac2b7c",
+      "image": "610e926d5364244f",
       "focused": 24
     },
     "dark": {
-      "image": "43e68abcf9a298b5",
+      "image": "e17e4cea537eb36c",
       "focused": 24
     },
     "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
@@ -2597,13 +2597,13 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:17:54.081Z",
+        "capturedAt": "2026-12-15T12:39:47.439Z",
         "light": {
-          "image": "2d3ec99c692a4f91",
+          "image": "6db17567545e6281",
           "focused": 24
         },
         "dark": {
-          "image": "fa523aa810ded8bb",
+          "image": "7a00d3b9e3e3af98",
           "focused": 24
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -2693,62 +2693,6 @@
         "result": "窄窗浏览。"
       },
       {
-        "scope": "directory-profile-error",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:17:54.101Z",
-        "light": {
-          "image": "71baa9fc24e46449",
-          "focused": 19
-        },
-        "dark": {
-          "image": "aa5fecb034714844",
-          "focused": 19
-        },
-        "result": "提交错误，保留草稿与底栏。"
-      },
-      {
-        "scope": "directory-profile-error",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:17:54.087Z",
-        "light": {
-          "image": "8f573350ca825010",
-          "focused": 19
-        },
-        "dark": {
-          "image": "e6b81ba648942c9e",
-          "focused": 19
-        },
-        "result": "提交错误，保留草稿与底栏。"
-      },
-      {
-        "scope": "directory-pending",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:17:54.096Z",
-        "light": {
-          "image": "878f769f20c52caf",
-          "focused": 19
-        },
-        "dark": {
-          "image": "340c1df73a51af06",
-          "focused": 19
-        },
-        "result": "待移除数量随草稿显示。"
-      },
-      {
-        "scope": "directory-pending",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T12:17:54.083Z",
-        "light": {
-          "image": "094757bd2d588f6d",
-          "focused": 19
-        },
-        "dark": {
-          "image": "88a0ade685b798bd",
-          "focused": 19
-        },
-        "result": "待移除数量随草稿显示。"
-      },
-      {
         "scope": "directory-scheme-edit",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "capturedAt": "2026-12-15T12:17:54.095Z",
@@ -2775,6 +2719,62 @@
           "focused": 14
         },
         "result": "显式进入编辑保留取消。"
+      },
+      {
+        "scope": "directory-profile-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.450Z",
+        "light": {
+          "image": "d5a0268d1fa5c847",
+          "focused": 19
+        },
+        "dark": {
+          "image": "61987f6c8f7de17a",
+          "focused": 19
+        },
+        "result": "校验提示与焦点复核。"
+      },
+      {
+        "scope": "directory-profile-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.443Z",
+        "light": {
+          "image": "fc68b0801e530a40",
+          "focused": 19
+        },
+        "dark": {
+          "image": "2c38354668ec4c97",
+          "focused": 19
+        },
+        "result": "校验提示与焦点复核。"
+      },
+      {
+        "scope": "directory-pending",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.447Z",
+        "light": {
+          "image": "903a14404897cccd",
+          "focused": 19
+        },
+        "dark": {
+          "image": "d489e757076e834f",
+          "focused": 19
+        },
+        "result": "待移除数量随草稿显示。"
+      },
+      {
+        "scope": "directory-pending",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.440Z",
+        "light": {
+          "image": "97973c50d0d65bb5",
+          "focused": 19
+        },
+        "dark": {
+          "image": "fa4c59ee826d3468",
+          "focused": 19
+        },
+        "result": "待移除数量随草稿显示。"
       }
     ]
   },
@@ -3207,89 +3207,146 @@
     "scope": "directory-children",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageChildren.tsx": "3a078c08935f95a4"
+      "src/pages/DesktopLanguageChildren.tsx": "7fcef48d8c5694fb",
+      "src/components/desktop/VarietyRow.tsx": "a5cf8e33544ba115"
     },
-    "capturedAt": "2026-12-15T11:34:09.876Z",
+    "capturedAt": "2026-12-15T12:39:47.451Z",
     "light": {
-      "image": "b93eb4517c7ee69c",
+      "image": "025a1d2361428d20",
       "focused": 5
     },
     "dark": {
-      "image": "ba6a7697b4e64ca6",
+      "image": "8667e9d23f4b893c",
       "focused": 5
     },
-    "keyboard": "Enter 展开方言与土语并添加方言，焦点进入新增输入框，取消后返回添加方言按钮。",
-    "error": "键盘移除两行新增方言中的首行后聚焦相邻行。标记移除后显示待删除名称，保存前可撤销。",
+    "keyboard": "键盘展开、添加和取消方言。方言行内添加土语，Enter 收起并回焦。点击土语可经方言返回语言。聚焦受保护的删除按钮显示提示。",
+    "error": "同一方言下阻止重复添加含待移除的名称，异父同名可保存。移除提示列明路径，可撤销。",
     "related": [
       {
         "scope": "directory-children",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:33:55.059Z",
+        "capturedAt": "2026-12-15T12:39:47.444Z",
         "light": {
-          "image": "c6978fa3e2ee4d47",
+          "image": "b2a90f686d27922b",
           "focused": 5
         },
         "dark": {
-          "image": "34ee3a69a73ee058",
+          "image": "ac53436c8bbf5d1d",
           "focused": 5
         },
-        "result": "英文亮暗模式及逐项焦点复验。"
+        "result": "英文亮暗主题和焦点复核。"
+      },
+      {
+        "scope": "directory-varieties",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.447Z",
+        "light": {
+          "image": "c9c8f8388f8bce10",
+          "focused": 9
+        },
+        "dark": {
+          "image": "f8d5b7fe33ff1869",
+          "focused": 9
+        },
+        "result": "方言同行列出土语，受保护删除聚焦显示原因。"
+      },
+      {
+        "scope": "directory-varieties",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.439Z",
+        "light": {
+          "image": "a55720b51349bcb9",
+          "focused": 9
+        },
+        "dark": {
+          "image": "9d5b048d7a3c4f4e",
+          "focused": 9
+        },
+        "result": "方言同行列出土语，受保护删除聚焦显示原因。"
+      },
+      {
+        "scope": "directory-local-removal",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.446Z",
+        "light": {
+          "image": "3905fedb76acea38",
+          "focused": 6
+        },
+        "dark": {
+          "image": "d2b24fb8983f1f11",
+          "focused": 6
+        },
+        "result": "待移除土语显示所属方言与撤销入口。"
+      },
+      {
+        "scope": "directory-local-removal",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-15T12:39:47.439Z",
+        "light": {
+          "image": "e2608ae6dc0fcba5",
+          "focused": 6
+        },
+        "dark": {
+          "image": "d5eebf0dac73df69",
+          "focused": 6
+        },
+        "result": "待移除土语显示所属方言与撤销入口。"
       },
       {
         "scope": "directory-pending",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:34:10.747Z",
+        "capturedAt": "2026-12-15T12:39:47.447Z",
         "light": {
-          "image": "f936a289ad4327b8",
+          "image": "903a14404897cccd",
           "focused": 19
         },
         "dark": {
-          "image": "6363978aa85ce1ba",
+          "image": "d489e757076e834f",
           "focused": 19
         },
-        "result": "收起分区，标题与底栏均保留待移除数量。"
+        "result": "收起分区和底栏显示待移除数量。"
       },
       {
         "scope": "directory-pending",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:33:55.880Z",
+        "capturedAt": "2026-12-15T12:39:47.440Z",
         "light": {
-          "image": "0cb2ab82e2a6a5b0",
+          "image": "97973c50d0d65bb5",
           "focused": 19
         },
         "dark": {
-          "image": "58c73785126601d6",
+          "image": "fa4c59ee826d3468",
           "focused": 19
         },
-        "result": "收起分区，标题与底栏均保留待移除数量。"
+        "result": "收起分区和底栏显示待移除数量。"
       },
       {
         "scope": "directory-removal",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:34:10.461Z",
+        "capturedAt": "2026-12-15T12:39:47.450Z",
         "light": {
-          "image": "d7baa91141c9e730",
+          "image": "9eb7983498029852",
           "focused": 2
         },
         "dark": {
-          "image": "7ef00d030eaa28e7",
+          "image": "0f34cd8f8ab8e9d4",
           "focused": 2
         },
-        "result": "已保存方言可标为待删，保留撤销入口，保存后该行消失。"
+        "result": "移除方言可撤销。"
       },
       {
         "scope": "directory-removal",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:33:55.622Z",
+        "capturedAt": "2026-12-15T12:39:47.442Z",
         "light": {
-          "image": "13081cfa8d617ea1",
+          "image": "4f374b48f1a12e5f",
           "focused": 2
         },
         "dark": {
-          "image": "d2031d1d014ab987",
+          "image": "ca83e3847fdc671c",
           "focused": 2
         },
-        "result": "已保存方言可标为待删，保留撤销入口，保存后该行消失。"
+        "result": "移除方言可撤销。"
       }
     ]
   },
@@ -3708,11 +3765,11 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "35de2561abb187db"
+      "src/pages/LanguageBindings.tsx": "ff3c98f2cac164c0"
     },
     "keyboard": "逐项检查两项角色、双默认选择器和管理入口的亮暗焦点，管理入口切换到对应语言的正字法页。",
     "error": "恢复双角色原值后保存禁用。保存语言时缺失项目角色定位对应复选框。",
-    "capturedAt": "2026-12-15T11:34:12.407Z",
+    "capturedAt": "2026-12-15T12:39:47.446Z",
     "light": {
       "image": "ca8bd6871a5ebfe3",
       "focused": 5
@@ -3725,7 +3782,7 @@
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:33:57.463Z",
+        "capturedAt": "2026-12-15T12:39:47.438Z",
         "light": {
           "image": "bf23e4bdc6aa1603",
           "focused": 5
@@ -3734,7 +3791,7 @@
           "image": "3568a93ab533dc8d",
           "focused": 5
         },
-        "result": "英文亮暗模式及逐项焦点复验。"
+        "result": "英文亮暗主题和焦点复核。"
       }
     ]
   },

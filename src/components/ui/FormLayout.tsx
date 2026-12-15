@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { IconTipTrigger } from './IconTip';
 import { PanelButton } from './PanelButton';
 import { t, useLocale } from '../../i18n';
 import '../../styles/foundation/form-layout.css';
@@ -128,23 +129,26 @@ export function FormListRow({
   disabledReason?: string | undefined;
   keepVisible?: boolean;
 }) {
-  const id = useId();
+  const button = (
+    <PanelButton
+      variant="ghost"
+      size="compact"
+      className="form-list-action"
+      data-persistent={keepVisible}
+      aria-disabled={!!disabledReason}
+      aria-label={label}
+      aria-description={disabledReason}
+      onClick={() => {
+        if (!disabledReason) onAction();
+      }}
+    >
+      {action}
+    </PanelButton>
+  );
   return (
     <li className="form-list-row">
       <div>{children}</div>
-      <PanelButton
-        variant="ghost"
-        size="compact"
-        className="form-list-action"
-        data-persistent={keepVisible || !!disabledReason}
-        disabled={!!disabledReason}
-        aria-label={label}
-        aria-describedby={disabledReason ? id : undefined}
-        onClick={onAction}
-      >
-        {action}
-      </PanelButton>
-      {disabledReason && <small id={id}>{disabledReason}</small>}
+      {disabledReason ? <IconTipTrigger label={disabledReason}>{button}</IconTipTrigger> : button}
     </li>
   );
 }

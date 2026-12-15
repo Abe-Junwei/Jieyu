@@ -1383,3 +1383,91 @@ it('shows one action bar for the active draft and restores the project draft aft
     expect(f.close).toHaveBeenCalledOnce();
     expect(f.read().revision).toBe(0);
   }));
+
+it('groups same-named local varieties by saved dialect, inherits its roles and reopens the atomic edit', () =>
+  withDirectory(async (f) => {
+    await screen.findByDisplayValue('Original');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const button = (name: string) => screen.getByRole('button', { name });
+    const click = (name: string) => fireEvent.click(button(name));
+    const expand = async () => {
+      const heading = await screen.findByText('Dialects and local varieties', {
+        selector: 'summary span',
+      });
+      if (!heading.closest('details')!.open) fireEvent.click(heading);
+    };
+    await expand();
+    for (const [i, name] of ['South', 'West'].entries()) {
+      click('Add dialect');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Dialects, entry ' + (i + 1) }), {
+        target: { value: name },
+      });
+    }
+    click('Save language');
+    await screen.findByRole('button', { name: 'South' });
+    await expand();
+    const [root, south, west] = f.read().objectLanguages;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
+    for (const name of ['South', 'West']) {
+      click('Add local variety to ' + name);
+      const input = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
+      fireEvent.change(input, { target: { value: 'River' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(input).not.toBeInTheDocument();
+      expect(button('Add local variety to ' + name)).toHaveFocus();
+    }
+    expect(button('Delete South')).toHaveAttribute('aria-disabled', 'true');
+    click('Save language');
+    await waitFor(() => expect(f.read().revision).toBe(2));
+    await expand();
+    const saved = f.read();
+    expect(saved.objectLanguages).toHaveLength(5);
+    expect(saved.workingLanguages).toEqual(saved.objectLanguages.slice(1));
+    expect(saved.workingLanguages.some((n) => n.languageId === root!.languageId)).toBe(false);
+    const rows = screen
+      .getAllByRole('listitem')
+      .filter((li) => li.classList.contains('form-list-row'));
+    expect(rows).toHaveLength(2);
+    for (const row of rows)
+      expect(within(row).getByRole('button', { name: 'River' })).toBeVisible();
+    const southRow = within(button('South').closest('li')!);
+    fireEvent.click(southRow.getByRole('button', { name: 'Delete River' }));
+    expect(screen.getByText(/South \/ River/, { selector: 'p' })).toBeVisible();
+    click('Add local variety to South');
+    const duplicate = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
+    fireEvent.change(duplicate, { target: { value: 'River' } });
+    fireEvent.keyDown(duplicate, { key: 'Enter' });
+    expect(duplicate).toBeInvalid();
+    fireEvent.keyDown(duplicate, { key: 'Escape' });
+    fireEvent.click(southRow.getByRole('button', { name: 'Keep River' }));
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
+    cleanup();
+    const state = (scopeId: string) =>
+      callDesktopSession(f.sessionId, 'history.state', { scopeId }) as ReturnType<
+        typeof import('../db/desktop/sessionHistory').historyState
+      >;
+    for (const direction of ['undo', 'redo'] as const) {
+      const scopeId = 'project/project';
+      const frame = state(scopeId)[direction].at(-1)!;
+      await callDesktopSession(f.sessionId, 'history.' + direction, {
+        scopeId,
+        operationId: direction + '-variety',
+        frameId: frame.frameId,
+        revisions: Object.fromEntries(frame.scopeIds.map((id) => [id, state(id).revision])),
+      });
+      expect(f.read().objectLanguages).toHaveLength(direction === 'undo' ? 3 : 5);
+    }
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    for (const [index, parent] of [south, west].entries()) {
+      expect(
+        await callDesktopSession(sessionId, 'catalog.getLanguage', {
+          id: saved.objectLanguages[index + 3]!.languageId,
+        }),
+      ).toMatchObject({
+        parentId: parent!.languageId,
+        varietyKind: 'vernacular',
+        name: { und: 'River' },
+      });
+    }
+  }));

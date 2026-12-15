@@ -485,31 +485,76 @@
 .directory-tree-row .directory-tree-actions > .panel-button:focus-visible {
   opacity: 1;
 }
-.directory .directory-child-editor {
+.directory-child-editor {
   display: grid;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 .directory-children {
+  container: varieties / inline-size;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   list-style: none;
   padding: 0;
   margin: 0;
-  min-width: 0;
 }
-.directory-children .panel-button[data-child] {
-  justify-content: flex-start;
+.directory-children .creation-dialect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  align-items: start;
+}
+.directory-children .creation-dialect-row,
+.directory-child-editor .creation-child-list:not(:empty) {
+  min-width: 0;
+  min-height: 32px;
+  margin-block: 0;
+}
+.directory-children .creation-dialect-row > div {
+  min-width: 0;
+  flex: 1;
+}
+.directory-child-editor .panel-button[data-child] {
+  min-width: 0;
   text-align: start;
+  justify-content: flex-start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.directory-children input {
+.directory-child-editor .creation-variety-tag {
+  background: transparent;
+  padding: 0;
+}
+.directory-child-editor .creation-variety-tag[data-removed='true'] > [data-child] {
+  text-decoration: line-through;
+}
+.directory-child-editor input {
   box-sizing: border-box;
   width: 100%;
 }
-
-.directory .directory-unclassified-varieties {
-  font-size: calc(13px * var(--ui-font-scale, 1));
+.directory-local-entry {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: start;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+}
+.directory-local-entry > div {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+@container varieties (width < 34em) {
+  .directory-children .creation-dialect {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
 }
 .directory-language-profile {
   /* Extend the sticky surface through project-info-scroll's bottom padding. */
