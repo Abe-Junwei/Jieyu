@@ -33,6 +33,7 @@ export function DesktopAssetLifecycleDialog({
         : asset?.deleted_at !== null;
   return (
     <ModalPanel
+      hideCloseButton
       {...assetDialogClasses}
       isOpen
       title={t(locale, `app.assets.life.${action}`)}

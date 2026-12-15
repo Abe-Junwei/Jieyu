@@ -3,7 +3,7 @@
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
 /** SQLite header offset 60. ADR-0174/0175 define format 45 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 49;
+export const DESKTOP_PROJECT_USER_VERSION = 50;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -120,8 +120,11 @@ CREATE INDEX manuscript_source_alignments_original_asset
 ON manuscript_source_alignments(original_asset_id) WHERE original_asset_id IS NOT NULL;
 
 CREATE TABLE languages (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  catalog_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(catalog_revision)='integer' AND catalog_revision BETWEEN 0 AND 9007199254740991),
   name_json TEXT NOT NULL CHECK (json_valid(name_json) AND json_type(name_json) = 'object'),
+  parent_id TEXT REFERENCES languages(id) CHECK(parent_id IS NOT id),
+  variety_kind TEXT CHECK (variety_kind IS NULL OR (parent_id IS NOT NULL AND variety_kind IN ('dialect', 'vernacular'))),
   language_code TEXT CHECK (language_code IS NULL OR length(language_code) > 0),
   canonical_tag TEXT CHECK (canonical_tag IS NULL OR length(canonical_tag) > 0),
   iso6391 TEXT CHECK (iso6391 IS NULL OR iso6391 GLOB '[a-z][a-z]'),
@@ -135,7 +138,7 @@ CREATE TABLE languages (
     'individual', 'macrolanguage', 'collection', 'special', 'private-use'
   )),
   macrolanguage TEXT CHECK (macrolanguage IS NULL OR length(macrolanguage) > 0),
-  genus TEXT CHECK (genus IS NULL OR length(genus) > 0),
+  family TEXT CHECK (family IS NULL OR length(family) > 0),
   subfamily TEXT CHECK (subfamily IS NULL OR length(subfamily) > 0),
   branch TEXT CHECK (branch IS NULL OR length(branch) > 0),
   classification_path TEXT CHECK (classification_path IS NULL OR length(classification_path) > 0),
@@ -143,55 +146,22 @@ CREATE TABLE languages (
   language_type TEXT CHECK (language_type IS NULL OR language_type IN (
     'living', 'historical', 'extinct', 'ancient', 'constructed', 'special'
   )),
-  endangerment_level TEXT CHECK (endangerment_level IS NULL OR endangerment_level IN (
-    'safe', 'vulnerable', 'definitely_endangered', 'severely_endangered', 'critically_endangered', 'extinct'
-  )),
-  aes_status TEXT CHECK (aes_status IS NULL OR aes_status IN (
-    'not_endangered', 'threatened', 'shifting', 'moribund', 'nearly_extinct', 'extinct'
-  )),
-  endangerment_source TEXT CHECK (endangerment_source IS NULL OR length(endangerment_source) > 0),
-  endangerment_assessment_year INTEGER,
-  speaker_count_l1 INTEGER CHECK (speaker_count_l1 IS NULL OR speaker_count_l1 >= 0),
-  speaker_count_l2 INTEGER CHECK (speaker_count_l2 IS NULL OR speaker_count_l2 >= 0),
-  speaker_count_source TEXT CHECK (speaker_count_source IS NULL OR length(speaker_count_source) > 0),
-  speaker_count_year INTEGER,
-  speaker_trend TEXT CHECK (speaker_trend IS NULL OR speaker_trend IN (
-    'growing', 'stable', 'shrinking', 'unknown'
-  )),
-  countries_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(countries_json) AND json_type(countries_json) = 'array'),
   countries_official_json TEXT NOT NULL DEFAULT '[]' CHECK (
     json_valid(countries_official_json) AND json_type(countries_official_json) = 'array'
   ),
   macroarea TEXT CHECK (macroarea IS NULL OR macroarea IN (
     'Africa', 'Eurasia', 'Papunesia', 'Australia', 'North America', 'South America'
   )),
-  administrative_divisions_json TEXT NOT NULL DEFAULT '[]' CHECK (
-    json_valid(administrative_divisions_json) AND json_type(administrative_divisions_json) = 'array'
-  ),
-  intergenerational_transmission TEXT CHECK (
-    intergenerational_transmission IS NULL OR intergenerational_transmission IN (
-      'all_ages', 'adults_only', 'elderly_only', 'very_few', 'none'
-    )
-  ),
   domains_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(domains_json) AND json_type(domains_json) = 'array'),
   official_status TEXT CHECK (official_status IS NULL OR official_status IN (
     'national', 'regional', 'recognized_minority', 'none'
   )),
-  egids TEXT CHECK (egids IS NULL OR length(egids) > 0),
   documentation_level TEXT CHECK (documentation_level IS NULL OR documentation_level IN (
     'undocumented', 'marginally', 'fragmentary', 'fair', 'well_documented'
   )),
-  dialects_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(dialects_json) AND json_type(dialects_json) = 'array'),
-  vernaculars_json TEXT NOT NULL DEFAULT '[]' CHECK (
-    json_valid(vernaculars_json) AND json_type(vernaculars_json) = 'array'
-  ),
   writing_systems_json TEXT NOT NULL DEFAULT '[]' CHECK (
     json_valid(writing_systems_json) AND json_type(writing_systems_json) = 'array'
   ),
-  literacy_rate REAL CHECK (literacy_rate IS NULL OR literacy_rate >= 0),
-  latitude REAL,
-  longitude REAL,
-  location_id TEXT CHECK (location_id IS NULL OR length(location_id) > 0),
   source_type TEXT NOT NULL CHECK (source_type IN (
     'built-in-generated', 'built-in-reviewed', 'user-override', 'user-custom'
   )),
@@ -205,7 +175,8 @@ CREATE TABLE languages (
   updated_at TEXT NOT NULL
 );
 
-CREATE UNIQUE INDEX languages_iso6393 ON languages(iso6393) WHERE iso6393 IS NOT NULL;
+CREATE INDEX languages_parent ON languages(parent_id);
+CREATE INDEX languages_iso6393 ON languages(iso6393) WHERE iso6393 IS NOT NULL;
 CREATE UNIQUE INDEX languages_glottocode ON languages(glottocode) WHERE glottocode IS NOT NULL;
 
 CREATE TABLE language_display_names (
@@ -259,7 +230,8 @@ CREATE TABLE language_catalog_history (
 );
 
 CREATE TABLE orthographies (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(revision)='integer' AND revision BETWEEN 0 AND 9007199254740991),
   language_id TEXT NOT NULL REFERENCES languages(id),
   name_json TEXT NOT NULL CHECK (json_valid(name_json) AND json_type(name_json) = 'object'),
   abbreviation TEXT CHECK (abbreviation IS NULL OR length(abbreviation) > 0),
@@ -318,12 +290,6 @@ CREATE TABLE orthography_bridges (
 );
 
 CREATE TABLE layers (
-  dialect TEXT CHECK (dialect IS NULL OR length(trim(dialect)) > 0),
-  vernacular TEXT CHECK (vernacular IS NULL OR length(trim(vernacular)) > 0),
-  variety_role TEXT CHECK (
-    CASE WHEN dialect IS NULL AND vernacular IS NULL THEN variety_role IS NULL
-    ELSE variety_role IS NOT NULL AND variety_role IN ('object', 'working') AND language_id IS NOT NULL END
-  ),
   bridge_id TEXT REFERENCES orthography_bridges(id),
   participant_label TEXT CHECK (participant_label IS NULL OR length(trim(participant_label)) > 0),
   data_category TEXT CHECK (data_category IS NULL OR length(trim(data_category)) > 0),
@@ -1578,8 +1544,6 @@ CREATE TABLE project_languages (
   role TEXT NOT NULL CHECK (role IN ('object', 'working')),
   language_id TEXT NOT NULL REFERENCES languages(id),
   orthography_id TEXT,
-  dialects_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(dialects_json) AND json_type(dialects_json) = 'array'),
-  vernaculars_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(vernaculars_json) AND json_type(vernaculars_json) = 'array'),
   sort_order INTEGER NOT NULL CHECK (
     typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9007199254740991
   ),
@@ -1802,4 +1766,86 @@ CREATE TRIGGER fieldwork_revision_update AFTER UPDATE ON fieldwork_metadata
 WHEN NEW.capture_period_json IS NOT OLD.capture_period_json OR NEW.location_text IS NOT OLD.location_text
   OR NEW.latitude IS NOT OLD.latitude OR NEW.longitude IS NOT OLD.longitude
 BEGIN UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=NEW.asset_id; END;
+
+CREATE TRIGGER bridge_protect_layers BEFORE UPDATE OF source_orthography_id,status ON orthography_bridges
+WHEN EXISTS(SELECT 1 FROM layers WHERE bridge_id=OLD.id)
+ AND (NEW.source_orthography_id IS NOT OLD.source_orthography_id OR coalesce(NEW.status,'active')<>'active')
+BEGIN SELECT RAISE(ABORT,'layer bridge is in use'); END;
+
+CREATE TRIGGER language_tree_insert BEFORE INSERT ON languages
+WHEN NEW.parent_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT,'language hierarchy cycle') WHERE EXISTS (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_id UNION SELECT l.parent_id FROM languages l
+      JOIN ancestors a ON l.id=a.id WHERE l.parent_id IS NOT NULL
+    ) SELECT 1 FROM ancestors WHERE id=NEW.id
+  );
+END;
+
+CREATE TRIGGER language_tree_update BEFORE UPDATE OF parent_id ON languages
+WHEN NEW.parent_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT,'language hierarchy cycle') WHERE EXISTS (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_id UNION SELECT l.parent_id FROM languages l
+      JOIN ancestors a ON l.id=a.id WHERE l.parent_id IS NOT NULL
+    ) SELECT 1 FROM ancestors WHERE id=NEW.id
+  );
+END;
+CREATE TABLE language_distribution_places (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  sort_order INTEGER NOT NULL CHECK(typeof(sort_order)='integer' AND sort_order BETWEEN 0 AND 9007199254740991),
+  country_code TEXT CHECK(country_code GLOB '[A-Z][A-Z]'),
+  description TEXT CHECK(length(trim(description))>0),
+  latitude REAL,
+  longitude REAL,
+  UNIQUE(language_id,sort_order),
+  CHECK(country_code IS NOT NULL OR description IS NOT NULL OR latitude IS NOT NULL),
+  CHECK((latitude IS NULL AND longitude IS NULL) OR
+    (typeof(latitude)='real' AND typeof(longitude)='real' AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
+);
+CREATE TRIGGER language_place_owner BEFORE UPDATE OF id,language_id ON language_distribution_places
+WHEN NEW.id IS NOT OLD.id OR NEW.language_id IS NOT OLD.language_id
+BEGIN SELECT RAISE(ABORT,'place owner is immutable'); END;
+
+CREATE TABLE language_observations (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  kind TEXT NOT NULL CHECK(kind IN ('population','vitality','transmission','literacy')),
+  year INTEGER CHECK(year IS NULL OR (typeof(year)='integer' AND year BETWEEN 1 AND 9999)),
+  source TEXT CHECK(length(trim(source))>0),
+  is_preferred INTEGER NOT NULL DEFAULT 0 CHECK(is_preferred IN (0,1)),
+  speaker_count_l1 INTEGER CHECK(speaker_count_l1 IS NULL OR (typeof(speaker_count_l1)='integer' AND speaker_count_l1 BETWEEN 0 AND 9007199254740991)),
+  speaker_count_l2 INTEGER CHECK(speaker_count_l2 IS NULL OR (typeof(speaker_count_l2)='integer' AND speaker_count_l2 BETWEEN 0 AND 9007199254740991)),
+  speaker_trend TEXT CHECK(speaker_trend IN ('growing','stable','shrinking','unknown')),
+  endangerment_level TEXT CHECK(endangerment_level IN ('safe','vulnerable','definitely_endangered','severely_endangered','critically_endangered','extinct')),
+  aes_status TEXT CHECK(aes_status IN ('not_endangered','threatened','shifting','moribund','nearly_extinct','extinct')),
+  egids TEXT CHECK(length(trim(egids))>0),
+  intergenerational_transmission TEXT CHECK(intergenerational_transmission IN ('all_ages','adults_only','elderly_only','very_few','none')),
+  literacy_rate REAL CHECK(literacy_rate IS NULL OR (typeof(literacy_rate)='real' AND literacy_rate BETWEEN 0 AND 100)),
+  CHECK((kind='population')=(coalesce(speaker_count_l1,speaker_count_l2,speaker_trend) IS NOT NULL)),
+  CHECK((kind='vitality')=(coalesce(endangerment_level,aes_status,egids) IS NOT NULL)),
+  CHECK((kind='transmission')=(intergenerational_transmission IS NOT NULL)),
+  CHECK((kind='literacy')=(literacy_rate IS NOT NULL))
+);
+CREATE INDEX language_observation_group ON language_observations(language_id,kind,year);
+CREATE UNIQUE INDEX language_preferred_year ON language_observations(language_id,kind,year)
+  WHERE is_preferred=1 AND year IS NOT NULL;
+CREATE UNIQUE INDEX language_preferred_undated ON language_observations(language_id,kind)
+  WHERE is_preferred=1 AND year IS NULL;
+CREATE TRIGGER language_observation_owner BEFORE UPDATE OF id,language_id,kind ON language_observations
+WHEN NEW.id IS NOT OLD.id OR NEW.language_id IS NOT OLD.language_id OR NEW.kind IS NOT OLD.kind
+BEGIN SELECT RAISE(ABORT,'observation owner is immutable'); END;
+
+CREATE TABLE fieldwork_asset_languages (
+  asset_id TEXT NOT NULL REFERENCES project_assets(id) ON DELETE CASCADE,
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  orthography_id TEXT,
+  PRIMARY KEY(asset_id,language_id),
+  FOREIGN KEY(orthography_id,language_id) REFERENCES orthographies(id,language_id)
+);
+CREATE INDEX asset_languages_language ON fieldwork_asset_languages(language_id);
+CREATE INDEX asset_languages_scheme ON fieldwork_asset_languages(orthography_id,language_id);
 `;

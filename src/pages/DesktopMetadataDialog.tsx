@@ -1,3 +1,5 @@
+import { ProjectBasicInfo } from './ProjectBasicInfo';
+import { DesktopLanguageDirectory } from './DesktopLanguageDirectory';
 import {
   desktopMetadataSections,
   TranscriptSource,
@@ -59,7 +61,7 @@ export function DesktopMetadataDialog({
     sourceIntent !== null,
   );
   useImperativeHandle(leaveRef, () => (next) => {
-    if (model.busy || model.unknown) return;
+    if (model.busy || model.unknown || model.recordOpen) return;
     nextAction.current = next;
     model.close();
   });
@@ -101,6 +103,8 @@ export function DesktopMetadataDialog({
     return () => cancelAnimationFrame(frame);
   }, [registration, location]);
 
+  const directory = page && featureFlags.desktopFieldworkPanelsEnabled;
+  const [selectedNode, selectNode] = useState('');
   const controls = {
     className: 'desktop-creation-dialog',
     titleClassName: 'creation-dialog-title',
@@ -115,27 +119,7 @@ export function DesktopMetadataDialog({
       void model.check();
       return;
     }
-    const pendingVariety = formRoot.current?.querySelector<HTMLInputElement>(
-      'input[data-pending-variety]',
-    );
-    if (pendingVariety) {
-      pendingVariety.setCustomValidity(t(locale, 'app.creation.commitVarietyBeforeSave'));
-      const group = pendingVariety.closest('details');
-      if (group) group.open = true;
-      if (page) {
-        model.stay();
-        setTab('languages');
-        requestAnimationFrame(() => {
-          pendingVariety.focus();
-          pendingVariety.reportValidity();
-        });
-        return;
-      }
-      pendingVariety.focus();
-      pendingVariety.reportValidity();
-      return;
-    }
-    void model.save();
+    void model.save(page ? setTab : undefined);
   };
   const actions = (
     <>
@@ -148,12 +132,7 @@ export function DesktopMetadataDialog({
         </PanelButton>
         <PanelButton
           variant="primary"
-          disabled={
-            model.busy ||
-            model.snapshot === null ||
-            model.conflict !== null ||
-            (!model.unknown && model.varietyBlocked)
-          }
+          disabled={model.busy || model.snapshot === null || model.conflict !== null}
           onClick={save}
         >
           {t(
@@ -184,22 +163,46 @@ export function DesktopMetadataDialog({
       setRegistration(role);
     },
   });
+  const directoryPanel =
+    directory && tab !== 'basic' && tab !== 'custom' ? (
+      <DesktopLanguageDirectory
+        {...{ host, sessionId, tab, model, selectedNode, selectNode }}
+        roles={languages}
+      />
+    ) : null;
   return (
     <>
       {page ? (
         <DesktopProjectInfoPage
           root={formRoot}
           tab={tab}
-          setTab={setTab}
-          actions={actions}
+          directory={directory}
+          setTab={(next) => {
+            if (!model.recordOpen) setTab(next);
+          }}
+          editing={model.recordOpen}
+          actions={model.recordOpen ? null : actions}
           feedback={feedback}
           loaded={!!model.snapshot}
-          validationAttempt={model.validationAttempt}
           hasCustom={model.definitions.length > 0}
-          sections={{ basic, languages, custom }}
+          sections={{
+            basic: directory ? (
+              <ProjectBasicInfo host={host} sessionId={sessionId} active={tab === 'basic'}>
+                {basic}
+              </ProjectBasicInfo>
+            ) : (
+              basic
+            ),
+            custom,
+            languages: directory ? tab === 'languages' && directoryPanel : languages,
+            orthographies: tab === 'orthographies' && directoryPanel,
+            distribution: tab === 'distribution' && directoryPanel,
+            usage: tab === 'usage' && directoryPanel,
+          }}
         />
       ) : (
         <ModalPanel
+          hideCloseButton
           containerRef={formRoot}
           {...controls}
           isOpen={!location && registration === null && !model.leaving}
@@ -227,6 +230,7 @@ export function DesktopMetadataDialog({
       )}
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
           onClose={stay}
@@ -255,6 +259,7 @@ export function DesktopMetadataDialog({
       )}
       {location && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
           onClose={() => setLocation(false)}

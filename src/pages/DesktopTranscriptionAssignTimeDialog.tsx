@@ -129,6 +129,7 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
     );
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       compact
       closeDisabled={saving || props.frozen}

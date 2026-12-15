@@ -68,7 +68,7 @@ export function prepareDesktopTextDocument(
     const font = layerTextFont(
       {
         displaySettings: {
-          fontFamily: layer.displayFont ?? '',
+          fontFamily: layer.displayFont ?? layer.orthographyFont ?? '',
           fontSize: layer.displayFontSize ?? 14,
           bold: layer.displayBold === true,
           italic: layer.displayItalic === true,

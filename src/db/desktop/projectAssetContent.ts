@@ -96,7 +96,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
   };
 }
 /** Only recognized raster and media signatures can receive a serving capability. */
-function previewFormat(
+export function previewFormat(
   absolute: string,
   hint: string,
 ): {

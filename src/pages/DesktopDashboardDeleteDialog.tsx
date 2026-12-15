@@ -140,6 +140,7 @@ export function DesktopDashboardDeleteDialog({
   }, [host, busy, unknown]);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       onClose={() => {
         if (!busy && !unknown) onClose();

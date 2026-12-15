@@ -121,6 +121,7 @@ export function useDesktopShellSidePane() {
     resizerSelector: '.app-side-pane-resizer',
     ignoreSelectors: [
       '.app-left-rail',
+      '.project-split',
       ...(desktopContextPane
         ? ['.timeline-annotation', '.desktop-tx-waveband', '[data-point-id]']
         : []),

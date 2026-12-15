@@ -52,6 +52,7 @@ export function DesktopLayerCreationDialog({
   const root = useFormValidationFocus(validation);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       containerRef={root}
       onClose={onClose}

@@ -124,6 +124,7 @@ export function DesktopTranscriptionLayerHostsDialog(props: {
 
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       compact
       onClose={props.onClose}

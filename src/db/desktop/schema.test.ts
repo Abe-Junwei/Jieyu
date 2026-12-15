@@ -202,21 +202,24 @@ describe('desktop project schema', () => {
     expect(found).toEqual(Object.keys(REVIEWED_UNIT_TIME_TABLES).sort());
   });
 
-  it('stores variety arrays on project language memberships only', () => {
+  it('binds language identity by id and retires textual variety selectors', () => {
     const db = open();
-    for (const name of ['dialects_json', 'vernaculars_json']) {
+    for (const table of ['languages', 'project_languages', 'layers']) {
+      const columns = db.pragma('table_info(' + table + ')') as { name: string }[];
       expect(
-        db
-          .prepare(
-            "SELECT type, dflt_value FROM pragma_table_info('project_languages') WHERE name=?",
-          )
-          .get(name),
-      ).toEqual({ type: 'TEXT', dflt_value: "'[]'" });
-      expect(
-        db
-          .prepare("SELECT name FROM pragma_table_info('manuscript_languages') WHERE name=?")
-          .get(name),
-      ).toBeUndefined();
+        columns.filter((c) =>
+          [
+            'dialect',
+            'vernacular',
+            'variety_role',
+            'dialects_json',
+            'vernaculars_json',
+            'genus',
+            'latitude',
+            'speaker_count_l1',
+          ].includes(c.name),
+        ),
+      ).toEqual([]);
     }
     db.close();
   });
@@ -228,7 +231,7 @@ describe('desktop project schema', () => {
       layer(db, 'l', 'ms1', 'first');
       layer(db, 'other', 'ms1', 'second');
       db.exec(`
-        UPDATE layers SET is_default=1,dialect='North',variety_role='object' WHERE id='l';
+        UPDATE layers SET is_default=1 WHERE id='l';
         INSERT INTO units (id,layer_id,sort_order,created_at,updated_at,addressee)
           VALUES ('u','l',0,'now','now','A');
         INSERT INTO unit_texts (id,unit_id,layer_id,role,body,updated_at,ungrammatical,actual_form)
@@ -241,7 +244,6 @@ describe('desktop project schema', () => {
       });
       for (const statement of [
         "UPDATE layers SET is_default=1 WHERE id='other'",
-        "UPDATE layers SET variety_role=NULL WHERE id='l'",
         "UPDATE unit_texts SET ungrammatical=0 WHERE id='t'",
         "UPDATE layers SET modality='mixed' WHERE id='l'",
         "UPDATE unit_texts SET target_form='' WHERE id='t'",
@@ -282,10 +284,13 @@ describe('desktop project schema', () => {
       { name: 'custom_field_values' },
       { name: 'diagnostic_deliveries' },
       { name: 'edit_receipts' },
+      { name: 'fieldwork_asset_languages' },
       { name: 'fieldwork_metadata' },
       { name: 'language_aliases' },
       { name: 'language_catalog_history' },
       { name: 'language_display_names' },
+      { name: 'language_distribution_places' },
+      { name: 'language_observations' },
       { name: 'languages' },
       { name: 'layer_lane_locks' },
       { name: 'layer_languages' },
@@ -494,7 +499,7 @@ describe('desktop project schema', () => {
     db.close();
   });
 
-  it('rejects an empty language code and a repeated ISO 639-3', () => {
+  it('rejects empty codes but permits distinct nodes sharing an ISO 639-3', () => {
     const db = open();
     const insert = db.prepare(
       `INSERT INTO languages (id, name_json, source_type, iso6393, created_at, updated_at)
@@ -502,7 +507,7 @@ describe('desktop project schema', () => {
     );
     expect(constraintCode(() => insert.run('l1', '', T, T))).toBe('SQLITE_CONSTRAINT_CHECK');
     insert.run('l1', 'eng', T, T);
-    expect(constraintCode(() => insert.run('l2', 'eng', T, T))).toBe('SQLITE_CONSTRAINT_UNIQUE');
+    insert.run('l2', 'eng', T, T);
     db.close();
   });
 

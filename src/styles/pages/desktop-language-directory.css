@@ -1,0 +1,631 @@
+.directory aside,
+.directory-content,
+.directory form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.directory aside {
+  position: sticky;
+  top: 0;
+  max-height: 75vh;
+  overflow: auto;
+  gap: 16px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.directory-node {
+  flex: 1;
+  text-align: start;
+  padding-inline-start: calc(attr(data-depth type(<integer>), 0) * 12px);
+}
+.directory-row[aria-current='true'] {
+  background: var(--gray-4);
+}
+.directory-row:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+.directory-content {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  container: detail / inline-size;
+}
+.directory .directory-narrow {
+  display: none;
+}
+.directory-row,
+.directory-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 12px;
+}
+.directory-row,
+.directory header,
+.directory-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.directory header h2,
+.directory-row > div:first-child,
+.directory-row > strong {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.directory h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: calc(20px * var(--ui-font-scale, 1));
+  line-height: 1.4;
+}
+.directory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.directory dt,
+.directory p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+.directory dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.directory-footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--surface-panel);
+  justify-content: flex-end;
+  z-index: 2;
+  padding-block: 16px 24px;
+}
+.directory-map {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.directory-map p {
+  max-width: 100%;
+}
+.directory-pin {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--surface-panel);
+  border-radius: 50%;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--surface-panel);
+  background: var(--text-primary);
+}
+.directory-pin[data-empty='true'] {
+  color: var(--text-secondary);
+  border: 1px dashed currentColor;
+  background: transparent;
+}
+@container project (width < 800px) {
+  .directory aside:not([data-tab='languages'], [data-tab='orthographies']),
+  .directory aside .directory-options {
+    display: none;
+  }
+  .directory aside {
+    position: static;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    margin-bottom: 16px;
+  }
+  .directory .directory-narrow:not([hidden]) {
+    display: block;
+  }
+}
+@container detail (width < 390px) {
+  .directory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Keep the canvas inset even when MapLibre loads its relative positioning last. */
+.directory-map .directory-canvas {
+  position: absolute;
+  inset: 0;
+  text-align: left;
+}
+.directory-map:has(.directory-canvas) {
+  height: 280px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.directory-map .directory-overview {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--surface-panel);
+}
+.directory-map .directory-pin {
+  cursor: pointer;
+  box-shadow: var(--shadow-popover);
+}
+.directory-map .directory-pin[aria-pressed='true'] {
+  outline: 3px solid var(--brand-solid);
+  z-index: 1;
+}
+
+.directory-options {
+  display: flex;
+  flex-direction: column;
+}
+.directory-options .directory-node small {
+  max-width: none;
+  display: block;
+  text-align: start;
+}
+.directory-groups {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+}
+.directory[data-sidebar] .panel-button.directory-choice,
+.directory[data-sidebar] .panel-button.panel-button--ghost {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  line-height: 1.54;
+}
+.directory[data-sidebar] .panel-button.directory-choice {
+  border-radius: 0;
+  min-height: 48px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.directory[data-sidebar] .panel-button.panel-button--ghost.panel-button--compact {
+  padding: 3px 8px;
+  min-height: 28px;
+}
+.directory[data-sidebar]
+  .directory-choice:not(.directory-tree-row > .directory-choice):hover:not(:disabled),
+.directory[data-sidebar]
+  .directory-choice:not(.directory-tree-row > .directory-choice):focus-visible:not(:disabled) {
+  background: var(--gray-3);
+}
+.directory[data-sidebar] .panel-button--ghost:hover:not(:disabled, :active),
+.directory[data-sidebar] .panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: var(--chrome-context-bg);
+}
+[data-theme='dark'] .directory[data-sidebar] .panel-button--ghost:hover:not(:disabled, :active),
+[data-theme='dark']
+  .directory[data-sidebar]
+  .panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+.directory[data-sidebar] .panel-button.directory-choice[aria-current='true'] {
+  background: var(--gray-4);
+}
+.directory[data-sidebar] .panel-button.panel-button--ghost:active:not(:disabled) {
+  background: var(--timeline-selection-bg);
+}
+.directory-row > .directory-place {
+  flex: 1 1 10em;
+  overflow-wrap: anywhere;
+}
+.directory-place p {
+  margin-top: 4px;
+}
+
+.directory-content {
+  align-self: stretch;
+}
+.directory-content > form:has(.directory-footer):not(.directory-language-profile) {
+  flex: 1;
+}
+.directory .directory-narrow select {
+  width: 100%;
+}
+.directory aside h2,
+.directory h3 {
+  font-size: calc(16px * var(--ui-font-scale, 1));
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 0;
+  flex: none;
+}
+.directory-options > :not(button) + .directory-choice {
+  margin-top: 16px;
+}
+.directory-choice small {
+  max-width: 55%;
+  text-align: end;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.directory-title p {
+  margin-top: 8px;
+}
+.directory-properties {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.directory-properties > div {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.directory-properties dd {
+  margin: 0;
+  line-height: 1.6;
+  user-select: text;
+}
+.directory-content > .directory-properties {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.scheme-example {
+  display: grid;
+  gap: 12px;
+}
+.directory .scheme-preview {
+  padding: 16px;
+  color: var(--text-primary);
+  background: var(--gray-3);
+  font-size: calc(22px * var(--ui-font-scale, 1));
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.directory-disclosure {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 2px 3px;
+}
+.directory-disclosure > summary {
+  display: flex;
+  cursor: pointer;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.directory-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.directory-disclosure > summary:hover,
+.directory-disclosure > summary:focus-visible {
+  background: var(--gray-3);
+  box-shadow:
+    6px 0 var(--gray-3),
+    -6px 0 var(--gray-3);
+}
+.directory-disclosure > summary:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 0;
+}
+.directory-disclosure > summary > span:first-child {
+  margin-inline-end: auto;
+}
+.directory-caption {
+  color: var(--text-secondary);
+  font-weight: 400;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.directory-disclosure > summary > svg {
+  flex-shrink: 0;
+}
+.directory-disclosure[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.directory-disclosure-body {
+  padding-block: 8px 13px;
+  display: grid;
+  gap: 12px;
+}
+.directory-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+.observation-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.observation-table th,
+.observation-table td {
+  padding: 16px 12px;
+  vertical-align: top;
+  font-weight: 400;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.observation-table thead th {
+  background: var(--gray-3);
+  padding-block: 8px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+}
+.observation-table tr > :first-child {
+  width: 31%;
+}
+.observation-table tr > :last-child {
+  width: min(30%, 9em);
+  text-align: end;
+}
+.observation-table tbody tr + tr {
+  border-top: 1px solid var(--border-subtle);
+}
+.observation-table small,
+.observation-preferred {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.observation-preferred {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--radius-lg);
+  background: var(--gray-3);
+}
+@container detail (width < 510px) {
+  .observation-table :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+
+.directory-locale {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+}
+.directory .directory-locale h3 {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.directory > .directory-content > form > .directory-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.observation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.directory .observation-table .observation-prefer {
+  display: block;
+  margin-inline-start: -8px;
+  margin-top: 4px;
+  text-align: start;
+  white-space: normal;
+}
+.directory aside header {
+  justify-content: space-between;
+}
+.directory-content .panel-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.directory-place-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(7em, auto) auto;
+  align-items: start;
+}
+.directory-place-coordinates {
+  font-variant-numeric: tabular-nums;
+}
+.directory-place-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@container detail (width < 460px) {
+  .directory-place-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .directory-place-coordinates,
+  .directory-place-actions {
+    grid-column: 2;
+  }
+}
+
+.directory-tree-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  padding-inline-start: calc(attr(data-depth type(<integer>), 0) * 16px);
+}
+.directory-tree-row > .directory-choice {
+  flex: 1;
+  min-width: 0;
+}
+.directory-tree-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+@container project (width < 800px) {
+  .directory aside:is([data-tab='languages'], [data-tab='orthographies']) .directory-options {
+    display: flex;
+  }
+  .directory[data-narrow-detail='true'] aside,
+  .directory[data-catalog='true'][data-narrow-detail='false'] > .directory-content {
+    display: none;
+  }
+}
+
+.directory .directory-caption.dialog-field-error {
+  color: var(--state-danger-text);
+}
+.directory-content[data-editing='true'] > :is(header, form > h2) {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  background: var(--surface-panel);
+  padding-block: 8px;
+}
+.directory-content[data-editing='true'] :is(input, textarea, select, summary) {
+  scroll-margin-block: 64px 80px;
+}
+
+.directory-edit-actions {
+  top: -24px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-top: 0;
+  padding-block: 8px 16px;
+}
+.directory-edit-actions h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.directory-return {
+  align-self: flex-start;
+}
+
+.directory-tree-row[data-selected='true'] {
+  background: var(--gray-4);
+}
+.directory-tree-row:hover:not([data-selected='true']) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+.directory[data-sidebar] .directory-tree-row > .directory-choice,
+.directory[data-sidebar] .directory-tree-row > .directory-choice[aria-current='true'] {
+  background: transparent;
+  padding-inline: 0 8px;
+}
+.directory[data-sidebar] .directory-tree-row[data-selected='true'] .directory-node {
+  font-weight: 600;
+}
+.directory[data-sidebar] .directory-tree-row .directory-tree-toggle,
+.directory[data-sidebar] .directory-tree-actions > .panel-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+}
+.directory-tree-actions > .panel-button {
+  opacity: 0;
+}
+.directory-tree-row[data-selected='true'] .directory-tree-actions > .panel-button,
+.directory-tree-row:hover .directory-tree-actions > .panel-button,
+.directory-tree-row:focus-within .directory-tree-actions > .panel-button,
+.directory-tree-row .directory-tree-actions > .panel-button:focus-visible,
+.directory-tree-actions:has(:popover-open) > .panel-button {
+  opacity: 1;
+}
+.directory-tree-menu {
+  position: fixed;
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: 4px 0 0;
+  min-width: max-content;
+}
+.directory-tree-menu:popover-open {
+  display: grid;
+}
+
+.directory .directory-child-editor {
+  gap: 20px;
+}
+.directory-variety-group {
+  display: grid;
+  grid-template-columns: var(--variety-label-width, 2.8em) minmax(0, 1fr) max-content;
+  gap: 12px;
+  align-items: start;
+}
+.directory-variety-group:lang(en) {
+  --variety-label-width: 7.5em;
+}
+.directory-variety-label {
+  font-weight: 600;
+  line-height: 20px;
+  padding-block: 6px;
+}
+.directory-variety-actions {
+  display: flex;
+  gap: 8px;
+}
+.directory-children {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.directory-children li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+}
+.directory-children li:not(:has(input)) {
+  padding-block: 6px;
+}
+.directory-children input {
+  box-sizing: border-box;
+  width: 100%;
+}
+.directory-child-editor .directory-footer {
+  position: static;
+}
+.directory .directory-unclassified-varieties {
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+@container detail (width < 275px) {
+  .directory-variety-group {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    row-gap: 8px;
+  }
+  .directory-variety-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .directory-children {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

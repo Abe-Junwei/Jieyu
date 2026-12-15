@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-15
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -13,7 +13,7 @@ depends_on:
 
 ## 1. 成熟方案扫描 / Research
 
-- **#604 自动分段（macOS arm64 试用）**：复用现有本地 VAD，适配 ELAN 检测与写入分离及 Audacity 明确作用范围的做法，以事务内读取的最新目标层为准。旧页 50 ms 容差与逐段写入违反本片合同。见[任务与验收](tasks.md)。
+- **#604 自动分段（macOS arm64 试用）**：复用现有本地 VAD，适配 ELAN 检测与写入分离及 Audacity 明确作用范围的做法，以事务内读取的最新目标层为准。旧页 50 ms 容差与逐段写入违反本片合同。见[自动分段验收](https://github.com/Abe-Junwei/Jieyu/issues/604)。
 
 - **语段挂件缩放（2026-11-29，grilling 已确认并授权实施）**：适配现有桌面口译卡外展开条、层字号／轨高换算及 CSS 容器查询，不引入新依赖、存储字段或控制器。原生方案依据 [CSS typed arithmetic](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Values_and_units/Using_typed_arithmetic) 与 [容器尺寸查询](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_size_and_style_queries)：注册可继承的数值倍率，避免子控件 em 重复求值；卡片自身提供尺寸容器，按单卡高度限制可见尺寸。整层高度／时间轴水平倍率不能作为缩放基准；transform 放大既不扩正文避让也不保证点击区，故不采用。实际正文字号已含当前生效的全局倍率，不能重复相乘。拖动预览复用 storedFontSizeForLaneHeight，脚本行高只计一次；取消要清理预览和监听。
 
@@ -73,10 +73,10 @@ depends_on:
 | `src/pages/desktopTranscriptionLayerDrop.ts`                                | 拖层落点：改归属、同宿主改顺序、回到根，或拒绝                                                                                                                                                      | < 120              |
 | `src/pages/useDesktopTranscriptionLayerDragController.ts`                   | 层头指针拖拽与层菜单单击，只发已有写调用                                                                                                                                                            | < 180 / < 8 hooks  |
 | `src/pages/useDesktopTranscriptionOralController.ts`（计划，后续切片）      | 口译短录音（附件 CAS）与 STT 候选采纳                                                                                                                                                               | < 250 / < 10 hooks |
-| `src/pages/useDesktopTranscriptionEditController.ts`（计划，后续切片）      | 边界／行内草稿／拆合／点层／VAD 批量分段动作与回执                                                                                                                                                  | < 300 / < 12 hooks |
+| `src/pages/useDesktopTranscriptionEdgeController.ts`、`src/pages/useDesktopWorkspaceTextDraft.ts`、`src/pages/useDesktopTranscriptionSplitController.tsx`、`src/pages/useDesktopTranscriptionMergeController.tsx`、`src/pages/useDesktopTranscriptionPointController.ts`、`src/pages/useDesktopTranscriptionAutoSegmentController.ts` | 边界／行内草稿／拆合／点层／VAD 批量分段动作与回执 | < 300 / < 12 hooks |
 | `src/pages/desktopTranscriptionCreateRouting.ts`                            | 纯层路由：目标层、旧版宿主选择、父段和说话人规则                                                                                                                                                    | < 200              |
-| `src/pages/useDesktopTranscriptionCreateController.ts`                      | 桌面 unit 创建、selection hit-test、一次性 receipt 与读回                                                                                                                                           | < 260 / < 10 hooks |
-| `src/pages/DesktopTranscriptionLayers.tsx`                                  | 多层只读装配与每层受控文本轨；页面仅装配                                                                                                                                                            | < 240              |
+| `src/pages/useDesktopWaveformCreate.ts`、`src/pages/desktopTranscriptionEdgeActions.ts`、`src/pages/useDesktopTranscriptionSelectionController.ts` | 桌面 unit 创建、selection hit-test、一次性 receipt 与读回 | < 260 / < 10 hooks |
+| `src/pages/DesktopTranscriptionLayerRows.tsx`、`src/pages/DesktopTranscriptionLane.tsx` | 多层只读装配与每层受控文本轨；页面仅装配 | < 240 |
 | `src/db/desktop/projectRead.ts`、`projectExchange.ts`、`manuscriptPurge.ts` | 按层正文／链接的读回、交换与清理                                                                                                                                                                    | focused            |
 
 约束：守卫 `rules.desktop.mjs` 300 行；页面只装配；面板 CSS 最多两层边框。
@@ -230,7 +230,7 @@ Pixso 精稿页「10 转写 · 6e 局部流程 · 已确认」；用户逐张查
 
 ## 5. Flag
 
-- 沿用 `desktopTranscriptionWorkspaceEnabled`。本地直接使用，默认开。`VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED=false` 仍回到旧读页。
+- 沿用 `desktopTranscriptionWorkspaceEnabled`。默认开。cf99663a6 移除旧读页后，显式关闭由 [DesktopApp](../../../../src/DesktopApp.tsx) 在转写路由显示 DesktopUnavailable。2026-12-15 隔离组件测试以模拟宿主和有效会话分别核对开、关两条路径。
 
 ## 6. 失败模式 / 兼容性
 
@@ -245,8 +245,8 @@ Pixso 精稿页「10 转写 · 6e 局部流程 · 已确认」；用户逐张查
 | typecheck | `npm run typecheck`                                                                                                             | 0 errors                                  |
 | 单库      | `npx vitest run src/db/desktop`                                                                                                 | all pass，含写→关→重开读回                |
 | 页面      | `npx vitest run src/pages/DesktopTranscriptionWorkspacePage.test.tsx src/pages/useDesktopTranscription*`                        | all pass                                  |
-| 创建路由  | `npx vitest run src/pages/desktopTranscriptionCreateRouting.test.ts src/pages/useDesktopTranscriptionCreateController.test.tsx` | 旧版路由、父段和 speaker overlap 结果通过 |
-| 多层正文  | `npx vitest run src/db/desktop/units.test.ts src/db/desktop/textSave.test.ts src/db/desktop/projectRead.test.ts`                | 层间正文／草稿隔离，关闭重开后读回        |
+| 创建路由  | `npx vitest run src/pages/desktopTranscriptionCreateRouting.test.ts src/pages/desktopTranscriptionCreateRoute.test.ts src/pages/useDesktopWaveformCreate.test.ts src/pages/desktopTranscriptionEdgeActions.test.ts` | 旧版路由、父段和 speaker overlap 结果通过 |
+| 多层正文  | `npx vitest run src/db/desktop/unitTextLayers.test.ts src/db/desktop/textSave.test.ts src/db/desktop/projectRead.test.ts`                | 层间正文／草稿隔离，关闭重开后读回        |
 | 结构守卫  | `npm run check:architecture-guard`                                                                                              | OK，无桌面例外新增                        |
 | 文档守卫  | `npm run check:docs-governance`                                                                                                 | OK，含 Research 与 spec frontmatter 检查  |
 | 桌面流程  | `npm run test:e2e:desktop-project`                                                                                              | green（CI `desktop-flow`）                |
@@ -372,7 +372,7 @@ UI 精稿对照（候选，尚未采用）：MCP 在「精稿」页现行分轨�
 - Research：复核 [Praat TextGridEditor 官方手册](https://praat.org/manual/TextGridEditor.html)，其点层采用选择点、编辑标签、拖动改时刻、菜单插入／删除。决定适配「独立点实体 + 单次位置提交」，复用仓库既有视口、事务、回执和会话撤销；不新增依赖，不照搬 Praat 的跨层 Shift 联动，也不新增检查器。具体入口与按键仍以本项目精稿为准。
 - 数据流：点 UI 意图 → point controller → 现有 desktop client／operationContract → 点业务操作与同事务回执 → session edit → 查询刷新 → 点轨道。持久化只存整数毫秒，像素与秒仅用于展示；选择状态使用点身份，不能混入 unit 正文草稿键。
 - UI 精稿对照：2026-11-25 A1 精稿 `121:608`／`121:550`（见上表，A1 前旧板已清退）；外观沿用 `67:2791` 菱形两态。层树沿用关系线 v2。
-- 执行顺序与可运行验收见 tasks 的 1b-5；第 1–2 步持久化／回执／撤销已接通，第 3 步按新精稿接线。
+- 点层实施与验收见 [#565](https://github.com/Abe-Junwei/Jieyu/issues/565) 和提交 82cb87cb7。
 
 用户决定（2026-11-25，#566）：人工确信程度按文本层独立保存，同一句段的转写与翻译可分别标记；不与机器 confidence 混用。实现前用新 ADR 定稿格式，覆盖空正文载体、拆合、撤销、删除恢复与项目交换；本次仅确认该语义，未批准全片实施。
 

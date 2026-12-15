@@ -121,6 +121,7 @@ export function ObjectAssetPicker({
     );
   return (
     <ModalPanel
+      hideCloseButton
       {...assetDialogClasses}
       isOpen
       onClose={onClose}

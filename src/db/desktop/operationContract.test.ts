@@ -143,7 +143,6 @@ describe('desktop operation contract', () => {
       'customFields.searchReferences',
       'exchange.releaseImport',
       'metadata.languageUses',
-      'metadata.varietyUses',
       'project.location',
       'project.metadata.get',
       'project.metadata.update',

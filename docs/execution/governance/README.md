@@ -3,7 +3,7 @@ title: execution/governance 文档索引
 doc_type: execution-governance-index
 status: active
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-15
 source_of_truth: governance-index
 ---
 
@@ -20,6 +20,7 @@ source_of_truth: governance-index
 
 ## 当前台账
 
+- [桌面持久化验收证据](./desktop-persistence-evidence.md)按提交抽查重开读回记录与独立审查结果。
 - [项目工作区前移功能销账](./project-workspace-forwarded-scope.md)：五片退出时核对原路线图细项、剩余范围及实际验收证据。
 - [i18n-hardcoded-remediation-ledger-2026-05-08.md](./i18n-hardcoded-remediation-ledger-2026-05-08.md)
 - [knip-exception-ledger-2026-05-08.md](./knip-exception-ledger-2026-05-08.md)

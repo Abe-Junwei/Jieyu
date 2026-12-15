@@ -17,6 +17,24 @@ const contractPath = 'src/db/desktop/operationContract.ts';
 const baselineCommit = '6578b2f22';
 // Rebase changes the registration commit ID but preserves the initial manifest blob.
 const inventoryBlob = '970076af3e0f8b9699ac16d1ca2229c1a9fd69a0';
+const distributionPreferenceStorage = {
+  'electron/distributionPreferences.ts#distributionPreferences.storageRefusal|domain-call:secretStoreRefusal': 1,
+  'electron/distributionPreferences.ts#distributionPreferences.save|file:rmSync': 2,
+  'electron/distributionPreferences.ts#distributionPreferences.save|file:mkdirSync': 1,
+  'electron/distributionPreferences.ts#distributionPreferences.save|file:writeFileSync': 1,
+  'electron/distributionPreferences.ts#distributionPreferences.save|file:renameSync': 1,
+};
+const placeSearchPreferencePoints = {
+  'electron/main.ts#registerIpc.placePreferences|domain-call:placeSearchPreferences': 1,
+  "electron/main.ts#registerIpc|ipc:'desktop:distribution-config'": 1,
+  "electron/main.ts#registerIpc|ipc:'desktop:distribution-set-config'": 1,
+};
+const basemapPreferencePoints = {
+  'electron/main.ts#registerIpc.tilePreferences|domain-call:basemapPreferences': 1,
+  "electron/main.ts#registerIpc|ipc:'desktop:distribution-basemap'": 1,
+  "electron/main.ts#registerIpc|ipc:'desktop:distribution-set-basemap'": 1,
+};
+const distributionPreferenceTest = 'tests/e2e-desktop/project-creation-form.spec.ts';
 const policies = new Set([
   'read',
   'undoable',
@@ -268,8 +286,69 @@ export function checkHistoryCoverage({
   for (const key of Object.keys(prior?.cases ?? {}))
     if (!(key in cases) && !approved('remove-case', key, JSON.stringify(prior.cases[key]), null))
       fail(`removed history case ${key}`);
+  const placeSearchRegistered = approved(
+    'device-preference',
+    'place-search',
+    null,
+    'encrypted-device-only',
+    'D-place-search-device-preference',
+  );
+  const basemapRegistered = approved(
+    'device-preference',
+    'xyz-basemap',
+    null,
+    'encrypted-device-only',
+    'D-xyz-basemap-device-preference',
+  );
+  const testSource = (files[distributionPreferenceTest] ?? '').replace(
+    "test.skip(!enabled, 'Dashboard feature is disabled');",
+    '',
+  );
+  const prefEvidence =
+    placeSearchRegistered || basemapRegistered
+      ? historyTestProtection(testSource, distributionPreferenceTest)
+      : null;
+  if (placeSearchRegistered) {
+    const assertions = [
+      "expect(fs.readFileSync(saved).includes('pk.synthetic')).toBe(false)",
+      "expect(await getSummary()).toEqual(persisted ? { provider: 'locationiq' } : null)",
+      "expect(fs.existsSync(path.join(profile, 'preferences', 'place-search.bin'))).toBe(false)",
+    ];
+    if (
+      prefEvidence.skipped.length ||
+      assertions.some((assertion) => !prefEvidence.assertions[assertion])
+    )
+      fail('missing enabled place search preference evidence for encryption, reopening or removal');
+  }
+  if (basemapRegistered) {
+    const assertions = Object.keys(prefEvidence.assertions);
+    if (
+      prefEvidence.skipped.length ||
+      !prefEvidence.assertions[
+        "expect(fs.readFileSync(basemapFile).includes('xyz-synthetic')).toBe(false)"
+      ] ||
+      !prefEvidence.assertions[
+        "expect(fs.existsSync(path.join(profile, 'preferences', 'basemap.bin'))).toBe(false)"
+      ] ||
+      !assertions.some(
+        (assertion) =>
+          /^expect\(await getBasemap\(\)\)\.toEqual\(\s*basemapPersisted \?/.test(assertion) &&
+          assertion.includes("host: 'tiles.example.test'"),
+      )
+    )
+      fail('missing enabled XYZ basemap preference evidence for encryption, reopening or removal');
+  }
+  const storageRegistered =
+    placeSearchRegistered &&
+    (basemapRegistered || !Object.keys(basemapPreferencePoints).some((key) => points[key]));
   for (const [key, count] of Object.entries(points)) {
     if (count <= (frozenPoints[key] ?? 0)) continue;
+    if (
+      (storageRegistered && count === distributionPreferenceStorage[key]) ||
+      (placeSearchRegistered && count === placeSearchPreferencePoints[key]) ||
+      (basemapRegistered && count === basemapPreferencePoints[key])
+    )
+      continue;
     const mapping = manifest.writerCases?.[key];
     if (
       mapping?.count !== count ||
@@ -401,6 +480,9 @@ export function runHistoryCoverage(root, base = 'origin/main', fetchMissing = fa
     );
   const points = inventory(currentFiles, (file) => files[file]);
   const frozenPoints = inventory(frozenFiles, (file) => oldFile(baselineCommit, file));
+  const devicePreferenceTest = resolve(root, distributionPreferenceTest);
+  if (existsSync(devicePreferenceTest))
+    files[distributionPreferenceTest] = readFileSync(devicePreferenceTest, 'utf8');
   const protectedNames = new Set([
     'src/db/desktop/historyCoverage.test.ts',
     'src/db/desktop/historyCoverage.cases.ts',

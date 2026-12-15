@@ -1,3 +1,4 @@
+import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
 import { DesktopCaptureFields } from './DesktopCaptureFields';
 import '../styles/pages/desktop-fieldwork.css';
@@ -64,6 +65,7 @@ export function DesktopAssetForm({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         containerRef={formRoot}
         isOpen={!model.leaving}
@@ -88,7 +90,9 @@ export function DesktopAssetForm({
               </PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={retained || model.busy || !ready || model.conflict !== null}
+                disabled={
+                  !!model.binding || retained || model.busy || !ready || model.conflict !== null
+                }
                 onClick={() => void (model.unknown ? model.check() : model.save())}
               >
                 {t(
@@ -152,10 +156,12 @@ export function DesktopAssetForm({
         {model.busy && !ready && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {model.loadFailed && (
           <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.load()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <div className="metadata-source" role="alert">
+              <span>{t(locale, 'app.workspace.loadFailed')}</span>
+              <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           </>
         )}
         {ready &&
@@ -206,12 +212,24 @@ export function DesktopAssetForm({
                   </div>
                 )}
                 {model.captureEnabled && key === 'description' && (
-                  <DesktopCaptureFields
-                    disabled={disabled}
-                    draft={model.capture}
-                    onChange={model.setCapture}
-                    attempted={model.invalid}
-                  />
+                  <>
+                    <DesktopAssetLanguages
+                      host={host}
+                      sessionId={sessionId}
+                      assetId={model.snapshot!.asset.id}
+                      rows={model.languages}
+                      pending={model.binding}
+                      confirm={model.setBinding}
+                      change={model.setLanguages}
+                      disabled={disabled}
+                    />
+                    <DesktopCaptureFields
+                      disabled={disabled}
+                      draft={model.capture}
+                      onChange={model.setCapture}
+                      attempted={model.invalid}
+                    />
+                  </>
                 )}
               </Fragment>
             );
@@ -270,6 +288,7 @@ export function DesktopAssetForm({
       </ModalPanel>
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...assetDialogClasses}
           isOpen
           onClose={model.stay}
@@ -281,7 +300,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={model.conflict !== null}
+                disabled={!!model.binding || model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}

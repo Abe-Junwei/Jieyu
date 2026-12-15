@@ -42,7 +42,7 @@ source_of_truth: desktop-user-guide-sync-spec
 | --- | --- |
 | 提取变更、提取处置行、输出报告 | `scripts/check-user-guide-impact.mjs`、`scripts/check-changed.mjs`、`.github/workflows/electron-smoke.yml` |
 | 关联场景与开关 | `user-guide/guide.json`、`scripts/guide-flags.mjs`、`scripts/guide-review.mjs`（仅提醒，不加入构建阻断） |
-| 维护责任 | `copilot-instructions.md`、`user-guide/README.md` |
+| 维护责任 | `ENGINEERING.md`、`user-guide/README.md` |
 | 验证 | `scripts/check-local-gates.test.ts`、`user-guide/scripts/guide-search.node-test.mjs` 与现有手册测试 |
 
 ## 5. 暂缓

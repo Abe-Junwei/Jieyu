@@ -1,4 +1,3 @@
-import { useDesktopVarietyDraft } from './useDesktopVarietyDraft';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useEffect, useRef, useState } from 'react';
 import { useDesktopMetadataClose } from './useDesktopMetadataClose';
@@ -14,7 +13,9 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
 import {
-  metadataCatalog,
+  type DirectoryData,
+  readDirectory,
+  mergeDirectoryLists,
   metadataLists,
   existingCreationFields,
   metadataFieldsChanged,
@@ -44,7 +45,7 @@ export function useDesktopMetadataController(
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<boolean | { revision: number }>(false);
   const [location, setLocation] = useState('');
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
@@ -62,14 +63,15 @@ export function useDesktopMetadataController(
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     setSnapshot(next);
     setDescription(next.description ?? '');
-    varieties.reset();
     setName(dashboardTitle(next.title, locale));
     setLists(metadataLists(next, entries));
     setFieldValues(next.fieldValues);
     setConflict(null);
     request.current = null;
   };
-  const load = async () => {
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
+  const load = async (preserve?: { revision: number }) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -81,25 +83,30 @@ export function useDesktopMetadataController(
         client.listCustomFieldDefinitions(sessionId),
         kind === 'project' ? client.getProjectLocation(sessionId) : Promise.resolve(''),
       ]);
-      const orthographies = (
-        await Promise.all(
-          languages.map((language) => client.listOrthographies(sessionId, language.id)),
-        )
-      ).flat();
-      const entries = await metadataCatalog(
+      const { orthographies, entries } = await readDirectory(
+        client,
+        sessionId,
         languages,
-        orthographies,
-        locale,
+        next,
         host,
-        [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
+        locale,
       );
       if (!current()) return;
       setCatalog(entries);
       setLocation(folder);
       setDefinitions(fields.filter((field) => field.targetType === kind));
-      adopt(next, entries);
+      setDirectory({ nodes: languages, schemes: orthographies });
+      if (preserve && snapshot) {
+        if (next.revision !== preserve.revision) {
+          setConflict(next);
+          return;
+        }
+        const merged = mergeDirectoryLists(snapshot, next, entries, lists, setConflict);
+        setSnapshot(next);
+        setLists(merged);
+      } else adopt(next, entries);
     } catch {
-      if (current()) setFailed(true);
+      if (current()) setFailed(preserve ?? true);
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -120,17 +127,7 @@ export function useDesktopMetadataController(
     ((description.trim() ? description : null) !== snapshot.description ||
       name !== dashboardTitle(snapshot.title, locale) ||
       metadataFieldsChanged(snapshot, languageFields, fieldValues));
-  const varieties = useDesktopVarietyDraft({
-    desktopCall: host.desktopCall,
-    sessionId,
-    kind,
-    snapshot,
-    dirty,
-    lists,
-    setLists,
-    languageFields,
-  });
-  const blocker = useDesktopMetadataClose(host, dirty, busy, unknown, setLeaving);
+  const blocker = useDesktopMetadataClose(host, dirty, busy, unknown || recordOpen, setLeaving);
   const complete = async () => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
@@ -142,8 +139,8 @@ export function useDesktopMetadataController(
       refreshed ? 'success' : 'warning',
     );
   };
-  const save = async () => {
-    if (!snapshot || pending.current || unknown || conflict || varieties.varietyBlocked) return;
+  const save = async (reveal?: (section: 'basic' | 'languages' | 'custom') => void) => {
+    if (!snapshot || pending.current || unknown || conflict) return;
     setErrorText(null);
     setValidationAttempt((value) => value + 1);
     if (!dirty) {
@@ -152,12 +149,12 @@ export function useDesktopMetadataController(
     }
     if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
       setLeaving(false);
-      setErrorText(t(locale, 'app.metadata.required'));
+      reveal?.(!name.trim() ? 'basic' : 'languages');
       return;
     }
     if (!validDesktopFields(definitions, fieldValues)) {
       setLeaving(false);
-      setErrorText(t(locale, 'app.customFields.invalid'));
+      reveal?.('custom');
       return;
     }
     const input = {
@@ -166,7 +163,6 @@ export function useDesktopMetadataController(
       ...(kind === 'manuscript' ? { expectedGeneration: snapshot.lifecycleGeneration! } : {}),
       patch: {
         ...languageFields,
-        ...varieties.patch,
         description: description.trim() ? description : null,
         title: name,
         fieldValues: {
@@ -187,7 +183,6 @@ export function useDesktopMetadataController(
     } catch (error) {
       if (!current()) return;
       setLeaving(false);
-      varieties.invalidate();
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         setErrorText(null);
         setUnknown(true);
@@ -250,9 +245,6 @@ export function useDesktopMetadataController(
   };
   return {
     errorText,
-    varietyUses: varieties.varietyUses,
-    varietyBlocked: varieties.varietyBlocked,
-    renameVariety: varieties.renameVariety,
     validationAttempt,
     snapshot,
     location,
@@ -267,12 +259,17 @@ export function useDesktopMetadataController(
     fieldValues,
     setFieldValues,
     busy,
-    failed,
+    failed: !!failed,
     unknown,
     conflict,
     leaving,
     dirty,
-    load,
+    // Retry only the read after a directory commit, keeping the parent draft and its merge base.
+    load: () => load(typeof failed === 'object' ? failed : undefined),
+    ...directory,
+    recordOpen,
+    setRecordOpen,
+    refreshDirectory: (revision: number) => load({ revision }),
     save,
     check,
     close: () => {

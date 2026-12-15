@@ -30,7 +30,7 @@
     "assets.linkPatch": ["assets.linkPatch|purpose|desktop:call"],
     "assets.list": ["assets.list|deleted|desktop:call"],
     "assets.manuscriptAttachments": ["assets.manuscriptAttachments|linked|desktop:call"],
-    "assets.patch": ["assets.patch|shared|desktop:call"],
+    "assets.patch": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"],
     "assets.preview": ["assets.preview|grant|desktop:call"],
     "assets.previewDelete": ["assets.previewDelete|linked|desktop:call"],
     "assets.previewPurge": ["assets.previewPurge|deleted|desktop:call"],
@@ -55,9 +55,17 @@
     "bridges.list": ["bridges.list|project|desktop:call"],
     "bridges.update": ["bridges.update|rules|desktop:call"],
     "catalog.ensureProjectDefinition": ["catalog.ensureProjectDefinition|new|desktop:call"],
-    "catalog.getLanguage": ["catalog.getLanguage|existing|desktop:call"],
+    "catalog.getLanguage": [
+      "catalog.getLanguage|existing|desktop:call",
+      "catalog.getLanguage|tile|desktop:distribution-tile",
+      "catalog.getLanguage|search|desktop:distribution-search"
+    ],
     "catalog.listLanguages": ["catalog.listLanguages|project|desktop:call"],
-    "catalog.updateLanguage": ["catalog.updateLanguage|bound|desktop:call"],
+    "catalog.updateLanguage": [
+      "catalog.updateLanguage|bound|desktop:call",
+      "catalog.updateLanguage|place|desktop:call",
+      "catalog.updateLanguage|observation|desktop:call"
+    ],
     "conversations.create": ["conversations.create|project|desktop:call"],
     "conversations.list": ["conversations.list|project|desktop:call"],
     "conversations.patch": ["conversations.patch|project|desktop:call"],
@@ -180,7 +188,6 @@
     "messages.list": ["messages.list|conversation|desktop:call"],
     "messages.update": ["messages.update|project|desktop:call"],
     "metadata.languageUses": ["metadata.languageUses|layer|desktop:call"],
-    "metadata.varietyUses": ["metadata.varietyUses|rename|desktop:call"],
     "modelRuns.abandon": ["modelRuns.abandon|task|desktop:call"],
     "modelRuns.accept": ["modelRuns.accept|new-unit|desktop:call"],
     "modelRuns.finish": ["modelRuns.finish|task|desktop:call"],
@@ -215,7 +222,7 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.metadata.update": ["project.metadata.update|dialect|desktop:call"],
+    "project.metadata.update": ["project.metadata.update|membership|desktop:call"],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
     "recordings.attach": ["recordings.attach|append|desktop:call"],
     "recordings.createPair": ["recordings.createPair|voice|desktop:call"],
@@ -2475,9 +2482,9 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
     },
-    "project.metadata.update|dialect|desktop:call": {
+    "project.metadata.update|membership|desktop:call": {
       "method": "project.metadata.update",
-      "branch": "dialect",
+      "branch": "membership",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.update.run",
       "expectedPolicy": "undoable",
@@ -2525,15 +2532,6 @@
       "branch": "layer",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.metadata.languageUses.run",
-      "expectedPolicy": "read",
-      "status": "verified",
-      "test": "src/db/desktop/historyCoverage.queries.ts"
-    },
-    "metadata.varietyUses|rename|desktop:call": {
-      "method": "metadata.varietyUses",
-      "branch": "rename",
-      "entry": "desktop:call",
-      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.metadata.varietyUses.run",
       "expectedPolicy": "read",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.queries.ts"
@@ -2745,117 +2743,132 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "catalog.getLanguage|tile|desktop:distribution-tile": {
+      "method": "catalog.getLanguage",
+      "branch": "tile",
+      "entry": "desktop:distribution-tile",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.getLanguage.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "catalog.getLanguage|search|desktop:distribution-search": {
+      "method": "catalog.getLanguage",
+      "branch": "search",
+      "entry": "desktop:distribution-search",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.getLanguage.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "catalog.updateLanguage|place|desktop:call": {
+      "method": "catalog.updateLanguage",
+      "branch": "place",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.updateLanguage.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "catalog.updateLanguage|observation|desktop:call": {
+      "method": "catalog.updateLanguage",
+      "branch": "observation",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.updateLanguage.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "assets.patch|languages|desktop:call": {
+      "method": "assets.patch",
+      "branch": "languages",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.assets.ts"
     }
   },
   "writerCases": {
     "src/db/desktop/projectAssetContent.ts#readAssetCatalog.asset|domain-call:getProjectAsset": {
       "count": 1,
-      "cases": [
-        "assets.catalog|linked|desktop:call"
-      ]
+      "cases": ["assets.catalog|linked|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#readAssetCapture.capturePeriod|domain-call:readCapturePeriod": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#mergePeriod|domain-call:capturePeriod": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#writeAssetCapture|commit:run": {
       "count": 3,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:56c84591419f": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:eebd43191bcf": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:b328c53316a0": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/desktopInputChecks.ts#checkAssetPatch|domain-call:capturePeriod": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/metadataSnapshot.ts#readMetadata.row|sql:prepare:544927dbdf2e": {
       "count": 1,
       "cases": [
-        "project.metadata.update|dialect|desktop:call",
+        "project.metadata.update|membership|desktop:call",
         "manuscripts.metadata.update|title|desktop:call"
       ]
     },
     "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|sql:prepare:f72e8ff46db2": {
       "count": 1,
       "cases": [
-        "project.metadata.update|dialect|desktop:call",
+        "project.metadata.update|membership|desktop:call",
         "manuscripts.metadata.update|title|desktop:call"
       ]
     },
     "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:writeAssetCapture": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.changed|domain-call:writeAssetCapture": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.changed|domain-call:mergeAssetCapture": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
     "src/db/desktop/projectAssets.ts#readAssetSnapshot.capture|domain-call:readAssetCapture": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|commit:run": {
       "count": 5,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.restoreAssetRevision|sql:prepare:a4b896e8b4bb": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:readCapturePeriod": {
       "count": 1,
-      "cases": [
-        "assets.patch|shared|desktop:call"
-      ]
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectMetadata.ts#editMetadataBatch.saved|domain-call:editDigest": {
       "count": 2,
       "cases": [
-        "project.metadata.update|dialect|desktop:call",
+        "project.metadata.update|membership|desktop:call",
         "manuscripts.metadata.update|title|desktop:call"
       ]
     },
@@ -5060,9 +5073,377 @@
         "bibliography.patch|project|desktop:call",
         "bibliography.redeliver|pending|desktop:call"
       ]
+    },
+    "src/db/desktop/languageProfile.ts#languageProfile.fields|sql:prepare:8de92e2747f6": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#savePlace|commit:run": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|place|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#savePlace|sql:prepare:8fb88ed16e16": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|place|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#savePlace.result|sql:prepare:7ec05181e125": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|place|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#saveObservation|commit:run": {
+      "count": 2,
+      "cases": ["catalog.updateLanguage|observation|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#saveObservation|sql:prepare:c26b668ad48b": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|observation|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#saveObservation|sql:prepare:17f187c8a9f2": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|observation|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#saveObservation|sql:prepare:670a28c2e42e": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|observation|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:de5ffde00d00": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:5b5409b73800": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|commit:run": {
+      "count": 4,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:ed4e63815057": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:5fdae0a47897": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:3f73a892f67d": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|sql:prepare:ee75d94d5def": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/orthographyProfile.ts#writeSchemeFields|commit:run": {
+      "count": 2,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/orthographyProfile.ts#writeSchemeFields|sql:prepare:397493a1bf3d": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/orthographyProfile.ts#writeSchemeFields|sql:prepare:7e28ed25bd02": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "electron/main.ts#registerIpc.maps|domain-call:distributionService": {
+      "count": 1,
+      "cases": [
+        "catalog.getLanguage|tile|desktop:distribution-tile",
+        "catalog.getLanguage|search|desktop:distribution-search"
+      ]
+    },
+    "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:languageIdsOf": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:projectManuscriptCatalog": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:analysisGraphFingerprint": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:projectManuscriptCatalog": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "electron/main.ts#registerIpc|ipc:'desktop:distribution-tile'": {
+      "count": 1,
+      "cases": ["catalog.getLanguage|tile|desktop:distribution-tile"]
+    },
+    "electron/main.ts#registerIpc|ipc:'desktop:distribution-search'": {
+      "count": 1,
+      "cases": ["catalog.getLanguage|search|desktop:distribution-search"]
+    },
+    "src/db/desktop/catalog.ts#getProjectLanguage.profile|domain-call:languageProfile": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#createOrthography.write|domain-call:writeSchemeFields": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateProjectLanguage|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#updateProjectLanguage|domain-call:applyProfileChange": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#updateProjectLanguage.write|sql:prepare:4cffa760a412": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#updateProjectLanguage.write|sql:prepare:92ae7cac1e6d": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#listOrthographies.references|domain-call:schemeReferences": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|domain-call:schemeReferences": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|commit:run": {
+      "count": 3,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|sql:prepare:fd1da23cb558": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|sql:prepare:2c5a074e5098": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|domain-call:writeSchemeFields": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|domain-call:schemeFields": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|sql:prepare:51737dc14e78": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#languageIdBy.matches|sql:prepare:13b011c4783e": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalog.ts#readOrthography.fields|domain-call:schemeFields": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#editCatalog.scopes|domain-call:editHistory": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalogHistory.ts#editCatalog|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalogHistory.ts#fingerprint|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|sql:prepare:b619634033c2": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|sql:prepare:205f72ca7b9d": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|bound|desktop:call",
+        "catalog.updateLanguage|place|desktop:call",
+        "catalog.updateLanguage|observation|desktop:call"
+      ]
+    },
+    "src/db/desktop/customFields.ts#storeLanguageValue|sql:prepare:01ef419099e1": {
+      "count": 1,
+      "cases": ["customFields.setValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/customFields.ts#clearFieldValue|sql:prepare:01ef419099e1": {
+      "count": 1,
+      "cases": ["customFields.removeValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/layerMetadata.ts#updateLayerMetadata|sql:prepare:c71f1784976f": {
+      "count": 1,
+      "cases": ["layers.metadata.update|participantLabel|desktop:call"]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.members|sql:prepare:b7fe20fafad7": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:writeAssetLanguages": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.file|domain-call:assetContentFile": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.absolute|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:assertAssetFileDigest": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.format|domain-call:previewFormat": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.languagesChanged|domain-call:writeAssetLanguages": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssets.ts#writeAssetLanguages|commit:run": {
+      "count": 2,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssets.ts#writeAssetLanguages|sql:prepare:0c1f9e3f9c10": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssets.ts#writeAssetLanguages.add|sql:prepare:0eb39757ccf3": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages|commit:run": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages|sql:prepare:9d480c112562": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#insertLists.insert|sql:prepare:768a9c137986": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#insertLists.stored|sql:prepare:f5d689b949c1": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:registrationSnapshot": {
+      "count": 2,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:replayCatalog": {
+      "count": 2,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "electron/main.ts#registerIpc.requireMapLanguage|boundary:callDesktopSession": {
+      "count": 1,
+      "cases": [
+        "catalog.getLanguage|tile|desktop:distribution-tile",
+        "catalog.getLanguage|search|desktop:distribution-search"
+      ]
     }
   },
   "decisions": [
+    {
+      "id": "D-xyz-basemap-device-preference",
+      "kind": "device-preference",
+      "key": "xyz-basemap",
+      "before": null,
+      "after": "encrypted-device-only",
+      "approval": "批准底图连接加密保存并登记",
+      "reason": "设备级底图连接使用独立加密文件，可移除，不包含项目数据",
+      "dialogueDate": "2026-12-14",
+      "evidence": "tests/e2e-desktop/project-creation-form.spec.ts#project language directory and role bindings persist after reopening"
+    },
+    {
+      "id": "D-place-search-device-preference",
+      "kind": "device-preference",
+      "key": "place-search",
+      "before": null,
+      "after": "encrypted-device-only",
+      "approval": "批准，仅限地名搜索设备偏好",
+      "reason": "设备级搜索配置加密保存，可移除，不属于项目写入和撤销历史",
+      "dialogueDate": "2026-12-14",
+      "evidence": "tests/e2e-desktop/project-creation-form.spec.ts#project language directory and role bindings persist after reopening"
+    },
     {
       "id": "D-media.delete",
       "kind": "policy",
@@ -5425,6 +5806,72 @@
       "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
       "dialogueDate": "2026-12-13",
       "evidence": "src/db/desktop/historyCoverage.runs.ts#analysis.submit|suggestion|desktop:call"
+    },
+    {
+      "id": "a2a-variety-dialect",
+      "kind": "remove-case",
+      "key": "project.metadata.update|dialect|desktop:call",
+      "before": "{\"method\":\"project.metadata.update\",\"branch\":\"dialect\",\"entry\":\"desktop:call\",\"writer\":\"src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.update.run\",\"expectedPolicy\":\"undoable\",\"status\":\"verified\",\"test\":\"src/db/desktop/historyCoverage.edits.ts\"}",
+      "after": null,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "a2a-variety-rename",
+      "kind": "remove-case",
+      "key": "metadata.varietyUses|rename|desktop:call",
+      "before": "{\"method\":\"metadata.varietyUses\",\"branch\":\"rename\",\"entry\":\"desktop:call\",\"writer\":\"src/db/desktop/desktopCall.ts#operationHandlers.metadata.varietyUses.run\",\"expectedPolicy\":\"read\",\"status\":\"verified\",\"test\":\"src/db/desktop/historyCoverage.queries.ts\"}",
+      "after": null,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "a2a-variety-query-1",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(empty.uses).toEqual([])",
+      "before": 1,
+      "after": 0,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "a2a-variety-query-2",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(impact.uses).toMatchObject([{ id, name: 'North', replacement: 'Northern' }])",
+      "before": 1,
+      "after": 0,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "a2a-variety-query-3",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(impact.basis).not.toBe(empty.basis)",
+      "before": 1,
+      "after": 0,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "a2a-variety-query-4",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(f.call('metadata.varietyUses', input)).toEqual(impact)",
+      "before": 1,
+      "after": 0,
+      "approval": "明确批准这两项场景和四条旧查询断言的等效替换",
+      "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
+      "dialogueDate": "2026-12-14",
+      "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
     }
   ],
   "handlers": {
@@ -5585,7 +6032,6 @@
     "messages.list": "FR listMessages",
     "messages.update": "FU editProjectRecord updateMessageBody",
     "metadata.languageUses": "AR metadataLanguageRemovalUses readMetadata",
-    "metadata.varietyUses": "AR layerVarietyUses editDigest",
     "modelRuns.abandon": "FP abandonPending",
     "modelRuns.accept": "FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit",
     "modelRuns.finish": "FP finishModelRun",
@@ -5756,7 +6202,13 @@
     "skeleton:media-url": "本机媒体 URL",
     "storage:open": "JIEYU_SQLITE_STORAGE_PORT → openLockedSqliteStorage：独立项目库与 userData",
     "storage:call": "callLockedSqliteStorage → callStorageMethod → sqliteStoragePort，见 branches",
-    "storage:reopen": "reopenLockedSqliteStorage 关闭后重开两库"
+    "storage:reopen": "reopenLockedSqliteStorage 关闭后重开两库",
+    "desktop:distribution-tile": "校验会话与语言后只读获取地图瓦片",
+    "desktop:distribution-search": "校验会话与语言后由用户配置的服务只读查询地名",
+    "desktop:distribution-config": "可信主框架读取设备级地名服务摘要，不返回原始凭据",
+    "desktop:distribution-set-config": "可信主框架写入或清除设备级加密偏好，不操作项目库",
+    "desktop:distribution-basemap": "可信主框架读取设备级底图摘要，不返回瓦片模板",
+    "desktop:distribution-set-basemap": "可信主框架保存或移除设备级加密底图连接"
   },
   "branches": {
     "desktop:call/contract": "同步默认 withHistoryTransaction → runContract，按 handlers 的批次及目标查需求矩阵同名行。coordinated 逐项替代外层；clear 在写前取宿主，成功后 interruptHistory。失败回滚；无变化、重投、冲突、丢回复与无回执方法分验。",

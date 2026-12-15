@@ -348,3 +348,41 @@ it('requires explicit approval for irreversible purge even under history policy'
   Object.assign(f.manifest.cases[key]!, { method: 'assets.purge', expectedPolicy: 'history' });
   expect(checkHistoryCoverage(f)).toContain('unapproved purge case ' + key);
 });
+
+it('limits device preference registration to the approved point and requires its evidence', () => {
+  const f = fixture();
+  const point =
+    'electron/distributionPreferences.ts#distributionPreferences.save|file:writeFileSync';
+  const evidence = 'tests/e2e-desktop/project-creation-form.spec.ts';
+  f.points[point] = 1;
+  expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+  f.manifest.decisions.push({
+    id: 'D-place-search-device-preference',
+    kind: 'device-preference',
+    key: 'place-search',
+    before: null,
+    after: 'encrypted-device-only',
+    approval: 'Approved for this device preference',
+    reason: 'Stored outside the project',
+    dialogueDate: '2026-12-14',
+    evidence,
+  });
+  expect(checkHistoryCoverage(f)).toEqual([
+    'missing enabled place search preference evidence for encryption, reopening or removal',
+  ]);
+  Object.assign(f.files, {
+    [evidence]: `test('settings', async () => {
+      expect(fs.readFileSync(saved).includes('pk.synthetic')).toBe(false);
+      expect(await getSummary()).toEqual(persisted ? { provider: 'locationiq' } : null);
+      expect(fs.existsSync(path.join(profile, 'preferences', 'place-search.bin'))).toBe(false);
+    });`,
+  });
+  expect(checkHistoryCoverage(f)).toEqual([]);
+  const sql = 'electron/distributionPreferences.ts#distributionPreferences.save|sql:exec:project';
+  f.points[point] = 2;
+  f.points[sql] = 1;
+  expect(checkHistoryCoverage(f)).toEqual([
+    'unregistered history writer ' + point,
+    'unregistered history writer ' + sql,
+  ]);
+});

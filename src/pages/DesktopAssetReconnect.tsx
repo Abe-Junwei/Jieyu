@@ -23,6 +23,7 @@ export function DesktopAssetReconnect({
   const model = useDesktopAssetFormController(host, sessionId, source, onClose);
   return (
     <ModalPanel
+      hideCloseButton={!model.leaving}
       {...assetDialogClasses}
       isOpen
       onClose={model.close}

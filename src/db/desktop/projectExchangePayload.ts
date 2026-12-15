@@ -5,6 +5,16 @@ import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
 const DEFERRED_COLUMNS = ['deleted_at', 'retain_until', 'reminder_shown_at'] as const;
+const CATALOG_NUMBERS: Readonly<Record<string, readonly string[]>> = {
+  language_observations: [
+    'year',
+    'literacy_rate',
+    'speaker_count_l1',
+    'speaker_count_l2',
+    'is_preferred',
+  ],
+  language_distribution_places: ['latitude', 'longitude', 'sort_order'],
+};
 
 /** Retention may overwrite only a package accepted by the same SQL/business boundary as restore. */
 export function assertCurrentProjectPayload(tables: Record<string, Row[]>): void {
@@ -50,6 +60,16 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
           cols.some((col) => !Object.prototype.hasOwnProperty.call(row, col))
         ) {
           throw new Error('desktop package table shape is unsupported');
+        }
+        const numberColumns = CATALOG_NUMBERS[name];
+        if (
+          numberColumns !== undefined &&
+          numberColumns.some((column) => {
+            const value = row[column];
+            return value !== null && (typeof value !== 'number' || !Number.isFinite(value));
+          })
+        ) {
+          throw new Error('desktop package language values must be numbers');
         }
         const storing = { ...row };
         if (name === 'project') storing.form_revision = 0;

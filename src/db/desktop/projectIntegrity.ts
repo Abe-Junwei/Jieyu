@@ -5,33 +5,34 @@ import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import type Database from 'better-sqlite3';
 import { assertFormRanges, readFormRanges } from './segmentFormRanges';
 
-/** The selected name must exist under the layer's default language and the binding's role. */
-export function assertLayerVarietyReferences(db: InstanceType<typeof Database>): void {
-  const invalid = db
-    .prepare(
-      `
-    SELECT 1 FROM layers l
-    WHERE l.variety_role IS NOT NULL AND NOT EXISTS (
-      SELECT 1 FROM project_languages member
-      WHERE member.language_id = l.language_id AND member.role = l.variety_role
-        AND (l.dialect IS NULL OR EXISTS (
-          SELECT 1 FROM json_each(member.dialects_json) choice WHERE choice.value = l.dialect
-        ))
-        AND (l.vernacular IS NULL OR EXISTS (
-          SELECT 1 FROM json_each(member.vernaculars_json) choice
-          WHERE choice.value = l.vernacular
-        ))
-    )
-    LIMIT 1
-  `,
-    )
-    .get();
-  if (invalid !== undefined) throw new Error('layer language variety is missing');
-}
-
 /** Public open/package boundary only: private staging databases may still be incomplete. */
 export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
   assertProjectAssetIntegrity(db);
+  if (
+    db
+      .prepare(
+        `SELECT 1 FROM orthography_bridges b
+ JOIN orthographies s ON s.id=b.source_orthography_id JOIN orthographies t ON t.id=b.target_orthography_id
+ WHERE s.id=t.id OR s.language_id<>t.language_id
+ UNION ALL SELECT 1 FROM layers l JOIN orthography_bridges b ON l.bridge_id=b.id
+ LEFT JOIN layer_languages m ON m.layer_id=l.id AND m.language_id=l.language_id
+ WHERE coalesce(b.status,'active')<>'active' OR b.source_orthography_id IS NOT m.orthography_id LIMIT 1`,
+      )
+      .get() !== undefined
+  )
+    throw Error('invalid bridge references');
+  if (
+    db
+      .prepare(
+        `WITH RECURSIVE ancestors(node,ancestor) AS (
+ SELECT id,parent_id FROM languages WHERE parent_id IS NOT NULL
+ UNION SELECT node,l.parent_id FROM ancestors a JOIN languages l ON l.id=a.ancestor WHERE l.parent_id IS NOT NULL)
+ SELECT 1 FROM ancestors WHERE node=ancestor OR NOT EXISTS(SELECT 1 FROM project_languages WHERE language_id=ancestor)
+ UNION ALL SELECT 1 FROM fieldwork_asset_languages a WHERE NOT EXISTS(SELECT 1 FROM project_languages p WHERE p.language_id=a.language_id) LIMIT 1`,
+      )
+      .get() !== undefined
+  )
+    throw Error('invalid project language references');
   for (const row of db
     .prepare(
       'SELECT description FROM project UNION ALL SELECT description FROM manuscripts UNION ALL SELECT location_text AS description FROM fieldwork_metadata',
@@ -131,22 +132,6 @@ export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>
     .get();
   if (missingRoles !== undefined)
     throw new Error('project or manuscript language roles are incomplete');
-  if (
-    db
-      .prepare(
-        `
-      SELECT 1 FROM project_languages, json_each(dialects_json)
-      WHERE json_each.type <> 'text' OR trim(json_each.value) = ''
-      UNION ALL
-      SELECT 1 FROM project_languages, json_each(vernaculars_json)
-      WHERE json_each.type <> 'text' OR trim(json_each.value) = ''
-      LIMIT 1
-    `,
-      )
-      .get() !== undefined
-  )
-    throw new Error('project language variety names are invalid');
-  assertLayerVarietyReferences(db);
   const layers = db.prepare('SELECT name_json FROM layers').all() as { name_json: string }[];
   if (layers.some((row) => !named(row.name_json))) throw new Error('layer name is missing');
   if (db.prepare('PRAGMA foreign_key_check').all().length !== 0)

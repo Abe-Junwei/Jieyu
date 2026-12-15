@@ -67,3 +67,58 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.asset-language-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.asset-language-fields legend {
+  font-weight: 600;
+  padding: 0 0 12px;
+}
+.asset-language-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.asset-language-row .dialog-field {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.asset-language-row select {
+  width: 100%;
+  min-width: 0;
+}
+
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost {
+  border: 0;
+  background: transparent;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost.panel-button--compact {
+  min-height: 28px;
+  padding: 3px 8px;
+}
+:is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
+:is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: var(--chrome-context-bg);
+}
+[data-theme='dark']
+  :is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
+[data-theme='dark']
+  :is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost:active:not(:disabled) {
+  background: var(--timeline-selection-bg);
+}

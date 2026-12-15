@@ -40,6 +40,7 @@ export function DesktopAssetPreview({
       : (content ?? item.content);
   return (
     <ModalPanel
+      hideCloseButton
       {...assetDialogClasses}
       isOpen
       onClose={onClose}

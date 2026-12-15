@@ -101,3 +101,15 @@ it('fits the selected column independently of a document that cannot fit', () =>
     layoutDesktopTextDocument(prepared, fitted.percent + 1).frames.get('tx\n5')!.width,
   ).toBeGreaterThan(300);
 });
+
+it('measures bound text with the scheme font unless the layer overrides it', () => {
+  const tx = { ...layer('tx', [unit('a', 'sample')]), orthographyFont: 'Charis SIL' };
+  for (const displayFont of [null, 'Doulos SIL']) {
+    const fonts = new Set<string>();
+    desktopTextDocumentLayout([{ ...tx, displayFont }], new Set(['tx']), 100, (text, font) => {
+      if (font) fonts.add(font);
+      return measure(text, font);
+    });
+    expect([...fonts].some((font) => font.endsWith(displayFont ?? tx.orthographyFont))).toBe(true);
+  }
+});

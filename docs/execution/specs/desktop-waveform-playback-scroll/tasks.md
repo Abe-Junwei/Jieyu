@@ -3,7 +3,7 @@ title: 桌面波形播放滚屏 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-15
 source_of_truth: desktop-waveform-playback-scroll-spec
 depends_on:
   - ./requirements.md
@@ -11,6 +11,8 @@ depends_on:
 ---
 
 # Tasks — 桌面波形播放滚屏
+
+逐项记录与原始验证命令见提交 af0e6724d 中的本文件。
 
 ## 方案与精稿确认
 
@@ -34,15 +36,7 @@ depends_on:
 - [x] 整段适配／约600%／高倍率×两速度，三显示模式、浅深／宽窄／中英、flag开关及旧路径回归，A10–A12；关联手册更新。
 
 ## 验证命令与剩余交付边界
-
-- [x] `npm run typecheck`。
-- [x] `npx vitest run src/utils/timelinePlaybackFollow.test.ts src/hooks/transcription/useTimelinePlaybackFollow.test.ts src/hooks/transcription/useTimelineViewport.test.ts src/pages/useDesktopTranscriptionMediaController.test.tsx`；另含WS同帧时钟与菜单焦点回归。
-- [x] `npx vitest run src/components/SettingsModal.test.tsx src/components/transcription/toolbar/ZoomControls.test.tsx`，并补现有对读／偏好测试的相关断言。
 - [x] `npm run test:e2e:desktop-project -- --grep "waveform playback scroll"`；新flag开／关分别执行，预览播放控制和回听flag开态另测；窗口默认隐藏，保留帧记录及截图在git外。
-- [x] `npm run test:e2e:desktop-project -- --grep "1c-1|1c-2|1c-4a"` 按受影响播放／对读范围回归；完整desktop-flow及Windows交CI，不本地跑全套。
-- [x] 旧网页仍走旧构建；Chromium `ws8X1React185Zoom.spec.ts` 1/1，ZoomControls定向8/8；不据此宣称全部旧网页验收。
-- [x] `npm run check:changed -- --base HEAD`、`npm run check:desktop-selectors`、`npm run check:architecture-guard`。
-- [x] `npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify`；flag注册触及src/ai按规则跑 `npm run check:agent-evals:full`。
 - [x] 用户Mac实际材料核心手测通过（三模式、暂挂／恢复、首尾、循环、设置及重开）；J键未开、第二稿件／跨窗／对读独立恢复未覆盖；Windows／发行包仍待验证。
 
 ## 本轮文档检查与后续收尾
@@ -50,8 +44,7 @@ depends_on:
 - [x] 本轮 `npm run check:docs-governance` 退出0；三件套在60／100／60行上限内，内部链接检查通过。实施后模块和E2E路径均已落地。
 - [x] 验收记录：macOS真实Electron，中英文flag开态8/8（约1.8分钟）；关态2/2（约7秒）；两速度／多倍率／三视图、5秒暂挂、循环与回跳、应用重开读回；播放连续30帧游标最大差<0.8px，缩窗后≤2px。同spec另覆盖选区适配与尺拖动。
 - [x] 定向vitest 11文件88项（含快捷键与JYB偏好备份回归）；architecture／selectors／workflow／docs通过，UI截图在git外实看后更新CSS指纹。full evals 21/21；最终命令日志在本机waveform-scroll-acceptance目录，不入git。
-- [x] 本地提交附上述实际验证证据；默认关闭flag，未推送或合并。
-- [x] 2026-12-06 用户明确要求默认开放播放滚屏，保留显式关闭开关。
+
 - [ ] 稳定一个 cycle 后清 flag；所有任务退出后按 ADR-0051 删除本规格目录。
 
 ## R2 外观落地（2026-12-03）

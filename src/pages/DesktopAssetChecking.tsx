@@ -6,6 +6,7 @@ export function DesktopAssetChecking({ onCancel }: { onCancel: () => void }) {
   const locale = useLocale();
   return (
     <ModalPanel
+      hideCloseButton
       {...assetDialogClasses}
       isOpen
       title={t(locale, 'app.assets.importTitle')}

@@ -137,7 +137,7 @@ const ENTRY_LINK_FILES = [
   'README.md',
   'AGENTS.md',
   'AI_QUICKSTART.md',
-  'copilot-instructions.md',
+  'ENGINEERING.md',
   '.github/pull_request_template.md',
 ];
 
@@ -225,8 +225,15 @@ export function docLocationFailures(relativePath) {
 export function specTasksFailures(relativePath, source) {
   const match = relativePath.match(/^docs\/execution\/specs\/([^/]+)\/tasks\.md$/);
   if (!match || match[1] === '_template') return [];
-  if (/^\s*[-*] \[ \]/m.test(source)) return [];
-  return [`${relativePath}: every task is checked; delete docs/execution/specs/${match[1]}/ (ADR-0051)`];
+  const failures = [];
+  if (!/^\s*[-*] \[ \]/m.test(source)) {
+    failures.push(`${relativePath}: every task is checked; delete docs/execution/specs/${match[1]}/ (ADR-0051)`);
+  }
+  const lines = source.split('\n').length - Number(source.endsWith('\n'));
+  if (lines > 60) {
+    failures.push(`${relativePath}: ${lines} lines (maximum 60); keep open tasks and reference past evidence by commit`);
+  }
+  return failures;
 }
 
 const HISTORY_DOC = /^docs\/history\/[^/]+\.md$/;

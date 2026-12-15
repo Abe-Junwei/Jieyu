@@ -185,6 +185,7 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     dialog:
       request === null ? null : (
         <ModalPanel
+          hideCloseButton
           isOpen
           compact
           bodyClassName="desktop-tx-orthography-form panel-design-match-content"

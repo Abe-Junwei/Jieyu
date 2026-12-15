@@ -62,6 +62,7 @@ export function DesktopShortcutRecorder(props: {
 
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       onClose={onClose}
       title={title}

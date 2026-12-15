@@ -18,6 +18,7 @@ export function DesktopUntimedPasteDialog(props: {
   const paragraphs = props.single ? [raw] : splitUntimedParagraphs(raw);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       closeDisabled={props.saving || props.frozen}
       compact

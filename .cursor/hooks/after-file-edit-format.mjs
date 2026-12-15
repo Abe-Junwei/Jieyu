@@ -49,7 +49,7 @@ function shouldMarkVerifyPending(normalized) {
   if (
     normalized === 'AGENTS.md'
     || normalized === 'AI_QUICKSTART.md'
-    || normalized === 'copilot-instructions.md'
+    || normalized === 'ENGINEERING.md'
   ) {
     return true;
   }

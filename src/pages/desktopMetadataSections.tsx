@@ -30,17 +30,22 @@ export function desktopMetadataSections({
   onRegister: (role: CreationRole) => void;
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
-  const blockedVarieties = [
-    ...new Set(
-      model.varietyUses.filter((item) => item.replacement === null).map((item) => item.name),
-    ),
-  ].join('、');
+  const missingName = model.validationAttempt > 0 && !model.name.trim();
   const basic = (
     <>
-      <FormField label={t(locale, 'app.metadata.name')} htmlFor="metadata-name">
+      <FormField
+        label={t(locale, 'app.metadata.name')}
+        htmlFor="metadata-name"
+        error={
+          missingName ? (
+            <span id="metadata-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
+          ) : undefined
+        }
+      >
         <input
           autoFocus
-          aria-invalid={model.validationAttempt > 0 && !model.name.trim()}
+          aria-invalid={missingName}
+          aria-describedby={missingName ? 'metadata-name-error' : undefined}
           id="metadata-name"
           value={model.name}
           disabled={disabled}
@@ -62,7 +67,12 @@ export function desktopMetadataSections({
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
           <div className="creation-location">
             <input id="metadata-location" readOnly value={model.location} />
-            <PanelButton data-metadata-return="location" onClick={onLocation}>
+            <PanelButton
+              variant="ghost"
+              size="compact"
+              data-metadata-return="location"
+              onClick={onLocation}
+            >
               {t(locale, 'app.dashboard.path')}
             </PanelButton>
           </div>
@@ -75,15 +85,13 @@ export function desktopMetadataSections({
       {(['object', 'working'] as const).map((role) => (
         <div key={role} data-metadata-role={role}>
           <DesktopCreationLanguageField
-            withVarieties={kind === 'project'}
-            onRenameVariety={
-              kind === 'project' && featureFlags.desktopLayerRecordsEnabled
-                ? (languageId, list, from, to) =>
-                    model.renameVariety(role, languageId, list, from, to)
+            multipleSelection={kind === 'project'}
+            host={host}
+            error={
+              model.validationAttempt > 0 && !model.lists[role].length
+                ? t(locale, `app.metadata.${role}Required`)
                 : undefined
             }
-            host={host}
-            invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
             label={t(locale, `app.creation.${role}`)}
             selected={model.lists[role]}
             local={model.catalog}
@@ -93,36 +101,11 @@ export function desktopMetadataSections({
           />
         </div>
       ))}
-      {model.varietyUses.length ? (
-        <div>
-          {blockedVarieties && (
-            <p className="panel-form-error" role="alert">
-              {t(locale, 'app.metadata.varietyInUse')}
-            </p>
-          )}
-          <ul>
-            {model.varietyUses.map((item) => (
-              <li key={JSON.stringify([item.id, item.name, item.replacement])}>
-                {item.replacement === null
-                  ? item.name
-                  : tf(locale, 'app.metadata.varietyRenameImpact', {
-                      from: item.name,
-                      to: item.replacement,
-                    })}
-                {' · '}
-                {dashboardTitle(item.manuscriptTitle, locale)}
-                {' · '}
-                {dashboardTitle(item.layerName, locale)}
-                {item.deleted ? ` · ${t(locale, 'app.metadata.varietyLayerDeleted')}` : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </>
   );
   const custom = (
     <DesktopCustomFields
+      inlineErrors
       host={host}
       sessionId={sessionId}
       definitions={model.definitions}
@@ -139,10 +122,12 @@ export function desktopMetadataSections({
       )}
       {model.failed && (
         <>
-          <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-          <PanelButton onClick={() => void model.load()}>
-            {t(locale, 'app.dashboard.retry')}
-          </PanelButton>
+          <div className="metadata-source" role="alert">
+            <span>{t(locale, 'app.workspace.loadFailed')}</span>
+            <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          </div>
         </>
       )}
       {model.snapshot && (
@@ -207,6 +192,7 @@ export function TranscriptSource({
           <div className="metadata-source">
             <span>{model.snapshot.source.displayName}</span>
             <PanelButton
+              variant="ghost"
               ref={sourceButton}
               disabled={model.busy || model.unknown}
               onClick={() => {

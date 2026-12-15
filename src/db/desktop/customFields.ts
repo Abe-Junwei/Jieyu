@@ -994,11 +994,9 @@ function storeLanguageValue(
 ): void {
   const map = languageMap(db, languageId);
   map[definitionId] = value;
-  db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-    JSON.stringify(map),
-    new Date().toISOString(),
-    languageId,
-  );
+  db.prepare(
+    'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+  ).run(JSON.stringify(map), new Date().toISOString(), languageId);
 }
 
 function isTableHost(value: string): boolean {
@@ -1039,11 +1037,9 @@ function clearFieldValue(
   if (targetType === 'language') {
     const map = languageMap(db, targetId);
     delete map[definitionId];
-    db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(map),
-      new Date().toISOString(),
-      targetId,
-    );
+    db.prepare(
+      'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+    ).run(JSON.stringify(map), new Date().toISOString(), targetId);
     return;
   }
   if (targetType === 'lexeme' || targetType === 'lexeme-sense') {

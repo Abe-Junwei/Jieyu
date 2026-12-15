@@ -70,6 +70,7 @@ export function DesktopWorkspaceCreationDialog({
     );
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       onClose={close}
       title={t(locale, 'app.workspace.new')}

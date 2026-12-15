@@ -1,10 +1,4 @@
-import {
-  layerVarietyUses,
-  prepareVarietyRenames,
-  replayVarietyRenames,
-  type VarietyLayerChange,
-  type VarietyRename,
-} from './layerVarietyRename';
+import { registrationSnapshot, replayCatalog, type CatalogUndo } from './catalogHistory';
 import type Database from 'better-sqlite3';
 import { checkMetadataUpdate } from './operationContract';
 import { editDigest, withEditReceipt } from './editReceipts';
@@ -27,15 +21,13 @@ export interface MetadataUpdate {
     title?: string;
     description?: string | null;
     fieldValues?: Record<string, unknown>;
-    varietyRenames?: VarietyRename[];
-    varietyBasis?: string;
   };
 }
 export interface MetadataUndo {
+  registrations?: CatalogUndo[];
   before: MetadataSnapshot[];
   after: MetadataSnapshot[];
   expectedRevisions: number[];
-  varietyLayers?: VarietyLayerChange[];
 }
 export const metadataScope = (value: Pick<MetadataSnapshot, 'kind' | 'id'>): HistoryScope =>
   `${value.kind}/${value.id}`;
@@ -54,8 +46,8 @@ export function editMetadataBatch(
   return db.transaction(() => {
     const before: MetadataSnapshot[] = [];
     const after: MetadataSnapshot[] = [];
+    const registrations: CatalogUndo[] = [];
     const unique = new Set<string>();
-    const varietyLayers: VarietyLayerChange[] = [];
     for (const change of changes) {
       const input = checkMetadataUpdate(change.input, change.kind === 'project');
       const current = readMetadata(db, change.kind, input.id);
@@ -67,6 +59,10 @@ export function editMetadataBatch(
       if (current.revision !== input.expectedRevision)
         throw new Error('metadata revision conflict');
       const prepared = prepareCreationLanguages(db, input.patch);
+      for (const id of prepared.identities.values())
+        registrations.push(registrationSnapshot(db, 'language', id));
+      for (const id of prepared.orthographies.values())
+        registrations.push(registrationSnapshot(db, 'orthography', id));
       const fields = { ...current.fieldValues, ...input.patch.fieldValues };
       for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
       const target = {
@@ -79,25 +75,6 @@ export function editMetadataBatch(
         fieldValues: fields,
       };
       // Registration identity maps are private preparation data, never part of a snapshot.
-      if (change.kind === 'project') {
-        const uses = layerVarietyUses(db, target, input.patch.varietyRenames ?? []);
-        if (uses.some((item) => item.replacement === null))
-          throw new Error('layer language variety is in use');
-        if (
-          (input.patch.varietyRenames?.length ?? 0) > 0 &&
-          input.patch.varietyBasis !== editDigest('varietyUses', { uses })
-        )
-          throw new Error('variety rename preview is stale');
-      }
-      if (
-        change.kind === 'project' &&
-        input.patch.varietyRenames !== undefined &&
-        input.patch.varietyRenames.length > 0
-      ) {
-        const layerChanges = prepareVarietyRenames(db, current, target, input.patch.varietyRenames);
-        replayVarietyRenames(db, layerChanges, true);
-        varietyLayers.push(...layerChanges);
-      }
       const saved =
         editDigest('metadata', content(current)) === editDigest('metadata', content(target))
           ? current
@@ -108,8 +85,8 @@ export function editMetadataBatch(
     return {
       before,
       after,
+      ...(registrations.length > 0 ? { registrations } : {}),
       expectedRevisions: after.map((item) => item.revision),
-      ...(varietyLayers.length === 0 ? {} : { varietyLayers }),
     } satisfies MetadataUndo;
   })();
 }
@@ -130,13 +107,9 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
-      if (undo.before[0]!.revision === undo.after[0]!.revision && !undo.varietyLayers)
-        return undo.after[0]!;
+      if (undo.before[0]!.revision === undo.after[0]!.revision) return undo.after[0]!;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),
-        ...(undo.varietyLayers ?? []).map(
-          (layer): HistoryScope => `manuscript/${layer.manuscriptId}`,
-        ),
       ]);
       return undo.after[0]!;
     },
@@ -160,8 +133,20 @@ export function replayMetadata(
     return actual;
   });
   try {
-    replayVarietyRenames(db, undo.varietyLayers ?? [], forward);
-    const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
+    if (forward) for (const entry of undo.registrations ?? []) replayCatalog(db, entry, true);
+    const retiringRegistrations = forward
+      ? undefined
+      : new Set(
+          undo.registrations
+            ?.filter((entry) => entry.target === 'language')
+            .map((entry) => entry.id),
+        );
+    const saved = target.map((item, index) =>
+      writeMetadataSnapshot(db, item, current[index]!, retiringRegistrations),
+    );
+    if (!forward)
+      for (const entry of [...(undo.registrations ?? [])].reverse())
+        replayCatalog(db, entry, false);
     undo.expectedRevisions = saved.map((item) => item.revision);
     return saved;
   } catch (error) {
