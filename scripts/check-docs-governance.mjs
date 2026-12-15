@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { changedPaths } from './check-changed.mjs';
 
 const workspaceRoot = process.cwd();
 const docsRoot = path.join(workspaceRoot, 'docs');
@@ -222,11 +223,18 @@ export function docLocationFailures(relativePath) {
 }
 
 /** A spec whose tasks are all checked has landed and leaves the tree. */
-export function specTasksFailures(relativePath, source) {
+export function specTasksFailures(relativePath, source, changed = false) {
   const match = relativePath.match(/^docs\/execution\/specs\/([^/]+)\/tasks\.md$/);
   if (!match || match[1] === '_template') return [];
-  if (/^\s*[-*] \[ \]/m.test(source)) return [];
-  return [`${relativePath}: every task is checked; delete docs/execution/specs/${match[1]}/ (ADR-0051)`];
+  const failures = [];
+  if (!/^\s*[-*] \[ \]/m.test(source)) {
+    failures.push(`${relativePath}: every task is checked; delete docs/execution/specs/${match[1]}/ (ADR-0051)`);
+  }
+  if (changed) {
+    const lines = source.split('\n').length - Number(source.endsWith('\n'));
+    if (lines > 60) failures.push(`${relativePath}: ${lines} lines (maximum 60); keep open tasks and reference past evidence by commit`);
+  }
+  return failures;
 }
 
 const HISTORY_DOC = /^docs\/history\/[^/]+\.md$/;
@@ -364,6 +372,8 @@ function listEntryLinkFiles() {
 }
 
 function run() {
+  const base = process.env.DOCS_DIFF_BASE;
+  const changed = new Set(changedPaths(workspaceRoot, { base: base && !/^0+$/.test(base) ? base : undefined }));
   const failures = [];
   const warnings = [];
   const markdownFiles = listMarkdownFiles(docsRoot);
@@ -376,7 +386,7 @@ function run() {
     const source = fs.readFileSync(fullPath, 'utf8');
     const frontmatter = parseFrontmatter(source);
 
-    failures.push(...docLocationFailures(relativePath), ...specTasksFailures(relativePath, source), ...historyDocFailures(relativePath, source));
+    failures.push(...docLocationFailures(relativePath), ...specTasksFailures(relativePath, source, changed.has(relativePath)), ...historyDocFailures(relativePath, source));
     docSources.set(relativePath, source);
     if (HISTORY_DOC.test(relativePath)) historyPaths.push(relativePath);
     if (requiresCitation(relativePath)) citationCandidates.push(relativePath);

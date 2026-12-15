@@ -57,6 +57,22 @@ describe('docLocationFailures', () => {
 });
 
 describe('specTasksFailures', () => {
+  const task = 'docs/execution/specs/foo/tasks.md';
+  const sixty = '- [ ] verify\r\n'.repeat(60);
+
+  it('counts physical lines including blanks, with or without a final newline', () => {
+    expect(specTasksFailures(task, sixty, true)).toEqual([]);
+    for (const tail of ['last line', '\n']) {
+      expect(specTasksFailures(task, sixty + tail, true)[0]).toContain('61 lines');
+    }
+  });
+
+  it('limits only changed tasks and keeps the lifecycle check global', () => {
+    expect(specTasksFailures(task, sixty + 'more', false)).toEqual([]);
+    expect(specTasksFailures('docs/execution/specs/_template/tasks.md', sixty + 'more', true)).toEqual([]);
+    expect(specTasksFailures(task, '- [x] done', false)[0]).toContain('delete');
+  });
+
   it('asks to delete a spec whose tasks are all checked', () => {
     const failures = specTasksFailures('docs/execution/specs/foo/tasks.md', '- [x] a\n- [x] 不适用：b\n');
     expect(failures[0]).toContain('delete docs/execution/specs/foo/');
