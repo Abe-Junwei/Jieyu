@@ -260,7 +260,7 @@
       "scope": "project-creation/language-varieties",
       "status": "current",
       "nodeIds": ["223:27893", "326:415"],
-      "basis": "语言行内箭头、展开两行属性和已填收起摘要，以原节点四态为依据。2026-12-14 原位复用 Modal 11:29920、关闭 IconButton 11:29453、紧凑 IconButton 11:29484 和键盘焦点 11:29499；保留 Input、Select、InputTag 和 Button 实例。语言卡、文字及占位文案绑定现行主题变量。已读回四态和组件引用，检查四态亮色及展开已填暗色截图。方言和土语标签与各自输入框中心对齐。2026-12-15 确认普通表单关闭入口使用固定页脚的取消，四态同步隐藏标题栏关闭键。2026-12-15 用户采用 B 版，现行入口 223:27893 内嵌 326:415 四态。Select 11:29554 按内容宽度显示选择正字法及已选值，无选项时隐藏。短分隔线与 Ghost 11:29224 移除语言独立于标签移除。旧稿和 A 稿 326:1 已隐藏，保留源节点。"
+      "basis": "语言行内箭头、展开两行属性和已填收起摘要，以原节点四态为依据。2026-12-14 原位复用 Modal 11:29920、关闭 IconButton 11:29453、紧凑 IconButton 11:29484 和键盘焦点 11:29499；保留 Input、Select、InputTag 和 Button 实例。语言卡、文字及占位文案绑定现行主题变量。已读回四态和组件引用，检查四态亮色及展开已填暗色截图。方言和土语标签与各自输入框中心对齐。2026-12-15 确认普通表单关闭入口使用固定页脚的取消，四态同步隐藏标题栏关闭键。2026-12-15 用户采用 B 版，现行入口 223:27893 内嵌 326:415 四态。Select 11:29554 按内容宽度显示选择正字法及已选值，无选项时按 326:2116 保留新建正字法入口。短分隔线与 Ghost 11:29224 移除语言独立于标签移除。旧稿和 A 稿 326:1 已隐藏，保留源节点。"
     },
     {
       "scope": "project-creation/inline-variety-tags",
@@ -272,7 +272,7 @@
       "scope": "project-creation/language-field-layout",
       "status": "current",
       "nodeIds": ["326:2116"],
-      "basis": "2026-12-15 用户采用 B，统一对象语言和工作语言。对照 2f331d2e1 的 DesktopCreationLanguageField 和上轮 Electron panel-project-create-varieties-light.png。沿用 326:1272 标签、326:415 行操作及 Input 11:29516、Select 11:29554。标题常规 Ghost 11:29211，辅助操作紧凑 Ghost 11:29224。首项直搜、已填后标题右侧追加，内联向下多选并按数量确认。已复核亮暗、单项、多项、分页、收起摘要与焦点。A 对照稿已隐藏。"
+      "basis": "2026-12-15 用户采用 B，统一对象语言和工作语言。对照 2f331d2e1 的 DesktopCreationLanguageField 和上轮 Electron panel-project-create-varieties-light.png。沿用 326:1272 标签、326:415 行操作及 Input 11:29516、Select 11:29554。标题常规 Ghost 11:29211，辅助操作紧凑 Ghost 11:29224。首项直搜、已填后标题右侧追加，内联向下多选并按数量确认。已复核亮暗、单项、多项、分页、收起摘要与焦点。A 对照稿已隐藏。2026-12-15 用户确认列表触底续载和无预设时可新建正字法。326:3033 隐藏分页按钮，326:2432 保留选择器，326:3577 / 326:3723 复用 Modal、Input 和页脚按钮，同步 Electron 新建方案亮暗态。"
     },
     {
       "scope": "transcription/playback-tooltip",

@@ -16,9 +16,14 @@ export function useDesktopCreationCatalogController(
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [paging, setPaging] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const pendingOffset = useRef<number | null>(null);
   const epoch = useRef(0);
+  const resolvedEpoch = useRef(-1);
   useEffect(() => {
     const seen = ++epoch.current;
+    pendingOffset.current = null;
+    setPaging('idle');
     if (!open) return;
     setBusy(true);
     setFailed(false);
@@ -27,7 +32,10 @@ export function useDesktopCreationCatalogController(
         try {
           if (!host.searchCreationLanguages) throw new Error('unavailable');
           const result = await host.searchCreationLanguages({ query, locale });
-          if (epoch.current === seen) setPage(result);
+          if (epoch.current === seen) {
+            resolvedEpoch.current = seen;
+            setPage(result);
+          }
         } catch {
           if (epoch.current === seen) setFailed(true);
         } finally {
@@ -61,6 +69,33 @@ export function useDesktopCreationCatalogController(
       ].map((item) => [item.draftId, item] as const),
     ).values(),
   ].filter((item) => !selected.some((row) => row.language.draftId === item.draftId));
+  const more = async () => {
+    const offset = page.next;
+    if (
+      resolvedEpoch.current !== epoch.current ||
+      !open ||
+      busy ||
+      failed ||
+      offset === null ||
+      !host.searchCreationLanguages ||
+      pendingOffset.current === offset
+    )
+      return;
+    const seen = epoch.current;
+    pendingOffset.current = offset;
+    setPaging('loading');
+    try {
+      const next = await host.searchCreationLanguages({ query, locale, offset });
+      if (epoch.current !== seen) return;
+      if (next.next !== null && next.next <= offset) throw new Error('Invalid catalog offset');
+      setPage((previous) => ({ ...next, entries: [...previous.entries, ...next.entries] }));
+      setPaging('idle');
+    } catch {
+      if (epoch.current !== seen) return;
+      pendingOffset.current = null;
+      setPaging('failed');
+    }
+  };
   return {
     query,
     setQuery,
@@ -71,19 +106,7 @@ export function useDesktopCreationCatalogController(
     entries: visible,
     retry: () => setRetry((value) => value + 1),
     next: page.next,
-    more: async () => {
-      if (busy || page.next === null || !host.searchCreationLanguages) return;
-      const seen = epoch.current;
-      setBusy(true);
-      try {
-        const next = await host.searchCreationLanguages({ query, locale, offset: page.next });
-        if (seen === epoch.current)
-          setPage((previous) => ({ ...next, entries: [...previous.entries, ...next.entries] }));
-      } catch {
-        if (seen === epoch.current) setFailed(true);
-      } finally {
-        if (seen === epoch.current) setBusy(false);
-      }
-    },
+    more,
+    paging,
   };
 }

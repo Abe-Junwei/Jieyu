@@ -384,3 +384,50 @@ it('cancels pending additions independently and returns to direct search after t
     expect(group.queryByRole('button', { name: 'Add language' })).toBeNull();
   }
 });
+
+it('retains the first page on a failed append, retries once and ignores late pages after filtering', async () => {
+  const next = { ...english, draftId: 'catalog:fra', label: 'French' };
+  let attempts = 0;
+  let resolvePage!: (value: {
+    entries: CreationCatalogLanguage[];
+    next: null;
+    total: number;
+  }) => void;
+  show({
+    searchCreationLanguages: async ({ query, offset }) => {
+      if (query)
+        return {
+          entries: [{ ...english, draftId: 'catalog:deu', label: 'German' }],
+          next: null,
+          total: 1,
+        };
+      if (!offset) return { entries: [english], next: 1, total: 3 };
+      attempts++;
+      if (attempts === 1) throw new Error('offline');
+      if (offset === 1) return { entries: [next], next: 2, total: 3 };
+      return new Promise((resolve) => {
+        resolvePage = resolve;
+      });
+    },
+  });
+  const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
+  fireEvent.focus(input);
+  const list = await screen.findByRole('listbox');
+  await screen.findByRole('option', { name: 'English' });
+  Object.defineProperties(list, { scrollHeight: { value: 500 }, clientHeight: { value: 100 } });
+  fireEvent.scroll(list, { target: { scrollTop: 400 } });
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(screen.getByRole('option', { name: 'English' })).toBeVisible();
+  fireEvent.click(retry);
+  await screen.findByRole('option', { name: 'French' });
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  fireEvent.scroll(list);
+  fireEvent.scroll(list);
+  expect(attempts).toBe(3);
+  fireEvent.change(input, { target: { value: 'ger' } });
+  await screen.findByRole('option', { name: 'German' });
+  resolvePage({ entries: [english], total: 3, next: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  expect(screen.getByRole('option', { name: 'German' })).toBeVisible();
+});

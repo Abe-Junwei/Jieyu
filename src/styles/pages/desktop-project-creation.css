@@ -605,10 +605,6 @@
   width: 16px;
   height: 16px;
 }
-.creation-language-more {
-  display: flex;
-  justify-content: center;
-}
 .creation-language-option:has(.creation-language-check) {
   grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: var(--space-2);
@@ -723,11 +719,8 @@
 .creation-language-popover[data-measure-language-menu] .creation-language-options {
   height: var(--language-list-limit);
 }
-.creation-language-popover[data-measure-language-menu] > :is(p, .creation-language-more) {
+.creation-language-popover[data-measure-language-menu] > p {
   display: none;
-}
-.creation-language-popover[data-measure-language-menu] .creation-candidate-actions {
-  margin-block-start: max(32px, calc(var(--type-body-reg-line) + 10px));
 }
 .creation-language-popover:not([popover]):has(> p[role='status']) {
   display: flex;

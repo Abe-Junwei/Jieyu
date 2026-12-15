@@ -305,7 +305,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const customLanguage = objectGroup.locator('.creation-language-card').filter({
         hasText: /Synthetic Karang|卡朗语合成示例/,
       });
-      await expect(customLanguage.locator('select')).toHaveCount(0);
+      const emptyScheme = customLanguage.locator('select');
+      await expect(emptyScheme).toBeEnabled();
+      await emptyScheme.selectOption('new-scheme');
+      await page.locator('#creation-scheme-name').fill('Draft');
+      await page.keyboard.press('Escape');
+      await expect(emptyScheme).toHaveValue('');
+      await expect(emptyScheme).toBeFocused();
+      await emptyScheme.selectOption('new-scheme');
+      await page.locator('#creation-scheme-name').fill('Local writing');
+      await page.locator('#creation-scheme-script').fill('Latn');
+      await page.locator('button[form="creation-scheme"]').click();
+      await expect(emptyScheme.locator('option:checked')).toHaveText('Local writing');
       const remove = customLanguage.getByRole('button', { name: /^(Remove language|移除语言)/ });
       await expect(remove).toHaveText(/^(Remove language|移除语言)$/);
       await remove.click();
@@ -1035,7 +1046,14 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const workingRole = dialog.getByRole('region', { name: labels.working });
       const objectSpelling = objectRole.locator('select');
       const workingSpelling = workingRole.locator('select');
-      await objectSpelling.selectOption({ index: 1 });
+      await objectSpelling.selectOption('new-scheme');
+      const schemeDialog = page.getByRole('dialog').filter({ has: page.locator('#creation-scheme') });
+      await schemeDialog.locator('#creation-scheme-name').fill('Field writing');
+      await schemeDialog.locator('#creation-scheme-script').fill('Latn');
+      await capturePanelThemes(schemeDialog, 'creation-scheme');
+      await schemeDialog.locator('button[form="creation-scheme"]').click();
+      await expect(objectSpelling.locator('option:checked')).toHaveText('Field writing');
+      await expect(workingSpelling.locator('option')).toContainText(['Field writing']);
       const orthographyLabel = await objectSpelling.locator('option:checked').textContent();
       await expect(workingSpelling).toHaveValue('');
       const dialect = 'River Valley';
@@ -1126,7 +1144,11 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       expect(children).toHaveLength(2);
       const overview = await desktopCall<ProjectOverview>(page, reopened, 'project.overview', {});
       const { object: objects, working: workers } = overview.project.languages!;
-      expect(objects.find((entry) => entry.languageId === language.id)?.orthographyId).toBeTruthy();
+      const schemes = await desktopCall<{id:string;name:{und:string};scriptTag:string}[]>(page, reopened, 'orthographies.list', {languageId:language.id});
+      expect(schemes).toContainEqual(expect.objectContaining({
+        id: objects.find((entry) => entry.languageId === language.id)?.orthographyId,
+        name:{und:'Field writing'},scriptTag:'Latn'
+      }));
       expect(workers.find((entry) => entry.languageId === language.id)?.orthographyId).toBeNull();
       for (const child of children) {
         expect(objects.find((entry) => entry.languageId === child.id)?.orthographyId).toBeNull();

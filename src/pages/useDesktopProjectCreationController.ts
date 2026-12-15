@@ -193,6 +193,43 @@ export function useDesktopProjectCreationController(
           ),
         };
       }),
+    addScheme: (
+      role: CreationRole,
+      language: CreationCatalogLanguage,
+      label: string,
+      scriptTag: string,
+    ) => {
+      const draftId = crypto.randomUUID();
+      const updated: CreationCatalogLanguage = {
+        ...language,
+        orthographies: [
+          ...language.orthographies,
+          {
+            draftId,
+            label,
+            definition: {
+              languageId: language.draftId,
+              name: { und: label },
+              scriptTag,
+              sourceType: 'user-custom',
+            },
+          },
+        ],
+      };
+      setLocalLanguages((previous) => [
+        ...previous.filter((item) => item.draftId !== language.draftId),
+        updated,
+      ]);
+      setDraft((previous) => {
+        const members = (key: CreationRole) =>
+          previous.lists[key].map((row) =>
+            row.language.draftId === language.draftId
+              ? { language: updated, orthographyId: key === role ? draftId : row.orthographyId }
+              : row,
+          );
+        return { ...previous, lists: { object: members('object'), working: members('working') } };
+      });
+    },
     addVariety: (languageId: string, kind: CreationVariety['kind'], value: string) => {
       const name = value.trim().normalize('NFC');
       if (!name) return;

@@ -1,3 +1,5 @@
+import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
+import { CreationSchemeDialog } from './CreationSchemeDialog';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes';
@@ -28,6 +30,11 @@ export function DesktopProjectCreationDialog({
   const missingLocation = model.validationAttempt > 0 && !model.location;
   const missingName = model.invalidName || (model.validationAttempt > 0 && !model.name.trim());
   const formRoot = useFormValidationFocus(model.validationAttempt);
+  const [scheme, setScheme] = useState<{
+    role: CreationRole;
+    language: CreationCatalogLanguage;
+  } | null>(null);
+  const schemeFocus = useRef<string | null>(null);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const composing = useRef(false);
@@ -36,17 +43,21 @@ export function DesktopProjectCreationDialog({
     if (!registration && focusRole.current) {
       const role = focusRole.current;
       focusRole.current = null;
+      const target = schemeFocus.current;
+      schemeFocus.current = null;
       const frame = requestAnimationFrame(() =>
         document
           .querySelector<HTMLElement>(
-            `[data-creation-role="${role}"] :is(.creation-add-language, input[role="combobox"])`,
+            target
+              ? `[data-creation-role="${role}"] select[data-language-id="${CSS.escape(target)}"]`
+              : `[data-creation-role="${role}"] :is(.creation-add-language, input[role="combobox"])`,
           )
           ?.focus(),
       );
       return () => cancelAnimationFrame(frame);
     }
     return undefined;
-  }, [registration]);
+  }, [registration, scheme]);
   const result = model.result;
   const form = result === null;
   const unsupported =
@@ -125,7 +136,7 @@ export function DesktopProjectCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={registration === null && !confirmAbandon}
+        isOpen={!scheme && registration === null && !confirmAbandon}
         onClose={model.close}
         hideCloseButton={form}
         closeDisabled={model.busy || (!form && !dismissible)}
@@ -231,6 +242,7 @@ export function DesktopProjectCreationDialog({
                   multipleSelection
                   inlineOptions
                   varieties={{
+                    newScheme: (language) => setScheme({ role, language }),
                     entries: model.varieties,
                     add: model.addVariety,
                     remove: model.removeVariety,
@@ -304,6 +316,17 @@ export function DesktopProjectCreationDialog({
         >
           <p>{t(locale, 'app.creationHistory.abandonHint')}</p>
         </ModalPanel>
+      )}
+      {scheme && (
+        <CreationSchemeDialog
+          language={scheme.language}
+          onClose={() => {
+            focusRole.current = scheme.role;
+            schemeFocus.current = scheme.language.draftId;
+            setScheme(null);
+          }}
+          onSave={(name, script) => model.addScheme(scheme.role, scheme.language, name, script)}
+        />
       )}
       {registration && (
         <DesktopCreationLanguageRegistration

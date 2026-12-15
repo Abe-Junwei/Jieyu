@@ -61,15 +61,21 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       const register = actions.getByRole('button', { name: '登记新语言…', exact: true });
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-      const more = page
-        .locator('.creation-language-more')
-        .getByRole('button', { name: /加载更多/ });
-      await expect(more).toBeVisible();
+      await expect(page.getByRole('button', { name: /加载更多语言/ })).toHaveCount(0);
       const confirm = actions.locator('.creation-candidate-confirm');
       await expect(confirm).toHaveCount(0);
-      const a = (await register.boundingBox())!;
-      const pagination = (await more.boundingBox())!;
-      expect(pagination.y + pagination.height).toBeLessThanOrEqual(a.y);
+      const list = page.getByRole('listbox', { name, exact: true });
+      const options = list.getByRole('option');
+      await expect(options.nth(5)).toBeAttached();
+      const initial = await options.count();
+      const bottom = await list.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      });
+      expect(bottom).toBeGreaterThan(0);
+      await expect(options.nth(initial)).toBeAttached();
+      expect(await list.evaluate((el) => el.scrollTop)).toBe(bottom);
+      await expect(input).toBeFocused();
       await page.screenshot({
         path: info.outputPath(
           `language-actions-${name.startsWith('对象') ? 'object' : 'working'}-zh.png`,

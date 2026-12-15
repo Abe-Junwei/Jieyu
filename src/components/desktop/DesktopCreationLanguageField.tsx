@@ -140,7 +140,21 @@ export function DesktopCreationLanguageField({
       if (item.top < box.top) list.scrollTop -= box.top - item.top;
       else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
     }
-  }, [active, catalog.open, catalog.entries, id]);
+  }, [active, catalog.open, catalog.busy, id]);
+  const autoPage =
+    !!groupTitle &&
+    catalog.open &&
+    !catalog.failed &&
+    !catalog.busy &&
+    catalog.next !== null &&
+    catalog.paging === 'idle';
+  useEffect(() => {
+    if (!autoPage) return;
+    const list = document.getElementById(`${id}-list`);
+    if (list && list.clientHeight > 0 && list.scrollHeight <= list.clientHeight) {
+      void catalog.more();
+    }
+  }, [autoPage, catalog, id]);
   const toggle = (language: CreationCatalogLanguage) => {
     setPending((current) =>
       current.some((item) => item.draftId === language.draftId)
@@ -176,14 +190,15 @@ export function DesktopCreationLanguageField({
     else input.current?.focus({ preventScroll: true });
     close();
   };
-  const more = !catalog.busy && !catalog.failed && catalog.next !== null && (
-    <PanelButton
-      variant={groupTitle ? 'ghost' : multiple ? 'default' : 'primary'}
-      onClick={() => void catalog.more()}
-    >
-      {t(locale, 'app.creation.more')}
-    </PanelButton>
-  );
+  const more = !groupTitle &&
+    !catalog.busy &&
+    !catalog.failed &&
+    catalog.paging === 'idle' &&
+    catalog.next !== null && (
+      <PanelButton variant={multiple ? 'default' : 'primary'} onClick={() => void catalog.more()}>
+        {t(locale, 'app.creation.more')}
+      </PanelButton>
+    );
   const members = selected.map((row, index) => (
     <CreationLanguageMember
       key={row.language.draftId}
@@ -378,6 +393,12 @@ export function DesktopCreationLanguageField({
                   className="creation-language-options"
                   id={`${id}-list`}
                   role="listbox"
+                  aria-busy={catalog.busy || catalog.paging === 'loading'}
+                  onScroll={(event) => {
+                    const list = event.currentTarget;
+                    if (autoPage && list.scrollTop + list.clientHeight >= list.scrollHeight - 1)
+                      void catalog.more();
+                  }}
                   aria-multiselectable={multiple || undefined}
                   aria-label={label}
                 >
@@ -412,17 +433,23 @@ export function DesktopCreationLanguageField({
                   ))}
                 </div>
                 {catalog.busy && <p role="status">{t(locale, 'app.creation.loading')}</p>}
-                {catalog.failed ? (
+                {catalog.failed || catalog.paging === 'failed' ? (
                   <>
                     <p role="status">{t(locale, 'app.creation.catalogFailed')}</p>
-                    <PanelButton onClick={catalog.retry}>
+                    <PanelButton
+                      onClick={() => {
+                        input.current?.focus({ preventScroll: true });
+                        if (catalog.paging === 'failed') void catalog.more();
+                        else catalog.retry();
+                      }}
+                    >
                       {t(locale, 'app.dashboard.retry')}
                     </PanelButton>
                   </>
                 ) : !catalog.busy && catalog.entries.length === 0 ? (
                   <p role="status">{t(locale, 'app.creation.empty')}</p>
                 ) : null}
-                {groupTitle && more && <div className="creation-language-more">{more}</div>}
+
                 <div className="creation-candidate-actions">
                   {onRegister && (
                     <PanelButton
@@ -434,7 +461,10 @@ export function DesktopCreationLanguageField({
                       {t(locale, 'app.creation.register')}
                     </PanelButton>
                   )}
-                  {!groupTitle && more}
+                  {more}
+                  {catalog.paging === 'loading' && (
+                    <span role="status">{t(locale, 'app.creation.loading')}</span>
+                  )}
                   {multiple && (!groupTitle || pending.length > 0) && (
                     <PanelButton
                       className="creation-candidate-confirm"

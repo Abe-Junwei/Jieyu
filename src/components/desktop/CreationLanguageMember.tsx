@@ -13,6 +13,7 @@ import {
 } from './DesktopCreationVarietyFields';
 
 export type VarietyEditor = {
+  newScheme: (language: SelectedCreationLanguage['language']) => void;
   entries: CreationVarieties;
   add: (languageId: string, kind: CreationVariety['kind'], value: string) => void;
   remove: (languageId: string, draftId: string) => void;
@@ -80,27 +81,31 @@ export function CreationLanguageMember({
             <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
           </span>
         </div>
-        {(!varieties || row.language.orthographies.length > 0) && (
-          <select
-            className="select-caret"
-            value={row.orthographyId ?? ''}
-            disabled={disabled || row.language.orthographies.length === 0}
-            aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-            title={
-              row.language.orthographies.find((item) => item.draftId === row.orthographyId)
-                ?.label ?? emptyLabel
-            }
-            onChange={(event) => onOrthography(event.target.value || null)}
-          >
-            <button type="button">{createElement('selectedcontent')}</button>
-            <option value="">{emptyLabel}</option>
-            {row.language.orthographies.map((item) => (
-              <option key={item.draftId} value={item.draftId}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        )}
+
+        <select
+          className="select-caret"
+          value={row.orthographyId ?? ''}
+          data-language-id={languageId}
+          disabled={disabled || (!varieties && row.language.orthographies.length === 0)}
+          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+          title={
+            row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
+            emptyLabel
+          }
+          onChange={(event) => {
+            if (varieties && event.target.value === 'new-scheme') varieties.newScheme(row.language);
+            else onOrthography(event.target.value || null);
+          }}
+        >
+          <button type="button">{createElement('selectedcontent')}</button>
+          <option value="">{emptyLabel}</option>
+          {row.language.orthographies.map((item) => (
+            <option key={item.draftId} value={item.draftId}>
+              {item.label}
+            </option>
+          ))}
+          {varieties && <option value="new-scheme">{t(locale, 'app.directory.newScheme')}…</option>}
+        </select>
         {varieties ? (
           <PanelButton
             variant="ghost"
