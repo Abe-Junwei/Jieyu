@@ -3,7 +3,7 @@ title: parallel-orthography-tiers tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-15
 source_of_truth: parallel-orthography-tiers-spec
 depends_on:
   - ./requirements.md
@@ -11,6 +11,8 @@ depends_on:
 ---
 
 # Tasks — parallel-orthography-tiers
+
+逐项记录与原始验证命令见提交 af0e6724d 中的本文件。
 
 ## Implementation tasks
 
@@ -44,37 +46,9 @@ depends_on:
 - [x] 不适用：Feature flag。设计第 5 节不启用
 
 ## 本地验证记录（2026-11-24）
-
 - 21 个相关 Vitest 文件 / 288 项通过；补充菜单阻断、批量清空及确认指纹变化后，对应定向测试再次通过。工作区原有未提交改动保留，没有提交。
 - `npm run typecheck`、`npm run check:architecture-guard`、`npm run check:agent-evals:smoke`（4/4）、`npm run check:dev-agent-workflow-verify`、`npm run check:docs-governance`、`npm run check:css`、`npm run check:css-class-contract` 通过。文档治理仍报告其他文档的既存路径警告。
 - `npm run test:e2e:desktop-project -- --grep "正字法转写"`：1 项通过，隐藏窗口。覆盖菜单添加、含草稿合并取消、按层清空、拆分草稿冲突默认焦点及显式覆盖保留右段。实运行截图在该次 `test-results` 输出目录，不进 git。
-- 新增模块及草稿/拆并控制器的定向 ESLint 通过。`check:ui-design-draft` 本地无 PR 正文时按脚本规则跳过，不将跳过记作 PR 门禁通过。
-- Pixso 三张局部稿已用设计系统组件重做并核对截图；当前不包含桌面 EAF 导出入口，也未做打包版、Windows 或真实材料验收。
-
-### 手测反馈回归（2026-11-24）
-
-- 修复平级正字法行因视觉深度为 0 而不画树线接头；组内行缝也按宿主关系连续。名称保持平级。
-- 新增工作区回归：验证平级名称、接头坐标。相关 3 个 Vitest 文件 / 45 项通过，typecheck、architecture guard、docs governance 通过。
-- 定向 Electron 用例通过：在正字法层被选中时分别从正字法轨道和波形拖建；读回宿主新 unit，立即在两行找到同一 id 的可见空段，核对非透明底色。树线干线与接头在同一帧测得横坐标相同、纵向无间隙，并检查运行截图。
-- 用户报告主层缺段随后自行恢复。本轮未稳定复现该暂态，未将其宣称为已修复，也未为此改动存储逻辑。
-
-- 后续缩进澄清：译文保留向右一档，正字法平级。定向 Electron 已断言真实名称坐标并截图检查；首次创建语音层成功，重复创建显示已有同类层的具体提示。相关 3 个 Vitest 文件 / 51 项、typecheck、architecture guard、docs governance 通过。
-
-- 树干线验收更正：此前检查的是名称右移，未覆盖用户要求。已将 Electron 断言改为竖向树干线坐标，先复现译文与正字法树干线同列，再修正为右移一档；相邻行列变化补横线。42 项定向 Vitest 与桌面回归通过，并核对新截图。
-
-- 用户指定「层树·关系线 v2」（81:4474）后重新对照：移除上一版行交界阶梯线，主干沿宿主节点列贯穿子树，横接在子节点前留 4px；正字法保持平级语义。按宿主和子层列生成连续线段，经过同列其他节点时留空避让。44 项定向 Vitest、桌面回归、typecheck、architecture guard、CSS 检查通过，已核对运行截图。
-
-## Commit 阶段证据模板
-
-```
-<标题，说明为什么要共用语段>
-
-Verified:
-- npx vitest run <上列路径> → pass
-- npm run typecheck → pass
-- npm run check:architecture-guard → pass
-- spec: docs/execution/specs/parallel-orthography-tiers/
-```
 
 ## Post-merge
 

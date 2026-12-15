@@ -61,16 +61,16 @@ describe('specTasksFailures', () => {
   const sixty = '- [ ] verify\r\n'.repeat(60);
 
   it('counts physical lines including blanks, with or without a final newline', () => {
-    expect(specTasksFailures(task, sixty, true)).toEqual([]);
+    expect(specTasksFailures(task, sixty)).toEqual([]);
     for (const tail of ['last line', '\n']) {
-      expect(specTasksFailures(task, sixty + tail, true)[0]).toContain('61 lines');
+      expect(specTasksFailures(task, sixty + tail)[0]).toContain('61 lines');
     }
   });
 
-  it('limits only changed tasks and keeps the lifecycle check global', () => {
-    expect(specTasksFailures(task, sixty + 'more', false)).toEqual([]);
-    expect(specTasksFailures('docs/execution/specs/_template/tasks.md', sixty + 'more', true)).toEqual([]);
-    expect(specTasksFailures(task, '- [x] done', false)[0]).toContain('delete');
+  it('checks every spec for both length and lifecycle, excluding the template', () => {
+    expect(specTasksFailures(task, sixty + 'more')[0]).toContain('61 lines');
+    expect(specTasksFailures('docs/execution/specs/_template/tasks.md', sixty + 'more')).toEqual([]);
+    expect(specTasksFailures(task, '- [x] done')[0]).toContain('delete');
   });
 
   it('asks to delete a spec whose tasks are all checked', () => {
