@@ -1,5 +1,5 @@
 ---
-title: 解语 Copilot 项目级开发约束（canonical full text）
+title: 解语工程规范
 doc_type: agent-instructions
 status: active
 owner: repo
@@ -7,7 +7,7 @@ last_reviewed: 2026-12-15
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
-# 解语 (Jieyu) — Copilot 项目级开发约束
+# 解语工程规范
 
 ## 权威范围与单一事实来源
 
@@ -17,7 +17,7 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 - **若摘要与本文不一致**，以本文为准；更新项目级约束时只改本文正文，并同步检查 `AGENTS.md` 中的交叉引用是否仍正确。
 - **UI 文案与 AI 内部 formatter 文案分层**：用户可见字符串走 `dictKeys` / `src/i18n`；面向模型/工具输出的固定句式放在 **`src/ai/messages/`**（如 `structuredAnswerCopy.ts`），勿与界面字典混在同一命名空间。
 
-本文件用于约束在本仓库中运行的 AI 编码代理（GitHub Copilot、Cursor、Kimi-cli）。
+本规范适用于在解语仓库中工作的 AI 编码代理。
 
 ## 0. 适用范围
 

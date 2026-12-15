@@ -39,7 +39,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | E 定义、字段、词条与备注 | 从 operationHandlers 逐组到领域函数，联改 historyInvalidation.ts、sessionEdit.ts。先单宿主后多引用，核删除前宿主及恢复顺序。备注保留现有局部中断直至可逆替代通过或取得逐项决定 |
 | [x] | F 对话、投递与分析 | fieldDelivery.ts、modelRuns.ts、desktopCall.ts 对应处理器。区分原写、恢复投递、任务、候选、采纳和正式分析。先核独立写入不破坏旧编辑，再验正式修改完整回放 |
 | [x] | 06 组合与故障 | sessionHistory.fuzz.test.ts 扩到项目、甲乙稿及无关丙。独立模型记录可见值、共享步骤和游标。生成分叉、阻断、清理、重试、跳回，逐步比较。分别在首次写后、候选登记后、提交丢回复、外部完成前插入故障，保留 seed、path 和缩减序列 |
-| [ ] | 07 收口 | 从 UndoPolicy 删除 keep，核实调用方和旧回执。对照已合并基点确认待迁为零、每个例外有决定及回放证据。同步 copilot-instructions.md §8.1 与路线图，附 CI、重开和故障结果。合并前核对最终 HEAD 的 desktop-flow 及全量 quality，按 ADR-0051 清退已完成规格 |
+| [ ] | 07 收口 | 从 UndoPolicy 删除 keep，核实调用方和旧回执。对照已合并基点确认待迁为零、每个例外有决定及回放证据。同步 ENGINEERING.md §8.1 与路线图，附 CI、重开和故障结果。合并前核对最终 HEAD 的 desktop-flow 及全量 quality，按 ADR-0051 清退已完成规格 |
 
 ### 每组交付顺序与回退
 

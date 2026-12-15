@@ -4,4 +4,4 @@ globs: src/pages/**/*.{ts,tsx}
 alwaysApply: false
 ---
 
-职责、复杂度与落位见 copilot-instructions.md §一至三，运行 check:architecture-guard。
+职责、复杂度与落位见 ENGINEERING.md §一至三，运行 check:architecture-guard。

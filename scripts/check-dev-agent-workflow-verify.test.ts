@@ -45,6 +45,7 @@ describe('isDevAgentConfigOnlyChange', () => {
         { path: '.cursor/hooks/stop-verify.mjs', status: 'M' },
         { path: 'scripts/check-dev-agent-workflow-verify.mjs', status: 'M' },
         { path: 'AGENTS.md', status: 'M' },
+        { path: 'ENGINEERING.md', status: 'M' },
       ]),
     ).toBe(true);
   });

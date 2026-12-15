@@ -5,7 +5,7 @@ argument-hint: "输入问题范围与优先级（例如：仅修复 src/pages �
 tools: [read, search, execute, edit, todo]
 user-invocable: true
 ---
-仅在明确要求紧急修复时处理指定范围的 P0/P1 样式回归，优先最小改动。按 copilot-instructions.md §5.2.2、§8.1 复验实际界面与对应门禁。
+仅在明确要求紧急修复时处理指定范围的 P0/P1 样式回归，优先最小改动。按 ENGINEERING.md §5.2.2、§8.1 复验实际界面与对应门禁。
 
 ## 硬性约束
 - 禁止无关重构与批量美化。

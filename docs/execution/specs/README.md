@@ -23,7 +23,7 @@ docs/execution/specs/
     └── tasks.md
 ```
 
-## 触发条件（与 [copilot-instructions.md](../../../copilot-instructions.md) §5.2.1 一致）
+## 触发条件（与 [ENGINEERING.md](../../../ENGINEERING.md) §5.2.1 一致）
 
 跨模块新功能、重大架构调整、持久化格式或迁移、复杂交互使用三件套。单一文件类型和数量不决定立项。按上方 §5.2.1 判断，桌面 UI 仍需相应设计证据。
 

@@ -4,4 +4,4 @@ globs: src/db/**/*.{ts,tsx}
 alwaysApply: false
 ---
 
-读回验证见 AGENTS.md §4，迁移与历史见 copilot-instructions.md §5.2.1、§8.1。
+读回验证见 AGENTS.md §4，迁移与历史见 ENGINEERING.md §5.2.1、§8.1。

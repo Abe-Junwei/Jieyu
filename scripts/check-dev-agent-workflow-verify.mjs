@@ -26,7 +26,7 @@ const DEV_AGENT_CONFIG_PATHS = [
   '.cursorindexingignore',
   'AGENTS.md',
   'AI_QUICKSTART.md',
-  'copilot-instructions.md',
+  'ENGINEERING.md',
   'scripts/check-dev-agent-workflow-verify.mjs',
   'scripts/check-dev-agent-workflow-verify.test.ts',
   'scripts/check-spec-research-filled.mjs',
@@ -163,7 +163,7 @@ export function verifyDevAgentWorkflow(changedFiles, injected = {}) {
       [
         'SDD 触发信号已出现，但没有仍存在、且 design 不是 draft 的 specs/<slug>/ 三件套。',
         'specs/README.md、纯删除、以及 draft 都不算 Implement 已有规格。',
-        '按 copilot-instructions.md §5.2.1 关联风险对应的规格，记录复用依据、决策和验证方法。',
+        '按 ENGINEERING.md §5.2.1 关联风险对应的规格，记录复用依据、决策和验证方法。',
         lines,
       ].join('\n'),
     );

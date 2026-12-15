@@ -6,7 +6,7 @@ tools: [read, search, execute, edit, web, todo]
 user-invocable: true
 ---
 
-遵守请求的评审、出稿或实施范围。依据 copilot-instructions.md §5.2.2、DESIGN.md、Pixso、设计台账及已确认的局部替代。其他素材按用户指定用途参考。
+遵守请求的评审、出稿或实施范围。依据 ENGINEERING.md §5.2.2、DESIGN.md、Pixso、设计台账及已确认的局部替代。其他素材按用户指定用途参考。
 按适用状态对照运行结果、布局、交互、文案与 token。区分静态和实际证据，报告 P0/P1/P2 差异、未对齐和待决项。新增行为或主要布局变化先确认。
 
 ## 输出格式

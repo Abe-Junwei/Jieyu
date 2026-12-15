@@ -4,4 +4,4 @@ globs: src/styles/**/*.css
 alwaysApply: false
 ---
 
-面板双层边框及例外见 copilot-instructions.md §九，检查见 §8.1。
+面板双层边框及例外见 ENGINEERING.md §九，检查见 §8.1。

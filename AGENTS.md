@@ -8,12 +8,12 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 # Agent instructions (Jieyu)
 
-在安全与权限边界内，当前用户指令优先于技能。按任务查阅 [路由表](AI_QUICKSTART.md) 和 [工程约束](copilot-instructions.md) 相关章节。
+在安全与权限边界内，当前用户指令优先于技能。按任务查阅 [路由表](AI_QUICKSTART.md) 和 [工程约束](ENGINEERING.md) 相关章节。
 
 ## Jieyu 项目约束
 
-- **编排层 vs controller 边界、目录落位、复杂度阈值（300 行 / 12 hooks）、面板 CSS 双层边框**：见 [copilot-instructions.md](copilot-instructions.md) §0 / §一 / §二 / §三 / §九。
-- 风险评估、调研与 SDD 触发条件见 [工程约束 §五](copilot-instructions.md)。
+- **编排层 vs controller 边界、目录落位、复杂度阈值（300 行 / 12 hooks）、面板 CSS 双层边框**：见 [ENGINEERING.md](ENGINEERING.md) §0 / §一 / §二 / §三 / §九。
+- 风险评估、调研与 SDD 触发条件见 [工程约束 §五](ENGINEERING.md)。
 
 - **ReadyWorkspace 装配**：波形 / UI state / segment scope 的 API **不得**从 `useTranscriptionData` 的 `data` 上取；见 [docs/architecture/ReadyWorkspace-数据域与壳层装配边界.md](docs/architecture/ReadyWorkspace-数据域与壳层装配边界.md)；门禁含于 `npm run check:architecture-guard`（`audit:ready-workspace-timeline-host`）。
 - **docs 落位与治理**：[.cursor/rules/jieyu-docs-governance.mdc](.cursor/rules/jieyu-docs-governance.mdc) 与 `npm run check:docs-governance`。
@@ -21,12 +21,12 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 
 - **桌面交付**：产品只做桌面版（[ADR-0063](docs/adr/0063-desktop-only-after-electron-skeleton.md)）。新或敏感的 Web API 用特性检测；#329 完成前合并门槛仍是 `npm run test:e2e:chromium`；桌面冒烟与桌面流程（`desktop-flow`，`npm run test:e2e:desktop-project`）见 `.github/workflows/electron-smoke.yml`。智能体默认靠 CI `desktop-flow`，不在本机跑整套；确需本机验证时只跑相关用例：`npm run test:e2e:desktop-project -- --grep "<用例名>"`。本机脚本默认设 `JIEYU_DESKTOP_HIDE_WINDOW=1`，测试窗口不显示、不抢焦点；CI 保持显示。
-- **精稿／视觉／handoff**：先按 [copilot-instructions.md §5.2.2](copilot-instructions.md#522-精稿先核实--定差异--出稿--采用与清退) 核实现状、设计依据和授权，再出稿；采用与旧稿退出按 [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾)。用户可见文案走 `dictKeys`／字典。
+- **精稿／视觉／handoff**：先按 [ENGINEERING.md §5.2.2](ENGINEERING.md#522-精稿先核实--定差异--出稿--采用与清退) 核实现状、设计依据和授权，再出稿；采用与旧稿退出按 [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾)。用户可见文案走 `dictKeys`／字典。
 - **AI formatter 文案 vs UI 文案分层**：模型/工具输出固定句式放 `src/ai/messages/`，与界面字典不混命名空间。
-- **单人合并门槛**：完成前必跑 `npm run typecheck` + 触及域的 `vitest`；路径触发的本地检查、桌面语言和基线规则见 [copilot-instructions.md §8.1](copilot-instructions.md#81-按改动触发本地检查)。桌面相关 E2E 按 AI_QUICKSTART 路由，旧网页仍跑 `npm run test:e2e:chromium`。E2E 修稳，不长期 skip。依赖手动升，顺序见 [DEPENDENCY_UPGRADE_PLAYBOOK.md](docs/development/DEPENDENCY_UPGRADE_PLAYBOOK.md)。
+- **单人合并门槛**：完成前必跑 `npm run typecheck` + 触及域的 `vitest`；路径触发的本地检查、桌面语言和基线规则见 [ENGINEERING.md §8.1](ENGINEERING.md#81-按改动触发本地检查)。桌面相关 E2E 按 AI_QUICKSTART 路由，旧网页仍跑 `npm run test:e2e:chromium`。E2E 修稳，不长期 skip。依赖手动升，顺序见 [DEPENDENCY_UPGRADE_PLAYBOOK.md](docs/development/DEPENDENCY_UPGRADE_PLAYBOOK.md)。
 - **数据访问（P2-3）**：新的存储操作走 [ADR-0048](docs/adr/0048-storage-port.md) 的业务操作接口（`src/db/storagePort.ts`）。一次操作一次事务，调用方不传表名、不拿事务回调。浏览器实现是 Dexie Table API；SQLite 实现是 #275。既有直连 db 的模块由 #280 分批迁。不再新增 `db.collections.*`；`findOne` / `removeBySelector` 遇到没有索引的选择器在开发和测试里会抛 `DexieNonIndexedQueryError`。整表读必须显式（`toArray()` 或 `find().exec()` 加 `shortcut:` 注释说明为什么可以）。
 - **智能体运行时**：只有 Vercel AI SDK `ToolLoopAgent`（`src/ai/runtime/`）。多步循环、工具结果回到模型、审批都只接这里；`src/ai/chat/agentLoopRunner.ts` / `agentLoop.ts` 冻结，只修 bug。领域代码不读某个运行时的私有字段。见 [ADR-0056](docs/adr/0056-single-agent-runtime-toolloopagent.md) 与主路线图 §2.2.0。
-- **Feature flag**：高风险或 UI 觉察大改默认套 flag，`false` 合并、自用 1 周后切默认 `true`；见 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 与 [copilot-instructions.md](copilot-instructions.md) §五。
+- **Feature flag**：高风险或 UI 觉察大改默认套 flag，`false` 合并、自用 1 周后切默认 `true`；见 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 与 [ENGINEERING.md](ENGINEERING.md) §五。
 
 ## 执行边界
 

@@ -137,7 +137,7 @@ const ENTRY_LINK_FILES = [
   'README.md',
   'AGENTS.md',
   'AI_QUICKSTART.md',
-  'copilot-instructions.md',
+  'ENGINEERING.md',
   '.github/pull_request_template.md',
 ];
 
