@@ -553,7 +553,6 @@ export const enUSDictionary = {
   'app.directory.expand': 'Expand {name}',
   'app.directory.collapse': 'Collapse {name}',
   'app.directory.noRole': 'No role',
-  'app.directory.varietySummary': 'Dialects {dialects} · Local varieties {varieties}',
   'app.directory.schemeSummary': 'Orthographies {count}',
   'app.directory.manageSchemes': 'Manage orthographies',
   'app.directory.assignRoleFirst': 'Assign a role before adding a child.',

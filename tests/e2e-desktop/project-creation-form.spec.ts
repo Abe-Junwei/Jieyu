@@ -1577,7 +1577,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(selectedChoice).toBeFocused();
         await removeLanguage.focus();
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
-        const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
+        const sections = editor.locator('.directory-language-profile .form-disclosure > summary, .directory-varieties > h3');
         const headings = zh
           ? ['基本信息', '类型与谱系', '方言与土语', '语言标识']
           : [
@@ -1590,7 +1590,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         for (const [index, heading] of headings.entries())
           await expect(sections.nth(index)).toContainText(heading);
         const heights = await sections.evaluateAll((nodes) =>
-          nodes.map((node) => node.getBoundingClientRect().height),
+          nodes.map((node) => {
+            const box = node.getBoundingClientRect();
+            if (node.tagName !== 'SUMMARY') return box.height;
+            const style = getComputedStyle(node.parentElement!);
+            return box.height + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+              + parseFloat(style.borderTopWidth);
+          }),
         );
         expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
 
@@ -1759,10 +1765,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await sections.first().press('Enter');
         await editName.fill(originalLanguageName);
         await expect(saveLanguage).toHaveCount(0);
-        const childGroup = editor.locator('.directory-content details').filter({
-          hasText: zh ? '方言与土语' : 'Dialects and local varieties',
-        });
-        await childGroup.locator('summary').press('Enter');
+        const childGroup = editor.locator('.directory-varieties');
         const addChild = childGroup.getByRole('button', {
           name: zh ? '添加方言' : 'Add dialect',
           exact: true,
@@ -1772,7 +1775,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           childGroup.getByRole('textbox', { name: zh ? '方言第 1 项' : 'Dialects, entry 1' }),
         ).toBeFocused();
         await childGroup.getByRole('textbox').fill('North');
-        await addChild.click();
+        await addChild.press('Enter');
         await childGroup.getByRole('textbox').last().fill('South');
         await capturePanelThemes(childGroup, 'directory-children');
         await childGroup.getByRole('button', { name: /North$/ }).press('Enter');
@@ -1781,7 +1784,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await cancel();
         await expect(childGroup.locator('input')).toHaveCount(0);
         await expect(addChild).toBeFocused();
-        await addChild.click();
+        await addChild.press('Enter');
         const south = zh ? '南部' : 'Trial dialect';
         const river = zh ? '河谷' : 'River';
         const west = zh ? '西部' : 'West';
@@ -1789,7 +1792,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await saveLanguage.click();
         await expect(saveLanguage).toHaveCount(0);
         await expect(childGroup.locator('input')).toHaveCount(0);
-        await expect(childGroup).toHaveAttribute('open');
+        await expect(childGroup.locator('.variety-tree')).toBeVisible();
         const removeChild = childGroup.getByRole('button', {
           name: zh ? '删除「南部」' : 'Delete Trial dialect',
         });
@@ -1800,6 +1803,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.locator('.language-parent').press('Enter');
         await expect(action(south)).toBeFocused();
         const localTrigger = action(zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect');
+        await action(south).hover();
+        await expect(localTrigger).toHaveCSS('width','24px');
+        await expect(localTrigger).toHaveCSS('height','24px');
         await localTrigger.click();
         const localInput = childGroup.getByRole('textbox');
         await expect(localInput).toBeFocused();
@@ -1807,7 +1813,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await localInput.press('Enter');
         await expect(localInput).toHaveCount(0);
         await expect(localTrigger).toBeFocused();
-        await addChild.click();
+        await addChild.press('Enter');
         await childGroup.getByRole('textbox').fill(west);
         await saveLanguage.click();
         await expect(action(river)).toBeVisible();
@@ -1819,7 +1825,51 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           return box.top + box.height / 2;
         });
         expect(Math.abs(await middle(south) - await middle(river))).toBeLessThan(1);
+        const fork = await childGroup.locator('.variety-tree').evaluate((tree) => {
+          const labels = [...tree.querySelectorAll('.variety-label')];
+          const centers = labels.map((label) => {
+            const box = label.getBoundingClientRect();
+            return box.top + box.height / 2;
+          });
+          const line = getComputedStyle(labels[0]!, '::after');
+          return {
+            offset: centers[0]! - (centers[1]! + centers[3]!) / 2,
+            gap: line.marginLeft,
+            line: line.height,
+            arm: getComputedStyle(labels[1]!.parentElement!, '::before').width,
+          };
+        });
+        expect(Math.abs(fork.offset)).toBeLessThan(1);
+        expect(fork).toMatchObject({ gap: '8px', line: '1px', arm: '104px' });
+        await action(south).press('ArrowRight');
+        await expect(action(river)).toBeFocused();
+        await action(river).press('ArrowLeft');
+        await expect(action(south)).toBeFocused();
         await capturePanelThemes(childGroup, 'directory-varieties');
+        await localTrigger.press('Enter');
+        await localInput.fill(river);
+        await localInput.press('Enter');
+        await expect(localInput).toHaveAttribute('aria-invalid', 'true');
+        await localInput.fill('Lower river');
+        const y = (locator: Locator) => locator.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        });
+        const upper = await middle(river);
+        const lower = await y(localInput);
+        expect(Math.abs((upper + lower) / 2 - await middle(south))).toBeLessThan(1);
+        expect(Math.abs(lower - upper - 64)).toBeLessThan(1);
+        const treeEntry = childGroup.locator('.directory-local-entry');
+        const entryBox = await treeEntry.boundingBox();
+        const viewport = await childGroup.locator('.variety-scroll').boundingBox();
+        const treeFooter = await editor.locator('.form-action-bar').boundingBox();
+        expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(viewport!.x + viewport!.width + 1);
+        expect(entryBox!.y + entryBox!.height).toBeLessThanOrEqual(treeFooter!.y);
+        await childGroup.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+        await capturePanelThemes(childGroup, 'directory-tree-fork');
+        await localInput.press('Escape');
+        await expect(localTrigger).toBeFocused();
+        await expect(saveLanguage).toHaveCount(0);
         await removeChild.focus();
         await expect(page.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.')).toBeVisible();
         await action(river).click();
@@ -1828,20 +1878,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editName).toHaveValue(south);
         await editor.locator('.language-parent').click();
         await expect(action(south)).toBeFocused();
+        await action(river).hover();
         await action(zh ? '删除「河谷」' : 'Delete River').click();
         await expect(childGroup.getByRole('status')).toContainText(south + ' / ' + river);
         await capturePanelThemes(childGroup, 'directory-local-removal');
+        await action(west).hover();
         await action(zh ? '删除「西部」' : 'Delete West').click();
         await saveLanguage.click();
         await expect(removeChild).toBeEnabled();
+        await action(south).hover();
         await removeChild.click();
         await expect(childGroup.getByRole('status')).toContainText(south);
         await capturePanelThemes(childGroup, 'directory-removal');
-        await childGroup.locator('summary').press('Enter');
         const pending = zh ? '待移除 1 项' : 'Pending removal (1)';
-        await expect(childGroup.locator('summary')).toContainText(pending);
+        await expect(childGroup.locator('summary')).toHaveCount(0);
         await expect(editor.locator('.form-action-bar')).toContainText(pending);
-        await expect(childGroup.locator('summary .form-caption')).toHaveCount(0);
+        await expect(childGroup.locator('[data-removed=true]')).toHaveCount(1);
         await capturePanelThemes(editor, 'directory-pending');
         await saveLanguage.click();
         await expect(childGroup.getByText(south,{exact:true})).toHaveCount(0);

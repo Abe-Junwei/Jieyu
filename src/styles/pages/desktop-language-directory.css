@@ -74,6 +74,11 @@
   line-height: 1.6;
   margin: 0;
 }
+.directory-varieties > .directory-child-editor > p,
+.form-delete-confirmation > p,
+.scheme-empty > p {
+  overflow-wrap: anywhere;
+}
 .directory dd {
   margin: 4px 0 0;
   white-space: pre-wrap;
@@ -485,76 +490,198 @@
 .directory-tree-row .directory-tree-actions > .panel-button:focus-visible {
   opacity: 1;
 }
-.directory-child-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-.directory-children {
+.directory-varieties {
+  min-width: 0;
   container: varieties / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+}
+.variety-scroll {
+  --step: max(18em, clamp(256px, round(down, (100cqi + 16px) / 3, 1px), 320px));
+  --tree-accent: var(--brand-solid);
+  --arm: 104px;
+  --node-indent: 20px;
+  overflow-x: auto;
+  padding-block: 8px 16px;
+}
+[data-theme='dark'] .variety-scroll {
+  --tree-accent: color-mix(in srgb, var(--brand-solid) 52%, var(--text-primary));
+}
+.variety-headings {
+  display: flex;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.variety-headings > span {
+  flex: 0 0 var(--step);
+  font-size: var(--type-meta-tool-size);
+}
+.variety-headings > span:last-child {
+  flex-basis: auto;
+  white-space: nowrap;
+}
+.variety-tree,
+.variety-tree ul {
+  padding: 0;
+  margin: 0;
   list-style: none;
-  padding: 0;
-  margin: 0;
+  position: relative;
 }
-.directory-children .creation-dialect {
+.variety-tree {
+  width: max-content;
+  min-width: 100%;
+}
+.variety-branch {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: var(--space-3);
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  align-items: start;
+  position: relative;
+  grid-template-columns: auto;
+  align-items: center;
+  min-height: 64px;
+  --wire: var(--border-control);
 }
-.directory-children .creation-dialect-row,
-.directory-child-editor .creation-child-list:not(:empty) {
-  min-width: 0;
+.variety-branch:has(> ul) {
+  grid-template-columns: var(--step) auto;
+}
+.variety-label {
+  position: relative;
+  width: fit-content;
+  display: flex;
+  align-items: center;
   min-height: 32px;
-  margin-block: 0;
+  max-width: calc(var(--step) - 16px);
+  overflow-wrap: anywhere;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
 }
-.directory-children .creation-dialect-row > div {
-  min-width: 0;
+.variety-branch:not([data-input]) > .variety-label {
+  align-self: start;
+  top: var(--branch-center, 50%);
+  transform: translateY(-50%);
+  padding-left: var(--node-indent);
+  box-sizing: border-box;
+}
+.variety-branch:has(> ul) > .variety-label {
+  width: calc(var(--step) - var(--arm) - 1px);
+}
+.variety-branch:not([data-input]) > .variety-label::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 4px);
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.variety-tree > li > .variety-label::before {
+  background: var(--brand-solid);
+  border-color: var(--brand-solid);
+}
+.variety-branch:has(> ul) > .variety-label::after {
+  content: '';
+  height: 1px;
   flex: 1;
+  /* Center a one-pixel stroke on the same pixel as the nine-pixel junction. */
+  transform: translateY(0.5px);
+  margin-left: 8px;
+  background: var(--wire);
 }
-.directory-child-editor .panel-button[data-child] {
+.variety-branch > ul::before,
+.variety-branch > ul > li::before {
+  content: '';
+  position: absolute;
+  background: var(--wire);
+}
+.variety-branch > ul::before {
+  left: calc(-1 * var(--arm) - 1px);
+  width: 1px;
+  top: var(--fork-top);
+  height: var(--fork-height);
+}
+.variety-branch > ul > li::before {
+  left: calc(-1 * var(--arm));
+  top: var(--branch-center);
+  height: 1px;
+  width: var(--arm);
+  background: var(--incoming, var(--border-control));
+}
+.variety-branch:is([data-active='true'], :has(> .variety-label:is(:hover, :focus-within))) {
+  --wire: var(--tree-accent);
+}
+.variety-branch:is([data-active='true'], :has(> .variety-label:is(:hover, :focus-within)))
+  > .variety-label
+  > :is(strong, [data-child]) {
+  color: var(--tree-accent);
+}
+.variety-branch > ul {
+  --incoming: var(--wire);
+}
+.variety-label > :is(strong, span, button) {
+  max-width: calc(var(--step) - var(--arm) - var(--node-indent) - 60px);
   min-width: 0;
+}
+.directory[data-sidebar] .variety-label .panel-button[data-child] {
+  padding: 0;
+  border: 0;
+  font: inherit;
   text-align: start;
-  justify-content: flex-start;
   white-space: normal;
   overflow-wrap: anywhere;
+  justify-content: start;
 }
-.directory-child-editor .creation-variety-tag {
-  background: transparent;
-  padding: 0;
+.variety-branch:not(:has(> ul)) > .variety-label > :is(span, [data-child]) {
+  max-width: calc(var(--step) - 96px);
 }
-.directory-child-editor .creation-variety-tag[data-removed='true'] > [data-child] {
+.directory .variety-branch > .variety-label [data-child]:disabled {
+  opacity: 1;
+}
+.variety-tools [aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.variety-label:has([data-removed='true']) [data-child] {
   text-decoration: line-through;
+}
+.variety-tools {
+  display: flex;
+  align-items: center;
+  --icon-btn-border: none;
+  --icon-btn-background: transparent;
+  opacity: 0;
+  width: 0;
+  pointer-events: none;
+}
+.directory .variety-tools .icon-btn {
+  --icon-btn-height: 24px;
+  --icon-btn-min-width: 24px;
+  flex: none;
+  width: 24px;
+}
+.variety-label:is(:hover, :focus-within) > .variety-tools:not(:empty),
+.variety-branch[data-active='true'] > .variety-label > .variety-tools:not(:empty) {
+  opacity: 1;
+  width: auto;
+  pointer-events: auto;
+  padding-left: 4px;
+  margin-right: -4px;
 }
 .directory-child-editor input {
   box-sizing: border-box;
   width: 100%;
 }
 .directory-local-entry {
+  scroll-margin: 56px 4px 116px;
   display: flex;
   flex-wrap: wrap;
-  min-width: 0;
   align-items: start;
-  gap: var(--space-2);
-  flex: 1 1 100%;
+  gap: 8px;
+  width: calc(var(--step) - 16px);
+  padding-block: 8px;
 }
 .directory-local-entry > div {
-  flex: 1 1 10em;
+  flex: 1 1 8em;
   min-width: 0;
   display: grid;
-  gap: var(--space-1);
-}
-@container varieties (width < 34em) {
-  .directory-children .creation-dialect {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
+  gap: 4px;
 }
 .directory-language-profile {
   /* Extend the sticky surface through project-info-scroll's bottom padding. */

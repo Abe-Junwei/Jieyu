@@ -10,7 +10,7 @@ export type Draft = {
   kind: LanguageVarietyKind;
   name: string;
 };
-function varietyView({ model, language }: DirectoryContext, drafts: Draft[], removed: string[]) {
+function varietyView({ model, language }: DirectoryContext) {
   const children = model.nodes.filter((n) => n.parentId === language.id);
   const dialects = children.filter((n) => n.varietyKind === 'dialect');
   const parents = new Set([language.id, ...dialects.map((n) => n.id)]);
@@ -18,16 +18,7 @@ function varietyView({ model, language }: DirectoryContext, drafts: Draft[], rem
     (n) => n.varietyKind === 'vernacular' && n.parentId && parents.has(n.parentId),
   );
   const visible = [...children.filter((n) => n.varietyKind !== 'vernacular'), ...locals];
-  const count = (kind: Draft['kind']) =>
-    visible.filter((n) => n.varietyKind === kind && !removed.includes(n.id)).length +
-    drafts.filter((d) => d.kind === kind).length;
-  return {
-    children,
-    dialects,
-    locals,
-    visible,
-    counts: { dialects: count('dialect'), varieties: count('vernacular') },
-  };
+  return { children, dialects, locals, visible };
 }
 
 export function useLanguageDraft(context: DirectoryContext, research: boolean) {
@@ -115,7 +106,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
       setDrafts,
       removed,
       setRemoved,
-      view: varietyView(context, drafts, removed),
+      view: varietyView(context),
     },
   };
 }

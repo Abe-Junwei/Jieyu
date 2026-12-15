@@ -490,7 +490,6 @@ export const DICT_KEYS = [
   'app.directory.expand',
   'app.directory.collapse',
   'app.directory.noRole',
-  'app.directory.varietySummary',
   'app.directory.schemeSummary',
   'app.directory.manageSchemes',
   'app.directory.assignRoleFirst',

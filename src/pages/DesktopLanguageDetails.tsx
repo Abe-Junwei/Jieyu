@@ -172,7 +172,9 @@ export function ProfileFields({
       onClickCapture={(event) => {
         if (
           context.failure &&
-          (event.target as HTMLElement).closest('.form-list-action, .form-inline-actions')
+          (event.target as HTMLElement).closest(
+            '.variety-tools, .directory-local-entry, .form-inline-actions',
+          )
         )
           context.clearFailure();
       }}
@@ -194,7 +196,7 @@ export function ProfileFields({
           String(data.get('name')).trim() !== label ||
           ['abbreviation', ...main].some((key) => String(data.get(key)).trim() !== valueFor(key));
         setProfileDirty(changed);
-        if (['language_type', 'family', 'subfamily', 'branch'].includes(target.name)) {
+        if (['name', 'language_type', 'family', 'subfamily', 'branch'].includes(target.name)) {
           const { name, value } = target;
           setPreview((current) => ({ ...current, [name]: value.trim() }));
         }
@@ -212,10 +214,15 @@ export function ProfileFields({
       )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
-        <LanguageSummary context={local} preview={preview} draft={childrenDraft} />
+        <LanguageSummary context={local} preview={preview} />
       </div>
       {form}
-      <DesktopLanguageChildren context={local} formId={formId} {...childrenDraft} />
+      <DesktopLanguageChildren
+        rootName={preview.name?.trim() || label}
+        context={local}
+        formId={formId}
+        {...childrenDraft}
+      />
       <LanguageBindings context={local} adding={!!childrenDraft.drafts.length} />
       <div onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>

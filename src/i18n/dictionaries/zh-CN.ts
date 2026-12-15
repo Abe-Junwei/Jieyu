@@ -505,7 +505,6 @@ export const zhCNDictionary = {
   'app.directory.expand': '展开{name}',
   'app.directory.collapse': '收起{name}',
   'app.directory.noRole': '未设置角色',
-  'app.directory.varietySummary': '方言 {dialects} · 土语 {varieties}',
   'app.directory.schemeSummary': '正字法 {count} 套',
   'app.directory.manageSchemes': '管理正字法',
   'app.directory.assignRoleFirst': '请先设置语言角色，再添加下级。',

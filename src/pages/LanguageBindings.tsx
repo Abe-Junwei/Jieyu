@@ -1,5 +1,4 @@
 import { profileDisplayValue } from './LanguageProfileField';
-import type { useLanguageDraft } from './useLanguageDraft';
 import { useId, useRef, useLayoutEffect } from 'react';
 import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -160,11 +159,9 @@ export function LanguageBindings({
 export function LanguageSummary({
   context,
   preview,
-  draft,
 }: {
   context: DirectoryContext;
   preview: Record<string, string>;
-  draft: ReturnType<typeof useLanguageDraft>['childrenDraft'];
 }) {
   const { model, language } = context;
   const locale = useLocale();
@@ -175,15 +172,11 @@ export function LanguageSummary({
   const classification = ['language_type', 'family', 'subfamily', 'branch']
     .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
     .filter(Boolean);
-  const { counts } = draft.view;
   const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
   return (
     <div className="directory-language-summary">
       <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
       {classification.length > 0 && <span>{classification.join(' / ')}</span>}
-      {(counts.dialects > 0 || counts.varieties > 0 || draft.removed.length > 0) && (
-        <span>{tf(locale, 'app.directory.varietySummary', counts)}</span>
-      )}
       <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
     </div>
   );

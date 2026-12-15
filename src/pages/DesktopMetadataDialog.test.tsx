@@ -554,11 +554,9 @@ it('keeps only root languages in the directory and adds local varieties under di
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const profileName = await screen.findByRole('textbox', { name: 'Name' });
-    const trigger = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
-    const disclosure = trigger.closest('details')!;
-    expect(disclosure).not.toHaveAttribute('open');
-    fireEvent.click(trigger);
-    const panel = within(disclosure);
+    const trigger = screen.getByText('Dialects and local varieties', { selector: 'h3' });
+    const panel = within(trigger.closest('section')!);
+    expect(panel.getByRole('list')).toBeVisible();
     const add = panel.getByRole('button', { name: 'Add dialect' });
     const working = screen.getByRole('checkbox', { name: 'Working languages' });
     fireEvent.click(working);
@@ -569,9 +567,8 @@ it('keeps only root languages in the directory and adds local varieties under di
     expect(add).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     const folded = screen
-      .getByText('Dialects and local varieties', { selector: 'summary span' })
-      .closest('details')!;
-    if (!folded.open) fireEvent.click(folded.querySelector('summary')!);
+      .getByText('Dialects and local varieties', { selector: 'h3' })
+      .closest('section')!;
     const childPanel = within(folded);
     fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect' }));
     const dialect = childPanel.getByRole('textbox', { name: 'Dialects, entry 1' });
@@ -591,7 +588,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await screen.findByRole('heading', { name: 'Parent saved' });
     expect(f.read().revision).toBe(1);
-    fireEvent.click(screen.getByText('Dialects and local varieties', { selector: 'summary span' }));
+    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
     const hill = await screen.findByRole('button', { name: 'Hill dialect' });
     expect(within(screen.getByRole('complementary')).queryByText('Hill dialect')).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
@@ -599,8 +596,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
     fireEvent.click(hill);
     await screen.findByRole('heading', { name: 'Hill dialect' });
-    const sub = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
-    if (!sub.closest('details')!.open) fireEvent.click(sub);
+    const sub = screen.getByText('Dialects and local varieties', { selector: 'h3' });
     fireEvent.click(screen.getByRole('button', { name: 'Add local variety' }));
     const vernacular = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
     expect(vernacular).toHaveFocus();
@@ -610,9 +606,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(save);
     await waitFor(() => expect(f.read().revision).toBe(2));
     await waitFor(() => expect(sub).not.toBeInTheDocument());
-    fireEvent.click(
-      await screen.findByText('Dialects and local varieties', { selector: 'summary span' }),
-    );
+    await screen.findByText('Dialects and local varieties', { selector: 'h3' });
     await screen.findByRole('button', { name: 'Valley speech' });
     const saved = f.read();
     const readLanguage = (id: string) =>
@@ -635,12 +629,10 @@ it('keeps only root languages in the directory and adds local varieties under di
     expect(screen.queryByRole('button', { name: 'Add dialect' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Valley speech/ }));
     await screen.findByRole('heading', { name: 'Valley speech' });
-    expect(
-      screen.queryByText('Dialects and local varieties', { selector: 'summary span' }),
-    ).toBeNull();
+    expect(screen.queryByText('Dialects and local varieties', { selector: 'h3' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Hill dialect/ }));
     await screen.findByRole('heading', { name: 'Hill dialect' });
-    fireEvent.click(screen.getByText('Dialects and local varieties', { selector: 'summary span' }));
+    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
     const leaf = saved.objectLanguages[2]!.languageId;
     fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
     expect(await readLanguage(leaf)).not.toBeNull();
@@ -1190,10 +1182,7 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const showChildren = async () => {
-      const trigger = await screen.findByText('Dialects and local varieties', {
-        selector: 'summary span',
-      });
-      if (!trigger.closest('details')!.open) fireEvent.click(trigger);
+      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
     };
     await showChildren();
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -1391,10 +1380,7 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     const button = (name: string) => screen.getByRole('button', { name });
     const click = (name: string) => fireEvent.click(button(name));
     const expand = async () => {
-      const heading = await screen.findByText('Dialects and local varieties', {
-        selector: 'summary span',
-      });
-      if (!heading.closest('details')!.open) fireEvent.click(heading);
+      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
     };
     await expand();
     for (const [i, name] of ['South', 'West'].entries()) {
@@ -1426,7 +1412,7 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     expect(saved.workingLanguages.some((n) => n.languageId === root!.languageId)).toBe(false);
     const rows = screen
       .getAllByRole('listitem')
-      .filter((li) => li.classList.contains('form-list-row'));
+      .filter((li) => li.matches('.variety-tree > li > ul > li'));
     expect(rows).toHaveLength(2);
     for (const row of rows)
       expect(within(row).getByRole('button', { name: 'River' })).toBeVisible();
