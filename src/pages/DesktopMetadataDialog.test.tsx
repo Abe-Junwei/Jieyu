@@ -488,13 +488,13 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const name = await screen.findByRole('textbox', { name: 'Name' });
-    const save = screen.getByRole('button', { name: 'Save language' });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     expect(f.read().revision).toBe(0);
     expect(screen.queryByLabelText('Classification path')).toBeNull();
     const iso = screen.getByLabelText('ISO 639-3');
     fireEvent.change(name, { target: { value: '' } });
     fireEvent.change(iso, { target: { value: 'XX' } });
+    const save = screen.getByRole('button', { name: 'Save language' });
     const basic = name.closest('details')!;
     fireEvent.click(basic.querySelector('summary')!);
     fireEvent.click(save);
@@ -506,10 +506,10 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
     expect(iso).toHaveAttribute('aria-invalid', 'true');
     await bar.findByText('Errors: 1');
     fireEvent.change(iso, { target: { value: '' } });
-    expect(save).toBeDisabled();
+    expect(save).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeEnabled();
     fireEvent.change(name, { target: { value: 'Discard draft' } });
-    expect(save).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save language' })).toBeEnabled();
     expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Karang');
@@ -528,7 +528,7 @@ it('opens a language editor immediately and keeps a draft until it is saved or c
       name: { und: 'Saved language' },
       profile: { fields: { canonical_tag: 'kth', classification_path: 'Existing path' } },
     });
-    expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     cleanup();
     resetDesktopSessions();
     const reopened = openDesktopSession(f.folder, [f.folder]);
@@ -645,7 +645,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
     expect(await readLanguage(leaf)).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Keep Valley speech' }));
-    expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Hill renamed' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
@@ -1181,7 +1181,7 @@ it('recovers the detail after a read error and focuses invalid codes across fold
       expect(input).toHaveAttribute('aria-invalid', 'true');
       fireEvent.change(input, { target: { value: '' } });
     }
-    expect(save).toBeDisabled();
+    expect(save).not.toBeInTheDocument();
     expect(f.read().revision).toBe(0);
   }));
 
@@ -1360,4 +1360,26 @@ it('saves scheme details, cancels removal safely and deletes only the selected s
     cleanup();
     resetDesktopSessions();
     expect(list(openDesktopSession(f.folder, [f.folder]).sessionId)).toEqual([]);
+  }));
+
+it('shows one action bar for the active draft and restores the project draft after cancelling language edits', () =>
+  withDirectory(async (f) => {
+    const title = await screen.findByDisplayValue('Original');
+    const bar = () => document.querySelector('.form-action-bar');
+    expect(bar()).toBeNull();
+    fireEvent.change(title, { target: { value: 'New title' } });
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.change(name, { target: { value: 'Draft' } });
+    expect(bar()).toHaveTextContent('Save language');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(bar()).toHaveTextContent('Save changes');
+    fireEvent.click(screen.getAllByRole('tab')[0]!);
+    fireEvent.change(title, { target: { value: 'Original' } });
+    expect(bar()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(f.close).toHaveBeenCalledOnce();
+    expect(f.read().revision).toBe(0);
   }));

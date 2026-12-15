@@ -222,48 +222,41 @@ export function ProfileFields({
           <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
         </FormDisclosure>
       </div>
-      {!dirty && context.projectActions ? (
-        <footer className="form-action-bar">{context.projectActions}</footer>
-      ) : (
-        <FormActionBar
-          form={formId}
-          cancel={() => {
-            const kind = childrenDraft.drafts.at(-1)?.kind;
-            edit(
-              '',
-              kind
-                ? `button[name="${kind}"]`
-                : restore.current
-                  ? `[name="${CSS.escape(restore.current)}"]`
-                  : undefined,
-            );
-          }}
-          disabled={!dirty}
-          title={t(locale, 'app.directory.saveLanguage')}
-          status={
-            <FormSaveStatus
-              error={
-                context.failure ||
-                (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
-              }
-              pending={
-                childrenDraft.removed.length
-                  ? tf(locale, 'app.directory.pendingCount', {
-                      count: childrenDraft.removed.length,
-                    })
-                  : undefined
-              }
-              message={
-                context.saving
-                  ? t(locale, 'app.directory.saving')
-                  : dirty
-                    ? t(locale, 'app.directory.stay')
-                    : undefined
-              }
-            />
-          }
-        />
-      )}
+      <FormActionBar
+        dirty={dirty}
+        form={formId}
+        cancel={() => {
+          const kind = childrenDraft.drafts.at(-1)?.kind;
+          edit(
+            '',
+            kind
+              ? `button[name="${kind}"]`
+              : restore.current
+                ? `[name="${CSS.escape(restore.current)}"]`
+                : undefined,
+          );
+        }}
+        disabled={context.saving}
+        title={t(locale, 'app.directory.saveLanguage')}
+        status={
+          <FormSaveStatus
+            error={
+              context.failure ||
+              (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
+            }
+            pending={
+              childrenDraft.removed.length
+                ? tf(locale, 'app.directory.pendingCount', {
+                    count: childrenDraft.removed.length,
+                  })
+                : undefined
+            }
+            message={
+              context.saving ? t(locale, 'app.directory.saving') : t(locale, 'app.directory.stay')
+            }
+          />
+        }
+      />
     </div>
   );
 }

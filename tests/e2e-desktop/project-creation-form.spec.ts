@@ -381,9 +381,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press('Shift+Tab');
         await expect(titleField).toBeFocused();
         await titleField.fill('');
+        await capturePanelThemes(details, 'project-edit');
         await details.locator('.panel-button--primary').click();
         await expect(titleField).toBeFocused();
         await titleField.fill(name);
+        await expect(details.locator('.form-action-bar')).toHaveCount(0);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
         if (fieldwork) await expect(details.locator('.language-role-checks input')).toHaveCount(2);
@@ -461,8 +463,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           })
           .click();
         await expect(page.locator('#metadata-description')).toHaveValue(description);
+        await expect(page.locator('.project-info-page .form-action-bar')).toHaveCount(0);
         await page
-          .getByRole('button', { name: locale === 'zh-CN' ? '取消' : 'Cancel', exact: true })
+          .locator('.project-info-actions')
+          .getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close', exact: true })
           .click();
       }
       // Creation history remains a recovery API, without a product navigation entry.
@@ -1495,6 +1499,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .getByRole('button', { name: zh ? '取消' : 'Cancel' })
             .click();
         await expect(editor.locator('.project-summary dl')).toHaveCount(2);
+        await expect(editor.locator('.form-action-bar')).toHaveCount(0);
         const split = editor.locator('.project-basic .project-split');
         const before = (await split.boundingBox())!;
         const bar = (await editor.getByRole('tablist').boundingBox())!;
@@ -1660,7 +1665,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const saveLanguage = action(zh ? '保存语言' : 'Save language');
         await expect(editName).toBeVisible();
         await expect(editor.locator('.directory-content .directory-properties')).toHaveCount(0);
-        await expect(saveLanguage).toBeDisabled();
+        await expect(saveLanguage).toHaveCount(0);
         const originalLanguageName = await editName.inputValue();
         await newLanguage.click();
         await languageName.fill('Temporary');
@@ -1692,21 +1697,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         expect(columns).toEqual(['304px 304px 304px', '304px 304px', '304px', '322px 322px']);
         const languageProfile = editor.locator('.directory-language-profile');
-        await expect(languageProfile.locator('.form-action-bar')).toBeInViewport({ ratio: 0.95 });
+        await expect(editor.locator('.form-action-bar')).toHaveCount(0);
+        await capturePanelThemes(editor, 'directory-idle');
         await expect(editor.locator('.project-info-actions')).toHaveText(
           'Language directory fixture',
         );
         await expect(languageProfile.locator('.directory-language-summary')).toContainText(
           zh ? '对象语言' : 'Object languages',
         );
-        const bottomGap = await languageProfile
-          .locator('.form-action-bar')
-          .evaluate(
-            (bar) =>
-              bar.closest('.project-info-scroll')!.getBoundingClientRect().bottom -
-              bar.getBoundingClientRect().bottom,
-          );
-        expect(Math.abs(bottomGap)).toBeLessThan(1);
         await expect(editName).toHaveCSS('height', '32px');
         await expect(editName).toHaveCSS('font-size', '14px');
         await expect(grid.locator('.dialog-field').first()).toHaveCSS('display', 'grid');
@@ -1716,6 +1714,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const familyField = editor.locator('input[name=family]');
         const originalFamily = await familyField.inputValue();
         await familyField.fill('Preview family');
+        await expect(languageProfile.locator('.form-action-bar')).toBeInViewport({ ratio: 0.95 });
+        const bottomGap = await languageProfile
+          .locator('.form-action-bar')
+          .evaluate(
+            (bar) =>
+              bar.closest('.project-info-scroll')!.getBoundingClientRect().bottom -
+              bar.getBoundingClientRect().bottom,
+          );
+        expect(Math.abs(bottomGap)).toBeLessThan(1);
         await expect(editor.locator('.directory-language-summary')).toContainText('Preview family');
         await familyField.fill(originalFamily);
         const glotto = editor.locator('input[name=glottocode]');
@@ -1742,7 +1749,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(sections.first().locator('.form-caption')).toContainText('1');
         await sections.first().press('Enter');
         await editName.fill(originalLanguageName);
-        await expect(saveLanguage).toBeDisabled();
+        await expect(saveLanguage).toHaveCount(0);
         const childGroup = editor.locator('.directory-content details').filter({
           hasText: zh ? '方言与土语' : 'Dialects and local varieties',
         });
@@ -1768,7 +1775,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await addChild.click();
         await childGroup.getByRole('textbox').fill('Trial dialect');
         await saveLanguage.click();
-        await expect(saveLanguage).toBeDisabled();
+        await expect(saveLanguage).toHaveCount(0);
         await expect(childGroup.locator('input')).toHaveCount(0);
         await expect(childGroup).toHaveAttribute('open');
         const removeChild = childGroup.getByRole('button', {
@@ -1916,7 +1923,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await bindings.locator('input').first().check();
         await expect(schemeFields.first()).toHaveValue(workingValue);
         await schemeFields.first().selectOption('');
-        await expect(saveLanguage).toBeDisabled();
+        await expect(saveLanguage).toHaveCount(0);
         await action(zh ? '管理正字法' : 'Manage orthographies').click();
         await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected','true');
         await expect(editor.getByRole('heading',{name:'Field script'})).toBeVisible();

@@ -1,4 +1,5 @@
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
+import { FormActionButtons } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
 
@@ -13,15 +14,14 @@ export function DirectoryFooter({
   saveDisabled?: boolean;
   cancelDisabled?: boolean;
 }) {
-  const locale = useLocale();
   return (
     <footer className="directory-footer">
-      <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
-        {t(locale, 'app.dashboard.cancel')}
-      </PanelButton>
-      <PanelButton type="submit" variant="primary" disabled={saveDisabled}>
-        {title}
-      </PanelButton>
+      <FormActionButtons
+        title={title}
+        cancel={cancel}
+        disabled={saveDisabled}
+        cancelDisabled={cancelDisabled}
+      />
     </footer>
   );
 }

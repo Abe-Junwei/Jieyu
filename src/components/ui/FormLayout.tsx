@@ -35,31 +35,58 @@ export function FormInlineRow({
   );
 }
 
-export function FormActionBar({
-  form,
-  status,
-  cancel,
-  disabled,
-  cancelDisabled = disabled,
-  title,
-}: {
+type FormActions = {
+  cancelTitle?: string;
   form?: string;
-  status?: ReactNode;
+  onSave?: () => void;
   cancel: () => void;
   disabled: boolean;
   cancelDisabled?: boolean;
   title?: string;
-}) {
+};
+
+export function FormActionButtons({
+  cancelTitle,
+  form,
+  onSave,
+  cancel,
+  disabled,
+  cancelDisabled = disabled,
+  title,
+}: FormActions) {
   const locale = useLocale();
+  return (
+    <>
+      <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
+        {cancelTitle ?? t(locale, 'app.dashboard.cancel')}
+      </PanelButton>
+      <PanelButton
+        type={onSave ? 'button' : 'submit'}
+        onClick={onSave}
+        form={form}
+        variant="primary"
+        disabled={disabled}
+      >
+        {title ?? t(locale, 'app.metadata.saveChanges')}
+      </PanelButton>
+    </>
+  );
+}
+
+export function FormActionBar({
+  dirty,
+  status,
+  ...actions
+}: FormActions & {
+  /** Direct editors pass dirty. Explicit editors always need an exit, even before a change. */
+  dirty?: boolean;
+  status?: ReactNode;
+}) {
+  if (dirty === false) return null;
   return (
     <footer className="form-action-bar">
       <div role="status">{status}</div>
-      <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
-        {t(locale, 'app.dashboard.cancel')}
-      </PanelButton>
-      <PanelButton type="submit" form={form} variant="primary" disabled={disabled}>
-        {title ?? t(locale, 'app.metadata.saveChanges')}
-      </PanelButton>
+      <FormActionButtons {...actions} />
     </footer>
   );
 }

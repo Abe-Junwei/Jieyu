@@ -1,3 +1,4 @@
+import { FormActionBar, FormActionButtons } from '../components/ui/FormLayout';
 import { ProjectBasicInfo } from './ProjectBasicInfo';
 import { DesktopLanguageDirectory } from './DesktopLanguageDirectory';
 import {
@@ -7,7 +8,11 @@ import {
 } from './desktopMetadataSections';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
-import { DesktopProjectInfoPage, type ProjectInfoTab } from './DesktopProjectInfoPage';
+import {
+  ProjectInfoTitleActions,
+  DesktopProjectInfoPage,
+  type ProjectInfoTab,
+} from './DesktopProjectInfoPage';
 import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -102,7 +107,6 @@ export function DesktopMetadataDialog({
     );
     return () => cancelAnimationFrame(frame);
   }, [registration, location]);
-
   const directory = page && featureFlags.desktopFieldworkPanelsEnabled;
   const [selectedNode, selectNode] = useState('');
   const controls = {
@@ -113,38 +117,21 @@ export function DesktopMetadataDialog({
     footerClassName: 'creation-dialog-footer',
     closeLabel: t(locale, 'app.dashboard.close'),
   };
-  const save = () => {
-    if (model.unknown) {
-      void model.check();
-      return;
-    }
-    void model.save(page ? setTab : undefined);
-  };
-  const showProjectName =
-    directory && (tab === 'languages' || tab === 'orthographies') && loaded && !model.unknown;
+  const save = () => void (model.unknown ? model.check() : model.save(page ? setTab : undefined));
+  const idle = !model.recordOpen && !model.dirty && !model.unknown && !model.busy;
+  const saveDisabled = model.busy || !loaded || model.conflict !== null;
+  const cancelDisabled = model.busy || model.unknown;
+  const buttons = { cancel: model.close, cancelDisabled, disabled: saveDisabled, onSave: save };
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
         <CreationStamp value={model.snapshot.createdAt} locale={locale} />
       )}
       <div className="metadata-actions">
-        <PanelButton variant="ghost" disabled={model.busy || model.unknown} onClick={model.close}>
-          {t(locale, 'app.dashboard.cancel')}
-        </PanelButton>
-        <PanelButton
-          variant="primary"
-          disabled={model.busy || model.snapshot === null || model.conflict !== null}
-          onClick={save}
-        >
-          {t(
-            locale,
-            model.unknown
-              ? 'app.metadata.check'
-              : page
-                ? 'app.metadata.saveChanges'
-                : 'app.metadata.save',
-          )}
-        </PanelButton>
+        <FormActionButtons
+          {...buttons}
+          title={t(locale, model.unknown ? 'app.metadata.check' : 'app.metadata.save')}
+        />
       </div>
     </>
   );
@@ -168,7 +155,6 @@ export function DesktopMetadataDialog({
     directory && tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
-        projectActions={model.dirty && !model.unknown ? actions : null}
         manageSchemes={() => setTab('orthographies')}
       />
     ) : null;
@@ -181,9 +167,23 @@ export function DesktopMetadataDialog({
           directory={directory}
           setTab={(next) => !model.recordOpen && setTab(next)}
           editing={model.recordOpen}
-          actions={showProjectName ? model.name : model.recordOpen ? null : actions}
+          actions={
+            <ProjectInfoTitleActions
+              name={loaded ? model.name : ''}
+              close={idle ? model.close : null}
+            />
+          }
+          footer={
+            !model.recordOpen && (
+              <FormActionBar
+                dirty={model.dirty || model.unknown}
+                {...buttons}
+                title={t(locale, model.unknown ? 'app.metadata.check' : 'app.metadata.saveChanges')}
+              />
+            )
+          }
           feedback={feedback}
-          loaded={!!model.snapshot}
+          loaded={loaded}
           hasCustom={model.definitions.length > 0}
           sections={{
             basic: directory ? (
@@ -238,10 +238,10 @@ export function DesktopMetadataDialog({
           closeDisabled={model.busy || model.unknown}
           footer={
             <>
-              <PanelButton variant="ghost" disabled={model.busy || model.unknown} onClick={stay}>
+              <PanelButton variant="ghost" disabled={cancelDisabled} onClick={stay}>
                 {t(locale, sourceIntent ? 'app.metadata.stayHere' : 'app.metadata.stay')}
               </PanelButton>
-              <PanelButton disabled={model.busy || model.unknown} onClick={model.discard}>
+              <PanelButton disabled={cancelDisabled} onClick={model.discard}>
                 {t(locale, sourceIntent ? 'app.metadata.discardGo' : 'app.metadata.discard')}
               </PanelButton>
               <PanelButton

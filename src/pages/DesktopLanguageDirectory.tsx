@@ -5,7 +5,7 @@ import { useDirectoryDetail } from './useDirectoryDetail';
 import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import {
   createDesktopClient,
   type ProjectLanguage,
@@ -28,7 +28,6 @@ interface Props {
   host: DesktopReadHost;
   sessionId: string;
   model: Model;
-  projectActions: ReactNode;
   manageSchemes: () => void;
   tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
   selectedNode: string;
@@ -36,7 +35,6 @@ interface Props {
 }
 export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
 export interface DirectoryContext {
-  projectActions: ReactNode;
   manageSchemes: (id: string) => void;
   chooseLanguage: (id: string) => void;
   host: DesktopReadHost;
@@ -60,7 +58,6 @@ export function DesktopLanguageDirectory({
   tab,
   selectedNode,
   selectNode,
-  projectActions,
   manageSchemes,
 }: Props) {
   const locale = useLocale();
@@ -155,7 +152,6 @@ export function DesktopLanguageDirectory({
       ? {
           host,
           language: detail,
-          projectActions,
           failure,
           saving: busy,
           clearFailure: () => setFailure(''),
@@ -285,9 +281,6 @@ export function DesktopLanguageDirectory({
             <DesktopSchemes {...context} selected={schemeId} />
           )}
         </fieldset>
-        {tab === 'orthographies' && !model.recordOpen && projectActions && (
-          <footer className="form-action-bar">{projectActions}</footer>
-        )}
         {retrySave && <DirectoryRecovery busy={busy} retry={retrySave} />}
       </div>
     </ProjectColumns>
