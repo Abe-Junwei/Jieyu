@@ -104,7 +104,16 @@
         "app.creation.deselectLanguage",
         "app.creation.orthography",
         "app.creation.noOrthography",
-        "app.creation.register"
+        "app.creation.register",
+        "app.directory.distribution",
+        "app.directory.usage",
+        "app.directory.orthographies",
+        "app.directory.load",
+        "app.directory.online",
+        "app.directory.saveLanguage",
+        "app.directory.savePlace",
+        "app.directory.saveRecord",
+        "app.directory.saveScheme"
       ]
     },
     {
@@ -524,7 +533,8 @@
         "project-assets-library",
         "project-assets-associations",
         "material-source-selection",
-        "manuscript-attachments"
+        "manuscript-attachments",
+        "asset-language-binding"
       ],
       "dictKeys": [
         "app.workspace.assets",
@@ -557,7 +567,9 @@
         "transcription.video.frameGroup",
         "transcription.video.proxyConfirm",
         "transcription.video.exchange",
-        "transcription.video.exchangeOpen"
+        "transcription.video.exchangeOpen",
+        "app.directory.removeBinding",
+        "app.directory.dropBinding"
       ]
     }
   ],
@@ -1124,11 +1136,41 @@
       "id": "project-language-distribution",
       "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
       "testTitle": "project language directory and role bindings persist after reopening ${locale}",
-      "flagKeys": ["desktopFieldworkPanelsEnabled", "desktopDistributionOnlineEnabled"],
+      "flagKeys": [
+        "desktopFieldworkPanelsEnabled",
+        "desktopDistributionOnlineEnabled",
+        "desktopProjectInfoTabsEnabled"
+      ],
       "sourcePaths": [
         "src/pages/DesktopDistribution.tsx",
         "src/pages/DesktopPlaceMap.tsx",
-        "electron/distributionService.ts"
+        "electron/distributionService.ts",
+        "src/pages/DesktopProjectInfoPage.tsx",
+        "src/pages/DesktopMetadataDialog.tsx",
+        "src/pages/DesktopLanguageDirectory.tsx",
+        "src/pages/DesktopLanguageRegistration.tsx",
+        "src/pages/DesktopLanguageDetails.tsx",
+        "src/pages/DesktopSchemes.tsx",
+        "src/pages/DesktopLanguageRecords.tsx",
+        "src/styles/pages/desktop-language-directory.css",
+        "src/styles/pages/desktop-project-info.css",
+        "src/db/desktop/languageProfile.ts",
+        "src/db/desktop/orthographyProfile.ts",
+        "src/db/desktop/projectLanguages.ts",
+        "src/pages/DesktopLanguageChildren.tsx",
+        "src/pages/LanguageDirectoryNavigation.tsx"
+      ]
+    },
+    {
+      "id": "asset-language-binding",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "1d-1 project creation form ${locale}",
+      "flagKeys": ["desktopFieldworkPanelsEnabled"],
+      "sourcePaths": [
+        "src/pages/DesktopAssetLanguages.tsx",
+        "src/pages/useDesktopAssetFormController.ts",
+        "src/pages/desktopAssetFormDraft.ts",
+        "src/db/desktop/projectAssetOperations.ts"
       ]
     },
     {
