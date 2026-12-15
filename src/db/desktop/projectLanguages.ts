@@ -45,12 +45,25 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     (members) => new Set(members.map((member) => member.languageId)),
   );
   const used = new Set(roles.flatMap((members) => [...members]));
-  for (const { draftId, parentId, varietyKind } of drafts.values()) {
+  const siblingNames = new Map<string, Set<string>>();
+  for (const { draftId, parentId, varietyKind, definition } of drafts.values()) {
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
-    if (parentId === undefined) continue;
-    const parent = drafts.get(parentId);
-    if (varietyKind === undefined || !parent || parent.parentId !== undefined)
-      throw new FreshCreationLanguageError('new project variety requires a root language');
+    if (parentId === undefined && varietyKind === undefined) continue;
+    const parent = parentId === undefined ? undefined : drafts.get(parentId);
+    if (
+      !parent ||
+      parentId === undefined ||
+      varietyKind === undefined ||
+      (varietyKind === 'dialect' ? parent.parentId !== undefined : parent.varietyKind !== 'dialect')
+    )
+      throw new FreshCreationLanguageError('language variety hierarchy is invalid');
+    const names = siblingNames.get(parentId) ?? new Set<string>();
+    const name = definition.name.und ?? Object.values(definition.name)[0];
+    if (name === undefined)
+      throw new FreshCreationLanguageError('language variety name is missing');
+    if (names.has(name)) throw new FreshCreationLanguageError('duplicate language variety name');
+    names.add(name);
+    siblingNames.set(parentId, names);
     if (roles.some((members) => members.has(parentId) !== members.has(draftId)))
       throw new FreshCreationLanguageError('language variety must inherit its parent roles');
   }

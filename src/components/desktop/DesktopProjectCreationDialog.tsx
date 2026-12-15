@@ -1,3 +1,4 @@
+import { useCreationVarietyInput } from './useCreationVarietyInput';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import { CreationSchemeDialog } from './CreationSchemeDialog';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
@@ -27,6 +28,10 @@ export function DesktopProjectCreationDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopProjectCreationController(host, onOpened, onClose, recovery);
+  const input = useCreationVarietyInput();
+  const submit = () => {
+    if (input.finish()) model.submit();
+  };
   const missingLocation = model.validationAttempt > 0 && !model.location;
   const missingName = model.invalidName || (model.validationAttempt > 0 && !model.name.trim());
   const formRoot = useFormValidationFocus(model.validationAttempt);
@@ -83,7 +88,7 @@ export function DesktopProjectCreationDialog({
       <PanelButton variant="ghost" disabled={model.busy} onClick={model.close}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
-      <PanelButton variant="primary" disabled={model.busy} onClick={model.submit}>
+      <PanelButton variant="primary" disabled={model.busy} onClick={submit}>
         {t(locale, 'app.creation.create')}
       </PanelButton>
     </>
@@ -137,7 +142,7 @@ export function DesktopProjectCreationDialog({
       <ModalPanel
         containerRef={formRoot}
         isOpen={!scheme && registration === null && !confirmAbandon}
-        onClose={model.close}
+        onClose={input.entry ? input.close : model.close}
         hideCloseButton={form}
         closeDisabled={model.busy || (!form && !dismissible)}
         closeLabel={t(locale, 'app.dashboard.close')}
@@ -167,7 +172,7 @@ export function DesktopProjectCreationDialog({
             }}
             onSubmit={(event) => {
               event.preventDefault();
-              if (!composing.current) model.submit();
+              if (!composing.current) submit();
             }}
           >
             <FormField
@@ -242,7 +247,12 @@ export function DesktopProjectCreationDialog({
                   multipleSelection
                   inlineOptions
                   varieties={{
-                    newScheme: (language) => setScheme({ role, language }),
+                    newScheme: (language) => {
+                      if (input.finish()) setScheme({ role, language });
+                    },
+                    input,
+                    role,
+                    other: model.lists[role === 'object' ? 'working' : 'object'],
                     entries: model.varieties,
                     add: model.addVariety,
                     remove: model.removeVariety,
@@ -258,7 +268,9 @@ export function DesktopProjectCreationDialog({
                   local={model.localLanguages}
                   disabled={model.busy}
                   onChange={(next) => model.setRole(role, next)}
-                  onRegister={() => setRegistration(role)}
+                  onRegister={() => {
+                    if (input.finish()) setRegistration(role);
+                  }}
                 />
               </div>
             ))}

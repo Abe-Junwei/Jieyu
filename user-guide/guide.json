@@ -1115,6 +1115,7 @@
         "src/pages/useDesktopCreationCatalogController.ts",
         "src/pages/useDesktopProjectCreationController.ts",
         "src/components/desktop/DesktopCreationVarietyFields.tsx",
+        "src/components/desktop/useCreationVarietyInput.ts",
         "src/components/desktop/CreationInputTag.tsx",
         "src/styles/pages/desktop-project-creation.css"
       ]

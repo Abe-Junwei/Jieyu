@@ -298,20 +298,35 @@ it('shares variety drafts across roles and submits them as catalog children', as
   const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
   const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
   fireEvent.click(object.getByRole('button', { name: /Dialects and local varieties/ }));
-  const dialect = object.getByRole('textbox', { name: 'Dialects' });
+  fireEvent.click(object.getByRole('button', { name: 'Add dialect' }));
+  const dialect = object.getByRole('textbox', { name: 'Add dialect to English' });
   fireEvent.change(dialect, { target: { value: ' River Valley ' } });
   fireEvent.keyDown(dialect, { key: 'Enter', isComposing: true });
   expect(dialect).toHaveValue(' River Valley ');
   fireEvent.keyDown(dialect, { key: 'Enter' });
-  expect(working.getByText('Dialects: River Valley')).toBeVisible();
+  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  const local = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
+  fireEvent.change(local, { target: { value: 'Stone Bridge' } });
+  fireEvent.keyDown(local, { key: 'Enter' });
+  fireEvent.change(local, { target: { value: 'Stone Bridge' } });
+  fireEvent.keyDown(local, { key: 'Enter' });
+  expect(object.getByRole('alert')).toHaveTextContent('Stone Bridge');
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  expect(app.submitted()).toBeNull();
+  fireEvent.keyDown(local, { key: 'Escape' });
+  expect(working.getByText(/1 dialect · 1 local variety/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await waitFor(() => expect(app.submitted()).not.toBeNull());
   const fields = app.submitted()!;
-  expect(fields.newLanguages).toHaveLength(2);
+  expect(fields.newLanguages).toHaveLength(3);
   const child = fields.newLanguages.find((entry) => entry.varietyKind === 'dialect')!;
   expect(child).toMatchObject({
     parentId: english.draftId,
     definition: { name: { und: 'River Valley' } },
+  });
+  expect(fields.newLanguages.find((entry) => entry.varietyKind === 'vernacular')).toMatchObject({
+    parentId: child.draftId,
+    definition: { name: { und: 'Stone Bridge' } },
   });
   const membership = { languageId: child.draftId, orthographyId: null };
   expect(fields.objectLanguages).toContainEqual(membership);

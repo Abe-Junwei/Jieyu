@@ -182,93 +182,88 @@
     }
   },
   {
-    "capturedAt": "2026-12-15T06:02:27.632Z",
+    "capturedAt": "2026-12-15T06:55:42.555Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "4aa1b99bb1f83cd9",
-      "src/components/desktop/DesktopCreationVarietyFields.tsx": "c3d9a73b3decf3f2",
-      "src/components/desktop/DesktopProjectCreationDialog.tsx": "435dfa9388fc92a3",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "b7a3f74489be321d",
+      "src/components/desktop/DesktopCreationVarietyFields.tsx": "777d78aa33fbd4dd",
+      "src/components/desktop/DesktopProjectCreationDialog.tsx": "2307589d4a8e1075",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "41a15f224befc17e",
-      "src/components/desktop/CreationLanguageMember.tsx": "9368460601313986",
+      "src/styles/pages/desktop-project-creation.css": "f56baf2389acf651",
+      "src/components/desktop/CreationLanguageMember.tsx": "fa51ec78ae820110",
       "src/components/desktop/CreationInputTag.tsx": "dbc64f6bc8185ac7",
       "src/components/desktop/CreationSchemeDialog.tsx": "aca747486ec00bff"
     },
     "light": {
-      "image": "4887cd6f94f3ce27",
-      "focused": 17
+      "image": "abcec656dace084c",
+      "focused": 22
     },
     "dark": {
-      "image": "de48cb47b53cca20",
-      "focused": 17
+      "image": "40f9bae68fc26ced",
+      "focused": 22
     },
-    "keyboard": "对象语言与工作语言共用标题追加控件。确认或取消追加后回焦组按钮，首项 Esc 留在搜索。标签采用独立 24px 移除键，空输入 Backspace 聚焦末项，再按一次移除并回到输入框。录入 Enter 和离开输入框添加。亮暗逐控件核对焦点，复合输入框检查整框光晕，800×600、140% 核对标签对齐和溢出。新建项目语言候选只在打开时为表单预留高度，候选列表按结果自适应，逐帧核对输入期间两组纵坐标和关闭后弹窗恢复。 两组语言滚到底自动追加并保留滚动位置，换词丢弃旧请求。新建正字法进入项目信息的正字法页，取消回焦，保存后当前角色选用。",
-    "error": "用固定页脚取消方言草稿后重开表单无残留。同名目录被拒绝后保留方言、土语及正字法，改名重试成功。重启 Electron 后读回角色及语言目录。 完整编辑表单沿用必填项校验，Electron 重启后通过 orthographies.list 和 project.overview 核对名称、文字代码、备注及绑定。",
+    "keyboard": "两角色正字法右侧的添加方言支持键盘展开并聚焦。方言内 Enter 连续添加土语，空输入退格聚焦末项，再次退格移除。Esc 关闭回焦。亮暗核对焦点，800×600、140% 操作换行。语言列表向下展开、按内容收高、触底续载。",
+    "error": "取消后重开无草稿。同名目录失败后保留语言层级及正字法，改名重试成功。重启 Electron 读回两个方言、三个土语及两角色独立正字法，异父同名土语分别归属。",
     "exceptions": {
       "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
       "d6af2ea8b542a0a3": "排除公共字段，仅补复合控件末端空白",
       "a60df40ae8a6a6aa": "只读路径与选择按钮组成一行，保留路径内边距",
-      "6ec09bec8c94e207": "新建项目 326:415 行内 Select 复用公共箭头，透明底按选中内容收宽。",
+      "6ec09bec8c94e207": "328:867 行内正字法复用公共箭头，透明底按选中内容收宽。",
       "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
       "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
-      "5638c8141511064f": "按 326:415 使用小号 Ghost 移除语言，区别于页脚提交操作。",
-      "cea8ba11b8c89f1e": "仅在同一行有选择器时为短分隔线保留间距。",
-      "5dfcba6d6a253b4b": "16px 短线分隔语言移除和正字法选择，无选择器时省略。",
-      "e652da87da740dbf": "B 版行内选择及移除控件用 6% 主文字色标出悬停和键盘聚焦范围。",
-      "ae24be40958794b3": "方言和土语标签对齐首行，计入 140% 字号时的正文行高。",
-      "e2b7603e3b6fc12d": "326:1272 复合输入在容器上绘制外框与焦点晕，内层文字输入不重复绘制。",
       "375e07ce38c4151d": "326:2116 的组操作和辅助按钮还原 Ghost 透明底，覆盖面板通用次按钮边框。",
       "95b5648629ca2b0f": "仅语言区 Ghost 悬停与键盘焦点统一使用柔和背景。",
-      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。"
+      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。",
+      "5e5c16c5ad49bcec": "328:867 的行内正字法选择器与相邻 Ghost 按钮使用同一柔和悬停与聚焦背景。"
     },
     "related": [
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:17.138Z",
+        "capturedAt": "2026-12-15T06:55:28.763Z",
         "light": {
-          "image": "1c1fe062f5455278",
-          "focused": 17
+          "image": "7de23be3b8d2f3ca",
+          "focused": 22
         },
         "dark": {
-          "image": "35e5e56617c0e8c1",
-          "focused": 17
+          "image": "e92896d9be842e75",
+          "focused": 22
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
       },
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:27.951Z",
+        "capturedAt": "2026-12-15T06:55:42.961Z",
         "light": {
-          "image": "86b2cfc68a657e29",
-          "focused": 17
+          "image": "303fbacc8a55a17d",
+          "focused": 23
         },
         "dark": {
-          "image": "922431e7e4c8c6a8",
-          "focused": 17
+          "image": "7d4e04abb6dd8a5a",
+          "focused": 23
         },
         "result": "800×600 窗口及 140% 字号下滚动至土语输入，创建按钮留在固定页脚。"
       },
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:17.456Z",
+        "capturedAt": "2026-12-15T06:55:29.181Z",
         "light": {
-          "image": "31f9264b7f8d883e",
-          "focused": 17
+          "image": "392afc62e2f5fc1e",
+          "focused": 23
         },
         "dark": {
-          "image": "0db9dfa235772fec",
-          "focused": 17
+          "image": "2d62c01f774bf915",
+          "focused": 23
         },
         "result": "英文 800×600 窗口及 140% 字号复核双组对齐与固定页脚。"
       },
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:25.235Z",
+        "capturedAt": "2026-12-15T06:55:39.259Z",
         "light": {
           "image": "a265aecc8a2415c0",
           "focused": 1
@@ -282,7 +277,7 @@
       {
         "scope": "creation-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:26.958Z",
+        "capturedAt": "2026-12-15T06:55:41.032Z",
         "light": {
           "image": "c93df20927784923",
           "focused": 17
@@ -296,7 +291,7 @@
       {
         "scope": "creation-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T06:02:16.516Z",
+        "capturedAt": "2026-12-15T06:55:26.914Z",
         "light": {
           "image": "7c3e41dd68f27133",
           "focused": 17
@@ -306,6 +301,34 @@
           "focused": 17
         },
         "result": "en-US 项目信息打开正字法页，编辑当前语言，保存后选用，重启读回名称、文字代码、备注和角色绑定。"
+      },
+      {
+        "scope": "creation-remove-dialect",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "result": "zh-CN 含土语方言移除确认，取消保留，再次确认后两角色同步移除。",
+        "capturedAt": "2026-12-15T06:55:41.865Z",
+        "light": {
+          "image": "b62401eafb0ac0f2",
+          "focused": 2
+        },
+        "dark": {
+          "image": "487c0604bcfef2c5",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "creation-remove-dialect",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "result": "en-US 含土语方言移除确认，取消保留，再次确认后两角色同步移除。",
+        "capturedAt": "2026-12-15T06:55:27.841Z",
+        "light": {
+          "image": "c27d6dce0655f7f4",
+          "focused": 2
+        },
+        "dark": {
+          "image": "0b1232c72af4671f",
+          "focused": 2
+        }
       }
     ]
   },

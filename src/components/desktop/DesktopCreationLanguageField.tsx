@@ -246,7 +246,6 @@ export function DesktopCreationLanguageField({
                 } else setOpen(true);
               }}
             >
-              {!catalog.open && <JieyuIcon name="Plus" />}
               {t(locale, catalog.open ? 'app.creation.cancelAppend' : 'app.creation.append')}
             </PanelButton>
           )}

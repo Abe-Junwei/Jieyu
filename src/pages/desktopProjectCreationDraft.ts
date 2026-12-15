@@ -1,13 +1,16 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
-import type { LanguageVarietyKind } from '../app/desktopProjectReadPageAccess';
 export type CreationRole = 'object' | 'working';
 export interface SelectedCreationLanguage {
   language: CreationCatalogLanguage;
   orthographyId: string | null;
 }
 export type CreationLanguageLists = Record<CreationRole, SelectedCreationLanguage[]>;
-export type CreationVariety = { draftId: string; kind: LanguageVarietyKind; name: string };
+export type CreationVariety = {
+  draftId: string;
+  name: string;
+  dialectId?: string;
+};
 export type CreationVarieties = Partial<Record<string, CreationVariety[]>>;
 
 export function creationFields(
@@ -42,10 +45,10 @@ export function creationFields(
     workingLanguages: select('working'),
     newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
       { draftId: parentId, definition },
-      ...(varieties[parentId] ?? []).map(({ draftId, kind, name }) => ({
+      ...(varieties[parentId] ?? []).map(({ draftId, name, dialectId }) => ({
         draftId,
-        parentId,
-        varietyKind: kind,
+        parentId: dialectId ?? parentId,
+        varietyKind: dialectId ? ('vernacular' as const) : ('dialect' as const),
         definition: { name: { und: name }, sourceType: 'user-custom' as const },
       })),
     ]),

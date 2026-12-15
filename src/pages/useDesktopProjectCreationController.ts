@@ -235,17 +235,19 @@ export function useDesktopProjectCreationController(
         return { ...previous, lists: { object: members('object'), working: members('working') } };
       });
     },
-    addVariety: (languageId: string, kind: CreationVariety['kind'], value: string) => {
+    addVariety: (languageId: string, item: Omit<CreationVariety, 'draftId'>) => {
+      const { name: value, dialectId } = item;
       const name = value.trim().normalize('NFC');
       if (!name) return;
       const draftId = crypto.randomUUID();
       setDraft((previous) => {
         const entries = previous.varieties[languageId] ?? [];
-        if (entries.some((entry) => entry.kind === kind && entry.name === name)) return previous;
-        return {
-          ...previous,
-          varieties: { ...previous.varieties, [languageId]: [...entries, { draftId, kind, name }] },
-        };
+        if (dialectId && !entries.some((row) => !row.dialectId && row.draftId === dialectId))
+          return previous;
+        if (entries.some((entry) => entry.dialectId === dialectId && entry.name === name))
+          return previous;
+        const next = [...entries, { ...item, draftId, name }];
+        return { ...previous, varieties: { ...previous.varieties, [languageId]: next } };
       });
     },
     removeVariety: (languageId: string, draftId: string) =>
@@ -254,7 +256,7 @@ export function useDesktopProjectCreationController(
         varieties: {
           ...previous.varieties,
           [languageId]: previous.varieties[languageId]?.filter(
-            (entry) => entry.draftId !== draftId,
+            (entry) => entry.draftId !== draftId && entry.dialectId !== draftId,
           ),
         },
       })),

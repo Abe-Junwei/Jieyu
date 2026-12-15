@@ -6,16 +6,18 @@ import type {
 } from '../../pages/desktopProjectCreationDraft';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { PanelButton } from '../ui/PanelButton';
+import { IconTipButton } from '../ui/IconTip';
+import type { useCreationVarietyInput } from './useCreationVarietyInput';
 import { t, tf, useLocale } from '../../i18n';
-import {
-  creationVarietyGroups,
-  DesktopCreationVarietyFields,
-} from './DesktopCreationVarietyFields';
+import { DesktopCreationVarietyFields } from './DesktopCreationVarietyFields';
 
 export type VarietyEditor = {
   newScheme: (language: SelectedCreationLanguage['language']) => void;
   entries: CreationVarieties;
-  add: (languageId: string, kind: CreationVariety['kind'], value: string) => void;
+  input: ReturnType<typeof useCreationVarietyInput>;
+  role: 'object' | 'working';
+  other: SelectedCreationLanguage[];
+  add: (languageId: string, item: Omit<CreationVariety, 'draftId'>) => void;
   remove: (languageId: string, draftId: string) => void;
 };
 
@@ -42,19 +44,20 @@ export function CreationLanguageMember({
   );
   const removeLabel = t(locale, 'app.creation.remove');
   const entries = varieties?.entries[languageId] ?? [];
-  const summary = expanded
-    ? []
-    : creationVarietyGroups.flatMap(([kind, label]) => {
-        const names = entries.filter((entry) => entry.kind === kind).map((entry) => entry.name);
-        return names.length
-          ? [
-              tf(locale, 'app.creation.varietySummary', {
-                kind: t(locale, label),
-                names: new Intl.ListFormat(locale).format(names),
-              }),
-            ]
-          : [];
-      });
+  const shared = varieties?.other.some((item) => item.language.draftId === languageId) ?? false;
+  const dialects = entries.filter((item) => !item.dialectId).length;
+  const locals = entries.length - dialects;
+  const summary =
+    !expanded && entries.length > 0
+      ? [
+          tf(locale, dialects === 1 ? 'app.creation.dialectOne' : 'app.creation.dialectMany', {
+            count: dialects,
+          }),
+          tf(locale, locals === 1 ? 'app.creation.localOne' : 'app.creation.localMany', {
+            count: locals,
+          }),
+        ].join(' · ')
+      : '';
   return (
     <div
       className={
@@ -70,7 +73,9 @@ export function CreationLanguageMember({
             aria-label={`${row.language.label} · ${t(locale, 'app.directory.varieties')}`}
             aria-expanded={expanded}
             aria-controls={expanded ? varietyId : undefined}
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => {
+              if (!expanded || varieties.input.finish()) setExpanded(!expanded);
+            }}
           >
             <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
           </button>
@@ -107,15 +112,31 @@ export function CreationLanguageMember({
           {varieties && <option value="new-scheme">{t(locale, 'app.directory.newScheme')}…</option>}
         </select>
         {varieties ? (
-          <PanelButton
-            variant="ghost"
-            size="compact"
-            disabled={disabled}
-            aria-label={`${removeLabel} ${row.language.label}`}
-            onClick={onRemove}
-          >
-            {removeLabel}
-          </PanelButton>
+          <>
+            <PanelButton
+              id={varietyId + '-dialect'}
+              className="creation-add-dialect"
+              variant="ghost"
+              size="compact"
+              disabled={disabled}
+              onClick={() => {
+                setExpanded(true);
+                varieties.input.start(varietyId + '-dialect');
+              }}
+            >
+              {t(locale, 'app.directory.addDialect')}
+            </PanelButton>
+            <IconTipButton
+              className="icon-btn creation-row-remove"
+              label={`${removeLabel} ${row.language.label}`}
+              disabled={disabled}
+              onClick={() => {
+                if (varieties.input.finish()) onRemove();
+              }}
+            >
+              <JieyuIcon name="Trash" />
+            </IconTipButton>
+          </>
         ) : (
           <button
             type="button"
@@ -128,17 +149,23 @@ export function CreationLanguageMember({
           </button>
         )}
       </div>
-      {summary.length > 0 && (
-        <small className="creation-language-summary">{summary.join(' · ')}</small>
-      )}
+      {summary.length > 0 && <small className="creation-language-summary">{summary}</small>}
       {varieties && expanded && (
         <DesktopCreationVarietyFields
           id={varietyId}
           entries={entries}
           disabled={disabled}
-          onAdd={(kind, value) => varieties.add(languageId, kind, value)}
+          shared={shared}
+          language={row.language.label}
+          input={varieties.input}
+          onAdd={(item) => varieties.add(languageId, item)}
           onRemove={(draftId) => varieties.remove(languageId, draftId)}
         />
+      )}
+      {varieties?.role === 'object' && shared && expanded && (
+        <p className="creation-hint">
+          {tf(locale, 'app.creation.sharedVarieties', { name: row.language.label })}
+        </p>
       )}
     </div>
   );
