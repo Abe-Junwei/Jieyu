@@ -1,3 +1,4 @@
+import { clearExit, dismissVisual } from '../hooks/ui/motionExit';
 import { IconTipTrigger } from './ui/IconTip';
 import { contextMenuViewport } from '../utils/contextMenuViewport';
 import {
@@ -70,6 +71,11 @@ export const ContextMenu = memo(function ContextMenu({
   anchorOrigin = 'top-left',
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    clearExit('menu');
+    const menu = ref.current;
+    return menu ? () => dismissVisual(menu, 'menu') : undefined;
+  }, []);
   const submenuRefs = useRef<Array<HTMLDivElement | null>>([]);
   const submenuToFocus = useRef<number | null>(null);
   useEffect(() => {
@@ -485,6 +491,7 @@ export const ContextMenu = memo(function ContextMenu({
     <>
       <div
         ref={ref}
+        data-above={position.top < y}
         className={`context-menu${appearance === 'desktop-transcription' ? ' desktop-tx-context-menu' : ''}`}
         data-testid={testId}
         {...(style !== undefined ? { style } : {})}
@@ -503,6 +510,7 @@ export const ContextMenu = memo(function ContextMenu({
         if (submenuItems.length === 0) return null;
         return (
           <div
+            data-left={submenu.left < position.left}
             key={`submenu-${submenu.path.join('-')}`}
             ref={(node) => {
               submenuRefs.current[index] = node;

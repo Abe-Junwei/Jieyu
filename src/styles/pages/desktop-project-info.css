@@ -211,3 +211,7 @@
   min-width: 6em;
   margin-inline-end: var(--project-inset);
 }
+
+.project-info-page .desktop-tabs-underline[data-indicator]::before {
+  background: var(--brand-solid);
+}

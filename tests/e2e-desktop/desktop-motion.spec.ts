@@ -1,0 +1,128 @@
+import { capturePanelThemes } from './panel-theme-capture';
+import { test, expect } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { launch, stubFolderDialog } from './project-flow.fixtures';
+
+test('desktop motion keeps focus, tab identity and reversible folds', async ({}, info) => {
+  const source = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!source) throw new Error('missing project fixture');
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-motion-'));
+  cpSync(source, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { force: true, recursive: true });
+  const app = await launch('motion');
+  try {
+    const page = await app.firstWindow();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1280, height: 820 });
+    const settings = page.getByRole('button', { name: 'Settings', exact: true });
+    await settings.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('.dialog-overlay')).toHaveCSS('animation-duration', '0.2s');
+    await page.screenshot({ path: info.outputPath('settings.png'), animations: 'disabled' });
+    await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
+    await expect(dialog.getByRole('tabpanel')).toHaveCSS('animation-duration', '0.16s');
+    await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const copy = document.querySelector<HTMLElement>('[data-motion-exit]');
+        if (!copy) return;
+        observer.disconnect();
+        document.body.dataset.observedExit = JSON.stringify([
+          copy.inert,
+          copy.getAnimations()[0]?.effect?.getTiming().duration,
+          copy.querySelectorAll('[id],[role=dialog]').length,
+        ]);
+      });
+      observer.observe(document.body, { childList: true });
+    });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('body')).toHaveAttribute('data-observed-exit', '[true,160,0]', {
+      timeout: 3000,
+    });
+    await expect(dialog).toHaveCount(0);
+    await expect(settings).toBeFocused();
+    await expect(page.locator('[data-motion-exit]')).toHaveCount(0);
+    await stubFolderDialog(app, folder);
+    await page
+      .locator('main')
+      .getByRole('button', { name: /^(Open project…|Open folder)$/ })
+      .click();
+    const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+    if (
+      dashboard &&
+      !['false', '0'].includes(process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED ?? '')
+    ) {
+      const assets = page.locator('#dashboard-assets-tab');
+      await expect(assets).toBeVisible();
+      await capturePanelThemes(page.locator('.desktop-dashboard'), 'motion-transcripts');
+      const first = await assets.elementHandle();
+      await assets.click();
+      await expect(page.locator('.dashboard-tabs')).toHaveAttribute('data-indicator', '');
+      await expect(assets).toHaveAttribute('aria-selected', 'true');
+      expect(await first.evaluate((el) => el.isConnected)).toBe(true);
+      await expect(page.locator('#dashboard-assets')).toBeVisible();
+      await page.screenshot({ path: info.outputPath('assets.png'), animations: 'disabled' });
+      expect(
+        await assets.evaluate((el) => {
+          const style = getComputedStyle(el.parentElement!, '::before');
+          return [
+            style.transitionDuration,
+            new DOMMatrix(style.transform).m41,
+            parseFloat(style.width),
+          ];
+        }),
+      ).toEqual(
+        await assets.evaluate((el: HTMLElement) => ['0.16s, 0.16s', el.offsetLeft, el.offsetWidth]),
+      );
+      await assets.press('ArrowLeft');
+      await expect(page.locator('#dashboard-manuscripts-tab')).toBeFocused();
+    }
+    await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    if (!dashboard) await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    const toggle = page.locator('[data-section="layers"] .desktop-tx-context__toggle');
+    await expect(toggle).toBeVisible();
+    const rows = page.locator('.desktop-tx-layer-list');
+    if ((await toggle.getAttribute('aria-expanded')) === 'true') await toggle.click();
+    await expect(rows).toHaveCount(0);
+    const durations = await toggle.evaluate(async (el: HTMLElement) => {
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const fold = () => el.closest('section')?.querySelector<HTMLElement>('.motion-fold');
+      el.click();
+      await frame();
+      const result = fold()
+        ?.getAnimations()
+        .map((a) => a.effect?.getTiming().duration)
+        .sort();
+      el.click();
+      await frame();
+      const closing = fold()?.inert;
+      el.click();
+      await frame();
+      return [result, closing, fold()?.inert];
+    });
+    expect(durations).toEqual([[160, 200], true, false]);
+    await expect(rows).toBeVisible();
+    await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('layers.png'), animations: 'disabled' });
+    await capturePanelThemes(page.locator('.desktop-tx-context'), 'motion-context');
+    await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'motion-workspace');
+    const segments = page.locator('[data-section="segments"] .desktop-tx-context__toggle');
+    await segments.click();
+    await expect(page.locator('.desktop-tx-segment__list')).toBeVisible();
+    await segments.click();
+    await expect(page.locator('.desktop-tx-segment__list')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toggle.click();
+    await expect(rows).toHaveCount(0);
+    await toggle.click();
+    await expect(rows).toBeVisible();
+    await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  } finally {
+    await app.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

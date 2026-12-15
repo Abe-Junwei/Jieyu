@@ -831,3 +831,7 @@
   max-width: 42%;
   font-weight: 400;
 }
+
+.directory-tree-toggle[aria-expanded='true'] svg {
+  rotate: 90deg;
+}

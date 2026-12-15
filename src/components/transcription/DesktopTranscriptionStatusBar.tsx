@@ -41,7 +41,9 @@ export function DesktopTranscriptionStatusBar(props: {
       <div
         className={`pnl-transcription-status__save${status === 'failed' || status === 'unknown' || status === 'conflict' ? ' is-error' : ''}`}
       >
-        <span role="status">{t(locale, `app.transcriptionStatus.${statusKey}`)}</span>
+        <span role="status">
+          <span key={statusKey}>{t(locale, `app.transcriptionStatus.${statusKey}`)}</span>
+        </span>
         {status === 'failed' || status === 'unknown' ? (
           <button type="button" className="btn btn-ghost" onClick={props.onRetry}>
             {t(locale, 'transcription.timeline.audio.retrySave')}

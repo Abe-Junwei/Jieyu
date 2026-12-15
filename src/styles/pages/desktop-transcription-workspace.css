@@ -4789,7 +4789,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   flex-shrink: 0;
 }
 
-.desktop-tx-context__section[data-section='segments'][data-open='true'] {
+.desktop-tx-context__section[data-section='segments']:has(.motion-fold:not([hidden])) {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -5460,4 +5460,22 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--text-primary);
+}
+
+.desktop-tx-context__section[data-section='segments'] > .motion-fold:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.desktop-tx-context__section[data-section='segments'] > .motion-fold:not([hidden], [data-moving]) {
+  flex: 1;
+}
+.desktop-tx-context__section[data-section='segments'] > .motion-fold > .desktop-tx-context__rows {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+}
+.desktop-tx-context__section[data-section='segments']:has(.motion-fold[data-moving]) {
+  flex: none;
+  min-height: 0;
 }

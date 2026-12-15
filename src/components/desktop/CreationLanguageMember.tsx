@@ -1,3 +1,4 @@
+import { MotionFold } from '../ui/MotionFold';
 import { createElement, useId, useState } from 'react';
 import type {
   CreationVarieties,
@@ -80,7 +81,7 @@ export function CreationLanguageMember({
               if (!expanded || varieties.input.finish()) setExpanded(!expanded);
             }}
           >
-            <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
+            <JieyuIcon name="ChevronRight" />
           </button>
         )}
         <div className="creation-language-description">
@@ -153,23 +154,25 @@ export function CreationLanguageMember({
         )}
       </div>
       {summary.length > 0 && <small className="creation-language-summary">{summary}</small>}
-      {varieties && expanded && (
-        <DesktopCreationVarietyFields
-          id={varietyId}
-          entries={entries}
-          disabled={disabled}
-          shared={shared}
-          language={row.language.label}
-          input={varieties.input}
-          onAdd={(item) => varieties.add(languageId, item)}
-          onRemove={(draftId) => varieties.remove(languageId, draftId)}
-        />
-      )}
-      {varieties?.role === 'object' && shared && expanded && dialects > 0 && (
-        <p className="creation-hint">
-          {tf(locale, 'app.creation.sharedVarieties', { name: row.language.label })}
-        </p>
-      )}
+      <MotionFold open={expanded}>
+        {varieties && (
+          <DesktopCreationVarietyFields
+            id={varietyId}
+            entries={entries}
+            disabled={disabled}
+            shared={shared}
+            language={row.language.label}
+            input={varieties.input}
+            onAdd={(item) => varieties.add(languageId, item)}
+            onRemove={(draftId) => varieties.remove(languageId, draftId)}
+          />
+        )}
+        {varieties?.role === 'object' && shared && dialects > 0 && (
+          <p className="creation-hint">
+            {tf(locale, 'app.creation.sharedVarieties', { name: row.language.label })}
+          </p>
+        )}
+      </MotionFold>
     </div>
   );
 }

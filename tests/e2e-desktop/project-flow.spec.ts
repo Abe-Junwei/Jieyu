@@ -3170,6 +3170,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected[1]!.click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
       dialog = page.getByRole('dialog');
+      await expect(dialog).toHaveCSS('scale', 'none');
       expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '16px 16px 0px', body: '16px 16px 12px' });
       await app.evaluate(main => {
         const host = main as unknown as { ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> } };
@@ -3266,6 +3267,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await noteBadge.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
       await noteBadge.click();
       await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCSS('scale', 'none');
       expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius }))).toEqual({ width: 480, radius: '8px' });
       const noteTime = page.getByRole('dialog').locator('time');
       await noteTime.focus();
@@ -3312,6 +3314,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('dialog').getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       expect((await desktopCall<{ id: string }[]>(page, session, 'units.list', { layerId })).filter(unit => ids.includes(unit.id))).toHaveLength(3);
       await page.keyboard.press('Meta+m');
+      await expect(page.getByRole('dialog')).toHaveCSS('scale', 'none');
       expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 0px', body: '16px 24px 24px' });
       const mergeDialog = page.getByRole('dialog');
       await expect(mergeDialog.getByRole('button', { name: /^(Cancel|取消)$/ })).toBeFocused();
@@ -5545,6 +5548,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const row = section.locator('.desktop-tx-context__row').first();
         await expect(row).toBeVisible();
         expect.soft(await row.locator('.desktop-tx-context__time').innerText()).not.toContain('–');
+        await expect(section.locator('.motion-fold[data-moving]')).toHaveCount(0);
         const contextBox = (await page.locator('.app-side-pane-body').boundingBox())!;
         const listBox = (await rows.boundingBox())!;
         expect

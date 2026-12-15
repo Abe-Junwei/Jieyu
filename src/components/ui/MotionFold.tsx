@@ -1,0 +1,68 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { canMove, move } from '../../hooks/ui/desktopMotion';
+
+/** Only retain a closing body while it is visible. Keep filter shortcuts mounted even when folded. */
+export function MotionFold({
+  open,
+  children,
+  persistent,
+}: {
+  open: boolean;
+  children: ReactNode | (() => ReactNode);
+  persistent?: ReactNode;
+}) {
+  const [retained, setRetained] = useState(open);
+  const root = useRef<HTMLDivElement>(null);
+  const last = useRef(open);
+  const fade = useRef<Animation | undefined>(undefined);
+  const active = useRef<Animation | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || last.current === open) return;
+    last.current = open;
+    const previous = active.current;
+    const start = previous || !open ? el.offsetHeight : 0;
+    const opacity = previous ? getComputedStyle(el).opacity : open ? '0' : '1';
+    previous?.cancel();
+    fade.current?.cancel();
+    active.current = undefined;
+    delete el.dataset.moving;
+    if (!canMove()) {
+      setRetained(open);
+      return;
+    }
+    const end = open ? el.offsetHeight : 0;
+    const animation = move(el, [{ height: start + 'px' }, { height: end + 'px' }], 'normal');
+    if (!animation) {
+      setRetained(open);
+      return;
+    }
+    fade.current = move(el, [{ opacity }, { opacity: open ? 1 : 0 }]);
+    el.dataset.moving = '';
+    active.current = animation;
+    setRetained(true);
+    const finish = () => {
+      if (active.current !== animation) return;
+      active.current = undefined;
+      delete el.dataset.moving;
+      setRetained(open);
+    };
+    void animation.finished.then(finish, finish);
+  }, [open]);
+  useLayoutEffect(
+    () => () => {
+      active.current?.cancel();
+      fade.current?.cancel();
+      active.current = undefined;
+    },
+    [],
+  );
+  const visible = open || retained;
+  if (!visible && !persistent) return null;
+  return (
+    <div className="motion-fold" hidden={!visible} inert={!open} ref={root}>
+      {persistent}
+      {visible && (typeof children === 'function' ? children() : children)}
+    </div>
+  );
+}

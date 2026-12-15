@@ -1,0 +1,180 @@
+/* Desktop motion uses the same fast/base timing as the shell. */
+@keyframes desktop-reveal {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes desktop-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes desktop-dialog-in {
+  from {
+    scale: 0.985;
+  }
+}
+
+@keyframes desktop-menu-in {
+  from {
+    opacity: 0;
+    translate: var(--menu-dx, 0) var(--menu-dy, -4px);
+  }
+}
+
+.motion-fold[hidden] {
+  display: none;
+}
+.motion-fold[data-moving][inert] {
+  height: 0;
+  opacity: 0;
+}
+.motion-fold[data-moving] {
+  overflow: clip;
+  flex: none;
+}
+
+[data-motion-exit],
+[data-motion-exit] * {
+  pointer-events: none;
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.jieyu-reduced-motion) {
+    .app-side-pane-header,
+    .app-side-pane-body {
+      transition: opacity var(--duration-fast) ease-out;
+    }
+    .app-shell-desktop-dashboard .app-main,
+    .app-shell-home .app-main,
+    .app-shell-desktop-transcription.app-shell-transcription .app-main-transcription {
+      transition: padding-inline-start var(--duration-normal) ease-out;
+    }
+    .app-side-pane {
+      transition:
+        width var(--duration-normal) ease-out,
+        border-color var(--duration-fast) ease-out;
+    }
+    &.is-panel-resizing :is(.app-main, .app-side-pane),
+    .is-panel-resizing :is(.app-main, .app-side-pane) {
+      transition: none;
+    }
+    .desktop-tx-layer-chevron__mark,
+    .desktop-tx-context__chevron {
+      transition: transform var(--duration-fast) ease-out;
+    }
+    .directory-tree-toggle svg,
+    .creation-language-row [aria-expanded] svg {
+      transition: rotate var(--duration-fast) ease-out;
+    }
+    .dialog-overlay:not([data-motion-exit], .dialog-overlay-opaque) {
+      animation: desktop-overlay-in var(--duration-normal) ease-out;
+    }
+    .dialog-overlay:not([data-motion-exit], .dialog-overlay-opaque)
+      > :is(.dialog-card, .modal-panel-host):not(.desktop-creation-dialog) {
+      animation: desktop-dialog-in var(--duration-normal) ease-out;
+    }
+    :is(.dashboard-tabs, .desktop-tabs-underline)[data-indicator]::before {
+      transition:
+        transform var(--duration-fast) ease-out,
+        width var(--duration-fast) ease-out;
+    }
+    .settings-tab-bar .panel-edge-nav-row,
+    .settings-tab-bar .panel-edge-nav-btn,
+    .dashboard-view-switch button,
+    .settings-option-btn,
+    .directory-choice,
+    .desktop-tx-wave-switch,
+    input:is([type='checkbox'], [type='radio']) {
+      transition:
+        background-color var(--duration-fast) ease-out,
+        color var(--duration-fast) ease-out,
+        border-color var(--duration-fast) ease-out;
+    }
+    .settings-tab-content,
+    .project-info-fields > [role='tabpanel']:not([hidden]),
+    .desktop-tx-record-fields[role='tabpanel'],
+    .dashboard-collection,
+    .pnl-transcription-status__save [role='status'] > span,
+    .desktop-recent-projects,
+    .desktop-project-center,
+    .desktop-project-read,
+    .desktop-dashboard > .dashboard-header,
+    .desktop-tx-workspace,
+    .jieyu-icon-tip,
+    .panel-feedback,
+    .desktop-collection-state,
+    .dashboard-recycle-feedback {
+      animation: desktop-reveal var(--duration-fast) ease-out;
+    }
+
+    :is(
+      .context-menu,
+      .desktop-action-menu,
+      .desktop-popover,
+      .creation-language-popover,
+      .script-tag-combobox-listbox
+    ):not([data-motion-exit]) {
+      animation: desktop-menu-in var(--duration-fast) ease-out;
+    }
+    .context-menu[data-above='true'] {
+      --menu-dy: 4px;
+    }
+    .desktop-tx-layer-menu__flyout.is-left,
+    .context-menu-submenu[data-left='true'] {
+      --menu-dx: 4px;
+    }
+    .context-menu-submenu,
+    .desktop-tx-layer-menu__flyout,
+    .desktop-tx-wave-view-options,
+    .desktop-tx-wave-gain,
+    .desktop-tx-wave-zoom-options,
+    .desktop-wave-scroll__options {
+      --menu-dx: -4px;
+      --menu-dy: 0px;
+    }
+  }
+}
+
+/* Native disclosures retain their own keyboard handling and close synchronously. */
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.jieyu-reduced-motion)
+      :is(.desktop-tx-wave-controls details, details.desktop-tx-rate):not([open])::details-content {
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity var(--duration-fast) ease-out,
+        content-visibility var(--duration-fast) allow-discrete;
+    }
+  }
+}
+
+/* Disclosure state and validation stay with native details and the existing form controller. */
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.jieyu-reduced-motion) {
+      .form-disclosure > summary > svg {
+        transition: transform var(--duration-fast) ease-out;
+      }
+      .form-disclosure::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        block-size: 0;
+        opacity: 0;
+        transition:
+          block-size var(--duration-normal) ease-out,
+          opacity var(--duration-fast) ease-out,
+          content-visibility var(--duration-normal) allow-discrete;
+      }
+      .form-disclosure[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+      }
+    }
+  }
+}
