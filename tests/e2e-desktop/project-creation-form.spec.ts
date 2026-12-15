@@ -386,7 +386,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await titleField.fill(name);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork) await details.locator('.directory aside summary').press('Enter');
+        if (fieldwork) await expect(details.locator('.language-role-checks input')).toHaveCount(2);
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
         await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
@@ -1746,6 +1746,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('radio', { name: workingRole }).check();
         await setDefault.click();
         await expect(defaultRoles).toHaveText(workingRole);
+        await editor.getByRole('tab').nth(1).click();
+        const bindings=editor.locator('.language-bindings');
+        await expect(bindings.locator('select')).toHaveCount(2);
+        await bindings.evaluate(el=>el.scrollIntoView({block:'center'}));
+        await capturePanelThemes(bindings,'directory-bindings');
+        const schemeFields=bindings.locator('select');
+        const workingValue=await schemeFields.last().inputValue();
+        expect(workingValue).toBeTruthy();
+        await schemeFields.first().selectOption(workingValue);
+        await expect(schemeFields.last()).toHaveValue(workingValue);
+        await bindings.locator('input').first().uncheck();
+        await expect(schemeFields).toHaveCount(1);
+        await bindings.locator('input').first().check();
+        await expect(schemeFields.first()).toHaveValue(workingValue);
+        await schemeFields.first().selectOption('');
+        await expect(saveLanguage).toBeDisabled();
+        await action(zh ? '管理正字法' : 'Manage orthographies').click();
+        await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected','true');
+        await expect(editor.getByRole('heading',{name:'Field script'})).toBeVisible();
         await editor.getByRole('tab').nth(4).click();
         const groups = editor.locator('.directory-content details');
         await expect(groups).toHaveCount(5);
@@ -2132,14 +2151,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           locale === 'zh-CN' ? '工作语言' : 'Working languages',
         );
         await details.getByRole('tab').nth(1).click();
-        await details.locator('.directory aside summary').click();
-      } else if (tabbed) await details.getByRole('tab').nth(1).click();
-      await expect(
-        details.getByRole('region', { name: labels.object }).locator('.creation-language-member'),
-      ).toHaveCount(2);
-      await expect(
-        details.getByRole('region', { name: labels.working }).locator('.creation-language-member'),
-      ).toHaveCount(1);
+        const checks=details.locator('.language-role-checks input');
+        await expect(checks).toHaveCount(2);
+        await expect(checks.nth(0)).toBeChecked();
+        await expect(checks.nth(1)).toBeChecked();
+        const defaults=details.locator('.language-bindings select');
+        await expect(defaults).toHaveCount(2);
+        await expect(defaults.first()).toHaveValue('');
+        await expect(defaults.last().locator('option:checked')).toContainText('Field script');
+        await expect(details.locator('.directory aside .directory-choice')).toHaveCount(2);
+        await details.locator('.directory aside .directory-choice[aria-current=false]').click();
+        await expect(checks.nth(0)).toBeChecked();
+        await expect(checks.nth(1)).not.toBeChecked();
+      } else {
+        if (tabbed) await details.getByRole('tab').nth(1).click();
+        await expect(details.getByRole('region', { name: labels.object }).locator('.creation-language-member')).toHaveCount(2);
+        await expect(details.getByRole('region', { name: labels.working }).locator('.creation-language-member')).toHaveCount(1);
+      }
       if (process.env.JIEYU_PACKAGED_APP) {
         const { DatabaseSync } = await import('node:sqlite');
         const projects = fs

@@ -1,3 +1,4 @@
+import { bindingChanges } from './languageDirectoryOptions';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { LanguageVarietyKind } from '../app/desktopProjectReadPageAccess';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -18,6 +19,7 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
   const locale = useLocale();
   const children = model.nodes.filter((child) => child.parentId === language.id);
   const unclassified = children.filter((child) => !child.varietyKind);
+  const { assigned, rolesChanged } = bindingChanges(model, language.id);
   const editingChildren = editing === 'child';
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [selected, setSelected] = useState<Partial<Record<LanguageVarietyKind, string>>>({});
@@ -57,6 +59,8 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
   const save = () => {
     const snapshot = model.snapshot;
     if (
+      !assigned ||
+      rolesChanged ||
       !editingChildren ||
       !snapshot ||
       !drafts.length ||
@@ -113,6 +117,14 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
           save();
         }}
       >
+        {(!assigned || rolesChanged) && (
+          <p>
+            {t(
+              locale,
+              rolesChanged ? 'app.directory.saveRolesFirst' : 'app.directory.assignRoleFirst',
+            )}
+          </p>
+        )}
         {varietyKinds.map((kind) => {
           const label = t(
             locale,
@@ -120,8 +132,9 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
           );
           const existing = children.filter((child) => child.varietyKind === kind);
           const canAdd =
-            language.varietyKind !== 'vernacular' &&
-            (language.varietyKind !== 'dialect' || kind === 'vernacular');
+            language.varietyKind === 'dialect'
+              ? kind === 'vernacular'
+              : !language.parentId && kind === 'dialect';
           if (!canAdd && !existing.length) return null;
           const group = editingChildren ? drafts.filter((draft) => draft.kind === kind) : [];
           const selectedIndex = group.findIndex((draft) => draft.id === selected[kind]);
@@ -148,7 +161,7 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
                     <PanelButton
                       name={kind}
                       variant="ghost"
-                      disabled={model.recordOpen && !editingChildren}
+                      disabled={(model.recordOpen && !editingChildren) || !assigned || rolesChanged}
                       aria-label={t(
                         locale,
                         kind === 'dialect'
@@ -165,7 +178,15 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
             >
               <ul className="directory-children" aria-label={label}>
                 {existing.map((child) => (
-                  <li key={child.id}>{dashboardTitle(child.name, locale)}</li>
+                  <li key={child.id}>
+                    <PanelButton
+                      variant="ghost"
+                      disabled={model.recordOpen}
+                      onClick={() => context.chooseLanguage(child.id)}
+                    >
+                      {dashboardTitle(child.name, locale)}
+                    </PanelButton>
+                  </li>
                 ))}
                 {group.map((draft, index) => (
                   <li key={draft.id}>
@@ -193,13 +214,20 @@ export function DesktopLanguageChildren({ context }: { context: DirectoryContext
           );
         })}
         {unclassified.length > 0 && (
-          <p className="directory-unclassified-varieties">
-            {tf(locale, 'app.directory.unclassifiedVarieties', {
-              names: new Intl.ListFormat(locale).format(
-                unclassified.map((child) => dashboardTitle(child.name, locale)),
-              ),
-            })}
-          </p>
+          <div className="directory-unclassified-varieties">
+            {unclassified.map((child) => (
+              <PanelButton
+                key={child.id}
+                disabled={model.recordOpen}
+                variant="ghost"
+                onClick={() => context.chooseLanguage(child.id)}
+              >
+                {tf(locale, 'app.directory.unclassifiedVarieties', {
+                  names: dashboardTitle(child.name, locale),
+                })}
+              </PanelButton>
+            ))}
+          </div>
         )}
         {editingChildren && (
           <DirectoryFooter

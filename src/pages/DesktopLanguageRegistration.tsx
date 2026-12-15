@@ -1,3 +1,4 @@
+import { RoleChecks } from './LanguageBindings';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
@@ -21,6 +22,7 @@ export function DesktopLanguageRegistration({
   const [catalogLanguage, setCatalogLanguage] = useState<CreationCatalogLanguage | null>(null);
   const [code, setCode] = useState('');
   const [reuse, setReuse] = useState('');
+  const [roles, setRoles] = useState({ object: true, working: false });
   const snapshot = model.snapshot!;
   const matches = code
     ? options.filter((option) =>
@@ -32,12 +34,14 @@ export function DesktopLanguageRegistration({
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const role = data.get('role');
+        if (!roles.object && !roles.working) return;
         const draftId = reuse || crypto.randomUUID();
         const members = (k: 'objectLanguages' | 'workingLanguages') => {
           const rows = snapshot[k];
-          if ((role !== k && role !== 'both') || rows.some((r) => r.languageId === draftId))
+          if (
+            !(k === 'objectLanguages' ? roles.object : roles.working) ||
+            rows.some((r) => r.languageId === draftId)
+          )
             return rows;
           return [...rows, { languageId: draftId, orthographyId: null }];
         };
@@ -68,8 +72,7 @@ export function DesktopLanguageRegistration({
           );
           const select =
             reuse ||
-            (role === 'workingLanguages' ? result.workingLanguages : result.objectLanguages).at(-1)!
-              .languageId;
+            (roles.object ? result.objectLanguages : result.workingLanguages).at(-1)!.languageId;
           return { select, revision: result.revision };
         });
       }}
@@ -131,14 +134,18 @@ export function DesktopLanguageRegistration({
           }}
         />
       </FormField>
-      <FormField label={t(locale, 'app.directory.role')}>
-        <select name="role" defaultValue="objectLanguages">
-          <option value="objectLanguages">{t(locale, 'app.workspace.objectLanguages')}</option>
-          <option value="workingLanguages">{t(locale, 'app.workspace.workingLanguages')}</option>
-          <option value="both">{t(locale, 'app.directory.both')}</option>
-        </select>
-      </FormField>
-      <DirectoryFooter title={t(locale, 'app.directory.saveLanguage')} cancel={() => edit('')} />
+      <div role="group" aria-label={t(locale, 'app.directory.role')}>
+        <h3>{t(locale, 'app.directory.role')}</h3>
+        <RoleChecks
+          checked={(role) => roles[role]}
+          change={(role, on) => setRoles((prev) => ({ ...prev, [role]: on }))}
+        />
+      </div>
+      <DirectoryFooter
+        saveDisabled={!roles.object && !roles.working}
+        title={t(locale, 'app.directory.saveLanguage')}
+        cancel={() => edit('')}
+      />
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -24,12 +25,16 @@ interface Props {
   host: DesktopReadHost;
   sessionId: string;
   model: Model;
-  roles: ReactNode;
+  projectActions: ReactNode;
+  manageSchemes: () => void;
   tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
   selectedNode: string;
   selectNode: (id: string) => void;
 }
 export interface DirectoryContext {
+  projectActions: ReactNode;
+  manageSchemes: (id: string) => void;
+  chooseLanguage: (id: string) => void;
   host: DesktopReadHost;
   language: ProjectLanguage;
   label: string;
@@ -50,7 +55,8 @@ export function DesktopLanguageDirectory({
   tab,
   selectedNode,
   selectNode,
-  roles,
+  projectActions,
+  manageSchemes,
 }: Props) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
@@ -70,32 +76,13 @@ export function DesktopLanguageDirectory({
   const catalog = tab === 'languages' || tab === 'orthographies';
   const lock = useRef(false);
   const { nodes, snapshot } = model;
-  const members = new Set(
-    [...(snapshot?.objectLanguages ?? []), ...(snapshot?.workingLanguages ?? [])].map(
-      (row) => row.languageId,
-    ),
+  const { options, id, root } = languageDirectoryOptions(
+    nodes,
+    snapshot,
+    selectedNode,
+    catalog,
+    locale,
   );
-  const active = nodes.filter((n) => members.has(n.id));
-  const id =
-    active.find((n) => n.id === selectedNode)?.id ??
-    snapshot?.objectLanguages[0]?.languageId ??
-    active[0]?.id ??
-    '';
-  const name = (n: ProjectLanguage) => dashboardTitle(n.name, locale);
-  const path = (n: ProjectLanguage) => {
-    const parts = [name(n)];
-    let parent = n.parentId;
-    while (parent && parts.length <= nodes.length) {
-      const p = nodes.find((x) => x.id === parent);
-      if (!p) break;
-      parts.unshift(name(p));
-      parent = p.parentId;
-    }
-    return parts.join(' / ');
-  };
-  const options = active
-    .map((n) => ({ id: n.id, parent: n.parentId ?? null, path: path(n), label: name(n) }))
-    .sort((a, b) => a.path.localeCompare(b.path, locale));
   useEffect(() => {
     let current = true;
     setFailed(false);
@@ -128,8 +115,13 @@ export function DesktopLanguageDirectory({
   const invalidRoles =
     tab === 'languages' && validationAttempt > 0 && (!lists.object.length || !lists.working.length);
   useLayoutEffect(() => {
-    if (invalidRoles) setShowDetail(false);
-  }, [invalidRoles, validationAttempt]);
+    if (invalidRoles) {
+      setShowDetail(true);
+      detailRef.current
+        ?.querySelector<HTMLInputElement>('.language-role-checks input[aria-invalid=true]')
+        ?.focus();
+    }
+  }, [invalidRoles, validationAttempt, detail]);
   const edit = (key: string) => {
     if (key === 'profile') {
       requestAnimationFrame(() =>
@@ -178,7 +170,13 @@ export function DesktopLanguageDirectory({
       ? {
           host,
           language: detail,
-          label: name(detail),
+          projectActions,
+          chooseLanguage: selectNode,
+          manageSchemes: (value) => {
+            selectNode(value);
+            manageSchemes();
+          },
+          label: dashboardTitle(detail.name, locale),
           editing,
           model,
           sessionId,
@@ -212,8 +210,7 @@ export function DesktopLanguageDirectory({
     >
       <LanguageDirectoryNavigation
         {...{ tab, options, model, edit, schemeId, selectScheme }}
-        roles={model.recordOpen || busy || model.busy || retrySave ? null : roles}
-        selected={id}
+        selected={tab === 'languages' ? root : id}
         directoryRef={directoryRef}
         choose={(next) => {
           selectNode(next);

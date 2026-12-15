@@ -1,10 +1,9 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { LanguageDirectoryRowActions } from './LanguageDirectoryRowActions';
-import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 
@@ -16,7 +15,6 @@ export function LanguageDirectoryNavigation({
   model,
   edit,
   locked,
-  roles,
   schemeId,
   selectScheme,
   openScheme,
@@ -29,7 +27,6 @@ export function LanguageDirectoryNavigation({
   model: Pick<DirectoryContext['model'], 'schemes' | 'lists' | 'snapshot'>;
   edit: DirectoryContext['edit'];
   locked: boolean;
-  roles: ReactNode;
   schemeId: string;
   selectScheme: (key: string) => void;
   openScheme: () => void;
@@ -45,6 +42,7 @@ export function LanguageDirectoryNavigation({
     });
   const byId = new Map(options.map((item) => [item.id, item]));
   const visible = options.filter((item) => {
+    if (tab === 'languages') return !item.parent;
     if (query.trim()) return item.path.toLowerCase().includes(query.trim().toLowerCase());
     const seen = new Set<string>();
     let parent = item.parent;
@@ -123,10 +121,11 @@ export function LanguageDirectoryNavigation({
             {visible.map((o) => {
               const depth = o.path.split(' / ').length - 1;
               const children = visible.filter((child) => child.parent === o.id);
-              const expandable = !query.trim() && options.some((child) => child.parent === o.id);
+              const expandable =
+                !languageTab && !query.trim() && options.some((child) => child.parent === o.id);
               const expanded = !collapsed.has(o.id);
-              const memberRoles = (['objectLanguages', 'workingLanguages'] as const).filter((k) =>
-                model.snapshot?.[k].some((row) => row.languageId === o.id),
+              const memberRoles = (['object', 'working'] as const).filter((k) =>
+                model.lists[k].some((row) => row.language.draftId === o.id),
               );
               return (
                 <div
@@ -152,7 +151,7 @@ export function LanguageDirectoryNavigation({
                       <JieyuIcon name={expanded ? 'ChevronDown' : 'ChevronRight'} />
                     </PanelButton>
                   ) : (
-                    <span className="directory-tree-toggle" aria-hidden="true" />
+                    !languageTab && <span className="directory-tree-toggle" aria-hidden="true" />
                   )}
                   <PanelButton
                     className="directory-choice"
@@ -183,7 +182,9 @@ export function LanguageDirectoryNavigation({
                     <span className="directory-node">{o.label}</span>
                     {languageTab && (
                       <small>
-                        {memberRoles.map((k) => t(locale, `app.workspace.${k}`)).join(' · ')}
+                        {memberRoles
+                          .map((k) => t(locale, `app.workspace.${k}Languages`))
+                          .join(' · ')}
                       </small>
                     )}
                   </PanelButton>
@@ -201,17 +202,6 @@ export function LanguageDirectoryNavigation({
               );
             })}
           </div>
-          {languageTab && roles && (
-            <DirectoryDisclosure
-              title={t(locale, 'app.directory.role')}
-              caption={tf(locale, 'app.info.roleCounts', {
-                object: model.lists.object.length,
-                working: model.lists.working.length,
-              })}
-            >
-              {roles}
-            </DirectoryDisclosure>
-          )}
         </>
       )}
     </aside>

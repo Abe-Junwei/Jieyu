@@ -1,3 +1,4 @@
+import { bindingChanges } from './languageDirectoryOptions';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { SchemeEditor, schemeCaption, keys } from './SchemeEditor';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ export function DesktopSchemes({
   const locale = useLocale();
   const [missingRole, setMissingRole] = useState(false);
   const snapshot = model.snapshot!;
+  const bindings = bindingChanges(model, language.id);
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
   const current = schemes.find((s) => s.id === selected) ?? schemes[0];
   const scheme = editing === 'new' ? undefined : current;
@@ -141,10 +143,10 @@ export function DesktopSchemes({
         }}
       >
         {scheme &&
-          (scheme.references?.length ? (
+          (scheme.references?.length || bindings.uses(scheme.id) ? (
             <p>
               {t(locale, 'app.directory.schemeInUse')}{' '}
-              {scheme.references.map((k) => fieldLabel(locale, k)).join(' · ')}
+              {scheme.references?.map((k) => fieldLabel(locale, k)).join(' · ')}
             </p>
           ) : (
             <RemoveRecord
@@ -175,13 +177,18 @@ export function DesktopSchemes({
         <>
           <header>
             <h2>{name}</h2>
-            <PanelButton variant="ghost" onClick={() => edit('default')}>
+            <PanelButton
+              variant="ghost"
+              disabled={!roles.length || bindings.defaultsChanged}
+              onClick={() => edit('default')}
+            >
               {t(locale, 'app.directory.default')}
             </PanelButton>
             <PanelButton variant="ghost" onClick={() => edit('scheme')}>
               {t(locale, 'app.directory.edit')}
             </PanelButton>
           </header>
+          {bindings.defaultsChanged && <p>{t(locale, 'app.directory.saveBindingsFirst')}</p>}
           <p>
             {label} · {scheme.scriptTag}
           </p>

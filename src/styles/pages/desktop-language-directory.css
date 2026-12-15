@@ -571,3 +571,28 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+.language-role-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-block: 4px 16px;
+}
+.language-bindings {
+  scroll-margin-bottom: 96px;
+  padding-bottom: 16px;
+}
+.language-bindings > .form-layout-container + .form-layout-container {
+  margin-top: 12px;
+}
+.language-bindings .select-caret {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.language-parent {
+  align-self: flex-start;
+}
+.directory aside[data-tab='languages'] .directory-tree-row {
+  padding-inline-start: 12px;
+}

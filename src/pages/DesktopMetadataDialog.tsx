@@ -120,7 +120,7 @@ export function DesktopMetadataDialog({
     }
     void model.save(page ? setTab : undefined);
   };
-  const showProjectName = directory && tab === 'languages' && !model.dirty && !model.unknown;
+  const showProjectName = directory && tab === 'languages' && loaded && !model.unknown;
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
@@ -167,7 +167,8 @@ export function DesktopMetadataDialog({
     directory && tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
-        roles={languages}
+        projectActions={model.dirty && !model.unknown ? actions : null}
+        manageSchemes={() => setTab('orthographies')}
       />
     ) : null;
   return (
@@ -177,9 +178,7 @@ export function DesktopMetadataDialog({
           root={formRoot}
           tab={tab}
           directory={directory}
-          setTab={(next) => {
-            if (!model.recordOpen) setTab(next);
-          }}
+          setTab={(next) => !model.recordOpen && setTab(next)}
           editing={model.recordOpen}
           actions={showProjectName ? model.name : model.recordOpen ? null : actions}
           feedback={feedback}

@@ -1,3 +1,6 @@
+import { LanguageBindings } from './LanguageBindings';
+import { PanelButton } from '../components/ui/PanelButton';
+import { dashboardTitle } from './desktopDashboardDisplay';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { FormDisclosure, useFormErrorCount } from '../components/ui/FormDisclosure';
@@ -82,7 +85,6 @@ export function ProfileFields({
   const form = (
     <form
       id={formId}
-
       inert={editing === 'child'}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
@@ -141,6 +143,7 @@ export function ProfileFields({
   );
   if (research) return form;
   const dirty = context.model.recordOpen;
+  const parent = context.model.nodes.find((node) => node.id === language.parentId);
   return (
     <div
       className="directory-language-profile"
@@ -159,33 +162,48 @@ export function ProfileFields({
         if (dirty !== changed) context.model.setRecordOpen(changed);
       }}
     >
+      {parent && (
+        <PanelButton
+          className="language-parent"
+          variant="ghost"
+          disabled={dirty}
+          onClick={() => context.chooseLanguage(parent.id)}
+        >
+          ‹ {dashboardTitle(parent.name, locale)}
+        </PanelButton>
+      )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
         <LanguageSummary context={context} />
       </div>
       {form}
       <DesktopLanguageChildren context={context} />
+      <LanguageBindings context={context} />
       <div inert={editing === 'child'} onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>
           <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
         </FormDisclosure>
       </div>
-      {editing !== 'child' && (
-        <FormActionBar
-          form={formId}
-          cancel={() => edit('')}
-          disabled={!dirty}
-          title={t(locale, 'app.directory.saveLanguage')}
-          status={
-            errors ? (
-              <span className="dialog-field-error">
-                {tf(locale, 'app.directory.errors', { count: errors })}
-              </span>
-            ) : dirty ? (
-              t(locale, 'app.directory.stay')
-            ) : null
-          }
-        />
+      {!dirty && context.projectActions ? (
+        <footer className="form-action-bar">{context.projectActions}</footer>
+      ) : (
+        editing !== 'child' && (
+          <FormActionBar
+            form={formId}
+            cancel={() => edit('')}
+            disabled={!dirty}
+            title={t(locale, 'app.directory.saveLanguage')}
+            status={
+              errors ? (
+                <span className="dialog-field-error">
+                  {tf(locale, 'app.directory.errors', { count: errors })}
+                </span>
+              ) : dirty ? (
+                t(locale, 'app.directory.stay')
+              ) : null
+            }
+          />
+        )
       )}
     </div>
   );
@@ -202,9 +220,9 @@ export function DesktopLanguageDetails(
 function LanguageSummary({ context }: { context: DirectoryContext }) {
   const { model, language } = context;
   const locale = useLocale();
-  const roles = (['objectLanguages', 'workingLanguages'] as const)
-    .filter((role) => model.snapshot?.[role].some((row) => row.languageId === language.id))
-    .map((role) => t(locale, `app.workspace.${role}`));
+  const roles = (['object', 'working'] as const)
+    .filter((role) => model.lists[role].some((row) => row.language.draftId === language.id))
+    .map((role) => t(locale, `app.workspace.${role}Languages`));
   const fields = language.profile?.fields ?? {};
   const classification = ['language_type', 'family', 'subfamily', 'branch']
     .map((key) => profileDisplayValue(locale, key, fields[key] ?? ''))
