@@ -2384,10 +2384,10 @@
       "src/pages/DesktopLanguageDetails.tsx": "5250ef10317b64f0",
       "src/pages/DesktopLanguageDirectory.tsx": "dc3309069302cc76",
       "src/pages/DirectoryInput.tsx": "655739b7b38a899b",
-      "src/pages/LanguageProfileField.tsx": "f93e3b5979290ffe",
+      "src/pages/LanguageProfileField.tsx": "8a421c7455e91878",
       "src/styles/pages/desktop-language-directory.css": "c3570872fa1b8c9b"
     },
-    "capturedAt": "2026-12-14T15:56:11.564Z",
+    "capturedAt": "2026-12-15T08:11:23.319Z",
     "light": {
       "image": "50657ad2f814c0a3",
       "focused": 17
@@ -2415,7 +2415,7 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:11.600Z",
+        "capturedAt": "2026-12-15T08:11:12.783Z",
         "light": {
           "image": "ba45fcffa447f023",
           "focused": 17
@@ -2429,7 +2429,7 @@
       {
         "scope": "directory-navigation",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:09.567Z",
+        "capturedAt": "2026-12-15T08:11:21.647Z",
         "light": {
           "image": "ee2b1c1b9ee41e40",
           "focused": 5
@@ -2443,7 +2443,7 @@
       {
         "scope": "directory-observations",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T15:56:13.532Z",
+        "capturedAt": "2026-12-15T08:11:25.432Z",
         "light": {
           "image": "45e577a1e910f0b1",
           "focused": 5

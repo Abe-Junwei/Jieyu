@@ -23,7 +23,11 @@ const choices: Record<string, string[]> = {
   intergenerational_transmission: ['all_ages', 'adults_only', 'elderly_only', 'very_few', 'none'],
 };
 export function fieldLabel(locale: ReturnType<typeof useLocale>, key: string) {
-  return t(locale, `app.directory.${key}` as DictKey);
+  // Keep the catalog's stored field names and option values unchanged.
+  const labelKey = key
+    .replace(/^[A-Z]/, (letter) => letter.toLowerCase())
+    .replace(/[ _-]([a-zA-Z])/g, (_, letter: string) => letter.toUpperCase());
+  return t(locale, `app.directory.${labelKey}` as DictKey);
 }
 export function profileDisplayValue(
   locale: ReturnType<typeof useLocale>,
