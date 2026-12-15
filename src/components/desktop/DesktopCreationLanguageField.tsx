@@ -434,15 +434,14 @@ export function DesktopCreationLanguageField({
                       {t(locale, 'app.creation.register')}
                     </PanelButton>
                   )}
-                  {!groupTitle && more}{' '}
-                  {multiple && (
+                  {!groupTitle && more}
+                  {multiple && (!groupTitle || pending.length > 0) && (
                     <PanelButton
                       className="creation-candidate-confirm"
                       variant={groupTitle ? 'default' : 'primary'}
-                      disabled={!!groupTitle && !pending.length}
                       onClick={confirm}
                     >
-                      {groupTitle && pending.length
+                      {groupTitle
                         ? pending.length === 1
                           ? t(locale, 'app.creation.addOne')
                           : tf(locale, 'app.creation.addMany', { count: String(pending.length) })

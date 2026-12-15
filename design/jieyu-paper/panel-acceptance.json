@@ -182,24 +182,24 @@
     }
   },
   {
-    "capturedAt": "2026-12-15T04:30:29.619Z",
+    "capturedAt": "2026-12-15T04:32:45.137Z",
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "267e574ff994f6d5",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "ce78fc163195a39d",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "c3d9a73b3decf3f2",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "a4c73d753045e41e",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "d07d24e2cc26c89b",
+      "src/styles/pages/desktop-project-creation.css": "54093116617309c5",
       "src/components/desktop/CreationLanguageMember.tsx": "6338444f9dcede81",
       "src/components/desktop/CreationInputTag.tsx": "dbc64f6bc8185ac7"
     },
     "light": {
-      "image": "bce838fcda2287cb",
+      "image": "7a00be45f286519c",
       "focused": 17
     },
     "dark": {
-      "image": "30b3bd4f061fa906",
+      "image": "70fa22341f509b3b",
       "focused": 17
     },
     "keyboard": "对象语言与工作语言共用标题追加控件。确认或取消追加后回焦组按钮，首项 Esc 留在搜索。标签采用独立 24px 移除键，空输入 Backspace 聚焦末项，再按一次移除并回到输入框。录入 Enter 和离开输入框添加。亮暗逐控件核对焦点，复合输入框检查整框光晕，800×600、140% 核对标签对齐和溢出。新建项目语言候选只在打开时为表单预留高度，候选列表按结果自适应，逐帧核对输入期间两组纵坐标和关闭后弹窗恢复。",
@@ -225,13 +225,13 @@
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T04:30:20.920Z",
+        "capturedAt": "2026-12-15T04:32:36.022Z",
         "light": {
-          "image": "3da0e872aa9e9286",
+          "image": "c8cfa2815b64cd2f",
           "focused": 17
         },
         "dark": {
-          "image": "a70bc1cc3cfc5887",
+          "image": "23d359ebc0ad9103",
           "focused": 17
         },
         "result": "英文用例覆盖逐控件焦点、移除、收起摘要及重开读回。"
@@ -239,7 +239,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T04:30:29.881Z",
+        "capturedAt": "2026-12-15T04:32:45.399Z",
         "light": {
           "image": "fdf89e3cd89511d4",
           "focused": 17
@@ -253,7 +253,7 @@
       {
         "scope": "project-create-varieties-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T04:30:21.186Z",
+        "capturedAt": "2026-12-15T04:32:36.266Z",
         "light": {
           "image": "6fb727bfac38f3b5",
           "focused": 17
@@ -267,16 +267,16 @@
       {
         "scope": "project-create-language-dropdown",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T04:30:27.634Z",
+        "capturedAt": "2026-12-15T04:32:43.163Z",
         "light": {
-          "image": "1a3df8d97f615a77",
+          "image": "a265aecc8a2415c0",
           "focused": 1
         },
         "dark": {
-          "image": "720cdb0f4f15d2d0",
+          "image": "4d50d3a2db4ea1b9",
           "focused": 1
         },
-        "result": "单条候选按行收高，无匹配时显示提示，多条在 192px 内滚动。800×600 窗口向下展开，正文滚动后候选位于固定页脚上方。"
+        "result": "新建项目两组未勾选时仅显示登记入口，勾选后按数量显示添加按钮，取消最后一项后隐藏。单条候选按行收高，无匹配时显示提示，多条在 192px 内滚动。800×600 窗口向下展开，正文滚动后候选位于固定页脚上方。"
       }
     ]
   },

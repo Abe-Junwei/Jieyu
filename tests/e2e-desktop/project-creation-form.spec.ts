@@ -1259,6 +1259,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await pendingTag.getByRole('button').click();
       await expect(hoverCandidate).toHaveAttribute('aria-selected', 'false');
+      await expect(object.locator('.creation-candidate-confirm')).toHaveCount(0);
       await expect(pendingTag).toHaveCount(0);
       await hoverCandidate.click();
       await objectPicker.press('Escape');

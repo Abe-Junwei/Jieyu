@@ -66,13 +66,10 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
         .getByRole('button', { name: /加载更多/ });
       await expect(more).toBeVisible();
       const confirm = actions.locator('.creation-candidate-confirm');
-      await expect(confirm).toBeDisabled();
+      await expect(confirm).toHaveCount(0);
       const a = (await register.boundingBox())!;
-      const b = (await confirm.boundingBox())!;
       const pagination = (await more.boundingBox())!;
       expect(pagination.y + pagination.height).toBeLessThanOrEqual(a.y);
-      expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(1);
-      expect(b.x - (a.x + a.width)).toBeGreaterThan(8);
       await page.screenshot({
         path: info.outputPath(
           `language-actions-${name.startsWith('对象') ? 'object' : 'working'}-zh.png`,
@@ -81,6 +78,11 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       await input.fill('eng');
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       await page.getByRole('option', { name: '英语', exact: true }).click();
+      await expect(confirm).toBeEnabled();
+      const left = (await register.boundingBox())!;
+      const right = (await confirm.boundingBox())!;
+      expect(Math.abs(left.y + left.height / 2 - right.y - right.height / 2)).toBeLessThan(1);
+      expect(right.x - (left.x + left.width)).toBeGreaterThan(8);
       await confirm.click();
     }
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.

@@ -736,3 +736,8 @@
 .creation-language-popover > p[role='status'] {
   flex: 1;
 }
+
+/* Keep the footer stable when the pending selection gains or loses its action. */
+.creation-languages:has(.creation-language-heading) .creation-candidate-actions {
+  min-height: calc(var(--input-min-height) + 2 * var(--space-2) + 1px);
+}
