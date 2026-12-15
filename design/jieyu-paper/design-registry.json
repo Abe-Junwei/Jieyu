@@ -257,6 +257,14 @@
       "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。"
     },
     {
+      "scope": "project-creation/inline-orthography-review",
+      "status": "deferred",
+      "nodeIds": ["326:1"],
+      "basis": "2026-12-15 候选 A。对照用户截图、Electron 截图 project-creation-footer-cancel-zh-CN-light.png 和 df2da3a87 的 DesktopCreationLanguageField。由 223:27893 四态派生，复用 Modal 11:29920、Select 11:29554、IconButton 11:29484。行内选择器 128×32，次文字 4:14、正文 4:12，悬停底使用正文色 6%，与 32×32 移除按钮间隔 --space-4。Pixso 读回并检查 326:5、326:100、326:204、326:322 亮暗静态图。窄窗、大字号和动态交互待验。",
+      "question": "是否采用行内正字法布局，以及无选项时显示暂无正字法并隐藏箭头？",
+      "resumeWhen": "用户确认候选后，将接受的状态合入新建项目现行稿并复核。"
+    },
+    {
       "scope": "project-creation/language-varieties",
       "status": "current",
       "nodeIds": ["223:27893"],
