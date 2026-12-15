@@ -269,6 +269,14 @@
       "basis": "2026-12-15 用户确认 326:1272 标签 B 稿，原比较稿 326:853 隐藏。展开后的标签以此为准，整组布局见 326:2116。沿用 82de1fd90 Electron project creation varieties persist after reopening 的 panel-project-create-varieties-light.png，产品仍为框外标签。Input 11:29516 与 InputTag 11:29786，框内 4px 圆角，使用 --context、--surface-warm、--border-soft、--focus-color。亮暗六态中默认、悬停及键盘焦点时第二项 x=72、宽 68，只有目标显示移除键。326:2083 为中英文 140% 局部静态模拟。"
     },
     {
+      "scope": "project-creation/dialect-groups-a",
+      "status": "deferred",
+      "nodeIds": ["328:1"],
+      "basis": "2026-12-15 方案 A 待审。对照 7d4a5b9a8 中英文 Electron 创建重开用例与 panel-project-create-varieties-light.png。现行 326:2116、326:1272 两行平铺，草稿与新建校验只接受语言直属子项。328:3 和 328:182 复用语言行、Input 11:29516、InputTag 11:29786、Ghost 11:29224、灰阶和亮暗模式，328:131 展示首次录入，328:309 使用 Modal 11:29920。方言下内联录入土语，未归属方言只分组不建节点。新建时不移动土语，移除后可重录。空方言直接移除，包含土语则二次确认一并移除，取消保留。两角色共享层级，正字法独立。仅静态稿，未实现。",
+      "question": "是否采用 328:1 的方言分组布局、未归属入口及移除确认？",
+      "resumeWhen": "用户确认精稿后整合至新建项目现行稿，补齐窄窗、大字号、错误与取消态，实施并验证层级写入和重开。"
+    },
+    {
       "scope": "project-creation/language-field-layout",
       "status": "current",
       "nodeIds": ["326:2116"],
