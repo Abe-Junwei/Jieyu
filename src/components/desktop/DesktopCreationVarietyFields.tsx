@@ -62,11 +62,7 @@ export function DesktopCreationVarietyFields({
         return;
       }
       onAdd({ name, ...(parent ? { dialectId: parent.draftId } : {}) });
-      if (isDialect) input.close();
-      else {
-        input.change('');
-        document.getElementById(field)?.focus();
-      }
+      input.close();
     }
     const trigger = { id: target, disabled, onClick: () => input.start(target) };
     if (isDialect && !current) return null;
@@ -101,7 +97,7 @@ export function DesktopCreationVarietyFields({
         ) : (
           <FormField
             className="creation-variety-edit"
-            label={label}
+            label={isDialect ? undefined : label}
             htmlFor={field}
             error={
               current.error ? (
@@ -114,6 +110,7 @@ export function DesktopCreationVarietyFields({
             <div className="creation-entry">
               <input
                 id={field}
+                aria-label={isDialect ? label : undefined}
                 autoFocus
                 disabled={disabled}
                 value={current.value}

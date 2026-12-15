@@ -1123,6 +1123,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(objectToggle).toHaveCount(0);
       const dialectInput = objectRole.getByRole('textbox', { name: dialectLabel, exact: true });
       await expect(dialectInput).toBeFocused();
+      await expect(objectRole.getByText(dialectLabel, { exact: true })).toHaveCount(0);
+      await capturePanelThemes(dialog, 'creation-dialect-input');
       await dialectInput.fill(dialect);
       await dialectInput.press('Enter');
       await expect(objectToggle).toHaveAttribute('aria-expanded', 'true');
@@ -1135,8 +1137,14 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       });
       await vernacularInput.fill(vernacular);
       await vernacularInput.press('Enter');
+      await expect(vernacularInput).toHaveCount(0);
+      await expect(localButton).toBeFocused();
+      await localButton.click();
       await vernacularInput.fill('Temporary name');
-      await vernacularInput.press('Enter');
+      await objectRole.getByRole('button', { name: zh ? '添加' : 'Add', exact: true }).click();
+      await expect(vernacularInput).toHaveCount(0);
+      await expect(localButton).toBeFocused();
+      await localButton.click();
       await vernacularInput.press('Backspace');
       await expect(objectRole.getByRole('button', { name: /Temporary name/ })).toBeFocused();
       await page.keyboard.press('Backspace');
@@ -1158,7 +1166,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const other = workingRole.getByRole('textbox', { name: addLocal('Discarded dialect') });
       await other.fill(vernacular);
       await other.press('Enter');
-      await other.press('Escape');
+      await expect(other).toHaveCount(0);
       await expect(objectRole.getByText(vernacular, { exact: true })).toHaveCount(2);
       const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
       await workingRole.locator('.creation-dialect-row').last().hover();
@@ -1192,11 +1200,12 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       });
       await secondInput.fill(vernacular);
       await secondInput.press('Enter');
-      await secondInput.press('Escape');
+      await expect(secondInput).toHaveCount(0);
       await localButton.click();
       await vernacularInput.fill('Ferry');
       await vernacularInput.press('Enter');
-      await vernacularInput.press('Escape');
+      await expect(vernacularInput).toHaveCount(0);
+      await expect(localButton).toBeFocused();
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
       await dialog.locator('.creation-dialog-body').evaluate((body) => {
         body.scrollTop = 0;
