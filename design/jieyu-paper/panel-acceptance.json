@@ -1,6 +1,6 @@
 [
   {
-    "capturedAt": "2026-12-14T13:04:32.408Z",
+    "capturedAt": "2026-12-15T08:16:48.118Z",
     "scope": "directory-basemap",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -12,7 +12,7 @@
       "focused": 5
     },
     "dark": {
-      "image": "d16ff3992d2f9cdc",
+      "image": "286a67c63e3a6cb3",
       "focused": 5
     },
     "keyboard": "进入设置聚焦来源，保存后聚焦加载地图。窄窗 140% 下检查亮暗焦点。",
@@ -21,13 +21,13 @@
       {
         "scope": "directory-basemap",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T13:04:52.908Z",
+        "capturedAt": "2026-12-15T08:17:07.235Z",
         "light": {
-          "image": "0de8dea0819e739f",
+          "image": "f8866cc308fd2940",
           "focused": 5
         },
         "dark": {
-          "image": "1b0889de86af1b75",
+          "image": "a1de4da88640416e",
           "focused": 5
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"
@@ -2385,15 +2385,15 @@
       "src/pages/DesktopLanguageDirectory.tsx": "dc3309069302cc76",
       "src/pages/DirectoryInput.tsx": "655739b7b38a899b",
       "src/pages/LanguageProfileField.tsx": "8a421c7455e91878",
-      "src/styles/pages/desktop-language-directory.css": "c3570872fa1b8c9b"
+      "src/styles/pages/desktop-language-directory.css": "7424bf5b014e3db4"
     },
-    "capturedAt": "2026-12-15T08:11:23.319Z",
+    "capturedAt": "2026-12-15T08:16:59.268Z",
     "light": {
-      "image": "50657ad2f814c0a3",
+      "image": "f673d533ead98192",
       "focused": 17
     },
     "dark": {
-      "image": "b37f1cfd6b200446",
+      "image": "3cb5cf6c7cf458fd",
       "focused": 17
     },
     "keyboard": "核查左右分栏、表单输入焦点、目录选中态和日期面板之外的通用字段。",
@@ -2415,13 +2415,13 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:11:12.783Z",
+        "capturedAt": "2026-12-15T08:16:39.773Z",
         "light": {
-          "image": "ba45fcffa447f023",
+          "image": "ec3207edc1274cc3",
           "focused": 17
         },
         "dark": {
-          "image": "efedcd955f80372a",
+          "image": "e5c2af8382c7cb62",
           "focused": 17
         },
         "result": "英文用例同步复核现有入口的亮暗和焦点。"
@@ -2429,13 +2429,13 @@
       {
         "scope": "directory-navigation",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:11:21.647Z",
+        "capturedAt": "2026-12-15T08:16:57.473Z",
         "light": {
-          "image": "ee2b1c1b9ee41e40",
+          "image": "b2361817223f540c",
           "focused": 5
         },
         "dark": {
-          "image": "6353ed077d34f3e6",
+          "image": "5607254ffb5db88a",
           "focused": 5
         },
         "result": "复核语言目录导航。"
@@ -2443,13 +2443,13 @@
       {
         "scope": "directory-observations",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T08:11:25.432Z",
+        "capturedAt": "2026-12-15T08:17:01.450Z",
         "light": {
-          "image": "45e577a1e910f0b1",
+          "image": "9b37a6a1d818112e",
           "focused": 5
         },
         "dark": {
-          "image": "ed51eb872ee23c76",
+          "image": "034bd09877ac93ad",
           "focused": 5
         },
         "result": "复核人口与使用表格。"
@@ -2531,7 +2531,7 @@
     "files": {
       "src/pages/DesktopDistribution.tsx": "84dd3e762e8e6e9b"
     },
-    "capturedAt": "2026-12-14T13:04:27.799Z",
+    "capturedAt": "2026-12-15T08:16:43.483Z",
     "light": {
       "image": "ada0c5a59da8cc4a",
       "focused": 12
@@ -2546,13 +2546,13 @@
       {
         "scope": "directory-distribution",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-14T13:04:48.360Z",
+        "capturedAt": "2026-12-15T08:17:02.702Z",
         "light": {
-          "image": "a33de8f165cf42a8",
+          "image": "51bb6b2423100602",
           "focused": 12
         },
         "dark": {
-          "image": "93ce03976d890e43",
+          "image": "38dcefe34012181f",
           "focused": 12
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"

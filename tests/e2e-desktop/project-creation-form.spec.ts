@@ -1904,6 +1904,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.locator('.directory-canvas[data-loaded=true]')).toBeVisible({
           timeout: 12000,
         });
+        expect(
+          await editor.locator('.directory-canvas').evaluate((canvas) => {
+            const frame = canvas.parentElement!;
+            return canvas.clientWidth === frame.clientWidth && canvas.clientHeight === frame.clientHeight;
+          }),
+        ).toBe(true);
         const marker = editor.locator('.directory-canvas .directory-pin');
         await expect(marker).toHaveText('1');
         await marker.click({ timeout: 5000 });

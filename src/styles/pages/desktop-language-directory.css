@@ -141,7 +141,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.directory-canvas {
+/* Keep the canvas inset even when MapLibre loads its relative positioning last. */
+.directory-map .directory-canvas {
   position: absolute;
   inset: 0;
   text-align: left;
