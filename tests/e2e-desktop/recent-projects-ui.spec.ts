@@ -163,6 +163,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await expect(removal).toBeVisible();
+      await expect(removal.locator('[data-dialog-close]')).toHaveCount(0);
       await capturePanelThemes(removal, 'remove-recent-project');
       await page.screenshot({
         animations: 'disabled',

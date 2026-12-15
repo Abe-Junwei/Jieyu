@@ -202,6 +202,7 @@ export function DesktopMetadataDialog({
         />
       ) : (
         <ModalPanel
+          hideCloseButton
           containerRef={formRoot}
           {...controls}
           isOpen={!location && registration === null && !model.leaving}
@@ -229,6 +230,7 @@ export function DesktopMetadataDialog({
       )}
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
           onClose={stay}
@@ -257,6 +259,7 @@ export function DesktopMetadataDialog({
       )}
       {location && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
           onClose={() => setLocation(false)}

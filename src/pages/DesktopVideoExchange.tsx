@@ -75,6 +75,7 @@ export function DesktopVideoExchange({
       </IconTipButton>
       {dialog && (
         <ModalPanel
+          hideCloseButton
           isOpen
           title={title}
           ariaLabel={title}

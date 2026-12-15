@@ -77,6 +77,7 @@ export function DesktopCustomReferenceDialog({
   const stale = page.data !== undefined && page.data.definitionRevision !== definition.revision;
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       containerRef={root}
       onClose={onClose}

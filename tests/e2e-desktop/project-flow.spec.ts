@@ -1254,7 +1254,42 @@ test('importing the first recording requires project and manuscript configuratio
     await expect(page.getByRole('dialog', { name: /^(New project|新建项目)$/ })).toBeVisible();
     await capturePanelThemes(page.getByRole('dialog', { name: /^(New project|新建项目)$/ }), 'workspace-recording-project-create');
     expect(readdirSync(parent)).toEqual([]);
+    if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+      await app.evaluate((main) => {
+        const ipc = (main as unknown as {
+          ipcMain: {
+            _invokeHandlers: Map<string, (...args: unknown[]) => unknown>;
+            removeHandler: (channel: string) => void;
+            handle: (channel: string, listener: (...args: unknown[]) => unknown) => void;
+          };
+        }).ipcMain;
+        const channel = 'desktop:call';
+        const previous = ipc._invokeHandlers.get(channel)!;
+        let release: () => void;
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        (globalThis as { releaseWorkspaceOverview?: () => void }).releaseWorkspaceOverview = () => {
+          ipc.removeHandler(channel);
+          ipc.handle(channel, previous);
+          release();
+        };
+        ipc.removeHandler(channel);
+        ipc.handle(channel, async (...args) => {
+          if (args[2] === 'project.overview') await gate;
+          return previous(...args);
+        });
+      });
+    }
     const session = await completeProjectCreation(page, app, parent, stamp);
+    if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+      const waiting = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
+      try {
+        await expect(waiting.getByRole('status')).toHaveText(/^(Loading project…|正在读取项目…)$/);
+        await expect(waiting.locator('[data-dialog-close]')).toHaveCount(0);
+        await capturePanelThemes(waiting, 'workspace-project-loading');
+      } finally {
+        await app.evaluate(() => (globalThis as { releaseWorkspaceOverview?: () => void }).releaseWorkspaceOverview?.());
+      }
+    }
     await prepareManuscriptForm(page);
     const form = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
     await capturePanelThemes(form, 'workspace-recording-manuscript-create');
@@ -3521,10 +3556,12 @@ test('1b4 runtime menu cancel shortcut merge undo redo and no next', async () =>
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('0.200');
+    await expect(dialog.locator('[data-dialog-close]')).toHaveCount(0);
+    await capturePanelThemes(dialog, 'merge-single');
     await expect(dialog).not.toContainText('备注');
     await expect(dialog.getByRole('textbox', { name: /^(Saved text|正式正文)$/ })).not.toBeEditable();
     await expect(dialog.getByRole('textbox', { name: /Saved text after merge|合并后正式正文/ })).toHaveValue('甲 乙');
-    await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).last().click();
+    await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).click();
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: left.id })).text).toBe('甲');
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: right.id })).text).toBe('乙');
     await page.locator(`.timeline-annotation[data-unit-id="${left.id}"]`).first().click();

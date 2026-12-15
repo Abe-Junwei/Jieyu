@@ -56,6 +56,7 @@ export function DesktopManuscriptCreationDialog({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         containerRef={formRoot}
         isOpen={!picking && !assets.choosing && !assets.candidate}
         onClose={() => {

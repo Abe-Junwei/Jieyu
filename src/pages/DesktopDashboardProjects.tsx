@@ -200,6 +200,7 @@ export function DesktopDashboardProjects({
         />
       )}
       <ModalPanel
+        hideCloseButton
         isOpen={remove !== null}
         onClose={() => {
           if (!actions.busy) setRemove(null);

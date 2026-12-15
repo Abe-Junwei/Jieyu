@@ -145,17 +145,6 @@ export function DesktopSourceAlignmentCompleteDialog({
         key="confirm"
         onEscape={onClose}
         title={t(locale, 'app.desktopTranscription.sourceAlignment.confirmTitle')}
-        actions={
-          <button
-            type="button"
-            className="icon-btn"
-            data-testid="source-alignment-confirm-close"
-            aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.confirmClose')}
-            onClick={onClose}
-          >
-            <JieyuIcon name="X" />
-          </button>
-        }
         footer={
           <div className="desktop-tx-source-align__confirm">
             <PanelButton size="sm" data-testid="source-alignment-confirm-back" onClick={onClose}>

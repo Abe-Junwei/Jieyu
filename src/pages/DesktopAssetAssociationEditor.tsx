@@ -63,6 +63,7 @@ export function DesktopAssetAssociationEditor({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         isOpen={!model.leaving}
         onClose={model.close}
@@ -174,6 +175,7 @@ export function DesktopAssetAssociationEditor({
       </ModalPanel>
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...assetDialogClasses}
           isOpen
           onClose={model.stay}

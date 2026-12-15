@@ -40,6 +40,7 @@ export function DesktopCreationLanguageRegistration({
   };
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       onClose={onClose}
       title={t(locale, 'app.creation.registerTitle')}

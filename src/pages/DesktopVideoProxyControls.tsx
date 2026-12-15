@@ -98,6 +98,7 @@ export function DesktopVideoProxyControls({
         )}
       </div>
       <ModalPanel
+        hideCloseButton
         isOpen={!!canRemove && confirmRemoval}
         title={remove}
         ariaLabel={remove}
@@ -124,6 +125,7 @@ export function DesktopVideoProxyControls({
         <p>{t(locale, 'transcription.video.proxyRemoveDescription')}</p>
       </ModalPanel>
       <ModalPanel
+        hideCloseButton
         isOpen={proxy.confirmation}
         title={confirm}
         ariaLabel={confirm}

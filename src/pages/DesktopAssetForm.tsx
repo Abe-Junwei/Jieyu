@@ -65,6 +65,7 @@ export function DesktopAssetForm({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         containerRef={formRoot}
         isOpen={!model.leaving}
@@ -287,6 +288,7 @@ export function DesktopAssetForm({
       </ModalPanel>
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...assetDialogClasses}
           isOpen
           onClose={model.stay}

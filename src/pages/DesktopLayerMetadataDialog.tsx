@@ -159,6 +159,7 @@ export function DesktopLayerMetadataDialog(props: {
       : layerLabel(view.availableLayers.find((item) => item.id === id)?.name ?? {}, locale, id);
   return (
     <ModalPanel
+      hideCloseButton={!preview}
       isOpen
       title={label('layerProperties')}
       onClose={props.onClose}
