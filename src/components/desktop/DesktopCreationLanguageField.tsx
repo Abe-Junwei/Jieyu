@@ -1,5 +1,5 @@
 import { CreationInputTag } from './CreationInputTag';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
@@ -60,7 +60,7 @@ export function DesktopCreationLanguageField({
       trigger.current?.scrollIntoView?.({ block: 'nearest' });
     }
   }, [append, catalog.open]);
-  const resultCount = catalog.entries.length;
+
   const [active, setActive] = useState(0);
   const [pending, setPending] = useState<CreationCatalogLanguage[]>([]);
   const nativePopover =
@@ -72,9 +72,34 @@ export function DesktopCreationLanguageField({
   useEffect(() => {
     if (catalog.open && nativePopover) popover.current?.showPopover();
   }, [catalog.open, nativePopover]);
-  useEffect(() => {
-    if (catalog.open && inlineOptions) popover.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [catalog.open, catalog.busy, resultCount, inlineOptions]);
+  // The centered dialog must not resize or clamp its scroll range on every
+  // query. Reserve room on the form, not on the result list itself.
+  useLayoutEffect(() => {
+    const menu = popover.current;
+    const form = menu?.closest('form');
+    if (!inlineOptions || !catalog.open || !menu || !form) return;
+    menu.dataset.measureLanguageMenu = '';
+    const previous = form.style.minHeight;
+    form.style.minHeight = `${form.getBoundingClientRect().height}px`;
+    menu.scrollIntoView?.({ block: 'nearest' });
+    delete menu.dataset.measureLanguageMenu;
+    return () => {
+      form.style.minHeight = previous;
+    };
+  }, [inlineOptions, catalog.open]);
+
+  const lastMenuHeight = useRef(0);
+  useLayoutEffect(() => {
+    const menu = popover.current;
+    if (!inlineOptions || !catalog.open || !menu) {
+      lastMenuHeight.current = 0;
+      return;
+    }
+    // Keep the action row in place while the next query is debounced.
+    menu.style.minHeight =
+      catalog.busy && lastMenuHeight.current ? `${lastMenuHeight.current}px` : '';
+    if (!catalog.busy) lastMenuHeight.current = menu.getBoundingClientRect().height;
+  }, [inlineOptions, catalog.open, catalog.busy]);
   useEffect(() => {
     if (!catalog.open || !inlineOptions) return;
     let frame = 0;
@@ -249,7 +274,9 @@ export function DesktopCreationLanguageField({
             ref={combobox}
             onBlur={(event) => {
               if (
-                !dismissAfterPointer.current &&
+                // Switching search fields transfers the form height in the same commit.
+                (!dismissAfterPointer.current ||
+                  event.relatedTarget?.matches('input[role="combobox"]')) &&
                 !trigger.current?.contains(event.relatedTarget) &&
                 !event.currentTarget.contains(event.relatedTarget)
               )

@@ -243,7 +243,8 @@
   color: var(--text-primary);
 }
 .creation-language-options {
-  max-height: 192px;
+  --language-list-limit: 192px;
+  max-height: var(--language-list-limit);
   overflow-y: auto;
 }
 .creation-language-option {
@@ -716,4 +717,22 @@
 .desktop-creation-dialog .creation-candidate-actions .panel-button--compact {
   min-height: 28px;
   padding: var(--space-1) var(--space-2);
+}
+
+/* Measure the longest downward menu once before the first paint. */
+.creation-language-popover[data-measure-language-menu] .creation-language-options {
+  height: var(--language-list-limit);
+}
+.creation-language-popover[data-measure-language-menu] > :is(p, .creation-language-more) {
+  display: none;
+}
+.creation-language-popover[data-measure-language-menu] .creation-candidate-actions {
+  margin-block-start: max(32px, calc(var(--type-body-reg-line) + 10px));
+}
+.creation-language-popover:not([popover]):has(> p[role='status']) {
+  display: flex;
+  flex-direction: column;
+}
+.creation-language-popover > p[role='status'] {
+  flex: 1;
 }

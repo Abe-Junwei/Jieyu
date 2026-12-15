@@ -956,6 +956,46 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const picker = dialog.getByRole('combobox', { name: labels.object, exact: true });
       const results = dialog.getByRole('listbox', { name: labels.object, exact: true });
       const options = results.getByRole('option');
+      const restingHeight = (await dialog.boundingBox())!.height;
+      const stableSearch = async (field: Locator, role: string) => {
+        await field.click();
+        const list = dialog.getByRole('listbox', { name: role, exact: true });
+        await expect(list.getByRole('option').nth(4)).toBeAttached();
+        const top = (await field.boundingBox())!.y;
+        const assertPosition = async () => {
+          await expect(field).toBeInViewport();
+          expect(Math.abs((await field.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
+        };
+        // Sample rendered frames, including the debounce interval between result sets.
+        const motion = await field.evaluateHandle((node) => {
+          const start = node.getBoundingClientRect().top;
+          let delta = 0;
+          let frame = 0;
+          const measure = () => {
+            delta = Math.max(delta, Math.abs(node.getBoundingClientRect().top - start));
+            frame = requestAnimationFrame(measure);
+          };
+          measure();
+          return () => { cancelAnimationFrame(frame); return delta; };
+        });
+        await field.fill('xho');
+        await expect(list.getByRole('option')).toHaveCount(1);
+        await assertPosition();
+        await field.fill('no-such-language-fixture');
+        await expect(dialog.getByText(zh ? '未找到匹配语言' : 'No matching languages')).toBeVisible();
+        await assertPosition();
+        await field.fill('');
+        await expect(list.getByRole('option').nth(4)).toBeAttached();
+        await assertPosition();
+        expect(await motion.evaluate((stop) => stop())).toBeLessThanOrEqual(1);
+        await motion.dispose();
+      };
+      await stableSearch(picker, labels.object);
+      const workingSearch = dialog.getByRole('combobox', { name: labels.working, exact: true });
+      await stableSearch(workingSearch, labels.working);
+      await workingSearch.press('Escape');
+      await expect(dialog.getByRole('listbox')).toHaveCount(0);
+      expect((await dialog.boundingBox())!.height).toBe(restingHeight);
       await picker.fill('xho');
       await expect(results.getByRole('option', { name: zh ? '科萨语' : 'Xhosa' })).toBeVisible();
       await expect(options).toHaveCount(1);
