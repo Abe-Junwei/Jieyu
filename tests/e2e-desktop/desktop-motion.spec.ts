@@ -110,6 +110,40 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await capturePanelThemes(page.locator('.desktop-tx-context'), 'motion-context');
     await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'motion-workspace');
     const segments = page.locator('[data-section="segments"] .desktop-tx-context__toggle');
+    // Sample through the frame after WAAPI ends, including the gap before React unmounts.
+    const frames = await page.locator('.desktop-tx-context').evaluate(async (root) => {
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const result = [];
+      for (const id of ['manuscripts', 'manuscripts', 'layers', 'layers', 'segments', 'segments']) {
+        const section = root.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
+        const button = section.querySelector<HTMLButtonElement>('.desktop-tx-context__toggle')!;
+        const height = () => section.getBoundingClientRect().height;
+        const heights = [height()];
+        const opening = button.getAttribute('aria-expanded') === 'false';
+        button.click();
+        await frame();
+        const fold = section.querySelector<HTMLElement>('.motion-fold')!;
+        const animations = fold.getAnimations();
+        while (animations.some((a) => a.playState === 'running')) {
+          heights.push(height());
+          await frame();
+        }
+        heights.push(height());
+        await frame();
+        heights.push(height());
+        result.push({ id, opening, heights });
+      }
+      return result;
+    });
+    for (const { id, opening, heights } of frames) {
+      const direction = opening ? 1 : -1;
+      expect((heights.at(-1)! - heights[0]!) * direction, id).toBeGreaterThan(0);
+      for (let i = 1; i < heights.length; i++) {
+        const delta = (heights[i]! - heights[i - 1]!) * direction;
+        expect(delta, `${id}: ${heights.join(' → ')}`).toBeGreaterThanOrEqual(-1);
+      }
+    }
+    await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
     await segments.click();
     await expect(page.locator('.desktop-tx-segment__list')).toBeVisible();
     await segments.click();

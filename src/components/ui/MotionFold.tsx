@@ -18,7 +18,13 @@ export function MotionFold({
   const active = useRef<Animation | undefined>(undefined);
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || last.current === open) return;
+    if (!el) return;
+    if (!open && !retained) {
+      // Persistent shortcuts stay mounted. Clear the clip only once React has hidden the body.
+      delete el.dataset.moving;
+      return;
+    }
+    if (last.current === open) return;
     last.current = open;
     const previous = active.current;
     const start = previous || !open ? el.offsetHeight : 0;
@@ -44,11 +50,12 @@ export function MotionFold({
     const finish = () => {
       if (active.current !== animation) return;
       active.current = undefined;
-      delete el.dataset.moving;
+      // Releasing the closing clip here would paint a full-height frame before React commits.
+      if (open) delete el.dataset.moving;
       setRetained(open);
     };
     void animation.finished.then(finish, finish);
-  }, [open]);
+  }, [open, retained]);
   useLayoutEffect(
     () => () => {
       active.current?.cancel();
