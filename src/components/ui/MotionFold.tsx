@@ -58,6 +58,9 @@ export function MotionFold({
       setRetained(open);
       return;
     }
+    // Keep the last height until flex layout resumes. An intervening auto-height
+    // frame would expand the scroll viewport and reset its scroll position.
+    if (open) animation.effect?.updateTiming({ fill: 'forwards' });
     fade.current = move(el, [{ opacity }, { opacity: open ? 1 : 0 }]);
     el.dataset.moving = '';
     active.current = animation;
@@ -66,7 +69,10 @@ export function MotionFold({
       if (active.current !== animation) return;
       active.current = undefined;
       // Releasing the closing clip here would paint a full-height frame before React commits.
-      if (open) delete el.dataset.moving;
+      if (open) {
+        delete el.dataset.moving;
+        animation.cancel();
+      }
       setRetained(open);
     };
     void animation.finished.then(finish, finish);

@@ -243,14 +243,21 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       (list.firstElementChild as HTMLElement).style.minHeight = '200vh';
       list.scrollTop = 240;
       const result = [list.scrollTop];
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 2; i++) {
         button.click();
         await new Promise(requestAnimationFrame);
         result.push(list.scrollTop);
       }
+      // Force layout between the final height sample and the finished promise callback.
+      const fold = list.closest('.motion-fold')!;
+      for (const animation of fold.getAnimations()) animation.finish();
+      result.push(list.scrollTop);
+      await new Promise(requestAnimationFrame);
+      result.push(list.scrollTop);
       return result;
     });
-    expect(offsets).toEqual([240, 240, 240, 240]);
+    expect(offsets).toEqual([240, 240, 240, 240, 240]);
+    await segments.click();
     await expect(page.locator('.desktop-tx-segment__list')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await toggle.click();
