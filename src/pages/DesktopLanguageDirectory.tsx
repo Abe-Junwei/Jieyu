@@ -39,6 +39,7 @@ export interface DirectoryContext {
   chooseLanguage: (id: string) => void;
   host: DesktopReadHost;
   language: ProjectLanguage;
+  rootId: string;
   label: string;
   client: ReturnType<typeof createDesktopClient>;
   sessionId: string;
@@ -152,6 +153,7 @@ export function DesktopLanguageDirectory({
       ? {
           host,
           language: detail,
+          rootId: root,
           failure,
           saving: busy,
           clearFailure: () => setFailure(''),

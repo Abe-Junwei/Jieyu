@@ -29,7 +29,7 @@ export function DesktopLanguageChildren({
   setDrafts,
   removed,
   setRemoved,
-  view: { children, dialects, locals, visible },
+  view: { root, children, dialects, locals, visible },
 }: { context: DirectoryContext; rootName: string; formId: string } & ReturnType<
   typeof useLanguageDraft
 >['childrenDraft']) {
@@ -37,7 +37,6 @@ export function DesktopLanguageChildren({
   const locale = useLocale();
   const tree = useBranchLayout();
   const { form, focus, findControl } = useBranchFocus(drafts);
-  if (language.varietyKind === 'vernacular' && !children.length) return null;
   const title = (n: Node) => dashboardTitle(n.name, locale);
   const assigned = (id: string) =>
     [...model.lists.object, ...model.lists.working].some((row) => row.language.draftId === id);
@@ -166,16 +165,18 @@ export function DesktopLanguageChildren({
       />
     );
   };
-  const root = !language.parentId;
-  const branch = (n: Node, current = false): React.ReactNode => {
-    const dialect = current && root;
+  const atRoot = language.id === root.id;
+  const branch = (n: Node): React.ReactNode => {
+    const current = n.id === language.id;
+    const dialect = n.id === root.id;
+    const editable = atRoot || current || n.parentId === language.id;
     const kind = dialect ? 'dialect' : 'vernacular';
     const group = entries(n.id, kind);
     const nested = dialect ? dialects : [];
     const leaves = locals.filter((child) => child.parentId === n.id);
     const pending = removed.includes(n.id);
     const open = group.find((draft) => !draft.ready);
-    const canAdd = dialect || n.varietyKind === 'dialect';
+    const canAdd = editable && (dialect || n.varietyKind === 'dialect');
     const hasChildren = !!(nested.length || leaves.length || group.length);
     const name = current ? rootName : title(n);
     const label = dialect
@@ -206,7 +207,8 @@ export function DesktopLanguageChildren({
                   <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
                 </IconTipButton>
               )}
-              {!current &&
+              {editable &&
+                !current &&
                 !open &&
                 (pending ? (
                   <PanelButton
@@ -260,7 +262,7 @@ export function DesktopLanguageChildren({
         {!assigned(language.id) && <p>{t(locale, 'app.directory.assignRoleFirst')}</p>}
         <div className="variety-scroll">
           <div className="variety-headings" aria-hidden="true">
-            {root && <span>{t(locale, 'app.projectFields.target.language')}</span>}
+            <span>{t(locale, 'app.projectFields.target.language')}</span>
             <span>{t(locale, 'app.creation.dialect')}</span>
             <span>{t(locale, 'app.creation.local')}</span>
           </div>
@@ -270,7 +272,7 @@ export function DesktopLanguageChildren({
             className="variety-tree"
             aria-label={t(locale, 'app.directory.varieties')}
           >
-            {branch(language, true)}
+            {branch(root)}
           </ul>
         </div>
         {children

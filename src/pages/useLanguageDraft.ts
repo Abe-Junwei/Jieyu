@@ -11,15 +11,16 @@ export type Draft = {
   kind: LanguageVarietyKind;
   name: string;
 };
-function varietyView({ model, language }: DirectoryContext) {
-  const children = model.nodes.filter((n) => n.parentId === language.id);
+function varietyView({ model, language, rootId }: DirectoryContext) {
+  const root = model.nodes.find((n) => n.id === rootId) ?? language;
+  const children = model.nodes.filter((n) => n.parentId === root.id);
   const dialects = children.filter((n) => n.varietyKind === 'dialect');
-  const parents = new Set([language.id, ...dialects.map((n) => n.id)]);
+  const parents = new Set([root.id, ...dialects.map((n) => n.id)]);
   const locals = model.nodes.filter(
     (n) => n.varietyKind === 'vernacular' && n.parentId && parents.has(n.parentId),
   );
   const visible = [...children.filter((n) => n.varietyKind !== 'vernacular'), ...locals];
-  return { children, dialects, locals, visible };
+  return { root, children, dialects, locals, visible };
 }
 
 export function useLanguageDraft(context: DirectoryContext, research: boolean) {
