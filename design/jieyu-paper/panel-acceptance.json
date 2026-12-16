@@ -291,76 +291,94 @@
   {
     "scope": "settings-appearance",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "capturedAt": "2026-12-15T13:27:07.673Z",
+    "capturedAt": "2026-12-16T02:50:44.979Z",
     "light": {
-      "image": "a51d0abc701508a3",
+      "image": "922a4770d8701adb",
       "focused": 8
     },
     "dark": {
-      "image": "87fee15a7310d2bd",
+      "image": "b7a7e9ba6c458d6b",
       "focused": 8
     },
     "files": {
       "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
       "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
-      "src/styles/foundation/desktop-motion.css": "8fca2524714622d8"
+      "src/styles/foundation/desktop-motion.css": "022de207b930ad2b"
     },
-    "keyboard": "Esc 关闭并立即回到设置入口，检查重新打开和减少动态。",
-    "error": "快捷键冲突另测，原有冲突提示与取消路径可用。",
+    "keyboard": "Esc 关闭设置后焦点立即回到入口，关闭过程中不再播放设置内容入场动画。",
+    "error": "快捷键冲突与取消路径另测。检查设置退场不重播内容淡入，五个播放和波形菜单可关闭再开，减少动态时分组即时切换。",
     "related": [
       {
         "scope": "settings-shortcuts",
         "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-        "capturedAt": "2026-12-15T13:27:07.378Z",
+        "capturedAt": "2026-12-16T02:50:44.695Z",
         "light": {
-          "image": "182dd61b9c54e7fc",
+          "image": "6eb8d295b74ff6a4",
           "focused": 7
         },
         "dark": {
-          "image": "d02b3cc0629fb502",
+          "image": "326dc67775dc061c",
           "focused": 7
         }
       },
       {
         "scope": "motion-context",
         "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-15T13:25:58.094Z",
+        "capturedAt": "2026-12-16T02:50:02.409Z",
         "light": {
-          "image": "0a8fdf91a3f7d81c",
+          "image": "78a5629ef8b8e01d",
           "focused": 4
         },
         "dark": {
-          "image": "c67466fdf8a56912",
+          "image": "787cd2da1496566d",
           "focused": 4
         }
       },
       {
         "scope": "motion-transcripts",
         "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-15T13:25:56.581Z",
+        "capturedAt": "2026-12-16T02:49:59.571Z",
         "light": {
-          "image": "230462c8f2ab5440",
+          "image": "229ac4e9b3dbc3bf",
           "focused": 11
         },
         "dark": {
-          "image": "faf6dc2c7593aa15",
+          "image": "d8c4829d84c6c7a0",
           "focused": 11
         }
       },
       {
         "scope": "project-create-varieties",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T13:26:20.519Z",
+        "capturedAt": "2026-12-16T02:50:26.271Z",
         "light": {
-          "image": "10d94f0eea4d1d2d",
+          "image": "a4192276a462d54a",
           "focused": 22
         },
         "dark": {
-          "image": "859d982306a26075",
+          "image": "18d15f169feae581",
           "focused": 22
         }
       }
     ]
+  },
+  {
+    "scope": "motion-context-menu",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-16T02:50:01.609Z",
+    "light": {
+      "image": "6857ba1802a84a18",
+      "focused": 10
+    },
+    "dark": {
+      "image": "37ebd49cda91c8d4",
+      "focused": 10
+    },
+    "files": {
+      "src/styles/foundation/context-menu.css": "6b676e24881d7b74"
+    },
+    "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
+    "error": "限制菜单高度并滚动 80 像素后关闭，验证退场副本未返回顶部，且退场后无残留。"
   },
   {
     "scope": "layer-properties-general",
@@ -2218,8 +2236,7 @@
     "scope": "layer-actions",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionMenuFlyout.tsx": "c82a5aa0505d7e00",
-      "src/styles/foundation/context-menu.css": "df2af1d78dc03a04"
+      "src/pages/DesktopTranscriptionMenuFlyout.tsx": "c82a5aa0505d7e00"
     },
     "keyboard": "层菜单键盘聚焦，核对子菜单与禁用项。",
     "error": "菜单只打开后续操作，校验由对应面板负责。",

@@ -23,6 +23,17 @@ type Snapshot = ReturnType<typeof read>;
 
 /** Measure only structural updates, before React mutates rows. No polling or playback subscriptions. */
 export class MotionRows extends Component<Props, unknown, Snapshot> {
+  private readonly exits = new Set<HTMLElement>();
+
+  private clearExits() {
+    for (const copy of this.exits) copy.remove();
+    this.exits.clear();
+  }
+
+  componentWillUnmount() {
+    this.clearExits();
+  }
+
   render() {
     return null;
   }
@@ -33,6 +44,13 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
   }
   componentDidUpdate(_prev: Props, _state: unknown, before?: Snapshot) {
     const { root, selector, timeline } = this.props;
+    if (
+      _prev.order !== this.props.order ||
+      _prev.scope !== this.props.scope ||
+      _prev.view !== this.props.view
+    ) {
+      this.clearExits();
+    }
     if (root.current && this.props.view !== _prev.view) {
       move(root.current, [{ opacity: 0.25 }, { opacity: 1 }]);
       return;
@@ -70,7 +88,11 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
         overflow: 'hidden',
       });
       document.body.append(copy);
-      const end = () => copy.remove();
+      this.exits.add(copy);
+      const end = () => {
+        this.exits.delete(copy);
+        copy.remove();
+      };
       const animation = move(copy, [{ opacity: 1 }, { opacity: 0 }]);
       if (animation) void animation.finished.then(end, end);
       else end();

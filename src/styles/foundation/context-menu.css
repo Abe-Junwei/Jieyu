@@ -256,7 +256,7 @@
 
 /* Pixso 19:12991 / 19:12386: retain the transcription menu's original shell and rows. */
 /* Shared desktop menu surface. Layout and selection stay with the owning control. */
-[role='menu'].desktop-tx-context-menu,
+:is([role='menu'], [data-motion-exit]).desktop-tx-context-menu,
 .desktop-popover,
 .desktop-action-menu {
   box-sizing: border-box;
@@ -267,7 +267,7 @@
   box-shadow: var(--shadow-popover);
 }
 
-[role='menu'].desktop-tx-context-menu {
+:is([role='menu'], [data-motion-exit]).desktop-tx-context-menu {
   width: 264px;
   min-width: min(264px, calc(100vw - 16px));
   max-width: calc(100vw - 16px);
@@ -348,7 +348,7 @@ details:not([open]) > .desktop-action-menu {
   line-height: 16px;
 }
 
-[role='menu'].desktop-tx-context-menu .timeline-annotation-self-certainty {
+:is([role='menu'], [data-motion-exit]).desktop-tx-context-menu .timeline-annotation-self-certainty {
   position: static;
   inset: auto;
   width: 16px;
@@ -368,7 +368,7 @@ details:not([open]) > .desktop-action-menu {
   box-shadow: none;
 }
 
-[role='menu'].desktop-tx-context-menu .context-menu-item-category {
+:is([role='menu'], [data-motion-exit]).desktop-tx-context-menu .context-menu-item-category {
   min-height: 28px;
   height: 28px;
   font-size: 12px;
