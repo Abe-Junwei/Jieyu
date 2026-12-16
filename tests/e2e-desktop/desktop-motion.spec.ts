@@ -110,6 +110,28 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await capturePanelThemes(page.locator('.desktop-tx-context'), 'motion-context');
     await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'motion-workspace');
     const segments = page.locator('[data-section="segments"] .desktop-tx-context__toggle');
+    // Scrub the short list in both directions. Empty sidebar space must not consume the reveal.
+    for (const opening of [true, false]) {
+      const fraction = await segments.evaluate(async (button: HTMLElement) => {
+        button.click();
+        await new Promise(requestAnimationFrame);
+        const fold = button.closest('section')!.querySelector<HTMLElement>('.motion-fold')!;
+        const list = fold.querySelector('.desktop-tx-segment__list')!;
+        const animations = fold.getAnimations();
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = 80;
+        }
+        const { top, height } = fold.getBoundingClientRect();
+        const content = list.lastElementChild!.getBoundingClientRect().bottom - top;
+        for (const animation of animations) animation.finish();
+        return height / content;
+      });
+      expect(fraction).toBeGreaterThan(0.25);
+      expect(fraction).toBeLessThan(0.75);
+      await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+      await expect(segments).toHaveAttribute('aria-expanded', String(opening));
+    }
     // Sample through the frame after WAAPI ends, including the gap before React unmounts.
     const frames = await page.locator('.desktop-tx-context').evaluate(async (root) => {
       const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));

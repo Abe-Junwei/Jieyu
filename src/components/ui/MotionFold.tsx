@@ -1,6 +1,17 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { canMove, move } from '../../hooks/ui/desktopMotion';
 
+// A growing fold may fill the sidebar even when its list has just one row.
+// Animate only the occupied space, capped at the scroll viewport for long lists.
+function expandedHeight(el: HTMLElement) {
+  const viewport = el.offsetHeight;
+  if (getComputedStyle(el).flexGrow === '0') return viewport;
+  el.style.flex = 'none';
+  const content = el.offsetHeight;
+  el.style.removeProperty('flex');
+  return Math.min(viewport, content);
+}
+
 /** Only retain a closing body while it is visible. Keep filter shortcuts mounted even when folded. */
 export function MotionFold({
   open,
@@ -27,7 +38,7 @@ export function MotionFold({
     if (last.current === open) return;
     last.current = open;
     const previous = active.current;
-    const start = previous || !open ? el.offsetHeight : 0;
+    const start = previous ? el.offsetHeight : open ? 0 : expandedHeight(el);
     const opacity = previous ? getComputedStyle(el).opacity : open ? '0' : '1';
     previous?.cancel();
     fade.current?.cancel();
@@ -37,7 +48,7 @@ export function MotionFold({
       setRetained(open);
       return;
     }
-    const end = open ? el.offsetHeight : 0;
+    const end = open ? expandedHeight(el) : 0;
     const animation = move(el, [{ height: start + 'px' }, { height: end + 'px' }], 'normal');
     if (!animation) {
       setRetained(open);
