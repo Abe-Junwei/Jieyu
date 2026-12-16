@@ -28,15 +28,14 @@ interface Props {
   host: DesktopReadHost;
   sessionId: string;
   model: Model;
-  schemeTarget: string;
-  manageSchemes: (schemeId: string) => void;
+  manageSchemes: () => void;
   tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
   selectedNode: string;
   selectNode: (id: string) => void;
 }
 export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
 export interface DirectoryContext {
-  manageSchemes: (schemeId?: string) => void;
+  manageSchemes: () => void;
   chooseLanguage: (id: string) => void;
   host: DesktopReadHost;
   language: ProjectLanguage;
@@ -61,19 +60,18 @@ export function DesktopLanguageDirectory({
   selectedNode,
   selectNode,
   manageSchemes,
-  schemeTarget,
 }: Props) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
-  const [showDetail, setShowDetail] = useState(!!schemeTarget);
+  const [showDetail, setShowDetail] = useState(false);
   const directoryRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
   const [profileVersion, resetProfile] = useState(0);
   const focus = useEditorFocus();
-  const [selectedScheme, selectScheme] = useState(schemeTarget);
+  const [selectedScheme, selectScheme] = useState('');
   const catalog = tab === 'languages' || tab === 'orthographies';
 
   const { nodes, snapshot } = model;
@@ -171,9 +169,9 @@ export function DesktopLanguageDirectory({
             );
             selectNode(next);
           },
-          manageSchemes: (target = '') => {
+          manageSchemes: () => {
             selectNode(id);
-            manageSchemes(target);
+            manageSchemes();
           },
           label: dashboardTitle(detail.name, locale),
           editing,

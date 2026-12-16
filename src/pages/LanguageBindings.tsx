@@ -172,34 +172,35 @@ export function LanguageBindings({
         )}
       </FormDisclosure>
       <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
-        {!choices.length && (
-          <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
-        )}
-        {choices.map((scheme) => {
-          const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
-          return (
-            <PanelButton
-              key={scheme.id}
-              className="directory-choice language-scheme-link"
-              disabled={model.recordOpen}
-              onClick={() => manageSchemes(scheme.id)}
-            >
-              <span className="directory-node">
-                {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
-              </span>
-              {defaults.length > 0 && (
-                <small>
-                  {t(locale, 'app.directory.schemeDefaultFor')}{' '}
-                  {defaults.map((role) => t(locale, `app.workspace.${role}Languages`)).join(' · ')}
-                </small>
-              )}
-              <JieyuIcon name="ChevronRight" className={JIEYU_ICON_INLINE} />
-            </PanelButton>
-          );
-        })}
-        <PanelButton variant="ghost" disabled={model.recordOpen} onClick={() => manageSchemes()}>
-          {t(locale, 'app.directory.manageSchemes')}
-        </PanelButton>
+        <div className="language-scheme-overview">
+          {choices.length ? (
+            <ul>
+              {choices.map((scheme) => {
+                const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
+                return (
+                  <li key={scheme.id}>
+                    <span>
+                      {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
+                    </span>
+                    {defaults.length > 0 && (
+                      <span className="language-binding-hint">
+                        {t(locale, 'app.directory.schemeDefaultFor')}{' '}
+                        {defaults
+                          .map((role) => t(locale, `app.workspace.${role}Languages`))
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
+          )}
+          <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
+            {t(locale, 'app.directory.manageSchemes')}
+          </PanelButton>
+        </div>
       </FormDisclosure>
     </div>
   );

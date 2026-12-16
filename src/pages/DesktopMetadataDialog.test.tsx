@@ -823,7 +823,7 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     tab('Project languages');
     const beforeBrowse = f.read();
     expect(screen.queryByRole('combobox', { name: /Orthographies/ })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: /Practical · Latn/ }));
+    await click('Manage orthographies');
     await screen.findByText('b a c');
     expect(f.read()).toEqual(beforeBrowse);
     fill('Find characters in this orthography', 'ɑ');
@@ -834,9 +834,9 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).not.toBeNull());
     await screen.findByRole('button', { name: 'New orthography' });
     tab('Project languages');
-    const link = await screen.findByRole('button', { name: /Practical · Latn/ });
-    expect(link).toHaveTextContent('Default for Object languages · Working languages');
-    fireEvent.click(link);
+    const schemeRow = (await screen.findByText(/Practical · Latn/)).closest('li');
+    expect(schemeRow).toHaveTextContent('Default for Object languages · Working languages');
+    await click('Manage orthographies');
     await click('Edit');
     expect(screen.getByRole('note')).toHaveTextContent('Project defaults');
     await click('Cancel');
@@ -1240,24 +1240,24 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     ]);
   }));
 
-it('opens the exact orthography from a read-only language list without changing project defaults', async () => {
+it('keeps orthography rows inert and opens management only via the dedicated action', async () => {
   await withDirectory(
     async (f) => {
       await screen.findByDisplayValue('Original');
       const before = f.read();
-      for (const index of [1, 0]) {
-        fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
-        const links = await screen.findAllByRole('button', { name: /Script [AB] · Latn/ });
-        expect(links).toHaveLength(2);
-        const name = links[index]!.textContent!.split(' · ')[0]!;
-        fireEvent.click(links[index]!);
-        await screen.findByRole('heading', { name });
-        expect(screen.getByRole('tab', { name: 'Orthographies' })).toHaveAttribute(
-          'aria-selected',
-          'true',
-        );
-        expect(f.read()).toEqual(before);
+      const tab = screen.getByRole('tab', { name: 'Project languages' });
+      fireEvent.click(tab);
+      const rows = await screen.findAllByText(/Script [AB] · Latn/);
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(row.closest('button,a,[tabindex]')).toBeNull();
+        fireEvent.click(row);
+        expect(tab).toHaveAttribute('aria-selected', 'true');
       }
+      fireEvent.click(screen.getByRole('button', { name: 'Manage orthographies' }));
+      await screen.findByRole('heading', { name: /Script [AB]/ });
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible();
+      expect(f.read()).toEqual(before);
     },
     (session) => {
       for (const name of ['Script A', 'Script B'])

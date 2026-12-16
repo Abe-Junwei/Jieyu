@@ -2036,26 +2036,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(defaultRoles).toHaveText(workingRole);
         await editor.getByRole('tab').nth(1).click();
         const bindings=editor.locator('.language-bindings');
-        const schemeLink = bindings.getByRole('button', { name: /Field script/ });
-        await expect(schemeLink).toContainText(workingRole);
+        const schemeRow = bindings.getByRole('listitem').filter({ hasText: 'Field script' });
+        const manage = bindings.getByRole('button', { name: zh ? '管理正字法' : 'Manage orthographies' });
+        await expect(schemeRow).toContainText(workingRole);
         await expect(bindings.locator('select')).toHaveCount(0);
         await bindings.evaluate(el=>el.scrollIntoView({block:'center'}));
         await capturePanelThemes(bindings,'directory-bindings');
         const bindingSections = bindings.locator('summary');
         await bindingSections.first().press('Space');
         await expect(bindings.locator('input').first()).toBeHidden();
-        await expect(schemeLink).toBeVisible();
+        await expect(schemeRow).toBeVisible();
         await bindingSections.last().press('Enter');
-        await expect(schemeLink).toBeHidden();
+        await expect(schemeRow).toBeHidden();
         await bindingSections.first().press('Enter');
         await bindingSections.last().press('Space');
-        await expect(schemeLink).toContainText(workingRole);
+        await expect(schemeRow).toContainText(workingRole);
         await bindings.locator('input').first().uncheck();
-        await expect(schemeLink).toBeDisabled();
+        await expect(manage).toBeDisabled();
         await capturePanelThemes(bindings, 'directory-single-binding');
         await bindings.locator('input').first().check();
         await expect(saveLanguage).toHaveCount(0);
-        await schemeLink.click();
+        await schemeRow.click();
+        await expect(editor.getByRole('tab').nth(1)).toHaveAttribute('aria-selected','true');
+        await manage.click();
         await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected','true');
         await expect(editor.getByRole('heading',{name:'Field script'})).toBeVisible();
         await editScheme.click();
@@ -2453,7 +2456,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).toBeChecked();
         await expect(details.locator('.language-bindings select')).toHaveCount(0);
-        await expect(details.locator('.language-bindings').getByRole('button', { name: /Field script/ }))
+        await expect(details.locator('.language-bindings').getByRole('listitem').filter({ hasText: 'Field script' }))
           .toContainText(locale === 'zh-CN' ? '默认用于 工作语言' : 'Default for Working languages');
         await expect(details.locator('.directory aside .directory-choice')).toHaveCount(2);
         await details.locator('.directory aside .directory-choice[aria-current=false]').click();
