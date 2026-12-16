@@ -2142,12 +2142,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const first = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
       await expect(first.getByRole('button', { name: /Retained timing|保留时间/ })).toBeVisible();
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(30);
-      const speakerBox = await first.getByTestId('speaker-name').boundingBox();
-      const clock = first.getByRole('button', { name: /Retained timing|保留时间/ });
-      const clockIcon = await clock.locator('svg').boundingBox();
-      const textBox = await first.locator('.timeline-annotation-text').boundingBox();
-      expect(clockIcon!.x).toBeGreaterThanOrEqual(speakerBox!.x + speakerBox!.width);
-      expect(textBox!.x).toBeGreaterThanOrEqual(clockIcon!.x + clockIcon!.width);
+      // The sidebar can still be moving the whole card. Compare all edges in one frame.
+      const gaps = await first.evaluate((card) => {
+        const speaker = card.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect();
+        const clock = card.querySelector('.desktop-tx-retained-time-icon svg')!.getBoundingClientRect();
+        const text = card.querySelector('.timeline-annotation-text')!.getBoundingClientRect();
+        return { before: clock.left - speaker.right, after: text.left - clock.right };
+      });
+      expect(gaps.before).toBeGreaterThanOrEqual(0);
+      expect(gaps.after).toBeGreaterThanOrEqual(0);
       await expect(first.locator('.timeline-annotation-note-icon')).toBeVisible();
       await expect(first.locator('.timeline-annotation-self-certainty')).toBeVisible();
       const sizes = await first.evaluate((card) => {
