@@ -190,8 +190,17 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     ({ page, session, id } = await open(true));
     await expect(page.getByTestId('source-alignment-offset')).toBeVisible();
     expect((await pending())?.offsetMs).toBe(offset);
-    await page.getByTestId('source-alignment-end-check').check();
-    await page.getByTestId('source-alignment-complete').click();
+    // On reopen the bar can precede the media duration. A new diagnosis resets the end check.
+    await expect(page.getByTestId('source-alignment-offset')).toContainText(
+      `+00:00.${String(offset).padStart(3, '0')}`,
+    );
+    await expect(page.getByTestId('source-alignment-chip-ok')).toBeVisible();
+    const endCheck = page.getByTestId('source-alignment-end-check');
+    await endCheck.check();
+    await expect(endCheck).toBeChecked();
+    const complete = page.getByTestId('source-alignment-complete');
+    await expect(complete).toBeEnabled();
+    await complete.click();
     await page.getByTestId('source-alignment-confirm-submit').click();
     await expect(page.getByTestId('source-alignment-bar')).toHaveCount(0);
     expect(await pending()).toBeNull();
