@@ -45,18 +45,18 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-15T14:11:36.069Z",
+    "capturedAt": "2026-12-16T03:49:27.254Z",
     "light": {
-      "image": "d59fbab523e87cfb",
+      "image": "16f369f46e06e861",
       "focused": 5
     },
     "dark": {
-      "image": "b7a7ebf0044f06fc",
+      "image": "5eb6571330f8b535",
       "focused": 5
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "915d2d83bfecfb7b",
+      "src/styles/pages/desktop-language-directory.css": "1531215bb407aa99",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -126,6 +126,62 @@
           "image": "e4804c9d213aa971",
           "focused": 9
         }
+      },
+      {
+        "scope": "directory-pending",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "26a47e17170852d8",
+          "focused": 21
+        },
+        "dark": {
+          "image": "da2a03fa4c4903e9",
+          "focused": 21
+        },
+        "capturedAt": "2026-12-16T03:49:31.338Z",
+        "result": "中文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+      },
+      {
+        "scope": "directory-pending",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "fe8bc19a11605046",
+          "focused": 21
+        },
+        "dark": {
+          "image": "e7db43950959eaf8",
+          "focused": 21
+        },
+        "capturedAt": "2026-12-16T03:49:16.121Z",
+        "result": "英文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+      },
+      {
+        "scope": "directory-profile-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "095001026d0c2fb8",
+          "focused": 20
+        },
+        "dark": {
+          "image": "0702878221cfdeca",
+          "focused": 20
+        },
+        "capturedAt": "2026-12-16T03:49:29.436Z",
+        "result": "中文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+      },
+      {
+        "scope": "directory-profile-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "35cee25e847a64d8",
+          "focused": 20
+        },
+        "dark": {
+          "image": "1721cebc7dac93e8",
+          "focused": 20
+        },
+        "capturedAt": "2026-12-16T03:49:14.354Z",
+        "result": "英文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
       }
     ],
     "exceptions": {

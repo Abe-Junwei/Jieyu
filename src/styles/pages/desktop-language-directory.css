@@ -692,6 +692,12 @@
   flex: 1;
   min-width: 0;
 }
+.directory-language-profile > .form-action-bar {
+  margin-inline: calc(-1 * var(--project-inset));
+  padding-inline: var(--project-inset);
+  background: var(--theme-accent-tint);
+  border-top-color: var(--border-soft);
+}
 .directory-language-heading,
 .directory-language-summary {
   display: flex;
