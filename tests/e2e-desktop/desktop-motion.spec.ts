@@ -168,7 +168,24 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
     await segments.click();
     await expect(page.locator('.desktop-tx-segment__list')).toBeVisible();
-    await segments.click();
+    await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+    // Force overflow without changing the project fixture. The first closing frame must
+    // still show the same rows, including when the user immediately reverses direction.
+    const offsets = await segments.evaluate(async (button: HTMLElement) => {
+      const list = button
+        .closest('section')!
+        .querySelector<HTMLElement>('.desktop-tx-segment__list')!;
+      (list.firstElementChild as HTMLElement).style.minHeight = '200vh';
+      list.scrollTop = 240;
+      const result = [list.scrollTop];
+      for (let i = 0; i < 3; i++) {
+        button.click();
+        await new Promise(requestAnimationFrame);
+        result.push(list.scrollTop);
+      }
+      return result;
+    });
+    expect(offsets).toEqual([240, 240, 240, 240]);
     await expect(page.locator('.desktop-tx-segment__list')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await toggle.click();

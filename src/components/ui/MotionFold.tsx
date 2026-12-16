@@ -6,6 +6,10 @@ import { canMove, move } from '../../hooks/ui/desktopMotion';
 function expandedHeight(el: HTMLElement) {
   const viewport = el.offsetHeight;
   if (getComputedStyle(el).flexGrow === '0') return viewport;
+  // An overflowing list already fills the viewport. Growing it to its intrinsic
+  // height for measurement would clamp scrollTop to zero before the first frame.
+  const list = el.lastElementChild;
+  if (list && list.scrollHeight > list.clientHeight) return viewport;
   el.style.flex = 'none';
   const content = el.offsetHeight;
   el.style.removeProperty('flex');
