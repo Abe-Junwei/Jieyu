@@ -2144,9 +2144,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(30);
       // The sidebar can still be moving the whole card. Compare all edges in one frame.
       const gaps = await first.evaluate((card) => {
-        const speaker = card.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect();
-        const clock = card.querySelector('.desktop-tx-retained-time-icon svg')!.getBoundingClientRect();
-        const text = card.querySelector('.timeline-annotation-text')!.getBoundingClientRect();
+        const visibleBox = (selector: string) => {
+          const element = card.querySelector(selector);
+          if (!element?.checkVisibility({ visibilityProperty: true }))
+            throw new Error(`Missing or hidden layout element: ${selector}`);
+          const box = element.getBoundingClientRect();
+          if (!box.width || !box.height) throw new Error(`Empty layout box: ${selector}`);
+          return box;
+        };
+        const speaker = visibleBox('[data-testid="speaker-name"]');
+        const clock = visibleBox('.desktop-tx-retained-time-icon svg');
+        const text = visibleBox('.timeline-annotation-text');
         return { before: clock.left - speaker.right, after: text.left - clock.right };
       });
       expect(gaps.before).toBeGreaterThanOrEqual(0);
