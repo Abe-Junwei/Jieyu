@@ -171,8 +171,8 @@ export function LanguageBindings({
           </p>
         )}
       </FormDisclosure>
-      <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
-        <div className="language-scheme-overview">
+      <div className="language-scheme-overview">
+        <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
           {choices.length ? (
             <ul>
               {choices.map((scheme) => {
@@ -197,11 +197,11 @@ export function LanguageBindings({
           ) : (
             <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
           )}
-          <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
-            {t(locale, 'app.directory.manageSchemes')}
-          </PanelButton>
-        </div>
-      </FormDisclosure>
+        </FormDisclosure>
+        <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
+          {t(locale, 'app.directory.manageSchemes')}
+        </PanelButton>
+      </div>
     </div>
   );
 }

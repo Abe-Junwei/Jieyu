@@ -736,16 +736,25 @@
   scroll-margin-bottom: 96px;
 }
 .language-scheme-overview {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.language-scheme-overview > ul {
   display: grid;
-  flex: 1 1 240px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+.language-scheme-overview > details {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.language-scheme-overview > details::details-content {
+  grid-column: 1 / -1;
+}
+.language-scheme-overview > button {
+  grid-area: 1 / 2;
+  align-self: start;
+  margin-block-start: 8px;
+}
+.language-scheme-overview ul {
+  display: grid;
   gap: 12px;
   list-style: none;
   margin: 0;

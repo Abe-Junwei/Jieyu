@@ -2043,11 +2043,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await bindings.evaluate(el=>el.scrollIntoView({block:'center'}));
         await capturePanelThemes(bindings,'directory-bindings');
         const bindingSections = bindings.locator('summary');
+        const titleBox = (await bindingSections.last().boundingBox())!;
+        const manageBox = (await manage.boundingBox())!;
+        expect(manageBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+        expect(Math.abs(manageBox.y + manageBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(4);
+        expect((await schemeRow.boundingBox())!.y).toBeGreaterThan(manageBox.y + manageBox.height);
         await bindingSections.first().press('Space');
         await expect(bindings.locator('input').first()).toBeHidden();
         await expect(schemeRow).toBeVisible();
         await bindingSections.last().press('Enter');
         await expect(schemeRow).toBeHidden();
+        await expect(manage).toBeVisible();
         await bindingSections.first().press('Enter');
         await bindingSections.last().press('Space');
         await expect(schemeRow).toContainText(workingRole);
