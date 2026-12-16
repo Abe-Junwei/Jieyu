@@ -1,10 +1,10 @@
+import { tabbed } from './fieldwork-flags';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 
-const tabbed = process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED === '1' || process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED === '1';
 test('1d-1 Dashboard browse cards list search and stable manuscript opening', async () => {
   test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

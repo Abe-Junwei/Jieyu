@@ -10,7 +10,7 @@ depends_on:
 ---
 # 1d-6a／f 联合设计：项目信息页与单项弹窗交互合同
 
-> 项目信息页与四组单项面板均已确认采用。VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=1 启用 f1，默认关闭。库格式 49、JYT／JYM 格式 3 的校验始终生效。f2 暂不实施。
+> 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。联网仍默认关闭。库和包格式检查始终生效。
 
 ## 已确认的两步交付边界
 
@@ -73,7 +73,7 @@ f1 只交单项标量／只读来源及既有扩展；下表批量、参与者�
 
 **新建项目语言行局部替代（2026-12-14 已批准）**　[方言／土语四态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=179%3A706&item-id=223%3A27893)替代 302:56478 中的简化语言行。沿四态稿的公共 Modal 11:29920、IconButton 11:29453／11:29484／11:29499、Select 11:29554、Input 11:29516 和 InputTag 11:29786，语言卡沿主题的填充和文字变量。按 WAI-ARIA Disclosure 的键盘展开模式实现。`DesktopCreationLanguageField` 和 `DesktopCreationVarietyFields` 负责表单及折叠；`useDesktopProjectCreationController` 按语言草稿身份保存同一组条目，`desktopProjectCreationDraft` 生成角色与子节点注册。`projectLanguages` 在创建事务中将草稿父 ID 解析为正式 ID，子节点直接归在父语言下并继承父语言角色。沿现行创建请求和收据，继续拒绝旧方言／土语数组。详见验收台账的 `project-create-varieties` 记录。
 
-**当前实施边界**　`desktopProjectInfoTabsEnabled` 默认关闭，`VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED=1` 开启。复用现有单项保存和撤销，所有页签共用一个草稿。项目说明随名称、语言和自定义字段一并保存，空白清空。界面开关不回退库格式。现行下划线标签主件 11:29963。旧弹窗仅保留作关闭态回退。
+**当前实施边界**　田野面板默认包含项目信息页。关闭田野面板后，仍可用 `VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED=1` 单独开启页签。复用现有单项保存和撤销，所有页签共用一个草稿。项目说明随名称、语言和自定义字段一并保存，空白清空。界面开关不回退库格式。现行下划线标签主件 11:29963。旧弹窗仅保留作关闭态回退。
 
 新建项目的语言候选固定在搜索框下方，随条数收高，候选列表最多 192 px。窄窗空间不足时滚动弹窗正文以显示候选与确认按钮，底部项目操作区固定。
 
@@ -199,7 +199,7 @@ f1 优先扩展既有 useDesktopMetadataController／useDesktopAssetFormControll
 
 - **设计状态与依据**　[Pixso 联合候选 302:56419](https://pixso.cn/app/editor/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&node-id=302%3A56419)。展开内容亮／暗 302:56420、302:56912，依次为新建项目、转写稿、资料、范围与坐标校验。操作区 302:57622、302:57850 对照离开、未知、冲突、提交后刷新失败。800×600 视口 302:58078、302:58382 展示正文裁切及固定操作栏，最高 510px。展开图只用于审阅字段顺序。
 - **运行证据**　main 3fd5a57c0，`npx vitest run src/pages/DesktopMetadataDialog.test.tsx src/pages/DesktopAssetForm.test.tsx` 16 项通过，含现有取消、冲突、失败重试、未知查证及重开。首次未启用 Dashboard 有两项跳过，复跑 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '1d-1 Dashboard browse|1d2 asset library UI import duplicate edit preview and reopen|1d-1 project creation form'` 5 项通过，含项目取消、文稿改名和资料编辑重开。临时日志 `/tmp/jy-p04.5wwxLm/enabled.log`，项目截图 `test-results/metadata-{en-US,zh-CN}-{light,dark}.png`。仅证明现有流程，故障分支为组件测试。
-- **变更与授权**　保留现有单页直接编辑及保存保护。候选新增文稿只读创建时间和来源入口，资料新增分精度时间及成对坐标。恢复项目只读保存位置和查看入口。语言区沿 DesktopCreationLanguageField 展示已选项、正字法下拉、移除和搜索，项目另有变体展开键。仅示意收起状态，原有多语言、注册、变体和自定义字段行为保留。现用 `desktopFieldworkPanelsEnabled`，默认关闭。
+- **变更与授权**　保留现有单页直接编辑及保存保护。候选新增文稿只读创建时间和来源入口，资料新增分精度时间及成对坐标。恢复项目只读保存位置和查看入口。语言区沿 DesktopCreationLanguageField 展示已选项、正字法下拉、移除和搜索，项目另有变体展开键。仅示意收起状态，原有多语言、注册、变体和自定义字段行为保留。现用 `desktopFieldworkPanelsEnabled`，默认开启。
 - **组件与变量**　沿公共表单 289:1705。Form Field 289:1708、多行 289:1712、只读 289:1717、Select 11:29554、Radio 11:29684／11:29671、按钮 11:29211／11:29133。沿现有主题变量集 4:3，暗色模式 4:2，正文样式 4:95，按钮 11:29128。289:8214 副标题仍写 16px，按设计正文与已确认台账采用 12px，字段内 8px。未更改共享主件。
 - **组件复核**　2026-12-13 对照 97e64bbf4 的 DesktopMetadataDialog、DesktopAssetForm、DesktopCreationLanguageField 和 desktop-project-creation.css，原位修订候选。自定义表单槽按公共 Modal 规则纵向自适应，沿用边框变量 4:15 和阴影样式 11:10，左右各 24px。关闭和移除用 IconButton 11:29453 与图标 11:29417，项目变体用 11:29405，路径用只读输入 11:29524。正文区块 12px，同组字段 16px，标签到输入 8px。经度缺失用 Field Error 289:1725 和错误输入 11:29522，范围关闭提示贴近范围选择。资料来源、许可和访问自成一组。只读来源实例隐藏原有标记示例。操作区样张仅示意反馈与动作，不作为独立弹窗壳。
 - **画布复验**　24 张弹窗和状态样张、12 张独立页主区。MCP 核对主件引用、文字颜色绑定和亮暗截图。800×600 下新建初态按内容收高，转写稿展示只读创建时间与来源入口，资料展示使用条件和校验。未将静态裁切当成实际键盘滚动验收。

@@ -1,3 +1,4 @@
+import { fieldwork } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +34,8 @@ async function holdSourceReply(app: ElectronApplication) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork save recovery, conflict and source replacement ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED !== '1', 'Fieldwork UI is off');
+    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires the dashboard harness');
+    test.skip(!fieldwork, 'Fieldwork UI is off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-fieldwork-'));
     const folder = join(root, 'project');

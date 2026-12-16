@@ -159,6 +159,9 @@ export function resolveAiAgentRuntimeV2Enabled(): boolean {
 const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
+const desktopFieldworkPanelsEnabled =
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
+
 export const featureFlags = {
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
@@ -176,12 +179,11 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
-  desktopFieldworkPanelsEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? false,
+  desktopFieldworkPanelsEnabled,
   desktopDistributionOnlineEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ?? false,
   desktopProjectInfoTabsEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) === true ||
+    desktopFieldworkPanelsEnabled ||
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,
   desktopProjectAssetsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,

@@ -1,3 +1,4 @@
+import { fieldwork, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
@@ -14,9 +15,7 @@ type TestMapSession = {
   mapRequests: { tiles: number; custom: number; searches: number };
   session: { fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> } };
 };
-const fieldwork = process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED === '1';
 const onlineDistribution = process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED === '1';
-const tabbed = fieldwork || process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED === '1';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 async function checkMetadataFooter(panel: Locator) {
   const footer = panel.locator('.creation-dialog-footer');

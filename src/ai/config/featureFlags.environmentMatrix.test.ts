@@ -23,6 +23,22 @@ describe('featureFlags environment matrix', () => {
   });
 
   it.each([
+    ['', '', true, true],
+    ['0', '', false, false],
+    ['false', '1', false, true],
+    ['1', '0', true, true],
+  ] as const)('fieldwork %s and project tabs %s', async (panels, tabs, fieldwork, tabbed) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: panels,
+      VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED: tabs,
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '',
+    });
+    expect(flags.desktopFieldworkPanelsEnabled).toBe(fieldwork);
+    expect(flags.desktopProjectInfoTabsEnabled).toBe(tabbed);
+    expect(flags.desktopDistributionOnlineEnabled).toBe(false);
+  });
+
+  it.each([
     ['', true],
     ['true', true],
     ['false', false],

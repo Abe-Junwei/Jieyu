@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { featureFlags } from '../ai/config/featureFlags';
 import { CreationCatalog } from '../desktop/creationCatalog';
-import { beforeAll, afterEach, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
@@ -203,7 +203,20 @@ function fixture(
     },
   };
 }
+
+function useLegacyMetadataDialog() {
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: false,
+    desktopFieldworkPanelsEnabled: false,
+  });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
+  });
+}
+
 it('edits through registered SQL operations, keeps draft on leave, and persists on reopen', async () => {
+  useLegacyMetadataDialog();
   const context = fixture();
   const name = await screen.findByDisplayValue('Original');
   fireEvent.change(name, { target: { value: 'Revised' } });
@@ -227,6 +240,7 @@ it('edits through registered SQL operations, keeps draft on leave, and persists 
 });
 
 it('clears an existing optional field through the form and preserves the deletion on reopen', async () => {
+  useLegacyMetadataDialog();
   const context = fixture(false, true);
   fireEvent.change(await screen.findByDisplayValue('Remove this note'), { target: { value: '' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -243,6 +257,7 @@ it('clears an existing optional field through the form and preserves the deletio
   ).toEqual({});
 });
 it('keeps unknown results read-only until the exact receipt is queried, without repeating the edit', async () => {
+  useLegacyMetadataDialog();
   const context = fixture(true);
   fireEvent.change(await screen.findByDisplayValue('Original'), {
     target: { value: 'Committed once' },
@@ -260,6 +275,7 @@ it('keeps unknown results read-only until the exact receipt is queried, without 
 });
 
 it('returns a conflicting leave-save to comparison, and permits staying or explicit discard', async () => {
+  useLegacyMetadataDialog();
   const context = fixture();
   fireEvent.change(await screen.findByDisplayValue('Original'), { target: { value: 'My draft' } });
   context.renameExternally();
@@ -282,6 +298,7 @@ it('returns a conflicting leave-save to comparison, and permits staying or expli
 });
 
 it('does not report a conflict as a failed save', async () => {
+  useLegacyMetadataDialog();
   const context = fixture();
   fireEvent.change(await screen.findByDisplayValue('Original'), { target: { value: 'My draft' } });
   context.renameExternally();
@@ -293,6 +310,7 @@ it('does not report a conflict as a failed save', async () => {
 });
 
 it('refreshes a mounted overview from the latest committed state when the conflicting draft is discarded', async () => {
+  useLegacyMetadataDialog();
   const context = fixture();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const stopEvents = connectDesktopInvalidation(client);
@@ -323,6 +341,7 @@ it('refreshes a mounted overview from the latest committed state when the confli
 });
 
 it('offers shipped orthographies after reopening an existing language and registers only the selected one', async () => {
+  useLegacyMetadataDialog();
   const context = fixture(false, false, true);
   const choices = await screen.findAllByRole('combobox', { name: 'English Orthography' });
   await waitFor(() => expect(choices[0]).toBeEnabled());
@@ -349,8 +368,11 @@ it('offers shipped orthographies after reopening an existing language and regist
 });
 
 it('retains project drafts across tabs, reveals invalid fields and commits all tabs together', async () => {
-  const previous = featureFlags.desktopProjectInfoTabsEnabled;
-  Object.assign(featureFlags, { desktopProjectInfoTabsEnabled: true });
+  const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoTabsEnabled: true,
+    desktopFieldworkPanelsEnabled: false,
+  });
   try {
     const context = fixture(false, true);
     const name = await screen.findByDisplayValue('Original');
@@ -381,7 +403,7 @@ it('retains project drafts across tabs, reveals invalid fields and commits all t
     expect(Object.values(context.read().fieldValues)).toEqual(['Revised note']);
     expect(context.read().revision).toBe(1);
   } finally {
-    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled: previous });
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled });
   }
 });
 

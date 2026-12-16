@@ -11,7 +11,7 @@ depends_on:
 
 # f1／f2 面板任务
 
-> 项目信息页与四组单项面板均已确认采用。VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=1 启用 f1 和 f2a，默认关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
+> 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。联网仍默认关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
 完整设计采用记录、命令与运行证据见本文件在提交 dacf703e0 的记录。
 
 ## f2a 实施顺序
