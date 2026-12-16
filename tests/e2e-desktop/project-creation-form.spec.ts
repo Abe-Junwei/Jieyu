@@ -2012,18 +2012,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await retrySave.click();
         await expect(saveNotice).toHaveCount(0);
         await expect(editor.locator('.directory-content dl').first()).toBeVisible();
-        await expect(editor.locator('.scheme-list .directory-choice')).toHaveCount(1);
+        await expect(editor.locator('.scheme-title select')).toHaveCount(0);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
-        const editScheme = editor.locator('[data-scheme-edit]');
-        await expect(editScheme).toBeFocused();
-        await capturePanelThemes(editor, 'directory-scheme-view');
-        await editScheme.press('Enter');
         await expect(schemeName).toBeFocused();
+        await expect(schemeName).toHaveValue('Field script');
+        await expect(editor.locator('.scheme-profile')).toBeVisible();
+        await capturePanelThemes(editor, 'directory-scheme-view');
         const saveScheme = action(zh ? '保存正字法' : 'Save orthography');
-        await expect(saveScheme).toBeDisabled();
+        await expect(saveScheme).toHaveCount(0);
         const removeScheme = editor.locator('[data-remove-scheme]');
-        await capturePanelThemes(editor, 'directory-scheme-edit');
         await schemeName.fill('Draft scheme');
+        await expect(editor.locator('aside .directory-choice').first()).toBeDisabled();
+        await capturePanelThemes(editor, 'directory-scheme-edit');
         await expect(saveScheme).toBeEnabled();
         if (await removeScheme.count()) await expect(removeScheme).toBeDisabled();
         try {
@@ -2036,15 +2036,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
         }
         await schemeName.fill('Field script');
-        await expect(saveScheme).toBeDisabled();
+        await expect(saveScheme).toHaveCount(0);
         if (await removeScheme.count()) {
           await removeScheme.click();
           await capturePanelThemes(editor, 'directory-scheme-delete');
           await editor.locator('.form-delete-actions button').first().press('Enter');
           await expect(removeScheme).toBeFocused();
         }
+        await schemeName.fill('Discarded');
         await cancel();
-        await expect(editScheme).toBeFocused();
+        await expect(schemeName).toBeFocused();
+        await expect(schemeName).toHaveValue('Field script');
+        await editor.locator('.scheme-profile summary').click();
         const characterPreview = editor.locator('.scheme-example');
         const characterSearch = characterPreview.getByRole('searchbox');
         await capturePanelThemes(characterPreview, 'directory-characters');
@@ -2100,7 +2103,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await manage.click();
         await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected','true');
         await expect(editor.getByRole('heading',{name:'Field script'})).toBeVisible();
-        await editScheme.click();
+        await schemeName.fill('Impact preview');
         await expect(editor.getByRole('note')).toContainText(zh ? '项目默认方案' : 'Project defaults');
         await capturePanelThemes(editor.locator('.scheme-editor'), 'directory-scheme-impact');
         await cancel();

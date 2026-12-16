@@ -3,7 +3,6 @@ import { useState, type RefObject } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import { LanguageDirectoryRowActions } from './LanguageDirectoryRowActions';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -200,17 +199,7 @@ export function DirectoryReturn({
   );
 }
 
-export function SchemeList({
-  context,
-  parts,
-  selected,
-  select,
-}: {
-  context: DirectoryContext;
-  parts: string[];
-  selected: string;
-  select: (id: string) => void;
-}) {
+export function SchemeCatalog({ context, parts }: { context: DirectoryContext; parts: string[] }) {
   const locale = useLocale();
   const { model, language, edit } = context;
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
@@ -225,54 +214,17 @@ export function SchemeList({
             </span>
           ))}
         </h2>
-        <PanelButton variant="ghost" data-create-scheme onClick={() => edit('new')}>
+        <PanelButton
+          variant="ghost"
+          data-create-scheme
+          disabled={model.recordOpen}
+          onClick={() => edit('new')}
+        >
           {t(locale, 'app.directory.newScheme')}
         </PanelButton>
       </header>
-      {schemes.length === 0 ? (
+      {!schemes.length && (
         <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmpty')}</p>
-      ) : (
-        <div
-          className="scheme-list"
-          role="group"
-          aria-label={t(locale, 'app.directory.orthographies')}
-        >
-          {schemes.map((s, index) => {
-            const defaults = (['objectLanguages', 'workingLanguages'] as const).filter((role) =>
-              model.snapshot?.[role].some(
-                (row) => row.languageId === language.id && row.orthographyId === s.id,
-              ),
-            );
-            return (
-              <PanelButton
-                key={s.id}
-                className="directory-choice"
-                aria-current={s.id === selected}
-                onClick={() => select(s.id)}
-                onKeyDown={(event) => {
-                  const delta = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-                  if (!delta) return;
-                  event.preventDefault();
-                  event.currentTarget.parentElement
-                    ?.querySelectorAll<HTMLButtonElement>('.directory-choice')
-                    [index + delta]?.focus();
-                }}
-              >
-                <span>{dashboardTitle(s.name, locale)}</span>
-                <span>{s.scriptTag}</span>
-                <small>
-                  {defaults.length
-                    ? tf(locale, 'app.directory.schemeRoleDefault', {
-                        roles: defaults
-                          .map((role) => t(locale, `app.workspace.${role}`))
-                          .join(' · '),
-                      })
-                    : ''}
-                </small>
-              </PanelButton>
-            );
-          })}
-        </div>
       )}
     </div>
   );

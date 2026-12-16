@@ -17,7 +17,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import {
   LanguageDirectoryNavigation,
   DirectoryReturn,
-  SchemeList,
+  SchemeCatalog,
 } from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { useLocale, t } from '../i18n';
@@ -115,17 +115,18 @@ export function DesktopLanguageDirectory({
       }
     }
     if (tab === 'orthographies') {
-      if (key === 'new' || key === 'scheme')
-        focus(detailRef, restore ?? nameSelector, nameSelector);
+      if (key === 'new') focus(detailRef, nameSelector);
       if (key === 'default' || key === 'clearDefault') focus(detailRef, 'input[name=role]');
       if (!key) {
         setShowDetail(true);
+        resetProfile((value) => value + 1);
         focus(
           detailRef,
+          ...(restore ? [restore] : []),
           ...(editing === 'new' && !saved ? ['[data-create-scheme]'] : []),
           ...(editing === 'clearDefault' ? ['[data-clear-default]'] : []),
           ...(editing === 'default' || editing === 'clearDefault' ? ['[data-scheme-default]'] : []),
-          '[data-scheme-edit]',
+          nameSelector,
           '[data-create-scheme]',
         );
       }
@@ -196,8 +197,6 @@ export function DesktopLanguageDirectory({
             }),
         }
       : null;
-  const schemes = model.schemes.filter((s) => s.languageId === id);
-  const schemeId = (schemes.find((s) => s.id === selectedScheme) ?? schemes[0])?.id ?? '';
   return (
     <ProjectColumns
       catalog={catalog}
@@ -220,7 +219,7 @@ export function DesktopLanguageDirectory({
       <div
         className="directory-content"
         ref={detailRef}
-        data-editing={catalog && (!!editing || tab === 'languages')}
+        data-editing={catalog}
         data-unconfirmed={!!retrySave}
       >
         <fieldset
@@ -263,7 +262,7 @@ export function DesktopLanguageDirectory({
                   size="compact"
                   onClick={() => {
                     setShowDetail(true);
-                    focus(detailRef, nameSelector, '[data-scheme-edit]', '[data-create-scheme]');
+                    focus(detailRef, nameSelector, '[data-create-scheme]');
                     reload();
                   }}
                 >
@@ -283,10 +282,13 @@ export function DesktopLanguageDirectory({
           {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
           {context && tab === 'orthographies' && (
             <>
-              {!editing && (
-                <SchemeList {...{ context, parts }} selected={schemeId} select={selectScheme} />
-              )}
-              <DesktopSchemes {...context} selected={schemeId} />
+              {!editing && <SchemeCatalog {...{ context, parts }} />}
+              <DesktopSchemes
+                key={profileVersion}
+                {...context}
+                selected={selectedScheme}
+                select={selectScheme}
+              />
             </>
           )}
         </fieldset>

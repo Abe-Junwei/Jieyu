@@ -637,7 +637,6 @@ export const enUSDictionary = {
   'app.directory.removeSchemeTitle': 'Remove “{name}”',
   'app.directory.removeSchemeHint': 'This removes the orthography from the current language.',
   'app.directory.schemeDefaultFor': 'Default for',
-  'app.directory.schemeRoleDefault': 'Default for {roles}',
   'app.directory.schemeSaveBeforeRemove':
     'Save or cancel changes before removing this orthography.',
   'app.directory.newScheme': 'New orthography',

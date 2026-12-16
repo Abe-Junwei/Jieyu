@@ -587,7 +587,6 @@ export const zhCNDictionary = {
   'app.directory.removeSchemeTitle': '移除「{name}」',
   'app.directory.removeSchemeHint': '将从当前语言移除此正字法。',
   'app.directory.schemeDefaultFor': '默认用于',
-  'app.directory.schemeRoleDefault': '{roles}默认',
   'app.directory.schemeSaveBeforeRemove': '请先保存或取消更改，再移除方案。',
   'app.directory.newScheme': '新建正字法',
   'app.directory.script': '文字代码',

@@ -282,21 +282,13 @@
 }
 .scheme-example {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 18em);
-  align-items: center;
   gap: 12px;
-  padding-bottom: 16px;
 }
-.scheme-example .form-section-heading {
-  margin: 0;
+.scheme-example input {
+  width: min(100%, 24em);
 }
-.scheme-example .scheme-preview {
-  grid-column: 1 / -1;
-}
-@container detail (width < 460px) {
-  .scheme-example {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.scheme-profile .form-grid {
+  padding-block-end: var(--space-4);
 }
 .directory .scheme-preview {
   padding: 16px;
@@ -821,8 +813,7 @@
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
-.scheme-profile dd,
-.scheme-notes {
+.scheme-profile dd {
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   white-space: pre-wrap;
@@ -862,19 +853,9 @@
   width: 16px;
   height: 16px;
 }
-.scheme-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(4em, 0.5fr) minmax(0, 1fr);
-}
-.directory[data-sidebar] .scheme-list .directory-choice {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  text-align: start;
-  min-height: 44px;
-}
-.scheme-list .directory-choice small {
-  max-width: none;
+.scheme-title select {
+  width: 100%;
+  max-width: 28em;
 }
 .directory .scheme-title h2 {
   font-size: var(--type-sub-h-size);

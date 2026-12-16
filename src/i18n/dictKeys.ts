@@ -569,7 +569,6 @@ export const DICT_KEYS = [
   'app.directory.removeSchemeTitle',
   'app.directory.removeSchemeHint',
   'app.directory.schemeDefaultFor',
-  'app.directory.schemeRoleDefault',
   'app.directory.schemeSaveBeforeRemove',
   'app.directory.newScheme',
   'app.directory.script',

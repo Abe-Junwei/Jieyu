@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T06:04:34.818Z",
+    "capturedAt": "2026-12-16T12:22:46.822Z",
     "light": {
       "image": "30fde6db68279202",
       "focused": 5
@@ -55,8 +55,8 @@
       "focused": 5
     },
     "files": {
-      "src/pages/LanguageDirectoryNavigation.tsx": "c37139b56849870f",
-      "src/styles/pages/desktop-language-directory.css": "b0e1dfdeaec989dc",
+      "src/pages/LanguageDirectoryNavigation.tsx": "70a22549c5afb9ac",
+      "src/styles/pages/desktop-language-directory.css": "2ba5476a389c6919",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "目录行支持上下移动、左右折叠或展开。正字法窄窗返回目录后焦点恢复到所选土语。",
@@ -194,7 +194,7 @@
           "image": "360934972533929c",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T06:04:37.912Z",
+        "capturedAt": "2026-12-16T12:22:49.799Z",
         "result": "中文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
       },
       {
@@ -208,7 +208,7 @@
           "image": "b9d6d7b91a78e601",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T06:04:19.013Z",
+        "capturedAt": "2026-12-16T12:22:30.567Z",
         "result": "英文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
       },
       {
@@ -222,7 +222,7 @@
           "image": "f312ef62334016bb",
           "focused": 4
         },
-        "capturedAt": "2026-12-16T06:04:38.176Z",
+        "capturedAt": "2026-12-16T12:22:50.061Z",
         "result": "中文窄窗选择土语后进入详情，返回目录恢复焦点。"
       },
       {
@@ -236,7 +236,7 @@
           "image": "31e64d7c80bd6ede",
           "focused": 5
         },
-        "capturedAt": "2026-12-16T06:04:19.275Z",
+        "capturedAt": "2026-12-16T12:22:30.828Z",
         "result": "英文窄窗选择土语后进入详情，返回目录恢复焦点。"
       }
     ],
@@ -3037,7 +3037,7 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "5e5651261b7a02e4",
+      "src/pages/DesktopLanguageDirectory.tsx": "59613fff6a36c26c",
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
@@ -3045,7 +3045,7 @@
       "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
       "src/styles/foundation/form-layout.css": "81b2793523074385"
     },
-    "capturedAt": "2026-12-16T06:04:40.050Z",
+    "capturedAt": "2026-12-16T12:22:51.937Z",
     "light": {
       "image": "710d95a1459b7825",
       "focused": 25
@@ -3065,7 +3065,7 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T06:04:21.287Z",
+        "capturedAt": "2026-12-16T12:22:32.707Z",
         "light": {
           "image": "7226f8d15d6662e3",
           "focused": 25
@@ -3250,11 +3250,11 @@
     "scope": "directory-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopSchemes.tsx": "cb751225564e876d",
-      "src/pages/SchemeEditor.tsx": "a2472c88a9fa2fb5",
+      "src/pages/DesktopSchemes.tsx": "981e096b3b0f1f9c",
+      "src/pages/SchemeEditor.tsx": "45aef475de56117c",
       "src/pages/SchemeDefaultForm.tsx": "0b4effce323d7d16"
     },
-    "capturedAt": "2026-12-16T06:04:40.633Z",
+    "capturedAt": "2026-12-16T12:22:52.503Z",
     "light": {
       "image": "b25b388339a922ac",
       "focused": 14
@@ -3263,13 +3263,13 @@
       "image": "7b92ce0b98410b2c",
       "focused": 14
     },
-    "keyboard": "进入编辑后聚焦名称。窄窗保留输入及底栏，取消编辑恢复到原入口。设为默认聚焦首项。",
+    "keyboard": "单套方案直接显示表单，多套用方案选择框切换。改动锁定目录，取消恢复原值与名称焦点。窄窗保存操作可见。",
     "error": "空名称和无效变体定位首错。回执中断后显示 Toast，关闭 Toast 后仍能由底栏重试，重开读回唯一方案。",
     "related": [
       {
         "scope": "directory-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T06:04:21.884Z",
+        "capturedAt": "2026-12-16T12:22:33.288Z",
         "light": {
           "image": "2d3e614f544c04ff",
           "focused": 14
@@ -3283,225 +3283,225 @@
       {
         "scope": "directory-scheme-view",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.146Z",
+        "capturedAt": "2026-12-16T12:22:53.870Z",
         "light": {
-          "image": "05977ac28320f79f",
-          "focused": 8
+          "image": "7d2e33fb1f284b16",
+          "focused": 18
         },
         "dark": {
-          "image": "b33836790e34007c",
-          "focused": 8
+          "image": "f69df08c27bcbca1",
+          "focused": 18
         },
-        "result": "详情首屏书写示例及默认角色。"
+        "result": "中文配置摘要下直接显示表单，书写示例可展开。"
       },
       {
         "scope": "directory-scheme-view",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.128Z",
+        "capturedAt": "2026-12-16T12:22:34.655Z",
         "light": {
-          "image": "626cb204e7fb9587",
-          "focused": 8
+          "image": "1665edfe7e34dee0",
+          "focused": 18
         },
         "dark": {
-          "image": "952745807258a392",
-          "focused": 8
+          "image": "9c515e76ffdd48a0",
+          "focused": 18
         },
-        "result": "详情首屏书写示例及默认角色。"
+        "result": "英文配置摘要下直接显示表单，书写示例可展开。"
       },
       {
         "scope": "directory-scheme-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.145Z",
+        "capturedAt": "2026-12-16T12:22:52.770Z",
         "light": {
-          "image": "9284d52605066a52",
+          "image": "4bb8517877858abc",
           "focused": 14
         },
         "dark": {
-          "image": "d7a69e022d0011fb",
+          "image": "4d2a3b44f7b0d816",
           "focused": 14
         },
-        "result": "错误与控件关联，聚焦名称。"
+        "result": "中文错误与控件关联，聚焦名称。"
       },
       {
         "scope": "directory-scheme-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.127Z",
+        "capturedAt": "2026-12-16T12:22:33.572Z",
         "light": {
-          "image": "7f9b81fb904cad1b",
+          "image": "7c51ca3ff370fa86",
           "focused": 14
         },
         "dark": {
-          "image": "5cfb40dffb7a87df",
+          "image": "fb07801ebbbedd6f",
           "focused": 14
         },
-        "result": "错误与控件关联，聚焦名称。"
+        "result": "英文错误与控件关联，聚焦名称。"
       },
       {
         "scope": "directory-scheme-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.154Z",
+        "capturedAt": "2026-12-16T12:22:54.396Z",
         "light": {
-          "image": "1230aa18b8bd83aa",
+          "image": "5fe7bcf081a27406",
           "focused": 13
         },
         "dark": {
-          "image": "167e58e8d8fbee1d",
+          "image": "997061b0c43374e0",
           "focused": 13
         },
-        "result": "窄窗保留草稿和底栏。"
+        "result": "中文窄窗保留草稿和底栏。"
       },
       {
         "scope": "directory-scheme-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.138Z",
+        "capturedAt": "2026-12-16T12:22:35.180Z",
         "light": {
-          "image": "0b4a98de9c820045",
+          "image": "3cdb21f61349225d",
           "focused": 13
         },
         "dark": {
-          "image": "46e31feeea580c56",
+          "image": "d0dfe50b6b32b28f",
           "focused": 13
         },
-        "result": "窄窗保留草稿和底栏。"
+        "result": "英文窄窗保留草稿和底栏。"
       },
       {
         "scope": "directory-scheme-edit",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.145Z",
+        "capturedAt": "2026-12-16T12:22:54.102Z",
         "light": {
-          "image": "046d8b0b831f9b7e",
+          "image": "13c464fc8ec3df2a",
           "focused": 14
         },
         "dark": {
-          "image": "0c07a761bb88aa61",
+          "image": "5c5c2f727d7909b0",
           "focused": 14
         },
-        "result": "编辑未改动时保存禁用，取消可用。"
+        "result": "中文修改后显示保存和取消，摘要保留已保存值。"
       },
       {
         "scope": "directory-scheme-edit",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.127Z",
+        "capturedAt": "2026-12-16T12:22:34.921Z",
         "light": {
-          "image": "e473ad34b81d935d",
+          "image": "2277701cbb217179",
           "focused": 14
         },
         "dark": {
-          "image": "3938ee3d2074c089",
+          "image": "c933edbb9eb836a3",
           "focused": 14
         },
-        "result": "编辑未改动时保存禁用，取消可用。"
+        "result": "英文修改后显示保存和取消，摘要保留已保存值。"
       },
       {
         "scope": "directory-scheme-default",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.141Z",
+        "capturedAt": "2026-12-16T12:22:55.317Z",
         "light": {
-          "image": "9829815c8dd13281",
+          "image": "b94b2843658ada46",
           "focused": 7
         },
         "dark": {
-          "image": "8830bdff5644632b",
+          "image": "671099a4d40fa86a",
           "focused": 7
         },
-        "result": "双角色选择范围。"
+        "result": "中文双角色选择范围。"
       },
       {
         "scope": "directory-scheme-default",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.123Z",
+        "capturedAt": "2026-12-16T12:22:36.151Z",
         "light": {
-          "image": "c96f107a7c010ed6",
+          "image": "319f17fa96c785c9",
           "focused": 7
         },
         "dark": {
-          "image": "79958aa4d4f3d858",
+          "image": "7e52206f8271bf00",
           "focused": 7
         },
-        "result": "双角色选择范围。"
+        "result": "英文双角色选择范围。"
       },
       {
         "scope": "directory-scheme-retry",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.142Z",
+        "capturedAt": "2026-12-16T12:22:53.254Z",
         "light": {
-          "image": "10fe78cc44158d4c",
+          "image": "e4f7e548b90f6f11",
           "focused": 3
         },
         "dark": {
-          "image": "237a464e8f1cbf8c",
+          "image": "15789f463bcfbc07",
           "focused": 3
         },
-        "result": "未确认状态保留底栏恢复操作。"
+        "result": "中文未确认状态保留底栏恢复操作。"
       },
       {
         "scope": "directory-scheme-retry",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.124Z",
+        "capturedAt": "2026-12-16T12:22:34.022Z",
         "light": {
-          "image": "70a0446f16b73005",
+          "image": "f4df766c0dc6c196",
           "focused": 3
         },
         "dark": {
-          "image": "8f94bddc1c0c4172",
+          "image": "d675523caadde593",
           "focused": 3
         },
-        "result": "未确认状态保留底栏恢复操作。"
+        "result": "英文未确认状态保留底栏恢复操作。"
       },
       {
         "scope": "directory-scheme-delete",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.151Z",
+        "capturedAt": "2026-12-16T12:22:54.699Z",
         "light": {
-          "image": "f0208cb15e62a339",
+          "image": "21b33eb189858800",
           "focused": 4
         },
         "dark": {
-          "image": "85a3c86f3cbf0cf8",
+          "image": "094749e3d07dee55",
           "focused": 4
         },
-        "result": "移除确认取消后恢复焦点。"
+        "result": "中文移除确认取消后恢复焦点。"
       },
       {
         "scope": "directory-scheme-delete",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.135Z",
+        "capturedAt": "2026-12-16T12:22:35.516Z",
         "light": {
-          "image": "19ec8bafc2986777",
+          "image": "bd716d8b66e1849e",
           "focused": 4
         },
         "dark": {
-          "image": "f5e12060838bfe92",
+          "image": "99ccd260c346b4ef",
           "focused": 4
         },
-        "result": "移除确认取消后恢复焦点。"
+        "result": "英文移除确认取消后恢复焦点。"
       },
       {
         "scope": "directory-scheme-impact",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "7d132eeaad86c956",
-          "focused": 11
+          "image": "e6cf824166ea997b",
+          "focused": 12
         },
         "dark": {
-          "image": "aff89c284c85e0f2",
-          "focused": 11
+          "image": "517ca02f368465bd",
+          "focused": 12
         },
-        "capturedAt": "2026-12-16T06:04:44.765Z",
+        "capturedAt": "2026-12-16T12:22:57.236Z",
         "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       },
       {
         "scope": "directory-scheme-impact",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "853d8375f404cd66",
-          "focused": 11
+          "image": "fc7658294dbfa137",
+          "focused": 12
         },
         "dark": {
-          "image": "28995d0c27d8abcd",
-          "focused": 11
+          "image": "a09029717a006511",
+          "focused": 12
         },
-        "capturedAt": "2026-12-16T06:04:26.131Z",
+        "capturedAt": "2026-12-16T12:22:38.221Z",
         "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       }
     ]

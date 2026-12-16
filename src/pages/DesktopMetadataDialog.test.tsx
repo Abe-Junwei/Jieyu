@@ -826,6 +826,7 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await click('Manage orthographies');
     await screen.findByText('b a c');
     expect(f.read()).toEqual(beforeBrowse);
+    fireEvent.click(screen.getByText('Writing sample'));
     fill('Find characters in this orthography', 'ɑ');
     expect(screen.getByText('a')).toBeVisible();
     await click('Set default');
@@ -837,9 +838,7 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     const schemeRow = (await screen.findByText(/Practical · Latn/)).closest('li');
     expect(schemeRow).toHaveTextContent('Default for Object languages · Working languages');
     await click('Manage orthographies');
-    await click('Edit');
-    expect(screen.getByRole('note')).toHaveTextContent('Project defaults');
-    await click('Cancel');
+    expect(await screen.findByRole('note')).toHaveTextContent('Project defaults');
     await click('Clear default');
     fireEvent.click(screen.getByRole('radio', { name: 'Working languages' }));
     await click('Clear default');
@@ -1255,16 +1254,21 @@ it('keeps orthography rows inert and opens management only via the dedicated act
         expect(tab).toHaveAttribute('aria-selected', 'true');
       }
       fireEvent.click(screen.getByRole('button', { name: 'Manage orthographies' }));
-      const heading = await screen.findByRole('heading', { name: /Script [AB]/ });
-      const otherName = heading.textContent === 'Script A' ? 'Script B' : 'Script A';
-      const other = screen.getByRole('button', { name: new RegExp(otherName) });
-      fireEvent.click(other);
-      expect(screen.getByRole('heading', { name: otherName })).toBeVisible();
-      expect(other).toHaveAttribute('aria-current', 'true');
-      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-      expect(screen.queryByRole('button', { name: 'New orthography' })).toBeNull();
+      const picker = (await screen.findByRole('combobox', {
+        name: 'Orthographies',
+      })) as HTMLSelectElement;
+      expect(picker.options).toHaveLength(2);
+      const other = picker.options[1]!;
+      fireEvent.change(picker, { target: { value: other.value } });
+      const otherName = other.text.split(' · ')[0]!;
+      expect(screen.getByLabelText('Name')).toHaveValue(otherName);
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Draft' } });
+      expect(picker).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'New orthography' })).toBeDisabled();
+      expect(tab).toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-      expect(screen.getByRole('heading', { name: otherName })).toBeVisible();
+      expect(screen.getByLabelText('Name')).toHaveValue(otherName);
+      expect(screen.getByRole('combobox', { name: 'Orthographies' })).toBeEnabled();
       expect(f.read()).toEqual(before);
     },
     (session) => {
@@ -1347,8 +1351,7 @@ it('saves scheme details, cancels removal safely and deletes only the selected s
     fireEvent.change(screen.getByLabelText('Script code'), { target: { value: 'Latn' } });
     await click('Save orthography');
     await screen.findByRole('heading', { name: 'Field spelling' });
-    await click('Edit');
-    expect(screen.getByRole('button', { name: 'Save orthography' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save orthography' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Revised spelling' } });
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
     await click('Save orthography');
@@ -1358,7 +1361,6 @@ it('saves scheme details, cancels removal safely and deletes only the selected s
     expect(list(f.sessionId)).toMatchObject([
       { name: { und: 'Revised spelling' }, scriptTag: 'Latn' },
     ]);
-    await click('Edit');
     await click('Remove');
     await click('Cancel');
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
@@ -1398,7 +1400,6 @@ it('saves scheme details, cancels removal safely and deletes only the selected s
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
     await screen.findByRole('heading', { name: 'Revised spelling' });
-    await click('Edit');
     await click('Remove');
     await click('Remove orthography');
     await waitFor(() => expect(list(sessionId)).toHaveLength(0));

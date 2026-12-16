@@ -2,7 +2,7 @@ import { bindingChanges } from './languageDirectoryOptions';
 import { SchemeDefaultForm } from './SchemeDefaultForm';
 import { SchemeEditor, schemeCaption } from './SchemeEditor';
 import { CharacterList } from './OrthographyCharacterList';
-import { FormGrid, FormDeleteConfirmation, FormSectionHeading } from '../components/ui/FormLayout';
+import { FormGrid, FormDeleteConfirmation } from '../components/ui/FormLayout';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { fieldLabel } from './LanguageProfileField';
@@ -20,10 +20,11 @@ export function DesktopSchemes({
   model,
   run,
   selected,
+  select,
   failure,
   clearFailure,
   saving,
-}: DirectoryContext & { selected: string }) {
+}: DirectoryContext & { selected: string; select: (id: string) => void }) {
   const locale = useLocale();
   const snapshot = model.snapshot!;
   const bindings = bindingChanges(model, language.id);
@@ -50,7 +51,7 @@ export function DesktopSchemes({
         )}
         confirm={t(locale, 'app.directory.removeScheme')}
         blocked={!!inUse}
-        onCancel={() => edit('scheme', '[data-remove-scheme]')}
+        onCancel={() => edit('', '[data-remove-scheme]')}
         onConfirm={() =>
           run(async (operationId) => {
             await client.updateOrthography(
@@ -89,62 +90,64 @@ export function DesktopSchemes({
         }}
       />
     );
-  if (editing)
-    return (
-      <SchemeEditor
-        label={label}
-        scheme={scheme}
-        failure={failure}
-        saving={saving}
-        clearFailure={clearFailure}
-        cancel={() => edit('')}
-        save={(input) => {
-          run(async (operationId) => {
-            if (scheme)
-              await client.updateOrthography(
-                sessionId,
-                {
-                  ...input,
-                  id: scheme.id,
-                  expectedRevision: scheme.revision!,
-                },
-                operationId,
-              );
-            else {
-              const created = await client.createOrthography(
-                sessionId,
-                { ...input, languageId: language.id, sourceType: 'user-custom' },
-                operationId,
-              );
-              return { schemeId: created.id };
-            }
-            return { schemeId: scheme.id };
-          });
-        }}
-        removal={(dirty) =>
-          scheme && (
-            <div className="scheme-removal">
-              {inUse ? (
-                <p>{t(locale, 'app.directory.schemeInUse')}</p>
-              ) : (
-                <>
-                  {dirty && <p>{t(locale, 'app.directory.schemeSaveBeforeRemove')}</p>}
-                  <PanelButton
-                    variant="ghost"
-                    data-remove-scheme
-                    disabled={dirty}
-                    onClick={() => edit('removeScheme')}
-                  >
-                    {t(locale, 'app.directory.delete')}
-                  </PanelButton>
-                </>
-              )}
-            </div>
-          )
-        }
-      />
-    );
-  if (!scheme) return null;
+  if (!scheme && editing !== 'new') return null;
+  const editor = (
+    <SchemeEditor
+      key={scheme?.id ?? 'new'}
+      {...(scheme ? { onDirty: model.setRecordOpen } : {})}
+      label={label}
+      scheme={scheme}
+      failure={failure}
+      saving={saving}
+      clearFailure={clearFailure}
+      cancel={() => edit('')}
+      save={(input) => {
+        run(async (operationId) => {
+          if (scheme)
+            await client.updateOrthography(
+              sessionId,
+              {
+                ...input,
+                id: scheme.id,
+                expectedRevision: scheme.revision!,
+              },
+              operationId,
+            );
+          else {
+            const created = await client.createOrthography(
+              sessionId,
+              { ...input, languageId: language.id, sourceType: 'user-custom' },
+              operationId,
+            );
+            return { schemeId: created.id };
+          }
+          return { schemeId: scheme.id };
+        });
+      }}
+      removal={(dirty) =>
+        scheme && (
+          <div className="scheme-removal">
+            {inUse ? (
+              <p>{t(locale, 'app.directory.schemeInUse')}</p>
+            ) : (
+              <>
+                {dirty && <p>{t(locale, 'app.directory.schemeSaveBeforeRemove')}</p>}
+                <PanelButton
+                  variant="ghost"
+                  data-remove-scheme
+                  disabled={dirty}
+                  onClick={() => edit('removeScheme')}
+                >
+                  {t(locale, 'app.directory.delete')}
+                </PanelButton>
+              </>
+            )}
+          </div>
+        )
+      }
+    />
+  );
+  if (!scheme) return editor;
   const fields = scheme.fields ?? {};
   const property = (title: string, value: string) => (
     <dl key={title}>
@@ -160,87 +163,73 @@ export function DesktopSchemes({
       ? 'app.directory.schemeNeedsRole'
       : null;
   return (
-    <div className="scheme-profile">
-      <header className="directory-language-heading">
-        <div className="scheme-title">
-          <h2>{name}</h2>
-        </div>
-        <PanelButton
-          variant="ghost"
-          data-scheme-default
-          disabled={!!reason || defaults.length === roles.length}
-          onClick={() => edit('default')}
-        >
-          {t(locale, 'app.directory.default')}
-        </PanelButton>
-        {defaults.length > 0 && (
+    <>
+      <div className="scheme-profile">
+        <header className="directory-language-heading">
+          <div className="scheme-title">
+            {schemes.length === 1 ? (
+              <h2>{name}</h2>
+            ) : (
+              <select
+                className="select-caret"
+                aria-label={t(locale, 'app.directory.orthographies')}
+                value={scheme.id}
+                disabled={model.recordOpen}
+                onChange={(event) => select(event.target.value)}
+              >
+                {schemes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {dashboardTitle(item.name, locale)} · {item.scriptTag}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <PanelButton
             variant="ghost"
-            data-clear-default
-            disabled={!!reason}
-            onClick={() => edit('clearDefault')}
+            data-scheme-default
+            disabled={model.recordOpen || !!reason || defaults.length === roles.length}
+            onClick={() => edit('default')}
           >
-            {t(locale, 'app.directory.clearDefault')}
+            {t(locale, 'app.directory.default')}
           </PanelButton>
-        )}
-        <PanelButton variant="ghost" data-scheme-edit onClick={() => edit('scheme')}>
-          {t(locale, 'app.directory.edit')}
-        </PanelButton>
-      </header>
-      {reason && <p>{t(locale, reason)}</p>}
-      {fields.characters && (
-        <div className="scheme-example">
-          <FormSectionHeading>{t(locale, 'app.info.example')}</FormSectionHeading>
-          <CharacterList
-            key={scheme.id}
-            characters={fields.characters}
-            order={fields.collation ?? ''}
-            variants={fields.variantGroups ?? ''}
-          />
-        </div>
-      )}
-      <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
+          {defaults.length > 0 && (
+            <PanelButton
+              variant="ghost"
+              data-clear-default
+              disabled={model.recordOpen || !!reason}
+              onClick={() => edit('clearDefault')}
+            >
+              {t(locale, 'app.directory.clearDefault')}
+            </PanelButton>
+          )}
+        </header>
+        {reason && <p>{t(locale, reason)}</p>}
         <FormGrid>
           {property(t(locale, 'app.directory.script'), scheme.scriptTag)}
           {property(
             t(locale, 'app.directory.schemeDefaultFor'),
             defaults.map(roleLabel).join(' · ') || '—',
           )}
-          {show('abbreviation')}
           {show('type')}
+          {show('direction')}
+          {show('normalization')}
           {show('font')}
         </FormGrid>
-      </FormDisclosure>
-      {(fields.direction || fields.normalization) && (
-        <FormDisclosure title={t(locale, 'app.info.schemeSettings')} initial>
-          <FormGrid>
-            {show('direction')}
-            {show('normalization')}
-          </FormGrid>
-        </FormDisclosure>
-      )}
-      {(fields.variantGroups || fields.collation) && (
-        <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')}>
-          <FormGrid>
-            {show('variantGroups')}
-            {show('collation')}
-          </FormGrid>
-        </FormDisclosure>
-      )}
-      {(fields.locale_tag || fields.region_tag || fields.variant_tag) && (
-        <FormDisclosure title={t(locale, 'app.directory.schemeTags')}>
-          <FormGrid>
-            {show('locale_tag')}
-            {show('region_tag')}
-            {show('variant_tag')}
-          </FormGrid>
-        </FormDisclosure>
-      )}
-      {fields.notes && (
-        <FormDisclosure title={t(locale, 'app.directory.notes')} initial>
-          <p className="scheme-notes">{fields.notes}</p>
-        </FormDisclosure>
-      )}
-    </div>
+        {fields.characters && (
+          <FormDisclosure title={t(locale, 'app.info.example')}>
+            <div className="scheme-example">
+              <CharacterList
+                key={scheme.id}
+                characters={fields.characters}
+                order={fields.collation ?? ''}
+                variants={fields.variantGroups ?? ''}
+              />
+            </div>
+          </FormDisclosure>
+        )}
+      </div>
+      {editor}
+    </>
   );
 }
