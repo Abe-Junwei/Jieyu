@@ -13,7 +13,7 @@ import {
 import { IconTipButton } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
-import { FormSectionHeading } from '../components/ui/FormLayout';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { DirectoryInput } from './DirectoryInput';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 
@@ -244,50 +244,55 @@ export function DesktopLanguageChildren({
   };
   return (
     <section className="directory-varieties">
-      <FormSectionHeading>{t(locale, 'app.directory.varieties')}</FormSectionHeading>
-      <div ref={form} className="directory-child-editor" onKeyDownCapture={protectCompositionEnter}>
-        {removed.length > 0 && (
-          <p role="status">
-            {tf(locale, 'app.directory.pendingDeletion', {
-              names: visible
-                .filter((n) => removed.includes(n.id))
-                .map((n) => {
-                  const dialect = dialects.find((d) => d.id === n.parentId);
-                  return dialect ? title(dialect) + ' / ' + title(n) : title(n);
-                })
-                .join(' · '),
-            })}
-          </p>
-        )}
-        {!assigned(language.id) && <p>{t(locale, 'app.directory.assignRoleFirst')}</p>}
-        <div className="variety-scroll">
-          <div className="variety-headings" aria-hidden="true">
-            <span>{t(locale, 'app.projectFields.target.language')}</span>
-            <span>{t(locale, 'app.creation.dialect')}</span>
-            <span>{t(locale, 'app.creation.local')}</span>
-          </div>
-          <ul
-            ref={tree}
-            onKeyDown={navigateBranches}
-            className="variety-tree"
-            aria-label={t(locale, 'app.directory.varieties')}
-          >
-            {branch(root)}
-          </ul>
-        </div>
-        {children
-          .filter((n) => !n.varietyKind)
-          .map((n) => (
-            <PanelButton
-              key={n.id}
-              disabled={model.recordOpen}
-              variant="ghost"
-              onClick={() => context.chooseLanguage(n.id)}
+      <FormDisclosure title={t(locale, 'app.directory.varieties')} initial>
+        <div
+          ref={form}
+          className="directory-child-editor"
+          onKeyDownCapture={protectCompositionEnter}
+        >
+          {removed.length > 0 && (
+            <p role="status">
+              {tf(locale, 'app.directory.pendingDeletion', {
+                names: visible
+                  .filter((n) => removed.includes(n.id))
+                  .map((n) => {
+                    const dialect = dialects.find((d) => d.id === n.parentId);
+                    return dialect ? title(dialect) + ' / ' + title(n) : title(n);
+                  })
+                  .join(' · '),
+              })}
+            </p>
+          )}
+          {!assigned(language.id) && <p>{t(locale, 'app.directory.assignRoleFirst')}</p>}
+          <div className="variety-scroll">
+            <div className="variety-headings" aria-hidden="true">
+              <span>{t(locale, 'app.projectFields.target.language')}</span>
+              <span>{t(locale, 'app.creation.dialect')}</span>
+              <span>{t(locale, 'app.creation.local')}</span>
+            </div>
+            <ul
+              ref={tree}
+              onKeyDown={navigateBranches}
+              className="variety-tree"
+              aria-label={t(locale, 'app.directory.varieties')}
             >
-              {tf(locale, 'app.directory.unclassifiedVarieties', { names: title(n) })}
-            </PanelButton>
-          ))}
-      </div>
+              {branch(root)}
+            </ul>
+          </div>
+          {children
+            .filter((n) => !n.varietyKind)
+            .map((n) => (
+              <PanelButton
+                key={n.id}
+                disabled={model.recordOpen}
+                variant="ghost"
+                onClick={() => context.chooseLanguage(n.id)}
+              >
+                {tf(locale, 'app.directory.unclassifiedVarieties', { names: title(n) })}
+              </PanelButton>
+            ))}
+        </div>
+      </FormDisclosure>
     </section>
   );
 }

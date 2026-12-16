@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T03:49:27.254Z",
+    "capturedAt": "2026-12-16T03:55:50.605Z",
     "light": {
       "image": "16f369f46e06e861",
       "focused": 5
@@ -56,7 +56,7 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "1531215bb407aa99",
+      "src/styles/pages/desktop-language-directory.css": "c7f07339705ee92b",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -131,29 +131,29 @@
         "scope": "directory-pending",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "26a47e17170852d8",
+          "image": "fc519edd3faa818b",
           "focused": 21
         },
         "dark": {
-          "image": "da2a03fa4c4903e9",
+          "image": "bf322001f4af4e60",
           "focused": 21
         },
-        "capturedAt": "2026-12-16T03:49:31.338Z",
-        "result": "中文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+        "capturedAt": "2026-12-16T03:55:55.491Z",
+        "result": "中文收起树时底栏保留待移除数量，展开后保留标记。核对淡色底栏与顶部细线、键盘焦点。"
       },
       {
         "scope": "directory-pending",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "fe8bc19a11605046",
+          "image": "d483c42ee891c69b",
           "focused": 21
         },
         "dark": {
-          "image": "e7db43950959eaf8",
+          "image": "380fdc89eb05f4b1",
           "focused": 21
         },
-        "capturedAt": "2026-12-16T03:49:16.121Z",
-        "result": "英文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+        "capturedAt": "2026-12-16T03:55:38.275Z",
+        "result": "英文收起树时底栏保留待移除数量，展开后保留标记。核对淡色底栏与顶部细线、键盘焦点。"
       },
       {
         "scope": "directory-profile-error",
@@ -3511,32 +3511,32 @@
     "scope": "directory-children",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageChildren.tsx": "b0d5dd42b4110c7d",
+      "src/pages/DesktopLanguageChildren.tsx": "c05b00fb066a0faa",
       "src/components/desktop/VarietyRow.tsx": "a5cf8e33544ba115",
       "src/pages/LanguageBranch.tsx": "b03021aae5719b77"
     },
-    "capturedAt": "2026-12-16T03:44:41.988Z",
+    "capturedAt": "2026-12-16T03:55:53.040Z",
     "light": {
-      "image": "75cb91d02f8fbc80",
+      "image": "4d96aef9decb15f9",
       "focused": 7
     },
     "dark": {
-      "image": "03a63e9d86eac521",
+      "image": "d31a33fb35fc378a",
       "focused": 7
     },
-    "keyboard": "横向树直接展开，键盘定位加号并添加、取消。方言下 Enter 确认土语并回焦。方向键进入子级、返回父级，移除受保护时聚焦显示原因。",
+    "keyboard": "空格收起、回车展开，保留待移除状态。方向键在分支间移动，添加、取消与移除后回焦。",
     "error": "同一方言下阻止重复添加含待移除的名称，异父同名可保存。移除提示列明路径，可撤销。",
     "related": [
       {
         "scope": "directory-children",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T03:44:26.672Z",
+        "capturedAt": "2026-12-16T03:55:36.022Z",
         "light": {
-          "image": "0c916ac14222e5b7",
+          "image": "41470c07b74e8f04",
           "focused": 7
         },
         "dark": {
-          "image": "b5ff49d09247f0de",
+          "image": "0e3e550ef1f9f719",
           "focused": 7
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -3685,28 +3685,28 @@
         "scope": "directory-selected-dialect",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "d896940cb10dba3b",
+          "image": "f76b4d865125b9ed",
           "focused": 4
         },
         "dark": {
-          "image": "eed56053748eff06",
+          "image": "960c06ec4462ca13",
           "focused": 4
         },
-        "capturedAt": "2026-12-16T03:44:43.120Z",
+        "capturedAt": "2026-12-16T03:55:54.255Z",
         "result": "中文选中无土语的方言后，完整横向树保留，可经其他方言切回父级。亮暗焦点检查通过。"
       },
       {
         "scope": "directory-selected-dialect",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "2cfc6e105b68a739",
+          "image": "e41167ac744e6e46",
           "focused": 4
         },
         "dark": {
-          "image": "e3ef3e4d2b94b74c",
+          "image": "b1d5af5296d4acc0",
           "focused": 4
         },
-        "capturedAt": "2026-12-16T03:44:27.971Z",
+        "capturedAt": "2026-12-16T03:55:37.139Z",
         "result": "英文选中无土语的方言后，完整横向树保留，可经其他方言切回父级。亮暗焦点检查通过。"
       }
     ]
@@ -4081,30 +4081,30 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "f10c4a8a5a039d22"
+      "src/pages/LanguageBindings.tsx": "1dd12246a8aabf0c"
     },
-    "keyboard": "逐项检查两项角色、双默认选择器和管理入口的亮暗焦点，管理入口切换到对应语言的正字法页。",
+    "keyboard": "角色和正字法用空格或回车独立收起再展开，保留默认正字法草稿。亮暗逐项检查焦点。",
     "error": "恢复双角色原值后保存禁用。保存语言时缺失项目角色定位对应复选框。",
-    "capturedAt": "2026-12-15T13:22:37.804Z",
+    "capturedAt": "2026-12-16T03:55:57.690Z",
     "light": {
-      "image": "a8d0ee5b71a1496b",
+      "image": "0fbeef4bab40293d",
       "focused": 5
     },
     "dark": {
-      "image": "cb982151975516fd",
+      "image": "8d21ea35fb3e6b50",
       "focused": 5
     },
     "related": [
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T13:22:17.340Z",
+        "capturedAt": "2026-12-16T03:55:40.740Z",
         "light": {
-          "image": "fc24e703e2868e9c",
+          "image": "c0b0fc186839b85e",
           "focused": 5
         },
         "dark": {
-          "image": "a1eb0931e311d96c",
+          "image": "8d17f5708f22bdac",
           "focused": 5
         },
         "result": "英文亮暗主题和焦点复核。"

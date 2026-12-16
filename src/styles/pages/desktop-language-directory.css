@@ -74,7 +74,7 @@
   line-height: 1.6;
   margin: 0;
 }
-.directory-varieties > .directory-child-editor > p,
+.directory-child-editor > p,
 .form-delete-confirmation > p,
 .scheme-empty > p {
   overflow-wrap: anywhere;
@@ -494,6 +494,9 @@
   min-width: 0;
   container: varieties / inline-size;
 }
+.directory-child-editor {
+  min-width: 0;
+}
 .variety-scroll {
   --step: max(18em, clamp(256px, round(down, (100cqi + 16px) / 3, 1px), 320px));
   --tree-accent: var(--brand-solid);
@@ -695,7 +698,7 @@
 .directory-language-profile > .form-action-bar {
   margin-inline: calc(-1 * var(--project-inset));
   padding-inline: var(--project-inset);
-  background: var(--theme-accent-tint);
+  background: color-mix(in srgb, var(--surface-panel) 60%, var(--theme-accent-tint));
   border-top-color: var(--border-soft);
 }
 .directory-language-heading,
@@ -725,14 +728,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
+}
+[role='group'] > .language-role-checks {
   padding-block: 4px 16px;
 }
 .language-bindings {
   scroll-margin-bottom: 96px;
-  padding-bottom: 16px;
-}
-.language-bindings > .form-layout-container + .form-layout-container {
-  margin-top: 12px;
 }
 .language-bindings .select-caret {
   box-sizing: border-box;
@@ -751,6 +752,8 @@
   color: var(--text-secondary);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
+}
+.directory-options > .language-binding-hint {
   margin: 0 0 8px;
 }
 .directory-language-profile :is(input, select, button, summary) {

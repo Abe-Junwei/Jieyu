@@ -1576,13 +1576,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(selectedChoice).toBeFocused();
         await removeLanguage.focus();
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
-        const sections = editor.locator('.directory-language-profile .form-disclosure > summary, .directory-varieties > h3');
+        const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
-          ? ['基本信息', '类型与谱系', '方言与土语', '语言标识']
+          ? ['基本信息', '类型与谱系', '方言与土语', '项目语言角色', '正字法', '语言标识']
           : [
               'Basic information',
               'Type and family',
               'Dialects and local varieties',
+              'Project language roles',
+              'Orthographies',
               'Language identifiers',
             ];
         await expect(sections).toHaveCount(headings.length);
@@ -1901,7 +1903,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(childGroup.getByRole('status')).toContainText(south);
         await capturePanelThemes(childGroup, 'directory-removal');
         const pending = zh ? '待移除 1 项' : 'Pending removal (1)';
-        await expect(childGroup.locator('summary')).toHaveCount(0);
+        await childGroup.locator('summary').press('Space');
+        await expect(childGroup.locator('.variety-tree')).toBeHidden();
+        await expect(editor.locator('.form-action-bar')).toContainText(pending);
+        await childGroup.locator('summary').press('Enter');
+        await expect(childGroup.locator('.variety-tree')).toBeVisible();
         await expect(editor.locator('.form-action-bar')).toContainText(pending);
         await expect(childGroup.locator('[data-removed=true]')).toHaveCount(1);
         await capturePanelThemes(editor, 'directory-pending');
@@ -2026,6 +2032,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const workingValue=await schemeFields.last().inputValue();
         expect(workingValue).toBeTruthy();
         await schemeFields.first().selectOption(workingValue);
+        const bindingSections = bindings.locator('summary');
+        await bindingSections.first().press('Space');
+        await expect(bindings.locator('input').first()).toBeHidden();
+        await expect(schemeFields.first()).toBeVisible();
+        await bindingSections.last().press('Enter');
+        await expect(schemeFields.first()).toBeHidden();
+        await bindingSections.first().press('Enter');
+        await bindingSections.last().press('Space');
+        await expect(schemeFields.first()).toHaveValue(workingValue);
         await expect(schemeFields.last()).toHaveValue(workingValue);
         await bindings.locator('input').first().uncheck();
         await expect(schemeFields).toHaveCount(1);

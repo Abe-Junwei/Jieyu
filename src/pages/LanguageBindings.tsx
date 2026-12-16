@@ -1,6 +1,7 @@
 import { profileDisplayValue } from './LanguageProfileField';
 import { useId, useRef, useLayoutEffect } from 'react';
-import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { FormInlineRow } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -64,8 +65,11 @@ export function LanguageBindings({
   const removed = useRef<Partial<Record<CreationRole, string | null>>>({});
   const container = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (model.validationAttempt)
-      container.current?.querySelector<HTMLInputElement>('input[aria-invalid=true]')?.focus();
+    if (!model.validationAttempt) return;
+    const invalid = container.current?.querySelector<HTMLInputElement>('input[aria-invalid=true]');
+    const group = invalid?.closest('details');
+    if (group) group.open = true;
+    invalid?.focus();
   }, [model.validationAttempt]);
   const entry = model.catalog.find((row) => row.draftId === language.id);
   if (!entry) return null;
@@ -105,53 +109,55 @@ export function LanguageBindings({
   );
   return (
     <div ref={container} className="language-bindings">
-      <FormSectionHeading>{t(locale, 'app.directory.role')}</FormSectionHeading>
-      <RoleChecks
-        checked={(role) => !!member(role)}
-        change={toggle}
-        locked={locked}
-        invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
-      />
-      {locked && <p>{t(locale, 'app.directory.hierarchyRole')}</p>}
-      <FormSectionHeading>{t(locale, 'app.directory.orthographies')}</FormSectionHeading>
-      {!choices.length && (
-        <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
-      )}
-      {active.length === 0 && (
-        <FormInlineRow title={t(locale, 'app.directory.noRole')} actions={manage}>
-          {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
-        </FormInlineRow>
-      )}
-      {active.map((role, index) => {
-        const label = t(locale, `app.workspace.${role}Languages`);
-        return (
-          <FormInlineRow title={label} key={role} actions={index === 0 && manage}>
-            <select
-              name={role + '-orthography'}
-              className="select-caret"
-              aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
-              disabled={!choices.length}
-              value={member(role)?.orthographyId ?? ''}
-              onChange={(event) => {
-                const orthographyId = event.target.value || null;
-                model.setLists((previous) => ({
-                  ...previous,
-                  [role]: previous[role].map((row) =>
-                    row.language.draftId === language.id ? { ...row, orthographyId } : row,
-                  ),
-                }));
-              }}
-            >
-              <option value="">—</option>
-              {choices.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {dashboardTitle(s.name, locale)} · {s.scriptTag}
-                </option>
-              ))}
-            </select>
+      <FormDisclosure title={t(locale, 'app.directory.role')} initial>
+        <RoleChecks
+          checked={(role) => !!member(role)}
+          change={toggle}
+          locked={locked}
+          invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
+        />
+        {locked && <p>{t(locale, 'app.directory.hierarchyRole')}</p>}
+      </FormDisclosure>
+      <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
+        {!choices.length && (
+          <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
+        )}
+        {active.length === 0 && (
+          <FormInlineRow title={t(locale, 'app.directory.noRole')} actions={manage}>
+            {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
           </FormInlineRow>
-        );
-      })}
+        )}
+        {active.map((role, index) => {
+          const label = t(locale, `app.workspace.${role}Languages`);
+          return (
+            <FormInlineRow title={label} key={role} actions={index === 0 && manage}>
+              <select
+                name={role + '-orthography'}
+                className="select-caret"
+                aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
+                disabled={!choices.length}
+                value={member(role)?.orthographyId ?? ''}
+                onChange={(event) => {
+                  const orthographyId = event.target.value || null;
+                  model.setLists((previous) => ({
+                    ...previous,
+                    [role]: previous[role].map((row) =>
+                      row.language.draftId === language.id ? { ...row, orthographyId } : row,
+                    ),
+                  }));
+                }}
+              >
+                <option value="">—</option>
+                {choices.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {dashboardTitle(s.name, locale)} · {s.scriptTag}
+                  </option>
+                ))}
+              </select>
+            </FormInlineRow>
+          );
+        })}
+      </FormDisclosure>
     </div>
   );
 }

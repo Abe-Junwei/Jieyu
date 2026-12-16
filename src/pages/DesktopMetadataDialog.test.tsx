@@ -483,10 +483,14 @@ it('reveals a missing language at its role checkbox before committing a language
     const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
     tab('Project languages');
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Object languages' }));
+    const roles = screen.getByText('Project language roles', { selector: 'summary span' });
+    fireEvent.click(roles);
+    expect(roles.closest('details')!.open).toBe(false);
     expect(screen.getByRole('tab', { name: 'Orthographies' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     const input = await screen.findByRole('checkbox', { name: 'Object languages' });
     await waitFor(() => expect(input).toHaveFocus());
+    expect(roles.closest('details')!.open).toBe(true);
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Select at least one object language.');
     expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
@@ -576,7 +580,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const profileName = await screen.findByRole('textbox', { name: 'Name' });
-    const trigger = screen.getByText('Dialects and local varieties', { selector: 'h3' });
+    const trigger = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
     const panel = within(trigger.closest('section')!);
     expect(panel.getByRole('list')).toBeVisible();
     const add = panel.getByRole('button', { name: 'Add dialect' });
@@ -589,7 +593,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     expect(add).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     const folded = screen
-      .getByText('Dialects and local varieties', { selector: 'h3' })
+      .getByText('Dialects and local varieties', { selector: 'summary span' })
       .closest('section')!;
     const childPanel = within(folded);
     fireEvent.click(childPanel.getByRole('button', { name: 'Add dialect' }));
@@ -610,7 +614,9 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await screen.findByRole('heading', { name: 'Parent saved' });
     expect(f.read().revision).toBe(1);
-    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
+    expect(
+      screen.getByText('Dialects and local varieties', { selector: 'summary span' }),
+    ).toBeVisible();
     const hill = await screen.findByRole('button', { name: 'Hill dialect' });
     expect(within(screen.getByRole('complementary')).queryByText('Hill dialect')).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
@@ -620,7 +626,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     await screen.findByRole('heading', { name: 'Hill dialect' });
     const tree = () => within(screen.getByRole('list', { name: 'Dialects and local varieties' }));
     expect(tree().getAllByRole('listitem')).toHaveLength(2);
-    const sub = screen.getByText('Dialects and local varieties', { selector: 'h3' });
+    const sub = screen.getByText('Dialects and local varieties', { selector: 'summary span' });
     fireEvent.click(screen.getByRole('button', { name: 'Add local variety' }));
     const vernacular = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
     expect(vernacular).toHaveFocus();
@@ -630,7 +636,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     fireEvent.click(save);
     await waitFor(() => expect(f.read().revision).toBe(2));
     await waitFor(() => expect(sub).not.toBeInTheDocument());
-    await screen.findByText('Dialects and local varieties', { selector: 'h3' });
+    await screen.findByText('Dialects and local varieties', { selector: 'summary span' });
     await screen.findByRole('button', { name: 'Valley speech' });
     const saved = f.read();
     const readLanguage = (id: string) =>
@@ -657,7 +663,9 @@ it('keeps only root languages in the directory and adds local varieties under di
     expect(tree().getByText('Valley speech', { selector: 'strong' })).toBeVisible();
     fireEvent.click(tree().getByRole('button', { name: 'Hill dialect' }));
     await screen.findByRole('heading', { name: 'Hill dialect' });
-    expect(screen.getByText('Dialects and local varieties', { selector: 'h3' })).toBeVisible();
+    expect(
+      screen.getByText('Dialects and local varieties', { selector: 'summary span' }),
+    ).toBeVisible();
     const leaf = saved.objectLanguages[2]!.languageId;
     fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
     expect(await readLanguage(leaf)).not.toBeNull();
@@ -1213,7 +1221,7 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     await screen.findByDisplayValue('Original');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
     const showChildren = async () => {
-      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
+      await screen.findByText('Dialects and local varieties', { selector: 'summary span' });
     };
     await showChildren();
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -1415,7 +1423,7 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     const button = (name: string) => screen.getByRole('button', { name });
     const click = (name: string) => fireEvent.click(button(name));
     const expand = async () => {
-      await screen.findByRole('heading', { name: 'Dialects and local varieties' });
+      await screen.findByText('Dialects and local varieties', { selector: 'summary span' });
     };
     await expand();
     for (const [i, name] of ['South', 'West'].entries()) {
