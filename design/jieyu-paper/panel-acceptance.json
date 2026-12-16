@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T03:55:50.605Z",
+    "capturedAt": "2026-12-16T04:04:54.556Z",
     "light": {
       "image": "16f369f46e06e861",
       "focused": 5
@@ -56,7 +56,7 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "c7f07339705ee92b",
+      "src/styles/pages/desktop-language-directory.css": "a786450221040a31",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -4081,33 +4081,61 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "1dd12246a8aabf0c"
+      "src/pages/LanguageBindings.tsx": "8ff338745509e9bb"
     },
     "keyboard": "角色和正字法用空格或回车独立收起再展开，保留默认正字法草稿。亮暗逐项检查焦点。",
     "error": "恢复双角色原值后保存禁用。保存语言时缺失项目角色定位对应复选框。",
-    "capturedAt": "2026-12-16T03:55:57.690Z",
+    "capturedAt": "2026-12-16T04:05:00.791Z",
     "light": {
-      "image": "0fbeef4bab40293d",
+      "image": "dbc4e8a4ad9b665d",
       "focused": 5
     },
     "dark": {
-      "image": "8d21ea35fb3e6b50",
+      "image": "dd8ee42dc25baa8d",
       "focused": 5
     },
     "related": [
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T03:55:40.740Z",
+        "capturedAt": "2026-12-16T04:04:44.891Z",
         "light": {
-          "image": "c0b0fc186839b85e",
+          "image": "f1113d0c54741c4f",
           "focused": 5
         },
         "dark": {
-          "image": "8d17f5708f22bdac",
+          "image": "3ac928f9a6cda079",
           "focused": 5
         },
         "result": "英文亮暗主题和焦点复核。"
+      },
+      {
+        "scope": "directory-role-hint",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "b60e40c0b935f3db",
+          "focused": 1
+        },
+        "dark": {
+          "image": "9f2a4569fba9f049",
+          "focused": 1
+        },
+        "capturedAt": "2026-12-16T04:04:57.708Z",
+        "result": "中文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
+      },
+      {
+        "scope": "directory-role-hint",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "839c6df175fcaf1c",
+          "focused": 1
+        },
+        "dark": {
+          "image": "c9fba31d55e00b39",
+          "focused": 1
+        },
+        "capturedAt": "2026-12-16T04:04:41.792Z",
+        "result": "英文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       }
     ]
   },

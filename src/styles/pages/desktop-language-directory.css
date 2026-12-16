@@ -753,6 +753,15 @@
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
+.language-bindings .language-role-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.language-role-hint > svg {
+  margin-top: 2px;
+}
 .directory-options > .language-binding-hint {
   margin: 0 0 8px;
 }

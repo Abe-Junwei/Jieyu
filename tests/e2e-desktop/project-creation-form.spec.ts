@@ -1885,6 +1885,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(west).click();
         await expect(tree.locator('strong')).toHaveText(west);
         await capturePanelThemes(childGroup, 'directory-selected-dialect');
+        const roleChecks = editor.locator('.language-role-checks input');
+        const roleHint = editor.locator('.language-role-hint');
+        await expect(roleHint).toHaveCount(0);
+        await roleChecks.last().uncheck();
+        await expect(roleChecks.first()).toBeDisabled();
+        await expect(roleHint).toBeVisible();
+        await expect(roleHint).toHaveCSS('font-size', '13px');
+        await capturePanelThemes(editor.locator('.language-bindings'), 'directory-role-hint');
+        await roleChecks.last().check();
+        await expect(roleHint).toHaveCount(0);
+        await expect(saveLanguage).toHaveCount(0);
         await expect(action(river)).toBeVisible();
         await action(south).click();
         await expect(editName).toHaveValue(south);

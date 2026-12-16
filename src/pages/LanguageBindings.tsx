@@ -1,6 +1,8 @@
 import { profileDisplayValue } from './LanguageProfileField';
 import { useId, useRef, useLayoutEffect } from 'react';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { FormInlineRow } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
@@ -116,7 +118,12 @@ export function LanguageBindings({
           locked={locked}
           invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
         />
-        {locked && <p>{t(locale, 'app.directory.hierarchyRole')}</p>}
+        {locked && (
+          <p className="language-binding-hint language-role-hint">
+            <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
+            {t(locale, 'app.directory.hierarchyRole')}
+          </p>
+        )}
       </FormDisclosure>
       <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
         {!choices.length && (
