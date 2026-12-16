@@ -662,6 +662,9 @@ it('keeps only root languages in the directory and adds local varieties under di
     expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Valley speech' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Hill renamed' } });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save language' })).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await screen.findByRole('heading', { name: 'Hill renamed' });
     expect(f.read().revision).toBe(3);
@@ -1120,6 +1123,9 @@ it('confirms deletion of a different directory row and retains the unrelated pro
     await click('Cancel');
     expect(f.read().objectLanguages).toHaveLength(2);
     await click('Delete Island');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete language' })).toBeEnabled(),
+    );
     await click('Delete language');
     await screen.findByRole('heading', { name: 'Karang' });
     expect(f.read().objectLanguages).toHaveLength(1);
@@ -1233,7 +1239,11 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     expect(error).toHaveFocus();
     expect(name).toHaveValue('Changed parent');
     expect(f.read()).toEqual(before);
+    expect(screen.getByText('S')).toBeVisible();
     click('Keep Second');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save language' })).toBeEnabled(),
+    );
     click('Save language');
     await screen.findByRole('heading', { name: 'Changed parent' });
     expect(f.read().objectLanguages.map((row) => row.languageId)).toEqual([

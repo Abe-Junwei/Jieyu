@@ -1,4 +1,5 @@
 /** Desktop folder reader for pages. Pages cannot import `../db`. */
+export type { LanguageRemoval } from '../db/desktop/languageRemoval';
 export type { Manuscript, ManuscriptDeletePreview } from '../db/desktop/manuscripts';
 export type { DeletedMedia } from '../db/desktop/media';
 export type { DueDeletionReminder } from '../db/desktop/manuscriptPurge';

@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -490,3 +490,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 | 06 首次打开 | 308:69926／308:70050 | 首次联网前提示查看区域会发送给地图服务商，主动加载前仅展示列表。未加载时添加和编辑仍可手填 |
 
 沿用 §6.17 的草稿保护和 §6.15 行内操作。复用 Tab、Select、Input 11:29516、Button 11:29159、紧凑 Ghost 11:29224 和公共表单固定操作区。面板、正文、辅助文字、分隔线沿用 4:9、4:12、4:13、4:15。回读 12 帧亮暗模式与边界，6 个表单页脚均有等宽分隔线。后续核对键盘定位与焦点返回、长地名、英语放大、极窄分栏、无结果、坐标越界与撤销重做。
+
+## 2026-12-16 语言删除与引用检查
+
+沿用项目元数据事务、操作回执、共享历史帧和现有表结构。metadata.languageRemoval 按整批目标读取引用，按 UTF-16 文本区间判断是否继承默认语言。默认语言待删且无正文依赖时展示首个保留成员作为替代。提交在事务内重算引用及确认摘要，不匹配时拒绝。先更新层成员，再写文稿角色、项目角色和目录。撤销反序还原，重做再次检查。跳转沿用转写稿信息和层属性弹窗，父页负责离开保护，关闭后重新查询。会话内一次撤销覆盖整个删除，重开只保留已提交数据。

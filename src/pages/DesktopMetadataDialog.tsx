@@ -1,3 +1,4 @@
+import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
 import { FormActionBar, FormActionButtons } from '../components/ui/FormLayout';
 import { ProjectBasicInfo } from './ProjectBasicInfo';
 import { DesktopLanguageDirectory } from './DesktopLanguageDirectory';
@@ -35,6 +36,7 @@ export function DesktopMetadataDialog({
   leaveRef,
   onSource,
   returnToSource,
+  nested,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -44,6 +46,7 @@ export function DesktopMetadataDialog({
   onClose: () => void;
   onSource?: (id: string) => void;
   returnToSource?: boolean;
+  nested?: boolean;
   leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
@@ -160,6 +163,7 @@ export function DesktopMetadataDialog({
     ) : null;
   return (
     <>
+      {!nested && <DesktopMetadataCloseGuard {...model.guard} />}
       {page ? (
         <DesktopProjectInfoPage
           root={formRoot}

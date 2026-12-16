@@ -1,3 +1,4 @@
+import { useLanguageRemoval } from './useLanguageRemoval';
 import { useLayoutEffect, useState } from 'react';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { LanguageVarietyKind, ProfileChange } from '../app/desktopProjectReadPageAccess';
@@ -27,6 +28,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const [profileDirty, setProfileDirty] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
+  const removal = useLanguageRemoval(context, removed);
   const [validationAttempt, validate] = useState(0);
   const visible = (role: 'object' | 'working') =>
     lists[role].filter((row) => !removed.includes(row.language.draftId));
@@ -48,7 +50,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const save = (change: Extract<ProfileChange, { action: 'profile' }>) => {
     if (research) return context.save(change);
     const snapshot = model.snapshot;
-    if (!snapshot || !dirty || language.revision === undefined) return;
+    if (removal.disabled || !snapshot || !dirty || language.revision === undefined) return;
     const members = (role: 'object' | 'working') => {
       const rows = visible(role).map((row) => ({
         languageId: row.language.draftId,
@@ -76,6 +78,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
         ? {
             removeLanguages: removed.map((id) => ({
               id,
+              ...removal.confirmation(id),
               expectedRevision: model.nodes.find((node) => node.id === id)!.revision!,
             })),
           }
@@ -97,6 +100,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     });
   };
   return {
+    removal,
     local: { ...context, model: local },
     save,
     dirty,

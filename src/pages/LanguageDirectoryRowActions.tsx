@@ -1,3 +1,5 @@
+import { LanguageRemovalReferences } from './LanguageRemovalReferences';
+import { useLanguageRemoval } from './useLanguageRemoval';
 import { FormDeleteConfirmation } from '../components/ui/FormLayout';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -42,58 +44,75 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
   const workingLanguages = snapshot.workingLanguages.filter(
     (row) => row.languageId !== language.id,
   );
+  const preview = useLanguageRemoval(context, [language.id]);
   const blocked =
     model.nodes.some((node) => node.parentId === language.id) ||
     model.schemes.some((s) => s.languageId === language.id);
   return (
-    <FormDeleteConfirmation
-      title={tf(locale, 'app.directory.deleteLanguage', { name: label })}
-      description={t(
-        locale,
-        blocked
-          ? 'app.directory.languageInUse'
-          : !objectLanguages.length
-            ? 'app.metadata.objectRequired'
-            : !workingLanguages.length
-              ? 'app.metadata.workingRequired'
-              : 'app.directory.deleteWarning',
-      )}
-      confirm={t(locale, 'app.directory.confirmDeleteLanguage')}
-      onCancel={() => edit('')}
-      blocked={blocked || !objectLanguages.length || !workingLanguages.length}
-      onConfirm={() => {
-        const expectedRevision = language.revision;
-        if (
+    <>
+      <LanguageRemovalReferences context={context} preview={preview} />
+      <FormDeleteConfirmation
+        title={tf(locale, 'app.directory.deleteLanguage', { name: label })}
+        description={t(
+          locale,
+          blocked
+            ? 'app.directory.languageInUse'
+            : !objectLanguages.length
+              ? 'app.metadata.objectRequired'
+              : !workingLanguages.length
+                ? 'app.metadata.workingRequired'
+                : 'app.directory.deleteWarning',
+        )}
+        confirm={t(
+          locale,
+          preview.referenced && !preview.blocked
+            ? 'app.directory.detach'
+            : 'app.directory.confirmDeleteLanguage',
+        )}
+        onCancel={() => edit('')}
+        blocked={
+          preview.disabled ||
+          context.saving ||
           blocked ||
           !objectLanguages.length ||
-          !workingLanguages.length ||
-          expectedRevision === undefined
-        )
-          return;
-        run(async (operationId) => {
-          const saved = await client.updateProjectMetadata(
-            sessionId,
-            {
-              id: snapshot.id,
-              expectedRevision: snapshot.revision,
-              patch: {
-                objectLanguages,
-                workingLanguages,
-                newLanguages: [],
-                removeLanguages: [{ id: language.id, expectedRevision }],
+          !workingLanguages.length
+        }
+        onConfirm={() => {
+          const expectedRevision = language.revision;
+          if (
+            blocked ||
+            !objectLanguages.length ||
+            !workingLanguages.length ||
+            expectedRevision === undefined
+          )
+            return;
+          run(async (operationId) => {
+            const saved = await client.updateProjectMetadata(
+              sessionId,
+              {
+                id: snapshot.id,
+                expectedRevision: snapshot.revision,
+                patch: {
+                  objectLanguages,
+                  workingLanguages,
+                  newLanguages: [],
+                  removeLanguages: [
+                    { id: language.id, expectedRevision, ...preview.confirmation(language.id) },
+                  ],
+                },
               },
-            },
-            operationId,
-          );
-          return {
-            revision: saved.revision,
-            select:
-              context.language.id === language.id
-                ? objectLanguages[0]!.languageId
-                : context.language.id,
-          };
-        });
-      }}
-    />
+              operationId,
+            );
+            return {
+              revision: saved.revision,
+              select:
+                context.language.id === language.id
+                  ? objectLanguages[0]!.languageId
+                  : context.language.id,
+            };
+          });
+        }}
+      />
+    </>
   );
 }

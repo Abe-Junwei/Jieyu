@@ -1,6 +1,6 @@
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useEffect, useRef, useState } from 'react';
-import { useDesktopMetadataClose } from './useDesktopMetadataClose';
+import type { Blocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import {
   createDesktopClient,
@@ -127,12 +127,12 @@ export function useDesktopMetadataController(
     ((description.trim() ? description : null) !== snapshot.description ||
       name !== dashboardTitle(snapshot.title, locale) ||
       metadataFieldsChanged(snapshot, languageFields, fieldValues));
-  const blocker = useDesktopMetadataClose(host, dirty, busy, unknown || recordOpen, setLeaving);
+  const blocker = useRef<Blocker>(null);
   const complete = async () => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
     onClose();
-    if (blocker.state === 'blocked') blocker.proceed();
+    blocker.current?.proceed?.();
     if (openingSource && refreshed) return;
     showToast(
       t(locale, refreshed ? 'app.metadata.saved' : 'app.workspace.refreshAfterWrite'),
@@ -244,6 +244,7 @@ export function useDesktopMetadataController(
     }
   };
   return {
+    guard: { host, dirty, busy, unknown: unknown || recordOpen, setLeaving, blockerRef: blocker },
     errorText,
     validationAttempt,
     snapshot,
@@ -269,7 +270,12 @@ export function useDesktopMetadataController(
     ...directory,
     recordOpen,
     setRecordOpen,
-    refreshDirectory: (revision: number) => load({ revision }),
+    refreshDirectory: async (revision: number) => {
+      const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
+      await load({ revision });
+      if (!refreshed && current())
+        showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+    },
     save,
     check,
     close: () => {
@@ -281,12 +287,12 @@ export function useDesktopMetadataController(
     stay: () => {
       if (pending.current || unknown) return;
       setLeaving(false);
-      if (blocker.state === 'blocked') blocker.reset();
+      blocker.current?.reset?.();
     },
     discard: () => {
       if (pending.current || unknown) return;
       onClose();
-      if (blocker.state === 'blocked') blocker.proceed();
+      blocker.current?.proceed?.();
     },
     useLatest: () => {
       if (conflict) adopt(conflict, catalog);

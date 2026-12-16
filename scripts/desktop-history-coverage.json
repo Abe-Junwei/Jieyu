@@ -187,6 +187,7 @@
     "messages.clear": ["messages.clear|project|desktop:call"],
     "messages.list": ["messages.list|conversation|desktop:call"],
     "messages.update": ["messages.update|project|desktop:call"],
+    "metadata.languageRemoval": ["metadata.languageRemoval|references|desktop:call"],
     "metadata.languageUses": ["metadata.languageUses|layer|desktop:call"],
     "modelRuns.abandon": ["modelRuns.abandon|task|desktop:call"],
     "modelRuns.accept": ["modelRuns.accept|new-unit|desktop:call"],
@@ -222,7 +223,7 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.metadata.update": ["project.metadata.update|membership|desktop:call"],
+    "project.metadata.update": ["project.metadata.update|membership|desktop:call", "project.metadata.update|detach|desktop:call"],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
     "recordings.attach": ["recordings.attach|append|desktop:call"],
     "recordings.createPair": ["recordings.createPair|voice|desktop:call"],
@@ -2482,6 +2483,15 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
     },
+    "project.metadata.update|detach|desktop:call": {
+      "method": "project.metadata.update",
+      "branch": "detach",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
     "project.metadata.update|membership|desktop:call": {
       "method": "project.metadata.update",
       "branch": "membership",
@@ -2526,6 +2536,15 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
+    "metadata.languageRemoval|references|desktop:call": {
+      "method": "metadata.languageRemoval",
+      "branch": "references",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.metadata.languageRemoval.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.queries.ts"
     },
     "metadata.languageUses|layer|desktop:call": {
       "method": "metadata.languageUses",
@@ -2791,6 +2810,102 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/languageDetach.ts#layerState.members|domain-call:readLayerLanguageMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|domain-call:editDigest": {
+      "count": 4,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|domain-call:layerUsesDefault": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|commit:run": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|sql:prepare:aadb2bd81158": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|domain-call:replaceLayerLanguageMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#replayLayerDetach|domain-call:assertLayerBridgeOrthography": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#detachLanguageUses.preview|domain-call:readLanguageRemoval": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#detachLanguageUses.metadata.before|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageDetach.ts#detachLanguageUses.metadata.after|domain-call:writeMetadataSnapshot": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#otherReferences.name|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#otherReferences|domain-call:languageReferenceDefinitions": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#layerUsesDefault.ranges|domain-call:readTextLanguageRanges": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#layerUsesDefault|domain-call:projectTextLanguages": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.name|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.configurations.location.name|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.configurations.location.layerName|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.configurations.members|domain-call:readLayerLanguageMembers": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.configurations.replacement|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.token|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.metadata.languageRemoval.run|domain-call:readLanguageRemoval": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.changeset|domain-call:detachLanguageUses": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:replayLayerDetach": {
+      "count": 2,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:writeMetadataSnapshot": {
+      "count": 1,
+      "cases": ["project.metadata.update|detach|desktop:call"]
+    },
     "src/db/desktop/projectAssetContent.ts#readAssetCatalog.asset|domain-call:getProjectAsset": {
       "count": 1,
       "cases": ["assets.catalog|linked|desktop:call"]
@@ -6051,6 +6166,7 @@
     "messages.clear": "FU editProjectRecord clearConversationMessages",
     "messages.list": "FR listMessages",
     "messages.update": "FU editProjectRecord updateMessageBody",
+    "metadata.languageRemoval": "AR readLanguageRemoval",
     "metadata.languageUses": "AR metadataLanguageRemovalUses readMetadata",
     "modelRuns.abandon": "FP abandonPending",
     "modelRuns.accept": "FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit",

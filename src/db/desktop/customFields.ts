@@ -595,6 +595,10 @@ export function locateCustomFieldValues(
 }
 
 export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
+  return languageReferenceDefinitions(db, id).length > 0;
+}
+
+export function languageReferenceDefinitions(db: SqliteDatabase, id: string) {
   const matches = (value: unknown) =>
     (Array.isArray(value) ? value : [value]).some(
       (item: unknown) =>
@@ -605,7 +609,7 @@ export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
         'targetId' in item &&
         item.targetId === id,
     );
-  return listDefinitions(db).some(
+  return listDefinitions(db).filter(
     (definition) =>
       definition.fieldType === 'ref' &&
       (matches(definition.defaultValue) ||

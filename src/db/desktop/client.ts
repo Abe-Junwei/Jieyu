@@ -471,6 +471,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: kind === 'project' ? 'projectMetadata' : 'manuscriptMetadata',
         payload: input,
       }),
+    getLanguageRemoval: (sessionId: string, ids: string[]) =>
+      once(sessionId, 'metadata.languageRemoval', { ids }),
     getProjectMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>

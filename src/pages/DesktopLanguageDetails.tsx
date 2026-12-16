@@ -1,3 +1,4 @@
+import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
 import { DeleteLanguage } from './LanguageDirectoryRowActions';
 import { useLanguageDraft } from './useLanguageDraft';
 import { LanguageBindings, LanguageSummary } from './LanguageBindings';
@@ -51,7 +52,7 @@ export function ProfileFields({
   research?: boolean;
 }) {
   const { language, editing, edit, label } = context;
-  const { save, dirty, local, setProfileDirty, childrenDraft } = useLanguageDraft(
+  const { save, dirty, local, setProfileDirty, childrenDraft, removal } = useLanguageDraft(
     context,
     research,
   );
@@ -110,6 +111,7 @@ export function ProfileFields({
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
+        if (!removal.canSubmit((e.nativeEvent as SubmitEvent).submitter, formId)) return;
         const data = new FormData(e.currentTarget);
         const updated: Record<string, string | null> = {};
         for (const key of keys) {
@@ -223,6 +225,17 @@ export function ProfileFields({
         formId={formId}
         {...childrenDraft}
       />
+      {!!childrenDraft.removed.length && (
+        <LanguageRemovalReferences context={context} preview={removal} />
+      )}
+      {removal.confirming && (
+        <RemovalConfirmation
+          formId={formId}
+          context={context}
+          items={removal.confirming}
+          cancel={removal.cancel}
+        />
+      )}
       <LanguageBindings context={local} adding={!!childrenDraft.drafts.length} />
       <div onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>
@@ -244,7 +257,8 @@ export function ProfileFields({
                 : undefined,
           );
         }}
-        disabled={context.saving}
+        disabled={context.saving || removal.disabled}
+        cancelDisabled={context.saving}
         title={t(locale, 'app.directory.saveLanguage')}
         status={
           <FormSaveStatus
