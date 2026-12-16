@@ -28,14 +28,15 @@ interface Props {
   host: DesktopReadHost;
   sessionId: string;
   model: Model;
-  manageSchemes: () => void;
+  schemeTarget: string;
+  manageSchemes: (schemeId: string) => void;
   tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
   selectedNode: string;
   selectNode: (id: string) => void;
 }
 export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
 export interface DirectoryContext {
-  manageSchemes: (id: string) => void;
+  manageSchemes: (schemeId?: string) => void;
   chooseLanguage: (id: string) => void;
   host: DesktopReadHost;
   language: ProjectLanguage;
@@ -60,18 +61,19 @@ export function DesktopLanguageDirectory({
   selectedNode,
   selectNode,
   manageSchemes,
+  schemeTarget,
 }: Props) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
-  const [showDetail, setShowDetail] = useState(false);
+  const [showDetail, setShowDetail] = useState(!!schemeTarget);
   const directoryRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const directoryScroll = useRef(0);
   const [editing, setEditing] = useState('');
   const [profileVersion, resetProfile] = useState(0);
   const focus = useEditorFocus();
-  const [selectedScheme, selectScheme] = useState('');
+  const [selectedScheme, selectScheme] = useState(schemeTarget);
   const catalog = tab === 'languages' || tab === 'orthographies';
 
   const { nodes, snapshot } = model;
@@ -111,7 +113,7 @@ export function DesktopLanguageDirectory({
     if (tab === 'orthographies') {
       if (key === 'new' || key === 'scheme')
         focus(detailRef, restore ?? nameSelector, nameSelector);
-      if (key === 'default') focus(detailRef, 'input[name=role]');
+      if (key === 'default' || key === 'clearDefault') focus(detailRef, 'input[name=role]');
       if (!key) {
         if (editing === 'new' && !saved) {
           setShowDetail(false);
@@ -120,7 +122,10 @@ export function DesktopLanguageDirectory({
           setShowDetail(true);
           focus(
             detailRef,
-            ...(editing === 'default' ? ['[data-scheme-default]'] : []),
+            ...(editing === 'clearDefault' ? ['[data-clear-default]'] : []),
+            ...(editing === 'default' || editing === 'clearDefault'
+              ? ['[data-scheme-default]']
+              : []),
             '[data-scheme-edit]',
             '.scheme-empty h2',
           );
@@ -166,9 +171,9 @@ export function DesktopLanguageDirectory({
             );
             selectNode(next);
           },
-          manageSchemes: (value) => {
-            selectNode(value);
-            manageSchemes();
+          manageSchemes: (target = '') => {
+            selectNode(id);
+            manageSchemes(target);
           },
           label: dashboardTitle(detail.name, locale),
           editing,

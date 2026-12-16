@@ -111,6 +111,7 @@ export function DesktopMetadataDialog({
     return () => cancelAnimationFrame(frame);
   }, [registration, location]);
   const directory = page && featureFlags.desktopFieldworkPanelsEnabled;
+  const [schemeTarget, setSchemeTarget] = useState('');
   const [selectedNode, selectNode] = useState('');
   const controls = {
     className: 'desktop-creation-dialog',
@@ -158,7 +159,11 @@ export function DesktopMetadataDialog({
     directory && tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
-        manageSchemes={() => setTab('orthographies')}
+        schemeTarget={tab === 'orthographies' ? schemeTarget : ''}
+        manageSchemes={(schemeId) => {
+          setSchemeTarget(schemeId);
+          setTab('orthographies');
+        }}
       />
     ) : null;
   return (
@@ -169,7 +174,11 @@ export function DesktopMetadataDialog({
           root={formRoot}
           tab={tab}
           directory={directory}
-          setTab={(next) => !model.recordOpen && setTab(next)}
+          setTab={(next) => {
+            if (model.recordOpen) return;
+            setSchemeTarget('');
+            setTab(next);
+          }}
           editing={model.recordOpen}
           actions={
             <ProjectInfoTitleActions

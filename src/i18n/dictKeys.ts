@@ -683,6 +683,8 @@ export const DICT_KEYS = [
   'app.directory.btt',
   'app.directory.saveScheme',
   'app.directory.scopeDefault',
+  'app.directory.clearDefault',
+  'app.directory.schemeImpact',
   'app.directory.schemeInUse',
   'app.directory.schemeProject',
   'app.directory.schemeManuscript',

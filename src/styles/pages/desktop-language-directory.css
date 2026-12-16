@@ -735,14 +735,9 @@
 .language-bindings {
   scroll-margin-bottom: 96px;
 }
-.language-bindings .language-scheme-fields {
-  align-items: end;
-}
-.language-bindings .select-caret {
-  box-sizing: border-box;
+.language-bindings .language-scheme-link {
   width: 100%;
-  min-width: 0;
-  text-overflow: ellipsis;
+  gap: 8px;
 }
 .language-parent {
   align-self: flex-start;

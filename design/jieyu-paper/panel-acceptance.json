@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T04:09:19.823Z",
+    "capturedAt": "2026-12-16T05:05:53.115Z",
     "light": {
       "image": "16f369f46e06e861",
       "focused": 5
@@ -56,7 +56,7 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "7dfd05a95370c980",
+      "src/styles/pages/desktop-language-directory.css": "ca9d79573bdf1fcf",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -2981,7 +2981,7 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "5d8a76396bc57556",
+      "src/pages/DesktopLanguageDirectory.tsx": "01243696dab28047",
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
@@ -2989,13 +2989,13 @@
       "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
       "src/styles/foundation/form-layout.css": "81b2793523074385"
     },
-    "capturedAt": "2026-12-16T03:44:44.035Z",
+    "capturedAt": "2026-12-16T05:05:57.077Z",
     "light": {
-      "image": "85df379430a59cf0",
+      "image": "221a4b42a448d870",
       "focused": 25
     },
     "dark": {
-      "image": "4e9f01c959c4a552",
+      "image": "4a2c98d6780ef61f",
       "focused": 25
     },
     "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
@@ -3009,13 +3009,13 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T03:44:29.188Z",
+        "capturedAt": "2026-12-16T05:05:41.346Z",
         "light": {
-          "image": "6661fcfc99106b00",
+          "image": "5da6b590a8304e41",
           "focused": 25
         },
         "dark": {
-          "image": "735e3f08df57b915",
+          "image": "d63c392aa9e0cf7a",
           "focused": 25
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -3194,17 +3194,17 @@
     "scope": "directory-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopSchemes.tsx": "0e29781ace2ccfe7",
-      "src/pages/SchemeEditor.tsx": "b53f2d95f9f1796f",
-      "src/pages/SchemeDefaultForm.tsx": "3f7e08f57e53ebf8"
+      "src/pages/DesktopSchemes.tsx": "c7cb0aae67e76f13",
+      "src/pages/SchemeEditor.tsx": "a2472c88a9fa2fb5",
+      "src/pages/SchemeDefaultForm.tsx": "0b4effce323d7d16"
     },
-    "capturedAt": "2026-12-15T11:56:13.145Z",
+    "capturedAt": "2026-12-16T05:05:57.559Z",
     "light": {
-      "image": "15e658e984827428",
+      "image": "c601a94be0482836",
       "focused": 14
     },
     "dark": {
-      "image": "0218bbff0a15a544",
+      "image": "45ce7a5ab4301bc1",
       "focused": 14
     },
     "keyboard": "进入编辑后聚焦名称。窄窗保留输入及底栏，取消编辑恢复到原入口。设为默认聚焦首项。",
@@ -3213,13 +3213,13 @@
       {
         "scope": "directory-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.127Z",
+        "capturedAt": "2026-12-16T05:05:42.045Z",
         "light": {
-          "image": "1ea2d9df76d88f91",
+          "image": "791d1e6378d48aa8",
           "focused": 14
         },
         "dark": {
-          "image": "04b7cc2d882f23b2",
+          "image": "cbe3eec9f2e6a254",
           "focused": 14
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -3419,6 +3419,34 @@
           "focused": 4
         },
         "result": "移除确认取消后恢复焦点。"
+      },
+      {
+        "scope": "directory-scheme-impact",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "2f3ccd5e42eec62c",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b0012cb9cf1d7c42",
+          "focused": 11
+        },
+        "capturedAt": "2026-12-16T05:06:01.074Z",
+        "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
+      },
+      {
+        "scope": "directory-scheme-impact",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "95329623bb1d5021",
+          "focused": 11
+        },
+        "dark": {
+          "image": "6026b4a025dafb1b",
+          "focused": 11
+        },
+        "capturedAt": "2026-12-16T05:05:45.624Z",
+        "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       }
     ]
   },
@@ -4098,31 +4126,31 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "7a86880870c61966"
+      "src/pages/LanguageBindings.tsx": "317ca12f165fea4e"
     },
-    "keyboard": "角色和正字法用空格或回车独立收起再展开，保留默认正字法草稿。亮暗逐项检查焦点。",
-    "error": "恢复双角色原值后保存禁用。保存语言时缺失项目角色定位对应复选框。",
-    "capturedAt": "2026-12-16T04:32:46.569Z",
+    "keyboard": "角色和正字法可独立折叠，键盘可聚焦方案行。点击后打开对应方案详情。",
+    "error": "语言草稿未保存时不允许跳转。恢复角色后重新启用方案行。",
+    "capturedAt": "2026-12-16T05:05:59.733Z",
     "light": {
-      "image": "a5c62d97ebb99b3b",
-      "focused": 5
+      "image": "6b2cbb9b64f7b615",
+      "focused": 4
     },
     "dark": {
-      "image": "d9563a4f30a09189",
-      "focused": 5
+      "image": "c8876666ce89d306",
+      "focused": 4
     },
     "related": [
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T04:32:31.886Z",
+        "capturedAt": "2026-12-16T05:05:44.200Z",
         "light": {
-          "image": "a4e519a2db110eaa",
-          "focused": 5
+          "image": "7ab509476f6182e5",
+          "focused": 4
         },
         "dark": {
-          "image": "63fffe5852b8b55f",
-          "focused": 5
+          "image": "214d373d4cf9de61",
+          "focused": 4
         },
         "result": "英文亮暗主题和焦点复核。"
       },
@@ -4130,84 +4158,84 @@
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "592e61c088d41b3b",
+          "image": "ffb460402e45a287",
           "focused": 1
         },
         "dark": {
-          "image": "0517ee449b1d3ee7",
+          "image": "aad736ed86062eaa",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:32:43.787Z",
+        "capturedAt": "2026-12-16T05:05:55.901Z",
         "result": "中文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "c20cc53eac48f04b",
+          "image": "981d12874a7e6bc6",
           "focused": 1
         },
         "dark": {
-          "image": "cc168a1645a42709",
+          "image": "a61d22edbdb8d404",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:32:29.038Z",
+        "capturedAt": "2026-12-16T05:05:39.968Z",
         "result": "英文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "de308fd05681b4dc",
-          "focused": 3
+          "image": "8a085e07a7d22237",
+          "focused": 2
         },
         "dark": {
-          "image": "a402515e57e5b83b",
-          "focused": 3
+          "image": "929bd42e1d406d10",
+          "focused": 2
         },
-        "capturedAt": "2026-12-16T04:32:47.560Z",
-        "result": "中文单角色下拉框左对齐，无左列角色名。切回双角色保留选择，核对亮暗和焦点。"
+        "capturedAt": "2026-12-16T05:06:00.717Z",
+        "result": "中文取消角色时保留只读列表，保存或还原之前禁用跳转。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "334cfd68d567dbd8",
-          "focused": 3
+          "image": "f342467288e50228",
+          "focused": 2
         },
         "dark": {
-          "image": "a8dd0cd777fe6400",
-          "focused": 3
+          "image": "aee0a5e7059ea31d",
+          "focused": 2
         },
-        "capturedAt": "2026-12-16T04:32:32.985Z",
-        "result": "英文单角色下拉框左对齐，无左列角色名。切回双角色保留选择，核对亮暗和焦点。"
+        "capturedAt": "2026-12-16T05:05:45.268Z",
+        "result": "英文取消角色时保留只读列表，保存或还原之前禁用跳转。"
       },
       {
         "scope": "directory-role-removal",
         "spec": "tests/e2e-desktop/language-removal.spec.ts",
         "light": {
-          "image": "474f5c0118b521f2",
+          "image": "73b2b4166448bd72",
           "focused": 1
         },
         "dark": {
-          "image": "bc09992db6c99e91",
+          "image": "0ec33250fbfc4b6e",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:32:20.170Z",
+        "capturedAt": "2026-12-16T05:05:30.651Z",
         "result": "中文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
       },
       {
         "scope": "directory-role-removal",
         "spec": "tests/e2e-desktop/language-removal.spec.ts",
         "light": {
-          "image": "784e5c93f489e6e9",
+          "image": "72f466740394e381",
           "focused": 1
         },
         "dark": {
-          "image": "e0d08c02c91e0874",
+          "image": "d7d8ad7f33ce84e8",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:32:15.703Z",
+        "capturedAt": "2026-12-16T05:05:26.417Z",
         "result": "英文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
       }
     ]
@@ -4255,17 +4283,17 @@
   {
     "scope": "language-transcript",
     "spec": "tests/e2e-desktop/language-removal.spec.ts",
-    "capturedAt": "2026-12-16T03:28:41.447Z",
+    "capturedAt": "2026-12-16T05:05:28.723Z",
     "light": {
-      "image": "fc78bc3119340773",
+      "image": "8e16aa2d8357f51c",
       "focused": 12
     },
     "dark": {
-      "image": "b27bd1acc7360764",
+      "image": "e776c21226b78caf",
       "focused": 12
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "0fec2efb1639dea6",
+      "src/pages/DesktopMetadataDialog.tsx": "c628c13d55e9d675",
       "src/pages/LanguageReferenceTarget.tsx": "a236347566fab9f1"
     },
     "keyboard": "从引用列表打开转写稿，核对标题，取消后返回原查看按钮，保留删除草稿。",

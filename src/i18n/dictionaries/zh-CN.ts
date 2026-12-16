@@ -701,6 +701,9 @@ export const zhCNDictionary = {
   'app.directory.btt': '从下到上',
   'app.directory.saveScheme': '保存正字法',
   'app.directory.scopeDefault': '仅更改项目默认方案，已有文稿和层保持原绑定。',
+  'app.directory.clearDefault': '取消默认',
+  'app.directory.schemeImpact':
+    '此方案用于{uses}。保存后，所有引用处都会使用更新后的方案，已有正文不会自动转换。',
   'app.directory.schemeInUse': '此方案正在使用，不能移除。',
   'app.directory.schemeProject': '项目默认方案',
   'app.directory.schemeManuscript': '转写稿',

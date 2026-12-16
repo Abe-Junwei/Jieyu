@@ -756,6 +756,9 @@ export const enUSDictionary = {
   'app.directory.saveScheme': 'Save orthography',
   'app.directory.scopeDefault':
     'Only project defaults change. Existing manuscripts and layers keep their bindings.',
+  'app.directory.clearDefault': 'Clear default',
+  'app.directory.schemeImpact':
+    'Used by {uses}. Saving updates the shared orthography wherever it is used. Existing text will not be converted.',
   'app.directory.schemeInUse': 'This orthography is in use and cannot be removed.',
   'app.directory.schemeProject': 'Project defaults',
   'app.directory.schemeManuscript': 'Transcripts',

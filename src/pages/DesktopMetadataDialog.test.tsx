@@ -710,7 +710,7 @@ it('retains unassigned language records across session reopen and role undo/redo
     await screen.findByRole('heading', { name: 'Island' });
     const id = f.read().objectLanguages[1]!.languageId;
     fireEvent.click(screen.getByRole('checkbox', { name: 'Object languages' }));
-    expect(screen.getByText('No role', { selector: '.form-inline-label' })).toBeVisible();
+    expect(screen.getByText(/New transcripts will no longer include Island/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await waitFor(() => expect(f.read().objectLanguages).toHaveLength(1));
     expect(f.close).not.toHaveBeenCalled();
@@ -821,32 +821,11 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await click('Save orthography');
     await screen.findByText('b a c');
     tab('Project languages');
-    const firstPicker = await screen.findByRole('combobox', {
-      name: 'Object languages · Orthographies',
-    });
-    const choice = within(firstPicker).getByRole('option', {
-      name: /Practical/,
-    }) as HTMLOptionElement;
-    fireEvent.change(firstPicker, { target: { value: choice.value } });
-    expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeDisabled();
-    await click('Save language');
-    await waitFor(() => expect(firstPicker).not.toBeInTheDocument());
-    await click('Manage orthographies');
+    const beforeBrowse = f.read();
+    expect(screen.queryByRole('combobox', { name: /Orthographies/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /Practical · Latn/ }));
     await screen.findByText('b a c');
-    await click('Edit');
-    expect(screen.getByText(/This orthography is in use/)).toBeVisible();
-    await click('Cancel');
-    tab('Project languages');
-    fireEvent.change(
-      await screen.findByRole('combobox', { name: 'Object languages · Orthographies' }),
-      { target: { value: '' } },
-    );
-    await click('Save language');
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Manage orthographies' })).toBeEnabled(),
-    );
-    await click('Manage orthographies');
-    await screen.findByText('b a c');
+    expect(f.read()).toEqual(beforeBrowse);
     fill('Find characters in this orthography', 'ɑ');
     expect(screen.getByText('a')).toBeVisible();
     await click('Set default');
@@ -855,19 +834,17 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).not.toBeNull());
     await screen.findByRole('button', { name: 'New orthography' });
     tab('Project languages');
-    const objectDefault = await screen.findByRole('combobox', {
-      name: 'Object languages · Orthographies',
-    });
-    const workingDefault = screen.getByRole('combobox', {
-      name: 'Working languages · Orthographies',
-    });
-    const defaultId = f.read().workingLanguages[1]!.orthographyId;
-    expect(objectDefault).toHaveValue(defaultId);
-    fireEvent.change(workingDefault, { target: { value: '' } });
-    expect(objectDefault).toHaveValue(defaultId);
-    expect(f.read().workingLanguages[1]!.orthographyId).toBe(defaultId);
-    await click('Save language');
-    await waitFor(() => expect(workingDefault).not.toBeInTheDocument());
+    const link = await screen.findByRole('button', { name: /Practical · Latn/ });
+    expect(link).toHaveTextContent('Default for Object languages · Working languages');
+    fireEvent.click(link);
+    await click('Edit');
+    expect(screen.getByRole('note')).toHaveTextContent('Project defaults');
+    await click('Cancel');
+    await click('Clear default');
+    fireEvent.click(screen.getByRole('radio', { name: 'Working languages' }));
+    await click('Clear default');
+    await waitFor(() => expect(f.read().workingLanguages[1]!.orthographyId).toBeNull());
+    await screen.findByText('b a c');
     tab('Population and use');
     const add = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
     fireEvent.click(add);
@@ -1262,6 +1239,37 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
       before.objectLanguages[2]!.languageId,
     ]);
   }));
+
+it('opens the exact orthography from a read-only language list without changing project defaults', async () => {
+  await withDirectory(
+    async (f) => {
+      await screen.findByDisplayValue('Original');
+      const before = f.read();
+      for (const index of [1, 0]) {
+        fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+        const links = await screen.findAllByRole('button', { name: /Script [AB] · Latn/ });
+        expect(links).toHaveLength(2);
+        const name = links[index]!.textContent!.split(' · ')[0]!;
+        fireEvent.click(links[index]!);
+        await screen.findByRole('heading', { name });
+        expect(screen.getByRole('tab', { name: 'Orthographies' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        expect(f.read()).toEqual(before);
+      }
+    },
+    (session) => {
+      for (const name of ['Script A', 'Script B'])
+        callDesktopSession(session, 'orthographies.create', {
+          name: { und: name },
+          languageId: 'language',
+          sourceType: 'user-custom',
+          scriptTag: 'Latn',
+        });
+    },
+  );
+});
 
 it('adds the object role without sending removals and preserves the working default across reopen', async () => {
   let lang = '',

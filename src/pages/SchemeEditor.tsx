@@ -159,6 +159,13 @@ export function SchemeEditor({
           {existing ? tf(locale, 'app.creation.schemeHint', { language: label }) : label}
         </span>
       </header>
+      {!!scheme?.references?.length && (
+        <p role="note" className="language-binding-hint">
+          {tf(locale, 'app.directory.schemeImpact', {
+            uses: scheme.references.map((key) => fieldLabel(locale, key)).join(' · '),
+          })}
+        </p>
+      )}
       <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
         <FormGrid>
           <FormField label={t(locale, 'app.directory.name')}>

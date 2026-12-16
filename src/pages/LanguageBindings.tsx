@@ -4,8 +4,6 @@ import { useEffect, useId, useRef, useLayoutEffect, useState } from 'react';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
-import { FormField } from '../components/ui/FormField';
-import { FormInlineRow } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -148,15 +146,6 @@ export function LanguageBindings({
       return { ...previous, [role]: rows };
     });
   };
-  const manage = (
-    <PanelButton
-      variant="ghost"
-      disabled={model.recordOpen}
-      onClick={() => manageSchemes(language.id)}
-    >
-      {t(locale, 'app.directory.manageSchemes')}
-    </PanelButton>
-  );
   return (
     <div ref={container} className="language-bindings">
       <FormDisclosure title={t(locale, 'app.directory.role')} initial>
@@ -186,48 +175,31 @@ export function LanguageBindings({
         {!choices.length && (
           <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
         )}
-        {active.length === 0 && (
-          <FormInlineRow title={t(locale, 'app.directory.noRole')} actions={manage}>
-            {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
-          </FormInlineRow>
-        )}
-        {active.length > 0 && (
-          <div className="form-layout-container">
-            <div className="form-inline-row language-scheme-fields">
-              {active.map((role) => {
-                const label = t(locale, `app.workspace.${role}Languages`);
-                return (
-                  <FormField key={role} label={active.length > 1 ? label : undefined}>
-                    <select
-                      name={role + '-orthography'}
-                      className="select-caret"
-                      aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
-                      disabled={!choices.length}
-                      value={member(role)?.orthographyId ?? ''}
-                      onChange={(event) => {
-                        const orthographyId = event.target.value || null;
-                        model.setLists((previous) => ({
-                          ...previous,
-                          [role]: previous[role].map((row) =>
-                            row.language.draftId === language.id ? { ...row, orthographyId } : row,
-                          ),
-                        }));
-                      }}
-                    >
-                      <option value="">—</option>
-                      {choices.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {dashboardTitle(s.name, locale)} · {s.scriptTag}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                );
-              })}
-              <div className="form-inline-actions">{manage}</div>
-            </div>
-          </div>
-        )}
+        {choices.map((scheme) => {
+          const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
+          return (
+            <PanelButton
+              key={scheme.id}
+              className="directory-choice language-scheme-link"
+              disabled={model.recordOpen}
+              onClick={() => manageSchemes(scheme.id)}
+            >
+              <span className="directory-node">
+                {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
+              </span>
+              {defaults.length > 0 && (
+                <small>
+                  {t(locale, 'app.directory.schemeDefaultFor')}{' '}
+                  {defaults.map((role) => t(locale, `app.workspace.${role}Languages`)).join(' · ')}
+                </small>
+              )}
+              <JieyuIcon name="ChevronRight" className={JIEYU_ICON_INLINE} />
+            </PanelButton>
+          );
+        })}
+        <PanelButton variant="ghost" disabled={model.recordOpen} onClick={() => manageSchemes()}>
+          {t(locale, 'app.directory.manageSchemes')}
+        </PanelButton>
       </FormDisclosure>
     </div>
   );

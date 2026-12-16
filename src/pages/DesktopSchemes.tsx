@@ -69,13 +69,13 @@ export function DesktopSchemes({
         }
       />
     );
-  if (editing === 'default' && scheme)
+  if ((editing === 'default' || editing === 'clearDefault') && scheme)
     return (
       <SchemeDefaultForm
-        schemeId={scheme.id}
+        schemeId={editing === 'clearDefault' ? null : scheme.id}
         {...{
           name,
-          roles,
+          roles: editing === 'clearDefault' ? defaults : roles,
           language,
           label,
           client,
@@ -125,10 +125,7 @@ export function DesktopSchemes({
           scheme && (
             <div className="scheme-removal">
               {inUse ? (
-                <p>
-                  {t(locale, 'app.directory.schemeInUse')}{' '}
-                  {scheme.references?.map((k) => fieldLabel(locale, k)).join(' · ')}
-                </p>
+                <p>{t(locale, 'app.directory.schemeInUse')}</p>
               ) : (
                 <>
                   {dirty && <p>{t(locale, 'app.directory.schemeSaveBeforeRemove')}</p>}
@@ -183,6 +180,16 @@ export function DesktopSchemes({
         >
           {t(locale, 'app.directory.default')}
         </PanelButton>
+        {defaults.length > 0 && (
+          <PanelButton
+            variant="ghost"
+            data-clear-default
+            disabled={!!reason}
+            onClick={() => edit('clearDefault')}
+          >
+            {t(locale, 'app.directory.clearDefault')}
+          </PanelButton>
+        )}
         <PanelButton variant="ghost" data-scheme-edit onClick={() => edit('scheme')}>
           {t(locale, 'app.directory.edit')}
         </PanelButton>
