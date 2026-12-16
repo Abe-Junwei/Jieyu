@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T04:09:44.944Z",
-  "aggregate": "630b9dfb15316b6a25582f8d97ee7e974410134b8970ec16284d316c32c8749b",
+  "generatedAt": "2026-12-16T04:22:27.131Z",
+  "aggregate": "3bc1003325570fe7b97ed6878b3878ee601441ec994bd23f957f5b689192e862",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -10,9 +10,9 @@
     "src/styles/components/orthography-builder.css": "d28ddf61ce0b32dbc95a1ed99f58a79dc7669d4fefda8a13d06afa887efbd116",
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
     "src/styles/components/timeline-segment-languages.css": "9adae336a22e6464785704a353d192fa338ecf86a506f402303e62aad092a4d6",
-    "src/styles/foundation/context-menu.css": "df2af1d78dc03a04ceb5d56b50c01de7c313f7f16abbefd53ab287724276bf7d",
+    "src/styles/foundation/context-menu.css": "6b676e24881d7b74856f46efbcc0f36870dc824087b6037eb1ff934854d13a27",
     "src/styles/foundation/control-primitives.css": "3c184993755fba7a3822601b55039d67eea538897f8e9a3467b32ff17dcbd8ed",
-    "src/styles/foundation/desktop-motion.css": "8fca2524714622d8b97c8073ef2cd5f1c89ee50c081102a1f07893fb77c9bdad",
+    "src/styles/foundation/desktop-motion.css": "022de207b930ad2b1d2613aad2211b0480db34630a23265eede7d1c8052fbc66",
     "src/styles/foundation/desktop-select.css": "869607d74556cd1d90c3c41653eb6ddb4be05cfce8045bc6ab94f7c601b8d73c",
     "src/styles/foundation/desktop-tabs.css": "768514a2b068ad576cbc4fad73ffe374e931d5257fb4ebe0c04ebaa287326a9a",
     "src/styles/foundation/dialog-shell.css": "2f500e0eb23f4214615f49790f4b913b35931b9b0beedd9fb194169bfcebc218",

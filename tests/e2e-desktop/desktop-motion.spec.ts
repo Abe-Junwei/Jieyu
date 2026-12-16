@@ -32,6 +32,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
         observer.disconnect();
         document.body.dataset.observedExit = JSON.stringify([
           copy.inert,
+          copy.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation),
           copy.getAnimations()[0]?.effect?.getTiming().duration,
           copy.querySelectorAll('[id],[role=dialog]').length,
         ]);
@@ -39,9 +40,11 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       observer.observe(document.body, { childList: true });
     });
     await page.keyboard.press('Escape');
-    await expect(page.locator('body')).toHaveAttribute('data-observed-exit', '[true,160,0]', {
-      timeout: 3000,
-    });
+    await expect
+      .soft(page.locator('body'))
+      .toHaveAttribute('data-observed-exit', '[true,false,160,0]', {
+        timeout: 3000,
+      });
     await expect(dialog).toHaveCount(0);
     await expect(settings).toBeFocused();
     await expect(page.locator('[data-motion-exit]')).toHaveCount(0);
@@ -82,6 +85,68 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     }
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     if (!dashboard) await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    await expect(page.locator('.desktop-tx-rate-trigger')).toBeVisible();
+    await expect(page.getByTestId('desktop-wave-gain')).toBeVisible();
+    await expect(page.getByTestId('desktop-wave-zoom')).toBeVisible();
+    // Native details must remain painted during the fade, even when the menu has display:none.
+    const closingMenus = await page.evaluate(async () => {
+      const results = [];
+      for (const menu of document.querySelectorAll<HTMLElement>(
+        '.desktop-tx-wave-controls details > :is(.desktop-action-menu, .desktop-popover), .desktop-tx-rate > .desktop-action-menu',
+      )) {
+        const details = menu.closest('details')!;
+        details.open = true;
+        await new Promise(requestAnimationFrame);
+        const width = menu.offsetWidth;
+        details.open = false;
+        const closing = menu
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === 'display',
+          );
+        const painted = width > 0 && menu.offsetWidth === width;
+        // Chromium can stop ticking the child's transition once its disclosure is hidden.
+        for (let i = 0; menu.offsetWidth && i < 60; i++) await new Promise(requestAnimationFrame);
+        const hidden = menu.offsetWidth === 0;
+        details.open = true;
+        const reopens = menu
+          .getAnimations()
+          .some((a) => a instanceof CSSAnimation && a.animationName === 'desktop-menu-in');
+        results.push([painted, closing?.effect?.getTiming().duration, hidden, reopens]);
+        details.open = false;
+      }
+      return results;
+    });
+    expect.soft(closingMenus).toEqual(Array(5).fill([true, 160, true, true]));
+
+    // A menu copy loses its interactive role. Its surface must still match the original.
+    await page.locator('.timeline-annotation').first().click({ button: 'right' });
+    const menu = page.locator('.context-menu.desktop-tx-context-menu').first();
+    await capturePanelThemes(menu, 'motion-context-menu');
+    const surface = await menu.evaluate((el) => {
+      const read = (node: Element) => {
+        const style = getComputedStyle(node);
+        return [style.padding, style.backgroundColor, style.scrollbarGutter, node.scrollTop];
+      };
+      el.style.maxHeight = '160px';
+      el.scrollTop = 80;
+      const before = read(el);
+      const observer = new MutationObserver(() => {
+        const copy = document.querySelector('.desktop-tx-context-menu[data-motion-exit]');
+        if (!copy) return;
+        observer.disconnect();
+        document.body.dataset.menuExit = JSON.stringify(read(copy));
+      });
+      observer.observe(document.body, { childList: true });
+      return before;
+    });
+    expect(surface[3]).toBe(80);
+    await page.keyboard.press('Escape');
+    await expect
+      .soft(page.locator('body'))
+      .toHaveAttribute('data-menu-exit', JSON.stringify(surface), { timeout: 2000 });
+    await expect(page.locator('[data-motion-exit]')).toHaveCount(0);
     const toggle = page.locator('[data-section="layers"] .desktop-tx-context__toggle');
     await expect(toggle).toBeVisible();
     const rows = page.locator('.desktop-tx-layer-list');
@@ -110,6 +175,28 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await capturePanelThemes(page.locator('.desktop-tx-context'), 'motion-context');
     await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'motion-workspace');
     const segments = page.locator('[data-section="segments"] .desktop-tx-context__toggle');
+    // Scrub the short list in both directions. Empty sidebar space must not consume the reveal.
+    for (const opening of [true, false]) {
+      const fraction = await segments.evaluate(async (button: HTMLElement) => {
+        button.click();
+        await new Promise(requestAnimationFrame);
+        const fold = button.closest('section')!.querySelector<HTMLElement>('.motion-fold')!;
+        const list = fold.querySelector('.desktop-tx-segment__list')!;
+        const animations = fold.getAnimations();
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = 80;
+        }
+        const { top, height } = fold.getBoundingClientRect();
+        const content = list.lastElementChild!.getBoundingClientRect().bottom - top;
+        for (const animation of animations) animation.finish();
+        return height / content;
+      });
+      expect(fraction).toBeGreaterThan(0.25);
+      expect(fraction).toBeLessThan(0.75);
+      await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+      await expect(segments).toHaveAttribute('aria-expanded', String(opening));
+    }
     // Sample through the frame after WAAPI ends, including the gap before React unmounts.
     const frames = await page.locator('.desktop-tx-context').evaluate(async (root) => {
       const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -146,6 +233,30 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
     await segments.click();
     await expect(page.locator('.desktop-tx-segment__list')).toBeVisible();
+    await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
+    // Force overflow without changing the project fixture. The first closing frame must
+    // still show the same rows, including when the user immediately reverses direction.
+    const offsets = await segments.evaluate(async (button: HTMLElement) => {
+      const list = button
+        .closest('section')!
+        .querySelector<HTMLElement>('.desktop-tx-segment__list')!;
+      (list.firstElementChild as HTMLElement).style.minHeight = '200vh';
+      list.scrollTop = 240;
+      const result = [list.scrollTop];
+      for (let i = 0; i < 2; i++) {
+        button.click();
+        await new Promise(requestAnimationFrame);
+        result.push(list.scrollTop);
+      }
+      // Force layout between the final height sample and the finished promise callback.
+      const fold = list.closest('.motion-fold')!;
+      for (const animation of fold.getAnimations()) animation.finish();
+      result.push(list.scrollTop);
+      await new Promise(requestAnimationFrame);
+      result.push(list.scrollTop);
+      return result;
+    });
+    expect(offsets).toEqual([240, 240, 240, 240, 240]);
     await segments.click();
     await expect(page.locator('.desktop-tx-segment__list')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
