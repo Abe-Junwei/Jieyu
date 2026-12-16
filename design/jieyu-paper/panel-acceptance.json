@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T12:22:46.822Z",
+    "capturedAt": "2026-12-16T12:38:20.935Z",
     "light": {
       "image": "30fde6db68279202",
       "focused": 5
@@ -56,8 +56,8 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "70a22549c5afb9ac",
-      "src/styles/pages/desktop-language-directory.css": "2ba5476a389c6919",
-      "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
+      "src/styles/pages/desktop-language-directory.css": "a2b79183b2247a30",
+      "src/styles/pages/desktop-project-info.css": "e101b033a9074f73"
     },
     "keyboard": "目录行支持上下移动、左右折叠或展开。正字法窄窗返回目录后焦点恢复到所选土语。",
     "error": "语言代码错误显示在字段旁，修改后继续编辑并重开。",
@@ -194,7 +194,7 @@
           "image": "360934972533929c",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T12:22:49.799Z",
+        "capturedAt": "2026-12-16T12:38:24.079Z",
         "result": "中文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
       },
       {
@@ -208,7 +208,7 @@
           "image": "b9d6d7b91a78e601",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T12:22:30.567Z",
+        "capturedAt": "2026-12-16T12:37:54.648Z",
         "result": "英文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
       },
       {
@@ -222,21 +222,21 @@
           "image": "f312ef62334016bb",
           "focused": 4
         },
-        "capturedAt": "2026-12-16T12:22:50.061Z",
+        "capturedAt": "2026-12-16T12:38:24.344Z",
         "result": "中文窄窗选择土语后进入详情，返回目录恢复焦点。"
       },
       {
         "scope": "directory-scheme-tree-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "2d2a32ef34367d76",
+          "image": "32a9155b9914a05b",
           "focused": 5
         },
         "dark": {
-          "image": "31e64d7c80bd6ede",
+          "image": "7c04f6410cb527f6",
           "focused": 5
         },
-        "capturedAt": "2026-12-16T12:22:30.828Z",
+        "capturedAt": "2026-12-16T12:37:54.959Z",
         "result": "英文窄窗选择土语后进入详情，返回目录恢复焦点。"
       }
     ],
@@ -1283,19 +1283,19 @@
     "error": "媒体目录加载失败重试，另查来源对齐与稿件媒体入口的键盘操作"
   },
   {
-    "capturedAt": "2026-12-15T12:17:54.089Z",
+    "capturedAt": "2026-12-16T12:35:48.598Z",
     "light": {
-      "image": "81e0a14889b3861a",
+      "image": "28f5229d12dc9e34",
       "focused": 7
     },
     "dark": {
-      "image": "1fa7fdbbb0114887",
+      "image": "d92410c67f648ef2",
       "focused": 7
     },
     "scope": "project-information",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopProjectInfoPage.tsx": "5c746670b7acb19c",
+      "src/pages/DesktopProjectInfoPage.tsx": "46e596e62f32f0d6",
       "src/pages/ProjectBasicInfo.tsx": "4433419b867d7b3b"
     },
     "keyboard": "Tab 在名称和说明间移动，方向键切换项目语言页签，焦点框留在横向滚动区内。",
@@ -3254,7 +3254,7 @@
       "src/pages/SchemeEditor.tsx": "45aef475de56117c",
       "src/pages/SchemeDefaultForm.tsx": "0b4effce323d7d16"
     },
-    "capturedAt": "2026-12-16T12:22:52.503Z",
+    "capturedAt": "2026-12-16T12:38:26.816Z",
     "light": {
       "image": "b25b388339a922ac",
       "focused": 14
@@ -3269,7 +3269,7 @@
       {
         "scope": "directory-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:33.288Z",
+        "capturedAt": "2026-12-16T12:37:57.468Z",
         "light": {
           "image": "2d3e614f544c04ff",
           "focused": 14
@@ -3283,13 +3283,13 @@
       {
         "scope": "directory-scheme-view",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:53.870Z",
+        "capturedAt": "2026-12-16T12:38:28.167Z",
         "light": {
-          "image": "7d2e33fb1f284b16",
+          "image": "49de82c2e7d14b31",
           "focused": 18
         },
         "dark": {
-          "image": "f69df08c27bcbca1",
+          "image": "5d0c0054d49d27bb",
           "focused": 18
         },
         "result": "中文配置摘要下直接显示表单，书写示例可展开。"
@@ -3297,13 +3297,13 @@
       {
         "scope": "directory-scheme-view",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:34.655Z",
+        "capturedAt": "2026-12-16T12:37:58.850Z",
         "light": {
-          "image": "1665edfe7e34dee0",
+          "image": "98d8e10caabd4eac",
           "focused": 18
         },
         "dark": {
-          "image": "9c515e76ffdd48a0",
+          "image": "7f9590cdc35ccf20",
           "focused": 18
         },
         "result": "英文配置摘要下直接显示表单，书写示例可展开。"
@@ -3311,7 +3311,7 @@
       {
         "scope": "directory-scheme-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:52.770Z",
+        "capturedAt": "2026-12-16T12:38:27.084Z",
         "light": {
           "image": "4bb8517877858abc",
           "focused": 14
@@ -3325,7 +3325,7 @@
       {
         "scope": "directory-scheme-error",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:33.572Z",
+        "capturedAt": "2026-12-16T12:37:57.750Z",
         "light": {
           "image": "7c51ca3ff370fa86",
           "focused": 14
@@ -3339,13 +3339,13 @@
       {
         "scope": "directory-scheme-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:54.396Z",
+        "capturedAt": "2026-12-16T12:38:28.743Z",
         "light": {
-          "image": "5fe7bcf081a27406",
+          "image": "d71f08f85a0170b0",
           "focused": 13
         },
         "dark": {
-          "image": "997061b0c43374e0",
+          "image": "9c53adc19d476b9f",
           "focused": 13
         },
         "result": "中文窄窗保留草稿和底栏。"
@@ -3353,13 +3353,13 @@
       {
         "scope": "directory-scheme-narrow",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:35.180Z",
+        "capturedAt": "2026-12-16T12:37:59.343Z",
         "light": {
-          "image": "3cdb21f61349225d",
+          "image": "027663f37b257214",
           "focused": 13
         },
         "dark": {
-          "image": "d0dfe50b6b32b28f",
+          "image": "eb6e54c58935d533",
           "focused": 13
         },
         "result": "英文窄窗保留草稿和底栏。"
@@ -3367,13 +3367,13 @@
       {
         "scope": "directory-scheme-edit",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:54.102Z",
+        "capturedAt": "2026-12-16T12:38:28.467Z",
         "light": {
-          "image": "13c464fc8ec3df2a",
+          "image": "450c3458de15d62b",
           "focused": 14
         },
         "dark": {
-          "image": "5c5c2f727d7909b0",
+          "image": "9258f6affa20d4cd",
           "focused": 14
         },
         "result": "中文修改后显示保存和取消，摘要保留已保存值。"
@@ -3381,13 +3381,13 @@
       {
         "scope": "directory-scheme-edit",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:34.921Z",
+        "capturedAt": "2026-12-16T12:37:59.083Z",
         "light": {
-          "image": "2277701cbb217179",
+          "image": "5f4c7e06e8789c8d",
           "focused": 14
         },
         "dark": {
-          "image": "c933edbb9eb836a3",
+          "image": "ebe399051ef49d83",
           "focused": 14
         },
         "result": "英文修改后显示保存和取消，摘要保留已保存值。"
@@ -3395,7 +3395,7 @@
       {
         "scope": "directory-scheme-default",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:55.317Z",
+        "capturedAt": "2026-12-16T12:38:29.680Z",
         "light": {
           "image": "b94b2843658ada46",
           "focused": 7
@@ -3409,7 +3409,7 @@
       {
         "scope": "directory-scheme-default",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:36.151Z",
+        "capturedAt": "2026-12-16T12:38:00.264Z",
         "light": {
           "image": "319f17fa96c785c9",
           "focused": 7
@@ -3423,7 +3423,7 @@
       {
         "scope": "directory-scheme-retry",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:53.254Z",
+        "capturedAt": "2026-12-16T12:38:27.534Z",
         "light": {
           "image": "e4f7e548b90f6f11",
           "focused": 3
@@ -3437,7 +3437,7 @@
       {
         "scope": "directory-scheme-retry",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:34.022Z",
+        "capturedAt": "2026-12-16T12:37:58.201Z",
         "light": {
           "image": "f4df766c0dc6c196",
           "focused": 3
@@ -3451,7 +3451,7 @@
       {
         "scope": "directory-scheme-delete",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:54.699Z",
+        "capturedAt": "2026-12-16T12:38:29.045Z",
         "light": {
           "image": "21b33eb189858800",
           "focused": 4
@@ -3465,7 +3465,7 @@
       {
         "scope": "directory-scheme-delete",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:22:35.516Z",
+        "capturedAt": "2026-12-16T12:37:59.646Z",
         "light": {
           "image": "bd716d8b66e1849e",
           "focused": 4
@@ -3484,10 +3484,10 @@
           "focused": 12
         },
         "dark": {
-          "image": "517ca02f368465bd",
+          "image": "17d8cfcba3634174",
           "focused": 12
         },
-        "capturedAt": "2026-12-16T12:22:57.236Z",
+        "capturedAt": "2026-12-16T12:38:31.682Z",
         "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       },
       {
@@ -3498,11 +3498,39 @@
           "focused": 12
         },
         "dark": {
-          "image": "a09029717a006511",
+          "image": "9cfd19fcf35b25dc",
           "focused": 12
         },
-        "capturedAt": "2026-12-16T12:22:38.221Z",
+        "capturedAt": "2026-12-16T12:38:02.282Z",
         "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
+      },
+      {
+        "scope": "directory-scheme-long",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "c1a11d5bb1201a45",
+          "focused": 17
+        },
+        "dark": {
+          "image": "748bff4098f431d0",
+          "focused": 17
+        },
+        "capturedAt": "2026-12-16T12:38:32.294Z",
+        "result": "中文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 a9d775e0ebdcc4ca, b81022ecace18de7。"
+      },
+      {
+        "scope": "directory-scheme-long",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "bc8500c11ac187ce",
+          "focused": 18
+        },
+        "dark": {
+          "image": "d9c937ec101bea30",
+          "focused": 18
+        },
+        "capturedAt": "2026-12-16T12:38:02.894Z",
+        "result": "英文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 c4bdad5ac64b4713, a104a4b7b1d86ca9。"
       }
     ]
   },

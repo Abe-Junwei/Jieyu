@@ -2107,6 +2107,90 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editor.getByRole('note')).toContainText(zh ? '项目默认方案' : 'Project defaults');
         await capturePanelThemes(editor.locator('.scheme-editor'), 'directory-scheme-impact');
         await cancel();
+        const longPrefix = zh
+          ? '木雅语南部方言沙德土语田野调查口述历史资料整理及转写用国际音标正字法方案'.repeat(2)
+          : 'Southern Muya fieldwork oral history transcription and orthographic conventions '.repeat(
+              2,
+            );
+        const names = [longPrefix + ' A', longPrefix + ' B'];
+        const picker = editor.locator('.scheme-title select');
+        for (const name of names) {
+          await editor.locator('[data-create-scheme]').click();
+          await schemeName.fill(name);
+          await editor.locator('input[name=script]').fill('Latn');
+          await saveScheme.click();
+          await expect(picker.locator('option:checked')).toContainText(name);
+        }
+        try {
+          await window.evaluate((win) => win.setContentSize(800, 720));
+          await expect(editor.locator('.directory aside')).toBeHidden();
+          await capturePanelThemes(editor, 'directory-scheme-long');
+          const trigger = await picker.boundingBox();
+          const firstLabel = editor.locator('.scheme-editor .dialog-field-label').first();
+          expect((await firstLabel.boundingBox())!.x).toBeCloseTo(trigger!.x, 0);
+          const summary = editor.locator('.scheme-profile dl');
+          for (const i of [0, 1]) {
+            const label = editor.locator('.scheme-editor .dialog-field-label').nth(i);
+            expect((await summary.nth(i).boundingBox())!.x).toBeCloseTo(
+              (await label.boundingBox())!.x,
+              0,
+            );
+          }
+          const root = page.locator('html');
+          const originalTheme = await root.getAttribute('data-theme');
+          try {
+            for (const theme of ['light', 'dark']) {
+              await root.evaluate((el, value) => el.setAttribute('data-theme', value), theme);
+              await picker.click();
+              await expect(editor.locator('.scheme-title select:open')).toBeVisible();
+              await page.screenshot({
+                path: test.info().outputPath('picker-' + theme + '.png'),
+                scale: 'css',
+              });
+              await expect(picker.locator('option:focus-visible')).toHaveCSS(
+                'outline-offset',
+                '-1.5px',
+              );
+              const options = await picker.locator('option').evaluateAll((nodes) =>
+                nodes.map((node) => {
+                  const box = node.getBoundingClientRect();
+                  return {
+                    fits:
+                      node.scrollWidth <= node.clientWidth &&
+                      node.scrollHeight <= node.clientHeight,
+                    left: box.left,
+                    right: box.right,
+                  };
+                }),
+              );
+              expect(options).toHaveLength(3);
+              for (const option of options) {
+                expect(option.fits).toBe(true);
+                expect(option.left).toBeGreaterThanOrEqual(trigger!.x);
+                expect(option.right).toBeLessThanOrEqual(trigger!.x + trigger!.width);
+              }
+              await page.keyboard.press('Escape');
+              await expect(picker).toBeFocused();
+              await expect(schemeName).toHaveValue(names[1]!);
+            }
+          } finally {
+            await root.evaluate((el, value) => {
+              if (value === null) el.removeAttribute('data-theme');
+              else el.setAttribute('data-theme', value);
+            }, originalTheme);
+          }
+          await picker.click();
+          await picker.locator('option').filter({ hasText: names[0]! }).click();
+          await expect(schemeName).toHaveValue(names[0]!);
+          await picker.click();
+          await picker.locator('option').filter({ hasText: 'Field script' }).click();
+          await expect(schemeName).toHaveValue('Field script');
+          await expect(editor.locator('.directory-content dd').nth(1)).toHaveText(
+            zh ? '工作语言' : 'Working languages',
+          );
+        } finally {
+          await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
+        }
         await editor.getByRole('tab').nth(4).click();
         const groups = editor.locator('.directory-content details');
         await expect(groups).toHaveCount(5);
@@ -2488,7 +2572,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           details.locator('details[open] dl').getByText('Home', { exact: true }),
         ).toBeVisible();
         await details.getByRole('tab').nth(2).click();
-        await expect(details.getByRole('heading', { name: 'Field script' })).toBeVisible();
+        const reopened = details.locator('.scheme-title select');
+        await reopened.click();
+        await reopened.locator('option').filter({ hasText: 'Field script' }).click();
+        await expect(details.locator('.scheme-editor input[name=name]')).toHaveValue('Field script');
         await expect(details.locator('.directory-content dd').nth(1)).toHaveText(
           locale === 'zh-CN' ? '工作语言' : 'Working languages',
         );

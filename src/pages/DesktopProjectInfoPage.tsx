@@ -89,7 +89,7 @@ export function DesktopProjectInfoPage({
         />
         {overflow && !editing && (
           <select
-            className="project-info-tab-picker select-caret"
+            className="project-info-tab-picker input select-caret"
             aria-label={t(locale, 'app.directory.moreTabs')}
             value={selected}
             onChange={(event) => {

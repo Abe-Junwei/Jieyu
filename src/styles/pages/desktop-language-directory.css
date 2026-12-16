@@ -287,9 +287,6 @@
 .scheme-example input {
   width: min(100%, 24em);
 }
-.scheme-profile .form-grid {
-  padding-block-end: var(--space-4);
-}
 .directory .scheme-preview {
   padding: 16px;
   color: var(--text-primary);
@@ -794,7 +791,7 @@
 }
 .scheme-editor .directory-language-heading,
 .scheme-profile .directory-language-heading {
-  gap: 8px;
+  gap: var(--space-2) var(--space-4);
 }
 .scheme-title {
   min-width: 0;
@@ -802,11 +799,15 @@
 }
 .scheme-profile .form-grid {
   margin: 0;
-  row-gap: 16px;
+  padding-block-end: var(--space-4);
+  row-gap: var(--space-4);
 }
 .scheme-profile dl {
   margin: 0;
   min-width: 0;
+}
+.scheme-profile dt {
+  font-weight: 500;
 }
 .scheme-profile dt,
 .scheme-removal p {
@@ -814,6 +815,7 @@
   line-height: var(--type-meta-tool-line);
 }
 .scheme-profile dd {
+  margin-block-start: var(--space-2);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   white-space: pre-wrap;
@@ -855,10 +857,19 @@
 }
 .scheme-title select {
   width: 100%;
-  max-width: 28em;
+  overflow-wrap: anywhere;
+}
+.scheme-title select::picker(select) {
+  max-width: anchor-size(width);
+}
+.scheme-title option:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 .directory .scheme-title h2 {
   font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+  font-weight: 600;
 }
 .directory[data-catalog='true'] aside {
   --catalog-inset: var(--project-inset, var(--space-8));
