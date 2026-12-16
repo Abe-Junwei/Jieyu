@@ -95,20 +95,22 @@
         color var(--duration-fast) ease-out,
         border-color var(--duration-fast) ease-out;
     }
-    .settings-tab-content,
-    .project-info-fields > [role='tabpanel']:not([hidden]),
-    .desktop-tx-record-fields[role='tabpanel'],
-    .dashboard-collection,
-    .pnl-transcription-status__save [role='status'] > span,
-    .desktop-recent-projects,
-    .desktop-project-center,
-    .desktop-project-read,
-    .desktop-dashboard > .dashboard-header,
-    .desktop-tx-workspace,
-    .jieyu-icon-tip,
-    .panel-feedback,
-    .desktop-collection-state,
-    .dashboard-recycle-feedback {
+    :is(
+      .settings-tab-content,
+      .project-info-fields > [role='tabpanel']:not([hidden]),
+      .desktop-tx-record-fields[role='tabpanel'],
+      .dashboard-collection,
+      .pnl-transcription-status__save [role='status'] > span,
+      .desktop-recent-projects,
+      .desktop-project-center,
+      .desktop-project-read,
+      .desktop-dashboard > .dashboard-header,
+      .desktop-tx-workspace,
+      .jieyu-icon-tip,
+      .panel-feedback,
+      .desktop-collection-state,
+      .dashboard-recycle-feedback
+    ):not([data-motion-exit], [data-motion-exit] *) {
       animation: desktop-reveal var(--duration-fast) ease-out;
     }
 
@@ -118,7 +120,7 @@
       .desktop-popover,
       .creation-language-popover,
       .script-tag-combobox-listbox
-    ):not([data-motion-exit]) {
+    ):not([data-motion-exit], [data-motion-exit] *) {
       animation: desktop-menu-in var(--duration-fast) ease-out;
     }
     .context-menu[data-above='true'] {
@@ -143,6 +145,14 @@
 /* Native disclosures retain their own keyboard handling and close synchronously. */
 @supports selector(details::details-content) {
   @media (prefers-reduced-motion: no-preference) {
+    /* Keep the menu painted until the native disclosure finishes fading out. */
+    :root:not(.jieyu-reduced-motion)
+      :is(.desktop-tx-wave-controls details, details.desktop-tx-rate):not([open])
+      > :is(.desktop-action-menu, .desktop-popover) {
+      display: none;
+      pointer-events: none;
+      transition: display var(--duration-fast) allow-discrete;
+    }
     :root:not(.jieyu-reduced-motion)
       :is(.desktop-tx-wave-controls details, details.desktop-tx-rate):not([open])::details-content {
       opacity: 0;

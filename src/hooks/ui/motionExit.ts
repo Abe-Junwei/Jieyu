@@ -67,6 +67,8 @@ export function dismissVisual(node: HTMLElement, kind: Kind) {
   const panel = node.querySelector<HTMLElement>(':scope > .dialog-card,:scope > .modal-panel-host');
   const scale = panel ? getComputedStyle(panel).scale : 'none';
   const scrolls: Array<() => void> = [];
+  const { scrollTop, scrollLeft } = node;
+  if (scrollTop || scrollLeft) scrolls.push(() => copy.scrollTo(scrollLeft, scrollTop));
   const targets = copy.querySelectorAll('*');
   node.querySelectorAll('*').forEach((el, i) => {
     const { scrollTop, scrollLeft } = el;

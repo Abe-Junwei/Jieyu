@@ -32,6 +32,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
         observer.disconnect();
         document.body.dataset.observedExit = JSON.stringify([
           copy.inert,
+          copy.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation),
           copy.getAnimations()[0]?.effect?.getTiming().duration,
           copy.querySelectorAll('[id],[role=dialog]').length,
         ]);
@@ -39,9 +40,11 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       observer.observe(document.body, { childList: true });
     });
     await page.keyboard.press('Escape');
-    await expect(page.locator('body')).toHaveAttribute('data-observed-exit', '[true,160,0]', {
-      timeout: 3000,
-    });
+    await expect
+      .soft(page.locator('body'))
+      .toHaveAttribute('data-observed-exit', '[true,false,160,0]', {
+        timeout: 3000,
+      });
     await expect(dialog).toHaveCount(0);
     await expect(settings).toBeFocused();
     await expect(page.locator('[data-motion-exit]')).toHaveCount(0);
@@ -82,6 +85,68 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     }
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     if (!dashboard) await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    await expect(page.locator('.desktop-tx-rate-trigger')).toBeVisible();
+    await expect(page.getByTestId('desktop-wave-gain')).toBeVisible();
+    await expect(page.getByTestId('desktop-wave-zoom')).toBeVisible();
+    // Native details must remain painted during the fade, even when the menu has display:none.
+    const closingMenus = await page.evaluate(async () => {
+      const results = [];
+      for (const menu of document.querySelectorAll<HTMLElement>(
+        '.desktop-tx-wave-controls details > :is(.desktop-action-menu, .desktop-popover), .desktop-tx-rate > .desktop-action-menu',
+      )) {
+        const details = menu.closest('details')!;
+        details.open = true;
+        await new Promise(requestAnimationFrame);
+        const width = menu.offsetWidth;
+        details.open = false;
+        const closing = menu
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === 'display',
+          );
+        const painted = width > 0 && menu.offsetWidth === width;
+        // Chromium can stop ticking the child's transition once its disclosure is hidden.
+        for (let i = 0; menu.offsetWidth && i < 60; i++) await new Promise(requestAnimationFrame);
+        const hidden = menu.offsetWidth === 0;
+        details.open = true;
+        const reopens = menu
+          .getAnimations()
+          .some((a) => a instanceof CSSAnimation && a.animationName === 'desktop-menu-in');
+        results.push([painted, closing?.effect?.getTiming().duration, hidden, reopens]);
+        details.open = false;
+      }
+      return results;
+    });
+    expect.soft(closingMenus).toEqual(Array(5).fill([true, 160, true, true]));
+
+    // A menu copy loses its interactive role. Its surface must still match the original.
+    await page.locator('.timeline-annotation').first().click({ button: 'right' });
+    const menu = page.locator('.context-menu.desktop-tx-context-menu').first();
+    await capturePanelThemes(menu, 'motion-context-menu');
+    const surface = await menu.evaluate((el) => {
+      const read = (node: Element) => {
+        const style = getComputedStyle(node);
+        return [style.padding, style.backgroundColor, style.scrollbarGutter, node.scrollTop];
+      };
+      el.style.maxHeight = '160px';
+      el.scrollTop = 80;
+      const before = read(el);
+      const observer = new MutationObserver(() => {
+        const copy = document.querySelector('.desktop-tx-context-menu[data-motion-exit]');
+        if (!copy) return;
+        observer.disconnect();
+        document.body.dataset.menuExit = JSON.stringify(read(copy));
+      });
+      observer.observe(document.body, { childList: true });
+      return before;
+    });
+    expect(surface[3]).toBe(80);
+    await page.keyboard.press('Escape');
+    await expect
+      .soft(page.locator('body'))
+      .toHaveAttribute('data-menu-exit', JSON.stringify(surface), { timeout: 2000 });
+    await expect(page.locator('[data-motion-exit]')).toHaveCount(0);
     const toggle = page.locator('[data-section="layers"] .desktop-tx-context__toggle');
     await expect(toggle).toBeVisible();
     const rows = page.locator('.desktop-tx-layer-list');
