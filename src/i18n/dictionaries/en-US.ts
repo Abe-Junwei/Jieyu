@@ -582,6 +582,10 @@ export const enUSDictionary = {
   'app.directory.schemeSummary': 'Orthographies {count}',
   'app.directory.manageSchemes': 'Manage orthographies',
   'app.directory.assignRoleFirst': 'Assign a role before adding a child.',
+  'app.directory.roleRemoved':
+    'New transcripts will no longer include {name} under {role} by default. Existing transcripts keep their settings.',
+  'app.directory.roleRetained':
+    'Transcripts using {name} under {role} ({count}) will keep their settings. New transcripts will no longer include it by default.',
   'app.directory.hierarchyRole': 'Keep at least one role for a language in a hierarchy.',
   'app.directory.saveBindingsFirst': 'Save the language settings before changing the default here.',
   'app.directory.errors': 'Errors: {count}',

@@ -198,7 +198,7 @@ export function useDesktopMetadataController(
             setConflict(latest);
             await emitDesktopDomainEvent({ type: 'project.metadataObserved', sessionId });
             return;
-          } else if (current()) {
+          } else if (current() && kind === 'manuscript') {
             const uses = await client.getMetadataLanguageUses(sessionId, kind, {
               id,
               objectLanguages: input.patch.objectLanguages,

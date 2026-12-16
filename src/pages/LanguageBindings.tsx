@@ -1,5 +1,6 @@
 import { profileDisplayValue } from './LanguageProfileField';
-import { useId, useRef, useLayoutEffect } from 'react';
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
+import { useEffect, useId, useRef, useLayoutEffect, useState } from 'react';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
@@ -53,6 +54,52 @@ export function RoleChecks({
         );
       })}
     </div>
+  );
+}
+
+function RoleRemovalNotice({ context, role }: { context: DirectoryContext; role: CreationRole }) {
+  const { host, sessionId, language, model } = context;
+  const { snapshot } = model;
+  const locale = useLocale();
+  const [count, setCount] = useState<number>();
+  useEffect(() => {
+    if (!snapshot) return;
+    let live = true;
+    const client = createDesktopClient({ desktopCall: host.desktopCall });
+    const members = (key: CreationRole) =>
+      snapshot[key === 'object' ? 'objectLanguages' : 'workingLanguages'].filter(
+        (row) => key !== role || row.languageId !== language.id,
+      );
+    void client
+      .getMetadataLanguageUses(sessionId, 'project', {
+        id: snapshot.id,
+        objectLanguages: members('object'),
+        workingLanguages: members('working'),
+      })
+      .then(
+        (uses) => {
+          if (live)
+            setCount(
+              uses.find((use) => use.role === role && use.languageId === language.id)
+                ?.manuscriptCount ?? 0,
+            );
+        },
+        () => {
+          // The general notice stays visible if the optional count is unavailable.
+        },
+      );
+    return () => {
+      live = false;
+    };
+  }, [host.desktopCall, sessionId, language.id, role, snapshot]);
+  const values = { name: context.label, role: t(locale, `app.workspace.${role}Languages`) };
+  return (
+    <p role="status" className="language-binding-hint language-role-hint">
+      <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
+      {count
+        ? tf(locale, 'app.directory.roleRetained', { ...values, count })
+        : tf(locale, 'app.directory.roleRemoved', values)}
+    </p>
   );
 }
 
@@ -119,6 +166,15 @@ export function LanguageBindings({
           locked={locked}
           invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
         />
+        {roles.map((role) =>
+          !member(role) &&
+          model.lists[role].length > 0 &&
+          model.snapshot?.[role === 'object' ? 'objectLanguages' : 'workingLanguages'].some(
+            (row) => row.languageId === language.id,
+          ) ? (
+            <RoleRemovalNotice key={role} context={context} role={role} />
+          ) : null,
+        )}
         {locked && (
           <p className="language-binding-hint language-role-hint">
             <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />

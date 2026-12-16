@@ -105,13 +105,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         page.getByRole('heading', { name: 'Synthetic flow project', exact: true }),
       ).toBeVisible();
       const bound = await multilingualFixture(page, session);
-      if (await page.locator('.app-side-pane-collapsed').count())
-        await page.locator('.app-left-rail-pane-toggle').click();
-      await page
-        .getByRole('button', {
-          name: zh ? '编辑项目 Synthetic flow project' : 'Edit project Synthetic flow project',
-        })
-        .click();
+      const openEditor = async () => {
+        if (await page.locator('.app-side-pane-collapsed').count())
+          await page.locator('.app-left-rail-pane-toggle').click();
+        await page
+          .getByRole('button', {
+            name: zh ? '编辑项目 Synthetic flow project' : 'Edit project Synthetic flow project',
+          })
+          .click();
+      };
+      await openEditor();
       const editor = page.getByRole('region', { name: zh ? '项目信息' : 'Project details' });
       await editor.getByRole('tab', { name: zh ? '项目语言' : 'Project languages' }).click();
       await editor
@@ -157,6 +160,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await confirm.getByRole('button', { name: action }).click();
       await expect(confirm).toBeHidden();
       await expect.poll(bound).toEqual([false, false, false]);
+      await editor.getByRole('button', { name: zh ? '关闭' : 'Close', exact: true }).click();
+      await page.locator('.desktop-dashboard h1').click();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect.poll(bound).toEqual([true, true, true]);
+
+      await openEditor();
+      await editor.getByRole('tab', { name: zh ? '项目语言' : 'Project languages' }).click();
+      await editor.getByRole('button', { name: 'Valley', exact: true }).click();
+      const bindings = editor.locator('.language-bindings');
+      const role = bindings.locator('input[name=object]');
+      await role.uncheck();
+      const notice = bindings.getByRole('status');
+      await expect(notice).toContainText(zh ? /已有 .*份转写稿/ : /Transcripts using Valley/);
+      await capturePanelThemes(bindings, 'directory-role-removal');
+      await role.check();
+      await expect(notice).toHaveCount(0);
+      await role.uncheck();
+      await save.click();
+      await expect.poll(bound).toEqual([false, true, true]);
       await editor.getByRole('button', { name: zh ? '关闭' : 'Close', exact: true }).click();
       await page.locator('.desktop-dashboard h1').click();
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');

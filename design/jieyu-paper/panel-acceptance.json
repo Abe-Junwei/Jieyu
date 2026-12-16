@@ -4098,11 +4098,11 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "ec9dc04d850ce376"
+      "src/pages/LanguageBindings.tsx": "7a86880870c61966"
     },
     "keyboard": "角色和正字法用空格或回车独立收起再展开，保留默认正字法草稿。亮暗逐项检查焦点。",
     "error": "恢复双角色原值后保存禁用。保存语言时缺失项目角色定位对应复选框。",
-    "capturedAt": "2026-12-16T04:09:26.174Z",
+    "capturedAt": "2026-12-16T04:32:46.569Z",
     "light": {
       "image": "a5c62d97ebb99b3b",
       "focused": 5
@@ -4115,7 +4115,7 @@
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T04:09:09.875Z",
+        "capturedAt": "2026-12-16T04:32:31.886Z",
         "light": {
           "image": "a4e519a2db110eaa",
           "focused": 5
@@ -4130,57 +4130,85 @@
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "c6c0a97624e774b2",
+          "image": "592e61c088d41b3b",
           "focused": 1
         },
         "dark": {
-          "image": "276f1db197a8b73f",
+          "image": "0517ee449b1d3ee7",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:09:23.027Z",
+        "capturedAt": "2026-12-16T04:32:43.787Z",
         "result": "中文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "e8da02770236bcfb",
+          "image": "c20cc53eac48f04b",
           "focused": 1
         },
         "dark": {
-          "image": "6ab9887653050cba",
+          "image": "cc168a1645a42709",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T04:09:06.859Z",
+        "capturedAt": "2026-12-16T04:32:29.038Z",
         "result": "英文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "9a903054b3a29181",
+          "image": "de308fd05681b4dc",
           "focused": 3
         },
         "dark": {
-          "image": "cd4c0e1a6d439c70",
+          "image": "a402515e57e5b83b",
           "focused": 3
         },
-        "capturedAt": "2026-12-16T04:09:27.341Z",
+        "capturedAt": "2026-12-16T04:32:47.560Z",
         "result": "中文单角色下拉框左对齐，无左列角色名。切回双角色保留选择，核对亮暗和焦点。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "02ce81791b0f4a7d",
+          "image": "334cfd68d567dbd8",
           "focused": 3
         },
         "dark": {
-          "image": "32d27038a7dc174e",
+          "image": "a8dd0cd777fe6400",
           "focused": 3
         },
-        "capturedAt": "2026-12-16T04:09:10.924Z",
+        "capturedAt": "2026-12-16T04:32:32.985Z",
         "result": "英文单角色下拉框左对齐，无左列角色名。切回双角色保留选择，核对亮暗和焦点。"
+      },
+      {
+        "scope": "directory-role-removal",
+        "spec": "tests/e2e-desktop/language-removal.spec.ts",
+        "light": {
+          "image": "474f5c0118b521f2",
+          "focused": 1
+        },
+        "dark": {
+          "image": "bc09992db6c99e91",
+          "focused": 1
+        },
+        "capturedAt": "2026-12-16T04:32:20.170Z",
+        "result": "中文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
+      },
+      {
+        "scope": "directory-role-removal",
+        "spec": "tests/e2e-desktop/language-removal.spec.ts",
+        "light": {
+          "image": "784e5c93f489e6e9",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e0d08c02c91e0874",
+          "focused": 1
+        },
+        "capturedAt": "2026-12-16T04:32:15.703Z",
+        "result": "英文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
       }
     ]
   },

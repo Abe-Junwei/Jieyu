@@ -517,6 +517,8 @@ export const DICT_KEYS = [
   'app.directory.schemeSummary',
   'app.directory.manageSchemes',
   'app.directory.assignRoleFirst',
+  'app.directory.roleRemoved',
+  'app.directory.roleRetained',
   'app.directory.hierarchyRole',
   'app.directory.saveBindingsFirst',
   'app.directory.errors',

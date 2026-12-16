@@ -1886,7 +1886,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(tree.locator('strong')).toHaveText(west);
         await capturePanelThemes(childGroup, 'directory-selected-dialect');
         const roleChecks = editor.locator('.language-role-checks input');
-        const roleHint = editor.locator('.language-role-hint');
+        const roleHint = editor.locator('.language-role-hint:not([role="status"])');
         await expect(roleHint).toHaveCount(0);
         await roleChecks.last().uncheck();
         await expect(roleChecks.first()).toBeDisabled();

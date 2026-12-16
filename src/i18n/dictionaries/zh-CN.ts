@@ -533,6 +533,10 @@ export const zhCNDictionary = {
   'app.directory.schemeSummary': '正字法 {count} 套',
   'app.directory.manageSchemes': '管理正字法',
   'app.directory.assignRoleFirst': '请先设置语言角色，再添加下级。',
+  'app.directory.roleRemoved':
+    '保存后，新建转写稿不再预填「{name}」为{role}。已有转写稿保留原设置。',
+  'app.directory.roleRetained':
+    '已有 {count} 份转写稿使用「{name}」作为{role}，将保留原设置。保存后，新建转写稿不再预填此项。',
   'app.directory.hierarchyRole': '有上级或下级的语言须保留至少一个角色。',
   'app.directory.saveBindingsFirst': '请先保存项目语言设置，再在此更改默认方案。',
   'app.directory.errors': '错误 {count} 项',

@@ -86,9 +86,10 @@ export interface MetadataLanguageUse {
   role: 'object' | 'working';
   languageId: string;
   manuscriptTitle: Record<string, string>;
+  manuscriptCount?: number;
   layerName: Record<string, string> | null;
 }
-/** One concrete consumer per removed role/language; the write uses the same dependency query. */
+/** Project roles report affected transcripts; manuscript roles report a blocking layer. */
 export function metadataLanguageRemovalUses(
   db: SqliteDatabase,
   before: MetadataSnapshot,
@@ -104,7 +105,7 @@ export function metadataLanguageRemovalUses(
         before.kind === 'project'
           ? db
               .prepare(
-                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
+                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName, COUNT(*) OVER () AS manuscriptCount FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
               )
               .get(role, removed.languageId)
           : db
@@ -123,12 +124,14 @@ export function metadataLanguageRemovalUses(
                  ORDER BY l.id LIMIT 1`,
               )
               .get(before.id, removed.languageId, role, role);
-      const row = used as { manuscriptTitle: string; layerName: string | null } | undefined;
+      const row = used as
+        { manuscriptTitle: string; layerName: string | null; manuscriptCount?: number } | undefined;
       if (row !== undefined)
         uses.push({
           role,
           languageId: removed.languageId,
           manuscriptTitle: readStringMap(row.manuscriptTitle),
+          ...(row.manuscriptCount !== undefined ? { manuscriptCount: row.manuscriptCount } : {}),
           layerName: row.layerName === null ? null : readStringMap(row.layerName),
         });
     }
@@ -152,14 +155,17 @@ export function assertLanguageRemoval(
           .prepare(
             `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
  OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
- OR EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
- OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)`,
+ OR (?2=1 AND (EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM manuscript_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)))`,
           )
           .get({ 1: languageId, 2: retiringRegistrations?.has(languageId) === true ? 1 : 0 }) !==
           undefined
       )
         throw Error('metadata language is in use');
     }
+    // Project defaults seed new transcripts. Existing transcripts own their roles and layers.
+    return;
   }
   if (metadataLanguageRemovalUses(db, before, after).length > 0)
     throw new Error('metadata language is in use');

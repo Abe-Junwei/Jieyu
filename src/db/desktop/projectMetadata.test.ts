@@ -217,40 +217,141 @@ it('keeps manuscript scopes independent and replays successive metadata edits wi
   expect(f.read('manuscript', a)).toMatchObject({ title: { und: 'A2' }, revision: 6 });
 });
 
-it('rejects removal of a language consumed by a manuscript or layer without leaking its inline registration', () => {
+it('keeps layer protection when removing a manuscript role and rolls back inline registration', () => {
   const f = fixture();
   const made = f.make('A');
-  for (const current of [f.read('project', 'project'), f.read('manuscript', made.manuscript.id)]) {
-    const input = f.input(current, 'Rejected', `remove-${current.kind}`);
-    input.patch.objectLanguages = [{ languageId: 'replacement', orthographyId: null }];
-    input.patch.newLanguages = [
-      {
-        draftId: 'replacement',
-        definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
-      },
-    ];
-    const before = f.state(metadataScope(current));
-    expect(() =>
-      f.call(`${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`, input),
-    ).toThrow('language is in use');
+  const current = f.read('manuscript', made.manuscript.id);
+  const input = f.input(current, 'Rejected', `remove-${current.kind}`);
+  input.patch.objectLanguages = [{ languageId: 'replacement', orthographyId: null }];
+  input.patch.newLanguages = [
+    {
+      draftId: 'replacement',
+      definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+    },
+  ];
+  const before = f.state(metadataScope(current));
+  expect(() => f.call('manuscripts.metadata.update', input)).toThrow('language is in use');
+  expect(
+    f.call('metadata.languageUses', {
+      id: current.id,
+      kind: current.kind,
+      objectLanguages: input.patch.objectLanguages,
+      workingLanguages: input.patch.workingLanguages,
+    }),
+  ).toEqual([
+    {
+      role: 'object',
+      languageId: 'lang',
+      manuscriptTitle: { und: 'A' },
+      layerName: { und: 'Text' },
+    },
+  ]);
+  expect(f.read(current.kind, current.id)).toEqual(current);
+  expect(f.state(metadataScope(current))).toEqual(before);
+  expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+});
+
+it('removes both project roles without touching existing transcripts, layers or their history', () => {
+  const f = fixture();
+  const a = f.make('A');
+  const b = f.make('B');
+  const { id: orthographyId } = f.call<{ id: string }>('orthographies.create', {
+    languageId: 'lang',
+    name: { en: 'Practical' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const bind = f.input(f.read('manuscript', a.manuscript.id), 'A', 'bind-scheme');
+  bind.patch.workingLanguages = [{ languageId: 'lang', orthographyId }];
+  f.call('manuscripts.metadata.update', bind);
+  expect(f.read('manuscript', a.manuscript.id).workingLanguages).toEqual(
+    bind.patch.workingLanguages,
+  );
+  const project = () => f.read('project', 'project');
+  // The concurrency token includes the project revision even when layer data is unchanged.
+  const layerData = ({
+    baseline: _baseline,
+    ...data
+  }: import('./layerMetadata').LayerMetadataView) => data;
+  const readConsumers = () =>
+    [a, b].map(({ manuscript, layer }) => ({
+      metadata: f.read('manuscript', manuscript.id),
+      layerId: layer.id,
+      layer: layerData(f.call('layers.metadata.get', { id: layer.id })),
+      history: f.state('manuscript/' + manuscript.id),
+    }));
+  const before = project();
+  const consumers = readConsumers();
+  const change = f.input(before, 'Original', 'remove-project-roles');
+  change.patch.newLanguages = [
+    {
+      draftId: 'replacement',
+      definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+    },
+  ];
+  const members = [{ languageId: 'replacement', orthographyId: null }];
+  change.patch.objectLanguages = change.patch.workingLanguages = members;
+  expect(
+    f.call('metadata.languageUses', {
+      id: 'project',
+      kind: 'project',
+      objectLanguages: members,
+      workingLanguages: members,
+    }),
+  ).toMatchObject([
+    { role: 'object', languageId: 'lang', manuscriptCount: 2 },
+    { role: 'working', languageId: 'lang', manuscriptCount: 2 },
+  ]);
+  const write = () => f.call('project.metadata.update', change);
+  const saved = write();
+  expect(write()).toEqual(saved);
+  expect(project()).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  expect(readConsumers()).toEqual(consumers);
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-roles'));
+  expect(project()).toMatchObject({
+    objectLanguages: before.objectLanguages,
+    workingLanguages: before.workingLanguages,
+  });
+  expect(readConsumers()).toEqual(consumers);
+  f.call('history.redo', f.request('project/project', 'redo', 'redo-roles'));
+  expect(project()).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  expect(readConsumers()).toEqual(consumers);
+  const folder = f.folder;
+  resetDesktopSessions();
+  const reopened = openDesktopSession(folder, [folder]);
+  const defaults = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+    id: 'project',
+  }) as MetadataSnapshot;
+  expect(defaults).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  const created = callDesktopSession(reopened.sessionId, 'manuscripts.createConfigured', {
+    title: { und: 'New transcript' },
+    mode: 'text',
+    assetId: null,
+    layerName: { und: 'Text' },
+    defaultLanguageId: defaults.objectLanguages[0]!.languageId,
+    objectLanguages: defaults.objectLanguages,
+    workingLanguages: defaults.workingLanguages,
+    newLanguages: [],
+    fieldValues: {},
+    layerFieldValues: {},
+    operationId: 'new-transcript',
+  }) as ConfiguredManuscriptResult;
+  expect(
+    callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', {
+      id: created.manuscript.id,
+    }),
+  ).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  for (const { metadata, layer, layerId } of consumers) {
     expect(
-      f.call('metadata.languageUses', {
-        id: current.id,
-        kind: current.kind,
-        objectLanguages: input.patch.objectLanguages,
-        workingLanguages: input.patch.workingLanguages,
-      }),
-    ).toEqual([
-      {
-        role: 'object',
-        languageId: 'lang',
-        manuscriptTitle: { und: 'A' },
-        layerName: current.kind === 'project' ? null : { und: 'Text' },
-      },
-    ]);
-    expect(f.read(current.kind, current.id)).toEqual(current);
-    expect(f.state(metadataScope(current))).toEqual(before);
-    expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+      callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', { id: metadata.id }),
+    ).toEqual(metadata);
+    expect(
+      layerData(
+        callDesktopSession(reopened.sessionId, 'layers.metadata.get', {
+          id: layerId,
+        }) as import('./layerMetadata').LayerMetadataView,
+      ),
+    ).toEqual(layer);
   }
 });
 
