@@ -3,6 +3,7 @@ import { useId, useRef, useLayoutEffect } from 'react';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { FormField } from '../components/ui/FormField';
 import { FormInlineRow } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
@@ -134,36 +135,43 @@ export function LanguageBindings({
             {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
           </FormInlineRow>
         )}
-        {active.map((role, index) => {
-          const label = t(locale, `app.workspace.${role}Languages`);
-          return (
-            <FormInlineRow title={label} key={role} actions={index === 0 && manage}>
-              <select
-                name={role + '-orthography'}
-                className="select-caret"
-                aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
-                disabled={!choices.length}
-                value={member(role)?.orthographyId ?? ''}
-                onChange={(event) => {
-                  const orthographyId = event.target.value || null;
-                  model.setLists((previous) => ({
-                    ...previous,
-                    [role]: previous[role].map((row) =>
-                      row.language.draftId === language.id ? { ...row, orthographyId } : row,
-                    ),
-                  }));
-                }}
-              >
-                <option value="">—</option>
-                {choices.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {dashboardTitle(s.name, locale)} · {s.scriptTag}
-                  </option>
-                ))}
-              </select>
-            </FormInlineRow>
-          );
-        })}
+        {active.length > 0 && (
+          <div className="form-layout-container">
+            <div className="form-inline-row language-scheme-fields">
+              {active.map((role) => {
+                const label = t(locale, `app.workspace.${role}Languages`);
+                return (
+                  <FormField key={role} label={active.length > 1 ? label : undefined}>
+                    <select
+                      name={role + '-orthography'}
+                      className="select-caret"
+                      aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
+                      disabled={!choices.length}
+                      value={member(role)?.orthographyId ?? ''}
+                      onChange={(event) => {
+                        const orthographyId = event.target.value || null;
+                        model.setLists((previous) => ({
+                          ...previous,
+                          [role]: previous[role].map((row) =>
+                            row.language.draftId === language.id ? { ...row, orthographyId } : row,
+                          ),
+                        }));
+                      }}
+                    >
+                      <option value="">—</option>
+                      {choices.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {dashboardTitle(s.name, locale)} · {s.scriptTag}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                );
+              })}
+              <div className="form-inline-actions">{manage}</div>
+            </div>
+          </div>
+        )}
       </FormDisclosure>
     </div>
   );

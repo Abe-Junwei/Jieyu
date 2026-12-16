@@ -735,6 +735,9 @@
 .language-bindings {
   scroll-margin-bottom: 96px;
 }
+.language-bindings .language-scheme-fields {
+  align-items: end;
+}
 .language-bindings .select-caret {
   box-sizing: border-box;
   width: 100%;

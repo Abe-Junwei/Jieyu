@@ -2040,6 +2040,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await bindings.evaluate(el=>el.scrollIntoView({block:'center'}));
         await capturePanelThemes(bindings,'directory-bindings');
         const schemeFields=bindings.locator('select');
+        const fieldLabels = bindings.locator('.dialog-field-label');
+        await expect(fieldLabels).toHaveCount(2);
+        const firstFieldInset = () => schemeFields.first().evaluate((field) =>
+          field.getBoundingClientRect().left - field.closest('.language-bindings')!.getBoundingClientRect().left,
+        );
+        expect(Math.abs(await firstFieldInset())).toBeLessThan(1);
         const workingValue=await schemeFields.last().inputValue();
         expect(workingValue).toBeTruthy();
         await schemeFields.first().selectOption(workingValue);
@@ -2055,6 +2061,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(schemeFields.last()).toHaveValue(workingValue);
         await bindings.locator('input').first().uncheck();
         await expect(schemeFields).toHaveCount(1);
+        await expect(fieldLabels).toHaveCount(0);
+        expect(Math.abs(await firstFieldInset())).toBeLessThan(1);
+        await capturePanelThemes(bindings, 'directory-single-binding');
         await bindings.locator('input').first().check();
         await expect(schemeFields.first()).toHaveValue(workingValue);
         await schemeFields.first().selectOption('');
