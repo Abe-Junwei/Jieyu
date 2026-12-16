@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -31,7 +31,7 @@ a1／f1 已合入 #781。按[主路线图](../../plans/解语-主路线图-maste
 
 ## a2b 实施与退出
 技术设计已接受，尚未批准产品实施。隔离验证见设计 §17–20。
-- [ ] 实施时核定格式及修订键，补正式 RPC 和同号重试、同一人物连续与交错帧重放、三类文件保留及清除、本地重开与写盘失败验证。跨项目合并归 1d-6g。
+- [ ] 实施时核定格式及修订键，补正式 RPC 和同号重试、同一人物连续与交错帧重放、三类文件保留及清除、本地重开与写盘失败验证。跨项目合并归 1d-6g。 同步执行[人物增量验收](design.md#人物增量验收)。
 - [ ] 本片实施后验本地附件、转码来源及证明原件的摘要、定位与持有关系。
 - [ ] 验正式 sessionEdit、全部会话撤销重做文件保留、回收与清除。逐个复核当时可达发送端、重试及后台任务，验证撤回后零上传。f2b 联验，专用证明裁剪另审。
 
