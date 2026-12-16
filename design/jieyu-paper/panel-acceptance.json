@@ -45,7 +45,7 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T05:45:48.111Z",
+    "capturedAt": "2026-12-16T05:49:27.448Z",
     "light": {
       "image": "16f369f46e06e861",
       "focused": 5
@@ -56,7 +56,7 @@
     },
     "files": {
       "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "734f898576f3351a",
+      "src/styles/pages/desktop-language-directory.css": "854f76a7f180a307",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
     "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
@@ -194,8 +194,7 @@
       "3bc63862943e2713": "Ghost 操作按下后使用与悬停不同的公共选择背景，目录用例覆盖亮暗按下。",
       "37c908f6f4371fc8": "在语言选择器之后与正字法按钮列表之间保留 16px 区域间距，不改变按钮内部样式。",
       "8b8a5de5be88b54b": "记录首选采用公共复选框，目录表单将标签和控件按 8px 行内间距排列。",
-      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。",
-      "52f28fd6d8ae3eb7": "管理正字法沿用公共 PanelButton。仅在分区网格中定位到标题右侧并垂直居中，独立于折叠区域，收起后仍能操作。"
+      "66713590b218f4da": "层级树用紧凑 Ghost 按钮打开下级资料。名称与主线间距从文字边缘量起，移除横向内边距和边框，保留公共焦点轮廓并支持长名称折行。"
     }
   },
   {
@@ -4127,30 +4126,30 @@
     "scope": "directory-bindings",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/LanguageBindings.tsx": "75ad4394a283a012"
+      "src/pages/LanguageBindings.tsx": "dfa6aade5dd3ba1b"
     },
-    "keyboard": "角色和正字法可独立折叠，方案行只读，管理入口在正字法标题右侧，折叠后仍可聚焦。进入管理后显示详情，不自动编辑。",
+    "keyboard": "角色和正字法可独立折叠，方案行只读，管理入口在展开区列表下方右侧，折叠时和列表一起隐藏。进入管理后显示详情，不自动编辑。",
     "error": "语言草稿未保存时不允许跳转。恢复角色后重新启用管理入口。",
-    "capturedAt": "2026-12-16T05:45:55.862Z",
+    "capturedAt": "2026-12-16T05:49:35.032Z",
     "light": {
-      "image": "16e5758bea88eb86",
+      "image": "1391c19e46d5b23b",
       "focused": 3
     },
     "dark": {
-      "image": "b96c6e3001b37da5",
+      "image": "6da6cfff71dd6295",
       "focused": 3
     },
     "related": [
       {
         "scope": "directory-bindings",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T05:45:37.679Z",
+        "capturedAt": "2026-12-16T05:49:17.126Z",
         "light": {
-          "image": "b84cfee915746696",
+          "image": "66765bf0959035c5",
           "focused": 3
         },
         "dark": {
-          "image": "bdec71635fc879ef",
+          "image": "f432409624875d97",
           "focused": 3
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -4159,84 +4158,84 @@
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "98c237aed1a7dda4",
+          "image": "5bcc23578f9e8172",
           "focused": 1
         },
         "dark": {
-          "image": "3b5cdf494be4543d",
+          "image": "bc351bc82be37888",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T05:45:51.414Z",
+        "capturedAt": "2026-12-16T05:49:30.553Z",
         "result": "中文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-role-hint",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "c148f9878581b729",
+          "image": "501fabbd7a083df3",
           "focused": 1
         },
         "dark": {
-          "image": "562bb26a858666c1",
+          "image": "cfea9fa2a42671d5",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T05:45:33.216Z",
+        "capturedAt": "2026-12-16T05:49:12.886Z",
         "result": "英文单角色锁定时显示信息图标与 13px 辅助文字，亮暗主题检查键盘焦点。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "85fbc1ae77fb4bad",
+          "image": "a50d461b0f4e73fb",
           "focused": 2
         },
         "dark": {
-          "image": "157637794fa08004",
+          "image": "2de5bd04d33a68b2",
           "focused": 2
         },
-        "capturedAt": "2026-12-16T05:45:56.945Z",
+        "capturedAt": "2026-12-16T05:49:36.068Z",
         "result": "中文取消角色时保留只读列表，保存或还原之前禁用跳转。"
       },
       {
         "scope": "directory-single-binding",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "a417f07359b0f0d1",
+          "image": "6b6d80d249217f71",
           "focused": 2
         },
         "dark": {
-          "image": "6909093a4fd01d2c",
+          "image": "aa3acef7122a6d97",
           "focused": 2
         },
-        "capturedAt": "2026-12-16T05:45:38.713Z",
+        "capturedAt": "2026-12-16T05:49:18.251Z",
         "result": "英文取消角色时保留只读列表，保存或还原之前禁用跳转。"
       },
       {
         "scope": "directory-role-removal",
         "spec": "tests/e2e-desktop/language-removal.spec.ts",
         "light": {
-          "image": "dfc81675f3e8ea95",
+          "image": "36a1440ca63d1c0d",
           "focused": 1
         },
         "dark": {
-          "image": "dd291a8bf6e22a68",
+          "image": "813d259fa3e5ff2c",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T05:45:22.480Z",
+        "capturedAt": "2026-12-16T05:49:02.668Z",
         "result": "中文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
       },
       {
         "scope": "directory-role-removal",
         "spec": "tests/e2e-desktop/language-removal.spec.ts",
         "light": {
-          "image": "e36ced5a516376fb",
+          "image": "22261c8fdfaf883c",
           "focused": 1
         },
         "dark": {
-          "image": "afffbb89a8b6b38b",
+          "image": "2c17aeb509028369",
           "focused": 1
         },
-        "capturedAt": "2026-12-16T05:45:17.297Z",
+        "capturedAt": "2026-12-16T05:48:57.667Z",
         "result": "英文取消项目角色提示已有转写稿数。保存保留转写稿与层，项目撤销恢复角色。"
       }
     ]

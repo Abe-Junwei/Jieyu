@@ -197,10 +197,12 @@ export function LanguageBindings({
           ) : (
             <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
           )}
+          <div className="language-scheme-actions">
+            <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
+              {t(locale, 'app.directory.manageSchemes')}
+            </PanelButton>
+          </div>
         </FormDisclosure>
-        <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
-          {t(locale, 'app.directory.manageSchemes')}
-        </PanelButton>
       </div>
     </div>
   );

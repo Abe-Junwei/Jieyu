@@ -735,23 +735,9 @@
 .language-bindings {
   scroll-margin-bottom: 96px;
 }
-.language-scheme-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-}
-.language-scheme-overview > details {
-  grid-area: 1 / 1 / 2 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-}
-.language-scheme-overview > details::details-content {
-  grid-column: 1 / -1;
-}
-.language-scheme-overview > button {
-  grid-area: 1 / 2;
-  align-self: start;
-  margin-block-start: 8px;
+.language-scheme-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 .language-scheme-overview ul {
   display: grid;
