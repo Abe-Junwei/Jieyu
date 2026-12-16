@@ -144,13 +144,7 @@ export function DesktopSchemes({
         }
       />
     );
-  if (!scheme)
-    return (
-      <div className="scheme-empty">
-        <h2 tabIndex={-1}>{label}</h2>
-        <p>{t(locale, 'app.directory.schemeEmpty')}</p>
-      </div>
-    );
+  if (!scheme) return null;
   const fields = scheme.fields ?? {};
   const property = (title: string, value: string) => (
     <dl key={title}>
@@ -170,7 +164,6 @@ export function DesktopSchemes({
       <header className="directory-language-heading">
         <div className="scheme-title">
           <h2>{name}</h2>
-          <p>{label}</p>
         </div>
         <PanelButton
           variant="ghost"

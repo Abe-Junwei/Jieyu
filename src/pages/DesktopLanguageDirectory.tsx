@@ -14,7 +14,11 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { useDesktopMetadataController } from './useDesktopMetadataController';
 import { PanelButton } from '../components/ui/PanelButton';
-import { LanguageDirectoryNavigation, DirectoryReturn } from './LanguageDirectoryNavigation';
+import {
+  LanguageDirectoryNavigation,
+  DirectoryReturn,
+  SchemeList,
+} from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { useLocale, t } from '../i18n';
 import { DesktopDistribution } from './DesktopDistribution';
@@ -28,6 +32,7 @@ interface Props {
   host: DesktopReadHost;
   sessionId: string;
   model: Model;
+  openDetail: boolean;
   manageSchemes: () => void;
   tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
   selectedNode: string;
@@ -60,11 +65,12 @@ export function DesktopLanguageDirectory({
   selectedNode,
   selectNode,
   manageSchemes,
+  openDetail,
 }: Props) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
-  const [showDetail, setShowDetail] = useState(false);
+  const [showDetail, setShowDetail] = useState(openDetail);
   const directoryRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const directoryScroll = useRef(0);
@@ -75,7 +81,7 @@ export function DesktopLanguageDirectory({
   const catalog = tab === 'languages' || tab === 'orthographies';
 
   const { nodes, snapshot } = model;
-  const { options, id, root } = languageDirectoryOptions(
+  const { options, parts, id, root } = languageDirectoryOptions(
     nodes,
     snapshot,
     selectedNode,
@@ -113,21 +119,15 @@ export function DesktopLanguageDirectory({
         focus(detailRef, restore ?? nameSelector, nameSelector);
       if (key === 'default' || key === 'clearDefault') focus(detailRef, 'input[name=role]');
       if (!key) {
-        if (editing === 'new' && !saved) {
-          setShowDetail(false);
-          focus(directoryRef, '[data-create-scheme]');
-        } else {
-          setShowDetail(true);
-          focus(
-            detailRef,
-            ...(editing === 'clearDefault' ? ['[data-clear-default]'] : []),
-            ...(editing === 'default' || editing === 'clearDefault'
-              ? ['[data-scheme-default]']
-              : []),
-            '[data-scheme-edit]',
-            '.scheme-empty h2',
-          );
-        }
+        setShowDetail(true);
+        focus(
+          detailRef,
+          ...(editing === 'new' && !saved ? ['[data-create-scheme]'] : []),
+          ...(editing === 'clearDefault' ? ['[data-clear-default]'] : []),
+          ...(editing === 'default' || editing === 'clearDefault' ? ['[data-scheme-default]'] : []),
+          '[data-scheme-edit]',
+          '[data-create-scheme]',
+        );
       }
     }
     if (key) setShowDetail(true);
@@ -206,15 +206,14 @@ export function DesktopLanguageDirectory({
       setWidth={setWidth}
     >
       <LanguageDirectoryNavigation
-        {...{ tab, options, model, edit, schemeId, selectScheme }}
+        {...{ tab, options, model, edit }}
         selected={tab === 'languages' ? deleting || root : id}
         directoryRef={directoryRef}
         choose={(next) => {
           setFailure('');
           selectNode(next);
-          if (tab === 'languages') selectDetail();
+          if (catalog) selectDetail();
         }}
-        openScheme={selectDetail}
         locked={model.recordOpen || busy || model.busy || !!retrySave || (!context && !failed)}
         unavailable={!context}
       />
@@ -264,7 +263,7 @@ export function DesktopLanguageDirectory({
                   size="compact"
                   onClick={() => {
                     setShowDetail(true);
-                    focus(detailRef, nameSelector, '[data-scheme-edit]', '.scheme-empty h2');
+                    focus(detailRef, nameSelector, '[data-scheme-edit]', '[data-create-scheme]');
                     reload();
                   }}
                 >
@@ -283,7 +282,12 @@ export function DesktopLanguageDirectory({
           {context && tab === 'distribution' && <DesktopDistribution {...context} />}
           {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
           {context && tab === 'orthographies' && (
-            <DesktopSchemes {...context} selected={schemeId} />
+            <>
+              {!editing && (
+                <SchemeList {...{ context, parts }} selected={schemeId} select={selectScheme} />
+              )}
+              <DesktopSchemes {...context} selected={schemeId} />
+            </>
           )}
         </fieldset>
         {retrySave && <DirectoryRecovery busy={busy} retry={retrySave} />}

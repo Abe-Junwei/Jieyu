@@ -1875,6 +1875,38 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.')).toBeVisible();
         await action(river).click();
         await expect(editName).toHaveValue(river);
+        await editor.getByRole('tab').nth(2).click();
+        const schemeTree = editor.locator('aside[data-tab=orthographies]');
+        await expect(schemeTree.locator('select')).toHaveCount(0);
+        await expect(schemeTree.locator('[aria-current=true]')).toHaveText(river);
+        await expect(editor.locator('.scheme-path')).toContainText(south);
+        await expect(editor.locator('.scheme-path')).toContainText(river);
+        const dialectName = schemeTree.getByRole('button', { name: south, exact: true }).locator('.directory-node');
+        const varietyName = schemeTree.getByRole('button', { name: river, exact: true }).locator('.directory-node');
+        await expect(dialectName).toHaveCSS('font-size', '14px');
+        await expect(varietyName).toHaveCSS('font-size', '16px');
+        await expect(varietyName).toHaveCSS('font-weight', '600');
+        expect((await varietyName.boundingBox())!.x - (await dialectName.boundingBox())!.x).toBe(24);
+        await expect(schemeTree.locator('.directory-tree-row[data-selected=true]')).toHaveCSS('height', '44px');
+        await capturePanelThemes(editor, 'directory-scheme-tree');
+        const branch = schemeTree.getByRole('button', { name: south, exact: true });
+        await branch.press('ArrowLeft');
+        await expect(schemeTree.getByRole('button', { name: river, exact: true })).toBeHidden();
+        await branch.press('ArrowRight');
+        try {
+          await window.evaluate((win) => win.setContentSize(800, 720));
+          await expect(editor.locator('.scheme-path')).toBeHidden();
+          await schemeTree.getByRole('button', { name: river, exact: true }).click();
+          await expect(editor.locator('.scheme-path')).toBeVisible();
+          await expect(schemeTree).toBeHidden();
+          await capturePanelThemes(editor, 'directory-scheme-tree-narrow');
+          await editor.locator('.directory-return').click();
+          await expect(schemeTree.getByRole('button', { name: river, exact: true })).toBeFocused();
+        } finally {
+          await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
+        }
+        await editor.getByRole('tab').nth(1).click();
+        await expect(editName).toHaveValue(river);
         const tree = childGroup.locator('.variety-tree');
         await expect(tree.locator('strong')).toHaveText(river);
         await expect(action(west)).toBeVisible();
@@ -1980,7 +2012,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await retrySave.click();
         await expect(saveNotice).toHaveCount(0);
         await expect(editor.locator('.directory-content dl').first()).toBeVisible();
-        await expect(editor.locator('aside .directory-choice')).toHaveCount(1);
+        await expect(editor.locator('.scheme-list .directory-choice')).toHaveCount(1);
         await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
         const editScheme = editor.locator('[data-scheme-edit]');
         await expect(editScheme).toBeFocused();

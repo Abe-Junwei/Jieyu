@@ -45,21 +45,21 @@
   {
     "scope": "directory-navigation",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-16T05:49:27.448Z",
+    "capturedAt": "2026-12-16T06:04:34.818Z",
     "light": {
-      "image": "16f369f46e06e861",
+      "image": "30fde6db68279202",
       "focused": 5
     },
     "dark": {
-      "image": "5eb6571330f8b535",
+      "image": "7caab8bb3b1b4165",
       "focused": 5
     },
     "files": {
-      "src/pages/LanguageDirectoryNavigation.tsx": "decaf97ca2cf6ef3",
-      "src/styles/pages/desktop-language-directory.css": "854f76a7f180a307",
+      "src/pages/LanguageDirectoryNavigation.tsx": "c37139b56849870f",
+      "src/styles/pages/desktop-language-directory.css": "b0e1dfdeaec989dc",
       "src/styles/pages/desktop-project-info.css": "ffd207df7f6d4c0a"
     },
-    "keyboard": "键盘选择目录项，取消删除返回选中项，检查下级条目焦点。",
+    "keyboard": "目录行支持上下移动、左右折叠或展开。正字法窄窗返回目录后焦点恢复到所选土语。",
     "error": "语言代码错误显示在字段旁，修改后继续编辑并重开。",
     "related": [
       {
@@ -182,6 +182,62 @@
         },
         "capturedAt": "2026-12-16T03:49:14.354Z",
         "result": "英文项目语言底栏在亮暗主题下区分表单和操作区，检查提示、取消与保存的键盘焦点。"
+      },
+      {
+        "scope": "directory-scheme-tree",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "053215016ffc0d7e",
+          "focused": 11
+        },
+        "dark": {
+          "image": "360934972533929c",
+          "focused": 11
+        },
+        "capturedAt": "2026-12-16T06:04:37.912Z",
+        "result": "中文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
+      },
+      {
+        "scope": "directory-scheme-tree",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "130e31fd19bde71a",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b9d6d7b91a78e601",
+          "focused": 11
+        },
+        "capturedAt": "2026-12-16T06:04:19.013Z",
+        "result": "英文核对分级目录、当前土语、路径和空态，目录行高 44 px，层级步长 24 px，普通 14 px、选中 16 px 半粗体。"
+      },
+      {
+        "scope": "directory-scheme-tree-narrow",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "020fd5e2ecef7f86",
+          "focused": 4
+        },
+        "dark": {
+          "image": "f312ef62334016bb",
+          "focused": 4
+        },
+        "capturedAt": "2026-12-16T06:04:38.176Z",
+        "result": "中文窄窗选择土语后进入详情，返回目录恢复焦点。"
+      },
+      {
+        "scope": "directory-scheme-tree-narrow",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "2d2a32ef34367d76",
+          "focused": 5
+        },
+        "dark": {
+          "image": "31e64d7c80bd6ede",
+          "focused": 5
+        },
+        "capturedAt": "2026-12-16T06:04:19.275Z",
+        "result": "英文窄窗选择土语后进入详情，返回目录恢复焦点。"
       }
     ],
     "exceptions": {
@@ -2981,7 +3037,7 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "719aed1a921aedf5",
+      "src/pages/DesktopLanguageDirectory.tsx": "5e5651261b7a02e4",
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
       "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
@@ -2989,13 +3045,13 @@
       "src/components/ui/FormLayout.tsx": "3b96e23aff07c071",
       "src/styles/foundation/form-layout.css": "81b2793523074385"
     },
-    "capturedAt": "2026-12-16T05:41:33.709Z",
+    "capturedAt": "2026-12-16T06:04:40.050Z",
     "light": {
-      "image": "221a4b42a448d870",
+      "image": "710d95a1459b7825",
       "focused": 25
     },
     "dark": {
-      "image": "4a2c98d6780ef61f",
+      "image": "2b7ee34c1385e692",
       "focused": 25
     },
     "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
@@ -3009,13 +3065,13 @@
       {
         "scope": "directory-profile",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T05:41:15.727Z",
+        "capturedAt": "2026-12-16T06:04:21.287Z",
         "light": {
-          "image": "5da6b590a8304e41",
+          "image": "7226f8d15d6662e3",
           "focused": 25
         },
         "dark": {
-          "image": "d63c392aa9e0cf7a",
+          "image": "3539d1e5a19d1e98",
           "focused": 25
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -3194,17 +3250,17 @@
     "scope": "directory-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopSchemes.tsx": "c7cb0aae67e76f13",
+      "src/pages/DesktopSchemes.tsx": "cb751225564e876d",
       "src/pages/SchemeEditor.tsx": "a2472c88a9fa2fb5",
       "src/pages/SchemeDefaultForm.tsx": "0b4effce323d7d16"
     },
-    "capturedAt": "2026-12-16T05:05:57.559Z",
+    "capturedAt": "2026-12-16T06:04:40.633Z",
     "light": {
-      "image": "c601a94be0482836",
+      "image": "b25b388339a922ac",
       "focused": 14
     },
     "dark": {
-      "image": "45ce7a5ab4301bc1",
+      "image": "7b92ce0b98410b2c",
       "focused": 14
     },
     "keyboard": "进入编辑后聚焦名称。窄窗保留输入及底栏，取消编辑恢复到原入口。设为默认聚焦首项。",
@@ -3213,13 +3269,13 @@
       {
         "scope": "directory-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T05:05:42.045Z",
+        "capturedAt": "2026-12-16T06:04:21.884Z",
         "light": {
-          "image": "791d1e6378d48aa8",
+          "image": "2d3e614f544c04ff",
           "focused": 14
         },
         "dark": {
-          "image": "cbe3eec9f2e6a254",
+          "image": "413653e9dc3ea3ab",
           "focused": 14
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -3424,28 +3480,28 @@
         "scope": "directory-scheme-impact",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "2f3ccd5e42eec62c",
+          "image": "7d132eeaad86c956",
           "focused": 11
         },
         "dark": {
-          "image": "b0012cb9cf1d7c42",
+          "image": "aff89c284c85e0f2",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T05:06:01.074Z",
+        "capturedAt": "2026-12-16T06:04:44.765Z",
         "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       },
       {
         "scope": "directory-scheme-impact",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
         "light": {
-          "image": "95329623bb1d5021",
+          "image": "853d8375f404cd66",
           "focused": 11
         },
         "dark": {
-          "image": "6026b4a025dafb1b",
+          "image": "28995d0c27d8abcd",
           "focused": 11
         },
-        "capturedAt": "2026-12-16T05:05:45.624Z",
+        "capturedAt": "2026-12-16T06:04:26.131Z",
         "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
       }
     ]
@@ -4092,30 +4148,30 @@
     "scope": "creation-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/CreationSchemeDialog.tsx": "62f3989d56fc24f4"
+      "src/components/desktop/CreationSchemeDialog.tsx": "53a0df638ee4d2a0"
     },
     "keyboard": "新建项目进入正字法页签后逐项核对键盘焦点，提交回到原语言行。",
     "error": "无项目会话时目录锁定，当前项目创建草稿独立保留。",
-    "capturedAt": "2026-12-15T11:54:34.453Z",
+    "capturedAt": "2026-12-16T06:04:04.675Z",
     "light": {
-      "image": "602a43fb861dfb5a",
+      "image": "f3e999c0bb53eaa6",
       "focused": 14
     },
     "dark": {
-      "image": "0ff93dddc6889c96",
+      "image": "3899f73d1f107b5a",
       "focused": 14
     },
     "related": [
       {
         "scope": "creation-scheme",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:54:34.441Z",
+        "capturedAt": "2026-12-16T06:03:52.860Z",
         "light": {
-          "image": "6625b25ccf054312",
+          "image": "4ec7119a8a1105d1",
           "focused": 14
         },
         "dark": {
-          "image": "24f0b47082299373",
+          "image": "bd77fe98e53ec2bc",
           "focused": 14
         },
         "result": "英文亮暗主题和焦点复核。"
@@ -4283,17 +4339,17 @@
   {
     "scope": "language-transcript",
     "spec": "tests/e2e-desktop/language-removal.spec.ts",
-    "capturedAt": "2026-12-16T05:41:01.936Z",
+    "capturedAt": "2026-12-16T06:03:43.679Z",
     "light": {
-      "image": "6a29ec0293063cc0",
+      "image": "a8969edf0e729901",
       "focused": 12
     },
     "dark": {
-      "image": "99e14096e2173c5f",
+      "image": "a35ad551b3408522",
       "focused": 12
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "0fec2efb1639dea6",
+      "src/pages/DesktopMetadataDialog.tsx": "f95d9437d1fcbfa3",
       "src/pages/LanguageReferenceTarget.tsx": "a236347566fab9f1"
     },
     "keyboard": "从引用列表打开转写稿，核对标题，取消后返回原查看按钮，保留删除草稿。",

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T05:48:07.755Z",
-  "aggregate": "ade3b0b21bfdde17fdec23c7ffd5d3cff623c2e27db486d2749fe41ef05cce68",
+  "generatedAt": "2026-12-16T06:03:02.302Z",
+  "aggregate": "b4a52fbb095433986765b9cff60d3c7bdaae505443686a3013f6a3719fa0b252",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -36,7 +36,7 @@
     "src/styles/pages/desktop-dashboard.css": "e23b719c1a9292604f2ca6bc16f3c725fe2cd610e0e647d47661d2ce30cff1bf",
     "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "854f76a7f180a307c8d69d092c2be399d168ad45a5943e919cd922105713d015",
+    "src/styles/pages/desktop-language-directory.css": "b0e1dfdeaec989dce57d67f87b100ee32dc233f6a99e9b5128a1cde6be527f30",
     "src/styles/pages/desktop-media-picker.css": "5e1c1f12e81d6f04411cdda21d73f9b38154a2e53f59bdd7cbb3974e0b392aec",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60d893f7c5b1960952b663d7ec33d7d06ebbf183d6507a70e6",

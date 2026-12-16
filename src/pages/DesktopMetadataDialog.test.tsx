@@ -1255,8 +1255,16 @@ it('keeps orthography rows inert and opens management only via the dedicated act
         expect(tab).toHaveAttribute('aria-selected', 'true');
       }
       fireEvent.click(screen.getByRole('button', { name: 'Manage orthographies' }));
-      await screen.findByRole('heading', { name: /Script [AB]/ });
-      expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible();
+      const heading = await screen.findByRole('heading', { name: /Script [AB]/ });
+      const otherName = heading.textContent === 'Script A' ? 'Script B' : 'Script A';
+      const other = screen.getByRole('button', { name: new RegExp(otherName) });
+      fireEvent.click(other);
+      expect(screen.getByRole('heading', { name: otherName })).toBeVisible();
+      expect(other).toHaveAttribute('aria-current', 'true');
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(screen.queryByRole('button', { name: 'New orthography' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('heading', { name: otherName })).toBeVisible();
       expect(f.read()).toEqual(before);
     },
     (session) => {

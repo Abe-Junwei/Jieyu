@@ -25,7 +25,6 @@ export function CreationSchemeDialog({
   const directoryRef = useRef<HTMLElement>(null);
   const [width, setWidth] = useState<number>();
   const { draftId: id, label, orthographies } = language;
-  const schemes = orthographies.map(({ draftId, definition }) => ({ ...definition, id: draftId }));
   // No session exists yet. Keep navigation locked just like an open record in Project details.
   const locked = () => {};
   const editor = (
@@ -33,15 +32,12 @@ export function CreationSchemeDialog({
       <LanguageDirectoryNavigation
         tab="orthographies"
         directoryRef={directoryRef}
-        options={[{ id, label, path: label, parent: null }]}
+        options={[{ id, label, path: label, parts: [label], parent: null }]}
         selected={id}
         locked
-        model={{ schemes, lists, snapshot: null }}
-        schemeId=""
+        model={{ lists }}
         edit={locked}
         choose={locked}
-        selectScheme={locked}
-        openScheme={locked}
       />
       <fieldset className="directory-content" data-editing="true">
         <SchemeEditor

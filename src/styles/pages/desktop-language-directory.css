@@ -76,7 +76,7 @@
 }
 .directory-child-editor > p,
 .form-delete-confirmation > p,
-.scheme-empty > p {
+.scheme-catalog > p {
   overflow-wrap: anywhere;
 }
 .directory dd {
@@ -178,11 +178,6 @@
   display: flex;
   flex-direction: column;
 }
-.directory-options .directory-node small {
-  max-width: none;
-  display: block;
-  text-align: start;
-}
 .directory-groups {
   display: grid;
   min-width: 0;
@@ -256,9 +251,6 @@
   margin: 0;
   flex: none;
 }
-.directory-options > :not(button) + .directory-choice {
-  margin-top: 16px;
-}
 .directory-choice small {
   max-width: 55%;
   text-align: end;
@@ -290,7 +282,21 @@
 }
 .scheme-example {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18em);
+  align-items: center;
   gap: 12px;
+  padding-bottom: 16px;
+}
+.scheme-example .form-section-heading {
+  margin: 0;
+}
+.scheme-example .scheme-preview {
+  grid-column: 1 / -1;
+}
+@container detail (width < 460px) {
+  .scheme-example {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .directory .scheme-preview {
   padding: 16px;
@@ -756,9 +762,6 @@
 .language-parent {
   align-self: flex-start;
 }
-.directory aside[data-tab='languages'] .directory-tree-row {
-  padding-inline-start: 12px;
-}
 
 .language-binding-hint {
   color: var(--text-secondary);
@@ -773,9 +776,6 @@
 }
 .language-role-hint > svg {
   margin-top: 2px;
-}
-.directory-options > .language-binding-hint {
-  margin: 0 0 8px;
 }
 .directory-language-profile :is(input, select, button, summary) {
   scroll-margin-block: 48px 116px;
@@ -817,7 +817,6 @@
   min-width: 0;
 }
 .scheme-profile dt,
-.scheme-title p,
 .scheme-removal p {
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
@@ -830,12 +829,6 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
-.scheme-example {
-  padding-bottom: 16px;
-}
-.scheme-example input {
-  width: min(100%, 24em);
-}
 .scheme-removal {
   border-top: 1px solid var(--border-subtle);
   display: flex;
@@ -847,21 +840,102 @@
 .scheme-editor .form-action-bar {
   margin-top: auto;
 }
-.directory aside[data-tab='orthographies'] .directory-node {
+.scheme-catalog {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.scheme-path,
+.scheme-path span {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  justify-content: space-between;
-  min-width: 0;
 }
-.directory aside[data-tab='orthographies'] .directory-choice[aria-current='true'] {
-  font-weight: 600;
-}
-.directory aside[data-tab='orthographies'] .directory-choice small {
-  max-width: 42%;
+.scheme-path span:not(:last-child) {
+  font-size: var(--type-meta-tool-size);
   font-weight: 400;
+  color: var(--text-secondary);
 }
-
+.scheme-path svg {
+  width: 16px;
+  height: 16px;
+}
+.scheme-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(4em, 0.5fr) minmax(0, 1fr);
+}
+.directory[data-sidebar] .scheme-list .directory-choice {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  text-align: start;
+  min-height: 44px;
+}
+.scheme-list .directory-choice small {
+  max-width: none;
+}
+.directory .scheme-title h2 {
+  font-size: var(--type-sub-h-size);
+}
+.directory[data-catalog='true'] aside {
+  --catalog-inset: var(--project-inset, var(--space-8));
+  --catalog-indent: var(--space-6);
+  --catalog-guide: calc(var(--catalog-inset) + var(--space-2));
+  margin-inline: calc(-1 * var(--catalog-inset)) calc(5px - var(--space-8));
+  padding: 0;
+  gap: var(--space-4);
+}
+@container project (width < 800px) {
+  .directory[data-catalog='true'] aside {
+    margin-inline-end: calc(-1 * var(--catalog-inset));
+  }
+}
+.directory[data-catalog='true'] aside header {
+  padding-inline: var(--catalog-inset);
+  min-height: var(--space-8);
+}
+.directory[data-catalog='true'] aside h2 {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.directory[data-catalog='true'] .directory-tree-row {
+  padding-inline: var(--catalog-inset) var(--space-4);
+}
+.directory[data-catalog='true'] .directory-tree-row[data-selected='true'] {
+  background-color: var(--gray-5);
+}
+.directory[data-catalog='true'] .directory-tree-row > .directory-choice {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+}
+.directory[data-catalog='true'] .directory-tree-row[data-selected='true'] .directory-node {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.directory[data-catalog='true'] aside[data-tab='orthographies'] .directory-tree-row {
+  padding-inline-start: calc(
+    var(--catalog-inset) - var(--space-2) + attr(data-depth type(<integer>), 0) *
+      var(--catalog-indent)
+  );
+}
+.directory aside[data-tab='orthographies'] .directory-tree-row:not([data-depth='0']) {
+  --tree-guide: linear-gradient(var(--border-subtle), var(--border-subtle));
+  background-image: var(--tree-guide);
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+  background-position: var(--catalog-guide) 0;
+}
+.directory aside[data-tab='orthographies'] .directory-tree-row[data-depth='2'] {
+  background-image: var(--tree-guide), var(--tree-guide);
+  background-position:
+    var(--catalog-guide) 0,
+    calc(var(--catalog-guide) + var(--catalog-indent)) 0;
+}
 .directory-tree-toggle[aria-expanded='true'] svg {
   rotate: 90deg;
 }
