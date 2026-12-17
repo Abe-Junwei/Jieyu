@@ -1,3 +1,4 @@
+import { inlineCustomFields } from './inlineCustomFields';
 import type Database from 'better-sqlite3';
 type Db = InstanceType<typeof Database>;
 const plain = [
@@ -79,7 +80,46 @@ export function writeSchemeFields(db: Db, id: string, fields: SchemeFields) {
   }
 }
 
-export function schemeReferences(db: Db, id: string) {
+// Scan at most once per list, and only when a field can reference a scheme.
+export function inlineSchemeReferences(db: Db) {
+  const definitions = db
+    .prepare(
+      `SELECT id,target_type,default_value_json FROM custom_field_definitions
+     WHERE field_type='ref' AND EXISTS (
+       SELECT 1 FROM json_each(target_types_json) WHERE value='orthography'
+     )`,
+    )
+    .all() as { id: string; target_type: string; default_value_json: string | null }[];
+  const ids = new Set<string>();
+  const keys = new Set(definitions.map((field) => field.id));
+  const hosts = new Set(definitions.map((field) => field.target_type));
+  function collect(value: unknown) {
+    for (const ref of Array.isArray(value) ? value : [value]) {
+      if (ref?.targetType === 'orthography' && typeof ref.targetId === 'string')
+        ids.add(ref.targetId);
+    }
+  }
+  for (const field of definitions)
+    if (field.default_value_json !== null) collect(JSON.parse(field.default_value_json));
+
+  function scan(rows: Iterable<unknown>) {
+    for (const row of rows as Iterable<Record<string, unknown>>) {
+      for (const fields of inlineCustomFields(row))
+        for (const [key, value] of Object.entries(fields)) if (keys.has(key)) collect(value);
+    }
+  }
+  if (hosts.has('analysis-node') || hosts.has('analysis-relation'))
+    scan(
+      db
+        .prepare('SELECT analysis_graph_json FROM units WHERE analysis_graph_json IS NOT NULL')
+        .iterate(),
+    );
+  if (hosts.has('lexeme') || hosts.has('lexeme-sense'))
+    scan(db.prepare('SELECT jieyu_json FROM lexemes').iterate());
+  return ids;
+}
+
+export function schemeReferences(db: Db, id: string, inline = inlineSchemeReferences(db)) {
   const uses = db
     .prepare(
       `SELECT 'schemeProject' AS kind FROM project_languages WHERE orthography_id=?1
@@ -91,5 +131,7 @@ export function schemeReferences(db: Db, id: string) {
  UNION SELECT 'schemeReference' FROM languages l,json_tree(l.custom_fields_json) j WHERE j.key='targetId' AND j.value=?1`,
     )
     .all({ 1: id }) as { kind: string }[];
-  return uses.map((x) => x.kind);
+  const kinds = uses.map((x) => x.kind);
+  if (inline.has(id) && !kinds.includes('schemeReference')) kinds.push('schemeReference');
+  return kinds;
 }

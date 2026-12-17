@@ -1,4 +1,5 @@
 import {
+  inlineSchemeReferences,
   schemeFields,
   schemeReferences,
   writeSchemeFields,
@@ -402,8 +403,10 @@ export function listOrthographies(db: SqliteDatabase, languageId: string): Proje
   const rows = db
     .prepare('SELECT id FROM orthographies WHERE language_id = ? ORDER BY id')
     .all(languageId) as { id: string }[];
+  if (rows.length === 0) return [];
+  const inline = inlineSchemeReferences(db);
   return rows.map((row) => {
-    const references = schemeReferences(db, row.id);
+    const references = schemeReferences(db, row.id, inline);
     return { ...readOrthography(db, row.id), ...(references.length > 0 ? { references } : {}) };
   });
 }

@@ -5300,6 +5300,22 @@
         "catalog.getLanguage|search|desktop:distribution-search"
       ]
     },
+    "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:inlineCustomFields": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#listOrthographies.inline|domain-call:inlineSchemeReferences": {
+      "count": 1,
+      "cases": ["orthographies.list|language|desktop:call"]
+    },
+    "src/db/desktop/orthographyProfile.ts#inlineSchemeReferences.scan|domain-call:inlineCustomFields": {
+      "count": 1,
+      "cases": ["orthographies.list|language|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|domain-call:schemeReferences": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
+    },
     "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:languageIdsOf": {
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
@@ -5312,7 +5328,7 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
-    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:projectManuscriptCatalog": {
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables.definitions|domain-call:projectManuscriptCatalog": {
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
