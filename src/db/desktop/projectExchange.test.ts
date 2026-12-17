@@ -1,5 +1,6 @@
-import { createDefinition, setFieldValue, readFieldValue } from './customFields';
+import { listDefinitions, createDefinition, setFieldValue, readFieldValue } from './customFields';
 import { analysisGraphFingerprint } from '../../annotation/analysisGraphDomain';
+import { createOrthography, listOrthographies, updateOrthography } from './catalog';
 import { createPoint, listPoints } from './points';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ import {
 } from './projectExchange';
 import { readTextLanguageState, writeTextLanguageRanges } from './textLanguageWrite';
 import { listSpeakers } from './speakers';
-import { getUnit, readStoredUnit } from './units';
+import { getAnalysisRoot, writeAnalysisRoot, getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
 import { assetBytesHash } from './projectAssetFiles';
 import { markerOf, targetOf, videoProxyPrefix } from './videoProxyFiles';
@@ -352,6 +353,146 @@ describe('desktop JYT exchange', () => {
     expect(listDeletedManuscripts(dest.db)).toEqual([]);
     dest.close();
   });
+
+  it.each(['jyt', 'video'])(
+    'resolves graph and default references after %s installation',
+    (mode) => {
+      const dir = folder();
+      const source = openProject(dir);
+      try {
+        const { db } = source;
+        const video = wav(dir, 'clip.mp4', 'clip');
+        db.prepare(
+          'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,3,?)',
+        ).run('clip', video.relpath, video.sha256, video.relpath, T);
+        const manuscript = source.manuscripts.create({
+          title: { und: 'Selected' },
+          mediaId: 'clip',
+        });
+        const layer = source.layers.create({
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Text' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        });
+        const unit = source.units.create({
+          layerId: layer.id,
+          text: 'ka ta',
+          startMs: 0,
+          endMs: 100,
+        });
+        const language = readTextLanguageState(db, unit.id).defaultId;
+        const ids = new Map<string, string>();
+        for (const name of ['node', 'relation', 'default', 'unused-default', 'unused']) {
+          ids.set(
+            name,
+            createOrthography(db, {
+              languageId: language,
+              name: { und: name },
+              scriptTag: 'Latn',
+              sourceType: 'user-custom',
+            }).id,
+          );
+        }
+        const ref = (name: string) => ({ targetType: 'orthography', targetId: ids.get(name)! });
+        const node = createDefinition(db, {
+          name: { und: 'node' },
+          targetType: 'analysis-node',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'one',
+          defaultValue: ref('default'),
+        });
+        const relation = createDefinition(db, {
+          name: { und: 'link' },
+          targetType: 'analysis-relation',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'many',
+        });
+        const unused = createDefinition(db, {
+          name: { und: 'unused' },
+          targetType: 'manuscript',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'many',
+          defaultValue: [ref('unused-default')],
+        });
+        const root = writeAnalysisRoot(db, {
+          unitId: unit.id,
+          expectedAnalysisGeneration: 0,
+          graph: {
+            payloadVersion: 1,
+            id: 'graph',
+            text: unit.text,
+            nodes: ['ka', 'ta'].map((id, index) => ({
+              id,
+              type: 'token',
+              label: id,
+              domain: {
+                form: { default: id },
+                index,
+                createdAt: T,
+                updatedAt: T,
+                provenance: { actorType: 'human', method: 'manual', createdAt: T },
+              },
+              ...(index === 0 ? { customFields: { [node.id]: ref('node') } } : {}),
+            })),
+            relations: [
+              {
+                id: 'link',
+                type: 'next',
+                sourceId: 'ka',
+                targetId: 'ta',
+                customFields: { [relation.id]: [ref('relation')] },
+              },
+            ],
+          },
+        });
+        const archive =
+          mode === 'video'
+            ? exportDesktopVideoManuscript(db, dir, manuscript.id, 'annotations')
+            : exportDesktopManuscriptJyt(db, [manuscript.id]);
+        const dest = folder();
+        importDesktopJyt(dest, archive);
+        const reopened = openProject(dest);
+        try {
+          expect(getAnalysisRoot(reopened.db, unit.id)).toEqual(root);
+          const schemes = listOrthographies(reopened.db, language);
+          expect(schemes.map((scheme) => scheme.name.und).sort()).toEqual([
+            'default',
+            'node',
+            'relation',
+            ...(mode === 'video' ? [] : ['unused-default']),
+          ]);
+          for (const scheme of schemes) {
+            expect(scheme.references).toContain('schemeReference');
+            expect(() =>
+              updateOrthography(reopened.db, {
+                id: scheme.id,
+                scriptTag: scheme.scriptTag,
+                expectedRevision: scheme.revision!,
+                remove: true,
+              }),
+            ).toThrow('scheme in use or stale');
+          }
+          const definitions = listDefinitions(reopened.db);
+          expect(definitions.find((field) => field.id === node.id)?.defaultValue).toEqual(
+            ref('default'),
+          );
+          expect(definitions.find((field) => field.id === relation.id)).toBeDefined();
+          expect(definitions.find((field) => field.id === unused.id)?.defaultValue).toEqual(
+            mode === 'video' ? undefined : [ref('unused-default')],
+          );
+        } finally {
+          reopened.close();
+        }
+      } finally {
+        source.close();
+      }
+    },
+  );
 
   it('keeps only the single manuscript catalog and restores full backups without trimming it', () => {
     const sourceDir = folder();
