@@ -433,7 +433,6 @@ export const zhCNDictionary = {
   'app.projectInfo.fieldCount': '字段总数',
   'app.projectInfo.filled': '已填写',
   'app.projectInfo.project': '整个项目',
-  'app.projectInfo.totalRecords': '记录总数',
   'app.projectInfo.projectFields': '项目字段',
   'app.projectInfo.switchMap': '切换地图',
   'app.projectInfo.onMap': '地图上的地点',

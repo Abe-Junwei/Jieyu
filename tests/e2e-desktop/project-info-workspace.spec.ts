@@ -302,6 +302,8 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await bar.locator('[data-form-command=submit]').click();
             await expect(groups.getByRole('table')).toContainText('200');
             await expect(count).toHaveCount(0);
+            const usageSummary = workspace.locator('.info-summary');
+            await expect(usageSummary).toContainText('200');
             await capturePanelThemes(workspace, 'info-usage-saved');
             const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
             const add = page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' });
@@ -389,13 +391,27 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await capturePanelThemes(workspace, 'info-research-form');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(note).toHaveValue('');
+            for (const select of await research.locator('select').all()) {
+              await expect(
+                select.evaluate((el) => getComputedStyle(el, '::picker(select)').positionTryOrder),
+              ).resolves.toBe('normal');
+            }
             await note.fill('Field note saved');
+            await research.locator('[name=official_status]').selectOption('national');
+            await research.locator('[name=documentation_level]').selectOption('marginally');
             await bar.locator('[data-form-command=submit]').click();
             await expect(note).toHaveCount(0);
             await expect(groups.getByText('Field note saved')).toBeVisible();
             await expect(research.locator('dt')).toHaveCount(6);
             await expect(research.locator('dd')).toHaveCount(6);
             await expect(research.locator('.directory-tools')).toHaveCount(0);
+            await expect(usageSummary.locator('dd')).toHaveCount(4);
+            await expect(usageSummary).toContainText(zh ? '安全' : 'Safe');
+            const editPositions = await groups
+              .locator('table .observation-actions button:first-child,#research-edit')
+              .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right));
+            expect(editPositions.length).toBeGreaterThan(1);
+            expect(Math.max(...editPositions) - Math.min(...editPositions)).toBeLessThan(1);
             await capturePanelThemes(workspace, 'info-research-saved');
             await groups.locator('#research-edit').click();
             await expect(note).toHaveValue('Field note saved');

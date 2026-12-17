@@ -179,6 +179,9 @@
   flex-direction: column;
 }
 .directory-groups {
+  --record-inset: 12px;
+  --record-menu-size: 28px;
+  --record-action-gap: 4px;
   display: grid;
   min-width: 0;
   gap: 0;
@@ -261,6 +264,9 @@
   margin-top: 8px;
 }
 .research-record {
+  padding-inline-end: calc(
+    var(--record-inset) + var(--record-menu-size) + var(--record-action-gap)
+  );
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -288,6 +294,12 @@
   line-height: var(--type-body-reg-line);
   white-space: pre-wrap;
   user-select: text;
+}
+/* Prefer the space below the field; keep Chromium's flip fallback for short windows. */
+.research-form select:not([multiple]):not([size])::picker(select) {
+  position-try-order: normal;
+  min-height: 112px;
+  max-height: min(320px, 60dvh, 100%);
 }
 .research-form .dialog-field :is(select, textarea) {
   align-self: start;
@@ -405,17 +417,23 @@
   vertical-align: middle;
   padding-block: 10px;
 }
+.metric-table :is(th, td) {
+  padding-inline: var(--record-inset);
+}
 .metric-table .observation-actions {
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--record-action-gap);
+}
+.metric-table .observation-actions .icon-btn {
+  inline-size: var(--record-menu-size);
 }
 @container detail (width < 54em) {
   .metric-table tr > :last-child {
     width: 7em;
   }
-  .metric-table :is(th, td) {
-    padding-inline: 6px;
+  .directory-groups {
+    --record-inset: 6px;
   }
 }
 @container detail (width < 35em) {
@@ -428,8 +446,8 @@
   .metric-table th {
     text-wrap: balance;
   }
-  .metric-table :is(th, td) {
-    padding-inline: 4px;
+  .directory-groups {
+    --record-inset: 4px;
   }
 }
 .directory aside header {

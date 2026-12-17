@@ -420,7 +420,6 @@ export const DICT_KEYS = [
   'app.projectInfo.fieldCount',
   'app.projectInfo.filled',
   'app.projectInfo.project',
-  'app.projectInfo.totalRecords',
   'app.projectInfo.projectFields',
   'app.projectInfo.switchMap',
   'app.projectInfo.onMap',

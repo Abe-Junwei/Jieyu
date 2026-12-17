@@ -4667,33 +4667,33 @@
   {
     "scope": "info-workspace-usage",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:17:31.560Z",
+    "capturedAt": "2026-12-17T13:24:59.676Z",
     "light": {
-      "image": "3d4a95842f277e22",
+      "image": "a2c397ef358be35e",
       "focused": 17
     },
     "dark": {
-      "image": "c374f64f4c97b508",
+      "image": "e7b7e97a8559131f",
       "focused": 17
     },
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "f87e173a69d5b2e6",
+      "src/pages/DesktopLanguageRecords.tsx": "972b18cde3b192f8",
       "src/pages/ObservationEditor.tsx": "9aa7b72295f08f53"
     },
     "keyboard": "使用与研究记录保存后显示六项资料，编辑恢复原值，取消返回。空分组直接填写，已保存的多期记录从三点菜单添加。",
-    "error": "负人数阻止保存并回焦。六个控件初始高度对齐使用人口输入框，双行备注增高且下拉框不被拉伸。",
+    "error": "摘要仅展示四项。验证保存后人数与活力值，负数回焦。研究资料的编辑与上方表格对齐。",
     "related": [
       {
         "scope": "info-usage-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T12:53:04.038Z",
+        "capturedAt": "2026-12-17T13:25:00.072Z",
         "light": {
-          "image": "a8dc3e2786260207",
-          "focused": 13
+          "image": "0ed5d7e8ba841116",
+          "focused": 11
         },
         "dark": {
-          "image": "ebf88dd291a97214",
-          "focused": 13
+          "image": "18a04f4f5e5e7672",
+          "focused": 11
         }
       },
       {
@@ -4713,39 +4713,39 @@
       {
         "scope": "info-usage-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:05:59.523Z",
+        "capturedAt": "2026-12-17T13:25:00.072Z",
         "light": {
-          "image": "80f0669c2416c6c6",
+          "image": "0ed5d7e8ba841116",
           "focused": 11
         },
         "dark": {
-          "image": "79b97f0d4eff2eae",
+          "image": "18a04f4f5e5e7672",
           "focused": 11
         }
       },
       {
         "scope": "info-research-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:17:34.830Z",
+        "capturedAt": "2026-12-17T13:25:02.762Z",
         "light": {
-          "image": "5c0caa971aefa507",
+          "image": "592451f3f49f070c",
           "focused": 17
         },
         "dark": {
-          "image": "1650c65119d5c577",
+          "image": "908091938cd43cb1",
           "focused": 17
         }
       },
       {
         "scope": "info-research-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:17:35.296Z",
+        "capturedAt": "2026-12-17T13:25:03.208Z",
         "light": {
-          "image": "f307652f4eab1737",
+          "image": "c52a9ef7fa718988",
           "focused": 16
         },
         "dark": {
-          "image": "0c0c1c7b3b2b39a2",
+          "image": "0cb3ca4357d88ebb",
           "focused": 16
         }
       }
@@ -4790,24 +4790,25 @@
   {
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:17:31.921Z",
+    "capturedAt": "2026-12-17T13:25:00.072Z",
     "light": {
-      "image": "04a98e1ba8a8d818",
+      "image": "0ed5d7e8ba841116",
       "focused": 11
     },
     "dark": {
-      "image": "348f800a233c97da",
+      "image": "18a04f4f5e5e7672",
       "focused": 11
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "b963083ebd29b36a"
+      "src/styles/pages/desktop-language-directory.css": "e07662d4166cd12a"
     },
     "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
     "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。",
-      "27ec9ebdb865eb98": "使用与研究记录的多行字段按内容增高。选择器与文本区共用表单子网格时顶对齐，避免下拉框被多行内容拉伸。起始高度、内边距、行高沿用公共 form-grid 输入规范。"
+      "27ec9ebdb865eb98": "使用与研究记录的多行字段按内容增高。选择器与文本区共用表单子网格时顶对齐，避免下拉框被多行内容拉伸。起始高度、内边距、行高沿用公共 form-grid 输入规范。",
+      "ccea87a8af506a0d": "使用与研究记录的两项选择仍使用公共选择器。当前节优先向下打开，列表高度限制在可用空间内，低于 112px 时允许向上翻转。"
     },
     "related": [
       {
@@ -4906,26 +4907,26 @@
       {
         "scope": "info-research-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:17:34.830Z",
+        "capturedAt": "2026-12-17T13:25:02.762Z",
         "light": {
-          "image": "5c0caa971aefa507",
+          "image": "592451f3f49f070c",
           "focused": 17
         },
         "dark": {
-          "image": "1650c65119d5c577",
+          "image": "908091938cd43cb1",
           "focused": 17
         }
       },
       {
         "scope": "info-research-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:17:35.296Z",
+        "capturedAt": "2026-12-17T13:25:03.208Z",
         "light": {
-          "image": "f307652f4eab1737",
+          "image": "c52a9ef7fa718988",
           "focused": 16
         },
         "dark": {
-          "image": "0c0c1c7b3b2b39a2",
+          "image": "0cb3ca4357d88ebb",
           "focused": 16
         }
       }

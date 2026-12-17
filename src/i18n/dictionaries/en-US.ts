@@ -473,7 +473,6 @@ export const enUSDictionary = {
   'app.projectInfo.fieldCount': 'Total fields',
   'app.projectInfo.filled': 'Completed',
   'app.projectInfo.project': 'Entire project',
-  'app.projectInfo.totalRecords': 'Total records',
   'app.projectInfo.projectFields': 'Project fields',
   'app.projectInfo.switchMap': 'Switch map',
   'app.projectInfo.onMap': 'Places on the map',
