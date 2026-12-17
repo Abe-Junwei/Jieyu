@@ -387,6 +387,7 @@
   padding-block: 10px;
 }
 .metric-table .observation-actions {
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
 }

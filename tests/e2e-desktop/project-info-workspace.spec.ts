@@ -333,7 +333,11 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await vitality.locator('[name=egids]').fill('6a');
             await bar.locator('[data-form-command=submit]').click();
             const table = vitality.getByRole('table');
-            await expect(table.getByRole('columnheader')).toHaveCount(5);
+            const headers = table.getByRole('columnheader');
+            await expect(headers).toHaveCount(5);
+            await expect(headers.last()).toHaveAccessibleName(zh ? '操作' : 'Actions');
+            await expect(headers.last()).toHaveText('');
+            await expect(headers.last()).toBeVisible();
             await expect(table.getByRole('cell').nth(0)).toHaveText(zh ? '安全' : 'Safe');
             await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '受威胁' : 'Threatened');
             await expect(table.getByRole('cell').nth(2)).toHaveText('6a');

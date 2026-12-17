@@ -3801,18 +3801,18 @@
     "scope": "info-vitality-columns",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/ObservationTable.tsx": "9494dad39286b8aa"
+      "src/pages/ObservationTable.tsx": "c9420bfa7c7cb51d"
     },
-    "capturedAt": "2026-12-17T13:06:00.842Z",
+    "capturedAt": "2026-12-17T13:12:19.143Z",
     "light": {
-      "image": "5e3c3672a06a85a9",
+      "image": "346bb442488b1ffc",
       "focused": 15
     },
     "dark": {
-      "image": "2df48401dc8bb669",
+      "image": "e4f5cc9cf316196a",
       "focused": 15
     },
-    "keyboard": "编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
+    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
     "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "related": [
       {
@@ -4738,19 +4738,19 @@
   {
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:05:59.523Z",
+    "capturedAt": "2026-12-17T13:12:17.821Z",
     "light": {
-      "image": "80f0669c2416c6c6",
+      "image": "04a98e1ba8a8d818",
       "focused": 11
     },
     "dark": {
-      "image": "79b97f0d4eff2eae",
+      "image": "348f800a233c97da",
       "focused": 11
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "a4e47c6da1803b2e"
+      "src/styles/pages/desktop-language-directory.css": "d307b23880658978"
     },
-    "keyboard": "编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
+    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
     "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
