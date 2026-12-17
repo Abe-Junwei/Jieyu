@@ -27,7 +27,12 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const previous = useRef(editing);
   const researchOpen = useRef(false);
   const [intent, setIntent] = useState<'edit' | 'prefer' | 'remove'>('edit');
-  const restore = useRef<{ kind: Metric; id?: string; existing: Set<string> } | null>(null);
+  const restore = useRef<{
+    kind: Metric;
+    id?: string;
+    origin?: string;
+    existing: Set<string>;
+  } | null>(null);
   useEffect(() => {
     const changed = previous.current;
     previous.current = editing;
@@ -59,12 +64,15 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       button?.focus();
     }
     if (!restore.current) return;
-    const { kind, id, existing } = restore.current;
+    const { kind, id, origin, existing } = restore.current;
     restore.current = null;
     const row = records.find((r) => r.kind === kind && (id ? r.id === id : !existing.has(r.id)));
-    const button =
-      (row && document.getElementById('observation-' + intent + '-' + row.id)) ??
-      document.getElementById('observation-' + (row?.id ?? kind));
+    const menuId = intent === 'edit' ? !row && origin : row?.id;
+    const target = row ?? records.find((r) => r.kind === kind);
+    const button = menuId
+      ? document.getElementById('observation-more-' + menuId)
+      : (document.getElementById('observation-' + (target?.id ?? kind)) ??
+        document.getElementById(prefix + kind)?.querySelector('input'));
     const section = button?.closest('details');
     if (section) section.open = true;
     button?.focus();
@@ -72,11 +80,17 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
 
   const record = records.find((r) => r.id === editing);
   const kind = record?.kind ?? (editing as Metric);
-  function open(key: string, r?: Observation, action: 'edit' | 'prefer' | 'remove' = 'edit') {
+  function open(
+    key: string,
+    r?: Observation,
+    action: 'edit' | 'prefer' | 'remove' = 'edit',
+    origin?: string,
+  ) {
     setIntent(action);
     restore.current = {
       kind: r?.kind ?? (key as Metric),
       ...(r ? { id: r.id } : {}),
+      ...(origin ? { origin } : {}),
       existing: new Set(records.map((item) => item.id)),
     };
 
@@ -175,27 +189,32 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                     }}
                   />
                 </fieldset>
-              ) : (
+              ) : !inline ? (
                 <div className="directory-tools">
-                  {!inline && (
-                    <span>
-                      {count}
-                      {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
-                    </span>
+                  <span>
+                    {count}
+                    {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
+                  </span>
+                  {!rows.length && (
+                    <PanelButton
+                      disabled={!!editing}
+                      variant="ghost"
+                      id={'observation-' + k}
+                      onClick={() => open(k)}
+                    >
+                      {t(locale, 'app.directory.addRecord')}
+                    </PanelButton>
                   )}
-                  <PanelButton
-                    disabled={!!editing}
-                    variant="ghost"
-                    id={'observation-' + k}
-                    onClick={() => open(k)}
-                  >
-                    {t(locale, 'app.directory.addRecord')}
-                  </PanelButton>
                 </div>
-              )}
+              ) : null}
               {!!rows.length && (!inline || editing !== k) && (
                 <fieldset className="directory-fields" disabled={!!editing}>
-                  <ObservationTable kind={k} rows={rows} open={open} />
+                  <ObservationTable
+                    add={(origin) => open(k, undefined, 'edit', origin)}
+                    kind={k}
+                    rows={rows}
+                    open={open}
+                  />
                 </fieldset>
               )}
             </Section>

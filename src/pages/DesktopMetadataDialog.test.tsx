@@ -1785,7 +1785,8 @@ it('enters population directly, cancels a draft, then persists zero after reopen
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);
   await waitFor(() => expect(document.querySelector('.observation-table')).toBeVisible());
   expect(count()).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
+  fireEvent.click(screen.getByRole('button', { name: /More record actions/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Add record' }));
   expect(count()).toHaveValue(null);
   expect(document.querySelector('.observation-table')).toBeNull();
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);

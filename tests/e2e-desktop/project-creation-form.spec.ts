@@ -2269,10 +2269,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           ['literacy', 'literacy_rate', '0', 'L'],
           ['population', 'speaker_count_l1', '122', 'B'],
         ] as const) {
-          const add = editor.locator('#observation-' + kind);
-          if (!(await add.isVisible()))
-            await add.locator('xpath=ancestor::details').locator('summary').click();
-          await add.click();
+          if (source === 'B') {
+            await editor.locator('table[data-kind=population] button[aria-haspopup=menu]').click();
+            await page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' }).click();
+          } else {
+            const add = editor.locator('#observation-' + kind);
+            if (!(await add.isVisible()))
+              await add.locator('xpath=ancestor::details').locator('summary').click();
+            await add.click();
+          }
           await editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)').fill('2025');
           await editor.locator('input[name=source]').fill(source);
           const input = editor.locator('[name=' + key + ']');
@@ -2292,11 +2297,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(vitality).not.toHaveAttribute('open');
         await expect(vitality.locator('.form-caption')).toContainText('1');
         const sourceRow = editor.getByText('2025 A', { exact: true }).locator('xpath=ancestor::tr');
-        await sourceRow.locator('.observation-prefer').click();
+        const moreRecord = sourceRow.locator('button[aria-haspopup=menu]');
+        await moreRecord.click();
+        await page
+          .getByRole('menuitem', { name: zh ? '设为当年首选' : 'Set as preferred' })
+          .click();
         await expect(editor.getByRole('checkbox')).toBeChecked();
         await cancel();
-        await expect(sourceRow.locator('.observation-prefer')).toBeFocused();
-        await sourceRow.locator('button[id^="observation-remove-"]').click();
+        await expect(moreRecord).toBeFocused();
+        await moreRecord.click();
+        await page.getByRole('menuitem', { name: zh ? '移除' : 'Remove', exact: true }).click();
         await cancel();
         await expect(sourceRow).toBeVisible();
         const research = editor

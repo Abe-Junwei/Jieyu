@@ -3801,18 +3801,18 @@
     "scope": "info-vitality-columns",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/ObservationTable.tsx": "1ed3db56312b32ae"
+      "src/pages/ObservationTable.tsx": "9494dad39286b8aa"
     },
-    "capturedAt": "2026-12-17T13:01:48.312Z",
+    "capturedAt": "2026-12-17T13:06:00.842Z",
     "light": {
-      "image": "4e11158b6899e659",
-      "focused": 20
+      "image": "5e3c3672a06a85a9",
+      "focused": 15
     },
     "dark": {
-      "image": "b35297dbdd036038",
-      "focused": 20
+      "image": "2df48401dc8bb669",
+      "focused": 15
     },
-    "keyboard": "人口与活力记录共用右侧操作列。取消设为当年首选回到该行原按钮，确认后年份旁只显示首选标记，操作列保留编辑、移除。",
+    "keyboard": "编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
     "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "related": [
       {
@@ -4641,7 +4641,7 @@
   {
     "scope": "info-workspace-usage",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T12:53:03.643Z",
+    "capturedAt": "2026-12-17T13:05:59.161Z",
     "light": {
       "image": "3d4a95842f277e22",
       "focused": 17
@@ -4651,11 +4651,11 @@
       "focused": 17
     },
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "552030d9d5ce2e7b",
+      "src/pages/DesktopLanguageRecords.tsx": "ceffe07306ebb344",
       "src/pages/ObservationEditor.tsx": "9aa7b72295f08f53"
     },
-    "keyboard": "空分组展开直接填，保存后显示表格，添加记录可以取消或再次保存。使用与研究记录从已保存内容进入编辑。",
-    "error": "第一语言人数负值阻止保存并回焦，保存 200 后取消再次添加仍保留 200，再保存 350 同时显示两条。",
+    "keyboard": "编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
+    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "related": [
       {
         "scope": "info-usage-saved",
@@ -4683,6 +4683,19 @@
           "focused": 10
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:05:59.523Z",
+        "light": {
+          "image": "80f0669c2416c6c6",
+          "focused": 11
+        },
+        "dark": {
+          "image": "79b97f0d4eff2eae",
+          "focused": 11
+        }
       }
     ]
   },
@@ -4725,19 +4738,19 @@
   {
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:01:47.455Z",
+    "capturedAt": "2026-12-17T13:05:59.523Z",
     "light": {
-      "image": "5e3734be6be3d63f",
-      "focused": 13
+      "image": "80f0669c2416c6c6",
+      "focused": 11
     },
     "dark": {
-      "image": "a857af698aeca70b",
-      "focused": 13
+      "image": "79b97f0d4eff2eae",
+      "focused": 11
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "c18547b01152e92e"
+      "src/styles/pages/desktop-language-directory.css": "a4e47c6da1803b2e"
     },
-    "keyboard": "人口与活力记录共用右侧操作列。取消设为当年首选回到该行原按钮，确认后年份旁只显示首选标记，操作列保留编辑、移除。",
+    "keyboard": "编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
     "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",

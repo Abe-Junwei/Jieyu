@@ -636,6 +636,7 @@ export const zhCNDictionary = {
   'app.info.records': '{count} 条记录',
   'app.info.years': '{count} 个年份',
   'app.info.yearSource': '年份 / 来源',
+  'app.info.moreRecordActions': '更多记录操作',
   'app.info.actions': '操作',
   'app.info.first': '第一语言',
   'app.info.second': '第二语言',

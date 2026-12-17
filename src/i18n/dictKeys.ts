@@ -618,6 +618,7 @@ export const DICT_KEYS = [
   'app.info.records',
   'app.info.years',
   'app.info.yearSource',
+  'app.info.moreRecordActions',
   'app.info.actions',
   'app.info.first',
   'app.info.second',

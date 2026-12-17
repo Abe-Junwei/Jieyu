@@ -377,7 +377,7 @@
   gap: 8px;
 }
 .metric-table tr > :last-child {
-  width: 18em;
+  width: 9em;
 }
 .metric-table[data-kind='vitality'] tr > :first-child {
   width: 23%;
@@ -392,7 +392,7 @@
 }
 @container detail (width < 54em) {
   .metric-table tr > :last-child {
-    width: 10em;
+    width: 7em;
   }
   .metric-table :is(th, td) {
     padding-inline: 6px;
@@ -400,12 +400,12 @@
 }
 @container detail (width < 35em) {
   .metric-table tr > :last-child {
-    width: 30%;
+    width: 24%;
   }
   .metric-table[data-kind='vitality'] tr > :first-child {
     width: 20%;
   }
-  .metric-table :is(th, .observation-prefer) {
+  .metric-table th {
     text-wrap: balance;
   }
   .metric-table :is(th, td) {

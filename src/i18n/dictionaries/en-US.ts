@@ -687,6 +687,7 @@ export const enUSDictionary = {
   'app.info.records': 'Records: {count}',
   'app.info.years': 'Years: {count}',
   'app.info.yearSource': 'Year / source',
+  'app.info.moreRecordActions': 'More record actions',
   'app.info.actions': 'Actions',
   'app.info.first': 'First language',
   'app.info.second': 'Second language',

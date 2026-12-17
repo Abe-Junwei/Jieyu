@@ -302,12 +302,19 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(groups.getByRole('table')).toContainText('200');
             await expect(count).toHaveCount(0);
             await capturePanelThemes(workspace, 'info-usage-saved');
-            const add = groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' });
+            const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
+            const add = page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' });
+            await expect(
+              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
+            ).toHaveCount(0);
+            await more.click();
             await add.click();
             await expect(count).toHaveValue('');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(count).toHaveCount(0);
             await expect(groups.getByRole('table')).toContainText('200');
+            await expect(more).toBeFocused();
+            await more.click();
             await add.click();
             await count.fill('350');
             await groups.locator('input[name=source]').first().fill('Survey two');
@@ -315,11 +322,9 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(groups.getByRole('table')).toContainText('350');
             await expect(groups.getByRole('table')).toContainText('200');
             await expect(count).toHaveCount(0);
-            const vitality = groups
-              .locator('details')
-              .filter({
-                has: page.locator('summary').filter({ hasText: zh ? '语言活力' : 'Vitality' }),
-              });
+            const vitality = groups.locator('details').filter({
+              has: page.locator('summary').filter({ hasText: zh ? '语言活力' : 'Vitality' }),
+            });
             await vitality.locator('summary').click();
             await vitality.locator('input[type=number]').first().fill('2015');
             await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');
@@ -333,17 +338,29 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '受威胁' : 'Threatened');
             await expect(table.getByRole('cell').nth(2)).toHaveText('6a');
             await expect(table.getByRole('rowheader').getByRole('button')).toHaveCount(0);
-            const prefer = table.getByRole('cell').last().locator('.observation-prefer');
-            await expect(prefer).toBeVisible();
+            const actions = table.getByRole('cell').last();
+            const trigger = actions.locator('button[aria-haspopup=menu]');
+            const prefer = page.getByRole('menuitem', {
+              name: zh ? '设为当年首选' : 'Set as preferred',
+            });
+            await expect(actions.getByRole('button')).toHaveCount(2);
+            await expect(actions).toHaveText(zh ? '编辑' : 'Edit');
             await capturePanelThemes(workspace, 'info-vitality-columns');
+            await trigger.click();
             await prefer.click();
             await expect(workspace.getByRole('checkbox')).toBeChecked();
             await bar.locator('[data-form-command=cancel]').click();
-            await expect(prefer).toBeFocused();
+            await expect(trigger).toBeFocused();
+            await trigger.click();
             await prefer.click();
             await bar.locator('[data-form-command=submit]').click();
             await expect(table.locator('.observation-preferred')).toBeVisible();
+            await trigger.press('Enter');
+            await expect(add).toBeVisible();
             await expect(prefer).toHaveCount(0);
+            await page.getByRole('menuitem', { name: zh ? '移除' : 'Remove', exact: true }).click();
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(trigger).toBeFocused();
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
             await note.fill('Draft');
