@@ -173,6 +173,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await asset.locator('#capture-startDate').fill('1996-02-29');
       await asset.locator('#capture-locationText').fill('合成地点 / Field A');
+      await asset.locator('#capture-latitude').fill('0.0000001');
+      await asset.locator('#capture-longitude').fill('-0.0000005');
       await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
       await expect(view).toBeFocused();
       await page.keyboard.press('Escape');
@@ -198,7 +200,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await expect(reopened.locator('#capture-startDate')).toHaveValue('1996-02-29');
-      await expect(reopened.locator('#capture-locationText')).toHaveValue('合成地点 / Field A');
+      const place = reopened.locator('#capture-locationText');
+      await expect(place).toHaveValue('合成地点 / Field A');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
+      await place.fill('Field B');
+      await reopened.getByRole('dialog', { name: /^(Asset information|资料信息)$/ })
+        .getByRole('button', { name: /^(Save|保存)$/ }).click();
+      const sourceButton = restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ });
+      await expect(sourceButton).toBeFocused();
+      await sourceButton.click();
+      await expect(place).toHaveValue('Field B');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
     } finally {
       for (const page of app.windows()) {
         const window = await app.browserWindow(page);
