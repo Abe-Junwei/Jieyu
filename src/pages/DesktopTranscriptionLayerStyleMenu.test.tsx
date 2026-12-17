@@ -218,28 +218,31 @@ describe('DesktopLayerHeaderMenu', () => {
     expect(onCreate).not.toHaveBeenCalled();
   });
 
-  it('opens the font list to the side and writes the preset key', () => {
-    const onApply = vi.fn();
-    render(
-      <DesktopLayerHeaderMenu
-        locale="zh-CN"
-        x={20}
-        y={20}
-        onCollapse={() => undefined}
-        fields={fields}
-        loadOrthographies={async () => []}
-        onApply={onApply}
-      />,
-    );
-    expect(screen.queryByRole('menuitemradio', { name: 'Charis SIL' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^样式$/ }));
-    fireEvent.click(screen.getByRole('button', { name: /字体/ }));
-    expect(screen.getByRole('menu', { name: '字体' }).className).toContain(
-      'desktop-tx-layer-menu__flyout',
-    );
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Charis SIL' }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ displayFont: 'Charis SIL' }));
-  });
+  it.each([null, 'constructor'])(
+    'opens the font list and writes a preset for script %s',
+    (scriptTag) => {
+      const onApply = vi.fn();
+      render(
+        <DesktopLayerHeaderMenu
+          locale="zh-CN"
+          x={20}
+          y={20}
+          onCollapse={() => undefined}
+          fields={scriptTag === null ? fields : { ...fields, languageId: 'lang', scriptTag }}
+          loadOrthographies={async () => []}
+          onApply={onApply}
+        />,
+      );
+      expect(screen.queryByRole('menuitemradio', { name: 'Charis SIL' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /^样式$/ }));
+      fireEvent.click(screen.getByRole('button', { name: /字体/ }));
+      expect(screen.getByRole('menu', { name: '字体' }).className).toContain(
+        'desktop-tx-layer-menu__flyout',
+      );
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'Charis SIL' }));
+      expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ displayFont: 'Charis SIL' }));
+    },
+  );
 
   it('toggles bold with the circular radio without clearing italic', () => {
     const onApply = vi.fn();
