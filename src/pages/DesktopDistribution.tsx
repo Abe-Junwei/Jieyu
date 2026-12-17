@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
-import { RemoveRecord } from './DesktopLanguageRecords';
+import { RemoveRecord } from './ObservationEditor';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';

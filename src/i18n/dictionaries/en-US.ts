@@ -479,6 +479,7 @@ export const enUSDictionary = {
   'app.directory.dialects': 'Dialects',
   'app.directory.vernaculars': 'Local varieties',
   'app.directory.addVariety': 'Add',
+  'app.directory.pendingVariety': 'Unsaved',
   'app.directory.addDialect': 'Add dialect',
   'app.directory.addVernacular': 'Add local variety',
   'app.directory.removeVariety': 'Remove {group}, {name}',

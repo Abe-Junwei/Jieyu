@@ -3025,7 +3025,6 @@
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
-      "src/pages/LanguageProfileField.tsx": "2c35548d7ac77fcf",
       "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
       "src/styles/foundation/form-layout.css": "81b2793523074385"
@@ -3557,9 +3556,7 @@
     "scope": "directory-children",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopLanguageChildren.tsx": "c05b00fb066a0faa",
-      "src/components/desktop/VarietyRow.tsx": "a5cf8e33544ba115",
-      "src/pages/LanguageBranch.tsx": "b03021aae5719b77"
+      "src/components/desktop/VarietyRow.tsx": "a5cf8e33544ba115"
     },
     "capturedAt": "2026-12-16T03:55:53.040Z",
     "light": {
@@ -4291,25 +4288,25 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:47:59.412Z",
+    "capturedAt": "2026-12-17T12:22:53.311Z",
     "light": {
-      "image": "518325eb24b3e7eb",
+      "image": "597b1eefb6eb141d",
       "focused": 17
     },
     "dark": {
-      "image": "263e6a62af79b719",
+      "image": "b6b15d3df30d4be7",
       "focused": 17
     },
     "files": {
       "src/components/ui/FormLayout.tsx": "51f25dea2700f4de",
       "src/pages/DesktopMetadataDialog.tsx": "68786ca3ec566271",
-      "src/pages/ProjectBasicInfo.tsx": "92348b324fc4f747",
-      "src/pages/ProjectInfoDetails.tsx": "550cae2ad368e2c1",
+      "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
+      "src/pages/ProjectInfoDetails.tsx": "47eb42745ec34026",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "8bfe78795c666c07"
+      "src/styles/pages/project-info-workspace.css": "073d2293f375a533"
     },
-    "keyboard": "名称按 Tab 进入只读位置，展开说明和项目内容后检查焦点，窄窗取消还原已保存名称。中英文常规窗口及窄窗 140% 字号下检查工作语言复选框居中、文字间隔 8px，点击文字可勾选和取消。",
-    "error": "清空名称提交出现必填错误，重新输入后保存成功，切回基本信息读到新名称。",
+    "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
+    "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
     "exceptions": {
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
       "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
@@ -4335,24 +4332,54 @@
   {
     "scope": "info-workspace-languages",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:42:11.525Z",
+    "capturedAt": "2026-12-17T12:22:53.842Z",
     "light": {
-      "image": "09803e9f4ae22818",
+      "image": "f45a8ac6b7cd94c4",
       "focused": 13
     },
     "dark": {
-      "image": "5b83ba9b4463fef8",
+      "image": "30535e9fe03c0e8b",
       "focused": 13
     },
     "files": {
-      "src/pages/DesktopLanguageDetails.tsx": "3c5355c8e6ede4d0",
-      "src/pages/DesktopLanguageDirectory.tsx": "49cd82c05ab2351a",
+      "src/pages/DesktopLanguageDetails.tsx": "ea86ba900c70dd28",
+      "src/pages/DesktopLanguageDirectory.tsx": "8e419fd0b3f1a6f0",
       "src/pages/LanguageBindings.tsx": "07bb5c1c45b45ba5",
-      "src/pages/LanguageDirectoryRowActions.tsx": "d2d3a46f353c51df"
+      "src/pages/LanguageDirectoryRowActions.tsx": "d2d3a46f353c51df",
+      "src/pages/DesktopLanguageChildren.tsx": "c7d95acb62d2256a",
+      "src/pages/LanguageBranch.tsx": "0e726f4dbc2d2b42",
+      "src/pages/LanguageDirectoryNavigation.tsx": "425896d29fccf229",
+      "src/pages/LanguageProfileField.tsx": "e375403b4d7e47d5"
     },
-    "keyboard": "语言详情更多菜单按 Esc 返回触发按钮，检查目录与基本信息表单的亮暗焦点。",
-    "error": "编辑语言后切换触发拦截，继续编辑保留草稿，取消恢复原值。",
+    "keyboard": "更多菜单 Esc 回到触发按钮。方言和土语依次 Enter 后左栏显示待保存，保存后点土语可打开详情。",
+    "error": "切换语言拦截未保存修改，继续编辑保留内容，取消恢复原值。未保存子级不可作为已落库语言打开。",
     "related": [
+      {
+        "scope": "info-variety-draft",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T12:22:54.665Z",
+        "light": {
+          "image": "d3c963cf6d5119c3",
+          "focused": 18
+        },
+        "dark": {
+          "image": "64fa51cb15958862",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "info-variety-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T12:22:55.196Z",
+        "light": {
+          "image": "436396c52279847b",
+          "focused": 22
+        },
+        "dark": {
+          "image": "9b9a2618e7f6b23f",
+          "focused": 22
+        }
+      },
       {
         "scope": "info-workspace-orthographies",
         "capturedAt": "2026-12-17T11:42:12.326Z",
@@ -4554,20 +4581,20 @@
   {
     "scope": "info-workspace-distribution",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:42:12.725Z",
+    "capturedAt": "2026-12-17T12:22:56.034Z",
     "light": {
-      "image": "49a26ae1622fd4be",
-      "focused": 6
+      "image": "f7b1e293e2e41baa",
+      "focused": 11
     },
     "dark": {
-      "image": "7de2498902540e1e",
-      "focused": 6
+      "image": "8cf50372dc49e39a",
+      "focused": 11
     },
     "files": {
-      "src/pages/DesktopDistribution.tsx": "c0978a060ed2b111"
+      "src/pages/DesktopDistribution.tsx": "bd9965514f1745a2"
     },
-    "keyboard": "检查语言列表和添加地点入口亮暗焦点，本次浏览无独立弹层关闭。",
-    "error": "合成项目没有地点，摘要显示两项零计数，未提交地点表单。",
+    "keyboard": "检查语言目录、添加地点与加载地图按钮的亮暗焦点。选择底图并保存后加载合成瓦片。",
+    "error": "无底图时先进入配置，保存前后零瓦片请求，主动加载后才渲染地图。真实服务连通性不在合成验收范围。",
     "related": [
       {
         "scope": "directory-distribution",
@@ -4588,20 +4615,21 @@
   {
     "scope": "info-workspace-usage",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:42:13.128Z",
+    "capturedAt": "2026-12-17T12:22:58.110Z",
     "light": {
-      "image": "c741edb850edea9c",
-      "focused": 6
+      "image": "03f37f7e219d5ebe",
+      "focused": 17
     },
     "dark": {
-      "image": "2cc48da030bdb97b",
-      "focused": 6
+      "image": "3db21c209f081b45",
+      "focused": 17
     },
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "0844334f7b0a5ccd"
+      "src/pages/DesktopLanguageRecords.tsx": "eaeb75926f467915",
+      "src/pages/ObservationEditor.tsx": "203f1cf26e1ddfe6"
     },
-    "keyboard": "检查语言与添加记录入口焦点，窄窗返回后焦点回到选中语言。",
-    "error": "空记录显示零条与缺失值，浏览状态无保存操作。",
+    "keyboard": "展开直接填报，保存后表格出现新值、输入行清空。使用与研究记录可直接写入草稿并取消。窄窗返回目录恢复焦点。",
+    "error": "第一语言人数填负值后保存被阻止并回焦，改为 200 后保存读回。",
     "related": [
       {
         "scope": "directory-usage",
@@ -4668,7 +4696,6 @@
       "focused": 7
     },
     "files": {
-      "src/pages/LanguageDirectoryNavigation.tsx": "68124d10497667b0",
       "src/styles/pages/desktop-language-directory.css": "4ae33a3d64d259a9"
     },
     "keyboard": "Tab 和 Shift+Tab 回到折叠箭头，亮暗焦点环内收。Enter、空格及语言行左右键均可折叠和展开，窄窗返回选中行。",

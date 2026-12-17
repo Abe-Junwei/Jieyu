@@ -426,6 +426,7 @@ export const DICT_KEYS = [
   'app.directory.dialects',
   'app.directory.vernaculars',
   'app.directory.addVariety',
+  'app.directory.pendingVariety',
   'app.directory.addDialect',
   'app.directory.addVernacular',
   'app.directory.removeVariety',

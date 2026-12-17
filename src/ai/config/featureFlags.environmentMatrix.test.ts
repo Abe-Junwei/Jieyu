@@ -30,8 +30,17 @@ describe('featureFlags environment matrix', () => {
     const flags = await loadFeatureFlagsWithEnv({
       VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: panels,
       VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: layout,
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '',
     });
     expect(flags.desktopProjectInfoLayoutEnabled).toBe(expected);
+    expect(flags.desktopDistributionOnlineEnabled).toBe(expected);
+  });
+  it('keeps the distribution opt-out in the new workspace', async () => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '1',
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '0',
+    });
+    expect(flags.desktopDistributionOnlineEnabled).toBe(false);
   });
   it.each([
     ['', '', true, true],

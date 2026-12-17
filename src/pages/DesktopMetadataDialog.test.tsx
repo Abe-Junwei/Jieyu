@@ -1706,3 +1706,80 @@ it('refreshes the whole catalog after another edit intervenes before receipt ins
   expect(screen.queryByRole('button', { name: 'Check save result' })).toBeNull();
   expect(context.read().revision).toBe(2);
 });
+
+it('previews a dialect and its local variety before a single save, undo, redo and reopen', async () => {
+  const f = workspaceFixture();
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+  const add = async (action: string, label: string, value: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: action }));
+    const input = screen.getByRole('textbox', { name: label });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+  };
+  const tree = () => within(document.querySelector('aside[data-tab=languages]') as HTMLElement);
+  const pair = async () => {
+    await add('Add dialect', 'Dialects, entry 1', 'South');
+    expect(tree().getByText('South')).toBeVisible();
+    await add('Add local variety to South', 'Local varieties, entry 1', 'River');
+    expect(tree().getByText('River')).toBeVisible();
+    expect(f.read().objectLanguages).toHaveLength(1);
+  };
+  await pair();
+  fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  expect(tree().queryByText('South')).toBeNull();
+  expect(tree().queryByText('River')).toBeNull();
+  await pair();
+  fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+  await waitFor(() => expect(f.read().objectLanguages).toHaveLength(3));
+  await waitFor(() => expect(tree().getByText('River').closest('button')).toBeEnabled());
+  const saved = f.read();
+  expect(saved.workingLanguages).toEqual(saved.objectLanguages);
+  const [, dialect, local] = saved.objectLanguages;
+  cleanup();
+  const state = (scopeId: string) =>
+    callDesktopSession(f.sessionId, 'history.state', { scopeId }) as ReturnType<
+      typeof import('../db/desktop/sessionHistory').historyState
+    >;
+  for (const direction of ['undo', 'redo'] as const) {
+    const scopeId = 'project/project';
+    const frame = state(scopeId)[direction].at(-1)!;
+    await callDesktopSession(f.sessionId, 'history.' + direction, {
+      scopeId,
+      operationId: direction + '-pair',
+      frameId: frame.frameId,
+      revisions: Object.fromEntries(frame.scopeIds.map((id) => [id, state(id).revision])),
+    });
+    expect(f.read().objectLanguages).toHaveLength(direction === 'undo' ? 1 : 3);
+  }
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(sessionId, 'catalog.getLanguage', { id: dialect!.languageId }),
+  ).toMatchObject({ parentId: 'language', varietyKind: 'dialect' });
+  expect(
+    callDesktopSession(sessionId, 'catalog.getLanguage', { id: local!.languageId }),
+  ).toMatchObject({ parentId: dialect!.languageId, varietyKind: 'vernacular' });
+});
+
+it('enters population directly, cancels a draft, then persists zero after reopening', async () => {
+  const f = workspaceFixture();
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.querySelector('#project-info-usage-tab')!);
+  const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  await waitFor(() => expect(count()).toBeVisible());
+  expect(screen.queryByRole('button', { name: 'Add record' })).toBeNull();
+  fireEvent.change(count(), { target: { value: '22' } });
+  fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  await waitFor(() => expect(count()).toHaveValue(null));
+  fireEvent.change(count(), { target: { value: '0' } });
+  fireEvent.click(document.querySelector('[data-form-command=submit]')!);
+  await waitFor(() => expect(document.querySelector('.observation-table')).toBeVisible());
+  await waitFor(() => expect(count()).toHaveValue(null));
+  cleanup();
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'language' })).toMatchObject({
+    profile: { observations: [{ kind: 'population', values: { speaker_count_l1: 0 } }] },
+  });
+});

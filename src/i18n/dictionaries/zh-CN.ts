@@ -439,6 +439,7 @@ export const zhCNDictionary = {
   'app.directory.dialects': '方言',
   'app.directory.vernaculars': '土语',
   'app.directory.addVariety': '添加',
+  'app.directory.pendingVariety': '待保存',
   'app.directory.addDialect': '添加方言',
   'app.directory.addVernacular': '添加土语',
   'app.directory.removeVariety': '移除{group}：{name}',

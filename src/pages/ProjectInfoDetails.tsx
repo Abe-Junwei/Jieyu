@@ -183,7 +183,7 @@ export function ProjectInfoDetails({
             <FormDisclosure title={t(locale, 'app.info.contents')}>
               {overview ? (
                 <section className="project-summary">
-                  <ContentRows data={overview} />
+                  <ContentRows data={overview} includeSummary={false} />
                 </section>
               ) : overview === null ? (
                 <PanelButton onClick={() => reload((i) => i + 1)}>

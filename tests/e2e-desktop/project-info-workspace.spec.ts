@@ -31,6 +31,25 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         entry,
       );
       try {
+        const tiles = await app.evaluateHandle((electron) => {
+          const { session } = electron as unknown as {
+            session: {
+              fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> };
+            };
+          };
+          const calls: string[] = [];
+          session.fromPartition('persist:distribution').fetch = async (url) => {
+            calls.push(String(url));
+            return new Response(
+              Buffer.from(
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+                'base64',
+              ),
+              { headers: { 'content-type': 'image/png' } },
+            );
+          };
+          return calls;
+        });
         const page = await app.firstWindow();
         const win = await app.browserWindow(page);
         await win.evaluate((w) => w.setContentSize(1560, 960));
@@ -87,14 +106,17 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
         const working = workspace.locator('.info-working');
         await expectInlineChoices(working.locator('label'), 2);
-        const second = working.getByRole('checkbox').nth(1);
-        await expect(second).not.toBeChecked();
-        const option = working.locator('label').nth(1);
+        const japaneseChoice = working.getByRole('checkbox', {
+          name: zh ? '日语' : 'Japanese',
+          exact: true,
+        });
+        await expect(japaneseChoice).not.toBeChecked();
+        const option = working.getByText(zh ? '日语' : 'Japanese', { exact: true });
         const clickText = () => option.click({ position: { x: 28, y: 10 } });
         await clickText();
-        await expect(second).toBeChecked();
+        await expect(japaneseChoice).toBeChecked();
         await clickText();
-        await expect(second).not.toBeChecked();
+        await expect(japaneseChoice).not.toBeChecked();
         await name.fill('Fieldwork II');
         const bar = workspace.locator('.form-action-bar');
         await expect(bar).toBeVisible();
@@ -109,6 +131,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           await workspace.locator('.info-detail details:has(' + field + ') > summary').click();
           await expect(workspace.locator('.info-detail ' + field)).toBeVisible();
         }
+        await expect(workspace.locator('.project-summary dt')).toHaveCount(4);
         await capturePanelThemes(workspace, 'info-workspace-basic');
         expect((await bar.boundingBox())!.x).toBeGreaterThan(
           (await workspace.locator('aside').boundingBox())!.x + 200,
@@ -143,6 +166,27 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(field).toHaveValue('Language draft');
             await workspace.locator('.form-action-bar [data-form-command=cancel]').click();
             await expect(field).toHaveValue(saved);
+            const tree = workspace.locator('.variety-tree');
+            const directory = workspace.locator('aside');
+            const add = async (button: string, value: string) => {
+              await tree.getByRole('button', { name: button, exact: true }).click();
+              const input = tree.getByRole('textbox');
+              await input.fill(value);
+              await input.press('Enter');
+              await expect(directory.getByText(value, { exact: true })).toBeVisible();
+            };
+            await add(zh ? '添加方言' : 'Add dialect', 'South');
+            await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
+            await capturePanelThemes(workspace, 'info-variety-draft');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(bar).toHaveCount(0);
+            const river = directory.locator('.directory-choice').filter({ hasText: 'River' });
+            await expect(river).toBeEnabled();
+            await river.click();
+            await expect(field).toHaveValue('River');
+            await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
+            await expect(field).toHaveValue(saved);
+            await capturePanelThemes(workspace, 'info-variety-saved');
           }
           if (id === 'people') {
             const search = workspace.getByRole('searchbox');
@@ -151,9 +195,46 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await search.clear();
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
-          if (id === 'distribution')
+          if (id === 'distribution') {
             await capturePanelThemes(workspace, 'info-workspace-distribution');
-          if (id === 'usage') await capturePanelThemes(workspace, 'info-workspace-usage');
+            const load = workspace.getByRole('button', { name: zh ? '加载地图' : 'Load map' });
+            if (/^(false|0)$/.test(process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '')) {
+              await expect(load).toHaveCount(0);
+            } else {
+              await load.click();
+              await workspace.getByLabel(zh ? '底图来源' : 'Basemap source').selectOption('osm');
+              await workspace
+                .getByRole('button', { name: zh ? '保存底图' : 'Save basemap' })
+                .click();
+              await expect(load).toBeEnabled();
+              expect(await tiles.jsonValue()).toHaveLength(0);
+              await load.click();
+              await expect(workspace.locator('.directory-canvas[data-loaded=true]')).toBeVisible();
+              expect((await tiles.jsonValue()).length).toBeGreaterThan(0);
+            }
+          }
+          if (id === 'usage') {
+            const groups = workspace.locator('.directory-groups');
+            await expect(groups.locator('details[data-compact=false]')).toHaveCount(5);
+            const count = groups.locator('input[name=speaker_count_l1]');
+            await expect(count).toBeVisible();
+            await expect(
+              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
+            ).toHaveCount(0);
+            await count.fill('-1');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(count).toBeFocused();
+            await count.fill('200');
+            await capturePanelThemes(workspace, 'info-workspace-usage');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(groups.getByRole('table')).toContainText('200');
+            await expect(count).toHaveValue('');
+            await groups.locator('summary').last().click();
+            const note = groups.locator('[name=notes_json]');
+            await note.fill('Draft');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(note).toHaveValue('');
+          }
           if (id === 'orthographies')
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
           await capture(id);
@@ -178,7 +259,8 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await expect(workspace.locator('.directory-choice').first()).toBeFocused();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
-        await expectInlineChoices(working.locator('label'), 2);
+        await expectInlineChoices(working.locator('label'), 4);
+        await expect(working.getByRole('checkbox', { name: 'River' })).toBeChecked();
         await name.fill('Cancel this');
         await capture('basic-dark');
         await bar.locator('[data-form-command=cancel]').click();

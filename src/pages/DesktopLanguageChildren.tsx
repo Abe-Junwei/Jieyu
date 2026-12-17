@@ -1,9 +1,10 @@
-import type { Draft, useLanguageDraft } from './useLanguageDraft';
+import { removedNames, type Draft, type useLanguageDraft } from './useLanguageDraft';
 import { PanelButton } from '../components/ui/PanelButton';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import {
+  DraftBranch,
   BranchRemove,
   LanguageBranch,
   useBranchFocus,
@@ -80,33 +81,28 @@ export function DesktopLanguageChildren({
     focus.current = next && !next.ready ? next.id : trigger(draft);
     setDrafts((current) => current.filter((d) => d.id !== draft.id));
   };
-  const field = (draft: Draft, index: number, owner: string) => {
+  const field = (draft: Draft, index: number, owner: string): React.ReactNode => {
     const local = draft.kind === 'vernacular';
     const group = t(locale, local ? 'app.directory.vernaculars' : 'app.directory.dialects');
     const removeLabel = tf(locale, 'app.directory.removeVariety', {
       group,
       name: draft.name.trim() || String(index + 1),
     });
-    if (draft.ready)
+    if (draft.ready) {
+      const children = entries(draft.id, 'vernacular');
+      const open = children.find((d) => !d.ready);
       return (
-        <LanguageBranch
+        <DraftBranch
           key={draft.id}
-          label={
-            <>
-              <span>{draft.name}</span>
-              <div className="variety-tools">
-                <IconTipButton
-                  label={removeLabel}
-                  className="icon-btn"
-                  onClick={() => discard(draft)}
-                >
-                  {trash}
-                </IconTipButton>
-              </div>
-            </>
-          }
-        />
+          draft={draft}
+          removeLabel={removeLabel}
+          onAdd={() => (open ? findControl(open.id)?.focus() : add('vernacular', draft.id))}
+          onDiscard={() => discard(draft)}
+        >
+          {children.length > 0 && children.map((child, i) => field(child, i, draft.name))}
+        </DraftBranch>
       );
+    }
     const update = (patch: Partial<Draft>) =>
       setDrafts((current) => current.map((d) => (d.id === draft.id ? { ...d, ...patch } : d)));
     const accept = () => {
@@ -253,13 +249,7 @@ export function DesktopLanguageChildren({
           {removed.length > 0 && (
             <p role="status">
               {tf(locale, 'app.directory.pendingDeletion', {
-                names: visible
-                  .filter((n) => removed.includes(n.id))
-                  .map((n) => {
-                    const dialect = dialects.find((d) => d.id === n.parentId);
-                    return dialect ? title(dialect) + ' / ' + title(n) : title(n);
-                  })
-                  .join(' · '),
+                names: removedNames(visible, dialects, removed, title),
               })}
             </p>
           )}

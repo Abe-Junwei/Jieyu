@@ -3,7 +3,7 @@ import type { Locale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 
 export function languageDirectoryOptions(
-  nodes: ProjectLanguage[],
+  nodes: Pick<ProjectLanguage, 'id' | 'name' | 'parentId'>[],
   snapshot: MetadataSnapshot | null,
   selected: string,
   catalog: boolean,

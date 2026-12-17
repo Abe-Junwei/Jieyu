@@ -1,3 +1,4 @@
+import { ensureProjectLanguage } from './catalog';
 import {
   exportDesktopJym,
   exportDesktopManuscriptJyt,
@@ -2717,4 +2718,41 @@ it('previews all removals together and replaces a default only when no text inhe
   expect(
     f.db.prepare("SELECT language_id FROM unit_text_language_ranges WHERE id='range'").get(),
   ).toEqual({ language_id: 'lang' });
+});
+
+it('sorts an inline dialect before its child and refuses undo with another surviving child', () => {
+  const f = fixture();
+  const input = f.input(f.read('project', 'project'), 'Original', 'register-tree');
+  for (const [draftId, parentId, varietyKind] of [
+    ['river', 'south', 'vernacular'],
+    ['south', 'lang', 'dialect'],
+  ] as const) {
+    input.patch.newLanguages.push({
+      draftId,
+      parentId,
+      varietyKind,
+      definition: { name: { und: draftId }, sourceType: 'user-custom' },
+    });
+    input.patch.objectLanguages.push({ languageId: draftId, orthographyId: null });
+    input.patch.workingLanguages.push({ languageId: draftId, orthographyId: null });
+  }
+  const saved = f.call('project.metadata.update', input);
+  expect(f.call('project.metadata.update', input)).toEqual(saved);
+  const request = f.request('project/project', 'undo', 'undo-with-other-child');
+  // Simulate another writer registering a catalog child outside this undo frame.
+  ensureProjectLanguage(f.db, { id: 'hill', name: { und: 'Hill' }, sourceType: 'user-custom' });
+  f.db
+    .prepare("UPDATE languages SET parent_id='south',variety_kind='vernacular' WHERE id='hill'")
+    .run();
+  expect(() => f.call('history.undo', request)).toThrow('metadata undo is stale');
+  expect(f.read('project', 'project')).toEqual(saved);
+  for (const id of ['river', 'hill'])
+    expect(f.call('catalog.getLanguage', { id })).toMatchObject({
+      parentId: 'south',
+      varietyKind: 'vernacular',
+    });
+  expect(f.call('catalog.getLanguage', { id: 'south' })).toMatchObject({
+    parentId: 'lang',
+    varietyKind: 'dialect',
+  });
 });

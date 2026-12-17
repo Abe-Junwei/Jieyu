@@ -148,19 +148,24 @@ export function assertLanguageRemoval(
     const retained = new Set(
       [...after.objectLanguages, ...after.workingLanguages].map((row) => row.languageId),
     );
+    // A single undo can retire both a dialect and its local varieties. Any surviving child still blocks it.
+    const retiring = JSON.stringify([...(retiringRegistrations ?? [])]);
     for (const { languageId } of [...before.objectLanguages, ...before.workingLanguages]) {
       if (
         !retained.has(languageId) &&
         db
           .prepare(
             `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
- OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
+ OR EXISTS(SELECT 1 FROM languages WHERE (parent_id=?1 AND (?2=0 OR id NOT IN (SELECT value FROM json_each(?3)))) OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
  OR (?2=1 AND (EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
  OR EXISTS(SELECT 1 FROM manuscript_languages WHERE language_id=?1)
  OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)))`,
           )
-          .get({ 1: languageId, 2: retiringRegistrations?.has(languageId) === true ? 1 : 0 }) !==
-          undefined
+          .get({
+            1: languageId,
+            2: retiringRegistrations?.has(languageId) === true ? 1 : 0,
+            3: retiring,
+          }) !== undefined
       )
         throw Error('metadata language is in use');
     }

@@ -162,6 +162,10 @@ const aiToolWriteGateDefaultEnabled =
 const desktopFieldworkPanelsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
 
+const desktopProjectInfoLayoutEnabled =
+  desktopFieldworkPanelsEnabled &&
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) === true;
+
 export const featureFlags = {
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
@@ -179,12 +183,11 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
-  desktopProjectInfoLayoutEnabled:
-    desktopFieldworkPanelsEnabled &&
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) === true,
+  desktopProjectInfoLayoutEnabled,
   desktopFieldworkPanelsEnabled,
   desktopDistributionOnlineEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
+    desktopProjectInfoLayoutEnabled,
   desktopProjectInfoTabsEnabled:
     desktopFieldworkPanelsEnabled ||
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,

@@ -1,5 +1,5 @@
 import { MotionRows } from '../components/ui/MotionRows';
-import { useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
@@ -10,6 +10,7 @@ import type { DirectoryContext } from './DesktopLanguageDirectory';
 export function LanguageDirectoryNavigation({
   tab,
   options,
+  staged = [],
   selected,
   choose,
   model,
@@ -20,6 +21,7 @@ export function LanguageDirectoryNavigation({
   layout,
 }: {
   tab: 'languages' | 'orthographies' | 'usage' | 'distribution';
+  staged?: string[];
   options: { id: string; parent: string | null; label: string; path: string; parts: string[] }[];
   selected: string;
   choose: (key: string) => void;
@@ -43,8 +45,20 @@ export function LanguageDirectoryNavigation({
       return next;
     });
   const byId = new Map(options.map((item) => [item.id, item]));
+  const latestDraft = staged.at(-1);
+  const owner = latestDraft && byId.get(latestDraft)?.parent;
+  const ancestor = owner && byId.get(owner)?.parent;
+  useLayoutEffect(() => {
+    if (!latestDraft) return;
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (owner) next.delete(owner);
+      if (ancestor) next.delete(ancestor);
+      return next.size === previous.size ? previous : next;
+    });
+  }, [latestDraft, owner, ancestor]);
   const visible = options.filter((item) => {
-    if (tab === 'languages') return !item.parent;
+    if (tab === 'languages' && !layout) return !item.parent;
     if (query.trim()) return item.path.toLowerCase().includes(query.trim().toLowerCase());
     const seen = new Set<string>();
     let parent = item.parent;
@@ -103,7 +117,9 @@ export function LanguageDirectoryNavigation({
           const depth = o.parts.length - 1;
           const children = visible.filter((child) => child.parent === o.id);
           const expandable =
-            !languageTab && !query.trim() && options.some((child) => child.parent === o.id);
+            (layout || !languageTab) &&
+            !query.trim() &&
+            options.some((child) => child.parent === o.id);
           const expanded = !collapsed.has(o.id);
           const memberRoles = (['object', 'working'] as const).filter((k) =>
             model.lists[k].some((row) => row.language.draftId === o.id),
@@ -132,7 +148,9 @@ export function LanguageDirectoryNavigation({
                   <JieyuIcon name="ChevronRight" />
                 </PanelButton>
               ) : (
-                !languageTab && <span className="directory-tree-toggle" aria-hidden="true" />
+                (layout || !languageTab) && (
+                  <span className="directory-tree-toggle" aria-hidden="true" />
+                )
               )}
               <PanelButton
                 className="directory-choice"
@@ -155,7 +173,7 @@ export function LanguageDirectoryNavigation({
                       ?.focus();
                 }}
                 aria-current={selected === o.id}
-                disabled={locked}
+                disabled={locked || staged.includes(o.id)}
                 title={o.path}
                 onClick={() => choose(o.id)}
               >
@@ -177,7 +195,11 @@ export function LanguageDirectoryNavigation({
                 )}
                 {languageTab && (
                   <small>
-                    {memberRoles.map((k) => t(locale, `app.workspace.${k}Languages`)).join(' · ')}
+                    {staged.includes(o.id)
+                      ? t(locale, 'app.directory.pendingVariety')
+                      : memberRoles
+                          .map((k) => t(locale, `app.workspace.${k}Languages`))
+                          .join(' · ')}
                   </small>
                 )}
               </PanelButton>

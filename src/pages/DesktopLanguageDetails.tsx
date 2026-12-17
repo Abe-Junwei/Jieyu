@@ -16,41 +16,20 @@ import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
-import { ProfileField } from './LanguageProfileField';
+import {
+  ProfileField,
+  mainProfileFields as main,
+  researchFields as usage,
+} from './LanguageProfileField';
 
-const main = [
-  'autonym',
-  'iso6393',
-  'glottocode',
-  'language_type',
-  'scope',
-  'modality',
-  'family',
-  'subfamily',
-  'branch',
-  'macroarea',
-  'macrolanguage',
-  'language_code',
-  'canonical_tag',
-  'iso6391',
-  'iso6392b',
-  'iso6392t',
-  'wikidata_id',
-];
-const usage = [
-  'domains_json',
-  'official_status',
-  'countries_official_json',
-  'documentation_level',
-  'writing_systems_json',
-  'notes_json',
-];
 export function ProfileFields({
   context,
   research = false,
+  inlineForm,
 }: {
   context: DirectoryContext;
   research?: boolean;
+  inlineForm?: string;
 }) {
   const { language, editing, edit, label } = context;
   const { save, dirty, local, setProfileDirty, childrenDraft, removal } = useLanguageDraft(
@@ -82,7 +61,7 @@ export function ProfileFields({
     <ProfileField
       key={field}
       field={field}
-      read={research && !editing}
+      read={research && !editing && !inlineForm}
       value={valueFor(field)}
       {...(field === 'glottocode'
         ? {
@@ -101,17 +80,22 @@ export function ProfileFields({
       {...(associatedForm ? { form: associatedForm } : {})}
     />
   );
-  const base = ['abbreviation', 'autonym', 'iso6393', 'glottocode'];
-  const classification = main.slice(main.indexOf('language_type'), main.indexOf('language_code'));
-  const codes = main.slice(main.indexOf('language_code'));
-  if (research && !editing)
+  if (research && !editing && !inlineForm)
     return <dl className="directory-properties">{usage.map((field) => fieldRow(field))}</dl>;
   const form = (
     <form
-      id={formId}
+      id={inlineForm ?? formId}
+      onChange={
+        inlineForm
+          ? () => {
+              if (!editing) edit('research');
+            }
+          : undefined
+      }
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
+        if (inlineForm && editing !== 'research') return;
         if (!removal.canSubmit((e.nativeEvent as SubmitEvent).submitter, formId)) return;
         const data = new FormData(e.currentTarget);
         const updated: Record<string, string | null> = {};
@@ -146,7 +130,9 @@ export function ProfileFields({
       {research ? (
         <>
           <div className="directory-grid">{usage.map((field) => fieldRow(field))}</div>
-          <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
+          {!inlineForm && (
+            <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
+          )}
         </>
       ) : (
         <>
@@ -155,14 +141,18 @@ export function ProfileFields({
               <FormField label={t(locale, 'app.directory.name')}>
                 <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
               </FormField>
-              {base.map((field) => fieldRow(field))}
+              {['abbreviation', 'autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
             </FormGrid>
           </FormDisclosure>
           <FormDisclosure
             title={t(locale, 'app.info.classification')}
             initial={!featureFlags.desktopProjectInfoLayoutEnabled}
           >
-            <FormGrid>{classification.map((field) => fieldRow(field))}</FormGrid>
+            <FormGrid>
+              {main
+                .slice(main.indexOf('language_type'), main.indexOf('language_code'))
+                .map((field) => fieldRow(field))}
+            </FormGrid>
           </FormDisclosure>
         </>
       )}
@@ -262,7 +252,9 @@ export function ProfileFields({
       <LanguageBindings context={local} adding={!!childrenDraft.drafts.length} />
       <div onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>
-          <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
+          <FormGrid>
+            {main.slice(main.indexOf('language_code')).map((field) => fieldRow(field, formId))}
+          </FormGrid>
         </FormDisclosure>
       </div>
       <FormActionBar

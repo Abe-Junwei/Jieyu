@@ -23,9 +23,8 @@ import { DesktopLanguageDetails } from './DesktopLanguageDetails';
 import { DesktopSchemes } from './DesktopSchemes';
 import '../styles/pages/desktop-language-directory.css';
 
-import type { Props } from './projectDirectoryTypes';
+import type { Props, VarietyPreview, DirectoryContext } from './projectDirectoryTypes';
 export type { InfoDirectoryLayout } from './projectDirectoryTypes';
-import type { DirectoryContext } from './projectDirectoryTypes';
 export type { DirectoryContext, DirectoryResult } from './projectDirectoryTypes';
 export function DesktopLanguageDirectory({
   host,
@@ -55,6 +54,21 @@ export function DesktopLanguageDirectory({
   const catalog = !!layout || tab === 'languages' || tab === 'orthographies';
 
   const { nodes, snapshot } = model;
+  const [preview, previewVarieties] = useState<VarietyPreview>();
+  const staged =
+    preview?.drafts.filter((d) => d.ready && !nodes.some((node) => node.id === d.id)) ?? [];
+  const navigation = preview
+    ? languageDirectoryOptions(
+        [
+          ...nodes.filter((n) => !preview.removed.includes(n.id)),
+          ...staged.map((d) => ({ id: d.id, name: { und: d.name }, parentId: d.parentId })),
+        ],
+        snapshot,
+        selectedNode,
+        true,
+        locale,
+      ).options
+    : null;
   const { options, parts, id, root } = languageDirectoryOptions(
     nodes,
     snapshot,
@@ -135,6 +149,7 @@ export function DesktopLanguageDirectory({
     detail?.id === id
       ? {
           host,
+          ...(layout && tab === 'languages' ? { previewVarieties } : {}),
           language: detail,
           rootId: root,
           failure,
@@ -184,10 +199,16 @@ export function DesktopLanguageDirectory({
       setWidth={setWidth}
     >
       <LanguageDirectoryNavigation
-        {...{ tab, options, model, edit, layout }}
-        selected={tab === 'languages' ? deleting || root : id}
+        {...{ tab, model, edit, layout }}
+        options={navigation ?? options}
+        staged={staged.map((d) => d.id)}
+        selected={tab === 'languages' && !layout ? deleting || root : id}
         directoryRef={directoryRef}
         choose={(next) => {
+          if (layout && next === id) {
+            selectDetail();
+            return;
+          }
           const open = () => {
             setFailure('');
             selectNode(next);
@@ -258,7 +279,7 @@ export function DesktopLanguageDirectory({
             />
           )}
           {context && tab === 'distribution' && <DesktopDistribution {...context} />}
-          {context && tab === 'usage' && <DesktopLanguageRecords {...context} />}
+          {context && tab === 'usage' && <DesktopLanguageRecords key={id} {...context} />}
           {context && tab === 'orthographies' && (
             <>
               {!editing && <SchemeCatalog {...{ context, parts }} />}

@@ -92,8 +92,12 @@ export function prepareCreationLanguages(
   const used = new Set(
     [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
   );
+  // Install parents before children even if a caller sends the local variety first.
+  const registrations = [...input.newLanguages].sort(
+    (a, b) => Number(a.varietyKind === 'vernacular') - Number(b.varietyKind === 'vernacular'),
+  );
   const identities = new Map<string, string>();
-  for (const registration of input.newLanguages) {
+  for (const registration of registrations) {
     if (!used.has(registration.draftId)) throw new Error('unused language registration');
     if (identities.has(registration.draftId))
       throw new Error('language draft identity is duplicated');
@@ -116,14 +120,23 @@ export function prepareCreationLanguages(
       throw new Error('language draft identity conflicts');
     identities.set(registration.draftId, language.id);
   }
-  for (const { draftId, parentId, varietyKind } of input.newLanguages) {
+  for (const { draftId, parentId, varietyKind } of registrations) {
     if (parentId === undefined) continue;
     if (!freshProject) {
       const parent = db
         .prepare('SELECT variety_kind,parent_id FROM languages WHERE id=?')
         .get(parentId) as
         { variety_kind: LanguageVarietyKind | null; parent_id: string | null } | undefined;
-      if (identities.has(parentId) || !used.has(parentId) || !parent)
+      const pendingParent = identities.get(parentId);
+      if (
+        !used.has(parentId) ||
+        !parent ||
+        (pendingParent !== undefined &&
+          (pendingParent !== parentId ||
+            varietyKind !== 'vernacular' ||
+            parent.variety_kind !== 'dialect' ||
+            parent.parent_id === null))
+      )
         throw Error('project parent is missing');
       if (
         (varietyKind === 'vernacular' && parent.variety_kind !== 'dialect') ||
