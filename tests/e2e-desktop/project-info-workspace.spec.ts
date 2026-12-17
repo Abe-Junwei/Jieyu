@@ -1,0 +1,182 @@
+import { capturePanelThemes } from './panel-theme-capture';
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import {
+  launch,
+  stubFolderDialog,
+  restoreStartupSession,
+  desktopCall,
+} from './project-flow.fixtures';
+import { buildCreationTestApp } from './creation-test-app';
+
+if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? '')) {
+  for (const locale of ['zh-CN', 'en-US'] as const)
+    test('project information workspace ' + locale, async ({}, testInfo) => {
+      const zh = locale === 'zh-CN';
+      const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
+      const output = path.resolve('tmp', 'info-' + randomUUID());
+      const parent = path.join(root, 'projects');
+      fs.mkdirSync(parent);
+      const entry = await buildCreationTestApp(output);
+      const app = await launch(
+        'creation-directory',
+        path.join(root, 'profile'),
+        undefined,
+        undefined,
+        locale,
+        entry,
+      );
+      try {
+        const page = await app.firstWindow();
+        const win = await app.browserWindow(page);
+        await win.evaluate((w) => w.setContentSize(1560, 960));
+        const title = zh ? '新建项目' : 'New project';
+        await page
+          .locator('.desktop-recent-projects')
+          .getByRole('button', { name: title, exact: true })
+          .click();
+        const form = page.getByRole('dialog', { name: title });
+        await form
+          .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
+          .fill('Fieldwork');
+        await stubFolderDialog(app, parent);
+        await form.getByRole('button', { name: zh ? '选择位置…' : 'Choose location…' }).click();
+        for (const role of zh
+          ? ['对象语言（至少一种）', '工作语言（至少一种）']
+          : ['Object languages (at least one)', 'Working languages (at least one)']) {
+          const picker = form.getByRole('combobox', { name: role, exact: true });
+          const english = zh ? '英语' : 'English';
+          await picker.fill(english);
+          await form.getByRole('option', { name: english, exact: true }).click();
+          if (role.startsWith('Object') || role.startsWith('对象')) {
+            const japanese = zh ? '日语' : 'Japanese';
+            await picker.fill(japanese);
+            await form.getByRole('option', { name: japanese, exact: true }).click();
+          }
+          await form.locator('.creation-language-popover').getByRole('button').last().click();
+        }
+        await form
+          .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
+          .click();
+        await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        const sessionId = await restoreStartupSession(page);
+        await desktopCall(page, sessionId, 'customFields.createDefinition', {
+          targetType: 'project',
+          fieldType: 'text',
+          name: { und: 'Field note' },
+          required: false,
+        });
+        await desktopCall(page, sessionId, 'speakers.create', {
+          name: 'Nima',
+          operationId: randomUUID(),
+        });
+        await page
+          .getByRole('button', {
+            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            exact: true,
+          })
+          .click();
+        const workspace = page.locator('.info-workspace');
+        const name = workspace.locator('#metadata-name');
+        await expect(name).toHaveValue('Fieldwork');
+        const capture = async (id: string) =>
+          workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
+        await name.fill('Fieldwork II');
+        const bar = workspace.locator('.form-action-bar');
+        await expect(bar).toBeVisible();
+        await capture('basic');
+        await name.press('Tab');
+        await expect(workspace.locator('#metadata-location')).toBeFocused();
+        await name.fill('');
+        await bar.locator('button').last().click();
+        await expect(name).toHaveAttribute('aria-invalid', 'true');
+        await name.fill('Fieldwork II');
+        for (const field of ['textarea', '.project-summary']) {
+          await workspace.locator('.info-detail details:has(' + field + ') > summary').click();
+          await expect(workspace.locator('.info-detail ' + field)).toBeVisible();
+        }
+        await capturePanelThemes(workspace, 'info-workspace-basic');
+        expect((await bar.boundingBox())!.x).toBeGreaterThan(
+          (await workspace.locator('aside').boundingBox())!.x + 200,
+        );
+        await bar.locator('button').last().click();
+        await expect(bar).toHaveCount(0);
+        for (const id of ['languages', 'orthographies', 'distribution', 'usage', 'people']) {
+          await workspace.locator('#project-info-' + id + '-tab').click();
+          if (id !== 'people')
+            await expect(workspace.locator('.directory-choice').first()).toBeEnabled();
+          else await expect(workspace.getByRole('searchbox')).toBeVisible();
+          if (id === 'languages') {
+            const first = workspace.locator('.directory-language-profile summary').first();
+            const heading = workspace.locator('.directory-language-heading').first();
+            await expect(first).toBeVisible();
+            expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(
+              (await heading.boundingBox())!.y + (await heading.boundingBox())!.height - 1,
+            );
+            const field = workspace.locator('input[name="name"]').first();
+            const saved = await field.inputValue();
+            const more = workspace.locator('.info-actions [aria-haspopup]');
+            await more.click();
+            await expect(more).toHaveAttribute('aria-expanded', 'true');
+            await page.keyboard.press('Escape');
+            await expect(more).toBeFocused();
+            await capturePanelThemes(workspace, 'info-workspace-languages');
+            await field.fill('Language draft');
+            await workspace.locator('.directory-choice:not([aria-current=true])').first().click();
+            const prompt = page.getByRole('dialog');
+            await capturePanelThemes(prompt, 'info-workspace-leave');
+            await prompt.getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' }).click();
+            await expect(field).toHaveValue('Language draft');
+            await workspace.locator('.form-action-bar [data-form-command=cancel]').click();
+            await expect(field).toHaveValue(saved);
+          }
+          if (id === 'people') {
+            const search = workspace.getByRole('searchbox');
+            await search.fill('absent');
+            await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
+            await search.clear();
+            await capturePanelThemes(workspace, 'info-workspace-people');
+          }
+          if (id === 'distribution')
+            await capturePanelThemes(workspace, 'info-workspace-distribution');
+          if (id === 'usage') await capturePanelThemes(workspace, 'info-workspace-usage');
+          if (id === 'orthographies')
+            await capturePanelThemes(workspace, 'info-workspace-orthographies');
+          await capture(id);
+        }
+        await expect(workspace.getByRole('heading', { name: 'Nima' })).toBeVisible();
+        await workspace.locator('#project-info-custom-tab').click();
+        await expect(workspace.getByText('Field note', { exact: false }).first()).toBeVisible();
+        await capture('custom');
+        await capturePanelThemes(workspace, 'info-workspace-custom');
+        await win.evaluate((w) => w.setContentSize(800, 600));
+        await workspace.locator('.info-heading select').selectOption('usage');
+        await workspace.locator('.directory-choice').first().click();
+        await expect(workspace.locator('.directory-return')).toBeVisible();
+        await capture('narrow');
+        await page.locator('html').evaluate((el) => {
+          el.dataset.theme = 'dark';
+          el.style.setProperty('--ui-font-scale', '1.4');
+        });
+        await capture('narrow-dark');
+        expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await workspace.locator('.directory-return').click();
+        await expect(workspace.locator('.directory-choice').first()).toBeFocused();
+        await workspace.locator('.info-heading select').selectOption('basic');
+        await expect(name).toHaveValue('Fieldwork II');
+        await name.fill('Cancel this');
+        await capture('basic-dark');
+        await bar.locator('[data-form-command=cancel]').click();
+        await expect(name).toHaveValue('Fieldwork II');
+      } finally {
+        for (const page of app.windows())
+          await (await app.browserWindow(page)).evaluate((w) => w.destroy());
+        await app.close();
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(output, { recursive: true, force: true });
+      }
+    });
+}

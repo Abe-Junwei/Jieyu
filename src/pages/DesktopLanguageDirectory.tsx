@@ -6,17 +6,13 @@ import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
 import { useRef, useState } from 'react';
-import {
-  createDesktopClient,
-  type ProjectLanguage,
-  type ProfileChange,
-} from '../app/desktopProjectReadPageAccess';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { useDesktopMetadataController } from './useDesktopMetadataController';
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
+
 import { PanelButton } from '../components/ui/PanelButton';
 import {
   LanguageDirectoryNavigation,
   DirectoryReturn,
+  DirectoryPicker,
   SchemeCatalog,
 } from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -27,36 +23,10 @@ import { DesktopLanguageDetails } from './DesktopLanguageDetails';
 import { DesktopSchemes } from './DesktopSchemes';
 import '../styles/pages/desktop-language-directory.css';
 
-type Model = ReturnType<typeof useDesktopMetadataController>;
-interface Props {
-  host: DesktopReadHost;
-  sessionId: string;
-  model: Model;
-  openDetail: boolean;
-  manageSchemes: () => void;
-  tab: 'languages' | 'distribution' | 'usage' | 'orthographies';
-  selectedNode: string;
-  selectNode: (id: string) => void;
-}
-export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
-export interface DirectoryContext {
-  manageSchemes: () => void;
-  chooseLanguage: (id: string) => void;
-  host: DesktopReadHost;
-  language: ProjectLanguage;
-  rootId: string;
-  label: string;
-  client: ReturnType<typeof createDesktopClient>;
-  sessionId: string;
-  model: Model;
-  editing: string;
-  edit: (id: string, restore?: string) => void;
-  failure: string;
-  clearFailure: () => void;
-  saving: boolean;
-  run: (write: (operationId: string) => Promise<DirectoryResult>) => void;
-  save: (change: ProfileChange) => void;
-}
+import type { Props } from './projectDirectoryTypes';
+export type { InfoDirectoryLayout } from './projectDirectoryTypes';
+import type { DirectoryContext } from './projectDirectoryTypes';
+export type { DirectoryContext, DirectoryResult } from './projectDirectoryTypes';
 export function DesktopLanguageDirectory({
   host,
   sessionId,
@@ -66,9 +36,13 @@ export function DesktopLanguageDirectory({
   selectNode,
   manageSchemes,
   openDetail,
+  layout,
 }: Props) {
   const locale = useLocale();
-  const client = createDesktopClient({ desktopCall: host.desktopCall });
+  const client = createDesktopClient(
+    { desktopCall: host.desktopCall },
+    { inspectRepeatedEdit: !!layout },
+  );
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
   const [showDetail, setShowDetail] = useState(openDetail);
   const directoryRef = useRef<HTMLElement>(null);
@@ -77,8 +51,8 @@ export function DesktopLanguageDirectory({
   const [editing, setEditing] = useState('');
   const [profileVersion, resetProfile] = useState(0);
   const focus = useEditorFocus();
-  const [selectedScheme, selectScheme] = useState('');
-  const catalog = tab === 'languages' || tab === 'orthographies';
+  const [localScheme, setLocalScheme] = useState('');
+  const catalog = !!layout || tab === 'languages' || tab === 'orthographies';
 
   const { nodes, snapshot } = model;
   const { options, parts, id, root } = languageDirectoryOptions(
@@ -88,6 +62,9 @@ export function DesktopLanguageDirectory({
     catalog,
     locale,
   );
+  const selectedScheme = layout ? (layout.schemes.get(id) ?? '') : localScheme;
+  const selectScheme = (value: string) =>
+    layout ? layout.setSchemes(new Map(layout.schemes).set(id, value)) : setLocalScheme(value);
   const { detail, setDetail, failed, reload } = useDirectoryDetail(host, sessionId, id);
   const deleting = editing.startsWith('delete/') ? editing.slice(7) : '';
   const roots = options.filter((o) => !o.parent);
@@ -131,6 +108,7 @@ export function DesktopLanguageDirectory({
         );
       }
     }
+    if (!key && !saved) layout?.leave.clear();
     if (key) setShowDetail(true);
     if (key === 'register') focus(detailRef, 'input[role=combobox]', nameSelector);
     model.setRecordOpen(!!key);
@@ -150,6 +128,7 @@ export function DesktopLanguageDirectory({
       if (deleting && neighbor) selectNode(neighbor);
       else if (result?.select) selectNode(result.select);
       edit('', undefined, true);
+      layout?.leave.resume();
     },
   );
   const context: DirectoryContext | null =
@@ -205,21 +184,31 @@ export function DesktopLanguageDirectory({
       setWidth={setWidth}
     >
       <LanguageDirectoryNavigation
-        {...{ tab, options, model, edit }}
+        {...{ tab, options, model, edit, layout }}
         selected={tab === 'languages' ? deleting || root : id}
         directoryRef={directoryRef}
         choose={(next) => {
-          setFailure('');
-          selectNode(next);
-          if (catalog) selectDetail();
+          const open = () => {
+            setFailure('');
+            selectNode(next);
+            if (catalog) selectDetail();
+          };
+          if (layout) layout.leave.guard(open);
+          else open();
         }}
-        locked={model.recordOpen || busy || model.busy || !!retrySave || (!context && !failed)}
+        locked={
+          (!layout && model.recordOpen) ||
+          busy ||
+          model.busy ||
+          !!retrySave ||
+          (!context && !failed)
+        }
         unavailable={!context}
       />
       <div
         className="directory-content"
         ref={detailRef}
-        data-editing={catalog}
+        data-editing={catalog && (!layout || tab === 'languages' || tab === 'orthographies')}
         data-unconfirmed={!!retrySave}
       >
         <fieldset
@@ -233,27 +222,17 @@ export function DesktopLanguageDirectory({
               back={() => setShowDetail(false)}
             />
           )}
-          <div className="directory-narrow" hidden={!!editing || catalog}>
-            <select
-              className="select-caret"
-              aria-label={t(locale, 'app.directory.select')}
-              value={id}
-              disabled={!!editing}
-              onChange={(e) => selectNode(e.target.value)}
-            >
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.path}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!catalog && <DirectoryPicker {...{ editing, id, selectNode, options }} />}
           {model.recordOpen && !retrySave && (!catalog || editing === 'register') && (
             <p role="status">{t(locale, 'app.directory.stay')}</p>
           )}
           {(failed ||
             (failure &&
-              (!catalog || editing === 'register' || deleting || editing === 'removeScheme'))) && (
+              (layout ||
+                !catalog ||
+                editing === 'register' ||
+                deleting ||
+                editing === 'removeScheme'))) && (
             <div role="alert" tabIndex={-1}>
               {failed ? t(locale, 'app.directory.error') : failure}
               {failed && (
@@ -292,6 +271,7 @@ export function DesktopLanguageDirectory({
             </>
           )}
         </fieldset>
+        {layout?.footer}
         {retrySave && <DirectoryRecovery busy={busy} retry={retrySave} />}
       </div>
     </ProjectColumns>

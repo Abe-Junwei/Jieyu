@@ -1,3 +1,4 @@
+import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DesktopPlaceMap } from './DesktopPlaceMap';
@@ -76,15 +77,24 @@ export function DesktopDistribution({
           </PanelButton>
         )}
       </header>
-      {!editing && (
-        <div className="directory-locale">
-          <h3>{label}</h3>
-          <span>·</span>
-          <span>
-            {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
-          </span>
-        </div>
-      )}
+      {!editing &&
+        (featureFlags.desktopProjectInfoLayoutEnabled ? (
+          <InfoSummary
+            rows={[
+              [t(locale, 'app.metadata.projectLanguages'), label],
+              [t(locale, 'app.directory.place'), String(places.length)],
+              [t(locale, 'app.projectInfo.mapped'), String(marked.length)],
+            ]}
+          />
+        ) : (
+          <div className="directory-locale">
+            <h3>{label}</h3>
+            <span>·</span>
+            <span>
+              {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
+            </span>
+          </div>
+        ))}
       {online && (
         <DesktopPlaceMap
           host={host}

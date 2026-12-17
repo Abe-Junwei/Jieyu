@@ -17,23 +17,29 @@ export function LanguageDirectoryNavigation({
   locked,
   unavailable = false,
   directoryRef,
+  layout,
 }: {
   tab: 'languages' | 'orthographies' | 'usage' | 'distribution';
   options: { id: string; parent: string | null; label: string; path: string; parts: string[] }[];
   selected: string;
   choose: (key: string) => void;
-  model: Pick<DirectoryContext['model'], 'lists'>;
+  model: Pick<DirectoryContext['model'], 'lists'> &
+    Partial<Pick<DirectoryContext['model'], 'schemes'>>;
+  layout?: import('./DesktopLanguageDirectory').InfoDirectoryLayout | undefined;
   edit: DirectoryContext['edit'];
   locked: boolean;
   unavailable?: boolean;
   directoryRef: RefObject<HTMLElement | null>;
 }) {
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(
+    () => layout?.collapsed.get(tab) ?? new Set(),
+  );
   const toggle = (id: string) =>
     setCollapsed((previous) => {
       const next = new Set(previous);
       if (!next.delete(id)) next.add(id);
+      layout?.collapsed.set(tab, next);
       return next;
     });
   const byId = new Map(options.map((item) => [item.id, item]));
@@ -60,10 +66,10 @@ export function LanguageDirectoryNavigation({
         scope={JSON.stringify([tab, query])}
         order={JSON.stringify(visible.map((item) => item.id))}
       />
-      {(languageTab || schemesTab) && (
+      {(layout || languageTab || schemesTab) && (
         <header>
-          <h2>{t(locale, 'app.info.catalog')}</h2>
-          {languageTab && (
+          <h2>{t(locale, layout ? 'app.metadata.projectLanguages' : 'app.info.catalog')}</h2>
+          {languageTab && !layout && (
             <PanelButton
               variant="ghost"
               disabled={locked || unavailable}
@@ -75,7 +81,7 @@ export function LanguageDirectoryNavigation({
         </header>
       )}
       <div className="directory-options">
-        {!languageTab && !schemesTab && (
+        {!layout && !languageTab && !schemesTab && (
           <FormField label={t(locale, 'app.directory.select')}>
             <input
               disabled={locked}
@@ -87,6 +93,12 @@ export function LanguageDirectoryNavigation({
           </FormField>
         )}
         {visible.map((o) => {
+          const profile = layout?.profiles.get(o.id)?.profile;
+          const count = schemesTab
+            ? model.schemes?.filter((s) => s.languageId === o.id).length
+            : tab === 'distribution'
+              ? profile?.places.length
+              : profile?.observations.length;
           const depth = o.parts.length - 1;
           const children = visible.filter((child) => child.parent === o.id);
           const expandable =
@@ -147,13 +159,28 @@ export function LanguageDirectoryNavigation({
                 onClick={() => choose(o.id)}
               >
                 <span className="directory-node">{o.label}</span>
+                {layout && !languageTab && (
+                  <small>
+                    {count
+                      ? tf(
+                          locale,
+                          schemesTab
+                            ? 'app.info.schemes'
+                            : tab === 'distribution'
+                              ? 'app.info.places'
+                              : 'app.info.records',
+                          { count },
+                        )
+                      : '—'}
+                  </small>
+                )}
                 {languageTab && (
                   <small>
                     {memberRoles.map((k) => t(locale, `app.workspace.${k}Languages`)).join(' · ')}
                   </small>
                 )}
               </PanelButton>
-              {languageTab && (
+              {languageTab && !layout && (
                 <LanguageDirectoryRowActions
                   name={o.label}
                   disabled={locked || unavailable}
@@ -180,6 +207,8 @@ export function DirectoryReturn({
   const locale = useLocale();
   return (
     <PanelButton
+      aria-label={t(locale, 'app.directory.backToDirectory')}
+      title={t(locale, 'app.directory.backToDirectory')}
       className="directory-narrow directory-return"
       variant="ghost"
       onClick={() => {
@@ -194,7 +223,8 @@ export function DirectoryReturn({
         });
       }}
     >
-      {t(locale, 'app.directory.backToDirectory')}
+      <JieyuIcon name="ArrowLeft" />
+      <span>{t(locale, 'app.directory.backToDirectory')}</span>
     </PanelButton>
   );
 }
@@ -202,7 +232,7 @@ export function DirectoryReturn({
 export function SchemeCatalog({ context, parts }: { context: DirectoryContext; parts: string[] }) {
   const locale = useLocale();
   const { model, language, edit } = context;
-  const schemes = model.schemes.filter((s) => s.languageId === language.id);
+  const schemes = model.schemes?.filter((s) => s.languageId === language.id);
   return (
     <div className="scheme-catalog">
       <header>
@@ -226,6 +256,37 @@ export function SchemeCatalog({ context, parts }: { context: DirectoryContext; p
       {!schemes.length && (
         <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmpty')}</p>
       )}
+    </div>
+  );
+}
+
+export function DirectoryPicker({
+  editing,
+  id,
+  selectNode,
+  options,
+}: {
+  editing: string;
+  id: string;
+  selectNode: (id: string) => void;
+  options: { id: string; path: string }[];
+}) {
+  const locale = useLocale();
+  return (
+    <div className="directory-narrow" hidden={!!editing}>
+      <select
+        className="select-caret"
+        aria-label={t(locale, 'app.directory.select')}
+        value={id}
+        disabled={!!editing}
+        onChange={(e) => selectNode(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.path}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

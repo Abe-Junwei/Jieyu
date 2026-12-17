@@ -577,7 +577,16 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 人物增量验收
 
-- 已采用 [项目信息与人物 351:1193](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1193)。技术实施另行授权。
+- 已采用 [项目信息与人物 351:1193](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1193)。第 1 批已授权公共布局，完整人物档案及指派另行实施。
 - 按新增设计验证七页签、条件隐藏、目录调宽、窄窗返回、滚动收缩、草稿与保存范围。至少检查 1328、960、748 主区，亮暗、中英文、125% 字号、长名、键盘、输入法、减少动态效果和底栏首末控件可达。
 - 验证人物增改、角色来源、授权证明、私密字段、编号冲突、移出与删除保护、查看材料后返回。覆盖单选与多选会话人、批量、匿名快速创建、状态筛选、分组去重和项目时长。
 - 实施后运行目标 Vitest、Chromium 与桌面流，复核正字法菜单 option:focus-visible 原有失败，不以静态预览替代。同步用户指南、翻译和独立持久化审查。
+
+### 第 1 批公共布局验证
+
+2026-12-17，基线 f0835225e。沿用已采用的 351:1193 与补充状态。保留现行田野面板开关。开启田野面板并设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=1` 进入新版。移除该变量或设为 0 恢复原布局。未更改项目格式、备份、交换版本或联网开关。
+
+- [工作区](../../../../src/pages/ProjectInfoWorkspace.tsx)共用一行标题和七个页签，无项目自定义定义时隐藏对应页签。基本信息和自定义字段左侧显示已保存的项目摘要与模块入口。右侧提供现有名称、位置、工作语言、说明、创建时间和内容统计。切换页签前保护草稿，原地保存后仍留在工作区。语言目录无搜索，按模块保存调宽，窄窗选择后进入详情，返回恢复焦点。
+- [参与者](../../../../src/pages/ProjectParticipants.tsx)使用现有说话人及其单角色，显示人数、搜索、分组和只读详情。受限记录排除实名搜索和显示。无编号时不生成临时编号。新增档案、扩展项目字段、人物多角色、会话人和统计按后续批次接入。正字法默认设置沿用现有业务操作，独立开关未改变角色生效规则。
+- [桌面验证](../../../../tests/e2e-desktop/project-info-workspace.spec.ts)使用合成项目、两种语言、参与者和项目自定义字段。设置新版开关和 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 后运行 `npm run test:e2e:desktop-project -- --grep "project information workspace"`。中英文均通过。加设 `JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1` 采集七个页签和离开确认框的亮暗截图与焦点，验证名称必填、菜单 Esc 回焦及人物搜索清空。核对 1560×960 七个模块、编辑时底栏位置、语言切换保护和取消、800×600 目录返回与回焦、暗色 140% 字号。截图在每次运行的 `test-results/project-info-workspace-project-information-workspace-*/` 下，不入库。
+- [保存与恢复](../../../../src/pages/DesktopMetadataDialog.test.tsx)通过实际桌面调用验证项目与语言保存、取消、离开、旧目标清除、工作语言恢复原顺序、冲突时重载新目录及提交未知先查回执。关闭 SQLite 会话后重开，核对名称和工作语言。独立静态复审通过。未以此替代完整人物档案、跨项目合并、手动长时试用或发布验收。用户指南登记开关与源码影响，默认开放后再更新公开步骤。

@@ -1,3 +1,5 @@
+import { useState, useRef } from 'react';
+import { ContextMenu } from '../components/ContextMenu';
 import { LanguageRemovalReferences } from './LanguageRemovalReferences';
 import { useLanguageRemoval } from './useLanguageRemoval';
 import { FormDeleteConfirmation } from '../components/ui/FormLayout';
@@ -113,6 +115,52 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
           });
         }}
       />
+    </>
+  );
+}
+
+export function LanguageProfileMenu({
+  name,
+  disabled,
+  onAction,
+}: Parameters<typeof LanguageDirectoryRowActions>[0]) {
+  const locale = useLocale();
+  const button = useRef<HTMLButtonElement>(null);
+  const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        ref={button}
+        disabled={disabled}
+        aria-label={t(locale, 'app.projectInfo.more')}
+        aria-haspopup="menu"
+        aria-expanded={!!point}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setPoint({ x: box.left, y: box.bottom });
+        }}
+      >
+        <JieyuIcon name="EllipsisVertical" className={JIEYU_ICON_INLINE} />
+      </button>
+      {point && (
+        <ContextMenu
+          {...point}
+          onClose={() => {
+            setPoint(null);
+            button.current?.focus();
+          }}
+          items={[
+            {
+              label: tf(locale, 'app.directory.deleteLanguage', { name }),
+              danger: true,
+              onClick: onAction,
+              disabled,
+            },
+          ]}
+        />
+      )}
     </>
   );
 }

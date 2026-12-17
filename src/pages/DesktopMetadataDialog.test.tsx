@@ -1517,3 +1517,192 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
       });
     }
   }));
+
+function workspaceFixture(unknown = false, custom = true) {
+  const before = featureFlags.desktopProjectInfoLayoutEnabled;
+  Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: true });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: before });
+  });
+  return fixture(unknown, custom, false, undefined, (session) => {
+    callDesktopSession(session, 'speakers.create', { name: 'Nima', operationId: 'nima' });
+  });
+}
+it('keeps project edits scoped to the detail, guards summary navigation and reopens committed data', async () => {
+  const context = workspaceFixture();
+  const name = await screen.findByDisplayValue('Original');
+  expect(screen.getAllByRole('tab')).toHaveLength(7);
+  const edit = (value: string) => fireEvent.change(name, { target: { value } });
+  edit('Draft');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(name).toHaveValue('Original');
+  edit('Revised');
+  fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+  expect(name).toHaveValue('Revised');
+  fireEvent.click(screen.getByRole('button', { name: /Participants/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+  expect(await screen.findByRole('searchbox')).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Nima' })).toBeVisible();
+  expect(context.close).not.toHaveBeenCalled();
+  expect(context.read().title.und).toBe('Revised');
+  fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+  expect(await screen.findByDisplayValue('Revised')).toBeVisible();
+  resetDesktopSessions();
+  const reopened = openDesktopSession(context.folder, [context.folder]);
+  expect(
+    (
+      callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot
+    ).title.und,
+  ).toBe('Revised');
+});
+it('hides undefined custom fields and keeps language directories free of search', async () => {
+  workspaceFixture(false, false);
+  await screen.findByDisplayValue('Original');
+  expect(screen.getAllByRole('tab')).toHaveLength(6);
+  for (const id of ['languages', 'orthographies', 'distribution', 'usage']) {
+    fireEvent.click(document.getElementById('project-info-' + id + '-tab')!);
+    await waitFor(() => expect(document.querySelector('.directory-choice')).toBeEnabled());
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(document.querySelector('.directory-choice')).toHaveTextContent('Karang');
+  }
+});
+
+it('keeps the target after an uncertain project save and checks the receipt before navigating', async () => {
+  const context = workspaceFixture(true);
+  const name = await screen.findByDisplayValue('Original');
+  const revision = context.read().revision;
+  fireEvent.change(name, { target: { value: 'Once' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+  const check = await screen.findByRole('button', { name: 'Check save result' });
+  expect(name).toBeDisabled();
+  expect(screen.getByRole('tab', { name: 'Participants' })).toBeDisabled();
+  context.allow();
+  fireEvent.click(check);
+  await screen.findByRole('searchbox');
+  expect(context.read().revision).toBe(revision + 1);
+  expect(context.close).not.toHaveBeenCalled();
+});
+it('discards or commits the active language before changing modules without closing the workspace', async () => {
+  const context = workspaceFixture();
+  await screen.findByDisplayValue('Original');
+  const tab = (id: string) =>
+    fireEvent.click(document.getElementById('project-info-' + id + '-tab')!);
+  tab('languages');
+  const edit = async (value: string) => {
+    const field = await screen.findByDisplayValue('Karang');
+    fireEvent.change(field, { target: { value } });
+    tab('people');
+    await screen.findByRole('dialog', { name: 'Save your changes?' });
+  };
+  await edit('Discard me');
+  fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+  await screen.findByRole('searchbox');
+  tab('languages');
+  await edit('Revised language');
+  fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+  await screen.findByRole('searchbox');
+  expect(context.close).not.toHaveBeenCalled();
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(context.folder, [context.folder]);
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'language' })).toMatchObject({
+    name: { und: 'Revised language' },
+  });
+});
+
+it('clears an invalid navigation intent when the user restores the project name', async () => {
+  const context = workspaceFixture();
+  const field = await screen.findByDisplayValue('Original');
+  fireEvent.change(field, { target: { value: '' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  fireEvent.change(field, { target: { value: 'Original' } });
+  fireEvent.change(field, { target: { value: 'Second edit' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(context.read().title.und).toBe('Second edit'));
+  await waitFor(() => expect(field).toBeEnabled());
+  expect(screen.getByRole('tab', { name: 'Basic information' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+it('inspects the original language receipt before resuming a pending tab change', async () => {
+  const context = workspaceFixture(true);
+  await screen.findByDisplayValue('Original');
+  const calls = vi.spyOn(context.host, 'desktopCall');
+  fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+  fireEvent.change(await screen.findByDisplayValue('Karang'), { target: { value: 'Saved once' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  context.allow();
+  calls.mockClear();
+  fireEvent.click(retry);
+  await screen.findByRole('searchbox');
+  expect(calls.mock.calls[0]?.[1]).toBe('units.inspectEdit');
+  expect(calls.mock.calls.map((call) => call[1])).not.toContain('project.metadata.update');
+});
+it('reloads the catalog after a conflict and preserves working language order on recheck', async () => {
+  const context = workspaceFixture();
+  const field = await screen.findByDisplayValue('Original');
+  const extra = addWorkingLanguage(context);
+  fireEvent.change(field, { target: { value: 'Stale' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await screen.findByRole('button', { name: 'Load latest content' });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await screen.findByRole('checkbox', { name: 'Chinese' });
+  const first = screen.getByRole('checkbox', { name: 'Karang' });
+  fireEvent.click(first);
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  fireEvent.click(first);
+  expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+  fireEvent.change(field, { target: { value: 'Latest' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(context.read().title.und).toBe('Latest'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(context.folder, [context.folder]);
+  const saved = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+    id: 'project',
+  }) as MetadataSnapshot;
+  expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['language', extra]);
+});
+
+function addWorkingLanguage(context: ReturnType<typeof workspaceFixture>) {
+  const extra = (
+    callDesktopSession(context.sessionId, 'catalog.ensureProjectDefinition', {
+      iso6393: 'zho',
+      name: { und: 'Chinese' },
+      sourceType: 'user-custom',
+    }) as { id: string }
+  ).id;
+  const before = context.read();
+  callDesktopSession(context.sessionId, 'project.metadata.update', {
+    id: 'project',
+    expectedRevision: before.revision,
+    operationId: 'external-lang',
+    patch: {
+      objectLanguages: before.objectLanguages,
+      workingLanguages: [...before.workingLanguages, { languageId: extra, orthographyId: null }],
+      newLanguages: [],
+    },
+  });
+  return extra;
+}
+it('refreshes the whole catalog after another edit intervenes before receipt inspection', async () => {
+  const context = workspaceFixture(true);
+  const field = await screen.findByDisplayValue('Original');
+  fireEvent.change(field, { target: { value: 'Once' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  const check = await screen.findByRole('button', { name: 'Check save result' });
+  addWorkingLanguage(context);
+  context.allow();
+  fireEvent.click(check);
+  expect(await screen.findByRole('checkbox', { name: 'Chinese' })).toBeChecked();
+  expect(field).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Check save result' })).toBeNull();
+  expect(context.read().revision).toBe(2);
+});

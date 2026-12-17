@@ -287,7 +287,13 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  * One bridge call per action. A lost response is returned as a failure and is not sent again,
  * except for receipted edits (ADR-0129), which ask the library by operation id first.
  */
-export function createDesktopClient(bridge: DesktopBridge) {
+export function createDesktopClient(
+  bridge: DesktopBridge,
+  options?: { inspectRepeatedEdit?: boolean },
+) {
+  // A directory retry retains the same client and operation ID. Require a definitive
+  // negative receipt before resending. Other callers keep their existing protocol.
+  let previousEdit: string | undefined;
   async function once<K extends keyof DesktopOperations>(
     sessionId: string,
     method: K,
@@ -314,6 +320,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: EDIT_KINDS[method],
         payload,
       });
+    if (options?.inspectRepeatedEdit === true) {
+      const key = JSON.stringify([sessionId, method, operationId]);
+      if (previousEdit === key) {
+        const prior = await inspect().catch(() => null);
+        if (prior?.status === 'committed') return prior.result as DesktopOperations[K]['output'];
+        if (prior?.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN);
+      }
+      previousEdit = key;
+    }
     try {
       return await once(sessionId, method, args);
     } catch (error) {

@@ -1,5 +1,6 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
-import { DeleteLanguage } from './LanguageDirectoryRowActions';
+import { DeleteLanguage, LanguageProfileMenu } from './LanguageDirectoryRowActions';
 import { useLanguageDraft } from './useLanguageDraft';
 import { LanguageBindings, LanguageSummary } from './LanguageBindings';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -157,7 +158,10 @@ export function ProfileFields({
               {base.map((field) => fieldRow(field))}
             </FormGrid>
           </FormDisclosure>
-          <FormDisclosure title={t(locale, 'app.info.classification')} initial>
+          <FormDisclosure
+            title={t(locale, 'app.info.classification')}
+            initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+          >
             <FormGrid>{classification.map((field) => fieldRow(field))}</FormGrid>
           </FormDisclosure>
         </>
@@ -216,7 +220,26 @@ export function ProfileFields({
       )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
-        <LanguageSummary context={local} preview={preview} />
+        {featureFlags.desktopProjectInfoLayoutEnabled && (
+          <div className="info-actions">
+            <PanelButton
+              variant="ghost"
+              disabled={context.model.recordOpen}
+              onClick={() => context.edit('register')}
+            >
+              {t(locale, 'app.directory.add')}
+            </PanelButton>
+            <LanguageProfileMenu
+              name={label}
+              disabled={context.model.recordOpen || !!context.language.parentId}
+              onAction={() => context.edit('delete/' + context.language.id)}
+            />
+          </div>
+        )}
+        <LanguageSummary
+          context={featureFlags.desktopProjectInfoLayoutEnabled ? context : local}
+          preview={featureFlags.desktopProjectInfoLayoutEnabled ? {} : preview}
+        />
       </div>
       {form}
       <DesktopLanguageChildren

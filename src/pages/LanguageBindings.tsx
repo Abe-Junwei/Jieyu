@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { InfoSummary } from './ProjectInfoDetails';
 import { profileDisplayValue } from './LanguageProfileField';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useId, useRef, useLayoutEffect, useState } from 'react';
@@ -148,7 +150,11 @@ export function LanguageBindings({
   };
   return (
     <div ref={container} className="language-bindings">
-      <FormDisclosure title={t(locale, 'app.directory.role')} initial>
+      <FormDisclosure
+        title={t(locale, 'app.directory.role')}
+        initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+        caption={active.map((role) => t(locale, `app.workspace.${role}Languages`)).join(' · ')}
+      >
         <RoleChecks
           checked={(role) => !!member(role)}
           change={toggle}
@@ -172,7 +178,11 @@ export function LanguageBindings({
         )}
       </FormDisclosure>
       <div className="language-scheme-overview">
-        <FormDisclosure title={t(locale, 'app.directory.orthographies')} initial>
+        <FormDisclosure
+          title={t(locale, 'app.directory.orthographies')}
+          initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+          caption={choices.map((choice) => dashboardTitle(choice.name, locale)).join(' · ')}
+        >
           {choices.length ? (
             <ul>
               {choices.map((scheme) => {
@@ -225,6 +235,16 @@ export function LanguageSummary({
     .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
     .filter(Boolean);
   const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
+  if (featureFlags.desktopProjectInfoLayoutEnabled)
+    return (
+      <InfoSummary
+        rows={[
+          [t(locale, 'app.directory.role'), roles.join(' · ')],
+          [t(locale, 'app.info.classification'), classification.join(' · ')],
+          [t(locale, 'app.directory.orthographies'), tf(locale, 'app.info.schemes', { count })],
+        ]}
+      />
+    );
   return (
     <div className="directory-language-summary">
       <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>

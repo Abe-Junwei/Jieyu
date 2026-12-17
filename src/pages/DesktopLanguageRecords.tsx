@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
@@ -195,7 +197,27 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
     <>
       <div className="directory-title">
         <h2>{t(locale, 'app.directory.usage')}</h2>
-        <p>{[label, ...roles.map((role) => t(locale, `app.workspace.${role}`))].join(' · ')}</p>
+        {featureFlags.desktopProjectInfoLayoutEnabled ? (
+          <InfoSummary
+            rows={[
+              [t(locale, 'app.metadata.projectLanguages'), label],
+              [
+                t(locale, 'app.directory.role'),
+                roles.map((role) => t(locale, `app.workspace.${role}`)).join(' · '),
+              ],
+              [
+                t(locale, 'app.directory.usage'),
+                tf(locale, 'app.info.records', { count: records.length }),
+              ],
+              [
+                t(locale, 'app.projectInfo.recent'),
+                String(Math.max(0, ...records.map((r) => r.year ?? 0)) || '—'),
+              ],
+            ]}
+          />
+        ) : (
+          <p>{[label, ...roles.map((role) => t(locale, `app.workspace.${role}`))].join(' · ')}</p>
+        )}
       </div>
       <div className="directory-groups">
         {(Object.keys(columns) as Metric[]).map((k) => {

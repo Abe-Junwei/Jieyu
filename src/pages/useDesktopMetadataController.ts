@@ -13,6 +13,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
 import {
+  metadataUpdateInput,
   type DirectoryData,
   readDirectory,
   mergeDirectoryLists,
@@ -32,6 +33,7 @@ export function useDesktopMetadataController(
   id: string,
   onClose: () => void,
   openingSource = false,
+  onSaved?: () => void,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
@@ -61,50 +63,48 @@ export function useDesktopMetadataController(
       ? client.getProjectMetadata(sessionId, id)
       : client.getManuscriptMetadata(sessionId, id);
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
+    const selections = metadataLists(next, entries);
     setSnapshot(next);
     setDescription(next.description ?? '');
     setName(dashboardTitle(next.title, locale));
-    setLists(metadataLists(next, entries));
+    setLists(selections);
     setFieldValues(next.fieldValues);
     setConflict(null);
     request.current = null;
   };
   const [recordOpen, setRecordOpen] = useState(false);
   const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
+  const refresh = async (preserve?: { revision: number }) => {
+    const [next, languages, fields, folder] = await Promise.all([
+      read(),
+      client.listLanguages(sessionId),
+      client.listCustomFieldDefinitions(sessionId),
+      kind === 'project' ? client.getProjectLocation(sessionId) : Promise.resolve(''),
+    ]);
+    const data = await readDirectory(client, sessionId, languages, next, host, locale);
+    const { orthographies, entries } = data;
+    if (!current()) return;
+    setCatalog(entries);
+    setLocation(folder);
+    setDefinitions(fields.filter((field) => field.targetType === kind));
+    setDirectory({ nodes: languages, schemes: orthographies });
+    if (preserve && snapshot) {
+      if (next.revision !== preserve.revision) {
+        setConflict(next);
+        return;
+      }
+      const merged = mergeDirectoryLists(snapshot, next, entries, lists, setConflict);
+      setSnapshot(next);
+      setLists(merged);
+    } else adopt(next, entries);
+  };
   const load = async (preserve?: { revision: number }) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setFailed(false);
     try {
-      const [next, languages, fields, folder] = await Promise.all([
-        read(),
-        client.listLanguages(sessionId),
-        client.listCustomFieldDefinitions(sessionId),
-        kind === 'project' ? client.getProjectLocation(sessionId) : Promise.resolve(''),
-      ]);
-      const { orthographies, entries } = await readDirectory(
-        client,
-        sessionId,
-        languages,
-        next,
-        host,
-        locale,
-      );
-      if (!current()) return;
-      setCatalog(entries);
-      setLocation(folder);
-      setDefinitions(fields.filter((field) => field.targetType === kind));
-      setDirectory({ nodes: languages, schemes: orthographies });
-      if (preserve && snapshot) {
-        if (next.revision !== preserve.revision) {
-          setConflict(next);
-          return;
-        }
-        const merged = mergeDirectoryLists(snapshot, next, entries, lists, setConflict);
-        setSnapshot(next);
-        setLists(merged);
-      } else adopt(next, entries);
+      await refresh(preserve);
     } catch {
       if (current()) setFailed(preserve ?? true);
     } finally {
@@ -128,10 +128,17 @@ export function useDesktopMetadataController(
       name !== dashboardTitle(snapshot.title, locale) ||
       metadataFieldsChanged(snapshot, languageFields, fieldValues));
   const blocker = useRef<Blocker>(null);
-  const complete = async () => {
+  const complete = async (saved?: MetadataSnapshot) => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
-    onClose();
+    if (onSaved && !blocker.current?.proceed) {
+      if (saved) adopt(saved, catalog);
+      else await refresh();
+      if (!current()) return;
+      setUnknown(false);
+      setLeaving(false);
+      onSaved();
+    } else onClose();
     blocker.current?.proceed?.();
     if (openingSource && refreshed) return;
     showToast(
@@ -143,10 +150,7 @@ export function useDesktopMetadataController(
     if (!snapshot || pending.current || unknown || conflict) return;
     setErrorText(null);
     setValidationAttempt((value) => value + 1);
-    if (!dirty) {
-      onClose();
-      return;
-    }
+    if (!dirty) return onClose();
     if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
       setLeaving(false);
       reveal?.(!name.trim() ? 'basic' : 'languages');
@@ -157,29 +161,16 @@ export function useDesktopMetadataController(
       reveal?.('custom');
       return;
     }
-    const input = {
-      id,
-      expectedRevision: snapshot.revision,
-      ...(kind === 'manuscript' ? { expectedGeneration: snapshot.lifecycleGeneration! } : {}),
-      patch: {
-        ...languageFields,
-        description: description.trim() ? description : null,
-        title: name,
-        fieldValues: {
-          ...Object.fromEntries(Object.keys(snapshot.fieldValues).map((key) => [key, null])),
-          ...fieldValues,
-        },
-      },
-    };
+    const input = metadataUpdateInput(snapshot, languageFields, name, description, fieldValues);
     const attempt = { ...input, operationId: globalThis.crypto.randomUUID() };
     request.current = attempt;
     pending.current = true;
     setBusy(true);
     try {
-      await (kind === 'project'
+      const saved = await (kind === 'project'
         ? client.updateProjectMetadata(sessionId, input, attempt.operationId)
         : client.updateManuscriptMetadata(sessionId, input, attempt.operationId));
-      if (current()) await complete();
+      if (current()) await complete(saved);
     } catch (error) {
       if (!current()) return;
       setLeaving(false);
@@ -265,7 +256,6 @@ export function useDesktopMetadataController(
     conflict,
     leaving,
     dirty,
-    // Retry only the read after a directory commit, keeping the parent draft and its merge base.
     load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
     recordOpen,
@@ -294,8 +284,14 @@ export function useDesktopMetadataController(
       onClose();
       blocker.current?.proceed?.();
     },
-    useLatest: () => {
-      if (conflict) adopt(conflict, catalog);
+    resetDraft: () => {
+      if (!snapshot || pending.current || unknown) return;
+      if (conflict) void load();
+      else adopt(snapshot, catalog);
+      setLeaving(false);
+      setValidationAttempt(0);
+      blocker.current?.reset?.();
     },
+    useLatest: () => void load(),
   };
 }

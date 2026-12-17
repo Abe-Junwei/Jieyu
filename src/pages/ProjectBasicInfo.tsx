@@ -11,7 +11,7 @@ import {
 } from './desktopDashboardDisplay';
 import { ProjectColumns } from './ProjectColumns';
 
-function ContentRows({ data }: { data: ProjectOverview }) {
+export function ContentRows({ data }: { data: ProjectOverview }) {
   const locale = useLocale();
   const counts = data.contentCounts;
   const names = (role: 'object' | 'working') =>
