@@ -376,12 +376,41 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.directory .observation-table .observation-prefer {
-  display: block;
-  margin-inline-start: -8px;
-  margin-top: 4px;
-  text-align: start;
-  white-space: normal;
+.metric-table tr > :last-child {
+  width: 18em;
+}
+.metric-table[data-kind='vitality'] tr > :first-child {
+  width: 23%;
+}
+.metric-table tbody :is(th, td) {
+  vertical-align: middle;
+  padding-block: 10px;
+}
+.metric-table .observation-actions {
+  align-items: center;
+  gap: 4px;
+}
+@container detail (width < 54em) {
+  .metric-table tr > :last-child {
+    width: 10em;
+  }
+  .metric-table :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+@container detail (width < 35em) {
+  .metric-table tr > :last-child {
+    width: 30%;
+  }
+  .metric-table[data-kind='vitality'] tr > :first-child {
+    width: 20%;
+  }
+  .metric-table :is(th, .observation-prefer) {
+    text-wrap: balance;
+  }
+  .metric-table :is(th, td) {
+    padding-inline: 4px;
+  }
 }
 .directory aside header {
   justify-content: space-between;

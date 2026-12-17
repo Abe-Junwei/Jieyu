@@ -3798,22 +3798,22 @@
     ]
   },
   {
-    "scope": "directory-observations",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "scope": "info-vitality-columns",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/ObservationTable.tsx": "fe0153e564755d8f"
+      "src/pages/ObservationTable.tsx": "1ed3db56312b32ae"
     },
-    "capturedAt": "2026-12-14T13:04:26.517Z",
+    "capturedAt": "2026-12-17T13:01:48.312Z",
     "light": {
-      "image": "6f16173a02811f9d",
-      "focused": 5
+      "image": "4e11158b6899e659",
+      "focused": 20
     },
     "dark": {
-      "image": "7cbd9cf45e57dafb",
-      "focused": 5
+      "image": "b35297dbdd036038",
+      "focused": 20
     },
-    "keyboard": "有数据的观测表逐项检查按钮焦点，取消修改首选后回到对应行。",
-    "error": "同年存在两条人口记录，取消编辑和删除不移除原记录。",
+    "keyboard": "人口与活力记录共用右侧操作列。取消设为当年首选回到该行原按钮，确认后年份旁只显示首选标记，操作列保留编辑、移除。",
+    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "related": [
       {
         "scope": "directory-observations",
@@ -3828,6 +3828,19 @@
           "focused": 5
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"
+      },
+      {
+        "scope": "directory-observations",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "6f16173a02811f9d",
+          "focused": 5
+        },
+        "dark": {
+          "image": "7cbd9cf45e57dafb",
+          "focused": 5
+        },
+        "capturedAt": "2026-12-14T13:04:26.517Z"
       }
     ]
   },
@@ -4710,22 +4723,22 @@
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
   },
   {
-    "scope": "info-workspace-orthographies",
+    "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T12:52:58.361Z",
+    "capturedAt": "2026-12-17T13:01:47.455Z",
     "light": {
-      "image": "7102891f5d50696e",
-      "focused": 22
+      "image": "5e3734be6be3d63f",
+      "focused": 13
     },
     "dark": {
-      "image": "1608cc2b90d3f7e8",
-      "focused": 22
+      "image": "a857af698aeca70b",
+      "focused": 13
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "3d3fb0862a6d54c1"
+      "src/styles/pages/desktop-language-directory.css": "c18547b01152e92e"
     },
-    "keyboard": "正字法目录使用当前页签名称，检查三级节点焦点、折叠和选中。子级背景图为 none，桌面窄窗从目录进入正字法。",
-    "error": "布局开关关闭时继续使用旧样式，未修改单选和复选框原有公共间距。",
+    "keyboard": "人口与活力记录共用右侧操作列。取消设为当年首选回到该行原按钮，确认后年份旁只显示首选标记，操作列保留编辑、移除。",
+    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。"
@@ -4810,6 +4823,19 @@
           "focused": 7
         },
         "capturedAt": "2026-12-17T12:19:08.219Z"
+      },
+      {
+        "scope": "info-workspace-orthographies",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "light": {
+          "image": "7102891f5d50696e",
+          "focused": 22
+        },
+        "dark": {
+          "image": "1608cc2b90d3f7e8",
+          "focused": 22
+        },
+        "capturedAt": "2026-12-17T12:52:58.361Z"
       }
     ]
   },

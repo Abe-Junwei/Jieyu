@@ -315,6 +315,35 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(groups.getByRole('table')).toContainText('350');
             await expect(groups.getByRole('table')).toContainText('200');
             await expect(count).toHaveCount(0);
+            const vitality = groups
+              .locator('details')
+              .filter({
+                has: page.locator('summary').filter({ hasText: zh ? '语言活力' : 'Vitality' }),
+              });
+            await vitality.locator('summary').click();
+            await vitality.locator('input[type=number]').first().fill('2015');
+            await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');
+            await vitality.locator('[name=endangerment_level]').selectOption('safe');
+            await vitality.locator('[name=aes_status]').selectOption('threatened');
+            await vitality.locator('[name=egids]').fill('6a');
+            await bar.locator('[data-form-command=submit]').click();
+            const table = vitality.getByRole('table');
+            await expect(table.getByRole('columnheader')).toHaveCount(5);
+            await expect(table.getByRole('cell').nth(0)).toHaveText(zh ? '安全' : 'Safe');
+            await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '受威胁' : 'Threatened');
+            await expect(table.getByRole('cell').nth(2)).toHaveText('6a');
+            await expect(table.getByRole('rowheader').getByRole('button')).toHaveCount(0);
+            const prefer = table.getByRole('cell').last().locator('.observation-prefer');
+            await expect(prefer).toBeVisible();
+            await capturePanelThemes(workspace, 'info-vitality-columns');
+            await prefer.click();
+            await expect(workspace.getByRole('checkbox')).toBeChecked();
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(prefer).toBeFocused();
+            await prefer.click();
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(table.locator('.observation-preferred')).toBeVisible();
+            await expect(prefer).toHaveCount(0);
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
             await note.fill('Draft');

@@ -16,7 +16,11 @@ export function ObservationTable({
   const locale = useLocale();
   const unknown = t(locale, 'app.directory.unknown');
   return (
-    <table className="observation-table" aria-label={t(locale, `app.directory.${kind}`)}>
+    <table
+      className="observation-table metric-table"
+      data-kind={kind}
+      aria-label={t(locale, `app.directory.${kind}`)}
+    >
       <thead>
         <tr>
           <th scope="col">{t(locale, 'app.info.yearSource')}</th>
@@ -25,12 +29,14 @@ export function ObservationTable({
               <th scope="col">{t(locale, 'app.info.first')}</th>
               <th scope="col">{t(locale, 'app.info.second')}</th>
             </>
+          ) : kind === 'vitality' ? (
+            metrics[kind].map((key) => (
+              <th scope="col" key={key}>
+                {fieldLabel(locale, key)}
+              </th>
+            ))
           ) : (
-            <th scope="col">
-              {kind === 'vitality'
-                ? t(locale, 'app.info.assessment')
-                : t(locale, `app.directory.${kind}`)}
-            </th>
+            <th scope="col">{t(locale, `app.directory.${kind}`)}</th>
           )}
           <th scope="col">{t(locale, 'app.info.actions')}</th>
         </tr>
@@ -48,21 +54,10 @@ export function ObservationTable({
                 <span>
                   {r.year ?? unknown}　{r.source}
                 </span>
-                {r.is_preferred === 1 ? (
+                {r.is_preferred === 1 && (
                   <span className="observation-preferred">
                     {t(locale, 'app.directory.preferredLabel')}
                   </span>
-                ) : (
-                  <PanelButton
-                    size="compact"
-                    variant="ghost"
-                    className="observation-prefer"
-                    id={'observation-prefer-' + r.id}
-                    aria-label={t(locale, 'app.info.prefer') + ' · ' + identity}
-                    onClick={() => open(r.id, r, 'prefer')}
-                  >
-                    {t(locale, 'app.info.prefer')}
-                  </PanelButton>
                 )}
               </th>
               {kind === 'population' ? (
@@ -76,20 +71,27 @@ export function ObservationTable({
                   <td>{value('speaker_count_l2')}</td>
                 </>
               ) : (
-                <td>
-                  {metrics[kind]
-                    .filter((key) => r.values[key] != null)
-                    .map((key) => (
-                      <div key={key}>
-                        {kind === 'vitality' && fieldLabel(locale, key) + ' · '}
-                        {value(key)}
-                        {kind === 'literacy' && '%'}
-                      </div>
-                    ))}
-                </td>
+                metrics[kind].map((key) => (
+                  <td key={key}>
+                    {value(key)}
+                    {kind === 'literacy' && r.values[key] != null && '%'}
+                  </td>
+                ))
               )}
               <td>
                 <div className="observation-actions">
+                  {r.is_preferred !== 1 && (
+                    <PanelButton
+                      size="compact"
+                      variant="ghost"
+                      className="observation-prefer"
+                      id={'observation-prefer-' + r.id}
+                      aria-label={t(locale, 'app.info.prefer') + ' · ' + identity}
+                      onClick={() => open(r.id, r, 'prefer')}
+                    >
+                      {t(locale, 'app.info.prefer')}
+                    </PanelButton>
+                  )}
                   <PanelButton
                     aria-label={t(locale, 'app.directory.edit') + ' · ' + identity}
                     id={'observation-' + r.id}
