@@ -562,7 +562,20 @@ it('rejects a visible but incorrect shared control focus ring in either theme', 
     writeFileSync(prefix + '-' + theme + '.focus.json', JSON.stringify([button]));
   }
   expect(captureProof(prefix).dark.focused).toBe(1);
-  for (const change of [{ offset: '1px' }, { outline: 'black solid 2px' }]) {
+  const toggle = {
+    ...button,
+    type: 'button',
+    className: 'panel-button directory-tree-toggle',
+    offset: '-1.5px',
+  };
+  writeFileSync(prefix + '-dark.focus.json', JSON.stringify([toggle]));
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  for (const change of [
+    { offset: '1px' },
+    { outline: 'black solid 2px' },
+    { ...toggle, className: 'panel-button' },
+    { ...toggle, offset: '2px' },
+  ]) {
     writeFileSync(prefix + '-dark.focus.json', JSON.stringify([{ ...button, ...change }]));
     expect(() => captureProof(prefix)).toThrow('failed focus check');
   }

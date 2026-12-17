@@ -167,6 +167,12 @@ export function inspect(file, before, after) {
   return { hash: digest(after), issues };
 }
 
+function focusOffset(control) {
+  if (control.type === 'button' && control.className?.split(/\s+/).includes('directory-tree-toggle'))
+    return '-1.5px';
+  return control.expectedOffset === '-4px' && control.type === 'button' ? '-4px' : '2px';
+}
+
 // Keep screenshots in Playwright output. Commit only their fingerprints and measured focus counts.
 export function captureProof(prefix) {
   const proof = { capturedAt: statSync(prefix + '-dark.focus.json').mtime.toISOString() };
@@ -182,9 +188,7 @@ export function captureProof(prefix) {
         (c) =>
           !c.focused ||
           !c.visible ||
-          (c.expected &&
-            (c.outline !== c.expected ||
-              c.offset !== (c.expectedOffset === '-4px' && c.type === 'button' ? '-4px' : '2px'))) ||
+          (c.expected && (c.outline !== c.expected || c.offset !== focusOffset(c))) ||
           (c.outline.includes('none') && c.shadow === 'none'),
       )
     )

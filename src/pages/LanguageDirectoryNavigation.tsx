@@ -63,6 +63,7 @@ export function LanguageDirectoryNavigation({
       <MotionRows
         root={directoryRef}
         selector=".directory-tree-row"
+        animateExit={false}
         scope={JSON.stringify([tab, query])}
         order={JSON.stringify(visible.map((item) => item.id))}
       />

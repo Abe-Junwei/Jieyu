@@ -430,6 +430,10 @@
   flex: 1;
   min-width: 0;
 }
+/* The language name starts at the toggle's edge. Keep keyboard focus inside. */
+.directory-tree-toggle:focus-visible {
+  outline-offset: -1.5px;
+}
 .directory-tree-toggle svg {
   width: 16px;
   height: 16px;

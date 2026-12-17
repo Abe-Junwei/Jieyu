@@ -1893,6 +1893,41 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(schemeTree.locator('.directory-tree-row[data-selected=true]')).toHaveCSS('height', '44px');
         await capturePanelThemes(editor, 'directory-scheme-tree');
         const branch = schemeTree.getByRole('button', { name: south, exact: true });
+        const toggle = schemeTree
+          .locator('.directory-tree-row')
+          .filter({ has: page.getByRole('button', { name: south, exact: true }) })
+          .locator('button.directory-tree-toggle');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        // Observe the collapse commit before even a short exit animation can finish.
+        await toggle.evaluate((button) => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            const copy = document.querySelector('.directory-tree-row[data-motion-exit]');
+            button.setAttribute('data-exit-copy', String(!!copy));
+          });
+          observer.observe(button, { attributeFilter: ['aria-expanded'] });
+        });
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(varietyName).toHaveCount(0);
+        expect(await toggle.getAttribute('data-exit-copy')).toBe('false');
+        await expect(toggle).toHaveCSS('outline-style', 'none');
+        await toggle.press('Enter');
+        await expect(varietyName).toBeVisible();
+        await toggle.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveCSS('outline-style', 'solid');
+        await expect(toggle).toHaveCSS('outline-offset', '-1.5px');
+        await capturePanelThemes(schemeTree, 'directory-fold');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await toggle.press('Space');
+        await expect(varietyName).toHaveCount(0);
+        await expect(toggle.locator('svg')).toHaveCSS('rotate', 'none');
+        await toggle.press('Enter');
+        await expect(varietyName).toBeVisible();
+        await expect(toggle.locator('svg')).toHaveCSS('rotate', '90deg');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
         await branch.press('ArrowLeft');
         await expect(schemeTree.getByRole('button', { name: river, exact: true })).toBeHidden();
         await branch.press('ArrowRight');

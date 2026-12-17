@@ -4348,7 +4348,6 @@
       "src/pages/DesktopLanguageDetails.tsx": "3c5355c8e6ede4d0",
       "src/pages/DesktopLanguageDirectory.tsx": "49cd82c05ab2351a",
       "src/pages/LanguageBindings.tsx": "07bb5c1c45b45ba5",
-      "src/pages/LanguageDirectoryNavigation.tsx": "86c00144c2c0a886",
       "src/pages/LanguageDirectoryRowActions.tsx": "d2d3a46f353c51df"
     },
     "keyboard": "语言详情更多菜单按 Esc 返回触发按钮，检查目录与基本信息表单的亮暗焦点。",
@@ -4657,27 +4656,56 @@
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
   },
   {
-    "scope": "directory-scheme-default",
+    "scope": "directory-fold",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-17T11:55:47.163Z",
+    "capturedAt": "2026-12-17T12:19:08.219Z",
     "light": {
-      "image": "aa617b784e579746",
+      "image": "4ec7a891889d642e",
       "focused": 7
     },
     "dark": {
-      "image": "b0215b9f4ee44932",
+      "image": "8008c5a7d8c0d992",
       "focused": 7
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "70fa2d41b9300d0f"
+      "src/pages/LanguageDirectoryNavigation.tsx": "68124d10497667b0",
+      "src/styles/pages/desktop-language-directory.css": "4ae33a3d64d259a9"
     },
-    "keyboard": "进入设为默认后首个单选框获焦，取消返回原按钮。键盘展开正字法选择器后检查选项焦点，Esc 返回。",
-    "error": "人口记录输入负人数后保存，焦点返回人数输入框；取消后回到添加记录。中英文检查项目角色、默认范围和首选记录的文字间距与居中。",
+    "keyboard": "Tab 和 Shift+Tab 回到折叠箭头，亮暗焦点环内收。Enter、空格及语言行左右键均可折叠和展开，窄窗返回选中行。",
+    "error": "展开和收起只切换本地可见行，无写入失败分支。鼠标收起不产生脱离目录的方言或土语副本，减少动态效果时箭头仍指示展开状态。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。"
     },
     "related": [
+      {
+        "scope": "directory-fold",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T12:18:50.350Z",
+        "light": {
+          "image": "9ebea5536247ee75",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b0aa4ed7a26575b9",
+          "focused": 7
+        },
+        "result": "英文目录检查鼠标收起无边框副本、键盘焦点内收和减少动态效果。"
+      },
+      {
+        "scope": "directory-scheme-default",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:47.163Z",
+        "light": {
+          "image": "aa617b784e579746",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b0215b9f4ee44932",
+          "focused": 7
+        },
+        "result": "进入设为默认后首个单选框获焦，取消返回原按钮。键盘展开正字法选择器后检查选项焦点，Esc 返回。人口记录输入负人数后保存，焦点返回人数输入框；取消后回到添加记录。中英文检查项目角色、默认范围和首选记录的文字间距与居中。"
+      },
       {
         "scope": "project-info-languages",
         "spec": "tests/e2e-desktop/project-creation-form.spec.ts",

@@ -93,8 +93,10 @@ export async function capturePanelThemes(
               offset: style.outlineOffset,
               expected: node.matches('.panel-button, .icon-btn, input[type="checkbox"], input[type="radio"]')
                 ? expected : undefined,
-              expectedOffset: node.matches('.project-info-page .desktop-tabs-underline button')
-                ? '-4px' : '2px',
+              expectedOffset: node.matches('button.directory-tree-toggle')
+                ? '-1.5px'
+                : node.matches('.project-info-page .desktop-tabs-underline button')
+                  ? '-4px' : '2px',
               shadow: style.boxShadow,
               invalid: node.getAttribute('aria-invalid'),
             });
