@@ -1,4 +1,4 @@
-import { FormSectionHeading } from '../components/ui/FormLayout';
+import { DistributionMapPanel } from './DistributionMapPanel';
 import { featureFlags } from '../ai/config/featureFlags';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
@@ -18,7 +18,8 @@ import type { Map as MapView } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-interface Props {
+export interface MapProps {
+  describe?: (p: Place) => string;
   host: DesktopReadHost;
   sessionId: string;
   languageId: string;
@@ -40,7 +41,7 @@ function OnlineMap({
   change,
   fail,
   connectionKey,
-}: Props & { fail: () => void; connectionKey: string }) {
+}: MapProps & { fail: () => void; connectionKey: string }) {
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<{ map: MapView; gl: typeof import('maplibre-gl') } | null>(null);
@@ -117,12 +118,15 @@ function OnlineMap({
     };
   }, [host.mapTile, sessionId, languageId, connectionKey]);
   const points = draft ? [...places.filter((p) => p.id !== draft.id), draft] : places;
+  const numbered = featureFlags.desktopProjectInfoLayoutEnabled
+    ? places.filter((p) => p.latitude !== null && p.longitude !== null)
+    : places;
   const coords = JSON.stringify(
     points.map((p) => [
       p.id,
       p.longitude,
       p.latitude,
-      places.findIndex((o) => o.id === p.id) + 1 || places.length + 1,
+      numbered.findIndex((o) => o.id === p.id) + 1 || numbered.length + 1,
     ]),
   );
   const editing = draft?.id;
@@ -187,7 +191,7 @@ function Search({
   host: DesktopReadHost;
   sessionId: string;
   languageId: string;
-  change: Props['change'];
+  change: MapProps['change'];
   close: () => void;
 }) {
   const locale = useLocale();
@@ -394,8 +398,9 @@ function Search({
     </form>
   );
 }
-export function DesktopPlaceMap(props: Props) {
+export function DesktopPlaceMap(props: MapProps) {
   const locale = useLocale();
+  const modern = featureFlags.desktopProjectInfoLayoutEnabled;
   const [state, setState] = useState<'idle' | 'online' | 'failed'>('idle');
   const [connection, setConnection] = useState<BasemapSummary | null>();
   const [configuring, configure] = useState(false);
@@ -407,7 +412,10 @@ export function DesktopPlaceMap(props: Props) {
     let mounted = true;
     void getBasemap?.().then(
       (value) => {
-        if (mounted) setConnection(value);
+        if (mounted) {
+          setConnection(value);
+          if (modern && value) setState('online');
+        }
       },
       () => {
         if (mounted) setConnection(null);
@@ -416,7 +424,7 @@ export function DesktopPlaceMap(props: Props) {
     return () => {
       mounted = false;
     };
-  }, [getBasemap]);
+  }, [getBasemap, modern]);
   useEffect(() => {
     if (!props.draft) setSearch(false);
   }, [props.draft]);
@@ -432,68 +440,109 @@ export function DesktopPlaceMap(props: Props) {
   };
   return (
     <>
-      {featureFlags.desktopProjectInfoLayoutEnabled && !configuring && (
-        <FormSectionHeading>{t(locale, 'app.projectInfo.map')}</FormSectionHeading>
-      )}
-      <div className="directory-map">
-        {configuring && setBasemap ? (
-          <DesktopBasemapSettings
-            current={connection ?? null}
-            setBasemap={setBasemap}
-            changed={(value) => {
-              setConnection(value);
-              closeSettings();
-            }}
-            close={closeSettings}
-          />
-        ) : state === 'online' && connection ? (
-          <OnlineMap {...props} connectionKey={connection.key} fail={() => setState('failed')} />
-        ) : (
-          <>
-            {!featureFlags.desktopProjectInfoLayoutEnabled && (
-              <strong>{t(locale, 'app.directory.map')}</strong>
-            )}
-            <p role={state === 'failed' ? 'alert' : undefined}>
-              {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
-            </p>
-            {connection && <p>{connection.host}</p>}
-            {connection?.sessionOnly && <p>{t(locale, 'app.directory.basemapSessionOnly')}</p>}
-            <PanelButton
-              ref={loadButton}
-              variant="ghost"
-              size={state === 'failed' ? 'compact' : 'default'}
-              disabled={!setBasemap || connection === undefined}
-              onClick={() => (connection ? setState('online') : configure(true))}
-            >
-              {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}
-            </PanelButton>
-          </>
-        )}
-      </div>
-      {connection && !configuring && (
-        <div className="directory-row">
-          {state === 'online' && (
-            <small>
-              {connection.provider === 'osm' ? (
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-                  {t(locale, 'app.directory.attribution')}
-                </a>
-              ) : (
-                connection.attribution
-              )}
-            </small>
+      {modern ? (
+        <DistributionMapPanel
+          {...props}
+          connection={connection}
+          failed={state === 'failed'}
+          retry={() => setState('online')}
+          configuring={configuring}
+          configure={() => configure(true)}
+          control={loadButton}
+          settings={
+            configuring &&
+            setBasemap && (
+              <DesktopBasemapSettings
+                current={connection ?? null}
+                setBasemap={setBasemap}
+                changed={(value) => {
+                  setConnection(value);
+                  setState('online');
+                  closeSettings();
+                }}
+                close={closeSettings}
+              />
+            )
+          }
+        >
+          {connection && (
+            <OnlineMap
+              key={connection.key}
+              {...props}
+              connectionKey={connection.key}
+              fail={() => setState('failed')}
+            />
           )}
-          <PanelButton
-            variant="ghost"
-            size="compact"
-            onClick={() => {
-              setState('idle');
-              configure(true);
-            }}
-          >
-            {t(locale, 'app.directory.basemap')}
-          </PanelButton>
-        </div>
+        </DistributionMapPanel>
+      ) : (
+        <>
+          <div className="directory-map">
+            {configuring && setBasemap ? (
+              <DesktopBasemapSettings
+                current={connection ?? null}
+                setBasemap={setBasemap}
+                changed={(value) => {
+                  setConnection(value);
+                  closeSettings();
+                }}
+                close={closeSettings}
+              />
+            ) : state === 'online' && connection ? (
+              <OnlineMap
+                {...props}
+                connectionKey={connection.key}
+                fail={() => setState('failed')}
+              />
+            ) : (
+              <>
+                <strong>{t(locale, 'app.directory.map')}</strong>
+                <p role={state === 'failed' ? 'alert' : undefined}>
+                  {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
+                </p>
+                {connection && <p>{connection.host}</p>}
+                {connection?.sessionOnly && <p>{t(locale, 'app.directory.basemapSessionOnly')}</p>}
+                <PanelButton
+                  ref={loadButton}
+                  variant="ghost"
+                  size={state === 'failed' ? 'compact' : 'default'}
+                  disabled={!setBasemap || connection === undefined}
+                  onClick={() => (connection ? setState('online') : configure(true))}
+                >
+                  {t(locale, state === 'idle' ? 'app.directory.load' : 'app.directory.retry')}
+                </PanelButton>
+              </>
+            )}
+          </div>
+          {connection && !configuring && (
+            <div className="directory-row">
+              {state === 'online' && (
+                <small>
+                  {connection.provider === 'osm' ? (
+                    <a
+                      href="https://www.openstreetmap.org/copyright"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t(locale, 'app.directory.attribution')}
+                    </a>
+                  ) : (
+                    connection.attribution
+                  )}
+                </small>
+              )}
+              <PanelButton
+                variant="ghost"
+                size="compact"
+                onClick={() => {
+                  setState('idle');
+                  configure(true);
+                }}
+              >
+                {t(locale, 'app.directory.basemap')}
+              </PanelButton>
+            </div>
+          )}
+        </>
       )}
       {props.draft &&
         (search ? (

@@ -12,7 +12,7 @@ import { FormActionBar, FormGrid, FormSaveStatus } from '../components/ui/FormLa
 import { DesktopLanguageChildren } from './DesktopLanguageChildren';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
 import { useId, useRef, useState } from 'react';
-import { DirectoryFooter } from './DirectoryFooter';
+import { DirectoryFooter, DirectoryFormGrid } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
@@ -129,7 +129,7 @@ export function ProfileFields({
     >
       {research ? (
         <>
-          <div className="directory-grid">{usage.map((field) => fieldRow(field))}</div>
+          <DirectoryFormGrid>{usage.map((field) => fieldRow(field))}</DirectoryFormGrid>
           {!inlineForm && (
             <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
           )}

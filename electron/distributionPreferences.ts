@@ -7,7 +7,7 @@ import { secretStoreRefusal } from '../src/desktop/skeleton/desktopSecurity';
 import { osmTemplate, validateBasemap, validatePlaceSearchConfig } from './distributionService';
 
 const basemapKey = randomBytes(32);
-export function basemapPreferences(userData: string) {
+export function basemapPreferences(userData: string, defaultOsm = false) {
   return distributionPreferences(
     userData,
     'basemap',
@@ -18,6 +18,7 @@ export function basemapPreferences(userData: string) {
       ...(config.provider === 'xyz' ? { attribution: config.attribution } : {}),
       key: createHmac('sha256', basemapKey).update(JSON.stringify(config)).digest('hex'),
     }),
+    defaultOsm ? { provider: 'osm' } : null,
   );
 }
 
@@ -36,6 +37,7 @@ function distributionPreferences<Config, Summary extends object>(
   name: 'place-search' | 'basemap',
   validate: (raw: unknown) => Config,
   describe: (config: Config) => Summary,
+  fallback: Config | null = null,
 ) {
   const folder = path.join(userData, 'preferences');
   const file = path.join(folder, `${name}.bin`);
@@ -53,7 +55,7 @@ function distributionPreferences<Config, Summary extends object>(
     if (storedConfig !== undefined) return storedConfig;
     const version = revision;
     try {
-      if (!fs.existsSync(file)) return (storedConfig = null);
+      if (!fs.existsSync(file)) return (storedConfig = fallback);
       if (await storageRefusal()) return null;
       const { result } = await safeStorage.decryptStringAsync(fs.readFileSync(file));
       if (version !== revision) return read();
@@ -78,8 +80,8 @@ function distributionPreferences<Config, Summary extends object>(
         fs.rmSync(file, { force: true });
         revision++;
         temporaryConfig = null;
-        storedConfig = null;
-        return null;
+        storedConfig = fallback;
+        return summarize(fallback);
       }
       const config = validate(raw);
       const version = ++revision;

@@ -1,4 +1,4 @@
-import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { DistributionPlaces } from './DistributionPlaces';
 import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
@@ -64,56 +64,60 @@ export function DesktopDistribution({
   };
   const marked = places.filter((p) => p.latitude !== null);
   const title = (p: Place) =>
+    (modern && p.description) ||
     [countries.find((c) => c.value === p.country_code)?.label ?? p.country_code, p.description]
       .filter(Boolean)
-      .join(' · ') || t(locale, 'app.directory.place');
-  const rows = places.map((p, index) => (
-    <div
-      key={p.id}
-      id={'place-' + p.id}
-      tabIndex={-1}
-      className="directory-row directory-place-row"
-      aria-current={p.id === selected}
-    >
-      <span className="directory-pin" data-empty={p.latitude === null}>
-        {index + 1}
-      </span>
-      <strong className="directory-place">{title(p)}</strong>
-      <p className="directory-place-coordinates">
-        {p.latitude === null
-          ? t(locale, 'app.directory.missing')
-          : [p.latitude, p.longitude].join(', ')}
-      </p>
-      <div className="directory-place-actions">
-        {online && p.latitude !== null && (
+      .join(' · ') ||
+    t(locale, 'app.directory.place');
+  const rows =
+    !modern &&
+    places.map((p, index) => (
+      <div
+        key={p.id}
+        id={'place-' + p.id}
+        tabIndex={-1}
+        className="directory-row directory-place-row"
+        aria-current={p.id === selected}
+      >
+        <span className="directory-pin" data-empty={p.latitude === null}>
+          {index + 1}
+        </span>
+        <strong className="directory-place">{title(p)}</strong>
+        <p className="directory-place-coordinates">
+          {p.latitude === null
+            ? t(locale, 'app.directory.missing')
+            : [p.latitude, p.longitude].join(', ')}
+        </p>
+        <div className="directory-place-actions">
+          {online && p.latitude !== null && (
+            <PanelButton
+              variant="ghost"
+              size="compact"
+              aria-label={t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)}
+              onClick={() => {
+                select(p.id);
+                requestAnimationFrame(() => {
+                  (
+                    document.getElementById('map-place-' + p.id) ??
+                    document.getElementById('place-' + p.id)
+                  )?.focus();
+                });
+              }}
+            >
+              {t(locale, 'app.directory.locate')}
+            </PanelButton>
+          )}
           <PanelButton
             variant="ghost"
             size="compact"
-            aria-label={t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)}
-            onClick={() => {
-              select(p.id);
-              requestAnimationFrame(() => {
-                (
-                  document.getElementById('map-place-' + p.id) ??
-                  document.getElementById('place-' + p.id)
-                )?.focus();
-              });
-            }}
+            aria-label={t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)}
+            onClick={() => start(p)}
           >
-            {t(locale, 'app.directory.locate')}
+            {t(locale, 'app.directory.edit')}
           </PanelButton>
-        )}
-        <PanelButton
-          variant="ghost"
-          size="compact"
-          aria-label={t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)}
-          onClick={() => start(p)}
-        >
-          {t(locale, 'app.directory.edit')}
-        </PanelButton>
+        </div>
       </div>
-    </div>
-  ));
+    ));
   return (
     <>
       <div className={modern && !editing ? 'info-title' : 'distribution-heading'}>
@@ -152,6 +156,7 @@ export function DesktopDistribution({
       </div>
       {online && (
         <DesktopPlaceMap
+          describe={title}
           host={host}
           sessionId={sessionId}
           languageId={language.id}
@@ -253,19 +258,7 @@ export function DesktopDistribution({
           />
         </form>
       ) : (
-        <>
-          {modern ? (
-            <FormDisclosure
-              initial
-              title={t(locale, 'app.projectInfo.allPlaces')}
-              caption={tf(locale, 'app.info.places', { count: places.length })}
-            >
-              {rows}
-            </FormDisclosure>
-          ) : (
-            rows
-          )}
-        </>
+        <>{modern ? <DistributionPlaces {...{ places, selected, start }} /> : rows}</>
       )}
     </>
   );

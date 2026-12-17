@@ -1,3 +1,4 @@
+import { researchFields } from './LanguageProfileField';
 import { featureFlags } from '../ai/config/featureFlags';
 import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
@@ -30,7 +31,25 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   useEffect(() => {
     const changed = previous.current;
     previous.current = editing;
-    if (editing) return;
+    if (editing) {
+      if (
+        inline &&
+        !changed &&
+        restore.current &&
+        !restore.current.id &&
+        records.some((r) => r.kind === editing)
+      )
+        document
+          .getElementById(prefix + editing)
+          ?.querySelector('input')
+          ?.focus();
+      if (inline && !changed && researchOpen.current)
+        document
+          .getElementById(prefix + 'research')
+          ?.querySelector<HTMLElement>('textarea,select,input')
+          ?.focus();
+      return;
+    }
     if (inline && changed) reset((v) => v + 1);
     if (researchOpen.current) {
       researchOpen.current = false;
@@ -49,7 +68,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
     const section = button?.closest('details');
     if (section) section.open = true;
     button?.focus();
-  }, [editing, records, intent, inline]);
+  }, [editing, records, intent, inline, prefix]);
 
   const record = records.find((r) => r.id === editing);
   const kind = record?.kind ?? (editing as Metric);
@@ -98,6 +117,12 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const roles = (['objectLanguages', 'workingLanguages'] as const).filter((role) =>
     context.model.snapshot?.[role].some((row) => row.languageId === language.id),
   );
+  const hasResearch = researchFields.some((key) => {
+    const raw = language.profile?.fields[key];
+    if (!raw?.trim()) return false;
+    if (!key.endsWith('_json')) return true;
+    return Object.values(JSON.parse(raw) as Record<string, string>).some((v) => v?.trim());
+  });
   const domains = JSON.parse(language.profile?.fields.domains_json ?? '[]') as string[];
   return (
     <>
@@ -138,7 +163,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               title={t(locale, `app.directory.${k}`)}
               caption={rows.length ? count : ''}
             >
-              {inline ? (
+              {inline && (!rows.length || editing === k) ? (
                 <fieldset disabled={!!editing && editing !== k} className="directory-fields">
                   <ObservationEditor
                     key={version}
@@ -152,16 +177,23 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                 </fieldset>
               ) : (
                 <div className="directory-tools">
-                  <span>
-                    {count}
-                    {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
-                  </span>
-                  <PanelButton variant="ghost" id={'observation-' + k} onClick={() => open(k)}>
+                  {!inline && (
+                    <span>
+                      {count}
+                      {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
+                    </span>
+                  )}
+                  <PanelButton
+                    disabled={!!editing}
+                    variant="ghost"
+                    id={'observation-' + k}
+                    onClick={() => open(k)}
+                  >
                     {t(locale, 'app.directory.addRecord')}
                   </PanelButton>
                 </div>
               )}
-              {!!rows.length && (
+              {!!rows.length && (!inline || editing !== k) && (
                 <fieldset className="directory-fields" disabled={!!editing}>
                   <ObservationTable kind={k} rows={rows} open={open} />
                 </fieldset>
@@ -173,7 +205,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           title={t(locale, 'app.directory.research')}
           caption={new Intl.ListFormat(locale, { style: 'narrow' }).format(domains)}
         >
-          {inline ? (
+          {inline && (!hasResearch || editing === 'research') ? (
             <fieldset className="directory-fields" disabled={!!editing && editing !== 'research'}>
               <ProfileFields
                 key={version}
@@ -188,6 +220,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                 <span>{t(locale, 'app.info.currentData')}</span>
                 <PanelButton
                   id="research-edit"
+                  disabled={!!editing}
                   variant="ghost"
                   size="compact"
                   onClick={() => {
@@ -198,7 +231,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                   {t(locale, 'app.directory.edit')}
                 </PanelButton>
               </div>
-              <ProfileFields context={context} research />
+              <ProfileFields context={{ ...context, editing: '' }} research />
             </>
           )}
         </Section>

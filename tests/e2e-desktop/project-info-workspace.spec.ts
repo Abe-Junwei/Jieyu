@@ -38,16 +38,17 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             };
           };
           const calls: string[] = [];
-          session.fromPartition('persist:distribution').fetch = async (url) => {
-            calls.push(String(url));
-            return new Response(
-              Buffer.from(
-                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-                'base64',
-              ),
-              { headers: { 'content-type': 'image/png' } },
-            );
-          };
+          for (const partition of ['persist:distribution', 'distribution-tiles'])
+            session.fromPartition(partition).fetch = async (url) => {
+              calls.push(String(url));
+              return new Response(
+                Buffer.from(
+                  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+                  'base64',
+                ),
+                { headers: { 'content-type': 'image/png' } },
+              );
+            };
           return calls;
         });
         const page = await app.firstWindow();
@@ -139,7 +140,13 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await bar.locator('button').last().click();
         await expect(bar).toHaveCount(0);
         for (const id of ['languages', 'orthographies', 'distribution', 'usage', 'people']) {
-          await workspace.locator('#project-info-' + id + '-tab').click();
+          const tab = workspace.locator('#project-info-' + id + '-tab');
+          if (id === 'distribution') expect(await tiles.jsonValue()).toHaveLength(0);
+          await tab.click();
+          if (id !== 'people')
+            await expect(workspace.locator('aside header h2')).toHaveText(
+              (await tab.innerText()).trim(),
+            );
           if (id !== 'people')
             await expect(workspace.locator('.directory-choice').first()).toBeEnabled();
           else await expect(workspace.getByRole('searchbox')).toBeVisible();
@@ -199,6 +206,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           if (id === 'distribution' || id === 'usage') {
             const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
             await river.click();
+            await expect(workspace.locator('.info-title')).toHaveCSS('border-bottom-width', '0px');
             await expect(workspace.locator('.info-title h2')).toContainText('South / River');
             await workspace
               .locator('.directory-choice')
@@ -208,33 +216,74 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(workspace.locator('.info-title h2')).toHaveText(zh ? '英语' : 'English');
           }
           if (id === 'distribution') {
-            await workspace
-              .getByRole('button', { name: zh ? '添加地点' : 'Add place', exact: true })
-              .click();
-            const description = workspace.getByLabel(
-              zh ? '行政区划或地点描述' : 'Administrative area or description',
+            const map = workspace.locator('.directory-canvas[data-loaded=true]');
+            const switcher = workspace.getByRole('button', {
+              name: zh ? '切换地图' : 'Switch map',
+            });
+            const online = !/^(false|0)$/.test(
+              process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '',
             );
-            await description.fill('Field station');
-            await capturePanelThemes(workspace, 'info-place-form');
-            await bar.locator('[data-form-command=submit]').click();
-            await expect(workspace.locator('.directory-place-row')).toContainText('Field station');
-            await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
-            await capturePanelThemes(workspace, 'info-workspace-distribution');
-            const load = workspace.getByRole('button', { name: zh ? '加载地图' : 'Load map' });
-            if (/^(false|0)$/.test(process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '')) {
-              await expect(load).toHaveCount(0);
-            } else {
-              await load.click();
-              await workspace.getByLabel(zh ? '底图来源' : 'Basemap source').selectOption('osm');
+            if (online) {
+              await expect(map).toBeVisible();
+              expect(
+                (await tiles.jsonValue()).some((url) =>
+                  url.startsWith('https://tile.openstreetmap.org/'),
+                ),
+              ).toBe(true);
+              await switcher.click();
+              const provider = workspace.getByLabel(zh ? '底图来源' : 'Basemap source');
+              await expect(provider).toHaveValue('osm');
+              await provider.selectOption('xyz');
+              await workspace
+                .locator('[name=template]')
+                .fill('https://tiles.example.test/{z}/{x}/{y}.png');
+              await workspace.locator('[name=credit]').fill('Test tiles');
+              await capturePanelThemes(workspace, 'info-map-settings');
               await workspace
                 .getByRole('button', { name: zh ? '保存底图' : 'Save basemap' })
                 .click();
-              await expect(load).toBeEnabled();
+              await expect(map).toBeVisible();
+              expect(
+                (await tiles.jsonValue()).some((url) =>
+                  url.startsWith('https://tiles.example.test/'),
+                ),
+              ).toBe(true);
+              await switcher.click();
+              await expect(provider).toHaveValue('xyz');
+              await workspace
+                .getByRole('button', { name: zh ? '恢复 OpenStreetMap' : 'Restore OpenStreetMap' })
+                .click();
+              await expect(map).toBeVisible();
+              await expect(workspace.locator('.distribution-credit a')).toBeVisible();
+            } else {
+              await expect(switcher).toHaveCount(0);
               expect(await tiles.jsonValue()).toHaveLength(0);
-              await load.click();
-              await expect(workspace.locator('.directory-canvas[data-loaded=true]')).toBeVisible();
-              expect((await tiles.jsonValue()).length).toBeGreaterThan(0);
             }
+            for (const station of ['Field station', 'Riverside']) {
+              await workspace
+                .getByRole('button', { name: zh ? '添加地点' : 'Add place', exact: true })
+                .click();
+              await workspace
+                .getByLabel(zh ? '行政区划或地点描述' : 'Administrative area or description')
+                .fill(station);
+              if (station === 'Riverside') {
+                await workspace
+                  .getByLabel(zh ? '纬度（可选）' : 'Latitude (optional)')
+                  .fill('28.2');
+                await workspace
+                  .getByLabel(zh ? '经度（可选）' : 'Longitude (optional)')
+                  .fill('101.4');
+                await capturePanelThemes(workspace, 'info-place-form');
+              }
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText(station);
+            }
+            await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
+            if (online) {
+              await expect(workspace.locator('.distribution-map-index')).toContainText('Riverside');
+              await expect(map).toBeVisible();
+            }
+            await capturePanelThemes(workspace, 'info-workspace-distribution');
           }
           if (id === 'usage') {
             const groups = workspace.locator('.directory-groups');
@@ -251,14 +300,38 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await capturePanelThemes(workspace, 'info-workspace-usage');
             await bar.locator('[data-form-command=submit]').click();
             await expect(groups.getByRole('table')).toContainText('200');
+            await expect(count).toHaveCount(0);
+            await capturePanelThemes(workspace, 'info-usage-saved');
+            const add = groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' });
+            await add.click();
             await expect(count).toHaveValue('');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(count).toHaveCount(0);
+            await expect(groups.getByRole('table')).toContainText('200');
+            await add.click();
+            await count.fill('350');
+            await groups.locator('input[name=source]').first().fill('Survey two');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(groups.getByRole('table')).toContainText('350');
+            await expect(groups.getByRole('table')).toContainText('200');
+            await expect(count).toHaveCount(0);
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
             await note.fill('Draft');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(note).toHaveValue('');
+            await note.fill('Field note saved');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(note).toHaveCount(0);
+            await expect(groups.getByText('Field note saved')).toBeVisible();
+            await groups.locator('#research-edit').click();
+            await expect(note).toHaveValue('Field note saved');
+            await bar.locator('[data-form-command=cancel]').click();
           }
           if (id === 'orthographies') {
+            await expect(
+              workspace.locator('.directory-tree-row[data-depth="2"]').first(),
+            ).toHaveCSS('background-image', 'none');
             const toggle = workspace.getByRole('switch', {
               name: zh ? '默认' : 'Default',
               exact: true,

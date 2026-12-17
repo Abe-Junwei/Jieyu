@@ -917,20 +917,24 @@
   font-size: var(--type-sub-h-size);
   line-height: var(--type-sub-h-line);
 }
-.directory[data-catalog='true'] aside[data-tab='orthographies'] .directory-tree-row {
+.directory[data-catalog='true']
+  aside[data-legacy='true'][data-tab='orthographies']
+  .directory-tree-row {
   padding-inline-start: calc(
     var(--catalog-inset) - var(--space-2) + attr(data-depth type(<integer>), 0) *
       var(--catalog-indent)
   );
 }
-.directory aside[data-tab='orthographies'] .directory-tree-row:not([data-depth='0']) {
+.directory
+  aside[data-legacy='true'][data-tab='orthographies']
+  .directory-tree-row:not([data-depth='0']) {
   --tree-guide: linear-gradient(var(--border-subtle), var(--border-subtle));
   background-image: var(--tree-guide);
   background-size: 1px 100%;
   background-repeat: no-repeat;
   background-position: var(--catalog-guide) 0;
 }
-.directory aside[data-tab='orthographies'] .directory-tree-row[data-depth='2'] {
+.directory aside[data-legacy='true'][data-tab='orthographies'] .directory-tree-row[data-depth='2'] {
   background-image: var(--tree-guide), var(--tree-guide);
   background-position:
     var(--catalog-guide) 0,

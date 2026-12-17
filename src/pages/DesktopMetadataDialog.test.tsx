@@ -1784,7 +1784,13 @@ it('enters population directly, cancels a draft, then persists zero after reopen
   fireEvent.change(count(), { target: { value: '0' } });
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);
   await waitFor(() => expect(document.querySelector('.observation-table')).toBeVisible());
-  await waitFor(() => expect(count()).toHaveValue(null));
+  expect(count()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
+  expect(count()).toHaveValue(null);
+  expect(document.querySelector('.observation-table')).toBeNull();
+  fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  expect(count()).toBeNull();
+  expect(document.querySelector('.observation-table')).toBeVisible();
   cleanup();
   resetDesktopSessions();
   const { sessionId } = openDesktopSession(f.folder, [f.folder]);

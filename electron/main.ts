@@ -446,7 +446,10 @@ function registerIpc(ffmpeg: string | null): void {
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   if (featureFlags.desktopFieldworkPanelsEnabled && featureFlags.desktopDistributionOnlineEnabled) {
     const placePreferences = placeSearchPreferences(app.getPath('userData'));
-    const tilePreferences = basemapPreferences(app.getPath('userData'));
+    const tilePreferences = basemapPreferences(
+      app.getPath('userData'),
+      featureFlags.desktopProjectInfoLayoutEnabled,
+    );
     const maps = distributionService(
       (url, options) => session.fromPartition('distribution-search').fetch(String(url), options),
       (url, options) =>

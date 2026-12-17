@@ -73,7 +73,7 @@ export function LanguageDirectoryNavigation({
   const languageTab = tab === 'languages';
   const schemesTab = tab === 'orthographies';
   return (
-    <aside ref={directoryRef} data-tab={tab}>
+    <aside ref={directoryRef} data-tab={tab} data-legacy={!layout}>
       <MotionRows
         root={directoryRef}
         selector=".directory-tree-row"
@@ -83,7 +83,16 @@ export function LanguageDirectoryNavigation({
       />
       {(layout || languageTab || schemesTab) && (
         <header>
-          <h2>{t(locale, layout ? 'app.metadata.projectLanguages' : 'app.info.catalog')}</h2>
+          <h2>
+            {t(
+              locale,
+              layout
+                ? languageTab
+                  ? 'app.metadata.projectLanguages'
+                  : `app.directory.${tab}`
+                : 'app.info.catalog',
+            )}
+          </h2>
           {languageTab && !layout && (
             <PanelButton
               variant="ghost"

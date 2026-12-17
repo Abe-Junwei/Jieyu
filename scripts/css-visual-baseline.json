@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T12:44:24.198Z",
-  "aggregate": "0fbc5d29002ba6626222e929e91a17c3b70fb97ded4aeadc99a3deec5021df67",
+  "generatedAt": "2026-12-17T12:53:37.309Z",
+  "aggregate": "801eb1cbfb8d67cda21d9f1344cacda3e6d54d918e260af5541d4878cd40cd17",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -37,7 +37,7 @@
     "src/styles/pages/desktop-dashboard.css": "e23b719c1a9292604f2ca6bc16f3c725fe2cd610e0e647d47661d2ce30cff1bf",
     "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "4ae33a3d64d259a9f888585582bc8db4ba67e5e3ed8ba0e9ffa8a75c099eeb2e",
+    "src/styles/pages/desktop-language-directory.css": "3d3fb0862a6d54c19288366d9037e6ee7c6ae7076e7a68a937d5bfee25704030",
     "src/styles/pages/desktop-media-picker.css": "5e1c1f12e81d6f04411cdda21d73f9b38154a2e53f59bdd7cbb3974e0b392aec",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60d893f7c5b1960952b663d7ec33d7d06ebbf183d6507a70e6",
@@ -59,7 +59,7 @@
     "src/styles/pages/orthography-bridge-workspace.css": "1e2d2c4f21c6604ef99fea464abd772dee86ad311c0838222129c20a374dee61",
     "src/styles/pages/orthography-manager-panel.css": "0d45339a278403612a046d2696814914d104a604e73724a7464799c500e25cf2",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
-    "src/styles/pages/project-info-workspace.css": "7f81565441501a275c8672a821c8141ce2d67bd926c575ab355ec3414773a5ed",
+    "src/styles/pages/project-info-workspace.css": "3784751eee8edc1272da08a76f1d95b2b82ceba3bd202fcd2c84fc03919e0542",
     "src/styles/pages/timeline/time-ruler.css": "766677b25e9307da1838b55e12f09bbbcffe502b4432315b44bc1bb70fb8a825",
     "src/styles/pages/timeline/timeline-a11y.css": "3e0cd93cae83f98f4dc552159e7a4a0856d0b55587dd64e1e039bc29949f1b80",
     "src/styles/pages/timeline/timeline-annotation.css": "8de44a5cc6bfd82c8a58254564ddc64ee2d95095b352310b942c336ddd5826b9",
