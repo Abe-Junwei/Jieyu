@@ -11,6 +11,7 @@ export function DistributionMapPanel({
   configuring,
   control,
   settings,
+  tools,
   children,
   failed,
   retry,
@@ -26,6 +27,7 @@ export function DistributionMapPanel({
   configuring: boolean;
   control: RefObject<HTMLButtonElement | null>;
   settings: ReactNode;
+  tools: ReactNode;
   children: ReactNode;
   failed: boolean;
   retry: () => void;
@@ -58,6 +60,7 @@ export function DistributionMapPanel({
           </PanelButton>
         )}
       </div>
+      {!configuring && tools}
       {configuring ? (
         settings
       ) : (

@@ -614,3 +614,9 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - 宽窗左边是地图，右边列已标注地点并提示未标注数量，窄窗上下排列。地图、列表与全部地点表的编号只计算有坐标的地点。四个语言模块侧栏标题跟随页签，正字法去掉旧版树形引导线。语言分布、人口与使用的摘要和正文之间只保留一道分节线。
 - 四类多期指标按语言、按组判断。没有记录时展开可直接填写，保存后回到已录入列表，再点添加记录才显示空表单。取消后保留已有内容。「使用与研究记录」当前是语言的单份资料，首次填写后改为只读展示和编辑入口。
 - 中英文 Electron 用模拟瓦片验证打开前无请求、自动 OSM、切换 XYZ、恢复 OSM、混合地点列表、首条和第二条保存、取消与研究资料重编。[偏好测试](../../../../electron/distributionPreferences.test.ts)用临时目录和模拟系统加密验证设置重开、恢复默认与损坏文件。保留旧布局流程，不改变项目格式。
+
+### 地点搜索与地图点选
+
+- 新版联网地图上方常驻搜索框、在线搜索、地图点选和搜索设置。配置在工具栏下展开，服务与凭据并排，窄窗换行，关闭后回到搜索框。参考 [ArcGIS Pro 的定位面板](https://pro.arcgis.com/en/pro-app/3.6/help/data/geocoding/find-places-on-the-map.htm)分开查询与服务管理，沿用 [Google My Maps](https://support.google.com/mymaps/answer/3024925?hl=en-GB) 搜索或落点后确认添加的流程。
+- 输入不自动联网。提交才发送搜索词。进入点选模式后单击一次地图，退出模式并填写原始坐标。Esc 取消。未配置地名服务仅更新坐标，已配置则在披露目标服务后按用户点选反查。沿用 LocationIQ 或自有 Nominatim 的同源标准路径，不向其他服务转发。
+- [Nominatim](https://nominatim.org/release-docs/latest/api/Reverse/) 和 [LocationIQ](https://docs.locationiq.com/docs/reverse-geocoding) 的反查结果只用于填写地名及国家或地区，附近地物的坐标不能替换点选坐标。手填优先，等待识别时禁止保存，失败保留坐标。新操作替代旧请求，取消丢弃草稿。保存沿用既有地点写入和撤销路径，项目格式不变。

@@ -47,6 +47,14 @@ export interface DesktopReadHost {
     path: string,
     connectionKey: string,
   ): Promise<ArrayBuffer>;
+  reversePlace?(
+    sessionId: string,
+    id: string,
+    latitude: number,
+    longitude: number,
+    locale: string,
+    expected: PlaceSearchSummary,
+  ): Promise<PlaceSuggestion | null>;
   searchPlace?(
     sessionId: string,
     id: string,

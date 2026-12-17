@@ -482,3 +482,74 @@
     width: 5em;
   }
 }
+
+.place-tools,
+.place-tools form.place-search,
+.place-tools form.place-provider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.place-tools {
+  margin-bottom: 16px;
+}
+.place-search-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: start;
+  gap: 8px;
+}
+.place-tools-note {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.place-search-controls > :first-child,
+.place-tools p {
+  min-width: 0;
+  margin: 0;
+}
+.place-provider {
+  padding-block: 12px;
+  border-block: 1px solid var(--border-subtle);
+}
+.place-tools a {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+.place-provider .form-inline-actions {
+  justify-content: flex-end;
+}
+.place-provider a {
+  margin-inline-end: auto;
+  font-size: var(--type-meta-tool-size);
+}
+.place-results {
+  max-height: min(240px, 32dvh);
+  overflow: auto;
+}
+.place-results .form-list-row {
+  align-items: center;
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 8px;
+}
+.directory-canvas[data-picking='true'] .maplibregl-canvas {
+  cursor: crosshair;
+}
+@container form-layout (width >= 27em) {
+  .place-provider .form-grid,
+  .distribution-place-form .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container detail (width < 40em) {
+  .place-search-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .place-search-controls > :nth-child(3) {
+    justify-self: start;
+  }
+}

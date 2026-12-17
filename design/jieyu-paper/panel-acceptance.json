@@ -4310,13 +4310,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T12:52:55.746Z",
+    "capturedAt": "2026-12-17T13:49:21.357Z",
     "light": {
-      "image": "3be1bfef0a662176",
+      "image": "6b0b59277a785539",
       "focused": 17
     },
     "dark": {
-      "image": "a4fcc1e422694ad8",
+      "image": "45ee34500e95a8e8",
       "focused": 17
     },
     "files": {
@@ -4325,7 +4325,7 @@
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "3784751eee8edc12"
+      "src/styles/pages/project-info-workspace.css": "5a043a037a9644e8"
     },
     "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4347,6 +4347,32 @@
         "dark": {
           "image": "c12755544a80c7e4",
           "focused": 10
+        }
+      },
+      {
+        "scope": "info-place-provider",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:49:28.201Z",
+        "light": {
+          "image": "70227c66224edc94",
+          "focused": 20
+        },
+        "dark": {
+          "image": "3556ac7a7005df3b",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "info-place-search",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:49:28.581Z",
+        "light": {
+          "image": "f2ca0566303617f8",
+          "focused": 21
+        },
+        "dark": {
+          "image": "ec9e19ea9fa77365",
+          "focused": 21
         }
       }
     ]
@@ -4616,20 +4642,20 @@
   {
     "scope": "info-workspace-distribution",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T12:53:02.971Z",
+    "capturedAt": "2026-12-17T13:49:32.505Z",
     "light": {
-      "image": "5d391a6dc287c87c",
-      "focused": 19
+      "image": "9a1e08648ce4655e",
+      "focused": 26
     },
     "dark": {
-      "image": "5682a5ad996120fb",
-      "focused": 19
+      "image": "cf2fc308662473fc",
+      "focused": 26
     },
     "files": {
-      "src/pages/DesktopDistribution.tsx": "6caa73992de4375b",
-      "src/pages/DesktopPlaceMap.tsx": "786b96f6be8201e3",
+      "src/pages/DesktopDistribution.tsx": "ccbdbae51c034dff",
+      "src/pages/DesktopPlaceMap.tsx": "f64e68efcc6c007b",
       "src/pages/DirectoryFooter.tsx": "56e7d7d54d34a82f",
-      "src/pages/DistributionMapPanel.tsx": "cd3380a4e33a1aa1",
+      "src/pages/DistributionMapPanel.tsx": "fc2b9b4edb260204",
       "src/pages/DistributionPlaces.tsx": "5aca4a4e0b781dda"
     },
     "keyboard": "切换地图可保存自定义 XYZ 并恢复 OSM，新增有坐标和无坐标的地点，右侧只列已标注项，下表保留两项。",
@@ -4638,14 +4664,14 @@
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T12:53:02.529Z",
+        "capturedAt": "2026-12-17T13:49:32.103Z",
         "light": {
-          "image": "d95ab91e3866f18f",
-          "focused": 23
+          "image": "1bf8120232aaa05c",
+          "focused": 27
         },
         "dark": {
-          "image": "147870f0a5de8154",
-          "focused": 23
+          "image": "d416e6546f7cf73f",
+          "focused": 27
         }
       },
       {
@@ -4661,6 +4687,32 @@
           "focused": 12
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"
+      },
+      {
+        "scope": "info-map-settings",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:49:26.128Z",
+        "light": {
+          "image": "a5d92ec46c661edc",
+          "focused": 15
+        },
+        "dark": {
+          "image": "6bdd7431eeee5a86",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "info-place-pick",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:49:28.999Z",
+        "light": {
+          "image": "83e8f58ab247e74b",
+          "focused": 19
+        },
+        "dark": {
+          "image": "826b81460679dd94",
+          "focused": 19
+        }
       }
     ]
   },
@@ -5009,6 +5061,57 @@
         "dark": {
           "image": "530fdfe7200525d3",
           "focused": 22
+        }
+      }
+    ]
+  },
+  {
+    "scope": "info-place-provider",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-17T13:49:28.201Z",
+    "light": {
+      "image": "70227c66224edc94",
+      "focused": 20
+    },
+    "dark": {
+      "image": "3556ac7a7005df3b",
+      "focused": 20
+    },
+    "files": {
+      "src/pages/PlaceProviderForm.tsx": "6d6b6d9aac00c881"
+    },
+    "keyboard": "打开配置时定位服务选择框，保存后回到查询框。地图点选可用 Esc 取消。",
+    "error": "无服务时点选只改坐标，反查中禁止保存，手填改名不被迟到结果覆盖。"
+  },
+  {
+    "scope": "info-place-search",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-17T13:49:28.581Z",
+    "light": {
+      "image": "f2ca0566303617f8",
+      "focused": 21
+    },
+    "dark": {
+      "image": "ec9e19ea9fa77365",
+      "focused": 21
+    },
+    "files": {
+      "src/pages/usePlaceTools.tsx": "2529c9f67389947c"
+    },
+    "keyboard": "打开配置时定位服务选择框，保存后回到查询框。地图点选可用 Esc 取消。",
+    "error": "无服务时点选只改坐标，反查中禁止保存，手填改名不被迟到结果覆盖。",
+    "related": [
+      {
+        "scope": "info-place-pick",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:49:28.999Z",
+        "light": {
+          "image": "83e8f58ab247e74b",
+          "focused": 19
+        },
+        "dark": {
+          "image": "826b81460679dd94",
+          "focused": 19
         }
       }
     ]

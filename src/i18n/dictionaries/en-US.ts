@@ -596,6 +596,21 @@ export const enUSDictionary = {
   'app.directory.all': 'Show all',
   'app.directory.hint':
     'Click the map or drag the marker to adjust coordinates without changing the name.',
+  'app.directory.pickPoint': 'Pick on map',
+  'app.directory.stopPicking': 'Cancel picking',
+  'app.directory.pickHint': 'Click the map to pick a location. Press Esc to cancel.',
+  'app.directory.pickLocal':
+    'Picking fills coordinates only. Set up a provider to identify the place.',
+  'app.directory.pickPrivacy':
+    'Search terms or picked coordinates go to {host}. Enter sensitive locations manually.',
+  'app.directory.pickPending': 'Looking up place…',
+  'app.directory.pickFailed':
+    'Coordinates kept. Check the location and enter the place name manually.',
+  'app.directory.placeSettings': 'Search settings',
+  'app.directory.setupHint':
+    'Set up a provider to search and identify places, or pick coordinates and enter details manually.',
+  'app.directory.placeSearch': 'Search places',
+  'app.directory.clearResults': 'Clear results',
   'app.directory.online': 'Search online',
   'app.directory.query': 'Enter a place name',
   'app.directory.disclose':

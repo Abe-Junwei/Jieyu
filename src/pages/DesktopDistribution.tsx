@@ -37,7 +37,9 @@ export function DesktopDistribution({
   const countries = getCountryOptions(locale);
   const places = language.profile?.places ?? noPlaces;
   const [draft, setDraft] = useState(empty);
+  const [resolving, setResolving] = useState(false);
   const [selected, select] = useState('');
+  const manual = useRef({ description: false, country: false });
   const restore = useRef<string | null | undefined>(undefined);
   const add = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -57,6 +59,7 @@ export function DesktopDistribution({
     } else add.current?.focus();
   }, [editing, places]);
   const start = (place: Place) => {
+    manual.current = { description: false, country: false };
     restore.current = place.id || null;
     setDraft(place);
     select(place.id);
@@ -172,14 +175,40 @@ export function DesktopDistribution({
               row?.focus();
             }
           }}
-          change={(values) => setDraft((p) => ({ ...p, ...values }))}
+          change={(values, picking) => {
+            if (!editing) return start({ ...empty, ...values });
+            if (values.description !== undefined)
+              manual.current = { description: false, country: false };
+            const { description, country } = manual.current;
+            setDraft((p) => ({
+              ...p,
+              ...(picking && !description && { description: null }),
+              ...(picking && !country && { country_code: null }),
+              ...values,
+            }));
+          }}
+          setResolving={setResolving}
+          resolvePoint={(point, id, name, country) => {
+            const keep = manual.current;
+            setDraft((p) =>
+              p.latitude === point.latitude && p.longitude === point.longitude && p.id === id
+                ? {
+                    ...p,
+                    description: keep.description ? p.description : name,
+                    country_code: keep.country ? p.country_code : country,
+                  }
+                : p,
+            );
+          }}
         />
       )}
       {editing ? (
         <form
+          className="distribution-place-form"
           onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {
             e.preventDefault();
+            if (resolving) return;
             restore.current = draft.id;
             save({
               action: 'place',
@@ -191,7 +220,10 @@ export function DesktopDistribution({
             <FormField label={t(locale, 'app.directory.country')}>
               <select
                 value={draft.country_code ?? ''}
-                onChange={(e) => setDraft({ ...draft, country_code: e.target.value || null })}
+                onChange={(e) => {
+                  manual.current.country = true;
+                  setDraft((p) => ({ ...p, country_code: e.target.value || null }));
+                }}
               >
                 <option value="">—</option>
                 {countries.map((c) => (
@@ -209,7 +241,10 @@ export function DesktopDistribution({
                     : undefined
                 }
                 value={draft.description ?? ''}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                onChange={(e) => {
+                  manual.current.description = true;
+                  setDraft((p) => ({ ...p, description: e.target.value }));
+                }}
                 required={
                   !draft.country_code && draft.latitude === null && draft.longitude === null
                 }
@@ -250,6 +285,7 @@ export function DesktopDistribution({
             <RemoveRecord remove={() => save({ action: 'removePlace', recordId: draft.id })} />
           )}
           <DirectoryFooter
+            saveDisabled={resolving}
             cancel={() => {
               restore.current = draft.id || null;
               edit('');

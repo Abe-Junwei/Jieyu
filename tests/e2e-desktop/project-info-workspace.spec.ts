@@ -22,7 +22,8 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
       const parent = path.join(root, 'projects');
       fs.mkdirSync(parent);
       const entry = await buildCreationTestApp(output);
-      const app = await launch(
+      let savedPoint = '';
+      let app = await launch(
         'creation-directory',
         path.join(root, 'profile'),
         undefined,
@@ -49,6 +50,21 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 { headers: { 'content-type': 'image/png' } },
               );
             };
+          session.fromPartition('distribution-search').fetch = async (raw) => {
+            const url = new URL(raw);
+            if (url.hostname !== 'search.example.test') throw Error('Unexpected provider');
+            calls.push(url.href);
+            if (url.pathname === '/reverse') {
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              return Response.json({
+                display_name: 'Picked valley',
+                lat: '1',
+                lon: '2',
+                address: { country_code: 'cn' },
+              });
+            }
+            return Response.json([{ display_name: 'Village lookup', lat: '30', lon: '103' }]);
+          };
           return calls;
         });
         const page = await app.firstWindow();
@@ -255,6 +271,72 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 .click();
               await expect(map).toBeVisible();
               await expect(workspace.locator('.distribution-credit a')).toBeVisible();
+              const tools = workspace.locator('.place-tools');
+              const query = tools.locator('[name=query]');
+              const button = (name: string) => tools.getByRole('button', { name, exact: true });
+              const pick = button(zh ? '地图点选' : 'Pick on map');
+              const onlineSearch = button(zh ? '在线搜索' : 'Search online');
+              await expect(query).toBeVisible();
+              await map.click({ position: { x: 110, y: 120 } });
+              await expect(workspace.locator('.distribution-place-form')).toHaveCount(0);
+              await pick.click();
+              await page.keyboard.press('Escape');
+              await expect(pick).toHaveAttribute('aria-pressed', 'false');
+              await onlineSearch.click();
+              const service = tools.locator('select');
+              await expect(service).toBeFocused();
+              await capturePanelThemes(workspace, 'info-place-provider');
+              await service.selectOption('nominatim');
+              await tools
+                .locator('[name=providerValue]')
+                .fill('https://search.example.test/search');
+              await button(zh ? '保存服务' : 'Save provider').click();
+              await expect(query).toBeFocused();
+              await query.fill('Public village');
+              expect(
+                (await tiles.jsonValue()).some((url) => url.includes('search.example.test')),
+              ).toBe(false);
+              await onlineSearch.click();
+              await expect(tools).toContainText('Village lookup');
+              await capturePanelThemes(workspace, 'info-place-search');
+              await button(zh ? '选用' : 'Use').click();
+              const description = workspace.getByLabel(
+                zh ? '行政区划或地点描述' : 'Administrative area or description',
+              );
+              await expect(description).toHaveValue('Village lookup');
+              await bar.locator('[data-form-command=cancel]').click();
+              await expect(query).toBeVisible();
+              await expect(workspace.locator('.distribution-table')).toHaveCount(0);
+              await pick.click();
+              await expect(map).toHaveAttribute('data-picking', 'true');
+              await capturePanelThemes(workspace, 'info-place-pick');
+              await map.click({ position: { x: 155, y: 115 } });
+              await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+              await expect(description).toHaveValue('Picked valley', { timeout: 5000 });
+              await expect(workspace.locator('.distribution-place-form select')).toHaveValue('CN');
+              const url = new URL(
+                (await tiles.jsonValue()).find((url) => url.includes('example.test/reverse?'))!,
+              );
+              const coordinates = await workspace
+                .locator('.distribution-place-form input[type=number]')
+                .evaluateAll((els) => els.map((el) => Number((el as HTMLInputElement).value)));
+              expect(coordinates).toEqual([
+                Number(url.searchParams.get('lat')),
+                Number(url.searchParams.get('lon')),
+              ]);
+              savedPoint = coordinates.join(', ');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText('Picked valley');
+              await pick.click();
+              await map.click({ position: { x: 140, y: 90 } });
+              await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+              await description.fill('Manual override');
+              await expect(bar.locator('[data-form-command=submit]')).toBeEnabled();
+              await expect(description).toHaveValue('Manual override');
+              await bar.locator('[data-form-command=cancel]').click();
+              await expect(workspace.locator('.distribution-table')).not.toContainText(
+                'Manual override',
+              );
             } else {
               await expect(switcher).toHaveCount(0);
               expect(await tiles.jsonValue()).toHaveLength(0);
@@ -267,6 +349,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 .getByLabel(zh ? '行政区划或地点描述' : 'Administrative area or description')
                 .fill(station);
               if (station === 'Riverside') {
+                await workspace.locator('.distribution-place-form select').selectOption('CN');
                 await workspace
                   .getByLabel(zh ? '纬度（可选）' : 'Latitude (optional)')
                   .fill('28.2');
@@ -284,6 +367,26 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(map).toBeVisible();
             }
             await capturePanelThemes(workspace, 'info-workspace-distribution');
+            if (online) {
+              const tools = workspace.locator('.place-tools');
+              await tools
+                .getByRole('button', { name: zh ? '搜索设置' : 'Search settings' })
+                .click();
+              await tools
+                .getByRole('button', { name: zh ? '移除服务' : 'Remove provider' })
+                .click();
+              await expect(tools.locator('select')).toHaveCount(0);
+              await workspace
+                .locator('.distribution-table tr')
+                .filter({ hasText: 'Riverside' })
+                .locator('td:last-child button')
+                .click();
+              await tools.getByRole('button', { name: zh ? '地图点选' : 'Pick on map' }).click();
+              await map.click({ position: { x: 125, y: 95 } });
+              await expect(workspace.locator('.distribution-place-form select')).toHaveValue('CN');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText('Riverside');
+            }
           }
           if (id === 'usage') {
             const groups = workspace.locator('.directory-groups');
@@ -506,6 +609,53 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await capture('basic-dark');
         await bar.locator('[data-form-command=cancel]').click();
         await expect(name).toHaveValue('Fieldwork II');
+        if (savedPoint) {
+          for (const w of app.windows())
+            await (await app.browserWindow(w)).evaluate((win) => win.destroy());
+          await app.close();
+          app = await launch(
+            'creation-directory-reopen',
+            path.join(root, 'profile'),
+            undefined,
+            undefined,
+            locale,
+            entry,
+          );
+          const reopened = await app.firstWindow();
+          const restored = await restoreStartupSession(reopened);
+          const project = await desktopCall<{ id: string }>(reopened, restored, 'project.get', {});
+          const metadata = await desktopCall<{ objectLanguages: { languageId: string }[] }>(
+            reopened,
+            restored,
+            'project.metadata.get',
+            { id: project.id },
+          );
+          const languages = await Promise.all(
+            metadata.objectLanguages.map(({ languageId }) =>
+              desktopCall<{
+                profile?: {
+                  places: {
+                    latitude: number;
+                    longitude: number;
+                    description: string;
+                    country_code: string;
+                  }[];
+                };
+              }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
+            ),
+          );
+          const moved = languages
+            .flatMap((lang) => lang.profile?.places ?? [])
+            .find((p) => p.description === 'Riverside');
+          expect(moved?.country_code).toBe('CN');
+          expect(moved?.latitude).not.toBe(28.2);
+          const matches = languages
+            .flatMap((lang) => lang.profile?.places ?? [])
+            .filter((place) => place.description === 'Picked valley');
+          expect(matches).toHaveLength(1);
+          expect(matches[0]!.country_code).toBe('CN');
+          expect([matches[0]!.latitude, matches[0]!.longitude].join(', ')).toBe(savedPoint);
+        }
       } finally {
         for (const page of app.windows())
           await (await app.browserWindow(page)).evaluate((w) => w.destroy());

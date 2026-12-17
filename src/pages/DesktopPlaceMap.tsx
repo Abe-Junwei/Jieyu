@@ -1,17 +1,10 @@
+import { usePlaceTools, type PickPoint } from './usePlaceTools';
 import { DistributionMapPanel } from './DistributionMapPanel';
 import { featureFlags } from '../ai/config/featureFlags';
-import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
-import { DirectoryInput } from './DirectoryInput';
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
-import type {
-  BasemapSummary,
-  DesktopReadHost,
-  PlaceSearchSummary,
-  PlaceSuggestion,
-} from '../desktop/projectReadHost';
+import type { BasemapSummary, DesktopReadHost } from '../desktop/projectReadHost';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
 import { DesktopBasemapSettings } from './DesktopBasemapSettings';
 import { useLocale, t } from '../i18n';
 import type { Map as MapView } from 'maplibre-gl';
@@ -27,7 +20,9 @@ export interface MapProps {
   draft: Place | null;
   selected: string;
   select: (id: string) => void;
-  change: (values: Partial<Place>) => void;
+  change: (values: Partial<Place>, picking?: boolean) => void;
+  setResolving: (pending: boolean) => void;
+  resolvePoint: (point: PickPoint, id: string, name: string, country: string | null) => void;
 }
 const scheme = 'jieyu-distribution';
 function OnlineMap({
@@ -41,14 +36,19 @@ function OnlineMap({
   change,
   fail,
   connectionKey,
-}: MapProps & { fail: () => void; connectionKey: string }) {
+  pick,
+}: MapProps & {
+  fail: () => void;
+  connectionKey: string;
+  pick?: ((point: PickPoint) => void) | undefined;
+}) {
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<{ map: MapView; gl: typeof import('maplibre-gl') } | null>(null);
   const [overview, showAll] = useState(0);
-  const latest = useRef({ draft, select, change, fail });
+  const latest = useRef({ draft, select, change, fail, pick });
   useEffect(() => {
-    latest.current = { draft, select, change, fail };
+    latest.current = { draft, select, change, fail, pick };
   });
   useEffect(() => {
     let active = true;
@@ -104,8 +104,10 @@ function OnlineMap({
           if (active) latest.current.fail();
         });
         map.on('click', (e) => {
-          if (latest.current.draft)
-            latest.current.change({ latitude: e.lngLat.lat, longitude: e.lngLat.wrap().lng });
+          const point = { latitude: e.lngLat.lat, longitude: e.lngLat.wrap().lng };
+          if (latest.current.pick) latest.current.pick(point);
+          else if (!featureFlags.desktopProjectInfoLayoutEnabled && latest.current.draft)
+            latest.current.change(point);
         });
         setView({ map, gl });
       })
@@ -168,7 +170,7 @@ function OnlineMap({
   }, [coords, selected, editing, view, overview, locale]);
   return (
     <>
-      <div className="directory-canvas" ref={root} />
+      <div className="directory-canvas" data-picking={!!pick} ref={root} />
       <PanelButton
         className="directory-overview"
         onClick={() => {
@@ -181,223 +183,6 @@ function OnlineMap({
     </>
   );
 }
-function Search({
-  host,
-  sessionId,
-  languageId,
-  change,
-  close,
-}: {
-  host: DesktopReadHost;
-  sessionId: string;
-  languageId: string;
-  change: MapProps['change'];
-  close: () => void;
-}) {
-  const locale = useLocale();
-  const [items, setItems] = useState<PlaceSuggestion[] | null>(null);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [config, setConfig] = useState<PlaceSearchSummary | null | undefined>(undefined);
-  const [settings, setSettings] = useState(false);
-  const [provider, setProvider] = useState<'locationiq' | 'nominatim'>('locationiq');
-  useEffect(() => {
-    let active = true;
-    void host.getPlaceSearchConfig?.().then(
-      (value) => {
-        if (active) setConfig(value);
-      },
-      () => {
-        if (active) setConfig(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [host]);
-  if (config === undefined) {
-    return (
-      <PanelButton variant="ghost" onClick={close}>
-        {t(locale, 'app.directory.back')}
-      </PanelButton>
-    );
-  }
-  if (config === null || settings) {
-    async function save(value: string | null) {
-      if (!host.setPlaceSearchConfig || pending) return;
-      setPending(true);
-      setFailed(false);
-      try {
-        setConfig(
-          await host.setPlaceSearchConfig(
-            value === null
-              ? null
-              : provider === 'locationiq'
-                ? { provider, token: value }
-                : { provider, endpoint: value },
-          ),
-        );
-        setSettings(false);
-        setItems(null);
-      } catch {
-        setFailed(true);
-      } finally {
-        setPending(false);
-      }
-    }
-    return (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save(String(new FormData(event.currentTarget).get('providerValue') ?? ''));
-        }}
-      >
-        <FormField label={t(locale, 'app.directory.searchSettings')}>
-          <select
-            value={provider}
-            disabled={pending}
-            onChange={(event) =>
-              setProvider(event.target.value === 'nominatim' ? 'nominatim' : 'locationiq')
-            }
-          >
-            <option value="locationiq">{t(locale, 'app.directory.locationIq')}</option>
-            <option value="nominatim">{t(locale, 'app.directory.nominatim')}</option>
-          </select>
-        </FormField>
-        {provider === 'locationiq' && (
-          <a href="https://my.locationiq.com/" target="_blank" rel="noreferrer">
-            {t(locale, 'app.directory.getSearchToken')}
-          </a>
-        )}
-        <FormField
-          label={t(
-            locale,
-            provider === 'locationiq'
-              ? 'app.directory.searchToken'
-              : 'app.directory.searchEndpoint',
-          )}
-        >
-          <DirectoryInput
-            key={provider}
-            name="providerValue"
-            type={provider === 'locationiq' ? 'password' : 'url'}
-            defaultValue={
-              provider === 'nominatim' && config?.provider === 'nominatim' ? config.endpoint : ''
-            }
-            autoComplete="off"
-            required
-            disabled={pending}
-          />
-        </FormField>
-        <div className="directory-row">
-          <PanelButton
-            variant="ghost"
-            type="button"
-            onClick={
-              config
-                ? () => {
-                    setFailed(false);
-                    setSettings(false);
-                  }
-                : close
-            }
-          >
-            {t(locale, 'app.directory.back')}
-          </PanelButton>
-          {config && (
-            <PanelButton
-              variant="ghost"
-              type="button"
-              disabled={pending}
-              onClick={() => void save(null)}
-            >
-              {t(locale, 'app.directory.removeSearchSettings')}
-            </PanelButton>
-          )}
-          <PanelButton type="submit" disabled={pending}>
-            {t(locale, 'app.directory.saveSearchSettings')}
-          </PanelButton>
-        </div>
-        {failed && <p role="alert">{t(locale, 'app.directory.searchSettingsError')}</p>}
-      </form>
-    );
-  }
-  return (
-    <form
-      onKeyDownCapture={protectCompositionEnter}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!host.searchPlace || pending) return;
-        const query = String(new FormData(e.currentTarget).get('query'));
-        setPending(true);
-        setFailed(false);
-        setItems(null);
-        void host
-          .searchPlace(sessionId, languageId, query, locale, config)
-          .then(setItems)
-          .catch(() => setFailed(true))
-          .finally(() => setPending(false));
-      }}
-    >
-      <p>
-        {t(locale, 'app.directory.disclose')}{' '}
-        {config.provider === 'nominatim' && new URL(config.endpoint).host}
-      </p>
-      {config.sessionOnly && <p>{t(locale, 'app.directory.searchSessionOnly')}</p>}
-      {config.provider === 'locationiq' && (
-        <a href="https://locationiq.com/" target="_blank" rel="noreferrer">
-          {t(locale, 'app.directory.searchAttribution')}
-        </a>
-      )}
-      <PanelButton
-        variant="ghost"
-        type="button"
-        disabled={pending}
-        onClick={() => {
-          setFailed(false);
-          setProvider(config.provider);
-          setSettings(true);
-        }}
-      >
-        {t(locale, 'app.directory.searchSettings')}
-      </PanelButton>
-      <FormField label={t(locale, 'app.directory.query')}>
-        <DirectoryInput
-          name="query"
-          pattern=".*\S.*"
-          required
-          maxLength={160}
-          disabled={pending}
-          onChange={() => {
-            setItems(null);
-            setFailed(false);
-          }}
-        />
-      </FormField>
-      <div>
-        <PanelButton onClick={close}>{t(locale, 'app.directory.back')}</PanelButton>
-        <PanelButton type="submit" disabled={pending}>
-          {t(locale, 'app.directory.online')}
-        </PanelButton>
-      </div>
-      {failed && <p role="alert">{t(locale, 'app.directory.searchError')}</p>}
-      {items?.length === 0 && <p>{t(locale, 'app.directory.empty')}</p>}
-      {items?.map((item, i) => (
-        <div className="directory-row" key={i}>
-          {item.description}
-          <PanelButton
-            onClick={() => {
-              change(item);
-              close();
-            }}
-          >
-            {t(locale, 'app.directory.choose')}
-          </PanelButton>
-        </div>
-      ))}
-    </form>
-  );
-}
 export function DesktopPlaceMap(props: MapProps) {
   const locale = useLocale();
   const modern = featureFlags.desktopProjectInfoLayoutEnabled;
@@ -408,6 +193,13 @@ export function DesktopPlaceMap(props: MapProps) {
   const returnFocus = useRef(false);
   const [search, setSearch] = useState(false);
   const { getBasemap, setBasemap } = props.host;
+  const tools = usePlaceTools(
+    props,
+    modern,
+    search,
+    () => setSearch(false),
+    !configuring && state === 'online' && !!connection,
+  );
   useEffect(() => {
     let mounted = true;
     void getBasemap?.().then(
@@ -443,6 +235,7 @@ export function DesktopPlaceMap(props: MapProps) {
       {modern ? (
         <DistributionMapPanel
           {...props}
+          tools={tools.panel}
           connection={connection}
           failed={state === 'failed'}
           retry={() => setState('online')}
@@ -469,6 +262,7 @@ export function DesktopPlaceMap(props: MapProps) {
             <OnlineMap
               key={connection.key}
               {...props}
+              pick={tools.pick}
               connectionKey={connection.key}
               fail={() => setState('failed')}
             />
@@ -544,15 +338,10 @@ export function DesktopPlaceMap(props: MapProps) {
           )}
         </>
       )}
-      {props.draft &&
+      {!modern &&
+        props.draft &&
         (search ? (
-          <Search
-            sessionId={props.sessionId}
-            languageId={props.languageId}
-            host={props.host}
-            change={props.change}
-            close={() => setSearch(false)}
-          />
+          tools.panel
         ) : (
           <div className="directory-row">
             {state === 'online' && t(locale, 'app.directory.hint')}
