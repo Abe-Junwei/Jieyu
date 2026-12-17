@@ -84,6 +84,36 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await expect(name).toHaveValue('Fieldwork');
         const capture = async (id: string) =>
           workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
+        const working = workspace.locator('.info-working');
+        const checkWorkingLayout = async () => {
+          const labels = working.locator('label');
+          await expect(labels).toHaveCount(2);
+          for (const label of await labels.all()) {
+            const geometry = await label.evaluate((el) => {
+              const input = el.querySelector('input')!;
+              const box = input.getBoundingClientRect();
+              const row = el.getBoundingClientRect();
+              const text = document.createRange();
+              text.selectNodeContents(el);
+              text.setStartAfter(input);
+              return {
+                gap: text.getBoundingClientRect().left - box.right,
+                offset: box.top + box.height / 2 - (row.top + row.height / 2),
+              };
+            });
+            expect(geometry.gap).toBeCloseTo(8, 0);
+            expect(Math.abs(geometry.offset)).toBeLessThan(1);
+          }
+        };
+        await checkWorkingLayout();
+        const second = working.getByRole('checkbox').nth(1);
+        await expect(second).not.toBeChecked();
+        const option = working.locator('label').nth(1);
+        const clickText = () => option.click({ position: { x: 28, y: 10 } });
+        await clickText();
+        await expect(second).toBeChecked();
+        await clickText();
+        await expect(second).not.toBeChecked();
         await name.fill('Fieldwork II');
         const bar = workspace.locator('.form-action-bar');
         await expect(bar).toBeVisible();
@@ -167,6 +197,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await expect(workspace.locator('.directory-choice').first()).toBeFocused();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
+        await checkWorkingLayout();
         await name.fill('Cancel this');
         await capture('basic-dark');
         await bar.locator('[data-form-command=cancel]').click();

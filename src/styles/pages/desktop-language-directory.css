@@ -386,7 +386,7 @@
 .directory aside header {
   justify-content: space-between;
 }
-.directory-content .panel-checkbox {
+.directory .panel-checkbox {
   display: flex;
   align-items: center;
   gap: 8px;

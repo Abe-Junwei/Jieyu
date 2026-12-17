@@ -55,7 +55,6 @@
       "focused": 5
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "a2b79183b2247a30",
       "src/styles/pages/desktop-project-info.css": "e101b033a9074f73"
     },
     "keyboard": "目录行支持上下移动、左右折叠或展开。正字法窄窗返回目录后焦点恢复到所选土语。",
@@ -4302,13 +4301,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:42:11.076Z",
+    "capturedAt": "2026-12-17T11:47:59.412Z",
     "light": {
-      "image": "9e9de732bf415a33",
+      "image": "518325eb24b3e7eb",
       "focused": 17
     },
     "dark": {
-      "image": "585d890db817d79f",
+      "image": "263e6a62af79b719",
       "focused": 17
     },
     "files": {
@@ -4317,15 +4316,17 @@
       "src/pages/ProjectBasicInfo.tsx": "92348b324fc4f747",
       "src/pages/ProjectInfoDetails.tsx": "550cae2ad368e2c1",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "8bfe78795c666c07"
+      "src/styles/pages/project-info-workspace.css": "8bfe78795c666c07",
+      "src/styles/pages/desktop-language-directory.css": "a37a7642f58a1d03"
     },
-    "keyboard": "名称按 Tab 进入只读位置，展开说明和项目内容后检查焦点，窄窗取消还原已保存名称。",
+    "keyboard": "名称按 Tab 进入只读位置，展开说明和项目内容后检查焦点，窄窗取消还原已保存名称。中英文常规窗口及窄窗 140% 字号下检查工作语言复选框居中、文字间隔 8px，点击文字可勾选和取消。",
     "error": "清空名称提交出现必填错误，重新输入后保存成功，切回基本信息读到新名称。",
     "exceptions": {
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
       "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
       "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
-      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。"
+      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。",
+      "4d608707973ee8db": "项目基本信息与语言详情共用 panel-checkbox 行布局，沿用目录原有的居中对齐与 8px 间距。控件尺寸、禁用、选中与焦点由公共样式提供。"
     },
     "related": [
       {
