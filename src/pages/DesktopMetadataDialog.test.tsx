@@ -1518,13 +1518,22 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     }
   }));
 
-function workspaceFixture(unknown = false, custom = true) {
+function workspaceFixture(unknown = false, custom = true, schemes = false) {
   const before = featureFlags.desktopProjectInfoLayoutEnabled;
   Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: true });
   onTestFinished(() => {
     Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: before });
   });
   return fixture(unknown, custom, false, undefined, (session) => {
+    if (schemes)
+      for (const name of ['Latin A', 'Latin B'])
+        callDesktopSession(session, 'orthographies.create', {
+          languageId: 'language',
+          name: { und: name },
+          sourceType: 'user-custom',
+          scriptTag: 'Latn',
+          operationId: name.replace(' ', '-'),
+        });
     callDesktopSession(session, 'speakers.create', { name: 'Nima', operationId: 'nima' });
   });
 }
@@ -1782,4 +1791,94 @@ it('enters population directly, cancels a draft, then persists zero after reopen
   expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'language' })).toMatchObject({
     profile: { observations: [{ kind: 'population', values: { speaker_count_l1: 0 } }] },
   });
+});
+
+it('switches only the displayed role, clears it, and reopens independent defaults', async () => {
+  const f = workspaceFixture(false, true, true);
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  const toggle = await screen.findByRole('switch', { name: 'Default' });
+  const role = screen.getByRole('combobox', { name: 'Project language roles' });
+  const select = screen.getByRole('combobox', { name: 'Orthographies' }) as HTMLSelectElement;
+  const [a, b] = Array.from(select.options, (o) => o.value);
+  const check = async (checked: boolean) => {
+    await waitFor(() => {
+      expect(toggle).toBeEnabled();
+      expect(toggle).toHaveAttribute('aria-checked', String(checked));
+    });
+  };
+  const revision = f.read().revision;
+  fireEvent.change(select, { target: { value: b } });
+  expect(f.read().revision).toBe(revision);
+  fireEvent.click(toggle);
+  await check(true);
+  expect(f.read().objectLanguages[0]?.orthographyId).toBe(b);
+  expect(f.read().workingLanguages[0]?.orthographyId).toBeNull();
+  fireEvent.change(role, { target: { value: 'workingLanguages' } });
+  await check(false);
+  fireEvent.click(toggle);
+  await check(true);
+  fireEvent.change(select, { target: { value: a } });
+  await check(false);
+  fireEvent.click(toggle);
+  await check(true);
+  expect(f.read().workingLanguages[0]?.orthographyId).toBe(a);
+  fireEvent.click(toggle);
+  await check(false);
+  expect(f.read().workingLanguages[0]?.orthographyId).toBeNull();
+  fireEvent.click(toggle);
+  await check(true);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
+  ).toMatchObject({
+    objectLanguages: [{ orthographyId: b }],
+    workingLanguages: [{ orthographyId: a }],
+  });
+});
+it('recovers a lost switch receipt without flipping twice', async () => {
+  const f = workspaceFixture(true, true, true);
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  const toggle = await screen.findByRole('switch');
+  fireEvent.click(toggle);
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(toggle).toBeDisabled();
+  const revision = f.read().revision;
+  f.allow();
+  fireEvent.click(retry);
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+  expect(f.read().revision).toBe(revision);
+});
+it('locks a stale default switch until readback succeeds', async () => {
+  const f = workspaceFixture(false, true, true);
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  const toggle = await screen.findByRole('switch');
+  f.interruptRefresh();
+  fireEvent.click(toggle);
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(toggle).toBeDisabled();
+  const revision = f.read().revision;
+  fireEvent.click(retry);
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+  expect(toggle).toBeEnabled();
+  expect(f.read().revision).toBe(revision);
+});
+it('reloads competing project edits without overwriting them from the switch', async () => {
+  const f = workspaceFixture(false, true, true);
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  const toggle = await screen.findByRole('switch');
+  f.renameExternally();
+  fireEvent.click(toggle);
+  const latest = await screen.findByRole('button', { name: 'Load latest content' });
+  expect(toggle).toBeDisabled();
+  expect(f.read().objectLanguages[0]?.orthographyId).toBeNull();
+  fireEvent.click(latest);
+  await waitFor(() => expect(toggle).toBeEnabled());
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+  expect(f.read().title.und).toBe('External name');
 });

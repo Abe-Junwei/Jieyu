@@ -1,9 +1,11 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { SchemeDefaultSwitch } from './SchemeDefaultSwitch';
 import { bindingChanges } from './languageDirectoryOptions';
 import { SchemeDefaultForm } from './SchemeDefaultForm';
 import { SchemeEditor, schemeCaption } from './SchemeEditor';
 import { CharacterList } from './OrthographyCharacterList';
 import { FormGrid, FormDeleteConfirmation } from '../components/ui/FormLayout';
-import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { FormDisclosure, FormDisclosureState } from '../components/ui/FormDisclosure';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -26,6 +28,7 @@ export function DesktopSchemes({
   saving,
 }: DirectoryContext & { selected: string; select: (id: string) => void }) {
   const locale = useLocale();
+  const modern = featureFlags.desktopProjectInfoLayoutEnabled;
   const snapshot = model.snapshot!;
   const bindings = bindingChanges(model, language.id);
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
@@ -51,7 +54,9 @@ export function DesktopSchemes({
         )}
         confirm={t(locale, 'app.directory.removeScheme')}
         blocked={!!inUse}
-        onCancel={() => edit('', '[data-remove-scheme]')}
+        onCancel={() =>
+          edit('', modern ? '.scheme-catalog [aria-haspopup]' : '[data-remove-scheme]')
+        }
         onConfirm={() =>
           run(async (operationId) => {
             await client.updateOrthography(
@@ -93,6 +98,7 @@ export function DesktopSchemes({
   if (!scheme && editing !== 'new') return null;
   const editor = (
     <SchemeEditor
+      compact={modern && !!scheme}
       key={scheme?.id ?? 'new'}
       {...(scheme ? { onDirty: model.setRecordOpen } : {})}
       label={label}
@@ -125,7 +131,8 @@ export function DesktopSchemes({
         });
       }}
       removal={(dirty) =>
-        scheme && (
+        scheme &&
+        !modern && (
           <div className="scheme-removal">
             {inUse ? (
               <p>{t(locale, 'app.directory.schemeInUse')}</p>
@@ -147,7 +154,12 @@ export function DesktopSchemes({
       }
     />
   );
-  if (!scheme) return editor;
+  if (!scheme)
+    return modern ? (
+      <FormDisclosureState.Provider value={null}>{editor}</FormDisclosureState.Provider>
+    ) : (
+      editor
+    );
   const fields = scheme.fields ?? {};
   const property = (title: string, value: string) => (
     <dl key={title}>
@@ -156,7 +168,23 @@ export function DesktopSchemes({
     </dl>
   );
   const show = (key: keyof typeof fields) =>
-    fields[key] ? property(fieldLabel(locale, key), caption(key, fields[key])) : null;
+    fields[key]
+      ? property(fieldLabel(locale, key), caption(key, fields[key]))
+      : modern
+        ? property(fieldLabel(locale, key), '—')
+        : null;
+  const example = fields.characters && (
+    <FormDisclosure title={t(locale, 'app.info.example')} initial={modern}>
+      <div className="scheme-example">
+        <CharacterList
+          key={scheme.id}
+          characters={fields.characters}
+          order={fields.collation ?? ''}
+          variants={fields.variantGroups ?? ''}
+        />
+      </div>
+    </FormDisclosure>
+  );
   const reason = bindings.defaultsChanged
     ? 'app.directory.saveBindingsFirst'
     : !roles.length
@@ -185,23 +213,33 @@ export function DesktopSchemes({
               </select>
             )}
           </div>
-          <PanelButton
-            variant="ghost"
-            data-scheme-default
-            disabled={model.recordOpen || !!reason || defaults.length === roles.length}
-            onClick={() => edit('default')}
-          >
-            {t(locale, 'app.directory.default')}
-          </PanelButton>
-          {defaults.length > 0 && (
-            <PanelButton
-              variant="ghost"
-              data-clear-default
-              disabled={model.recordOpen || !!reason}
-              onClick={() => edit('clearDefault')}
-            >
-              {t(locale, 'app.directory.clearDefault')}
-            </PanelButton>
+          {modern ? (
+            <SchemeDefaultSwitch
+              {...{ roles, defaults, language, model, client, sessionId, run }}
+              schemeId={scheme.id}
+              blocked={model.recordOpen || !!reason}
+            />
+          ) : (
+            <>
+              <PanelButton
+                variant="ghost"
+                data-scheme-default
+                disabled={model.recordOpen || !!reason || defaults.length === roles.length}
+                onClick={() => edit('default')}
+              >
+                {t(locale, 'app.directory.default')}
+              </PanelButton>
+              {defaults.length > 0 && (
+                <PanelButton
+                  variant="ghost"
+                  data-clear-default
+                  disabled={model.recordOpen || !!reason}
+                  onClick={() => edit('clearDefault')}
+                >
+                  {t(locale, 'app.directory.clearDefault')}
+                </PanelButton>
+              )}
+            </>
           )}
         </header>
         {reason && <p>{t(locale, reason)}</p>}
@@ -216,20 +254,10 @@ export function DesktopSchemes({
           {show('normalization')}
           {show('font')}
         </FormGrid>
-        {fields.characters && (
-          <FormDisclosure title={t(locale, 'app.info.example')}>
-            <div className="scheme-example">
-              <CharacterList
-                key={scheme.id}
-                characters={fields.characters}
-                order={fields.collation ?? ''}
-                variants={fields.variantGroups ?? ''}
-              />
-            </div>
-          </FormDisclosure>
-        )}
+        {!modern && example}
       </div>
       {editor}
+      {modern && example}
     </>
   );
 }

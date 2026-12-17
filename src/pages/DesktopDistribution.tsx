@@ -1,10 +1,11 @@
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { DesktopPlaceMap } from './DesktopPlaceMap';
 import { useState, useRef, useEffect } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
-import { DirectoryFooter } from './DirectoryFooter';
+import { DirectoryFooter, DirectoryFormGrid } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { RemoveRecord } from './ObservationEditor';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -31,6 +32,7 @@ export function DesktopDistribution({
   save,
 }: DirectoryContext) {
   const locale = useLocale();
+  const modern = featureFlags.desktopProjectInfoLayoutEnabled;
   const online = featureFlags.desktopDistributionOnlineEnabled;
   const countries = getCountryOptions(locale);
   const places = language.profile?.places ?? noPlaces;
@@ -45,6 +47,8 @@ export function DesktopDistribution({
       (restore.current === '' ? places.at(-1) : undefined);
     restore.current = undefined;
     if (target) {
+      const group = document.getElementById('place-' + target.id)?.closest('details');
+      if (group) group.open = true;
       select(target.id);
       document
         .getElementById('place-' + target.id)
@@ -63,38 +67,89 @@ export function DesktopDistribution({
     [countries.find((c) => c.value === p.country_code)?.label ?? p.country_code, p.description]
       .filter(Boolean)
       .join(' · ') || t(locale, 'app.directory.place');
-  return (
-    <>
-      <header>
-        <h2>
-          {editing
-            ? t(locale, draft.id ? 'app.directory.editPlace' : 'app.directory.addPlace')
-            : t(locale, 'app.directory.distribution')}
-        </h2>
-        {!editing && (
-          <PanelButton variant="ghost" ref={add} onClick={() => start(empty)}>
-            {t(locale, 'app.directory.addPlace')}
+  const rows = places.map((p, index) => (
+    <div
+      key={p.id}
+      id={'place-' + p.id}
+      tabIndex={-1}
+      className="directory-row directory-place-row"
+      aria-current={p.id === selected}
+    >
+      <span className="directory-pin" data-empty={p.latitude === null}>
+        {index + 1}
+      </span>
+      <strong className="directory-place">{title(p)}</strong>
+      <p className="directory-place-coordinates">
+        {p.latitude === null
+          ? t(locale, 'app.directory.missing')
+          : [p.latitude, p.longitude].join(', ')}
+      </p>
+      <div className="directory-place-actions">
+        {online && p.latitude !== null && (
+          <PanelButton
+            variant="ghost"
+            size="compact"
+            aria-label={t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)}
+            onClick={() => {
+              select(p.id);
+              requestAnimationFrame(() => {
+                (
+                  document.getElementById('map-place-' + p.id) ??
+                  document.getElementById('place-' + p.id)
+                )?.focus();
+              });
+            }}
+          >
+            {t(locale, 'app.directory.locate')}
           </PanelButton>
         )}
-      </header>
-      {!editing &&
-        (featureFlags.desktopProjectInfoLayoutEnabled ? (
-          <InfoSummary
-            rows={[
-              [t(locale, 'app.metadata.projectLanguages'), label],
-              [t(locale, 'app.directory.place'), String(places.length)],
-              [t(locale, 'app.projectInfo.mapped'), String(marked.length)],
-            ]}
-          />
-        ) : (
-          <div className="directory-locale">
-            <h3>{label}</h3>
-            <span>·</span>
-            <span>
-              {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
-            </span>
-          </div>
-        ))}
+        <PanelButton
+          variant="ghost"
+          size="compact"
+          aria-label={t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)}
+          onClick={() => start(p)}
+        >
+          {t(locale, 'app.directory.edit')}
+        </PanelButton>
+      </div>
+    </div>
+  ));
+  return (
+    <>
+      <div className={modern && !editing ? 'info-title' : 'distribution-heading'}>
+        <header>
+          <h2>
+            {editing
+              ? t(locale, draft.id ? 'app.directory.editPlace' : 'app.directory.addPlace')
+              : modern
+                ? label
+                : t(locale, 'app.directory.distribution')}
+          </h2>
+          {!editing && (
+            <PanelButton variant="ghost" ref={add} onClick={() => start(empty)}>
+              {t(locale, 'app.directory.addPlace')}
+            </PanelButton>
+          )}
+        </header>
+        {!editing &&
+          (modern ? (
+            <InfoSummary
+              rows={[
+                [t(locale, 'app.directory.place'), String(places.length)],
+                [t(locale, 'app.projectInfo.mapped'), String(marked.length)],
+                [t(locale, 'app.projectInfo.unmapped'), String(places.length - marked.length)],
+              ]}
+            />
+          ) : (
+            <div className="directory-locale">
+              <h3>{label}</h3>
+              <span>·</span>
+              <span>
+                {tf(locale, 'app.directory.count', { total: places.length, marked: marked.length })}
+              </span>
+            </div>
+          ))}
+      </div>
       {online && (
         <DesktopPlaceMap
           host={host}
@@ -105,7 +160,12 @@ export function DesktopDistribution({
           selected={selected}
           select={(id) => {
             select(id);
-            if (id && !editing) document.getElementById('place-' + id)?.focus();
+            if (id && !editing) {
+              const row = document.getElementById('place-' + id);
+              const group = row?.closest('details');
+              if (group) group.open = true;
+              row?.focus();
+            }
           }}
           change={(values) => setDraft((p) => ({ ...p, ...values }))}
         />
@@ -122,7 +182,7 @@ export function DesktopDistribution({
             });
           }}
         >
-          <div className="directory-grid">
+          <DirectoryFormGrid>
             <FormField label={t(locale, 'app.directory.country')}>
               <select
                 value={draft.country_code ?? ''}
@@ -171,7 +231,7 @@ export function DesktopDistribution({
                 </FormField>
               );
             })}
-          </div>
+          </DirectoryFormGrid>
           <div className="directory-row">
             {t(locale, 'app.directory.coords')}
             <PanelButton
@@ -194,57 +254,17 @@ export function DesktopDistribution({
         </form>
       ) : (
         <>
-          {places.map((p, index) => (
-            <div
-              key={p.id}
-              id={'place-' + p.id}
-              tabIndex={-1}
-              className="directory-row directory-place-row"
-              aria-current={p.id === selected}
+          {modern ? (
+            <FormDisclosure
+              initial
+              title={t(locale, 'app.projectInfo.allPlaces')}
+              caption={tf(locale, 'app.info.places', { count: places.length })}
             >
-              <span className="directory-pin" data-empty={p.latitude === null}>
-                {index + 1}
-              </span>
-              <strong className="directory-place">{title(p)}</strong>
-              <p className="directory-place-coordinates">
-                {p.latitude === null
-                  ? t(locale, 'app.directory.missing')
-                  : [p.latitude, p.longitude].join(', ')}
-              </p>
-              <div className="directory-place-actions">
-                {online && p.latitude !== null && (
-                  <PanelButton
-                    variant="ghost"
-                    size="compact"
-                    aria-label={
-                      t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)
-                    }
-                    onClick={() => {
-                      select(p.id);
-                      requestAnimationFrame(() => {
-                        (
-                          document.getElementById('map-place-' + p.id) ??
-                          document.getElementById('place-' + p.id)
-                        )?.focus();
-                      });
-                    }}
-                  >
-                    {t(locale, 'app.directory.locate')}
-                  </PanelButton>
-                )}
-                <PanelButton
-                  variant="ghost"
-                  size="compact"
-                  aria-label={
-                    t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)
-                  }
-                  onClick={() => start(p)}
-                >
-                  {t(locale, 'app.directory.edit')}
-                </PanelButton>
-              </div>
-            </div>
-          ))}
+              {rows}
+            </FormDisclosure>
+          ) : (
+            rows
+          )}
         </>
       )}
     </>

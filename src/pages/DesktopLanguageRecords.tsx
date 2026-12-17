@@ -101,23 +101,24 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const domains = JSON.parse(language.profile?.fields.domains_json ?? '[]') as string[];
   return (
     <>
-      <div className="directory-title">
-        <h2>{t(locale, 'app.directory.usage')}</h2>
-        {featureFlags.desktopProjectInfoLayoutEnabled ? (
+      <div className={inline ? 'info-title' : 'directory-title'}>
+        <h2>{inline ? label : t(locale, 'app.directory.usage')}</h2>
+        {inline ? (
           <InfoSummary
             rows={[
-              [t(locale, 'app.metadata.projectLanguages'), label],
               [
-                t(locale, 'app.directory.role'),
-                roles.map((role) => t(locale, `app.workspace.${role}`)).join(' · '),
-              ],
-              [
-                t(locale, 'app.directory.usage'),
+                t(locale, 'app.projectInfo.totalRecords'),
                 tf(locale, 'app.info.records', { count: records.length }),
               ],
               [
                 t(locale, 'app.projectInfo.recent'),
                 String(Math.max(0, ...records.map((r) => r.year ?? 0)) || '—'),
+              ],
+              [
+                t(locale, 'app.directory.population'),
+                tf(locale, 'app.info.records', {
+                  count: records.filter((r) => r.kind === 'population').length,
+                }),
               ],
             ]}
           />

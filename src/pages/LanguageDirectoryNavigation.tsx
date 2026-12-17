@@ -252,37 +252,6 @@ export function DirectoryReturn({
   );
 }
 
-export function SchemeCatalog({ context, parts }: { context: DirectoryContext; parts: string[] }) {
-  const locale = useLocale();
-  const { model, language, edit } = context;
-  const schemes = model.schemes?.filter((s) => s.languageId === language.id);
-  return (
-    <div className="scheme-catalog">
-      <header>
-        <h2 className="scheme-path">
-          {parts.map((part, index) => (
-            <span key={index}>
-              {index > 0 && <JieyuIcon name="ChevronRight" />}
-              {part}
-            </span>
-          ))}
-        </h2>
-        <PanelButton
-          variant="ghost"
-          data-create-scheme
-          disabled={model.recordOpen}
-          onClick={() => edit('new')}
-        >
-          {t(locale, 'app.directory.newScheme')}
-        </PanelButton>
-      </header>
-      {!schemes.length && (
-        <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmpty')}</p>
-      )}
-    </div>
-  );
-}
-
 export function DirectoryPicker({
   editing,
   id,

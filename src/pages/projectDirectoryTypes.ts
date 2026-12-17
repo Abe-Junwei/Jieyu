@@ -23,7 +23,12 @@ export interface Props {
   selectedNode: string;
   selectNode: (id: string) => void;
 }
-export type DirectoryResult = { revision?: number; select?: string; schemeId?: string } | void;
+export type DirectoryResult = {
+  switched?: boolean;
+  revision?: number;
+  select?: string;
+  schemeId?: string;
+} | void;
 export type VarietyPreview = { drafts: import('./useLanguageDraft').Draft[]; removed: string[] };
 export interface DirectoryContext {
   previewVarieties?: (preview: VarietyPreview | undefined) => void;

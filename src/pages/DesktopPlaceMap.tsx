@@ -1,3 +1,5 @@
+import { FormSectionHeading } from '../components/ui/FormLayout';
+import { featureFlags } from '../ai/config/featureFlags';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useEffect, useRef, useState } from 'react';
@@ -430,6 +432,9 @@ export function DesktopPlaceMap(props: Props) {
   };
   return (
     <>
+      {featureFlags.desktopProjectInfoLayoutEnabled && !configuring && (
+        <FormSectionHeading>{t(locale, 'app.projectInfo.map')}</FormSectionHeading>
+      )}
       <div className="directory-map">
         {configuring && setBasemap ? (
           <DesktopBasemapSettings
@@ -445,7 +450,9 @@ export function DesktopPlaceMap(props: Props) {
           <OnlineMap {...props} connectionKey={connection.key} fail={() => setState('failed')} />
         ) : (
           <>
-            <strong>{t(locale, 'app.directory.map')}</strong>
+            {!featureFlags.desktopProjectInfoLayoutEnabled && (
+              <strong>{t(locale, 'app.directory.map')}</strong>
+            )}
             <p role={state === 'failed' ? 'alert' : undefined}>
               {t(locale, state === 'idle' ? 'app.directory.privacy' : 'app.directory.offline')}
             </p>

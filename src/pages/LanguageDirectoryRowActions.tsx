@@ -123,7 +123,8 @@ export function LanguageProfileMenu({
   name,
   disabled,
   onAction,
-}: Parameters<typeof LanguageDirectoryRowActions>[0]) {
+  scheme = false,
+}: Parameters<typeof LanguageDirectoryRowActions>[0] & { scheme?: boolean }) {
   const locale = useLocale();
   const button = useRef<HTMLButtonElement>(null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
@@ -134,7 +135,7 @@ export function LanguageProfileMenu({
         className="icon-btn"
         ref={button}
         disabled={disabled}
-        aria-label={t(locale, 'app.projectInfo.more')}
+        aria-label={t(locale, scheme ? 'app.projectInfo.moreSchemes' : 'app.projectInfo.more')}
         aria-haspopup="menu"
         aria-expanded={!!point}
         onClick={(event) => {
@@ -153,7 +154,9 @@ export function LanguageProfileMenu({
           }}
           items={[
             {
-              label: tf(locale, 'app.directory.deleteLanguage', { name }),
+              label: scheme
+                ? t(locale, 'app.directory.removeScheme')
+                : tf(locale, 'app.directory.deleteLanguage', { name }),
               danger: true,
               onClick: onAction,
               disabled,

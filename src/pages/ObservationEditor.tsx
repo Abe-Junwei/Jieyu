@@ -3,7 +3,7 @@ import type { Metric, Observation } from '../app/desktopProjectReadPageAccess';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
-import { DirectoryFooter } from './DirectoryFooter';
+import { DirectoryFooter, DirectoryFormGrid } from './DirectoryFooter';
 import { ProfileField, fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
@@ -84,7 +84,7 @@ export function ObservationEditor({
           {t(locale, `app.directory.${kind}`)} · {label}
         </h2>
       )}
-      <div className="directory-grid">
+      <DirectoryFormGrid>
         <FormField label={t(locale, 'app.directory.year')}>
           <DirectoryInput
             type="number"
@@ -113,7 +113,7 @@ export function ObservationEditor({
             <ProfileField key={key} field={key} value={String(record?.values[key] ?? '')} />
           ),
         )}
-      </div>
+      </DirectoryFormGrid>
       <label className="panel-checkbox">
         <input
           type="checkbox"

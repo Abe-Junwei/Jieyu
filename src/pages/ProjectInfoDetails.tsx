@@ -109,13 +109,28 @@ export function ProjectInfoDetails({
                     [t(locale, 'app.workspace.objectLanguages'), labels('objectLanguages')],
                     [working, labels('workingLanguages')],
                     [t(locale, 'app.directory.orthographies'), String(model.schemes.length)],
+                    [
+                      t(locale, 'app.directory.distribution'),
+                      items.find((i) => i.id === 'distribution')?.caption ?? '',
+                    ],
                   ]
-                : [[name, items.find((i) => i.id === 'custom')?.caption ?? '']]
+                : [
+                    [t(locale, 'app.projectInfo.scope'), t(locale, 'app.projectInfo.project')],
+                    [t(locale, 'app.projectInfo.fieldCount'), String(model.definitions.length)],
+                    [
+                      t(locale, 'app.projectInfo.filled'),
+                      String(
+                        model.definitions.filter((d) => snapshot.fieldValues[d.id] != null).length,
+                      ),
+                    ],
+                  ]
             }
           />
         </div>
         {tab === 'custom' ? (
-          custom
+          <FormDisclosure initial title={t(locale, 'app.projectInfo.projectFields')}>
+            {custom}
+          </FormDisclosure>
         ) : (
           <>
             <FormDisclosure title={t(locale, 'app.projectInfo.profile')} initial>
@@ -133,7 +148,11 @@ export function ProjectInfoDetails({
                     onChange={(e) => model.setName(e.target.value)}
                   />
                 </FormField>
-                <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
+                <FormField
+                  span="double"
+                  label={t(locale, 'app.dashboard.location')}
+                  htmlFor="metadata-location"
+                >
                   <div className="creation-location">
                     <input id="metadata-location" readOnly value={model.location} />
                     <PanelButton
@@ -169,7 +188,7 @@ export function ProjectInfoDetails({
             </FormDisclosure>
             <FormDisclosure
               title={t(locale, 'app.projectInfo.description')}
-              caption={model.description}
+              caption={model.description.trim() ? t(locale, 'app.projectInfo.filled') : ''}
             >
               <textarea
                 className="input"

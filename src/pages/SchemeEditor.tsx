@@ -42,6 +42,7 @@ export function SchemeEditor({
   existing,
   cancel,
   save,
+  compact = false,
   removal,
   onDirty,
   failure,
@@ -54,6 +55,7 @@ export function SchemeEditor({
   cancel: () => void;
   save: (input: SchemeInput) => void;
   onDirty?: (dirty: boolean) => void;
+  compact?: boolean;
   removal?: (dirty: boolean) => ReactNode;
   failure?: string;
   saving?: boolean;
@@ -208,7 +210,7 @@ export function SchemeEditor({
           {field('normalization')}
         </FormGrid>
       </FormDisclosure>
-      <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')} initial>
+      <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')} initial={!compact}>
         <FormGrid>
           {field('characters')}
           {field('variantGroups')}
@@ -224,7 +226,7 @@ export function SchemeEditor({
       </FormDisclosure>
       <FormDisclosure
         title={t(locale, 'app.directory.notes')}
-        initial={!!existing || !!scheme?.fields?.notes}
+        initial={!compact && (!!existing || !!scheme?.fields?.notes)}
       >
         <FormGrid>{field('notes')}</FormGrid>
       </FormDisclosure>

@@ -1,8 +1,17 @@
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
-import { FormActionButtons } from '../components/ui/FormLayout';
+import { featureFlags } from '../ai/config/featureFlags';
+import type { ReactNode } from 'react';
+import { FormGrid, FormActionBar, FormActionButtons } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
 
+export function DirectoryFormGrid({ children }: { children: ReactNode }) {
+  return featureFlags.desktopProjectInfoLayoutEnabled ? (
+    <FormGrid>{children}</FormGrid>
+  ) : (
+    <div className="directory-grid">{children}</div>
+  );
+}
 export function DirectoryFooter({
   cancel,
   title,
@@ -14,6 +23,15 @@ export function DirectoryFooter({
   saveDisabled?: boolean;
   cancelDisabled?: boolean;
 }) {
+  if (featureFlags.desktopProjectInfoLayoutEnabled)
+    return (
+      <FormActionBar
+        title={title}
+        cancel={cancel}
+        disabled={saveDisabled}
+        cancelDisabled={cancelDisabled}
+      />
+    );
   return (
     <footer className="directory-footer">
       <FormActionButtons

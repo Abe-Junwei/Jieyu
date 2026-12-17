@@ -191,11 +191,34 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           if (id === 'people') {
             const search = workspace.getByRole('searchbox');
             await search.fill('absent');
+            await expect(workspace.locator('.info-people h2 small')).toContainText('0');
             await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
             await search.clear();
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
+          if (id === 'distribution' || id === 'usage') {
+            const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
+            await river.click();
+            await expect(workspace.locator('.info-title h2')).toContainText('South / River');
+            await workspace
+              .locator('.directory-choice')
+              .filter({ hasText: zh ? '英语' : 'English' })
+              .first()
+              .click();
+            await expect(workspace.locator('.info-title h2')).toHaveText(zh ? '英语' : 'English');
+          }
           if (id === 'distribution') {
+            await workspace
+              .getByRole('button', { name: zh ? '添加地点' : 'Add place', exact: true })
+              .click();
+            const description = workspace.getByLabel(
+              zh ? '行政区划或地点描述' : 'Administrative area or description',
+            );
+            await description.fill('Field station');
+            await capturePanelThemes(workspace, 'info-place-form');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(workspace.locator('.directory-place-row')).toContainText('Field station');
+            await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
             await capturePanelThemes(workspace, 'info-workspace-distribution');
             const load = workspace.getByRole('button', { name: zh ? '加载地图' : 'Load map' });
             if (/^(false|0)$/.test(process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '')) {
@@ -235,8 +258,51 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await bar.locator('[data-form-command=cancel]').click();
             await expect(note).toHaveValue('');
           }
-          if (id === 'orthographies')
+          if (id === 'orthographies') {
+            const toggle = workspace.getByRole('switch', {
+              name: zh ? '默认' : 'Default',
+              exact: true,
+            });
+            for (const scheme of ['Latin A', 'Latin B']) {
+              await workspace.locator('[data-create-scheme]').click();
+              const editor = workspace.locator('.scheme-editor');
+              await editor.locator('[name=name]').fill(scheme);
+              await editor.locator('[name=script]').fill('Latn');
+              await editor.locator('[name=characters]').fill('a b c');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(toggle).toBeEnabled();
+            }
+            await expect(
+              workspace.locator('[data-scheme-default],[data-clear-default]'),
+            ).toHaveCount(0);
+            await expect(toggle).toHaveCount(1);
+            const role = workspace.getByRole('combobox', {
+              name: zh ? '项目语言角色' : 'Project language roles',
+            });
+            await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
+            await expect(workspace.locator('.scheme-editor [name=characters]')).not.toBeVisible();
+            const schemeName = workspace.locator('.scheme-editor [name=name]');
+            await schemeName.fill('Temporary');
+            await expect(toggle).toBeDisabled();
+            await schemeName.fill('Latin B');
+            await expect(toggle).toBeEnabled();
+            await toggle.press('Space');
+            await expect(toggle).toBeChecked();
+            await expect(toggle).toBeFocused();
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
+            await role.selectOption('workingLanguages');
+            await expect(toggle).not.toBeChecked();
+            await capturePanelThemes(workspace, 'info-default-off');
+            await role.selectOption('objectLanguages');
+            await expect(toggle).toBeChecked();
+            await toggle.click();
+            await expect(toggle).not.toBeChecked();
+            await expect(bar).toHaveCount(0);
+            const more = workspace.locator('.scheme-catalog [aria-haspopup]');
+            await more.click();
+            await page.keyboard.press('Escape');
+            await expect(more).toBeFocused();
+          }
           await capture(id);
         }
         await expect(workspace.getByRole('heading', { name: 'Nima' })).toBeVisible();
@@ -257,6 +323,19 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
         await workspace.locator('.directory-return').click();
         await expect(workspace.locator('.directory-choice').first()).toBeFocused();
+        await workspace.locator('.info-heading select').selectOption('orthographies');
+        await workspace
+          .locator('.directory-choice')
+          .filter({ hasText: zh ? '英语' : 'English' })
+          .first()
+          .click();
+        await expect(workspace.getByRole('switch')).toBeVisible();
+        expect(
+          await workspace
+            .locator('.directory-content')
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        await capture('scheme-narrow-dark');
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
         await expectInlineChoices(working.locator('label'), 4);

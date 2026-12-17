@@ -13,14 +13,13 @@ import {
   LanguageDirectoryNavigation,
   DirectoryReturn,
   DirectoryPicker,
-  SchemeCatalog,
 } from './LanguageDirectoryNavigation';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { useLocale, t } from '../i18n';
 import { DesktopDistribution } from './DesktopDistribution';
 import { DesktopLanguageRecords } from './DesktopLanguageRecords';
 import { DesktopLanguageDetails } from './DesktopLanguageDetails';
-import { DesktopSchemes } from './DesktopSchemes';
+import { SchemeCatalog } from './SchemeCatalog';
 import '../styles/pages/desktop-language-directory.css';
 
 import type { Props, VarietyPreview, DirectoryContext } from './projectDirectoryTypes';
@@ -168,7 +167,10 @@ export function DesktopLanguageDirectory({
             selectNode(id);
             manageSchemes();
           },
-          label: dashboardTitle(detail.name, locale),
+          label:
+            layout && (tab === 'distribution' || tab === 'usage')
+              ? parts.join(' / ')
+              : dashboardTitle(detail.name, locale),
           editing,
           model,
           sessionId,
@@ -278,18 +280,15 @@ export function DesktopLanguageDirectory({
               options={options}
             />
           )}
-          {context && tab === 'distribution' && <DesktopDistribution {...context} />}
+          {context && tab === 'distribution' && <DesktopDistribution key={id} {...context} />}
           {context && tab === 'usage' && <DesktopLanguageRecords key={id} {...context} />}
           {context && tab === 'orthographies' && (
-            <>
-              {!editing && <SchemeCatalog {...{ context, parts }} />}
-              <DesktopSchemes
-                key={profileVersion}
-                {...context}
-                selected={selectedScheme}
-                select={selectScheme}
-              />
-            </>
+            <SchemeCatalog
+              key={id + ':' + profileVersion}
+              {...{ context, parts }}
+              selected={selectedScheme}
+              select={selectScheme}
+            />
           )}
         </fieldset>
         {layout?.footer}

@@ -41,6 +41,7 @@ export function ProjectParticipants({
   const locale = useLocale();
   const [width, setWidth] = useLocalStorage<number | null>('jieyu.projectInfo.width.people', null);
   const [query, search] = useState('');
+  const [activeGroup, setActiveGroup] = useState('all');
   const [selected, choose] = useState('');
   const [detail, show] = useState(false);
   const directory = useRef<HTMLElement>(null);
@@ -51,6 +52,7 @@ export function ProjectParticipants({
     [label(person), person.name].some((s) => s?.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const current = rows.find((p) => p.id === selected) ?? rows[0];
+  const activeRole = current?.id === selected ? activeGroup : 'all';
   const roleLabel = (role: People[number]['role'] | 'all') => t(locale, `app.projectInfo.${role}`);
   const title = t(locale, 'app.projectInfo.participants');
   if (!people)
@@ -67,7 +69,7 @@ export function ProjectParticipants({
       <aside className="info-people" ref={directory}>
         <header>
           <h2>
-            {title} <small>{tf(locale, 'app.projectInfo.count', { count: people.length })}</small>
+            {title} <small>{tf(locale, 'app.projectInfo.count', { count: rows.length })}</small>
           </h2>
           <input
             type="search"
@@ -94,8 +96,11 @@ export function ProjectParticipants({
                     key={person.id}
                     className="directory-choice"
                     variant="ghost"
-                    aria-current={current?.id === person.id}
+                    aria-current={current?.id === person.id && role === activeRole}
                     onClick={() => {
+                      scroll.current =
+                        directory.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
+                      setActiveGroup(role);
                       choose(person.id);
                       show(true);
                       requestAnimationFrame(() =>
