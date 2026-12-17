@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -12,7 +12,7 @@ depends_on:
 # f1／f2 面板任务
 
 > 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。联网仍默认关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
-完整设计采用记录、命令与运行证据见本文件在提交 dacf703e0 的记录。
+2026-12-17 已采用[七页签及人物管理](design.md#七页签与人物管理定稿)。更早的运行证据见 dacf703e0。
 - [x] 2026-12-16 语言删除。合成项目验证引用、跳转、取消、保护、失败回滚和跨作用域撤销重做。见 language-removal.spec.ts、projectMetadata.test.ts 和 historyCoverage.edits.ts 的 detach 场景。编辑、撤销、重做分别重开会话读回目录、角色、层成员和正文。
 
 ## f2a 实施顺序
