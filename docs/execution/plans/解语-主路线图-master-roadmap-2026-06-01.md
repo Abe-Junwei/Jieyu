@@ -66,7 +66,7 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 [ADR-0185](../../adr/0185-project-and-fieldwork-metadata.md) 取消独立 3b 排期。[首期、按需与删除清单](../specs/desktop-fieldwork-metadata-model/requirements.md#范围审查)归 a2／f2，复用 D02、D09。目录维护和材料引用一起验，按 [ADR-0186](../../adr/0186-basic-orthography-conversion.md) 增验基础规则、样例、预览与独立新层。语言分布基础地图纳入 a2a／f2a。输入辅助及高级转换不作本批退出条件。下列旧决议中提及的 3b 编号仅供追溯。
 
-**2026-12-16 · 1d-6a2b／f2b 范围补充**　把项目级说话人管理、统一人物档案、单说话人和多受话人指派、人物筛选与来源去重统计并入本片。复用 1b 的指派与片段筛选、1d-3 的语段记录和历史，不另建名单或复制层。项目信息统一七页签及编辑布局，自定义字段按定义显示。沿用 a2a 已有能力，未完成的前置按原顺序验证。见 [ADR-0188](../../adr/0188-project-people-and-interlocutors.md)、[模型实施提案](../specs/desktop-fieldwork-metadata-model/design.md#31-项目人物与语段会话人实施提案)及[七页签定稿](../specs/desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)。2026-12-17 已采用七页签及人物管理精稿。[第 0 批隔离验证](../specs/desktop-fieldwork-metadata-model/design.md#33-人物格式第-0-批隔离验证)通过，格式兼容和工程实施另行确认。1d-6g 仍负责跨项目合并。
+**2026-12-16 · 1d-6a2b／f2b 范围补充**　把项目级说话人管理、统一人物档案、单说话人和多受话人指派、人物筛选与来源去重统计并入本片。复用 1b 的指派与片段筛选、1d-3 的语段记录和历史，不另建名单或复制层。项目信息统一七页签及编辑布局，自定义字段按定义显示。沿用 a2a 已有能力，未完成的前置按原顺序验证。见 [ADR-0188](../../adr/0188-project-people-and-interlocutors.md)、[模型实施提案](../specs/desktop-fieldwork-metadata-model/design.md#31-项目人物与语段会话人实施提案)及[七页签定稿](../specs/desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)。2026-12-17 已采用七页签及人物管理精稿。[第 0 批隔离验证](../specs/desktop-fieldwork-metadata-model/design.md#33-人物格式第-0-批隔离验证)通过，确认候选 51 结构方向和方案 B，严格拒开不兼容项目，不迁移。格式冻结和工程实施另行确认。1d-6g 仍负责跨项目合并。
 
 2026-12-14 [#781](https://github.com/Abe-Junwei/Jieyu/pull/781) 已合入 ca8d49b91，[a1](../specs/desktop-fieldwork-metadata-model/tasks.md) 与 [f1](../specs/desktop-fieldwork-metadata-panels/tasks.md) 联合验收收尾。库格式 49、JYT／JYM 版本 3，新面板默认关闭。当前仅准备 a2／f2，先审目录和引用，再审人物、授权与批量，最后审转换。
 

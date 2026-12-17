@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Synthetic files only. The sentinel deliberately does not allocate a release format.
-import { hash, time, seed, ddl, sentinel } from './project-people.probe';
+import { hash, seed, ddl, sentinel, person, roles, verifyCodes } from './project-people.probe';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,15 +43,6 @@ afterEach(() => {
 });
 type Db = InstanceType<typeof Database>;
 const file = (dir: string) => join(dir, 'project.sqlite');
-function person(db: Db, id: string, code = id, name: string | null = null) {
-  db.prepare('INSERT INTO speakers(id,code,name,created_at,updated_at) VALUES(?,?,?,?,?)').run(
-    id,
-    code,
-    name,
-    time,
-    time,
-  );
-}
 function read(db: Db) {
   return db
     .prepare(
@@ -62,6 +53,7 @@ function read(db: Db) {
     .all();
 }
 function check(db: Db) {
+  verifyCodes(db);
   expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
   expect(db.pragma('foreign_key_check')).toEqual([]);
   expect(db.pragma('integrity_check', { simple: true })).toBe('ok');
@@ -92,7 +84,11 @@ it('rejects stale clients and preserves a genuine daily package with all four sc
     db.prepare("INSERT INTO unit_recipients VALUES(?,'P002'),(?,'P003')").run(a, a);
     db.prepare("UPDATE units SET audience='everyone' WHERE id=?").run(b);
     db.prepare("UPDATE units SET audience='unknown' WHERE id=?").run(c);
-    db.exec("INSERT INTO person_roles VALUES('P001','speaker'),('P001','consultant')");
+    roles(db, 'P001');
+    db.exec(`INSERT INTO asset_people SELECT id,'P001' FROM project_assets;
+    INSERT INTO asset_roles(owner_id,person_id,role) SELECT id,'P001','consultant' FROM project_assets;
+    INSERT INTO manuscript_people SELECT id,'P003' FROM manuscripts;
+    INSERT INTO manuscript_roles(owner_id,person_id,role) SELECT id,'P003','speaker' FROM manuscripts;`);
     check(db);
     packagePath = backups.saveDailyProjectBackup({
       db,
@@ -136,7 +132,13 @@ it('rejects stale clients and preserves a genuine daily package with all four sc
         { speaker_id: 'P001', recipients: 'P002,P003' },
         ...['everyone', 'unknown', 'unset'].map((recipients) => ({ speaker_id: null, recipients })),
       ]);
-      expect(reopened.db.prepare('SELECT role FROM person_roles ORDER BY role').all()).toEqual([
+      expect(reopened.db.prepare('SELECT person_id,role FROM asset_roles').all()).toEqual([
+        { person_id: 'P001', role: 'consultant' },
+      ]);
+      expect(reopened.db.prepare('SELECT person_id,role FROM manuscript_roles').all()).toEqual([
+        { person_id: 'P003', role: 'speaker' },
+      ]);
+      expect(reopened.db.prepare('SELECT role FROM project_roles ORDER BY role').all()).toEqual([
         { role: 'consultant' },
         { role: 'speaker' },
       ]);
@@ -205,7 +207,7 @@ it('rolls back late conflicts, retries after reopen, rejects changed intent and 
     expect(() => db.exec("DELETE FROM speakers WHERE id='P002'")).toThrow(/FOREIGN KEY/);
     db.prepare("UPDATE units SET audience='everyone' WHERE id=?").run(b);
     expect(() => insert.run(b, 'P002')).toThrow(/identity conflict/);
-    db.exec("UPDATE speakers SET code='P099' WHERE id='P002'");
+    db.exec("UPDATE speakers SET code='P099', code_key='P099' WHERE id='P002'");
     check(db);
   } finally {
     p.close();
@@ -268,7 +270,8 @@ it('rolls back a whole profile on a late role failure', () => {
         },
         () => {
           person(p.db, 'P001');
-          p.db.exec("INSERT INTO person_roles VALUES('P001','speaker'),('absent','speaker')");
+          roles(p.db, 'P001');
+          p.db.exec("INSERT INTO project_roles(person_id,role) VALUES('absent','speaker')");
         },
       ),
     ).toThrow(/FOREIGN KEY/);
@@ -277,7 +280,7 @@ it('rolls back a whole profile on a late role failure', () => {
   }
   const q = candidate.openProject(dir);
   try {
-    for (const name of ['speakers', 'person_roles', 'edit_receipts'])
+    for (const name of ['speakers', 'project_roles', 'edit_receipts'])
       expect(q.db.prepare('SELECT count(*) AS n FROM ' + name).get()).toEqual({ n: 0 });
   } finally {
     q.close();

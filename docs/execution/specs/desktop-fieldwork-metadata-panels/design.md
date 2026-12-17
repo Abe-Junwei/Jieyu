@@ -573,6 +573,8 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - 先复用 DesktopProjectInfoPage、DesktopMetadataDialog、DesktopLanguageDirectory、FormActionBar 处理布局和离开保护，再接数据合同、人物编辑、会话人选择及统计跳转。新交互按高风险开关隔离，保留合并门禁。采用前核对旧入口独有状态、入链、组件与使用说明，保留当前依据，不提前清稿。
 - bcea25029 的原界面记录见 /tmp/jy-info-people.log 与 /tmp/jy-info-v2-people，按默认配置运行中文 layer records slice 及 speaker inheritance menu assignment filtering undo redo reopen 通过。项目语言中文流程使用 Dashboard 与在线分布配置，/tmp/jy-info-field.log 记录方案下拉 option:focus-visible 超时。以上不代表新布局运行验收。
 
+子段只读展示继承的受话人和来源，不提供独立编辑或清空操作。根段变更后同步刷新子段。编号按原样展示，新增与改号按 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md) 判重。
+
 ### 人物增量验收
 
 - 已采用 [项目信息与人物 351:1193](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1193)。技术实施另行授权。
