@@ -1,3 +1,4 @@
+import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -85,27 +86,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         const capture = async (id: string) =>
           workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
         const working = workspace.locator('.info-working');
-        const checkWorkingLayout = async () => {
-          const labels = working.locator('label');
-          await expect(labels).toHaveCount(2);
-          for (const label of await labels.all()) {
-            const geometry = await label.evaluate((el) => {
-              const input = el.querySelector('input')!;
-              const box = input.getBoundingClientRect();
-              const row = el.getBoundingClientRect();
-              const text = document.createRange();
-              text.selectNodeContents(el);
-              text.setStartAfter(input);
-              return {
-                gap: text.getBoundingClientRect().left - box.right,
-                offset: box.top + box.height / 2 - (row.top + row.height / 2),
-              };
-            });
-            expect(geometry.gap).toBeCloseTo(8, 0);
-            expect(Math.abs(geometry.offset)).toBeLessThan(1);
-          }
-        };
-        await checkWorkingLayout();
+        await expectInlineChoices(working.locator('label'), 2);
         const second = working.getByRole('checkbox').nth(1);
         await expect(second).not.toBeChecked();
         const option = working.locator('label').nth(1);
@@ -197,7 +178,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         await expect(workspace.locator('.directory-choice').first()).toBeFocused();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
-        await checkWorkingLayout();
+        await expectInlineChoices(working.locator('label'), 2);
         await name.fill('Cancel this');
         await capture('basic-dark');
         await bar.locator('[data-form-command=cancel]').click();

@@ -1,3 +1,4 @@
+import { expectInlineChoices } from './inline-choice-layout';
 import { fieldwork, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -387,7 +388,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(details.locator('.form-action-bar')).toHaveCount(0);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork) await expect(details.locator('.language-role-checks input')).toHaveCount(2);
+        if (fieldwork) await expectInlineChoices(details.locator('.language-role-checks .panel-checkbox'), 2);
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
         await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
@@ -514,6 +515,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
         exact: true,
       });
+      await expectInlineChoices(manuscript.locator('label:has(> input[name="manuscript-recording"])'), 3);
       await capturePanelThemes(manuscript, 'manuscript-create');
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
@@ -777,6 +779,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(asset.locator('#capture-longitude')).toBeFocused();
         await asset.locator('#capture-longitude').fill('120.5');
         await start.focus();
+        await expectInlineChoices(asset.locator('.metadata-range'), 1);
         await capturePanelThemes(asset, 'fieldwork-asset');
         await save.click();
         await expect(description).toHaveValue('Field notes');
@@ -2059,6 +2062,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const workingRole = zh ? '工作语言' : 'Working languages';
         await setDefault.click();
         await expect(editor.getByRole('radio').first()).toBeFocused();
+        await expectInlineChoices(editor.locator('.language-role-checks .panel-radio'), 3);
         await capturePanelThemes(editor, 'directory-scheme-default');
         await editor.getByRole('radio', { name: workingRole }).check();
         await cancel();
@@ -2141,7 +2145,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           try {
             for (const theme of ['light', 'dark']) {
               await root.evaluate((el, value) => el.setAttribute('data-theme', value), theme);
-              await picker.click();
+              // Keyboard modality is required for the option focus-visible assertion below.
+              await picker.press('Space');
               await expect(editor.locator('.scheme-title select:open')).toBeVisible();
               await page.screenshot({
                 path: test.info().outputPath('picker-' + theme + '.png'),
@@ -2215,6 +2220,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(zh ? '添加记录' : 'Add record')
           .first()
           .click();
+        await expectInlineChoices(editor.locator('.directory-content .panel-checkbox'), 1);
         await capturePanelThemes(editor, 'directory-usage');
         await editor.locator('input[name=speaker_count_l1]').fill('-1');
         await action(zh ? '保存记录' : 'Save record').click();

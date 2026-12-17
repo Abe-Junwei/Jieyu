@@ -12,8 +12,7 @@
       "focused": 22
     },
     "files": {
-      "src/components/desktop/CreationLanguageMember.tsx": "35bd8a7bc0ad48e3",
-      "src/styles/pages/desktop-project-creation.css": "480ee053fe1c33fc"
+      "src/components/desktop/CreationLanguageMember.tsx": "35bd8a7bc0ad48e3"
     },
     "keyboard": "添加变体后输入框获焦，Enter 添加，Esc 取消，窄窗下检查焦点。",
     "error": "空名称时添加按钮禁用，取消临时输入不创建条目。",
@@ -31,16 +30,7 @@
           "focused": 23
         }
       }
-    ],
-    "exceptions": {
-      "6ec09bec8c94e207": "328:867 行内正字法复用公共箭头，透明底按选中内容收宽。",
-      "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
-      "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
-      "5e5c16c5ad49bcec": "328:867 的行内正字法选择器与相邻 Ghost 按钮使用同一柔和悬停与聚焦背景。",
-      "375e07ce38c4151d": "326:2116 的组操作和辅助按钮还原 Ghost 透明底，覆盖面板通用次按钮边框。",
-      "95b5648629ca2b0f": "仅语言区 Ghost 悬停与键盘焦点统一使用柔和背景。",
-      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。"
-    }
+    ]
   },
   {
     "scope": "directory-navigation",
@@ -4316,8 +4306,7 @@
       "src/pages/ProjectBasicInfo.tsx": "92348b324fc4f747",
       "src/pages/ProjectInfoDetails.tsx": "550cae2ad368e2c1",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "8bfe78795c666c07",
-      "src/styles/pages/desktop-language-directory.css": "a37a7642f58a1d03"
+      "src/styles/pages/project-info-workspace.css": "8bfe78795c666c07"
     },
     "keyboard": "名称按 Tab 进入只读位置，展开说明和项目内容后检查焦点，窄窗取消还原已保存名称。中英文常规窗口及窄窗 140% 字号下检查工作语言复选框居中、文字间隔 8px，点击文字可勾选和取消。",
     "error": "清空名称提交出现必填错误，重新输入后保存成功，切回基本信息读到新名称。",
@@ -4325,8 +4314,7 @@
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
       "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
       "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
-      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。",
-      "4d608707973ee8db": "项目基本信息与语言详情共用 panel-checkbox 行布局，沿用目录原有的居中对齐与 8px 间距。控件尺寸、禁用、选中与焦点由公共样式提供。"
+      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。"
     },
     "related": [
       {
@@ -4667,5 +4655,111 @@
     },
     "keyboard": "确认框三个按钮均有亮暗焦点，选择继续编辑后留在当前语言。",
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
+  },
+  {
+    "scope": "directory-scheme-default",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-17T11:55:47.163Z",
+    "light": {
+      "image": "aa617b784e579746",
+      "focused": 7
+    },
+    "dark": {
+      "image": "b0215b9f4ee44932",
+      "focused": 7
+    },
+    "files": {
+      "src/styles/pages/desktop-language-directory.css": "70fa2d41b9300d0f"
+    },
+    "keyboard": "进入设为默认后首个单选框获焦，取消返回原按钮。键盘展开正字法选择器后检查选项焦点，Esc 返回。",
+    "error": "人口记录输入负人数后保存，焦点返回人数输入框；取消后回到添加记录。中英文检查项目角色、默认范围和首选记录的文字间距与居中。",
+    "exceptions": {
+      "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
+      "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。"
+    },
+    "related": [
+      {
+        "scope": "project-info-languages",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:06.773Z",
+        "light": {
+          "image": "82d1e8d24f928b4d",
+          "focused": 23
+        },
+        "dark": {
+          "image": "33d1149d7e3925a0",
+          "focused": 23
+        }
+      },
+      {
+        "scope": "directory-bindings",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:47.637Z",
+        "light": {
+          "image": "1391c19e46d5b23b",
+          "focused": 3
+        },
+        "dark": {
+          "image": "6da6cfff71dd6295",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "directory-usage",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:49.700Z",
+        "light": {
+          "image": "bbe72827075a00c6",
+          "focused": 10
+        },
+        "dark": {
+          "image": "c44ef661f19d5fe9",
+          "focused": 10
+        }
+      }
+    ]
+  },
+  {
+    "scope": "manuscript-create",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-17T11:55:09.456Z",
+    "light": {
+      "image": "aa0eeb1ba616aa28",
+      "focused": 6
+    },
+    "dark": {
+      "image": "ffa08f46ee96fbb1",
+      "focused": 6
+    },
+    "files": {
+      "src/styles/pages/desktop-project-creation.css": "f1a0704e7de7eda2"
+    },
+    "keyboard": "检查三个来源单选项亮暗焦点、文字间距和垂直居中，选中导入来源继续创建转写稿。",
+    "error": "来源选项是互斥单选，有默认值，没有独立的空选校验；另检查采集时间范围的行内复选框。",
+    "exceptions": {
+      "8ea5ace484e074c5": "来源单选与语言复选共用转写稿行内标签，使用 space-2 保持 8px 间距，沿用公共输入控件焦点。",
+      "6ec09bec8c94e207": "328:867 行内正字法复用公共箭头，透明底按选中内容收宽。",
+      "c2774e5bf48e0ade": "行内空闲态隐藏边框，聚焦恢复公共选择框次墨边和焦点晕。",
+      "8f30b767220a301d": "未选正字法用次级文字，已选恢复正文色。",
+      "5e5c16c5ad49bcec": "328:867 的行内正字法选择器与相邻 Ghost 按钮使用同一柔和悬停与聚焦背景。",
+      "375e07ce38c4151d": "326:2116 的组操作和辅助按钮还原 Ghost 透明底，覆盖面板通用次按钮边框。",
+      "95b5648629ca2b0f": "仅语言区 Ghost 悬停与键盘焦点统一使用柔和背景。",
+      "a4555f31d4735739": "候选登记操作按 308:9465 紧凑 Ghost 采用 28px 高度和 8px 水平内边距。"
+    },
+    "related": [
+      {
+        "scope": "fieldwork-asset",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:14.552Z",
+        "light": {
+          "image": "c1a21c0328616047",
+          "focused": 18
+        },
+        "dark": {
+          "image": "f5abe8e8e53c0f9d",
+          "focused": 18
+        }
+      }
+    ]
   }
 ]
