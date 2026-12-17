@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createOrthography,
   ensureProjectLanguage,
   listBridges,
   listOrthographies,
@@ -11,6 +12,8 @@ import {
   updateOrthography,
   updateProjectLanguage,
 } from './catalog';
+import { createDefinition, listDefinitions, setFieldValue } from './customFields';
+import { registrationSnapshot, replayCatalog } from './catalogHistory';
 import { callDesktopSession } from './desktopCall';
 import { openProject } from './openProject';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -210,6 +213,111 @@ describe('catalog list and edit', () => {
       }),
     ).toThrow('language is missing');
   });
+
+  it.each(['one', 'many'] as const)(
+    'protects %s orthography defaults after reopen',
+    (cardinality) => {
+      const dir = folder();
+      const { sessionId } = openDesktopSession(dir, [dir]);
+      const languageId = language(sessionId, {
+        name: { en: 'Example' },
+        sourceType: 'user-custom',
+        iso6393: 'eng',
+      }).id;
+      const db = requireDesktopSession(sessionId).db;
+      const create = (name: string) =>
+        createOrthography(db, {
+          languageId,
+          name: { en: name },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
+        });
+      const scheme = create('Default');
+      const free = create('Unused');
+      const registration = registrationSnapshot(db, 'orthography', scheme.id);
+      const ref = { targetType: 'orthography', targetId: scheme.id };
+      const defaultValue = cardinality === 'many' ? [ref] : ref;
+      const field = createDefinition(db, {
+        targetType: 'manuscript',
+        fieldType: 'ref',
+        targetTypes: ['orthography'],
+        name: { en: 'Spelling' },
+        cardinality,
+        defaultValue,
+      });
+      callDesktopSession(sessionId, 'reopen', {});
+      const reopened = requireDesktopSession(sessionId).db;
+      const list = () => listOrthographies(reopened, languageId);
+      const remove = (entry: typeof scheme) =>
+        callDesktopSession(sessionId, 'orthographies.update', {
+          id: entry.id,
+          scriptTag: entry.scriptTag,
+          expectedRevision: entry.revision,
+          remove: true,
+        });
+      expect(list().find((entry) => entry.id === scheme.id)?.references).toEqual([
+        'schemeReference',
+      ]);
+      expect(() => remove(scheme)).toThrow('scheme in use or stale');
+      expect(() => replayCatalog(reopened, registration, false)).toThrow('scheme in use or stale');
+      remove(free);
+      callDesktopSession(sessionId, 'reopen', {});
+      const stored = requireDesktopSession(sessionId).db;
+      expect(listOrthographies(stored, languageId).map((entry) => entry.id)).toEqual([scheme.id]);
+      expect(listDefinitions(stored).find((entry) => entry.id === field.id)?.defaultValue).toEqual(
+        defaultValue,
+      );
+    },
+  );
+
+  it.each(['lexeme', 'lexeme-sense'] as const)(
+    'protects %s inline orthography references',
+    (targetType) => {
+      const dir = folder();
+      const { sessionId } = openDesktopSession(dir, [dir]);
+      const languageId = language(sessionId, {
+        name: { en: 'Example' },
+        sourceType: 'user-custom',
+        iso6393: 'eng',
+      }).id;
+      const db = requireDesktopSession(sessionId).db;
+      const scheme = createOrthography(db, {
+        languageId,
+        name: { en: 'Spelling' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      });
+      db.exec(`INSERT INTO lexemes (id,kind,entry_json,created_at,updated_at)
+      VALUES ('word','entry','{"senses":[{"id":"sense"}]}','t','t')`);
+      const field = createDefinition(db, {
+        targetType,
+        name: { en: 'Scheme' },
+        fieldType: 'ref',
+        targetTypes: ['orthography'],
+        cardinality: 'one',
+      });
+      setFieldValue(db, {
+        definitionId: field.id,
+        targetType,
+        expectedRevision: field.revision,
+        ...(targetType === 'lexeme'
+          ? { targetId: 'word' }
+          : { targetId: 'sense', lexemeId: 'word' }),
+        value: { targetType: 'orthography', targetId: scheme.id },
+      });
+      callDesktopSession(sessionId, 'reopen', {});
+      const stored = requireDesktopSession(sessionId).db;
+      expect(listOrthographies(stored, languageId)[0]?.references).toEqual(['schemeReference']);
+      expect(() =>
+        updateOrthography(stored, {
+          id: scheme.id,
+          scriptTag: scheme.scriptTag,
+          expectedRevision: scheme.revision!,
+          remove: true,
+        }),
+      ).toThrow('scheme in use or stale');
+    },
+  );
 
   it('lists orthographies for one language and edits the script', () => {
     const dir = folder();

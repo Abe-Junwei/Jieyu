@@ -148,6 +148,11 @@ function buildOrthographyCoverageSummary(
   };
 }
 
+// Project script tags are free text and can coincide with inherited object keys.
+function ownEntry<T>(table: Record<string, T> | undefined, key: string): T | undefined {
+  return table && Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 const SCRIPT_FONT_PROBE_TEXT: Record<string, string> = {
   Latn: 'a e i o u ɕ ʈ ɲ ə',
   Hans: '你好语言学',
@@ -245,7 +250,7 @@ function buildFontCoverageProbeText(renderPolicy: OrthographyRenderPolicy): stri
   const exemplarText = collectOrthographyExemplarCharacters(renderPolicy.orthography).join(' ');
   const strictScriptProbe = renderPolicy.ipaMode
     ? SCRIPT_FONT_PROBE_TEXT.Latn
-    : SCRIPT_FONT_PROBE_TEXT[renderPolicy.scriptTag];
+    : ownEntry(SCRIPT_FONT_PROBE_TEXT, renderPolicy.scriptTag);
   if (exemplarText.trim().length > 0) {
     if (
       strictScriptProbe !== undefined &&
@@ -689,7 +694,7 @@ export function resolveScriptForLanguage(
     (o) => o.languageId === languageId && o.scriptTag !== undefined && o.scriptTag.length > 0,
   );
   if (fallback?.scriptTag !== undefined && fallback.scriptTag.length > 0) return fallback.scriptTag;
-  return LANG_DEFAULT_SCRIPT[languageId] ?? 'Latn';
+  return ownEntry(LANG_DEFAULT_SCRIPT, languageId) ?? 'Latn';
 }
 
 function resolveOrthographyForLanguage(
@@ -729,14 +734,18 @@ export function resolveDirectionForLanguage(
   );
   if (orthography?.direction !== undefined) return orthography.direction;
   const scriptTag = resolveScriptForLanguage(languageId, orthographies, preferredOrthographyId);
-  return SCRIPT_DEFAULT_DIRECTION[scriptTag] ?? 'ltr';
+  return ownEntry(SCRIPT_DEFAULT_DIRECTION, scriptTag) ?? 'ltr';
+}
+
+function scriptFontsFor(scriptTag: string): FontPreset[] {
+  return ownEntry(SCRIPT_FONT_MAP, scriptTag) ?? SCRIPT_FONT_MAP.Latn!;
 }
 
 /**
  * 获取脚本适用字体列表 | Get font presets for script
  */
 function getFontPresetsForScript(scriptTag: string, ipaMode = false): FontPreset[] {
-  const scriptFonts = SCRIPT_FONT_MAP[scriptTag] ?? SCRIPT_FONT_MAP['Latn']!;
+  const scriptFonts = scriptFontsFor(scriptTag);
   const allFonts = [UNIVERSAL_FONTS[0]!, ...scriptFonts, ...UNIVERSAL_FONTS.slice(1)];
   if (!ipaMode) return allFonts;
   return allFonts.filter((f) => f.key === '系统默认' || f.ipaSupport);
@@ -942,7 +951,7 @@ function hasLatinName(value: string): boolean {
 }
 
 function containsScriptCharacters(value: string, scriptTag: string): boolean {
-  const pattern = SCRIPT_CHARACTER_PATTERNS[scriptTag];
+  const pattern = ownEntry(SCRIPT_CHARACTER_PATTERNS, scriptTag);
   if (!pattern) return false;
   return pattern.test(value);
 }
@@ -954,7 +963,7 @@ function getLocalFontSearchBlob(font: LocalFontEntry): string {
 }
 
 function getLocalFontScriptHints(scriptTag: string): string[] {
-  const ownHints = LOCAL_FONT_SCRIPT_HINTS[scriptTag] ?? [];
+  const ownHints = ownEntry(LOCAL_FONT_SCRIPT_HINTS, scriptTag) ?? [];
   if (
     scriptTag === 'Hans' ||
     scriptTag === 'Hant' ||
@@ -971,7 +980,7 @@ function resolveLocalizedLocalFontName(
   scriptTag: string,
 ): string | undefined {
   const normalizedFamily = normalizeFontSearchValue(font.family);
-  const alias = LOCAL_FONT_LOCALIZED_ALIASES[normalizedFamily]?.[scriptTag];
+  const alias = ownEntry(ownEntry(LOCAL_FONT_LOCALIZED_ALIASES, normalizedFamily), scriptTag);
   if (alias !== undefined && alias.length > 0) return alias;
 
   const localizedFullName = font.fullNames.find((name) =>
@@ -1077,9 +1086,6 @@ function buildRuntimeFontKeys(
   preferredFontKeys: readonly string[],
   fallbackFontKeys: readonly string[],
 ): string[] {
-  const scriptPresetKeys = (SCRIPT_FONT_MAP[scriptTag] ?? SCRIPT_FONT_MAP['Latn'] ?? []).map(
-    (preset) => preset.key,
-  );
   if (!STRICT_RUNTIME_FALLBACK_SCRIPTS.has(scriptTag)) {
     return dedupeFontKeys([
       ...preferredFontKeys,
@@ -1087,6 +1093,7 @@ function buildRuntimeFontKeys(
       ...getFontPresetsForScript(scriptTag, ipaMode).map((preset) => preset.key),
     ]);
   }
+  const scriptPresetKeys = scriptFontsFor(scriptTag).map((preset) => preset.key);
   return dedupeFontKeys([...preferredFontKeys, ...fallbackFontKeys, ...scriptPresetKeys]);
 }
 
@@ -1127,7 +1134,7 @@ export function resolveOrthographyRenderPolicy(
   const defaultFontCss = buildFontStackCss(resolvedFontKeys);
   const direction = resolveDirectionForLanguage(languageId, orthographies, preferredOrthographyId);
   const lineHeightScale =
-    orthography?.fontPreferences?.lineHeightScale ?? getScriptLineHeightFactor(scriptTag);
+    orthography?.fontPreferences?.lineHeightScale ?? scriptLineHeightScale(scriptTag);
   return {
     ...(orthography !== undefined ? { orthography } : {}),
     scriptTag,
@@ -1293,10 +1300,6 @@ const SCRIPT_LINE_HEIGHT_FACTOR: Record<string, number> = {
   Hebr: 1.0,
 };
 
-function getScriptLineHeightFactor(scriptTag: string): number {
-  return SCRIPT_LINE_HEIGHT_FACTOR[scriptTag] ?? 1.0;
-}
-
 export function computeLaneHeightFromRenderPolicy(
   fontSize: number,
   renderPolicy: OrthographyRenderPolicy,
@@ -1317,7 +1320,7 @@ export function computeFontSizeFromRenderPolicy(
 /** Script factor only. Desktop orthographies have no fontPreferences.lineHeightScale. */
 export function scriptLineHeightScale(scriptTag: string | null): number {
   if (scriptTag === null || scriptTag.length === 0) return 1;
-  return SCRIPT_LINE_HEIGHT_FACTOR[scriptTag] ?? 1;
+  return ownEntry(SCRIPT_LINE_HEIGHT_FACTOR, scriptTag) ?? 1;
 }
 
 /** Integer for the display_font_size column. Quarters stay inside computeFontSizeFromRenderPolicy. */
@@ -1383,7 +1386,7 @@ export function layerStyleMenuContext(input: {
       : input.scriptTag;
   return {
     scriptTag,
-    direction: SCRIPT_DEFAULT_DIRECTION[scriptTag] === 'rtl' ? 'rtl' : 'ltr',
+    direction: ownEntry(SCRIPT_DEFAULT_DIRECTION, scriptTag) === 'rtl' ? 'rtl' : 'ltr',
     skipExemplarCoverage: true,
   };
 }
