@@ -260,25 +260,44 @@
 .directory-title p {
   margin-top: 8px;
 }
-.directory-properties {
+.research-record {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+}
+.directory-properties {
   margin: 0;
+  row-gap: 16px;
 }
 .directory-properties > div {
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
-  gap: 16px;
-  overflow-wrap: anywhere;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 4px;
+  min-width: 0;
+}
+.directory-properties dt {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 500;
 }
 .directory-properties dd {
   margin: 0;
-  line-height: 1.6;
+  line-height: var(--type-body-reg-line);
+  white-space: pre-wrap;
   user-select: text;
 }
-.directory-content > .directory-fields > .directory-properties {
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
+.research-form .dialog-field :is(select, textarea) {
+  align-self: start;
+  min-height: var(--input-h-md);
+  padding-block: 4px;
+  line-height: var(--type-body-reg-line);
+}
+.research-form .dialog-field textarea {
+  field-sizing: content;
+  width: 100%;
 }
 .scheme-example {
   display: grid;

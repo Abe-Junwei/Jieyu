@@ -234,24 +234,21 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               />
             </fieldset>
           ) : (
-            <>
-              <div className="directory-tools">
-                <span>{t(locale, 'app.info.currentData')}</span>
-                <PanelButton
-                  id="research-edit"
-                  disabled={!!editing}
-                  variant="ghost"
-                  size="compact"
-                  onClick={() => {
-                    researchOpen.current = true;
-                    edit('research');
-                  }}
-                >
-                  {t(locale, 'app.directory.edit')}
-                </PanelButton>
-              </div>
+            <div className="form-layout-container research-record">
               <ProfileFields context={{ ...context, editing: '' }} research />
-            </>
+              <PanelButton
+                id="research-edit"
+                disabled={!!editing}
+                variant="ghost"
+                size="compact"
+                onClick={() => {
+                  researchOpen.current = true;
+                  edit('research');
+                }}
+              >
+                {t(locale, 'app.directory.edit')}
+              </PanelButton>
+            </div>
           )}
         </Section>
       </div>

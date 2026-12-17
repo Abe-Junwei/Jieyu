@@ -622,7 +622,6 @@ export const DICT_KEYS = [
   'app.info.actions',
   'app.info.first',
   'app.info.second',
-  'app.info.currentData',
   'app.info.roleCounts',
   'app.info.classification',
   'app.info.codes',

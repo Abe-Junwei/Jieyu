@@ -640,7 +640,6 @@ export const zhCNDictionary = {
   'app.info.actions': '操作',
   'app.info.first': '第一语言',
   'app.info.second': '第二语言',
-  'app.info.currentData': '当前语言资料',
   'app.info.roleCounts': '对象 {object} · 工作 {working}',
   'app.info.classification': '类型与谱系',
   'app.info.codes': '语言标识',

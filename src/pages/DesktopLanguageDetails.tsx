@@ -81,9 +81,12 @@ export function ProfileFields({
     />
   );
   if (research && !editing && !inlineForm)
-    return <dl className="directory-properties">{usage.map((field) => fieldRow(field))}</dl>;
+    return (
+      <dl className="form-grid directory-properties">{usage.map((field) => fieldRow(field))}</dl>
+    );
   const form = (
     <form
+      className={research ? 'research-form' : undefined}
       id={inlineForm ?? formId}
       onChange={
         inlineForm

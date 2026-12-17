@@ -293,6 +293,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(
               groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
             ).toHaveCount(0);
+            const standardHeight = await count.evaluate((el) => el.getBoundingClientRect().height);
             await count.fill('-1');
             await bar.locator('[data-form-command=submit]').click();
             await expect(count).toBeFocused();
@@ -367,13 +368,35 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             await expect(trigger).toBeFocused();
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
-            await note.fill('Draft');
+            const research = groups.locator('details').last();
+            const controls = research.locator('select,textarea');
+            await expect(controls).toHaveCount(6);
+            expect(
+              await controls.evaluateAll((els) =>
+                els.map((el) => el.getBoundingClientRect().height),
+              ),
+            ).toEqual(Array(6).fill(standardHeight));
+            await note.fill('Draft\nSecond line');
+            expect(await note.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(
+              standardHeight,
+            );
+            expect(
+              await research
+                .locator('select')
+                .last()
+                .evaluate((el) => el.getBoundingClientRect().height),
+            ).toBe(standardHeight);
+            await capturePanelThemes(workspace, 'info-research-form');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(note).toHaveValue('');
             await note.fill('Field note saved');
             await bar.locator('[data-form-command=submit]').click();
             await expect(note).toHaveCount(0);
             await expect(groups.getByText('Field note saved')).toBeVisible();
+            await expect(research.locator('dt')).toHaveCount(6);
+            await expect(research.locator('dd')).toHaveCount(6);
+            await expect(research.locator('.directory-tools')).toHaveCount(0);
+            await capturePanelThemes(workspace, 'info-research-saved');
             await groups.locator('#research-edit').click();
             await expect(note).toHaveValue('Field note saved');
             await bar.locator('[data-form-command=cancel]').click();

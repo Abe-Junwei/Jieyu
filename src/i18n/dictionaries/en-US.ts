@@ -691,7 +691,6 @@ export const enUSDictionary = {
   'app.info.actions': 'Actions',
   'app.info.first': 'First language',
   'app.info.second': 'Second language',
-  'app.info.currentData': 'Current language data',
   'app.info.roleCounts': 'Object {object} · Working {working}',
   'app.info.classification': 'Type and family',
   'app.info.codes': 'Language identifiers',
