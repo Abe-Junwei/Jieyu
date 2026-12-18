@@ -617,7 +617,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 地点搜索与地图点选
 
-2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
+2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
 
 - 摘要显示当前语言和已保存的地点总数、已标注数、未标注数。地图通栏，列表与添加或编辑表单在地图下方原位切换。切换时保持地图位置、尺寸、底图、中心和缩放，切换语言或显式恢复全图时才重置视野。宽窗表头只显示「地点」「国家或地区」「坐标」。每行右侧保留「编辑」，上方不显示「操作」。标准行高 44px，「编辑」用 28px 紧凑按钮，「添加地点」用 32px 常规按钮，外框右缘对齐。表单按地点名称或描述、国家或地区、纬度、经度排列。窄窗换行，编辑时底栏固定在详情区。
 - 坐标采用 WGS 84，纬度在前，经度在后。度、分、秒分段输入，方向分别选 N/S 和 E/W，秒显示两位小数，进位后显示。两轴同时填写或同时留空。只改地名时保留原始坐标精度。
@@ -627,7 +627,9 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 语言分布的坐标、底图和删除地点（2026-12-18）
 
-- **设计状态与授权**　按用户要求调整新版语言分布页，沿用上节的分栏、地图视野、度分秒、方向和项目保存边界。以下局部规则替代 05、12、23、63、122–129 中相应的坐标外框和地点操作。Pixso 已核对，画布未改。其余画面及旧版布局继续沿用。
+- **设计状态与授权**　按用户要求调整新版语言分布页，沿用上节的分栏、地图视野、度分秒、方向和项目保存边界。按 1c6ab30de 的 Electron 画面原位更新 Pixso 05、12、23、63、122–129，保留原节点和位置。列表显示行内删除入口，[浅色编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 与 [暗色编辑 126](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:479) 展示秒段聚焦和删除入口，添加表单不显示删除。
+- **切换底图**　[浅色 130](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3367) 与 [暗色 131](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3585) 展示已配置的自定义底图。勾号标明当前底图，暗色稿同时展示键盘焦点移到 OpenStreetMap 时的状态。分隔线下方保留「配置自定义 XYZ…」。
+- **删除地点确认**　[浅色 132](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3803) 与 [暗色 133](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:4021) 在原列表位置显示核对信息，地图保持选中第 1 个地点「德峨镇」。取消使用焦点态 11:29217，删除地点使用 11:29185，按面板规范将危险按钮背景和文字分别绑定到 4:32 和 4:9。
 - **输入依据**　[Google 地图](https://support.google.com/maps/answer/18539?hl=en)在搜索框接受纬度在前的整串度分秒，[ArcGIS Pro](https://pro.arcgis.com/en/pro-app/3.6/help/mapping/navigation/go-to-xy.htm)允许用单位或空格分段，也能用方向字母标示半球。[LatLong.net](https://www.latlong.net/degrees-minutes-seconds-to-decimal-degrees)把每轴的度、分、秒拆成三个带单位的输入段。这里保留逐段键入和独立方向选择，用 °、′、″ 和短底线标出输入位置。去掉整轴边框，只加深焦点段的底线，越界和缺失轴在原位提示。未新增整串粘贴解析。
 - **组件与变量**　参照公共表单 289:1705、行内按钮 11:29224 和菜单项 11:29819／11:29828。底图复用桌面 ContextMenu 的 264px 菜单与勾选状态，长主机名可换行，配置面板用 desktop-popover。分段输入复用 --border-control、--focus-color 和 --state-danger-solid。触屏显示删除按钮，鼠标悬停或键盘聚焦行时在「编辑」旁显示 Trash2。已存地点的表单右上角直接显示「删除地点」，与只改草稿的「清除坐标」分开。
 - **取消与提交**　FormDeleteConfirmation 默认聚焦取消，按列表序号、已保存的地名、地区和坐标核对目标。确认期间暂停地图操作。取消或 Esc 返回原按钮并保留草稿。确认只提交 removePlace，按语言与原始地点 ID 精确匹配，编辑地点也不修剪 ID。写入失败保留确认页，回执未知锁定提交并查原操作。成功后回到下行、上行或添加入口。沿用项目撤销与重做，无格式变更。
