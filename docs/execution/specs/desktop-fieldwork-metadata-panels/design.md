@@ -611,12 +611,16 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 2026-12-17 用户要求按采用稿 05、06 调整新版布局。以下决定优先于之前的首次加载、表单常驻和目录标题规则。
 
 - 语言分布详情可见时自动请求已配置的底图。未配置则使用 OpenStreetMap，不生成偏好文件。地图服务商会收到可推断当前视野的瓦片坐标。保留来源署名、设备缓存和显式关闭联网开关。损坏或无法解密的偏好不回退到其他服务。切换地图支持 OSM、自定义 XYZ 和恢复 OSM。服务异常仍能手填地点。地名搜索另行触发。
-- 宽窗左边是地图，右边列已标注地点并提示未标注数量，窄窗上下排列。地图、列表与全部地点表的编号只计算有坐标的地点。四个语言模块侧栏标题跟随页签，正字法去掉旧版树形引导线。语言分布、人口与使用的摘要和正文之间只保留一道分节线。
+- 地图与下方地点列表共用编号，只计算有坐标的地点。四个语言模块侧栏标题跟随页签，正字法去掉旧版树形引导线。语言分布、人口与使用的摘要和正文之间只保留一道分节线。
 - 四类多期指标按语言、按组判断。没有记录时展开可直接填写，保存后回到已录入列表，再点添加记录才显示空表单。取消后保留已有内容。「使用与研究记录」当前是语言的单份资料，首次填写后改为只读展示和编辑入口。
 - 中英文 Electron 用模拟瓦片验证打开前无请求、自动 OSM、切换 XYZ、恢复 OSM、混合地点列表、首条和第二条保存、取消与研究资料重编。[偏好测试](../../../../electron/distributionPreferences.test.ts)用临时目录和模拟系统加密验证设置重开、恢复默认与损坏文件。保留旧布局流程，不改变项目格式。
 
 ### 地点搜索与地图点选
 
-- 新版联网地图上方常驻搜索框、在线搜索、地图点选和搜索设置。配置在工具栏下展开，服务与凭据并排，窄窗换行，关闭后回到搜索框。参考 [ArcGIS Pro 的定位面板](https://pro.arcgis.com/en/pro-app/3.6/help/data/geocoding/find-places-on-the-map.htm)分开查询与服务管理，沿用 [Google My Maps](https://support.google.com/mymaps/answer/3024925?hl=en-GB) 搜索或落点后确认添加的流程。
+2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
+
+- 摘要显示当前语言和已保存的地点总数、已标注数、未标注数。地图通栏，列表与添加或编辑表单在地图下方原位切换。切换时保持地图位置、尺寸、底图、中心和缩放，切换语言或显式恢复全图时才重置视野。宽窗列表按地点、国家或地区、坐标、操作排列，表单按地点名称或描述、国家或地区、纬度、经度排列。窄窗换行，编辑时底栏固定在详情区。
+- 坐标采用 WGS 84，纬度在前，经度在后。度、分、秒分段输入，方向分别选 N/S 和 E/W，秒显示两位小数，进位后显示。两轴同时填写或同时留空。只改地名时保留原始坐标精度。
+- 地图上方常驻搜索框、「搜索」「地图点选」和搜索设置。搜索结果靠左、设置靠右，浮层在工具栏下方覆盖地图，服务与凭据纵向排列，关闭后回到搜索框。参考 [ArcGIS Pro 的定位面板](https://pro.arcgis.com/en/pro-app/3.6/help/data/geocoding/find-places-on-the-map.htm)分开查询与服务管理，沿用 [Google My Maps](https://support.google.com/mymaps/answer/3024925?hl=en-GB) 搜索或落点后确认添加的流程。
 - 输入不自动联网。提交才发送搜索词。进入点选模式后单击一次地图，退出模式并填写原始坐标。Esc 取消。未配置地名服务仅更新坐标，已配置则在披露目标服务后按用户点选反查。沿用 LocationIQ 或自有 Nominatim 的同源标准路径，不向其他服务转发。
 - [Nominatim](https://nominatim.org/release-docs/latest/api/Reverse/) 和 [LocationIQ](https://docs.locationiq.com/docs/reverse-geocoding) 的反查结果只用于填写地名及国家或地区，附近地物的坐标不能替换点选坐标。手填优先，等待识别时禁止保存，失败保留坐标。新操作替代旧请求，取消丢弃草稿。保存沿用既有地点写入和撤销路径，项目格式不变。
