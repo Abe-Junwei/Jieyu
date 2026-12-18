@@ -275,7 +275,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               const query = tools.locator('[name=query]');
               const button = (name: string) => tools.getByRole('button', { name, exact: true });
               const pick = button(zh ? '地图点选' : 'Pick on map');
-              const onlineSearch = button(zh ? '在线搜索' : 'Search online');
+              const onlineSearch = button(zh ? '搜索' : 'Search');
               await expect(query).toBeVisible();
               await map.click({ position: { x: 110, y: 120 } });
               await expect(workspace.locator('.distribution-place-form')).toHaveCount(0);
@@ -284,6 +284,10 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(pick).toHaveAttribute('aria-pressed', 'false');
               await onlineSearch.click();
               const service = tools.locator('select');
+              await expect(service).toBeFocused();
+              await page.keyboard.press('Escape');
+              await expect(query).toBeFocused();
+              await onlineSearch.click();
               await expect(service).toBeFocused();
               await capturePanelThemes(workspace, 'info-place-provider');
               await service.selectOption('nominatim');
@@ -301,32 +305,64 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await capturePanelThemes(workspace, 'info-place-search');
               await button(zh ? '选用' : 'Use').click();
               const description = workspace.getByLabel(
-                zh ? '行政区划或地点描述' : 'Administrative area or description',
+                zh ? '地点名称或描述' : 'Place name or description',
               );
               await expect(description).toHaveValue('Village lookup');
               await bar.locator('[data-form-command=cancel]').click();
               await expect(query).toBeVisible();
               await expect(workspace.locator('.distribution-table')).toHaveCount(0);
+              await map.evaluate((node) => node.setAttribute('data-stable', 'yes'));
+              const before = await map.boundingBox();
               await pick.click();
               await expect(map).toHaveAttribute('data-picking', 'true');
               await capturePanelThemes(workspace, 'info-place-pick');
               await map.click({ position: { x: 155, y: 115 } });
               await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
               await expect(description).toHaveValue('Picked valley', { timeout: 5000 });
-              await expect(workspace.locator('.distribution-place-form select')).toHaveValue('CN');
+              await expect(map).toHaveAttribute('data-stable', 'yes');
+              const after = await map.boundingBox();
+              expect(after?.height).toBe(before?.height);
+              expect(after?.width).toBe(before?.width);
+              await expect(
+                workspace.locator('.distribution-place-form select[name=country]'),
+              ).toHaveValue('CN');
               const url = new URL(
                 (await tiles.jsonValue()).find((url) => url.includes('example.test/reverse?'))!,
               );
-              const coordinates = await workspace
-                .locator('.distribution-place-form input[type=number]')
-                .evaluateAll((els) => els.map((el) => Number((el as HTMLInputElement).value)));
-              expect(coordinates).toEqual([
-                Number(url.searchParams.get('lat')),
-                Number(url.searchParams.get('lon')),
-              ]);
+              const coordinates = ['lat', 'lon'].map((key) => Number(url.searchParams.get(key)));
+              for (const [index, v] of coordinates.entries()) {
+                const ticks = Math.round(Math.abs(v) * 360000);
+                const axis = workspace.locator('.place-dms').nth(index);
+                await expect(axis.locator('input').first()).toHaveValue(
+                  String(Math.floor(ticks / 360000)),
+                );
+                await expect(axis.locator('input').nth(1)).toHaveValue(
+                  String(Math.floor(ticks / 6000) % 60).padStart(2, '0'),
+                );
+                await expect(axis.locator('input').last()).toHaveValue(
+                  ((ticks % 6000) / 100).toFixed(2).padStart(5, '0'),
+                );
+                await expect(axis.locator('select')).toHaveValue(
+                  (index ? 'EW' : 'NS')[v < 0 ? 1 : 0]!,
+                );
+              }
               savedPoint = coordinates.join(', ');
               await bar.locator('[data-form-command=submit]').click();
               await expect(workspace.locator('.distribution-table')).toContainText('Picked valley');
+              await workspace.locator('.distribution-table tbody button').first().click();
+              const submitPlace = bar.locator('[data-form-command=submit]');
+              await expect(submitPlace).toBeDisabled();
+              const direction = workspace.locator('.place-dms select').first();
+              const original = await direction.inputValue();
+              await direction.selectOption(original === 'N' ? 'S' : 'N');
+              await expect(submitPlace).toBeEnabled();
+              await direction.selectOption(original);
+              await expect(submitPlace).toBeDisabled();
+              await description.fill('Picked valley renamed');
+              await submitPlace.click();
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                'Picked valley renamed',
+              );
               await pick.click();
               await map.click({ position: { x: 140, y: 90 } });
               await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
@@ -346,16 +382,28 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 .getByRole('button', { name: zh ? '添加地点' : 'Add place', exact: true })
                 .click();
               await workspace
-                .getByLabel(zh ? '行政区划或地点描述' : 'Administrative area or description')
+                .getByLabel(zh ? '地点名称或描述' : 'Place name or description')
                 .fill(station);
               if (station === 'Riverside') {
-                await workspace.locator('.distribution-place-form select').selectOption('CN');
                 await workspace
-                  .getByLabel(zh ? '纬度（可选）' : 'Latitude (optional)')
-                  .fill('28.2');
-                await workspace
-                  .getByLabel(zh ? '经度（可选）' : 'Longitude (optional)')
-                  .fill('101.4');
+                  .locator('.distribution-place-form select[name=country]')
+                  .selectOption('CN');
+                const fields = workspace.locator('.place-dms input');
+                await fields.first().fill('91');
+                await expect(workspace.locator('.place-dms').first()).toHaveAttribute(
+                  'aria-invalid',
+                  'true',
+                );
+                await fields.first().fill('28');
+                await fields.nth(1).fill('123');
+                await expect(fields.nth(1)).toHaveValue('123');
+                await expect(workspace.locator('.place-dms').first()).toHaveAttribute(
+                  'aria-invalid',
+                  'true',
+                );
+                await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+                for (const [index, part] of ['28', '12', '00.00', '101', '24', '00.00'].entries())
+                  await fields.nth(index).fill(part);
                 await capturePanelThemes(workspace, 'info-place-form');
               }
               await bar.locator('[data-form-command=submit]').click();
@@ -363,7 +411,16 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             }
             await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
             if (online) {
-              await expect(workspace.locator('.distribution-map-index')).toContainText('Riverside');
+              await expect(workspace.locator('.distribution-map-index')).toHaveCount(0);
+              await expect(workspace.locator('.distribution-table thead')).not.toContainText(
+                zh ? '操作' : 'Actions',
+              );
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                '28° 12′ 00.00″ N',
+              );
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                '101° 24′ 00.00″ E',
+              );
               await expect(map).toBeVisible();
             }
             await capturePanelThemes(workspace, 'info-workspace-distribution');
@@ -383,7 +440,9 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 .click();
               await tools.getByRole('button', { name: zh ? '地图点选' : 'Pick on map' }).click();
               await map.click({ position: { x: 125, y: 95 } });
-              await expect(workspace.locator('.distribution-place-form select')).toHaveValue('CN');
+              await expect(
+                workspace.locator('.distribution-place-form select[name=country]'),
+              ).toHaveValue('CN');
               await bar.locator('[data-form-command=submit]').click();
               await expect(workspace.locator('.distribution-table')).toContainText('Riverside');
             }
@@ -651,7 +710,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           expect(moved?.latitude).not.toBe(28.2);
           const matches = languages
             .flatMap((lang) => lang.profile?.places ?? [])
-            .filter((place) => place.description === 'Picked valley');
+            .filter((place) => place.description === 'Picked valley renamed');
           expect(matches).toHaveLength(1);
           expect(matches[0]!.country_code).toBe('CN');
           expect([matches[0]!.latitude, matches[0]!.longitude].join(', ')).toBe(savedPoint);

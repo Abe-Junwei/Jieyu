@@ -55,6 +55,7 @@ export function PlaceProviderForm({
         void save(String(new FormData(event.currentTarget).get('providerValue') ?? ''));
       }}
     >
+      <h3>{t(locale, 'app.directory.placeSettings')}</h3>
       {!config && <p className="place-tools-note">{t(locale, 'app.directory.setupHint')}</p>}
       <FormGrid>
         <FormField label={t(locale, 'app.directory.searchSettings')}>
@@ -107,7 +108,7 @@ export function PlaceProviderForm({
         <PanelButton variant="ghost" disabled={pending} onClick={close}>
           {t(locale, 'app.directory.back')}
         </PanelButton>
-        <PanelButton type="submit" disabled={pending}>
+        <PanelButton variant="primary" type="submit" disabled={pending}>
           {t(locale, 'app.directory.saveSearchSettings')}
         </PanelButton>
       </div>

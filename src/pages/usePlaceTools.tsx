@@ -1,10 +1,16 @@
+import { usePlaceToolFocus } from './usePlaceToolFocus';
+import { IconTipTrigger } from '../components/ui/IconTip';
+import { PlaceNote } from './PlaceNote';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { coordinate } from './placeCoordinates';
 import { placeRequests } from './placeRequests';
 import { useEffect, useRef, useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import type { PlaceSearchSummary, PlaceSuggestion } from '../desktop/projectReadHost';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { DirectoryInput } from './DirectoryInput';
 import { PlaceProviderForm } from './PlaceProviderForm';
 import type { MapProps } from './DesktopPlaceMap';
@@ -67,25 +73,16 @@ export function usePlaceTools(
   useEffect(() => {
     if (!ready) setPicking(false);
   }, [ready]);
-  useEffect(() => {
-    if (!picking) return;
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setPicking(false);
-        root.current?.querySelector<HTMLButtonElement>('[aria-pressed]')?.focus();
-      }
-    };
-    document.addEventListener('keydown', escape, true);
-    return () => document.removeEventListener('keydown', escape, true);
-  }, [picking]);
-  useEffect(() => {
-    if (restore.current && !settings) {
-      restore.current = false;
-      root.current?.querySelector<HTMLInputElement>('[name=query]')?.focus();
-    }
-  }, [settings, config]);
+  usePlaceToolFocus({
+    picking,
+    settings,
+    results: !!items,
+    root,
+    restore,
+    setSettings,
+    setItems,
+    setPicking,
+  });
   function reset() {
     requests.cancel();
     setPending(false);
@@ -145,6 +142,16 @@ export function usePlaceTools(
     );
   }
   const showSettings = config !== undefined && (settings || (!modern && !config));
+  const note = (
+    <PlaceNote
+      {...{ modern, config, showSettings, picking, pending, lookup }}
+      retry={
+        draft?.latitude != null && draft.longitude != null
+          ? () => pick({ latitude: draft.latitude!, longitude: draft.longitude! })
+          : undefined
+      }
+    />
+  );
   const panel = enabled && (
     <div className="place-tools" ref={root}>
       {(modern || (!showSettings && config)) && (
@@ -158,8 +165,10 @@ export function usePlaceTools(
         >
           <div className="place-search-controls">
             <FormField>
+              {modern && <JieyuIcon name="Search" className={JIEYU_ICON_INLINE} />}
               <DirectoryInput
                 name="query"
+                className="place-query"
                 aria-label={t(locale, 'app.directory.query')}
                 placeholder={t(locale, 'app.directory.placeSearch')}
                 value={query}
@@ -175,7 +184,7 @@ export function usePlaceTools(
               />
             </FormField>
             <PanelButton type="submit" disabled={config === undefined || pending || showSettings}>
-              {t(locale, 'app.directory.online')}
+              {t(locale, modern ? 'app.directory.submitSearch' : 'app.directory.online')}
             </PanelButton>
             {modern && (
               <PanelButton
@@ -187,64 +196,52 @@ export function usePlaceTools(
                   setPicking(!picking);
                 }}
               >
+                <JieyuIcon name="Crosshair" className={JIEYU_ICON_INLINE} />
                 {t(locale, picking ? 'app.directory.stopPicking' : 'app.directory.pickPoint')}
               </PanelButton>
             )}
-            <PanelButton
-              variant="ghost"
-              aria-expanded={showSettings}
-              disabled={pending || config === undefined || showSettings}
-              onClick={configure}
-            >
-              {t(locale, modern ? 'app.directory.placeSettings' : 'app.directory.searchSettings')}
-            </PanelButton>
+            <IconTipTrigger label={t(locale, 'app.directory.placeSettings')} suspended={!modern}>
+              <PanelButton
+                variant="ghost"
+                className={modern ? 'place-icon' : ''}
+                aria-label={t(
+                  locale,
+                  modern ? 'app.directory.placeSettings' : 'app.directory.searchSettings',
+                )}
+                aria-expanded={showSettings}
+                disabled={pending || config === undefined || showSettings}
+                onClick={configure}
+              >
+                {modern ? (
+                  <JieyuIcon name="Settings" className={JIEYU_ICON_INLINE} />
+                ) : (
+                  t(locale, 'app.directory.searchSettings')
+                )}
+              </PanelButton>
+            </IconTipTrigger>
             {!modern && (
               <PanelButton variant="ghost" onClick={close}>
                 {t(locale, 'app.directory.back')}
               </PanelButton>
             )}
           </div>
-          {!showSettings && (
-            <div className="place-tools-note">
-              {config
-                ? modern
-                  ? tf(locale, 'app.directory.pickPrivacy', {
-                      host:
-                        config.provider === 'nominatim'
-                          ? new URL(config.endpoint).host
-                          : 'LocationIQ',
-                    })
-                  : t(locale, 'app.directory.disclose') +
-                    ' ' +
-                    (config.provider === 'nominatim' ? new URL(config.endpoint).host : '')
-                : config === undefined
-                  ? t(locale, 'app.workspace.loading')
-                  : t(locale, 'app.directory.pickLocal')}
-              {config?.provider === 'locationiq' && (
-                <>
-                  {' '}
-                  <a href="https://locationiq.com/" target="_blank" rel="noreferrer">
-                    {t(locale, 'app.directory.searchAttribution')}
-                  </a>
-                </>
-              )}
-              {config?.sessionOnly && <p>{t(locale, 'app.directory.searchSessionOnly')}</p>}
-            </div>
-          )}
-          {picking && <div role="status">{t(locale, 'app.directory.pickHint')}</div>}
-          {(pending || lookup === 'pending') && (
-            <div role="status">
-              {t(locale, pending ? 'app.workspace.loading' : 'app.directory.pickPending')}
-            </div>
-          )}
-          {lookup === 'failed' && <div role="alert">{t(locale, 'app.directory.pickFailed')}</div>}
+          {!modern && note}
           {failed && <div role="alert">{t(locale, 'app.directory.searchError')}</div>}
           {items && (
             <div className="place-results">
+              {modern && <h3>{t(locale, 'app.directory.results')}</h3>}
               {!items.length && <div role="status">{t(locale, 'app.directory.empty')}</div>}
               {items.map((item, i) => (
                 <div className="form-list-row" key={i}>
-                  <span>{item.description}</span>
+                  <div>
+                    {item.description}
+                    {modern && (
+                      <div className="place-coordinates">
+                        <span>{coordinate(item.latitude, 'latitude')}</span>
+                        <span>{coordinate(item.longitude, 'longitude')}</span>
+                      </div>
+                    )}
+                  </div>
                   <PanelButton size="compact" onClick={() => chooseResult(item)}>
                     {t(locale, 'app.directory.choose')}
                   </PanelButton>
@@ -279,5 +276,5 @@ export function usePlaceTools(
       )}
     </div>
   );
-  return { panel, pick: modern && ready && picking ? pick : undefined };
+  return { panel, note, pick: modern && ready && picking ? pick : undefined };
 }

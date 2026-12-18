@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T13:49:05.493Z",
-  "aggregate": "90f7d1905fa2d099c9a05f8f43dd8e98de183cfd10f10d701fe8e9548b6541b5",
+  "generatedAt": "2026-12-18T02:53:34.735Z",
+  "aggregate": "1cb3bd0344ac371b2d1b8b803b36732bfed083b42316a252a983a654346d0a3b",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -59,7 +59,7 @@
     "src/styles/pages/orthography-bridge-workspace.css": "1e2d2c4f21c6604ef99fea464abd772dee86ad311c0838222129c20a374dee61",
     "src/styles/pages/orthography-manager-panel.css": "0d45339a278403612a046d2696814914d104a604e73724a7464799c500e25cf2",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
-    "src/styles/pages/project-info-workspace.css": "5a043a037a9644e87d43aa42262dc70c19910f1041857df90b4c34b3c57d9298",
+    "src/styles/pages/project-info-workspace.css": "836a9ce4a0b95ccab01d6c8dfb04aac7136d48a0a48e317e1a9090bcc4451b38",
     "src/styles/pages/timeline/time-ruler.css": "766677b25e9307da1838b55e12f09bbbcffe502b4432315b44bc1bb70fb8a825",
     "src/styles/pages/timeline/timeline-a11y.css": "3e0cd93cae83f98f4dc552159e7a4a0856d0b55587dd64e1e039bc29949f1b80",
     "src/styles/pages/timeline/timeline-annotation.css": "8de44a5cc6bfd82c8a58254564ddc64ee2d95095b352310b942c336ddd5826b9",
