@@ -573,7 +573,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   let {page,session}=running;
   const manuscripts=await call<{id:string}[]>(page,session,'manuscripts.list');const manuscript=manuscripts[0]!;
   const root=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance',name:{und:'Inheritance'},tierType:'time-aligned',contentType:'transcription'});
-  const alpha=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Alpha'});const beta=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Beta'});
+  const alpha=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Alpha'});const beta=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Beta',operationId:'create-beta'});
   const parent=await call<Unit>(page,session,'units.create',{layerId:root.id,startMs:0,endMs:1200,text:'tree parent',speakerId:alpha.id});
   const layer=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance-child',name:{und:'Tree child'},tierType:'time-subdivision',contentType:'transcription',hosts:[{hostLayerId:root.id}]});
   const child=await call<Unit>(page,session,'units.create',{layerId:layer.id,parentUnitId:parent.id,startMs:100,endMs:1000,text:'tree child'});
@@ -592,7 +592,11 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   // A profile-only change must reload the roster even if all layer objects are reused.
   await card(parent.id).click({button:'right'});
   await openInterlocutorAssignment(page, 'speaker');
-  await call(page,session,'speakers.patch',{id:beta.id,operationId:'rename-beta',name:{expectedRevision:0,value:'Renamed Beta'}});
+  const rename = {id:beta.id,operationId:'rename-beta',name:{expectedRevision:0,value:'Renamed Beta'}};
+  await expect(call(page,session,'speakers.patch',{...rename,operationId:'create-beta'})).rejects.toThrow(/operation id conflict/);
+  await call(page,session,'speakers.patch',rename);
+  const duplicate = {operationId:rename.operationId,name:'Unexpected duplicate'};
+  await expect(call(page,session,'speakers.create',duplicate)).rejects.toThrow(/operation id conflict/);
   await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
   await expect.poll(async()=> (await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);
   await expect(async()=>{
@@ -610,5 +614,10 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
   await running.app.close();running=await launch(project,test.info().outputPath('profile-reopen'),language);page=running.page;session=running.session;
   expect((await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
+  await expect(call(page,session,'speakers.create',duplicate)).rejects.toThrow(/operation id conflict/);
+  expect(await call(page,session,'speakers.patch',rename)).toMatchObject({id:beta.id,name:'Renamed Beta',revisions:{name:1}});
+  const roster = await call<{id:string;name:string}[]>(page,session,'speakers.list',{});
+  expect(roster.find(person=>person.id===beta.id)?.name).toBe('Renamed Beta');
+  expect(roster.some(person=>person.name===duplicate.name)).toBe(false);
  } finally {await running.app.close();}
 });

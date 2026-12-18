@@ -2294,7 +2294,7 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
     'notes',
   ]);
   const patch: SpeakerPatch = {
-    operationId: requiredString(input.operationId, 'operationId'),
+    operationId: speakerOperationId(input),
     id: requiredString(input.id, 'id'),
   };
   const name = speakerText(input.name, 'name', false);
@@ -2444,9 +2444,14 @@ function stringIds(value: unknown, name: string): string[] {
 
 type AssignmentInput = { unitIds: string[]; operationId: string; assignmentBasis: string };
 
-function assignmentInput(input: Record<string, unknown>): AssignmentInput {
+function speakerOperationId(input: Record<string, unknown>) {
   const operationId = requiredString(input.operationId, 'operationId');
   if (operationId.trim() === '') throw new Error('operationId is empty');
+  return operationId;
+}
+
+function assignmentInput(input: Record<string, unknown>): AssignmentInput {
+  const operationId = speakerOperationId(input);
   const assignmentBasis = requiredString(input.assignmentBasis, 'assignmentBasis');
   const unitIds = stringIds(input.unitIds, 'unitIds');
   if (unitIds.length === 0 || new Set(unitIds).size !== unitIds.length)

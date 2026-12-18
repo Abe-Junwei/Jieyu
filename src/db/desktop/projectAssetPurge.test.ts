@@ -577,3 +577,35 @@ it('rejects an old project center asset confirmation and accepts the refreshed v
   expect(current()).toBeUndefined();
   expect(existsSync(f.absolute)).toBe(false);
 });
+
+it.each(['attachment', 'source', 'media'] as const)(
+  'reopens a legacy pending %s purge sharing a speaker edit id without enabling replay',
+  async (kind) => {
+    const f = await fixture(true, kind);
+    const { id } = f.call<{ id: string }>('speakers.create', { name: 'Before' });
+    const request = f.input();
+    const trash = vi.fn<MediaTrash>(async () => 'unknown');
+    f.call('speakers.patch', {
+      id,
+      operationId: 'legacy',
+      name: { value: 'After', expectedRevision: 0 },
+    });
+    expect((await f.purge(request, trash)).state).toBe('unknown');
+    f.db()
+      .prepare("UPDATE diagnostic_deliveries SET operation_id=? WHERE operation_id='legacy'")
+      .run(request.operationId);
+    f.restart();
+    expect(f.preview().blocker).toBe('unresolved');
+    expect(f.call('speakers.list')).toMatchObject([{ id, name: 'After' }]);
+    await expect(async () => f.purge(request, trash)).rejects.toThrow('operation id conflict');
+    expect(() => f.call('speakers.redeliver', { operationId: request.operationId })).toThrow(
+      'operation id conflict',
+    );
+    expect(trash).toHaveBeenCalledTimes(1);
+    expect(readFileSync(f.absolute)).toEqual(f.bytes);
+    f.db()
+      .prepare('UPDATE edit_receipts SET digest=? WHERE operation_id=?')
+      .run('0'.repeat(64), request.operationId);
+    expect(assetPurgePending(f.db(), f.get().asset, request.operationId)).toBe(false);
+  },
+);

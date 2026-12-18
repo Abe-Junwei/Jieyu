@@ -1000,3 +1000,25 @@ npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{sp
 JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1 JIEYU_PANEL_THEME_SCOPE=motion-workspace,edge-delete-segment,create-and-assign-speaker npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|transcription batch editing: three mixed skip states|desktop motion keeps focus|context menu waveform delete remains'
 VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=false npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|speaker lanes split an overlap and keep the lock after reopen'
 ```
+
+## 39 人物编辑与普通编辑的操作号
+
+51-P0c 沿用 [ADR-0091](../../../adr/0091-field-revisions-diagnostic-delivery-and-later-milestones.md) 的两阶段投递。仅核对当前项目库内已有的 diagnostic_deliveries 和 edit_receipts。未增加表、列、索引或迁移，不改变交换包保留规则和版本号，格式 50、51 均未冻结。
+
+- [字段编辑](../../../../src/db/desktop/fieldDelivery.ts)在查旧请求、补交和登记待投递记录时检查普通回执。人物修改要求非空白操作号，先查重再检查字段修订。来源、会话和书目编辑经同一公共路径。无实际变化且没有冲突时仍返回 unchanged，不新增投递。
+- [普通编辑](../../../../src/db/desktop/editReceipts.ts)在查提交状态和事务内执行写入前，都检查本库字段投递，包括待补交及已确认。查状态返回 conflict，写入拒绝。非冲突的同号同请求保持既有行为。人物补交读取当前档案，不重复修改内容。[来源对齐](../../../../src/db/desktop/sourceAlignmentCompletionFlow.ts)还在项目写屏障内、创建备份前检查。
+- 旧库若两边已有同号记录，双方都不得重放。项目仍须能重开。[资料清理凭据](../../../../src/db/desktop/projectAssetPurgeReceipt.ts)按原有资料 ID、未决状态、项目身份和请求摘要核对，只返回布尔值，不返回可重投结果。清理状态仍为未解决。没有自动修复重号、重新清理文件或补送旧诊断。
+
+### 回归证据
+
+1. [人物回执](../../../../src/db/desktop/speakerReceipts.test.ts)从正式桌面会话写入。最初 5 项反例均失败，修复后覆盖待补交、已确认、普通回执先写、旧库双记录、空白号和来源字段。检查冲突不新增人物、指派、历史或投递，不触发外部诊断。关闭会话并重新打开后，合法补交和重试保留姓名 After 与修订 1。旧重号保留，另用新号修改、撤销、重做、重开读回 Next 与修订 4。
+2. 独立审查首轮发现旧库重号可能误伤未决清理，导致重开报 asset reference is invalid。[三类清理测试](../../../../src/db/desktop/projectAssetPurge.test.ts)复现后通过。用原基线 b3ac8718e 的正式入口先修改人物，再以同号模拟废纸篓结果 unknown，分别写出附件、来源文件和媒体合成库。独立审查者另起进程用修订代码重开三库，均读回改名后的 B，清理状态为 unresolved，重放、补交和再次清理均被拒绝。独立复审通过。仓库内回归在隔离测试库构造等价重号，另验替换为长度合法的错误摘要仍无法通过核验。
+3. [来源对齐备份](../../../../src/db/desktop/sourceAlignmentBackup.test.ts)使用已被人物修改占用的操作号，拒绝后备份目录仍为空，两个语段原样保留。[中英文 Electron](../../../../tests/e2e-desktop/transcription-merge-boundaries.spec.ts)验证新建和改名两方向冲突，退出应用再启动，重试改名后仍只有原人物 ID、Renamed Beta 和姓名修订 1，父子段均指向该 ID，没有重复人物。[来源对齐桌面流程](../../../../tests/e2e-desktop/source-alignment-p3.spec.ts)另验证正常备份、撤销和恢复到新目录。
+
+在仓库根目录用 zsh 复跑。桌面流程在单独工作副本运行，避免切换 SQLite 原生模块影响 Vitest。未跑全量 Electron、跨平台及签名安装包。
+
+```sh
+npx vitest run --maxWorkers=3 src/db/desktop scripts/project-people*.test.ts
+npm run check:desktop-history-coverage -- --base origin/main
+VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|source alignment P3: backup complete undo restore'
+```

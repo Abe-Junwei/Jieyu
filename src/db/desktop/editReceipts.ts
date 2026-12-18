@@ -158,6 +158,16 @@ interface ReceiptRow {
   result_json: string;
 }
 
+// A field edit owns its id as soon as the project commits, even before diagnostic delivery.
+// Backups may carry the original delivery identity, so check the entire open library.
+export function hasFieldDelivery(db: SqliteDatabase, operationId: string): boolean {
+  return (
+    db
+      .prepare('SELECT 1 FROM diagnostic_deliveries WHERE operation_id = ? LIMIT 1')
+      .get(operationId) !== undefined
+  );
+}
+
 function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
   return db
     .prepare(`SELECT digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`)
@@ -190,6 +200,7 @@ export function withEditReceipt<T>(
   const { operationId } = receipt;
   if (operationId === undefined) return exec();
   const run = db.transaction((): T => {
+    if (hasFieldDelivery(db, operationId)) throw new Error('operation id conflict');
     const { projectId, digest } = receiptContext(db, receipt.kind, receipt.payload);
     const row = receiptOf(db, operationId);
     if (row !== undefined) {
@@ -222,13 +233,27 @@ export function withEditReceipt<T>(
   return run();
 }
 
-export function inspectEditReceipt(
+type ReceiptRequest = { operationId: string; kind: string; payload: Record<string, unknown> };
+
+function matchesReceipt(db: SqliteDatabase, input: ReceiptRequest, row: ReceiptRow): boolean {
+  const { projectId, digest } = receiptContext(db, input.kind, input.payload);
+  return row.digest === digest && row.project_id === projectId;
+}
+
+// Reopen may need a legacy purge receipt as integrity evidence even when its id is
+// ambiguous. This check never returns a stored result or authorizes a retry.
+export function matchesStoredPurgeReceipt(
   db: SqliteDatabase,
-  input: { operationId: string; kind: string; payload: Record<string, unknown> },
-): EditInspection {
+  input: ReceiptRequest & { kind: 'assets.purge' },
+): boolean {
+  const row = receiptOf(db, input.operationId);
+  return row !== undefined && matchesReceipt(db, input, row);
+}
+
+export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): EditInspection {
+  if (hasFieldDelivery(db, input.operationId)) return { status: 'conflict' };
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
-  const { projectId, digest } = receiptContext(db, input.kind, input.payload);
-  if (row.digest !== digest || row.project_id !== projectId) return { status: 'conflict' };
+  if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
   return { status: 'committed', result: JSON.parse(row.result_json) as unknown };
 }
