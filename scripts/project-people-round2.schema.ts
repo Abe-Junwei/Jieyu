@@ -1,9 +1,64 @@
 // Synthetic CREATE statements only. No ALTER, migration, or release version.
 import { ddl } from './project-people.probe';
+import { issueDigest } from './project-people-serials.probe';
 
-export const trialVersion = 0x50524f32;
-const revision = (name: string) =>
-  `${name} INTEGER NOT NULL DEFAULT 0 CHECK(typeof(${name})='integer' AND ${name} BETWEEN 0 AND 9007199254740991)`;
+// New sentinel so round two files cannot be opened as round three.
+export const trialVersion = 0x50524f33;
+const fields = [
+  'code',
+  'name',
+  'pseudonym',
+  'gender',
+  'birthYear',
+  'birthDate',
+  'dialect',
+  'accent',
+  'origin',
+  'birthplace',
+  'raisedIn',
+  'residence',
+  'residenceYears',
+  'ethnicity',
+  'occupation',
+  'education',
+  'educationOther',
+  'schoolYears',
+  'communityRole',
+  'backgroundNote',
+  'institution',
+  'department',
+  'position',
+  'phone',
+  'email',
+  'otherContact',
+  'address',
+  'consentStatus',
+  'consentDate',
+  'consentMethod',
+  'consentNote',
+  'consentConditions',
+  'accessRights',
+  'notes',
+];
+export const invalidRevisions = (
+  row: string,
+) => `json_type(${row}.field_revisions_json)<>'object' OR EXISTS(
+  SELECT 1 FROM json_each(${row}.field_revisions_json)
+  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('${fields.join("','")}')
+    OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)`;
+export const validYears = (name: string) => `(${name} IS NULL OR
+  (typeof(${name})='integer' AND ${name} BETWEEN 0 AND 9007199254740991))`;
+const years = (name: string) => `${name} INTEGER CHECK${validYears(name)}`;
+
+export const counters = {
+  project: ['roster_revision', 'person_high_water'],
+  speakers: ['profile_revision', 'evidence_revision'],
+  units: ['interlocutor_revision'],
+  participant_terms: ['revision'],
+};
+export const validCounter = (name: string) =>
+  `(typeof(${name})='integer' AND ${name} BETWEEN 0 AND 9007199254740991)`;
+const revision = (name: string) => `${name} INTEGER NOT NULL DEFAULT 0 CHECK${validCounter(name)}`;
 const purpose =
   "cloud_processing TEXT NOT NULL DEFAULT 'unknown' CHECK(cloud_processing IN ('unknown','allow','deny'))";
 const date = (name: string) =>
@@ -14,6 +69,7 @@ export const trialDdl =
     .replace(
       'CREATE TABLE project (',
       `CREATE TABLE project (
+  person_serials_sha256 TEXT NOT NULL DEFAULT '${issueDigest([])}',
   ${revision('person_high_water')},${revision('roster_revision')},`,
     )
     .replace(
@@ -27,8 +83,8 @@ export const trialDdl =
       `
   birth_year INTEGER CHECK(birth_year IS NULL OR (typeof(birth_year)='integer' AND birth_year BETWEEN 1 AND 9999 AND birth_date IS NULL)),
   ${date('birth_date')}, dialect TEXT,accent TEXT,
-  origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,residence_years INTEGER CHECK(residence_years>=0),
-  ethnicity TEXT,occupation TEXT,education TEXT,education_other TEXT,school_years INTEGER CHECK(school_years>=0),
+  origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,${years('residence_years')},
+  ethnicity TEXT,occupation TEXT,education TEXT,education_other TEXT,${years('school_years')},
   community_role TEXT,background_note TEXT,
   institution TEXT,department TEXT,position TEXT,phone TEXT,email TEXT,other_contact TEXT,
   consent_status TEXT CHECK(consent_status IN ('granted','refused','withdrawn')),
@@ -59,6 +115,18 @@ export const trialDdl =
   ${revision('revision')},UNIQUE(kind,name_key), UNIQUE(id,kind)`,
     ) +
   `
+CREATE TABLE person_serials(
+  serial INTEGER NOT NULL PRIMARY KEY CHECK(serial BETWEEN 1 AND 9007199254740991),
+  automatic INTEGER NOT NULL CHECK(automatic IN (0,1))
+) WITHOUT ROWID;
+${['INSERT', 'UPDATE OF field_revisions_json']
+  .map(
+    (event, i) => `
+CREATE TRIGGER check_person_revisions_${i} BEFORE ${event} ON speakers
+WHEN ${invalidRevisions('NEW')}
+BEGIN SELECT RAISE(ABORT,'invalid profile revisions'); END;`,
+  )
+  .join('')}
 CREATE TABLE person_languages(
   person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE CASCADE, id TEXT NOT NULL,
   language_id TEXT REFERENCES languages(id), external_label TEXT CHECK(length(trim(external_label))>0),

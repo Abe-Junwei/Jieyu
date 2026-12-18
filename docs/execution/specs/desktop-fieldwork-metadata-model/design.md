@@ -908,11 +908,12 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 
 ### 35.1 物理增量与宿主
 
-相对 §34，试验为 55 张原表加 13 张关系表。下表及试验 DDL 给出拟用列、键和索引。沿用 §8.2 的非空稳定 ID、修订安全整数、外键及实际变化才递增约束。日期存有效公历日，空白文本归空，枚举不接收显示译名。正式建库应直接生成目标 CREATE 语句。试验复用了第 0 批建表文本，不能充当生产迁移脚本。
+相对 §34，第三轮试验为 55 张原表加 13 张关系表及 1 张发号记录表。下表及试验 DDL 给出拟用列、键和索引。沿用 §8.2 的非空稳定 ID、修订安全整数、外键及实际变化才递增约束。日期存有效公历日，空白文本归空，枚举不接收显示译名。正式建库应直接生成目标 CREATE 语句。试验复用了第 0 批建表文本，不能充当生产迁移脚本。
 
 | 表 | 增量、约束与读写边界 |
 | --- | --- |
-| project | 增加 person_high_water、roster_revision，默认 0。前者记录自动序号上界，后者保护项目成员、词项和角色变更。保留已有项目表单修订，标题编辑不覆盖名单。 |
+| project | 增加 person_high_water、roster_revision，默认 0。前者记录最后自动发出的序号，后者保护项目成员、词项和角色变更。person_serials_sha256 保存发号表摘要，空表使用空字节串的 SHA-256。保留已有项目表单修订，标题编辑不覆盖名单。 |
+| person_serials | serial 为正安全整数主键，automatic 记首次来自自动分配（1）还是手填（0）。每个自动序列可生成的已用号只记一次，不记人物、时间、姓名及自定义文本。无人物外键，改号、删档或撤销不删行。 |
 | speakers | 沿用 id。code 存用户输入，code_key 非空且唯一，name 允许 NULL。保留 pseudonym、gender、dialect、accent、address、notes_json 和 access_rights。移除 role、language_ids_json 及相应旧修订键。profile_revision 覆盖整份档案，evidence_revision 单独保护证明集合，field_revisions_json 只存当前有效字段的修订，缺项按 0。 |
 | speakers 扩展列 | birth_year 与 birth_date 至多一个，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负整数。 |
 | person_languages | 主键 (person_id,id)。language_id 引用目录且建反向索引，和 external_label 二选一，同人同节点唯一。relationship、from_childhood、acquired_age、proficiency、frequency、contexts、listening、speaking、reading、writing 分开存。自幼与年龄互斥，未知、不具备、不适用和未填分开。项目外语言不自动建目录。 |
@@ -927,7 +928,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 
 ### 35.2 编号、事务与回放
 
-1. 编号按 §33 归一。显示值独立保存，所有创建、改号、恢复、包安装与公开重开都重算比较键，拒绝不一致、空号或重复。正式实现须固定并复核跨运行时大小写折叠样本。自动从 P001 起，三位为最小宽度。试验对手工指定的 P 加数字也推进序号上界，避免手工号释放后被自动重发，超过安全上限拒绝继续自动分配。上界随创建事务提交，失败回滚，删除、改号、撤销均不递减。
+1. 编号按 §33 归一。显示值独立保存，所有创建、改号、恢复、包安装与公开重开都重算比较键，拒绝不一致、空号或重复。正式实现须固定并复核跨运行时大小写折叠样本。自动从 P001 起，三位为最小宽度。自动从上次自动号之后查找首个未登记序号，超安全上限拒绝分配。手工编号仅在比较键与自动序列的规范显示完全相同时登记，不推进上界。手工 Ｐ００３ 与 P003 占同一号，P3、P0003 仍是不同的自定义编号。上界随创建事务提交，失败回滚，删除、改号、撤销均不递减。
 2. 释放的旧号可手工复用，项目内仍在用的号不可复用。撤销删除、撤销改号和重做创建按原 ID、原显示编号、原关系恢复。旧号已归他人、词项修订不符、权限不足或新增引用时整帧拒绝，不占新号、不改他人。没有永久禁用旧号的墓碑表。
 3. 经 StoragePort、operationContract、desktopCall 进入单事务。核验项目会话、权限和非空操作 ID，再查项目与请求摘要。同号同意图按现权限重投，先于旧修订拒绝。不同意图拒绝。新意图先核对冻结的稿件、筛选、根段、后代、人物与词项修订，拒绝越权和过期。写入、读回和最小回执原子提交，随后发布一帧历史。空差集不发帧。权限降低失效受限前态及缓存。
 4. 受话人 ID 按稳定顺序参与指纹，父子树按深度再按 ID 写入。先移除冲突边，父先子后更新说话人，再恢复指定集合。单段确认绑定完整前态，批量任何冲突零写入。拆分按已确认去向复制范围，合并对范围或集合差异要求确认。删除、拆合、撤销、重做共同保存归属根、后代结构及有序 ID 集。跨层统计按 §31 去重。
@@ -935,9 +936,9 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 
 ### 35.3 备份、交换与授权
 
-完整 JYM 按版本隔离，保留序号上界、原有 ID、角色、修订、证明与受限字段。恢复同时验证外键、业务键、主从关系、原件摘要、定位与用途资格，失败不覆盖原件。证明解除和历史清除分别核对附件、转码来源、资料原件的持有者。历史仍持有文件时不得回收。
+完整 JYM 按版本隔离，保留发号表、摘要、序号上界、原有 ID、角色、修订、证明与受限字段。恢复同时验证外键、业务键、主从关系、原件摘要、定位与用途资格，失败不覆盖原件。证明解除和历史清除分别核对附件、转码来源、资料原件的持有者。历史仍持有文件时不得回收。
 
-按 [ADR-0190](../../../adr/0190-desktop-exchange-people.md)，普通导出保留范围内当前档案与身份。以下为匿名外发设计，§36 的单稿匿名试验仅用于该用途。选稿后先裁宿主，再收集手工项、语段两类身份、层锁、必要角色词项和语言闭包。包内匿名 ID 统一重映射。排除项目名单、无关人物、证明、可复用授权、回执和联系方式。自定义引用、默认值、图内字段及附件无法安全裁切时阻断。敏感类别、同源证明、用途和所有关联人物同意状态均需在发送前重新检查，撤回令旧预览和重试失效。单稿的裁切试验不替代 §19、M7 完整外发验收或 1d-6g 跨项目合并。
+按 [ADR-0190](../../../adr/0190-desktop-exchange-people.md)，普通导出保留范围内当前档案与身份。以下为匿名外发设计，§36 的单稿匿名试验仅用于该用途。选稿后先裁宿主，再收集手工项、语段两类身份、层锁、必要角色词项和语言闭包。包内匿名 ID 统一重映射，按包内身份从 P001 重建发号表、摘要及上界。排除项目名单、无关人物、证明、可复用授权、回执和联系方式。自定义引用、默认值、图内字段及附件无法安全裁切时阻断。敏感类别、同源证明、用途和所有关联人物同意状态均需在发送前重新检查，撤回令旧预览和重试失效。单稿的裁切试验不替代 §19、M7 完整外发验收或 1d-6g 跨项目合并。
 
 ## 36 人物第二轮隔离验证
 
@@ -954,7 +955,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 | 单稿 JYT | 真实选稿包安装至空目录重开，保留仅受话者和未发言名单成员，两者使用包内新身份。材料和稿件共享同一包内人物，排除无关项目成员、档案、私密联系方式和回执，清空用途。敏感资料和证明原件阻断该次输出。 |
 | 完整 JYM | 原件摘要不符、定位越界拒绝。合法证明阻止删档和回收。原库和新目录恢复库均关闭重开，读回档案、两种语言、材料与稿件角色。另起 Node 进程分别只读核对 P001、序号上界 1、受话人 ID、证明范围 100–4000 ms 与原件摘要。 |
 
-**放行边界。** 第二轮验证通过仅覆盖表中场景。合成命令、私有回放函数和发送替身没有接入正式 RPC、SessionEdit、云端或桌面界面。生产说话人入口仍缺旧选择防护。正式切换前须以同一生产候选复核全部写者、拆合与非相邻历史、筛选并发、旧开关、敏感字段和复杂引用裁切、三类文件保留清除、故障恢复、全部实际外发点零发送及 Electron 进程重启。完整 M3、M4、M7 与跨平台发布验证仍待实施，不据本节冻结或开放人物写入。
+**放行边界。** 第二轮验证通过仅覆盖表中场景。合成命令、私有回放函数和发送替身没有接入正式 RPC、SessionEdit、云端或桌面界面。该轮未验证生产说话人入口的旧选择防护，格式 50 后续进展见 §38。正式切换前须以同一生产候选复核全部写者、拆合与非相邻历史、筛选并发、旧开关、敏感字段和复杂引用裁切、三类文件保留清除、故障恢复、全部实际外发点零发送及 Electron 进程重启。完整 M3、M4、M7 与跨平台发布验证仍待实施，不据本节冻结或开放人物写入。
 
 ## 37 格式 50 导出与备份的人物信息
 
@@ -1022,3 +1023,35 @@ npx vitest run --maxWorkers=3 src/db/desktop scripts/project-people*.test.ts
 npm run check:desktop-history-coverage -- --base origin/main
 VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|source alignment P3: backup complete undo restore'
 ```
+
+
+## 40 候选 51 第三轮隔离验证
+
+51-P2 基线 275e6c83c，沿用 §35 与 ADR-0188、0190。只对合成项目使用 [试验 DDL](../../../../scripts/project-people-round2.schema.ts) 和标记 0x50524f33。共享第二轮探针已改跑第三轮结构，§36 保留当时证据。结构总数 69，应用仍按候选 50 的 55 表运行，两个格式均未冻结。不引入迁移、旧包导入或生产写入。普通导出与匿名视频分享继续分开。
+
+### 发号与读回
+
+[发号试验](../../../../scripts/project-people-serials.probe.ts)在建档或改号事务内校验比较键、当前规范号登记、自动序列连续性及摘要，再随档案和最小回执提交。按 serial 升序将每条十进制序号、冒号、0 或 1、单个 LF 编成 UTF-8 后依次计算 SHA-256。上界等于 automatic=1 的最大序号，没有自动发号时为 0。上界以内每个整数必须在表内，之后可稀疏登记手工号。摘要用于发现意外缺行或错值，不能抵御同时重写全部数据和摘要的行为。试验按全表核对，正式接入前需测量大名单批量写入开销。
+
+[写入及重开](../../../../scripts/project-people-round3.probe.test.ts)使用项目会话。手填最大安全序号及 P900000，自动首号仍为 P001。改为全角 P003 后按原号恢复，手工再次占用 P003 时重做改号整步失败。全部删档后保存每日 JYM 并恢复至新目录。原库和恢复库均关闭重开，自动得到 P002、P004，手工复用全角 P001，再次关闭重开读回三份档案及上界 4。回执落盘前注入失败，重开后旧档编号不变，下次仍能分配未提交的号。
+
+### 写入、历史与异常输入
+
+- [会话试验](../../../../scripts/project-people-round2.probe.ts)将所选人物、原说话人和指定受话人的档案与证明修订纳入选择依据。最后一个根段的受话人变化时整批回滚，所选人改名后拒绝迟到指派。已提交的同号同意图先按权限重投。删档恢复还对照原角色词项及修订。交换回放、改号和删档恢复均为试验命令，生产 SessionEdit 尚未切换。
+- 年限允许 NULL 或非负安全整数。字段修订仅允许 §35.1 当前档案字段对应的驼峰键，缺项视为 0，拒绝重复、旧键和非安全整数。入库前检查包内数值类型，防止 SQLite 自动转型。库打开再检查存储值。模拟受损库绕过约束写入文字、小数或负数年限，身份预检拒绝且原文件摘要不变。
+- [试验夹具](../../../../scripts/project-people-fixture.probe.ts)只在 Vitest 内替换建库常量、补充业务与包类型检查及匿名裁切。[异常包试验](../../../../scripts/project-people-round3-exchange.probe.test.ts)在 JYT、JYM 内分别改写修订、发号、年限或旧键，检查备份保留资格、安装拒绝及空目标目录。合法整项目 JYT 保留发号信息。匿名单稿试验额外核对源项目删档后保留的 P900000 不进入新包。普通单稿、外发授权和跨项目对应仍须生产专项验收。
+- [旧字段门禁](../../../../scripts/check-desktop-people-fields.mjs)接入 `npm run check:architecture-guard`。候选 50 核对 24 个既有文件的命中数，版本变化后不再容许旧命中。范围为桌面数据库、桌面共享模块、桌面命名页面和 Electron 代码，排除测试与历史覆盖夹具。区分人物单角色与消息、项目语言等其他角色。静态扫描无法证明动态 SQL、同文件等量替换或其他模块已清退，切换前仍要核对全部写者并实际打开、回放和恢复。
+
+### 独立复审与复跑
+
+独立审查初次拦下四个反例。绕过 CHECK 的异常年限能重开，角色词项改版后仍能撤销删档，包中字符串修订会被隐式转型，字符串预期修订会使改号回执与库内值不符。补检后独立复审通过。隔离副本 38 项人物测试和独立追加的 9 项均通过。原库与完整 JYM 安装库关闭重开，按人物读回 P900000、P001、P003。受话人证明修订已变的批量指派无写入、无回执。匿名包重开可发 P003，源项目仍保留序号 1、3、900000。
+
+本轮本地使用 Node 24.11.1 和 Node ABI 的 better-sqlite3。以下命令复跑仓库用例，范围含 12 项第三轮用例及 2 项旧字段门禁测试。独立追加用例与仓库用例分开计数。
+
+```bash
+npx --no-install vitest run --no-cache --maxWorkers=3 scripts/project-people*.test.ts scripts/check-desktop-people-fields.test.ts src/db/desktop/{formatFreeze,schema,projectIntegrity,openProject,operationContract,speaker*,editReceipts,unitViewScope,unitSplit,unitMerge,sessionHistory,historyJump,historyCoverage,projectExchange,projectExchangePayload,projectMetadata,dailyBackup,projectAssetPurge,sourceAlignmentBackup}.test.ts src/pages/{desktopTranscriptionViewHost.test.ts,useDesktopTranscriptionSpeakerController.test.tsx}
+npm run check:architecture-guard
+npm run check:desktop-format-freeze
+```
+
+未在生产库接入候选结构，未验证真实多进程竞争、生产历史栈切换、Electron 重启、真实外发及跨平台安装。格式 50 的发布前置与 §36 未放行项继续保留。

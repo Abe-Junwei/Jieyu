@@ -1,12 +1,37 @@
-// Second-round experiments, not application commands.
+// Shared isolated experiments, not application commands.
 import type Database from 'better-sqlite3';
-import { randomUUID } from 'node:crypto';
 import { withEditReceipt } from '../src/db/desktop/editReceipts';
-import { codeKey, person, time, verifyCodes } from './project-people.probe';
+import { person } from './project-people.probe';
+import { checkSerials, reserveCode } from './project-people-serials.probe';
+import {
+  counters,
+  validCounter,
+  invalidRevisions,
+  validYears,
+} from './project-people-round2.schema';
 
 type Db = InstanceType<typeof Database>;
 export function checkCandidate(db: Db) {
-  verifyCodes(db);
+  checkSerials(db);
+  for (const [table, columns] of Object.entries(counters))
+    if (
+      db
+        .prepare(
+          `SELECT 1 FROM ${table} WHERE NOT (${columns.map(validCounter).join(' AND ')}) LIMIT 1`,
+        )
+        .get()
+    )
+      throw Error('invalid candidate counter');
+  if (
+    db
+      .prepare(
+        `SELECT 1 FROM speakers WHERE NOT ${validYears('school_years')} OR NOT ${validYears('residence_years')} LIMIT 1`,
+      )
+      .get()
+  )
+    throw Error('invalid profile years');
+  if (db.prepare(`SELECT 1 FROM speakers s WHERE ${invalidRevisions('s')} LIMIT 1`).get())
+    throw Error('invalid profile revisions');
   const invalid = db
     .prepare(
       `SELECT 1 FROM speaker_consent_evidence e
@@ -26,7 +51,7 @@ export function checkCandidate(db: Db) {
 }
 
 export function create(db: Db, operationId: string, id: string, manual?: string) {
-  if (!operationId) throw Error('missing operation');
+  if (!operationId.trim()) throw Error('missing operation');
   return withEditReceipt(
     db,
     {
@@ -36,22 +61,7 @@ export function create(db: Db, operationId: string, id: string, manual?: string)
       manuscriptId: () => null,
     },
     () => {
-      let code = manual;
-      if (code === undefined) {
-        const row = db.prepare('SELECT person_high_water AS n FROM project').get() as { n: number };
-        let next = row.n;
-        do {
-          next++;
-          if (!Number.isSafeInteger(next)) throw Error('serial exhausted');
-          code = 'P' + String(next).padStart(3, '0');
-        } while (db.prepare('SELECT 1 FROM speakers WHERE code_key=?').get(codeKey(code)));
-      }
-      // Manually issued canonical serials must also stay out of future automatic allocation.
-      const serial = /^P([0-9]+)$/.exec(codeKey(code));
-      if (serial && Number.isSafeInteger(Number(serial[1])))
-        db.prepare('UPDATE project SET person_high_water=max(person_high_water,?)').run(
-          Number(serial[1]),
-        );
+      const code = reserveCode(db, manual);
       person(db, id, code);
       return { id };
     },
@@ -70,10 +80,21 @@ export function removeProfile(db: Db, id: string) {
       person_languages: read('person_languages', 'person_id'),
     };
     if (!rows.speakers.length) throw Error('missing person');
+    const roles = db
+      .prepare(
+        `SELECT t.id,t.revision FROM participant_terms t
+      JOIN project_roles r ON r.role=t.id WHERE r.person_id=?`,
+      )
+      .all(id) as { id: string; revision: number }[];
     db.prepare('DELETE FROM speakers WHERE id=?').run(id);
     return (canRead: boolean) =>
       db.transaction(() => {
         if (!canRead) throw Error('forbidden');
+        const matches = db.prepare(
+          "SELECT 1 FROM participant_terms WHERE id=? AND kind='role' AND revision=?",
+        );
+        for (const term of roles)
+          if (!matches.get(term.id, term.revision)) throw Error('stale role');
         for (const [table, items] of Object.entries(rows))
           for (const row of items) {
             const columns = Object.keys(row);
@@ -86,7 +107,15 @@ export function removeProfile(db: Db, id: string) {
   })();
 }
 
-export function basis(db: Db, id: string) {
+function profileBasis(db: Db, id: string) {
+  const row = db
+    .prepare('SELECT id,profile_revision,evidence_revision FROM speakers WHERE id=?')
+    .get(id) as { id: string; profile_revision: number; evidence_revision: number } | undefined;
+  if (!row) throw Error('stale');
+  return row;
+}
+
+export function basis(db: Db, id: string, selected: string) {
   const rows = db
     .prepare(
       `WITH RECURSIVE tree(id,depth) AS (SELECT id,0 FROM units WHERE id=? AND parent_unit_id IS NULL
@@ -106,7 +135,13 @@ export function basis(db: Db, id: string) {
       .all(id) as { person_id: string }[]
   ).map((r) => r.person_id);
   const roster = db.prepare('SELECT roster_revision FROM project').get();
-  return { id, rows, people, roster };
+  const ids = new Set([
+    selected,
+    ...people,
+    ...rows.map((row) => row.speaker_id).filter((v): v is string => v !== null),
+  ]);
+  const profiles = [...ids].sort().map((personId) => profileBasis(db, personId));
+  return { id, rows, people, roster, selected, profiles };
 }
 
 export function assign(
@@ -119,7 +154,7 @@ export function assign(
 ) {
   if (!allowed) throw Error('forbidden');
   if (
-    !operationId ||
+    !operationId.trim() ||
     !expected.length ||
     new Set(expected.map((e) => e.id)).size !== expected.length
   )
@@ -139,7 +174,7 @@ export function assign(
       );
       if (hosts.size !== 1) throw Error('different layers');
       for (const previous of expected) {
-        const current = basis(db, previous.id);
+        const current = basis(db, previous.id, speaker);
         if (JSON.stringify(current) !== JSON.stringify(previous)) throw Error('stale');
         if (current.people.includes(speaker)) {
           if (expected.length !== 1 || !confirmSwap) throw Error('conflict');
@@ -168,8 +203,15 @@ export function replaySwap(
   target: ReturnType<typeof basis>,
 ) {
   return db.transaction(() => {
-    const current = basis(db, expected.id);
-    if (JSON.stringify(current) !== JSON.stringify(expected) || target.id !== current.id)
+    const current = basis(db, expected.id, expected.selected);
+    if (
+      JSON.stringify(current) !== JSON.stringify(expected) ||
+      target.id !== current.id ||
+      target.selected !== expected.selected ||
+      target.profiles.some(
+        (row) => JSON.stringify(profileBasis(db, row.id)) !== JSON.stringify(row),
+      )
+    )
       throw Error('stale');
     db.prepare('DELETE FROM unit_recipients WHERE unit_id=?').run(current.id);
     for (const row of target.rows)
@@ -179,90 +221,6 @@ export function replaySwap(
     for (const id of target.people)
       db.prepare('INSERT INTO unit_recipients VALUES (?,?)').run(current.id, id);
     checkCandidate(db);
-    return basis(db, current.id);
+    return basis(db, current.id, expected.selected);
   })();
-}
-
-type Row = Record<string, unknown>;
-type Tables = Record<string, Row[]>;
-// Only the synthetic, reference-free text fixture is supported here.
-export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown) {
-  if (
-    t.custom_field_values!.length ||
-    t.custom_field_definitions!.length ||
-    t.units!.some((r) => r.analysis_graph_json !== null)
-  )
-    throw Error('unreviewed custom content');
-  const profiles = t.speakers!;
-  const selected = new Set(t.manuscripts!.map((r) => r.id));
-  const assets = new Set(t.project_assets!.map((r) => r.id));
-  if (
-    t.asset_sensitivity!.some((r) => assets.has(r.asset_id)) ||
-    t.speaker_consent_evidence!.some((r) => assets.has(r.asset_id))
-  )
-    throw Error('restricted original');
-  for (const table of [
-    'project_members',
-    'project_roles',
-    'person_languages',
-    'speaker_consent_evidence',
-    'asset_sensitivity',
-    'edit_receipts',
-  ])
-    t[table] = [];
-  for (const host of ['manuscript', 'asset']) {
-    const ids = host === 'asset' ? assets : selected;
-    for (const suffix of ['people', 'roles', 'terms']) {
-      const name = host + '_' + suffix;
-      t[name] = t[name]!.filter((row) => ids.has(row.owner_id));
-    }
-  }
-  const terms = new Set([...t.asset_roles!, ...t.manuscript_roles!].map((r) => r.role));
-  for (const r of [...t.asset_terms!, ...t.manuscript_terms!]) terms.add(r.term_id);
-  t.participant_terms = t.participant_terms!.filter((r) => terms.has(r.id));
-  for (const r of t.manuscripts!) {
-    r.direct_text = 0;
-    r.cloud_processing = 'unknown';
-  }
-  for (const r of t.project_assets!) {
-    r.sharing_allowed = 0;
-    r.cloud_processing = 'unknown';
-  }
-  const result = projectCatalog(t);
-  const people = new Map<unknown, string>();
-  const reference = (row: Row, column: string) => {
-    const old = row[column];
-    if (old === null) return;
-    if (!people.has(old)) people.set(old, randomUUID());
-    row[column] = people.get(old);
-  };
-  for (const r of [...t.units!, ...t.layer_lane_locks!]) reference(r, 'speaker_id');
-  for (const r of [
-    ...t.asset_people!,
-    ...t.asset_roles!,
-    ...t.manuscript_people!,
-    ...t.manuscript_roles!,
-    ...t.unit_recipients!,
-  ])
-    reference(r, 'person_id');
-  t.speakers = Array.from(people, ([old, id], i) => {
-    const row = profiles.find((r) => r.id === old);
-    if (!row) throw Error('missing person');
-    const code = 'P' + String(i + 1).padStart(3, '0');
-    const empty = Object.fromEntries(Object.keys(row).map((k) => [k, null]));
-    return {
-      ...empty,
-      id,
-      code,
-      code_key: codeKey(code),
-      profile_revision: 0,
-      evidence_revision: 0,
-      created_at: time,
-      updated_at: time,
-      field_revisions_json: '{}',
-    };
-  });
-  t.project![0]!.person_high_water = people.size;
-  t.project![0]!.roster_revision = 0;
-  return result;
 }

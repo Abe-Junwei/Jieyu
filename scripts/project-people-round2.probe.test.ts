@@ -1,103 +1,30 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { it, beforeAll, afterAll, afterEach, expect, vi } from 'vitest';
-import * as baseline from '../src/db/desktop/schema';
+import { it, expect } from 'vitest';
 import { openProject as oldOpen } from '../src/db/desktop/openProject';
-import { trialDdl, trialVersion } from './project-people-round2.schema';
 import {
   assign,
   basis,
   checkCandidate,
   create,
-  projectPeople,
   removeProfile,
 } from './project-people-round2.probe';
-import { seedLayer, codeKey, hash, time } from './project-people.probe';
+import { changeCode } from './project-people-serials.probe';
+import { hash } from './project-people.probe';
 
-let fixture: typeof import('../src/test/desktopConfiguredFixture').openConfiguredFixture;
-let opening: typeof import('../src/db/desktop/openProject');
-let exchange: typeof import('../src/db/desktop/projectExchange');
-let daily: typeof import('../src/db/desktop/dailyBackup');
-beforeAll(async () => {
-  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(50);
-  vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
-    ...baseline,
-    DESKTOP_PROJECT_SCHEMA_SQL: trialDdl,
-    DESKTOP_PROJECT_USER_VERSION: trialVersion,
-  }));
-  // Exercise existing installation transactions and public reopen with candidate-only checks.
-  vi.doMock('../src/db/desktop/projectIntegrity', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/projectIntegrity')>();
-    return {
-      ...base,
-      assertProjectBusinessIntegrity(
-        ...args: Parameters<typeof base.assertProjectBusinessIntegrity>
-      ) {
-        base.assertProjectBusinessIntegrity(...args);
-        checkCandidate(args[0]);
-      },
-    };
-  });
-  vi.doMock('../src/db/desktop/projectExchangeCatalog', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/projectExchangeCatalog')>();
-    return {
-      ...base,
-      projectManuscriptCatalog: (t: Parameters<typeof base.projectManuscriptCatalog>[0]) =>
-        projectPeople(t, base.projectManuscriptCatalog),
-    };
-  });
-  fixture = (await import('../src/test/desktopConfiguredFixture')).openConfiguredFixture;
-  opening = await import('../src/db/desktop/openProject');
-  exchange = await import('../src/db/desktop/projectExchange');
-  daily = await import('../src/db/desktop/dailyBackup');
-});
-afterAll(() => {
-  vi.doUnmock('../src/db/desktop/projectExchangeCatalog');
-  vi.doUnmock('../src/db/desktop/projectIntegrity');
-  vi.doUnmock('../src/db/desktop/schema');
-  vi.resetModules();
-});
-const roots: string[] = [];
-const folder = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'jy-person-round2-'));
-  roots.push(dir);
-  return dir;
-};
-afterEach(() => {
-  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-type Db = ReturnType<typeof fixture>['db'];
-function sample(dir: string, run: (db: Db, mid: string) => void) {
-  const p = fixture(dir);
-  try {
-    const { layer, manuscript } = seedLayer(p, dir);
-    for (const [idx, id] of ['u', 'v'].entries()) {
-      p.db
-        .prepare(
-          'INSERT INTO units(id,layer_id,start_ms,end_ms,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-        )
-        .run(id, layer.id, idx * 1000, idx * 1000 + 1000, idx, time, time);
-    }
-    run(p.db, manuscript.id);
-  } finally {
-    p.close();
-  }
-}
-function reopen(dir: string, read: (db: Db) => void) {
-  const id = opening.readExistingProjectIdentity(dir);
-  const p = opening.openProject(dir, trialDdl, id);
-  try {
-    expect(p.db.pragma('foreign_key_check')).toEqual([]);
-    read(p.db);
-  } finally {
-    p.close();
-  }
-}
+import {
+  daily,
+  opening,
+  exchange,
+  folder,
+  sample,
+  reopen,
+  type Db,
+} from './project-people-fixture.probe';
+
 function profile(db: Db) {
   create(db, 'create', 'alice');
   db.exec(`UPDATE speakers SET birth_date='2000-02-29',name='Restricted Name',phone='private phone',consent_status='granted',education='master',origin='home',profile_revision=1 WHERE id='alice';
@@ -116,7 +43,7 @@ it('drops retired fields and replays the original identity without reissuing an 
           "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
         )
         .get(),
-    ).toEqual({ n: 68 });
+    ).toEqual({ n: 69 });
     for (const column of ['role', 'language_ids_json'])
       expect(() => db.prepare('SELECT ' + column + ' FROM speakers')).toThrow('no such column');
     expect(() => db.prepare('UPDATE units SET addressee=NULL')).toThrow('no such column');
@@ -134,11 +61,7 @@ it('drops retired fields and replays the original identity without reissuing an 
     restore(true);
     expect(db.prepare('SELECT count(*) n FROM project_roles').get()).toEqual({ n: 2 });
     expect(db.prepare('SELECT count(*) n FROM person_languages').get()).toEqual({ n: 2 });
-    db.prepare('UPDATE speakers SET code=?,code_key=? WHERE id=?').run(
-      'free',
-      codeKey('free'),
-      'bob',
-    );
+    changeCode(db, 'rename', 'bob', 0, 'free');
     create(db, 'reuse', 'dave', 'p002');
   });
   expect(() => oldOpen(dir)).toThrow();
@@ -162,22 +85,23 @@ it('rejects stale baselines and whole conflicting batches, checking permissions 
   sample(dir, (db) => {
     create(db, 'a', 'a');
     create(db, 'b', 'b');
-    old = basis(db, 'u');
+    old = basis(db, 'u', 'b');
+    const other = basis(db, 'u', 'a');
     assign(db, 'new', [old], 'b');
-    expect(() => assign(db, 'old', [old], 'a')).toThrow('stale');
+    expect(() => assign(db, 'old', [other], 'a')).toThrow('stale');
     db.exec("INSERT INTO unit_recipients VALUES('v','a')");
-    const before = basis(db, 'u');
-    expect(() => assign(db, 'batch', [before, basis(db, 'v')], 'a', true, true)).toThrow(
+    const before = basis(db, 'u', 'a');
+    expect(() => assign(db, 'batch', [before, basis(db, 'v', 'a')], 'a', true, true)).toThrow(
       'conflict',
     );
-    expect(basis(db, 'u')).toEqual(before);
+    expect(basis(db, 'u', 'a')).toEqual(before);
     expect(
       db
         .prepare("SELECT operation_id FROM edit_receipts WHERE operation_id IN ('old','batch')")
         .all(),
     ).toEqual([]);
-    assign(db, 'confirmed', [basis(db, 'v')], 'a', true, true);
-    expect(basis(db, 'v').people).toEqual([]);
+    assign(db, 'confirmed', [basis(db, 'v', 'a')], 'a', true, true);
+    expect(basis(db, 'v', 'a').people).toEqual([]);
     expect(() => assign(db, 'new', [old], 'b', false)).toThrow('forbidden');
     expect(() => assign(db, 'new', [old], 'a')).toThrow('operation id conflict');
   });
@@ -196,6 +120,8 @@ it('keeps only scoped participants, including a recipient with no speaker role, 
   const target = folder();
   sample(folder(), (db, mid) => {
     profile(db);
+    create(db, 'discarded', 'discarded', 'P900000');
+    removeProfile(db, 'discarded');
     create(db, 'outsider', 'private-outsider', 'SECRET-77');
     create(db, 'quiet', 'quiet');
     db.exec(`INSERT INTO project_members VALUES('private-outsider');
@@ -211,6 +137,7 @@ it('keeps only scoped participants, including a recipient with no speaker role, 
     for (const secret of [
       'alice',
       'private-outsider',
+      '"serial":900000',
       'SECRET-77',
       'Restricted Name',
       'private phone',
@@ -225,6 +152,12 @@ it('keeps only scoped participants, including a recipient with no speaker role, 
   });
   reopen(target, (db) => {
     expect(db.prepare('SELECT count(*) n FROM speakers').get()).toEqual({ n: 2 });
+    expect(db.prepare('SELECT serial,automatic FROM person_serials ORDER BY serial').all()).toEqual(
+      [
+        { serial: 1, automatic: 1 },
+        { serial: 2, automatic: 1 },
+      ],
+    );
     expect(
       db
         .prepare(

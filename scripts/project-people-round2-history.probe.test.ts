@@ -44,16 +44,16 @@ it('guards a root swap against descendant and roster edits and replays both iden
   create(db, 'a', 'a');
   create(db, 'b', 'b');
   db.exec("INSERT INTO unit_recipients VALUES('root','b'),('root','a')");
-  const stale = basis(db, 'root');
+  const stale = basis(db, 'root', 'b');
   insert.run('child', child.id, 'root', time, time);
   expect(() => assign(db, 'old', [stale], 'b', true, true)).toThrow('stale');
-  expect(() => basis(db, 'child')).toThrow('root required');
-  const previous = basis(db, 'root');
+  expect(() => basis(db, 'child', 'b')).toThrow('root required');
+  const previous = basis(db, 'root', 'b');
   db.exec('UPDATE project SET roster_revision=roster_revision+1');
   expect(() => assign(db, 'older', [previous], 'b', true, true)).toThrow('stale');
-  const before = basis(db, 'root');
+  const before = basis(db, 'root', 'b');
   assign(db, 'swap', [before], 'b', true, true);
-  const after = basis(db, 'root');
+  const after = basis(db, 'root', 'b');
   expect(after.people).toEqual(['a']);
   expect(after.rows.map((r) => r.speaker_id)).toEqual(['b', 'b']);
   const undone = replaySwap(db, after, before);
@@ -63,10 +63,10 @@ it('guards a root swap against descendant and roster edits and replays both iden
   expect(redone.people).toEqual(['a']);
   expect(redone.rows.map((r) => r.speaker_id)).toEqual(['b', 'b']);
   expect(() => replaySwap(db, after, before)).toThrow('stale');
-  expect(basis(db, 'root')).toEqual(redone);
+  expect(basis(db, 'root', 'b')).toEqual(redone);
 });
 
-it('retains the serial high water, including manually issued future numbers, with no partial receipt on failure', () => {
+it('reserves manual numbers independently of automatic high water, with no partial receipt on failure', () => {
   const { db } = p;
   create(db, 'manual', 'a', 'Ｐ００５');
   removeProfile(db, 'a');
@@ -75,12 +75,12 @@ it('retains the serial high water, including manually issued future numbers, wit
   );
   expect(() => create(db, 'auto', 'b')).toThrow('late failure');
   expect(db.prepare('SELECT person_high_water FROM project').get()).toEqual({
-    person_high_water: 5,
+    person_high_water: 0,
   });
   expect(db.prepare('SELECT * FROM speakers').all()).toEqual([]);
   db.exec('DROP TRIGGER late');
   create(db, 'auto', 'b');
-  expect(db.prepare('SELECT code FROM speakers').get()).toEqual({ code: 'P006' });
+  expect(db.prepare('SELECT code FROM speakers').get()).toEqual({ code: 'P001' });
   expect(() => create(db, '', 'c')).toThrow('missing operation');
 });
 
@@ -193,8 +193,13 @@ it('rejects a late role conflict without partially restoring the profile, and fo
     db.prepare("INSERT INTO manuscript_terms VALUES (?,'r','genre')").run(manuscript.id),
   ).toThrow('FOREIGN KEY');
   const undo = removeProfile(db, 'p');
+  db.exec(
+    "UPDATE participant_terms SET label='Changed',name_key='CHANGED',revision=1 WHERE id='r'",
+  );
+  expect(() => undo(true)).toThrow('stale role');
+  expect(db.prepare('SELECT id FROM speakers').all()).toEqual([]);
   db.exec("DELETE FROM participant_terms WHERE id='r'");
-  expect(() => undo(true)).toThrow('FOREIGN KEY');
+  expect(() => undo(true)).toThrow('stale role');
   expect(db.prepare('SELECT id FROM speakers').all()).toEqual([]);
   expect(db.prepare('SELECT person_id FROM project_members').all()).toEqual([]);
 });
