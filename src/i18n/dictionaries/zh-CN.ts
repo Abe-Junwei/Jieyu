@@ -1474,6 +1474,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.laneConflict': '{name} 的锁定行已被占用',
   'app.desktopTranscription.speakerClear': '清除',
   'app.desktopTranscription.speakerCurrent': '{name}  当前',
+  'app.desktopTranscription.speakerAssignmentStale': '语段或人物信息已变化，请核对后重新选择。',
   'app.desktopTranscription.speakerOverlap': '同一说话人的句段不能重叠',
   'app.desktopTranscription.styleMenu': '样式',
   'app.desktopTranscription.layerStyle': '层样式',

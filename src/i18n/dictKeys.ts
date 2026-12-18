@@ -1423,6 +1423,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.laneConflict',
   'app.desktopTranscription.speakerClear',
   'app.desktopTranscription.speakerCurrent',
+  'app.desktopTranscription.speakerAssignmentStale',
   'app.desktopTranscription.speakerOverlap',
   'app.desktopTranscription.styleMenu',
   'app.desktopTranscription.layerStyle',

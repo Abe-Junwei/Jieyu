@@ -529,21 +529,21 @@
   {
     "scope": "motion-workspace",
     "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-15T12:14:02.767Z",
+    "capturedAt": "2026-12-18T11:52:12.590Z",
     "light": {
-      "image": "e488f4d97878d185",
-      "focused": 20
+      "image": "6ccfd86c8f1211ef",
+      "focused": 24
     },
     "dark": {
-      "image": "9e4d288973e71b32",
-      "focused": 20
+      "image": "8a1beeffaf848e22",
+      "focused": 24
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "bbf0d8619851c846",
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9cbf5ea1f291cc0c",
       "src/pages/DesktopTranscriptionLane.tsx": "3cb4e7864ec321f0"
     },
-    "keyboard": "工作区逐项检查焦点，播放操作菜单可用 Esc 收回。",
-    "error": "轨道位置反馈不产生独立错误，选区和保存状态另测。",
+    "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
+    "error": "说话人选择过期时保留中途写入，刷新后可重新打开菜单完成指派。",
     "related": [
       {
         "scope": "playback-actions",
@@ -1783,22 +1783,22 @@
     "error": "模拟旧基线草稿，复验冲突与放弃草稿"
   },
   {
-    "capturedAt": "2026-12-15T01:57:50.782Z",
+    "capturedAt": "2026-12-18T11:52:32.029Z",
     "scope": "edge-delete-segment",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "0eb3032c192cf82b"
+      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "709d4cc900ed8b11"
     },
     "light": {
-      "image": "b7d580917210e546",
+      "image": "f1a09b49354a056d",
       "focused": 2
     },
     "dark": {
-      "image": "add4b5b77c809775",
+      "image": "6eaa392f3d160891",
       "focused": 2
     },
-    "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
-    "error": "片段删除失败后在原弹窗重试"
+    "keyboard": "亮暗分别检查删除和取消两项焦点环，确认后关闭，使用键盘撤销并读回原段和译文。",
+    "error": "本次菜单改动验证旧指派被拒，删除确认框无行为变更，未重新注入删除故障。"
   },
   {
     "capturedAt": "2026-12-15T01:57:02.329Z",
@@ -2108,22 +2108,22 @@
     "error": "解除录音关联失败后重试"
   },
   {
-    "capturedAt": "2026-12-15T01:57:45.210Z",
+    "capturedAt": "2026-12-18T11:52:27.527Z",
     "scope": "create-and-assign-speaker",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "e8c2204fbbedf174"
+      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "8b1d518cbeb0163d"
     },
     "light": {
-      "image": "0915613876b8b8ee",
+      "image": "a3c8ff6a3f4ef2b6",
       "focused": 2
     },
     "dark": {
-      "image": "a6f704c468b8f403",
+      "image": "126cbcfe34aae39f",
       "focused": 2
     },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "核对姓名输入自动焦点、边框和焦点环，创建并指派后重开"
+    "keyboard": "中英文亮暗逐项检查姓名框和取消按钮焦点，空姓名禁用提交。填名后提交关闭，键盘撤销重做核对三张卡片。",
+    "error": "控制器模拟过期，重试沿用原状态，切换视图关闭窗口。桌面验证指派过期提示及改名后重新选择。"
   },
   {
     "capturedAt": "2026-12-12T13:28:17.769Z",

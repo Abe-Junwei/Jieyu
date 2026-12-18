@@ -1045,12 +1045,14 @@ export function createDesktopClient(
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
-      input: { name: string; unitIds: string[]; operationId?: string },
+      input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
     listSpeakers: (sessionId: string) => once(sessionId, 'speakers.list', {}),
-    assignSpeaker: (sessionId: string, input: { speakerId: string; unitIds: string[] }) =>
-      receipted(sessionId, 'speakers.assign', input),
-    clearSpeaker: (sessionId: string, input: { unitIds: string[] }) =>
+    assignSpeaker: (
+      sessionId: string,
+      input: { speakerId: string; unitIds: string[]; assignmentBasis: string },
+    ) => receipted(sessionId, 'speakers.assign', input),
+    clearSpeaker: (sessionId: string, input: { unitIds: string[]; assignmentBasis: string }) =>
       receipted(sessionId, 'speakers.clear', input),
     listLaneLocks: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'layers.listLaneLocks', { manuscriptId }),

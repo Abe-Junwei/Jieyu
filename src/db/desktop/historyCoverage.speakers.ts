@@ -1,3 +1,4 @@
+import { readSpeakerAssignmentBasis } from './speakerAssign';
 import { expect, it } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { pair } from './historyCoverage.previews';
@@ -46,7 +47,7 @@ export const coverageScenarios = {
       unitIds = [left.id, right.id];
     const c = change(
       f,
-      { name: 'Ada', unitIds },
+      { name: 'Ada', unitIds, assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds }) },
       () => list(f).map((u) => u.speakerId !== null),
       [true, true],
       'assign',
@@ -69,7 +70,14 @@ export const coverageScenarios = {
       speakerId = create(f);
     const c = change(
       f,
-      { unitIds: [left.id, right.id], speakerId },
+      {
+        unitIds: [left.id, right.id],
+        speakerId,
+        assignmentBasis: readSpeakerAssignmentBasis(f.db, {
+          unitIds: [left.id, right.id],
+          speakerId,
+        }),
+      },
       () => list(f).map((u) => u.speakerId),
       [speakerId, speakerId],
       'assign',
@@ -83,7 +91,10 @@ export const coverageScenarios = {
     f.call('speakers.assign', { unitIds: [left.id, right.id], speakerId });
     const c = change(
       f,
-      { unitIds: [left.id] },
+      {
+        unitIds: [left.id],
+        assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds: [left.id] }),
+      },
       () => list(f).map((u) => u.speakerId),
       [null, speakerId],
       'assign',

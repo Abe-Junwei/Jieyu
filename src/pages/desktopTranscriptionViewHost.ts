@@ -77,13 +77,24 @@ export function createTranscriptionViewHost(
   // Keep bindings for this mounted workbench so a lost reply can be inspected after changing its filter.
   const pending = new Map<string, Pending>();
   let queue: Promise<unknown> = Promise.resolve();
-  const settled = (entry: Pending) => {
+  const settled = (binding: string | null, entry: Pending) => {
+    if (binding === null || pending.get(binding) !== entry) return;
+    // Evict in completion order: inspection may outlast many later edits.
+    pending.delete(binding);
+    pending.set(binding, entry);
     entry.settled = true;
     // Retain recent receipt bindings for replay, but never evict unresolved writes.
     const completed = [...pending].filter(([, value]) => value.settled);
     for (const [key] of completed.slice(0, Math.max(0, completed.length - 128)))
       pending.delete(key);
   };
+  // A negative receipt permits a retry, never a broader selection for the same speaker intent.
+  function unsubmitted(key: string, entry: Pending) {
+    if (entry.method.startsWith('speakers.')) {
+      entry.dispatched = false;
+      settled(key, entry);
+    } else pending.delete(key);
+  }
   const sameView = (seen: TranscriptionViewContext) => {
     const now = current();
     if (seen.key !== now.key || seen.revision !== now.revision) fail(seen.locale, 'changed');
@@ -100,15 +111,15 @@ export function createTranscriptionViewHost(
         const entry = pending.get(binding);
         if (entry && signature(input.payload) === entry.signature) {
           if (!entry.guard) {
-            pending.delete(binding);
+            unsubmitted(binding, entry);
             return { status: 'not-submitted' };
           }
           const payload = { ...(input.payload as Record<string, unknown>), ...entry.guard };
           const result = (await host.desktopCall(sessionId, method, { ...input, payload })) as {
             status: string;
           };
-          if (result.status === 'not-submitted') pending.delete(binding);
-          else if (result.status === 'committed') settled(entry);
+          if (result.status === 'not-submitted') unsubmitted(binding, entry);
+          else if (result.status === 'committed') settled(binding, entry);
           return result;
         }
       }
@@ -132,10 +143,11 @@ export function createTranscriptionViewHost(
       if (entry && (entry.method !== method || entry.signature !== signature(input)))
         throw new Error('operation id conflict');
       if (!entry) {
-        entry = { context: seen, method, signature: signature(input), dispatched: false };
+        entry = { context: { ...seen }, method, signature: signature(input), dispatched: false };
         if (key !== null) pending.set(key, entry);
       }
       const request = entry;
+      if (!request.dispatched) request.settled = false;
       const execute = async () => {
         if (!request.dispatched) sameView(request.context);
         if (!request.guard) {
@@ -160,19 +172,22 @@ export function createTranscriptionViewHost(
           fail(request.context.locale, 'hidden');
         request.dispatched = true;
         const value = await host.desktopCall(sessionId, method, { ...input, ...request.guard });
-        settled(request);
+        settled(key, request);
         return value;
       };
       const result = queue.then(execute, execute).catch((error: unknown) => {
-        if (!request.dispatched && key !== null && pending.get(key) === request)
-          pending.delete(key);
         const message = error instanceof Error ? error.message : String(error);
+        const speaker = request.method.startsWith('speakers.');
+        const stale = /view edit basis is stale|view targets do not belong/.test(message);
+        const hidden = message.includes('view excludes hidden unit');
         if (
-          /view excludes hidden unit|view edit basis is stale|view targets do not belong/.test(
-            message,
-          )
+          key !== null &&
+          pending.get(key) === request &&
+          (!request.dispatched || (speaker && (stale || hidden)))
         )
-          fail(request.context.locale, 'hidden');
+          unsubmitted(key, request);
+        if (speaker && stale) throw new TranscriptionViewError('speaker assignment is stale');
+        if (hidden || stale) fail(request.context.locale, 'hidden');
         if (message.includes('restore all speakers')) fail(request.context.locale, 'restore');
         throw error;
       });

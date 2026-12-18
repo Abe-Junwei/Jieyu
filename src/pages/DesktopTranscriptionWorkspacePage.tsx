@@ -303,6 +303,7 @@ function DesktopTranscriptionWorkspace() {
   }, [paired, selectedUnit, selection.selectedUnitId, textLayerId]);
 
   const laneChrome = useDesktopTranscriptionLaneController({
+    viewScope,
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
     manuscriptId: read.model?.manuscriptId ?? null,

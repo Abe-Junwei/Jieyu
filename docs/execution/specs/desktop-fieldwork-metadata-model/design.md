@@ -976,3 +976,27 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{projectExchange*,projectAsset*,dailyBackup*,projectCreation*,manuscriptSource*,editReceipts*,projectMetadata,speaker*,projectIntegrity,formatFreeze,schema,unitTextLayers,textLanguages,foreignImport,historyCoverage,releaseChain,unitViewScope}.test.ts
 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=true VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED=true JIEYU_VIDEO_PROXY_TEST_ENCODER=h264_videotoolbox JIEYU_DESKTOP_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=/opt/homebrew/bin/ffmpeg npm run test:e2e:desktop-project -- --grep 'video proxy workspace generates switches and reopens prores$'
 ```
+
+## 38 现有说话人指派的并发保护
+
+51-P0b 在候选 50 上收紧现有三个桌面写入入口。未改数据库、版本号、交换格式和默认开关。人物档案编辑的诊断投递与编辑回执跨入口查重留给 51-P0c。候选 51 的人物关系、编号与历史切换仍按 §35–36 单独验收。
+
+[正文与波形菜单](../../../../src/pages/useSpeakerMenuSnapshot.ts)保留打开时的说话人操作。新建对话框保留原选择和操作号，切换文稿、层或筛选范围后失效。[选择状态](../../../../src/desktop/speakerAssignmentBasis.ts)包括稿件 ID、有序目标、按物理 ID 去重的整棵语段树及目标人物版本。每段核对层、父段、当前说话人和更新时间，每人核对 ID、更新时间和字段修订。共享文本层不重复计算。选择状态不含正文和姓名。
+
+[正式写入](../../../../src/db/desktop/desktopCall.ts)要求非空操作号与选择状态。已成功的同号同请求直接读回原结果，同号异请求拒绝。新请求在回执事务内重新核验状态，已有筛选检查继续生效。任一目标过期，整批不改动，不新建人物、回执或历史。指派、清除和撤销让语段时间戳严格晚于本次操作涉及的所有语段原值，避免同一毫秒内清除再撤销使旧请求重新生效。新建并指派成功后，撤销只恢复指派，重做沿用同一人物。
+
+### 回归证据
+
+- [会话入口](../../../../src/db/desktop/speakerInheritance.test.ts)直接传入缺操作号、缺状态、后代改挂、人物更新和迟到批次。对无范围、全稿及重新预览的筛选请求，逐一核对批内未被中途修改的另一根段仍为空、已更新的三层语段保留新值，回执、名单和历史无新增。重开会话再读。固定时钟的清除再撤销反例修订前误放行，修订后拒绝。已提交的指派在清除和重开后同号重投仍返回原结果，库中保持清空。
+- [批量指派](../../../../src/db/desktop/speakerAssign.test.ts)在新建、撤销、另建人物、重做、关闭会话并重新打开后核对原 ID 和两人名单。[回执](../../../../src/db/desktop/editReceipts.test.ts)模拟首次返回丢失。[控制器](../../../../src/pages/useDesktopTranscriptionSpeakerController.test.tsx)覆盖打开菜单后刷新、新建窗口重试及切换视图。
+- macOS 开发构建使用合成项目。[中英文菜单](../../../../tests/e2e-desktop/transcription-merge-boundaries.spec.ts)打开后另行清除，旧菜单选择 Beta 被拒，父子两段读回空值。恢复父段后，单独改名使旧选择失效，重新打开能选择新名称。指派、撤销、重做、清除并撤销，退出 Electron 再打开，父子均读回改名后 Beta 的原 ID。[批量用例](../../../../tests/e2e-desktop/project-flow.spec.ts)选三段新建一人，撤销保留一人，重做三段恢复同名，重启应用核对各层语段与重启前一致。
+
+- 独立复审通过。首审复现预览或写入未送达时换筛选、单独改名后名单未刷新、目标消失误报隐藏、共享层先后读取到不同版本。[筛选桥回归](../../../../src/pages/desktopTranscriptionViewHost.test.ts)覆盖三入口的两种传输失败，确认不会在全稿重发受限选择。已明确拒绝的请求按完成顺序保留最近 128 条，排队重试仍算在途。另验等待回执时 128 项编辑先完成、自动重试排在 128 项编辑后再次丢失回复，前者不扩大范围，后者仍能按原筛选找回提交结果。共享层状态不一致在客户端拒绝并刷新。名单独立刷新，不依赖语段列表改变。后代被隐藏仍显示筛选提示。
+
+仓库根目录用 zsh 复跑。Vitest 27 个文件、664 项。Electron 启用批量编辑 6 项，含工作区和波形菜单面板检查，关闭时 3 项，包括分轨锁定重开。未跑全量桌面流程、跨平台或签名安装包。
+
+```sh
+npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{speaker*,operationContract,editReceipts,unitViewScope,unitMerge,untimedReview,historyCoverage,sessionHistory,historyJump,projectMetadata,client.requiredFields,formatFreeze,schema}.test.ts src/pages/{DesktopTranscriptionEdgeChrome,DesktopTranscriptionWaveMenu,useDesktopSpeakerLaneView,useDesktopTranscriptionLaneController,useDesktopTranscriptionSpeakerController}.test.tsx src/pages/{desktopTranscriptionViewHost,desktopSpeakerLanes}.test.ts
+JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1 JIEYU_PANEL_THEME_SCOPE=motion-workspace,edge-delete-segment,create-and-assign-speaker npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|transcription batch editing: three mixed skip states|desktop motion keeps focus|context menu waveform delete remains'
+VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=false npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|speaker lanes split an overlap and keep the lock after reopen'
+```

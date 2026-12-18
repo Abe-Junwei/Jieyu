@@ -163,7 +163,7 @@ import { migrateDefinition, previewMigration } from './customFieldMigration';
 import { readLexemeLinks } from './referenceState';
 import { patchBibliography, redeliverBibliography } from './bibliographyFields';
 import { patchConversation, redeliverConversation } from './conversationFields';
-import { assignSpeaker, clearSpeaker } from './speakerAssign';
+import { assertSpeakerAssignment, assignSpeaker, clearSpeaker } from './speakerAssign';
 import { clearLaneLocks, listManuscriptLaneLocks, replaceLaneLocks } from './layerLaneLocks';
 import { createDirectorySpeaker, editDirectorySpeaker } from './speakerHistory';
 import { redeliverSpeaker } from './speakerFields';
@@ -2007,6 +2007,7 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
         },
         () => {
+          assertSpeakerAssignment(ctx.db, input);
           if (input.name === '') throw new Error('speaker name is empty');
           const speaker = createSpeaker(ctx.db, { name: input.name });
           const assigned = assignSpeaker(ctx.db, { speakerId: speaker.id, unitIds: input.unitIds });
@@ -2030,6 +2031,7 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
         },
         () => {
+          assertSpeakerAssignment(ctx.db, input);
           const changed = assignSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
@@ -2048,6 +2050,7 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
         },
         () => {
+          assertSpeakerAssignment(ctx.db, input);
           const changed = clearSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });

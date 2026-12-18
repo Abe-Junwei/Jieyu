@@ -580,7 +580,26 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await refresh(page);
   const card=(id:string)=>page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
   const read=async()=>Promise.all([parent.id,child.id].map(id=>call<Unit>(page,session,'units.get',{id})));
-  await card(parent.id).click({button:'right'});await openInterlocutorAssignment(page, 'speaker');await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  // The menu reflects Alpha. An intervening clear must survive clicking Beta on that old menu.
+  await card(parent.id).click({button:'right'});
+  await openInterlocutorAssignment(page, 'speaker');
+  await call(page,session,'speakers.clear',{unitIds:[parent.id]});
+  await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await expect(page.getByText(/The segments or speaker have changed|语段或人物信息已变化/).first()).toBeVisible();
+  expect((await read()).map(unit=>unit.speakerId)).toEqual([null,null]);
+  await call(page,session,'units.undo',{manuscriptId:manuscript.id});
+  await refresh(page);
+  // A profile-only change must reload the roster even if all layer objects are reused.
+  await card(parent.id).click({button:'right'});
+  await openInterlocutorAssignment(page, 'speaker');
+  await call(page,session,'speakers.patch',{id:beta.id,operationId:'rename-beta',name:{expectedRevision:0,value:'Renamed Beta'}});
+  await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await expect.poll(async()=> (await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);
+  await expect(async()=>{
+    await card(parent.id).click({button:'right'});
+    await openInterlocutorAssignment(page, 'speaker');
+    await page.getByRole('menuitem',{name:'Renamed Beta',exact:true}).click({timeout:1000});
+  }).toPass({timeout:10000});
   await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
   await card(parent.id).focus();
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);

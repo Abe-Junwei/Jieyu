@@ -224,7 +224,10 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.metadata.update": ["project.metadata.update|membership|desktop:call", "project.metadata.update|detach|desktop:call"],
+    "project.metadata.update": [
+      "project.metadata.update|membership|desktop:call",
+      "project.metadata.update|detach|desktop:call"
+    ],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
     "recordings.attach": ["recordings.attach|append|desktop:call"],
     "recordings.createPair": ["recordings.createPair|voice|desktop:call"],
@@ -3084,6 +3087,38 @@
     "src/db/desktop/desktopCall.ts#EDIT_METHODS.speakerCreate|receipt:speakers.create": {
       "count": 1,
       "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.assign.run|domain-call:assertSpeakerAssignment": {
+      "count": 1,
+      "cases": ["speakers.assign|pair|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.clear.run|domain-call:assertSpeakerAssignment": {
+      "count": 1,
+      "cases": ["speakers.clear|one|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.createAndAssign.run|domain-call:assertSpeakerAssignment": {
+      "count": 1,
+      "cases": ["speakers.createAndAssign|retain|desktop:call"]
+    },
+    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis.speaker|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": ["speakers.assign|pair|desktop:call"]
+    },
+    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:speakerAssignmentBasis": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:manuscriptIdOf": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call"
+      ]
     },
     "src/db/desktop/desktopCall.ts#operationHandlers.speakers.patch.run|domain-call:editDirectorySpeaker": {
       "count": 1,
@@ -6304,10 +6339,10 @@
     "sources.create": "FU editProjectRecord createSource",
     "sources.patch": "FU editProjectRecord patchSource",
     "sources.redeliver": "FP redeliverSource",
-    "speakers.assign": "CU withEditReceipt manuscriptIdOf assignSpeaker rememberSessionEdit",
-    "speakers.clear": "CU withEditReceipt manuscriptIdOf clearSpeaker rememberSessionEdit",
+    "speakers.assign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit",
+    "speakers.clear": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit",
     "speakers.create": "CU createDirectorySpeaker",
-    "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf createSpeaker assignSpeaker rememberSessionEdit",
+    "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit",
     "speakers.list": "CR listSpeakers",
     "speakers.patch": "CU editDirectorySpeaker",
     "speakers.redeliver": "FP redeliverSpeaker",
