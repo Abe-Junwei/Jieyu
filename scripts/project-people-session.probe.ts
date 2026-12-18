@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto';
+import { editDigest, withEditReceipt } from '../src/db/desktop/editReceipts';
+import { withHistoryTransaction, afterHistoryCommit } from '../src/db/desktop/sessionHistory';
+import { validate, type Command, type Db, type Step } from './project-people-command.probe';
+import { applyProfile } from './project-people-profile.probe';
+import {
+  applyAssignment,
+  planAssignment,
+  selectedRoots,
+} from './project-people-interlocutors.probe';
+import { checkCandidate } from './project-people-round2.probe';
+
+type Frame = { step: Step; ticket: string; generation: number };
+type Move = { action: 'undo' | 'redo'; ticket: string };
+type Intent = { command: Command; basis: string };
+type Request = Intent | Move;
+
+// Conservative whole-fixture comparison for small, synthetic projects only.
+// No field contents or historical snapshots cross the session boundary.
+function stamp(db: Db) {
+  const rows = (sql: string) => db.prepare(sql).all();
+  return editDigest('probe.state', {
+    project: rows('SELECT id,roster_revision,person_serials_sha256 FROM project'),
+    people: rows(
+      'SELECT id,profile_revision,evidence_revision,field_revisions_json,updated_at FROM speakers ORDER BY id',
+    ),
+    terms: rows('SELECT id,revision FROM participant_terms ORDER BY id'),
+    languages: rows('SELECT id,catalog_revision FROM languages ORDER BY id'),
+    manuscripts: rows('SELECT id,lifecycle_generation,deleted_at FROM manuscripts ORDER BY id'),
+    layers: rows('SELECT id,manuscript_id,deleted_at FROM layers ORDER BY id'),
+    units: rows(
+      'SELECT id,layer_id,parent_unit_id,speaker_id,audience,interlocutor_revision,updated_at FROM units ORDER BY id',
+    ),
+    recipients: rows('SELECT * FROM unit_recipients ORDER BY unit_id,person_id'),
+  });
+}
+
+export function peopleSession(db: Db) {
+  const undo: Frame[] = [],
+    redo: Frame[] = [];
+  let generation = 0,
+    latest = '';
+  let grant = randomUUID(),
+    view = randomUUID(),
+    writable = true;
+  let visible: ReadonlySet<string> | null = null;
+  const top = (stack: Frame[]) => stack[stack.length - 1];
+  function authorize() {
+    if (!writable) throw Error('forbidden');
+    if (db.inTransaction) throw Error('requires outermost transaction');
+  }
+  function digest(command: Command, state: string) {
+    return editDigest('probe.selection', {
+      grant,
+      state,
+      view: 'manuscript' in command ? view : null,
+      command: command.action === 'assign' ? { ...command, confirm: false } : command,
+    });
+  }
+  function preview(command: Command) {
+    authorize();
+    validate(command);
+    return db.transaction(() => {
+      if (command.action === 'createAndAssign') selectedRoots(db, command, visible);
+      const collisions =
+        command.action === 'assign' ? planAssignment(db, command, visible).collisions : [];
+      return { collisions, basis: digest(command, stamp(db)) };
+    })();
+  }
+
+  function apply(intent: Intent, state: string): Step | null {
+    const { command, basis } = intent;
+    if (basis !== digest(command, state)) throw Error('stale selection');
+    if (
+      command.action === 'delete' &&
+      [...undo, ...redo].some((frame) => frame.step.holds.includes(command.id))
+    )
+      throw Error('held by history');
+    if (command.action === 'createAndAssign') {
+      const created = applyProfile(db, { action: 'create', fields: command.fields });
+      const person = created?.ids[0];
+      if (!person) throw Error('missing creation');
+      const assigned = applyAssignment(
+        db,
+        {
+          action: 'assign',
+          manuscript: command.manuscript,
+          roots: command.roots,
+          change: { kind: 'speaker', person },
+          confirm: false,
+        },
+        visible,
+      );
+      if (!assigned) throw Error('missing assignment');
+      // The directory entry survives undo. Only the unit edit is reversible here.
+      return { ...assigned, ids: [person, ...assigned.ids] };
+    }
+    return command.action === 'assign'
+      ? applyAssignment(db, command, visible)
+      : applyProfile(db, command);
+  }
+
+  function replay(move: Move, state: string) {
+    const frame = top(move.action === 'undo' ? undo : redo);
+    if (
+      !frame ||
+      move.ticket !== frame.ticket ||
+      frame.generation !== generation ||
+      latest !== state
+    )
+      throw Error('stale history');
+    if (visible && frame.step.units?.some((id) => !visible!.has(id))) throw Error('hidden unit');
+    return frame.step.reverse();
+  }
+
+  function publish(request: Request, step: Step, before: string, after: string) {
+    if (latest !== before) generation++;
+    latest = after;
+    const frame = { step, generation, ticket: randomUUID() };
+    if ('command' in request) {
+      redo.length = 0;
+      undo.push(frame);
+    } else if (request.action === 'undo') {
+      undo.pop();
+      redo.push(frame);
+    } else {
+      redo.pop();
+      undo.push(frame);
+    }
+  }
+
+  function execute(operationId: string, request: Request) {
+    authorize();
+    if (typeof operationId !== 'string' || !operationId.trim()) throw Error('missing operation');
+    if ('command' in request) {
+      if (Object.keys(request).length !== 2 || typeof request.basis !== 'string')
+        throw Error('missing basis');
+      validate(request.command);
+    } else if (
+      Object.keys(request).length !== 2 ||
+      !['undo', 'redo'].includes(request.action) ||
+      typeof request.ticket !== 'string'
+    )
+      throw Error('invalid history request');
+    const command = 'command' in request ? request.command : null;
+    return withHistoryTransaction(db, () =>
+      withEditReceipt(
+        db,
+        {
+          operationId,
+          kind: 'probe.people',
+          payload: { request },
+          manuscriptId: () => (command && 'manuscript' in command ? command.manuscript : null),
+        },
+        () => {
+          checkCandidate(db);
+          const before = stamp(db);
+          const step = 'command' in request ? apply(request, before) : replay(request, before);
+          if (!step) return { ids: [] as string[] };
+          checkCandidate(db);
+          const after = stamp(db);
+          if (after === before) throw Error('missing change');
+          afterHistoryCommit(() => publish(request, step, before, after));
+          return { ids: [...step.ids] };
+        },
+      ),
+    );
+  }
+  return {
+    preview,
+    execute,
+    history: () => ({
+      undo: top(undo)?.ticket,
+      redo: top(redo)?.ticket,
+      undoCount: undo.length,
+      redoCount: redo.length,
+    }),
+    setVisible(ids: readonly string[] | null) {
+      visible = ids === null ? null : new Set(ids);
+      view = randomUUID();
+    },
+    setWritable(value: boolean) {
+      if (value === writable) return;
+      writable = value;
+      grant = randomUUID();
+      undo.length = 0;
+      redo.length = 0;
+    },
+  };
+}

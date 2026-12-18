@@ -77,7 +77,10 @@ afterEach(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 export type Db = ReturnType<typeof fixture>['db'];
-export function sample(dir: string, run: (db: Db, mid: string) => void) {
+export function sample(
+  dir: string,
+  run: (db: Db, mid: string, project: ReturnType<typeof fixture>, layerId: string) => void,
+) {
   const p = fixture(dir);
   try {
     const { layer, manuscript } = seedLayer(p, dir);
@@ -88,7 +91,7 @@ export function sample(dir: string, run: (db: Db, mid: string) => void) {
         )
         .run(id, layer.id, idx * 1000, idx * 1000 + 1000, idx, time, time);
     }
-    run(p.db, manuscript.id);
+    run(p.db, manuscript.id, p, layer.id);
   } finally {
     p.close();
   }

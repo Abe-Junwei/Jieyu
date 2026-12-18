@@ -1,0 +1,145 @@
+// Isolated command surface. The caller never supplies SQL, row snapshots or history payloads.
+import type Database from 'better-sqlite3';
+export type Db = InstanceType<typeof Database>;
+export interface Step {
+  ids: string[];
+  holds: string[];
+  units?: string[];
+  reverse: () => Step;
+}
+export type ProfileFields = {
+  code?: string;
+  name?: string | null;
+  pseudonym?: string | null;
+  phone?: string | null;
+  birthYear?: number | null;
+  schoolYears?: number | null;
+  residenceYears?: number | null;
+  projectRoles?: string[] | null;
+  catalogLanguages?: string[];
+};
+export type ProfileCommand =
+  | { action: 'create'; fields: ProfileFields }
+  | { action: 'edit'; id: string; fields: ProfileFields }
+  | { action: 'delete'; id: string };
+export type Change =
+  | { kind: 'speaker'; person: string | null }
+  | { kind: 'add' | 'remove'; person: string }
+  | { kind: 'range'; range: 'everyone' | 'unknown' | null };
+export type Assignment = {
+  action: 'assign';
+  manuscript: string;
+  roots: string[];
+  change: Change;
+  confirm: boolean;
+};
+export type CreateAndAssign = {
+  action: 'createAndAssign';
+  manuscript: string;
+  roots: string[];
+  fields: ProfileFields;
+};
+export type Command = ProfileCommand | Assignment | CreateAndAssign;
+
+function shape(value: unknown, keys: string[], partial = false) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Object.prototype ||
+    (!partial && keys.length !== Object.keys(value).length) ||
+    Object.keys(value).some((k) => !keys.includes(k))
+  )
+    throw Error('invalid shape');
+}
+function identifier(id: unknown) {
+  if (typeof id !== 'string' || !id.trim() || id.includes('\0')) throw Error('invalid id');
+}
+function ids(value: string[]) {
+  if (!Array.isArray(value) || new Set(value).size !== value.length) throw Error('invalid ids');
+  for (const id of value) identifier(id);
+}
+export function validate(input: Command) {
+  switch (input.action) {
+    case 'createAndAssign':
+      shape(input, ['action', 'manuscript', 'roots', 'fields']);
+      identifier(input.manuscript);
+      ids(input.roots);
+      if (!input.roots.length) throw Error('invalid selection');
+      validate({ action: 'create', fields: input.fields });
+      break;
+    case 'create':
+    case 'edit': {
+      shape(input, input.action === 'edit' ? ['action', 'id', 'fields'] : ['action', 'fields']);
+      if (input.action === 'edit') identifier(input.id);
+      const f = input.fields;
+      shape(
+        f,
+        [
+          'code',
+          'name',
+          'pseudonym',
+          'phone',
+          'birthYear',
+          'schoolYears',
+          'residenceYears',
+          'projectRoles',
+          'catalogLanguages',
+        ],
+        true,
+      );
+      for (const key of Object.keys(f) as (keyof ProfileFields)[]) {
+        if (f[key] === undefined) throw Error('invalid field');
+        switch (key) {
+          case 'projectRoles':
+            if (f.projectRoles !== null) ids(f.projectRoles!);
+            break;
+          case 'catalogLanguages':
+            ids(f.catalogLanguages!);
+            break;
+          case 'code':
+            identifier(f.code);
+            break;
+          case 'birthYear':
+          case 'schoolYears':
+          case 'residenceYears':
+            if (f[key] !== null && (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0))
+              throw Error('invalid number');
+            break;
+          default:
+            if (f[key] !== null && (typeof f[key] !== 'string' || f[key]?.includes('\0')))
+              throw Error('invalid text');
+        }
+      }
+      break;
+    }
+    case 'delete':
+      shape(input, ['action', 'id']);
+      identifier(input.id);
+      break;
+    case 'assign': {
+      shape(input, ['action', 'manuscript', 'roots', 'change', 'confirm']);
+      ids(input.roots);
+      identifier(input.manuscript);
+      if (
+        !input.roots.length ||
+        typeof input.confirm !== 'boolean' ||
+        (input.confirm && input.roots.length !== 1)
+      )
+        throw Error('invalid selection');
+      const c = input.change;
+      if (c.kind === 'range') {
+        shape(c, ['kind', 'range']);
+        if (c.range !== null && c.range !== 'unknown' && c.range !== 'everyone')
+          throw Error('invalid range');
+      } else {
+        shape(c, ['kind', 'person']);
+        if (!['speaker', 'add', 'remove'].includes(c.kind)) throw Error('invalid change');
+        if (c.kind !== 'speaker' || c.person !== null) identifier(c.person);
+      }
+      break;
+    }
+    default:
+      throw Error('invalid action');
+  }
+}
