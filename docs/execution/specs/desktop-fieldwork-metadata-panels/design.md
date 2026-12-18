@@ -12,7 +12,7 @@ depends_on:
 
 > 2026-12-17 用户采用[七页签与人物管理定稿](#七页签与人物管理定稿)。整页布局、入口、保存范围按定稿。前文旧版记录仅说明实现基线和仍有效的局部规则。
 
-> 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。原布局默认关闭联网入口。新版在语言分布详情可见时自动加载已选底图，未配置时默认 OSM，设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 可关闭。库和包格式检查始终生效。
+> 2026-12-18 用户确认新版项目信息布局默认开启。设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退原田野布局。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。原布局默认关闭联网入口。新版在语言分布详情可见时自动加载已选底图，未配置时默认 OSM，设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 可关闭。库和包格式检查始终生效。
 
 ## 已确认的两步交付边界
 
@@ -584,12 +584,12 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 第 1 批公共布局验证
 
-2026-12-17，基线 f0835225e。沿用已采用的 351:1193 与补充状态。保留现行田野面板开关。开启田野面板并设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=1` 进入新版。移除该变量或设为 0 恢复原布局。未更改项目格式、备份或交换版本。
+2026-12-17，基线 f0835225e。沿用已采用的 351:1193 与补充状态。保留现行田野面板开关。当时需显式启用新版，12 月 18 日起默认启用。设为 0 可恢复原布局。未更改项目格式、备份或交换版本。
 
 - [工作区](../../../../src/pages/ProjectInfoWorkspace.tsx)共用一行标题和七个页签，无项目自定义定义时隐藏对应页签。基本信息和自定义字段左侧显示已保存的项目摘要与模块入口。右侧提供现有名称、位置、工作语言、说明、创建时间和内容统计。切换页签前保护草稿，原地保存后仍留在工作区。语言目录无搜索，按模块保存调宽，窄窗选择后进入详情，返回恢复焦点。
 - [参与者](../../../../src/pages/ProjectParticipants.tsx)使用现有说话人及其单角色，显示人数、搜索、分组和只读详情。受限记录排除实名搜索和显示。无编号时不生成临时编号。新增档案、扩展项目字段、人物多角色、会话人和统计按后续批次接入。正字法默认设置沿用现有业务操作，独立开关未改变角色生效规则。
 - [桌面验证](../../../../tests/e2e-desktop/project-info-workspace.spec.ts)使用合成项目、两种语言、参与者和项目自定义字段。设置新版开关和 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 后运行 `npm run test:e2e:desktop-project -- --grep "project information workspace"`。中英文均通过。加设 `JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1` 采集七个页签和离开确认框的亮暗截图与焦点，验证名称必填、菜单 Esc 回焦及人物搜索清空。核对 1560×960 七个模块、编辑时底栏位置、语言切换保护和取消、800×600 目录返回与回焦、暗色 140% 字号。截图在每次运行的 `test-results/project-info-workspace-project-information-workspace-*/` 下，不入库。
-- [保存与恢复](../../../../src/pages/DesktopMetadataDialog.test.tsx)通过实际桌面调用验证项目与语言保存、取消、离开、旧目标清除、工作语言恢复原顺序、冲突时重载新目录及提交未知先查回执。关闭 SQLite 会话后重开，核对名称和工作语言。独立静态复审通过。未以此替代完整人物档案、跨项目合并、手动长时试用或发布验收。用户指南登记开关与源码影响，默认开放后再更新公开步骤。
+- [保存与恢复](../../../../src/pages/DesktopMetadataDialog.test.tsx)通过实际桌面调用验证项目与语言保存、取消、离开、旧目标清除、工作语言恢复原顺序、冲突时重载新目录及提交未知先查回执。关闭 SQLite 会话后重开，核对名称和工作语言。独立静态复审通过。未以此替代完整人物档案、跨项目合并、手动长时试用或发布验收。用户指南登记开关与源码影响，公开步骤随默认开放同步更新。
 
 ### 2026-12-17 手测修订
 
@@ -635,3 +635,10 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - **取消与提交**　FormDeleteConfirmation 默认聚焦取消，按列表序号、已保存的地名、地区和坐标核对目标。确认期间暂停地图操作。取消或 Esc 返回原按钮并保留草稿。确认只提交 removePlace，按语言与原始地点 ID 精确匹配，编辑地点也不修剪 ID。写入失败保留确认页，回执未知锁定提交并查原操作。成功后回到下行、上行或添加入口。沿用项目撤销与重做，无格式变更。
 - **运行证据**　基线 cd3547954，初始工作区干净。打开新版项目信息 → 语言分布，复现蓝点菜单、整轴边框和隐藏移除。以 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1、VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=1 运行 [project information workspace](../../../../tests/e2e-desktop/project-info-workspace.spec.ts)，中英文亮暗与 800×600、140% 字号下核对分段输入，验证菜单键盘、错误模板更正、取消删除、删除未标注地点、退出并重开 Electron。截图见本地 test-results/project-info-workspace-project-information-workspace-*/panel-info-*，摘要见 [面板记录](../../../../design/jieyu-paper/panel-acceptance.json)。使用模拟瓦片与地名服务。拒写、丢回执、撤销、重做与重开由 [表单测试](../../../../src/pages/DesktopMetadataDialog.test.tsx)和[目录测试](../../../../src/db/desktop/projectMetadata.test.ts)通过 SQLite 会话验证。
 - **精稿落地复验**　以 d95143112 为基线，Electron 测得默认字号下每轴原宽 210px。按 23、126 帧改为 234px，随界面字号缩放，窄窗改为上下排列。地图选中地名使用正文字号和 32px 最小高度。按 132、133 帧补齐确认区上方分隔线。点选中打开删除确认时暂停点选并隐藏操作提示，取消确认后恢复点选和草稿，再按 Esc 退出点选。沿用上面的开关与用例，新增 info-place-delete-mapped 亮暗记录，核对已保存地点与地图标注一致。
+
+### 第 1 批联合验收（2026-12-18）
+
+- **设计状态与授权**　用户确认收尾并默认打开新版。沿用 Pixso [七页签定稿 351:1193](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1193) 和公共表单，不增加入口。原田野布局通过 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退。地图继续遵守显式联网设置。格式 50、51 均未冻结，参与者档案仍只读。
+- **组件与变量**　沿用 FormGrid、FormActionBar、ModalPanel 和现有焦点、表单色彩变量。研究记录多行框随内容增长至窗口高度的 35%，更长时内部滚动。只有剩余滚动距离足够时才收起摘要。继续编辑或 Esc 回到原字段，保存和放弃沿用原导航。基本信息与参与者目录共用人数文案。
+- **运行证据**　基线 b0b60ec92，初始工作区干净。五行备注末尾原被底栏遮挡，继续编辑后焦点停在目标页签。修订后中英文 1560×960 逐行输入时末行可见，继续编辑与 Esc 都保留第五行选区。800×600、140% 字号检查中英文长备注末行、取消、正字法菜单及回焦。英文一人显示 1 person，搜索无结果显示 0 people。用例及[面板记录](../../../../design/jieyu-paper/panel-acceptance.json)覆盖亮暗主题。
+- **复验与结案**　macOS 合成项目运行 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1 npm run test:e2e:desktop-project -- --grep "project information workspace"`。新版双语用例通过，模拟搜索、反查与瓦片，退出并重启 Electron 后核对地点和原始坐标。关闭联网的新版与首页 3 项、原田野布局 9 项通过。独立离线复验重启后保留工作语言默认方案、同年首选、活力、研究备注和手填地点。验证限于本机，未验证公网服务、跨平台安装包或远端新工作流。未产生新稿，无旧稿清退。

@@ -9,6 +9,27 @@ export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, ac
   const locale = useLocale();
   const [confirm, setConfirm] = useState(false);
   const pending = useRef<(() => void) | null>(null);
+  // Clicking a tab moves focus before its navigation guard runs. Remember the editor,
+  // not the tab or the confirmation dialog's buttons.
+  const editor = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null>(null);
+  function rememberField(target: EventTarget) {
+    if (
+      (target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement) &&
+      target.closest('.directory-content, .info-detail')
+    )
+      editor.current = target;
+  }
+  function restoreField() {
+    const field = editor.current;
+    if (!field) return;
+    requestAnimationFrame(() => {
+      if (!root.current?.contains(field) || !field.getClientRects().length) return;
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: 'nearest' });
+    });
+  }
   useEffect(() => {
     if (!active) {
       pending.current = null;
@@ -21,9 +42,13 @@ export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, ac
         command +
         '"]',
     );
-  const stay = () => {
+  const dismiss = () => {
     pending.current = null;
     setConfirm(false);
+  };
+  const stay = () => {
+    dismiss();
+    restoreField();
   };
   const guard = (go: () => void) => {
     if (!active) {
@@ -56,7 +81,7 @@ export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, ac
           <PanelButton
             onClick={() => {
               const go = pending.current;
-              stay();
+              dismiss();
               action('cancel')?.click();
               go?.();
             }}
@@ -82,6 +107,8 @@ export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, ac
   return {
     guard,
     dialog,
+    rememberField,
+    restoreField,
     resume,
     clear: () => {
       pending.current = null;

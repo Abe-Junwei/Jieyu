@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -11,8 +11,8 @@ depends_on:
 
 # f1／f2 面板任务
 
-> 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。原布局默认关闭联网入口。新版在语言分布详情可见时自动加载已选底图，未配置时默认 OSM，设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 可关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
-2026-12-17 已采用[七页签及人物管理](design.md#七页签与人物管理定稿)。[第 1 批公共布局](design.md#第-1-批公共布局验证)与[手测修订](design.md#2026-12-17-手测修订)已按独立开关验证，默认关闭。更早的运行证据见 dacf703e0。
+> 2026-12-18 用户确认新版项目信息布局默认开启。设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退原田野布局。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。原布局默认关闭联网入口。新版在语言分布详情可见时自动加载已选底图，未配置时默认 OSM，设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 可关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
+- [x] 2026-12-18 [七页签及人物管理](design.md#七页签与人物管理定稿)的[第 1 批公共布局联合验收](design.md#第-1-批联合验收2026-12-18)。中英文备注末行与回焦、参与者计数、窄窗正字法菜单及回退复验通过。新版默认启用，已接入独立桌面回归。人物管理与格式冻结另行确认。
 - [x] 2026-12-16 语言删除。合成项目验证引用、跳转、取消、保护、失败回滚和跨作用域撤销重做。见 language-removal.spec.ts、projectMetadata.test.ts 和 historyCoverage.edits.ts 的 detach 场景。编辑、撤销、重做分别重开会话读回目录、角色、层成员和正文。
 
 ## f2a 实施顺序

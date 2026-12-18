@@ -418,6 +418,7 @@ export const zhCNDictionary = {
   'app.projectInfo.private': '匿名参与者',
   'app.projectInfo.search': '搜索姓名、化名',
   'app.projectInfo.empty': '暂无参与者',
+  'app.projectInfo.countOne': '{count} 人',
   'app.projectInfo.count': '{count} 人',
   'app.projectInfo.profile': '项目资料',
   'app.projectInfo.manage': '管理语言',
