@@ -8,6 +8,7 @@ type Props = {
   order: string;
   scope?: string;
   timeline?: boolean;
+  animateExit?: boolean;
   view?: string;
 };
 const running = new WeakMap<HTMLElement, Animation>();
@@ -73,7 +74,7 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
       const animation = move(node, frames, from ? 'normal' : 'fast');
       if (animation) running.set(node, animation);
     }
-    if (timeline) return;
+    if (timeline || this.props.animateExit === false) return;
     const removed = before.filter(({ node }) => !node.isConnected);
     if (removed.length > 6) return;
     for (const { node, rect } of removed) {

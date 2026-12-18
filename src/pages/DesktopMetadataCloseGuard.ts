@@ -1,14 +1,23 @@
-import { useEffect } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { useBlocker, type Blocker } from 'react-router-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 
-export function useDesktopMetadataClose(
-  host: DesktopReadHost,
-  dirty: boolean,
-  busy: boolean,
-  unknown: boolean,
-  setLeaving: (leaving: boolean) => void,
-) {
+// Nested reference editors share the project draft's window and navigation guard.
+export function DesktopMetadataCloseGuard({
+  host,
+  dirty,
+  busy,
+  unknown,
+  setLeaving,
+  blockerRef,
+}: {
+  host: DesktopReadHost;
+  dirty: boolean;
+  busy: boolean;
+  unknown: boolean;
+  setLeaving: (leaving: boolean) => void;
+  blockerRef: Ref<Blocker>;
+}) {
   const blocker = useBlocker(dirty || busy || unknown);
   useEffect(() => {
     if (blocker.state === 'blocked' && !unknown) setLeaving(true);
@@ -31,5 +40,6 @@ export function useDesktopMetadataClose(
       stop?.();
     };
   }, [dirty, busy, unknown, host, setLeaving]);
-  return blocker;
+  useImperativeHandle(blockerRef, () => blocker, [blocker]);
+  return null;
 }

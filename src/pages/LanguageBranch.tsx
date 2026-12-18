@@ -1,3 +1,8 @@
+import { IconTipButton } from '../components/ui/IconTip';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { t, tf, useLocale } from '../i18n';
+import type { Draft } from './useLanguageDraft';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
@@ -143,4 +148,52 @@ export function useBranchFocus(drafts: readonly unknown[]) {
     focus.current = null;
   }, [drafts]);
   return { form, focus, findControl };
+}
+
+export function DraftBranch({
+  draft,
+  removeLabel,
+  onAdd,
+  onDiscard,
+  children,
+}: {
+  draft: Draft;
+  removeLabel: string;
+  onAdd: () => void;
+  onDiscard: () => void;
+  children: ReactNode;
+}) {
+  const locale = useLocale();
+  return (
+    <LanguageBranch
+      group={draft.name}
+      active={draft.kind === 'dialect'}
+      label={
+        <>
+          <span>{draft.name}</span>
+          <div className="variety-tools">
+            {draft.kind === 'dialect' && (
+              <IconTipButton
+                className="icon-btn"
+                label={tf(locale, 'app.creation.localFor', { name: draft.name })}
+                name={'local-' + draft.id}
+                onClick={onAdd}
+              >
+                <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
+              </IconTipButton>
+            )}
+            <BranchRemove
+              label={removeLabel}
+              reason={children ? t(locale, 'app.directory.hasChildren') : undefined}
+              onRemove={onDiscard}
+            >
+              <JieyuIcon name="Trash2" className={JIEYU_ICON_INLINE} />
+            </BranchRemove>
+          </div>
+        </>
+      }
+    >
+      {children}
+    </LanguageBranch>
+  );
 }

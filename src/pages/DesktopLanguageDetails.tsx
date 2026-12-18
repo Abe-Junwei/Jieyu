@@ -1,4 +1,6 @@
-import { DeleteLanguage } from './LanguageDirectoryRowActions';
+import { featureFlags } from '../ai/config/featureFlags';
+import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
+import { DeleteLanguage, LanguageProfileMenu } from './LanguageDirectoryRowActions';
 import { useLanguageDraft } from './useLanguageDraft';
 import { LanguageBindings, LanguageSummary } from './LanguageBindings';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -10,48 +12,27 @@ import { FormActionBar, FormGrid, FormSaveStatus } from '../components/ui/FormLa
 import { DesktopLanguageChildren } from './DesktopLanguageChildren';
 import { DesktopLanguageRegistration } from './DesktopLanguageRegistration';
 import { useId, useRef, useState } from 'react';
-import { DirectoryFooter } from './DirectoryFooter';
+import { DirectoryFooter, DirectoryFormGrid } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
-import { ProfileField } from './LanguageProfileField';
+import {
+  ProfileField,
+  mainProfileFields as main,
+  researchFields as usage,
+} from './LanguageProfileField';
 
-const main = [
-  'autonym',
-  'iso6393',
-  'glottocode',
-  'language_type',
-  'scope',
-  'modality',
-  'family',
-  'subfamily',
-  'branch',
-  'macroarea',
-  'macrolanguage',
-  'language_code',
-  'canonical_tag',
-  'iso6391',
-  'iso6392b',
-  'iso6392t',
-  'wikidata_id',
-];
-const usage = [
-  'domains_json',
-  'official_status',
-  'countries_official_json',
-  'documentation_level',
-  'writing_systems_json',
-  'notes_json',
-];
 export function ProfileFields({
   context,
   research = false,
+  inlineForm,
 }: {
   context: DirectoryContext;
   research?: boolean;
+  inlineForm?: string;
 }) {
   const { language, editing, edit, label } = context;
-  const { save, dirty, local, setProfileDirty, childrenDraft } = useLanguageDraft(
+  const { save, dirty, local, setProfileDirty, childrenDraft, removal } = useLanguageDraft(
     context,
     research,
   );
@@ -80,7 +61,7 @@ export function ProfileFields({
     <ProfileField
       key={field}
       field={field}
-      read={research && !editing}
+      read={research && !editing && !inlineForm}
       value={valueFor(field)}
       {...(field === 'glottocode'
         ? {
@@ -99,17 +80,26 @@ export function ProfileFields({
       {...(associatedForm ? { form: associatedForm } : {})}
     />
   );
-  const base = ['abbreviation', 'autonym', 'iso6393', 'glottocode'];
-  const classification = main.slice(main.indexOf('language_type'), main.indexOf('language_code'));
-  const codes = main.slice(main.indexOf('language_code'));
-  if (research && !editing)
-    return <dl className="directory-properties">{usage.map((field) => fieldRow(field))}</dl>;
+  if (research && !editing && !inlineForm)
+    return (
+      <dl className="form-grid directory-properties">{usage.map((field) => fieldRow(field))}</dl>
+    );
   const form = (
     <form
-      id={formId}
+      className={research ? 'research-form' : undefined}
+      id={inlineForm ?? formId}
+      onChange={
+        inlineForm
+          ? () => {
+              if (!editing) edit('research');
+            }
+          : undefined
+      }
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
+        if (inlineForm && editing !== 'research') return;
+        if (!removal.canSubmit((e.nativeEvent as SubmitEvent).submitter, formId)) return;
         const data = new FormData(e.currentTarget);
         const updated: Record<string, string | null> = {};
         for (const key of keys) {
@@ -142,8 +132,10 @@ export function ProfileFields({
     >
       {research ? (
         <>
-          <div className="directory-grid">{usage.map((field) => fieldRow(field))}</div>
-          <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
+          <DirectoryFormGrid>{usage.map((field) => fieldRow(field))}</DirectoryFormGrid>
+          {!inlineForm && (
+            <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.save')} />
+          )}
         </>
       ) : (
         <>
@@ -152,11 +144,18 @@ export function ProfileFields({
               <FormField label={t(locale, 'app.directory.name')}>
                 <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
               </FormField>
-              {base.map((field) => fieldRow(field))}
+              {['abbreviation', 'autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
             </FormGrid>
           </FormDisclosure>
-          <FormDisclosure title={t(locale, 'app.info.classification')} initial>
-            <FormGrid>{classification.map((field) => fieldRow(field))}</FormGrid>
+          <FormDisclosure
+            title={t(locale, 'app.info.classification')}
+            initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+          >
+            <FormGrid>
+              {main
+                .slice(main.indexOf('language_type'), main.indexOf('language_code'))
+                .map((field) => fieldRow(field))}
+            </FormGrid>
           </FormDisclosure>
         </>
       )}
@@ -214,7 +213,26 @@ export function ProfileFields({
       )}
       <div className="directory-language-heading">
         <h2>{label}</h2>
-        <LanguageSummary context={local} preview={preview} />
+        {featureFlags.desktopProjectInfoLayoutEnabled && (
+          <div className="info-actions">
+            <PanelButton
+              variant="ghost"
+              disabled={context.model.recordOpen}
+              onClick={() => context.edit('register')}
+            >
+              {t(locale, 'app.directory.add')}
+            </PanelButton>
+            <LanguageProfileMenu
+              name={label}
+              disabled={context.model.recordOpen || !!context.language.parentId}
+              onAction={() => context.edit('delete/' + context.language.id)}
+            />
+          </div>
+        )}
+        <LanguageSummary
+          context={featureFlags.desktopProjectInfoLayoutEnabled ? context : local}
+          preview={featureFlags.desktopProjectInfoLayoutEnabled ? {} : preview}
+        />
       </div>
       {form}
       <DesktopLanguageChildren
@@ -223,10 +241,23 @@ export function ProfileFields({
         formId={formId}
         {...childrenDraft}
       />
+      {!!childrenDraft.removed.length && (
+        <LanguageRemovalReferences context={context} preview={removal} />
+      )}
+      {removal.confirming && (
+        <RemovalConfirmation
+          formId={formId}
+          context={context}
+          items={removal.confirming}
+          cancel={removal.cancel}
+        />
+      )}
       <LanguageBindings context={local} adding={!!childrenDraft.drafts.length} />
       <div onKeyDownCapture={protectCompositionEnter}>
         <FormDisclosure title={t(locale, 'app.info.codes')}>
-          <FormGrid>{codes.map((field) => fieldRow(field, formId))}</FormGrid>
+          <FormGrid>
+            {main.slice(main.indexOf('language_code')).map((field) => fieldRow(field, formId))}
+          </FormGrid>
         </FormDisclosure>
       </div>
       <FormActionBar
@@ -244,7 +275,8 @@ export function ProfileFields({
                 : undefined,
           );
         }}
-        disabled={context.saving}
+        disabled={context.saving || removal.disabled}
+        cancelDisabled={context.saving}
         title={t(locale, 'app.directory.saveLanguage')}
         status={
           <FormSaveStatus

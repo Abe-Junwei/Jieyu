@@ -1,0 +1,5 @@
+export const fieldwork = !/^(0|false)$/i.test(
+  process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED?.trim() ?? '',
+);
+export const tabbed =
+  fieldwork || /^(1|true)$/i.test(process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED?.trim() ?? '');

@@ -94,11 +94,14 @@ export function languageProfile(db: Db, id: string) {
     )?.alias ?? null;
   return { fields, places, observations, abbreviation };
 }
-function optionalText(v: unknown) {
-  if (v === null) return null;
+// Imported place IDs are opaque. Validate blanks without normalizing distinct keys.
+function nonblankText(v: unknown) {
   if (typeof v !== 'string' || v.trim() === '' || v.includes('\0'))
     throw Error('invalid catalog text');
-  return v.trim();
+  return v;
+}
+function optionalText(v: unknown) {
+  return v === null ? null : nonblankText(v).trim();
 }
 function numeric(v: unknown, integer = false) {
   if (v === null) return null;
@@ -134,7 +137,7 @@ function savePlace(db: Db, id: string, p: Place) {
     .prepare(
       'UPDATE language_distribution_places SET country_code=?,description=?,latitude=?,longitude=? WHERE language_id=? AND id=? RETURNING id',
     )
-    .get(...vals, id, optionalText(p.id));
+    .get(...vals, id, nonblankText(p.id));
   if (result === undefined) throw Error('place is missing');
 }
 function saveObservation(db: Db, id: string, o: Observation) {
@@ -199,7 +202,10 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
       if (
         db
           .prepare(`DELETE FROM ${table} WHERE language_id=? AND id=? RETURNING id`)
-          .get(id, optionalText(c.recordId)) === undefined
+          .get(
+            id,
+            c.action === 'removePlace' ? nonblankText(c.recordId) : optionalText(c.recordId),
+          ) === undefined
       )
         throw Error('record is missing');
       break;

@@ -30,8 +30,16 @@ export function SchemeDefaultForm({
   | 'clearFailure'
   | 'failure'
   | 'saving'
-> & { schemeId: string; name: string; roles: Array<'objectLanguages' | 'workingLanguages'> }) {
+> & {
+  schemeId: string | null;
+  name: string;
+  roles: Array<'objectLanguages' | 'workingLanguages'>;
+}) {
   const locale = useLocale();
+  const roleLabel = t(
+    locale,
+    schemeId === null ? 'app.directory.clearDefault' : 'app.directory.schemeDefaultFor',
+  );
   const snapshot = model.snapshot!;
   const [missingRole, setMissingRole] = useState(false);
   return (
@@ -74,12 +82,8 @@ export function SchemeDefaultForm({
         <h2>{name}</h2>
         <span className="directory-language-summary">{label}</span>
       </header>
-      <FormSectionHeading>{t(locale, 'app.directory.schemeDefaultFor')}</FormSectionHeading>
-      <div
-        className="language-role-checks"
-        role="radiogroup"
-        aria-label={t(locale, 'app.directory.schemeDefaultFor')}
-      >
+      <FormSectionHeading>{roleLabel}</FormSectionHeading>
+      <div className="language-role-checks" role="radiogroup" aria-label={roleLabel}>
         {roles.map((r) => (
           <label className="panel-radio" key={r}>
             <input
@@ -108,7 +112,10 @@ export function SchemeDefaultForm({
             message={saving ? t(locale, 'app.directory.saving') : undefined}
           />
         }
-        title={t(locale, 'app.directory.default')}
+        title={t(
+          locale,
+          schemeId === null ? 'app.directory.clearDefault' : 'app.directory.default',
+        )}
         cancel={() => {
           setMissingRole(false);
           edit('');

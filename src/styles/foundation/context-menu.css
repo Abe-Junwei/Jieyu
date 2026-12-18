@@ -375,3 +375,13 @@ details:not([open]) > .desktop-action-menu {
   line-height: 17px;
   color: var(--text-secondary);
 }
+
+/* Long option labels must stay readable in the desktop menu. */
+.desktop-choice-menu .context-menu-item {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desktop-choice-menu .context-menu-item-selection-check-icon {
+  color: currentColor;
+}

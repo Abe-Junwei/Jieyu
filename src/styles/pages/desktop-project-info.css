@@ -206,9 +206,10 @@
   min-width: 0;
 }
 .project-info-tab-picker {
-  flex: 0 1 10em;
-  width: 10em;
-  min-width: 6em;
+  flex: none;
+  inline-size: max-content;
+  max-inline-size: 42%;
+  margin-inline-start: var(--space-4);
   margin-inline-end: var(--project-inset);
 }
 

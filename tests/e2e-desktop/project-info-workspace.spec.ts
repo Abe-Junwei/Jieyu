@@ -1,0 +1,874 @@
+import { expectInlineChoices } from './inline-choice-layout';
+import { capturePanelThemes } from './panel-theme-capture';
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import {
+  launch,
+  stubFolderDialog,
+  restoreStartupSession,
+  desktopCall,
+} from './project-flow.fixtures';
+import { buildCreationTestApp } from './creation-test-app';
+
+if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? '')) {
+  for (const locale of ['zh-CN', 'en-US'] as const)
+    test('project information workspace ' + locale, async ({}, testInfo) => {
+      const zh = locale === 'zh-CN';
+      const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
+      const output = path.resolve('tmp', 'info-' + randomUUID());
+      const parent = path.join(root, 'projects');
+      fs.mkdirSync(parent);
+      const entry = await buildCreationTestApp(output);
+      let savedPoint = '';
+      let app = await launch(
+        'creation-directory',
+        path.join(root, 'profile'),
+        undefined,
+        undefined,
+        locale,
+        entry,
+      );
+      try {
+        const tiles = await app.evaluateHandle((electron) => {
+          const { session } = electron as unknown as {
+            session: {
+              fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> };
+            };
+          };
+          const calls: string[] = [];
+          for (const partition of ['persist:distribution', 'distribution-tiles'])
+            session.fromPartition(partition).fetch = async (url) => {
+              calls.push(String(url));
+              return new Response(
+                Buffer.from(
+                  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+                  'base64',
+                ),
+                { headers: { 'content-type': 'image/png' } },
+              );
+            };
+          session.fromPartition('distribution-search').fetch = async (raw) => {
+            const url = new URL(raw);
+            if (url.hostname !== 'search.example.test') throw Error('Unexpected provider');
+            calls.push(url.href);
+            if (url.pathname === '/reverse') {
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              return Response.json({
+                display_name: 'Picked valley',
+                lat: '1',
+                lon: '2',
+                address: { country_code: 'cn' },
+              });
+            }
+            return Response.json([{ display_name: 'Village lookup', lat: '30', lon: '103' }]);
+          };
+          return calls;
+        });
+        const page = await app.firstWindow();
+        const win = await app.browserWindow(page);
+        await win.evaluate((w) => w.setContentSize(1560, 960));
+        const title = zh ? '新建项目' : 'New project';
+        await page
+          .locator('.desktop-recent-projects')
+          .getByRole('button', { name: title, exact: true })
+          .click();
+        const form = page.getByRole('dialog', { name: title });
+        await form
+          .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
+          .fill('Fieldwork');
+        await stubFolderDialog(app, parent);
+        await form.getByRole('button', { name: zh ? '选择位置…' : 'Choose location…' }).click();
+        for (const role of zh
+          ? ['对象语言（至少一种）', '工作语言（至少一种）']
+          : ['Object languages (at least one)', 'Working languages (at least one)']) {
+          const picker = form.getByRole('combobox', { name: role, exact: true });
+          const english = zh ? '英语' : 'English';
+          await picker.fill(english);
+          await form.getByRole('option', { name: english, exact: true }).click();
+          if (role.startsWith('Object') || role.startsWith('对象')) {
+            const japanese = zh ? '日语' : 'Japanese';
+            await picker.fill(japanese);
+            await form.getByRole('option', { name: japanese, exact: true }).click();
+          }
+          await form.locator('.creation-language-popover').getByRole('button').last().click();
+        }
+        await form
+          .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
+          .click();
+        await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        const sessionId = await restoreStartupSession(page);
+        await desktopCall(page, sessionId, 'customFields.createDefinition', {
+          targetType: 'project',
+          fieldType: 'text',
+          name: { und: 'Field note' },
+          required: false,
+        });
+        await desktopCall(page, sessionId, 'speakers.create', {
+          name: 'Nima',
+          operationId: randomUUID(),
+        });
+        await page
+          .getByRole('button', {
+            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            exact: true,
+          })
+          .click();
+        const workspace = page.locator('.info-workspace');
+        const name = workspace.locator('#metadata-name');
+        await expect(name).toHaveValue('Fieldwork');
+        const capture = async (id: string) =>
+          workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
+        const working = workspace.locator('.info-working');
+        await expectInlineChoices(working.locator('label'), 2);
+        const japaneseChoice = working.getByRole('checkbox', {
+          name: zh ? '日语' : 'Japanese',
+          exact: true,
+        });
+        await expect(japaneseChoice).not.toBeChecked();
+        const option = working.getByText(zh ? '日语' : 'Japanese', { exact: true });
+        const clickText = () => option.click({ position: { x: 28, y: 10 } });
+        await clickText();
+        await expect(japaneseChoice).toBeChecked();
+        await clickText();
+        await expect(japaneseChoice).not.toBeChecked();
+        await name.fill('Fieldwork II');
+        const bar = workspace.locator('.form-action-bar');
+        await expect(bar).toBeVisible();
+        await capture('basic');
+        await name.press('Tab');
+        await expect(workspace.locator('#metadata-location')).toBeFocused();
+        await name.fill('');
+        await bar.locator('button').last().click();
+        await expect(name).toHaveAttribute('aria-invalid', 'true');
+        await name.fill('Fieldwork II');
+        for (const field of ['textarea', '.project-summary']) {
+          await workspace.locator('.info-detail details:has(' + field + ') > summary').click();
+          await expect(workspace.locator('.info-detail ' + field)).toBeVisible();
+        }
+        await expect(workspace.locator('.project-summary dt')).toHaveCount(4);
+        await capturePanelThemes(workspace, 'info-workspace-basic');
+        expect((await bar.boundingBox())!.x).toBeGreaterThan(
+          (await workspace.locator('aside').boundingBox())!.x + 200,
+        );
+        await bar.locator('button').last().click();
+        await expect(bar).toHaveCount(0);
+        for (const id of ['languages', 'orthographies', 'distribution', 'usage', 'people']) {
+          const tab = workspace.locator('#project-info-' + id + '-tab');
+          if (id === 'distribution') expect(await tiles.jsonValue()).toHaveLength(0);
+          await tab.click();
+          if (id !== 'people')
+            await expect(workspace.locator('aside header h2')).toHaveText(
+              (await tab.innerText()).trim(),
+            );
+          if (id !== 'people')
+            await expect(workspace.locator('.directory-choice').first()).toBeEnabled();
+          else await expect(workspace.getByRole('searchbox')).toBeVisible();
+          if (id === 'languages') {
+            const first = workspace.locator('.directory-language-profile summary').first();
+            const heading = workspace.locator('.directory-language-heading').first();
+            await expect(first).toBeVisible();
+            expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(
+              (await heading.boundingBox())!.y + (await heading.boundingBox())!.height - 1,
+            );
+            const field = workspace.locator('input[name="name"]').first();
+            const saved = await field.inputValue();
+            const more = workspace.locator('.info-actions [aria-haspopup]');
+            await more.click();
+            await expect(more).toHaveAttribute('aria-expanded', 'true');
+            await page.keyboard.press('Escape');
+            await expect(more).toBeFocused();
+            await capturePanelThemes(workspace, 'info-workspace-languages');
+            await field.fill('Language draft');
+            await workspace.locator('.directory-choice:not([aria-current=true])').first().click();
+            const prompt = page.getByRole('dialog');
+            await capturePanelThemes(prompt, 'info-workspace-leave');
+            await prompt.getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' }).click();
+            await expect(field).toHaveValue('Language draft');
+            await workspace.locator('.form-action-bar [data-form-command=cancel]').click();
+            await expect(field).toHaveValue(saved);
+            const tree = workspace.locator('.variety-tree');
+            const directory = workspace.locator('aside');
+            const add = async (button: string, value: string) => {
+              await tree.getByRole('button', { name: button, exact: true }).click();
+              const input = tree.getByRole('textbox');
+              await input.fill(value);
+              await input.press('Enter');
+              await expect(directory.getByText(value, { exact: true })).toBeVisible();
+            };
+            await add(zh ? '添加方言' : 'Add dialect', 'South');
+            await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
+            await capturePanelThemes(workspace, 'info-variety-draft');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(bar).toHaveCount(0);
+            const river = directory.locator('.directory-choice').filter({ hasText: 'River' });
+            await expect(river).toBeEnabled();
+            await river.click();
+            await expect(field).toHaveValue('River');
+            await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
+            await expect(field).toHaveValue(saved);
+            await capturePanelThemes(workspace, 'info-variety-saved');
+          }
+          if (id === 'people') {
+            const search = workspace.getByRole('searchbox');
+            await search.fill('absent');
+            await expect(workspace.locator('.info-people h2 small')).toContainText('0');
+            await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
+            await search.clear();
+            await capturePanelThemes(workspace, 'info-workspace-people');
+          }
+          if (id === 'distribution' || id === 'usage') {
+            const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
+            await river.click();
+            await expect(workspace.locator('.info-title')).toHaveCSS('border-bottom-width', '0px');
+            await expect(workspace.locator('.info-title h2')).toContainText('South / River');
+            await workspace
+              .locator('.directory-choice')
+              .filter({ hasText: zh ? '英语' : 'English' })
+              .first()
+              .click();
+            await expect(workspace.locator('.info-title h2')).toHaveText(zh ? '英语' : 'English');
+          }
+          if (id === 'distribution') {
+            const map = workspace.locator('.directory-canvas[data-loaded=true]');
+            const switcher = workspace.getByRole('button', {
+              name: zh ? '切换地图' : 'Switch map',
+            });
+            const online = !/^(false|0)$/.test(
+              process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '',
+            );
+            if (online) {
+              await expect(map).toBeVisible();
+              expect(
+                (await tiles.jsonValue()).some((url) =>
+                  url.startsWith('https://tile.openstreetmap.org/'),
+                ),
+              ).toBe(true);
+              await switcher.click();
+              const osm = page.getByRole('menuitemradio', { name: 'OpenStreetMap' });
+              const xyz = page.getByRole('menuitemradio', { name: 'tiles.example.test' });
+              const config = page.getByRole('menuitem', {
+                name: zh ? '配置自定义 XYZ…' : 'Configure custom XYZ…',
+              });
+              await expect(osm).toHaveAttribute('aria-checked', 'true');
+              await expect(page.getByRole('menu')).toHaveClass(/desktop-tx-context-menu/);
+              await expect(osm.locator('.context-menu-item-selection-check')).toBeVisible();
+              await page.keyboard.press('End');
+              await expect(config).toBeFocused();
+              await page.keyboard.press('Home');
+              await expect(osm).toBeFocused();
+              await page.keyboard.press('ArrowDown');
+              await expect(config).toBeFocused();
+              await page.keyboard.press('ArrowUp');
+              await expect(osm).toBeFocused();
+              await expect(workspace.locator('[name=template]')).toHaveCount(0);
+              await page.keyboard.press('Escape');
+              await expect(switcher).toBeFocused();
+              await switcher.click();
+              await switcher.click();
+              await expect(config).toHaveCount(0);
+              await switcher.click();
+              await config.click();
+              await expect(map).toBeVisible();
+              await expect(workspace.locator('[name=template]')).toBeFocused();
+              await map.evaluate((el) => el.setAttribute('data-same-map', 'yes'));
+              await workspace.locator('[name=template]').fill('https://tiles.example.test/invalid');
+              await workspace.locator('[name=credit]').fill('Test tiles');
+              const saveBasemap = workspace.getByRole('button', {
+                name: zh ? '保存底图' : 'Save basemap',
+              });
+              await saveBasemap.click();
+              await expect(workspace.locator('.place-map-config [role=alert]')).toBeVisible();
+              await expect(switcher).toHaveText('OpenStreetMap');
+              await workspace
+                .locator('[name=template]')
+                .fill('https://tiles.example.test/{z}/{x}/{y}.png');
+              await capturePanelThemes(workspace, 'info-map-settings');
+              await saveBasemap.click();
+              await expect(switcher).toHaveText('tiles.example.test');
+              await expect
+                .poll(async () =>
+                  (await tiles.jsonValue()).some((url) =>
+                    url.startsWith('https://tiles.example.test/'),
+                  ),
+                )
+                .toBe(true);
+              await expect(map).toBeVisible();
+              await switcher.click();
+              await expect(xyz).toHaveAttribute('aria-checked', 'true');
+              await expect(page.getByRole('menu')).toHaveCSS('width', '264px');
+              await expect(xyz.locator('.context-menu-item-selection-check')).toBeVisible();
+              await capturePanelThemes(page.getByRole('menu'), 'info-basemap-menu');
+              await osm.click();
+              await expect(switcher).toHaveText('OpenStreetMap');
+              await expect(map).toBeVisible();
+              await switcher.click();
+              await xyz.click();
+              await expect(switcher).toHaveText('tiles.example.test');
+              await expect(map).toBeVisible();
+              await expect(map).toHaveAttribute('data-same-map', 'yes');
+              await switcher.click();
+              await osm.click();
+              await expect(map).toBeVisible();
+              await expect(workspace.locator('.distribution-credit a')).toBeVisible();
+              const tools = workspace.locator('.place-tools');
+              const query = tools.locator('[name=query]');
+              const button = (name: string) => tools.getByRole('button', { name, exact: true });
+              const pick = button(zh ? '地图点选' : 'Pick on map');
+              const onlineSearch = button(zh ? '搜索' : 'Search');
+              await expect(query).toBeVisible();
+              await map.click({ position: { x: 110, y: 120 } });
+              await expect(workspace.locator('.distribution-place-form')).toHaveCount(0);
+              await pick.click();
+              await page.keyboard.press('Escape');
+              await expect(pick).toHaveAttribute('aria-pressed', 'false');
+              await onlineSearch.click();
+              const service = tools.locator('select');
+              await expect(service).toBeFocused();
+              await page.keyboard.press('Escape');
+              await expect(query).toBeFocused();
+              await onlineSearch.click();
+              await expect(service).toBeFocused();
+              await capturePanelThemes(workspace, 'info-place-provider');
+              await service.selectOption('nominatim');
+              await tools
+                .locator('[name=providerValue]')
+                .fill('https://search.example.test/search');
+              await button(zh ? '保存服务' : 'Save provider').click();
+              await expect(query).toBeFocused();
+              await query.fill('Public village');
+              expect(
+                (await tiles.jsonValue()).some((url) => url.includes('search.example.test')),
+              ).toBe(false);
+              await onlineSearch.click();
+              await expect(tools).toContainText('Village lookup');
+              await capturePanelThemes(workspace, 'info-place-search');
+              await button(zh ? '选用' : 'Use').click();
+              const description = workspace.getByLabel(
+                zh ? '地点名称或描述' : 'Place name or description',
+              );
+              await expect(description).toHaveValue('Village lookup');
+              await bar.locator('[data-form-command=cancel]').click();
+              await expect(query).toBeVisible();
+              await expect(workspace.locator('.distribution-table')).toHaveCount(0);
+              await map.evaluate((node) => node.setAttribute('data-stable', 'yes'));
+              const before = await map.boundingBox();
+              await pick.click();
+              await expect(map).toHaveAttribute('data-picking', 'true');
+              await capturePanelThemes(workspace, 'info-place-pick');
+              await map.click({ position: { x: 155, y: 115 } });
+              await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+              await expect(description).toHaveValue('Picked valley', { timeout: 5000 });
+              await expect(map).toHaveAttribute('data-stable', 'yes');
+              const after = await map.boundingBox();
+              expect(after?.height).toBe(before?.height);
+              expect(after?.width).toBe(before?.width);
+              await expect(
+                workspace.locator('.distribution-place-form select[name=country]'),
+              ).toHaveValue('CN');
+              const url = new URL(
+                (await tiles.jsonValue()).find((url) => url.includes('example.test/reverse?'))!,
+              );
+              const coordinates = ['lat', 'lon'].map((key) => Number(url.searchParams.get(key)));
+              for (const [index, v] of coordinates.entries()) {
+                const ticks = Math.round(Math.abs(v) * 360000);
+                const axis = workspace.locator('.place-dms').nth(index);
+                await expect(axis.locator('input').first()).toHaveValue(
+                  String(Math.floor(ticks / 360000)),
+                );
+                await expect(axis.locator('input').nth(1)).toHaveValue(
+                  String(Math.floor(ticks / 6000) % 60).padStart(2, '0'),
+                );
+                await expect(axis.locator('input').last()).toHaveValue(
+                  ((ticks % 6000) / 100).toFixed(2).padStart(5, '0'),
+                );
+                await expect(axis.locator('select')).toHaveValue(
+                  (index ? 'EW' : 'NS')[v < 0 ? 1 : 0]!,
+                );
+              }
+              savedPoint = coordinates.join(', ');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText('Picked valley');
+              await workspace.locator('.distribution-table tbody button').first().click();
+              const submitPlace = bar.locator('[data-form-command=submit]');
+              await workspace.locator('.place-dms input').nth(2).focus();
+              const axes = workspace.locator('.place-dms');
+              await expect(axes).toHaveCount(2);
+              for (const axis of await axes.all()) {
+                await expect(axis).toHaveCSS('width', '234px');
+                await expect(axis).toHaveCSS('border-top-width', '0px');
+                const segments = axis.locator('input, select');
+                await expect(segments).toHaveCount(4);
+                for (const segment of await segments.all()) {
+                  await expect(segment).toHaveCSS('border-bottom-width', '1px');
+                  await expect(segment).toHaveCSS('border-inline-start-width', '0px');
+                }
+              }
+              await expect(workspace.locator('.place-pin-label')).toHaveCSS('height', '32px');
+              await capturePanelThemes(workspace, 'info-place-edit');
+              const deleteDraft = workspace.getByRole('button', {
+                name: zh ? '删除地点' : 'Delete place',
+                exact: true,
+              });
+              await description.fill('Unsaved name');
+              await workspace
+                .getByRole('button', { name: zh ? '清除坐标' : 'Clear coordinates' })
+                .click();
+              await expect(workspace.locator('.place-dms input').first()).toHaveValue('');
+              await pick.click();
+              await deleteDraft.click();
+              const confirm = workspace.locator('.form-delete-confirmation');
+              await expect(confirm).toContainText('Picked valley');
+              await expect(confirm).toContainText('°');
+              await expect(workspace.locator('.place-pin-label')).toHaveText('Picked valley');
+              await expect(confirm.locator('button').first()).toBeFocused();
+              await expect(map).toHaveAttribute('data-picking', 'false');
+              await expect(workspace.locator('.place-records')).toHaveCSS(
+                'border-top-width',
+                '1px',
+              );
+              await capturePanelThemes(workspace, 'info-place-delete-mapped');
+              await page.keyboard.press('Escape');
+              await expect(deleteDraft).toBeFocused();
+              await expect(map).toHaveAttribute('data-picking', 'true');
+              await expect(description).toHaveValue('Unsaved name');
+              await page.keyboard.press('Escape');
+              await expect(pick).toHaveAttribute('aria-pressed', 'false');
+              await expect(workspace.locator('.place-dms input').first()).toHaveValue('');
+              await bar.locator('[data-form-command=cancel]').click();
+              await workspace.locator('.distribution-table [data-edit-place]').first().click();
+              await expect(submitPlace).toBeDisabled();
+              const direction = workspace.locator('.place-dms select').first();
+              const original = await direction.inputValue();
+              await direction.selectOption(original === 'N' ? 'S' : 'N');
+              await expect(submitPlace).toBeEnabled();
+              await direction.selectOption(original);
+              await expect(submitPlace).toBeDisabled();
+              await description.fill('Picked valley renamed');
+              await submitPlace.click();
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                'Picked valley renamed',
+              );
+              await pick.click();
+              await map.click({ position: { x: 140, y: 90 } });
+              await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+              await description.fill('Manual override');
+              await expect(bar.locator('[data-form-command=submit]')).toBeEnabled();
+              await expect(description).toHaveValue('Manual override');
+              await bar.locator('[data-form-command=cancel]').click();
+              await expect(workspace.locator('.distribution-table')).not.toContainText(
+                'Manual override',
+              );
+            } else {
+              await expect(switcher).toHaveCount(0);
+              expect(await tiles.jsonValue()).toHaveLength(0);
+            }
+            for (const station of ['Field station', 'Riverside']) {
+              await workspace
+                .getByRole('button', { name: zh ? '添加地点' : 'Add place', exact: true })
+                .click();
+              await workspace
+                .getByLabel(zh ? '地点名称或描述' : 'Place name or description')
+                .fill(station);
+              if (station === 'Riverside') {
+                await workspace
+                  .locator('.distribution-place-form select[name=country]')
+                  .selectOption('CN');
+                const fields = workspace.locator('.place-dms input');
+                await fields.first().fill('91');
+                await expect(workspace.locator('.place-dms').first()).toHaveAttribute(
+                  'aria-invalid',
+                  'true',
+                );
+                await fields.first().fill('28');
+                await fields.nth(1).fill('123');
+                await expect(fields.nth(1)).toHaveValue('123');
+                await expect(workspace.locator('.place-dms').first()).toHaveAttribute(
+                  'aria-invalid',
+                  'true',
+                );
+                await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
+                for (const [index, part] of ['28', '12', '00.00', '101', '24', '00.00'].entries())
+                  await fields.nth(index).fill(part);
+                await expect(workspace.locator('.place-axes')).not.toContainText('WGS');
+                if (online) {
+                  await switcher.click();
+                  await page.getByRole('menuitemradio', { name: 'tiles.example.test' }).click();
+                  await expect(switcher).toHaveText('tiles.example.test');
+                  await expect(fields.first()).toHaveValue('28');
+                  await switcher.click();
+                  await page.getByRole('menuitemradio', { name: 'OpenStreetMap' }).click();
+                  await expect(map).toBeVisible();
+                }
+                await capturePanelThemes(workspace, 'info-place-form');
+              }
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText(station);
+            }
+            await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
+            if (online) {
+              await expect(workspace.locator('.distribution-map-index')).toHaveCount(0);
+              await expect(workspace.locator('.distribution-table thead')).not.toContainText(
+                zh ? '操作' : 'Actions',
+              );
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                '28° 12′ 00.00″ N',
+              );
+              await expect(workspace.locator('.distribution-table')).toContainText(
+                '101° 24′ 00.00″ E',
+              );
+              await expect(map).toBeVisible();
+            }
+            const stationRow = workspace
+              .locator('.distribution-table tr')
+              .filter({ hasText: 'Field station' });
+            const trash = stationRow.locator('[data-delete-place]');
+            await stationRow.locator('[data-edit-place]').focus();
+            await page.keyboard.press('Tab');
+            await expect(trash).toBeFocused();
+            await capturePanelThemes(workspace, 'info-workspace-distribution');
+            await trash.press('Enter');
+            const deletion = workspace.locator('.form-delete-confirmation');
+            await expect(deletion).toContainText('Field station');
+            await expect(deletion.locator('button').first()).toBeFocused();
+            await capturePanelThemes(workspace, 'info-place-delete');
+            await deletion.locator('button').first().click();
+            await expect(trash).toBeFocused();
+            await trash.click();
+            await deletion.getByRole('button', { name: zh ? '删除地点' : 'Delete place' }).click();
+            await expect(stationRow).toHaveCount(0);
+            await expect(workspace.locator('.info-summary dd').last()).toHaveText('0');
+            await expect(
+              workspace
+                .locator('.distribution-table tr')
+                .filter({ hasText: 'Riverside' })
+                .locator('[data-edit-place]'),
+            ).toBeFocused();
+            if (online) {
+              const tools = workspace.locator('.place-tools');
+              await tools
+                .getByRole('button', { name: zh ? '搜索设置' : 'Search settings' })
+                .click();
+              await tools
+                .getByRole('button', { name: zh ? '移除服务' : 'Remove provider' })
+                .click();
+              await expect(tools.locator('select')).toHaveCount(0);
+              await workspace
+                .locator('.distribution-table tr')
+                .filter({ hasText: 'Riverside' })
+                .locator('[data-edit-place]')
+                .click();
+              await tools.getByRole('button', { name: zh ? '地图点选' : 'Pick on map' }).click();
+              await map.click({ position: { x: 125, y: 95 } });
+              await expect(
+                workspace.locator('.distribution-place-form select[name=country]'),
+              ).toHaveValue('CN');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(workspace.locator('.distribution-table')).toContainText('Riverside');
+            }
+          }
+          if (id === 'usage') {
+            const groups = workspace.locator('.directory-groups');
+            await expect(groups.locator('details[data-compact=false]')).toHaveCount(5);
+            const count = groups.locator('input[name=speaker_count_l1]');
+            await expect(count).toBeVisible();
+            await expect(
+              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
+            ).toHaveCount(0);
+            const standardHeight = await count.evaluate((el) => el.getBoundingClientRect().height);
+            await count.fill('-1');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(count).toBeFocused();
+            await count.fill('200');
+            await capturePanelThemes(workspace, 'info-workspace-usage');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(groups.getByRole('table')).toContainText('200');
+            await expect(count).toHaveCount(0);
+            const usageSummary = workspace.locator('.info-summary');
+            await expect(usageSummary).toContainText('200');
+            await capturePanelThemes(workspace, 'info-usage-saved');
+            const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
+            const add = page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' });
+            await expect(
+              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
+            ).toHaveCount(0);
+            await more.click();
+            await add.click();
+            await expect(count).toHaveValue('');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(count).toHaveCount(0);
+            await expect(groups.getByRole('table')).toContainText('200');
+            await expect(more).toBeFocused();
+            await more.click();
+            await add.click();
+            await count.fill('350');
+            await groups.locator('input[name=source]').first().fill('Survey two');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(groups.getByRole('table')).toContainText('350');
+            await expect(groups.getByRole('table')).toContainText('200');
+            await expect(count).toHaveCount(0);
+            const vitality = groups.locator('details').filter({
+              has: page.locator('summary').filter({ hasText: zh ? '语言活力' : 'Vitality' }),
+            });
+            await vitality.locator('summary').click();
+            await vitality.locator('input[type=number]').first().fill('2015');
+            await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');
+            await vitality.locator('[name=endangerment_level]').selectOption('safe');
+            await vitality.locator('[name=aes_status]').selectOption('threatened');
+            await vitality.locator('[name=egids]').fill('6a');
+            await bar.locator('[data-form-command=submit]').click();
+            const table = vitality.getByRole('table');
+            const headers = table.getByRole('columnheader');
+            await expect(headers).toHaveCount(5);
+            await expect(headers.last()).toHaveAccessibleName(zh ? '操作' : 'Actions');
+            await expect(headers.last()).toHaveText('');
+            await expect(headers.last()).toBeVisible();
+            await expect(table.getByRole('cell').nth(0)).toHaveText(zh ? '安全' : 'Safe');
+            await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '受威胁' : 'Threatened');
+            await expect(table.getByRole('cell').nth(2)).toHaveText('6a');
+            await expect(table.getByRole('rowheader').getByRole('button')).toHaveCount(0);
+            const actions = table.getByRole('cell').last();
+            const trigger = actions.locator('button[aria-haspopup=menu]');
+            const prefer = page.getByRole('menuitem', {
+              name: zh ? '设为当年首选' : 'Set as preferred',
+            });
+            await expect(actions.getByRole('button')).toHaveCount(2);
+            await expect(actions).toHaveText(zh ? '编辑' : 'Edit');
+            await capturePanelThemes(workspace, 'info-vitality-columns');
+            await trigger.click();
+            await prefer.click();
+            await expect(workspace.getByRole('checkbox')).toBeChecked();
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(trigger).toBeFocused();
+            await trigger.click();
+            await prefer.click();
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(table.locator('.observation-preferred')).toBeVisible();
+            await trigger.press('Enter');
+            await expect(add).toBeVisible();
+            await expect(prefer).toHaveCount(0);
+            await page.getByRole('menuitem', { name: zh ? '移除' : 'Remove', exact: true }).click();
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(trigger).toBeFocused();
+            await groups.locator('summary').last().click();
+            const note = groups.locator('[name=notes_json]');
+            const research = groups.locator('details').last();
+            const controls = research.locator('select,textarea');
+            await expect(controls).toHaveCount(6);
+            expect(
+              await controls.evaluateAll((els) =>
+                els.map((el) => el.getBoundingClientRect().height),
+              ),
+            ).toEqual(Array(6).fill(standardHeight));
+            await note.fill('Draft\nSecond line');
+            expect(await note.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(
+              standardHeight,
+            );
+            expect(
+              await research
+                .locator('select')
+                .last()
+                .evaluate((el) => el.getBoundingClientRect().height),
+            ).toBe(standardHeight);
+            await capturePanelThemes(workspace, 'info-research-form');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(note).toHaveValue('');
+            for (const select of await research.locator('select').all()) {
+              await expect(
+                select.evaluate((el) => getComputedStyle(el, '::picker(select)').positionTryOrder),
+              ).resolves.toBe('normal');
+            }
+            await note.fill('Field note saved');
+            await research.locator('[name=official_status]').selectOption('national');
+            await research.locator('[name=documentation_level]').selectOption('marginally');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(note).toHaveCount(0);
+            await expect(groups.getByText('Field note saved')).toBeVisible();
+            await expect(research.locator('dt')).toHaveCount(6);
+            await expect(research.locator('dd')).toHaveCount(6);
+            await expect(research.locator('.directory-tools')).toHaveCount(0);
+            await expect(usageSummary.locator('dd')).toHaveCount(4);
+            await expect(usageSummary).toContainText(zh ? '安全' : 'Safe');
+            const editPositions = await groups
+              .locator('table .observation-actions button:first-child,#research-edit')
+              .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right));
+            expect(editPositions.length).toBeGreaterThan(1);
+            expect(Math.max(...editPositions) - Math.min(...editPositions)).toBeLessThan(1);
+            await capturePanelThemes(workspace, 'info-research-saved');
+            await groups.locator('#research-edit').click();
+            await expect(note).toHaveValue('Field note saved');
+            await bar.locator('[data-form-command=cancel]').click();
+          }
+          if (id === 'orthographies') {
+            await expect(
+              workspace.locator('.directory-tree-row[data-depth="2"]').first(),
+            ).toHaveCSS('background-image', 'none');
+            const toggle = workspace.getByRole('switch', {
+              name: zh ? '默认' : 'Default',
+              exact: true,
+            });
+            for (const scheme of ['Latin A', 'Latin B']) {
+              await workspace.locator('[data-create-scheme]').click();
+              const editor = workspace.locator('.scheme-editor');
+              await editor.locator('[name=name]').fill(scheme);
+              await editor.locator('[name=script]').fill('Latn');
+              await editor.locator('[name=characters]').fill('a b c');
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(toggle).toBeEnabled();
+            }
+            await expect(
+              workspace.locator('[data-scheme-default],[data-clear-default]'),
+            ).toHaveCount(0);
+            await expect(toggle).toHaveCount(1);
+            const role = workspace.getByRole('combobox', {
+              name: zh ? '项目语言角色' : 'Project language roles',
+            });
+            await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
+            await expect(workspace.locator('.scheme-editor [name=characters]')).not.toBeVisible();
+            const schemeName = workspace.locator('.scheme-editor [name=name]');
+            await schemeName.fill('Temporary');
+            await expect(toggle).toBeDisabled();
+            await schemeName.fill('Latin B');
+            await expect(toggle).toBeEnabled();
+            await toggle.press('Space');
+            await expect(toggle).toBeChecked();
+            await expect(toggle).toBeFocused();
+            await capturePanelThemes(workspace, 'info-workspace-orthographies');
+            await role.selectOption('workingLanguages');
+            await expect(toggle).not.toBeChecked();
+            await capturePanelThemes(workspace, 'info-default-off');
+            await role.selectOption('objectLanguages');
+            await expect(toggle).toBeChecked();
+            await toggle.click();
+            await expect(toggle).not.toBeChecked();
+            await expect(bar).toHaveCount(0);
+            const more = workspace.locator('.scheme-catalog [aria-haspopup]');
+            await more.click();
+            await page.keyboard.press('Escape');
+            await expect(more).toBeFocused();
+          }
+          await capture(id);
+        }
+        await expect(workspace.getByRole('heading', { name: 'Nima' })).toBeVisible();
+        await workspace.locator('#project-info-custom-tab').click();
+        await expect(workspace.getByText('Field note', { exact: false }).first()).toBeVisible();
+        await capture('custom');
+        await capturePanelThemes(workspace, 'info-workspace-custom');
+        await win.evaluate((w) => w.setContentSize(800, 600));
+        await workspace.locator('.info-heading select').selectOption('usage');
+        await workspace.locator('.directory-choice').first().click();
+        await expect(workspace.locator('.directory-return')).toBeVisible();
+        await capture('narrow');
+        await page.locator('html').evaluate((el) => {
+          el.dataset.theme = 'dark';
+          el.style.setProperty('--ui-font-scale', '1.4');
+        });
+        await capture('narrow-dark');
+        expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await workspace.locator('.directory-return').click();
+        await expect(workspace.locator('.directory-choice').first()).toBeFocused();
+        await workspace.locator('.info-heading select').selectOption('orthographies');
+        await workspace
+          .locator('.directory-choice')
+          .filter({ hasText: zh ? '英语' : 'English' })
+          .first()
+          .click();
+        await expect(workspace.getByRole('switch')).toBeVisible();
+        expect(
+          await workspace
+            .locator('.directory-content')
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        await capture('scheme-narrow-dark');
+        await workspace.locator('.info-heading select').selectOption('distribution');
+        await workspace
+          .locator('.directory-choice')
+          .filter({ hasText: zh ? '英语' : 'English' })
+          .first()
+          .click();
+        await workspace
+          .locator('.distribution-table tr')
+          .filter({ hasText: 'Riverside' })
+          .locator('[data-edit-place]')
+          .click();
+        await workspace.locator('.place-dms input').last().focus();
+        await capturePanelThemes(workspace, 'info-place-narrow');
+        expect(
+          await workspace
+            .locator('.place-dms input, .place-dms select, .place-fields')
+            .evaluateAll((nodes) =>
+              nodes.every((node) => node.scrollWidth <= node.clientWidth + 1),
+            ),
+        ).toBe(true);
+        await bar.locator('[data-form-command=cancel]').click();
+        await workspace.locator('.info-heading select').selectOption('basic');
+        await expect(name).toHaveValue('Fieldwork II');
+        await expectInlineChoices(working.locator('label'), 4);
+        await expect(working.getByRole('checkbox', { name: 'River' })).toBeChecked();
+        await name.fill('Cancel this');
+        await capture('basic-dark');
+        await bar.locator('[data-form-command=cancel]').click();
+        await expect(name).toHaveValue('Fieldwork II');
+        if (savedPoint) {
+          for (const w of app.windows())
+            await (await app.browserWindow(w)).evaluate((win) => win.destroy());
+          await app.close();
+          app = await launch(
+            'creation-directory-reopen',
+            path.join(root, 'profile'),
+            undefined,
+            undefined,
+            locale,
+            entry,
+          );
+          const reopened = await app.firstWindow();
+          const restored = await restoreStartupSession(reopened);
+          const project = await desktopCall<{ id: string }>(reopened, restored, 'project.get', {});
+          const metadata = await desktopCall<{ objectLanguages: { languageId: string }[] }>(
+            reopened,
+            restored,
+            'project.metadata.get',
+            { id: project.id },
+          );
+          const languages = await Promise.all(
+            metadata.objectLanguages.map(({ languageId }) =>
+              desktopCall<{
+                profile?: {
+                  places: {
+                    latitude: number;
+                    longitude: number;
+                    description: string;
+                    country_code: string;
+                  }[];
+                };
+              }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
+            ),
+          );
+          expect(
+            languages
+              .flatMap((lang) => lang.profile?.places ?? [])
+              .some((place) => place.description === 'Field station'),
+          ).toBe(false);
+          const moved = languages
+            .flatMap((lang) => lang.profile?.places ?? [])
+            .find((p) => p.description === 'Riverside');
+          expect(moved?.country_code).toBe('CN');
+          expect(moved?.latitude).not.toBe(28.2);
+          const matches = languages
+            .flatMap((lang) => lang.profile?.places ?? [])
+            .filter((place) => place.description === 'Picked valley renamed');
+          expect(matches).toHaveLength(1);
+          expect(matches[0]!.country_code).toBe('CN');
+          expect([matches[0]!.latitude, matches[0]!.longitude].join(', ')).toBe(savedPoint);
+        }
+      } finally {
+        for (const page of app.windows())
+          await (await app.browserWindow(page)).evaluate((w) => w.destroy());
+        await app.close();
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(output, { recursive: true, force: true });
+      }
+    });
+}

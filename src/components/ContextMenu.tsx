@@ -48,6 +48,7 @@ export interface ContextMenuItem {
 }
 
 interface ContextMenuProps {
+  className?: string;
   testId?: string;
   appearance?: 'default' | 'desktop-transcription';
   x: number;
@@ -62,6 +63,7 @@ function focusSubmenuEntry(panel: HTMLDivElement | null | undefined) {
 }
 
 export const ContextMenu = memo(function ContextMenu({
+  className,
   testId,
   appearance = 'default',
   x,
@@ -492,7 +494,13 @@ export const ContextMenu = memo(function ContextMenu({
       <div
         ref={ref}
         data-above={position.top < y}
-        className={`context-menu${appearance === 'desktop-transcription' ? ' desktop-tx-context-menu' : ''}`}
+        className={[
+          'context-menu',
+          appearance === 'desktop-transcription' && 'desktop-tx-context-menu',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         data-testid={testId}
         {...(style !== undefined ? { style } : {})}
         role="menu"

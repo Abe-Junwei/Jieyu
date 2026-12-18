@@ -386,3 +386,32 @@ it('limits device preference registration to the approved point and requires its
     'unregistered history writer ' + sql,
   ]);
 });
+
+it('ties retained XYZ validation to the approved device preference and exact call count', () => {
+  const f = fixture();
+  const point = 'electron/distributionPreferences.ts#storedMap.savedXyz|domain-call:validateBasemap';
+  const evidence = 'tests/e2e-desktop/project-creation-form.spec.ts';
+  f.points[point] = 1;
+  expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+  f.manifest.decisions.push({
+    id: 'D-xyz-basemap-device-preference',
+    kind: 'device-preference',
+    key: 'xyz-basemap',
+    before: null,
+    after: 'encrypted-device-only',
+    approval: 'Approved for this device preference',
+    reason: 'Stored outside the project',
+    dialogueDate: '2026-12-14',
+    evidence,
+  });
+  Object.assign(f.files, {
+    [evidence]: `test('basemap', async () => {
+      expect(fs.readFileSync(basemapFile).includes('xyz-synthetic')).toBe(false);
+      expect(await getBasemap()).toEqual(basemapPersisted ? { host: 'tiles.example.test' } : null);
+      expect(fs.existsSync(path.join(profile, 'preferences', 'basemap.bin'))).toBe(false);
+    });`,
+  });
+  expect(checkHistoryCoverage(f)).toEqual([]);
+  f.points[point] = 2;
+  expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+});

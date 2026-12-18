@@ -74,9 +74,9 @@
   line-height: 1.6;
   margin: 0;
 }
-.directory-varieties > .directory-child-editor > p,
+.directory-child-editor > p,
 .form-delete-confirmation > p,
-.scheme-empty > p {
+.scheme-catalog > p {
   overflow-wrap: anywhere;
 }
 .directory dd {
@@ -178,12 +178,10 @@
   display: flex;
   flex-direction: column;
 }
-.directory-options .directory-node small {
-  max-width: none;
-  display: block;
-  text-align: start;
-}
 .directory-groups {
+  --record-inset: 12px;
+  --record-menu-size: 28px;
+  --record-action-gap: 4px;
   display: grid;
   min-width: 0;
   gap: 0;
@@ -256,9 +254,6 @@
   margin: 0;
   flex: none;
 }
-.directory-options > :not(button) + .directory-choice {
-  margin-top: 16px;
-}
 .directory-choice small {
   max-width: 55%;
   text-align: end;
@@ -268,29 +263,60 @@
 .directory-title p {
   margin-top: 8px;
 }
-.directory-properties {
+.research-record {
+  padding-inline-end: calc(
+    var(--record-inset) + var(--record-menu-size) + var(--record-action-gap)
+  );
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+}
+.directory-properties {
   margin: 0;
+  row-gap: 16px;
 }
 .directory-properties > div {
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
-  gap: 16px;
-  overflow-wrap: anywhere;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 4px;
+  min-width: 0;
+}
+.directory-properties dt {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 500;
 }
 .directory-properties dd {
   margin: 0;
-  line-height: 1.6;
+  line-height: var(--type-body-reg-line);
+  white-space: pre-wrap;
   user-select: text;
 }
-.directory-content > .directory-fields > .directory-properties {
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
+/* Prefer the space below the field; keep Chromium's flip fallback for short windows. */
+.research-form select:not([multiple]):not([size])::picker(select) {
+  position-try-order: normal;
+  min-height: 112px;
+  max-height: min(320px, 60dvh, 100%);
+}
+.research-form .dialog-field :is(select, textarea) {
+  align-self: start;
+  min-height: var(--input-h-md);
+  padding-block: 4px;
+  line-height: var(--type-body-reg-line);
+}
+.research-form .dialog-field textarea {
+  field-sizing: content;
+  width: 100%;
 }
 .scheme-example {
   display: grid;
   gap: 12px;
+}
+.scheme-example input {
+  width: min(100%, 24em);
 }
 .directory .scheme-preview {
   padding: 16px;
@@ -381,20 +407,60 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.directory .observation-table .observation-prefer {
-  display: block;
-  margin-inline-start: -8px;
-  margin-top: 4px;
-  text-align: start;
-  white-space: normal;
+.metric-table tr > :last-child {
+  width: 9em;
+}
+.metric-table[data-kind='vitality'] tr > :first-child {
+  width: 23%;
+}
+.metric-table tbody :is(th, td) {
+  vertical-align: middle;
+  padding-block: 10px;
+}
+.metric-table :is(th, td) {
+  padding-inline: var(--record-inset);
+}
+.metric-table .observation-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--record-action-gap);
+}
+.metric-table .observation-actions .icon-btn {
+  inline-size: var(--record-menu-size);
+}
+@container detail (width < 54em) {
+  .metric-table tr > :last-child {
+    width: 7em;
+  }
+  .directory-groups {
+    --record-inset: 6px;
+  }
+}
+@container detail (width < 35em) {
+  .metric-table tr > :last-child {
+    width: 24%;
+  }
+  .metric-table[data-kind='vitality'] tr > :first-child {
+    width: 20%;
+  }
+  .metric-table th {
+    text-wrap: balance;
+  }
+  .directory-groups {
+    --record-inset: 4px;
+  }
 }
 .directory aside header {
   justify-content: space-between;
 }
-.directory-content .panel-checkbox {
+.directory .panel-checkbox,
+.language-role-checks .panel-radio {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
+}
+.language-role-checks .panel-radio input {
+  margin: 0;
 }
 
 .directory-place-row {
@@ -430,6 +496,10 @@
 .directory-tree-row > .directory-choice {
   flex: 1;
   min-width: 0;
+}
+/* The language name starts at the toggle's edge. Keep keyboard focus inside. */
+.directory-tree-toggle:focus-visible {
+  outline-offset: -1.5px;
 }
 .directory-tree-toggle svg {
   width: 16px;
@@ -493,6 +563,9 @@
 .directory-varieties {
   min-width: 0;
   container: varieties / inline-size;
+}
+.directory-child-editor {
+  min-width: 0;
 }
 .variety-scroll {
   --step: max(18em, clamp(256px, round(down, (100cqi + 16px) / 3, 1px), 320px));
@@ -692,6 +765,12 @@
   flex: 1;
   min-width: 0;
 }
+.directory-language-profile > .form-action-bar {
+  margin-inline: calc(-1 * var(--project-inset));
+  padding-inline: var(--project-inset);
+  background: color-mix(in srgb, var(--surface-panel) 60%, var(--theme-accent-tint));
+  border-top-color: var(--border-soft);
+}
 .directory-language-heading,
 .directory-language-summary {
   display: flex;
@@ -719,33 +798,48 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
+}
+[role='group'] > .language-role-checks {
   padding-block: 4px 16px;
 }
 .language-bindings {
   scroll-margin-bottom: 96px;
-  padding-bottom: 16px;
 }
-.language-bindings > .form-layout-container + .form-layout-container {
-  margin-top: 12px;
+.language-scheme-actions {
+  display: flex;
+  justify-content: flex-end;
 }
-.language-bindings .select-caret {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  text-overflow: ellipsis;
+.language-scheme-overview ul {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.language-scheme-overview li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
 }
 .language-parent {
   align-self: flex-start;
-}
-.directory aside[data-tab='languages'] .directory-tree-row {
-  padding-inline-start: 12px;
 }
 
 .language-binding-hint {
   color: var(--text-secondary);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
-  margin: 0 0 8px;
+}
+.language-bindings .language-role-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.language-role-hint > svg {
+  margin-top: 2px;
 }
 .directory-language-profile :is(input, select, button, summary) {
   scroll-margin-block: 48px 116px;
@@ -772,7 +866,7 @@
 }
 .scheme-editor .directory-language-heading,
 .scheme-profile .directory-language-heading {
-  gap: 8px;
+  gap: var(--space-2) var(--space-4);
 }
 .scheme-title {
   min-width: 0;
@@ -780,31 +874,28 @@
 }
 .scheme-profile .form-grid {
   margin: 0;
-  row-gap: 16px;
+  padding-block-end: var(--space-4);
+  row-gap: var(--space-4);
 }
 .scheme-profile dl {
   margin: 0;
   min-width: 0;
 }
+.scheme-profile dt {
+  font-weight: 500;
+}
 .scheme-profile dt,
-.scheme-title p,
 .scheme-removal p {
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
-.scheme-profile dd,
-.scheme-notes {
+.scheme-profile dd {
+  margin-block-start: var(--space-2);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
-}
-.scheme-example {
-  padding-bottom: 16px;
-}
-.scheme-example input {
-  width: min(100%, 24em);
 }
 .scheme-removal {
   border-top: 1px solid var(--border-subtle);
@@ -817,21 +908,105 @@
 .scheme-editor .form-action-bar {
   margin-top: auto;
 }
-.directory aside[data-tab='orthographies'] .directory-node {
+.scheme-catalog {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.scheme-path,
+.scheme-path span {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  justify-content: space-between;
-  min-width: 0;
 }
-.directory aside[data-tab='orthographies'] .directory-choice[aria-current='true'] {
+.scheme-path span:not(:last-child) {
+  font-size: var(--type-meta-tool-size);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.scheme-path svg {
+  width: 16px;
+  height: 16px;
+}
+.scheme-title select {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.scheme-title select::picker(select) {
+  max-width: anchor-size(width);
+}
+.scheme-title option:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
+}
+.directory .scheme-title h2 {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
   font-weight: 600;
 }
-.directory aside[data-tab='orthographies'] .directory-choice small {
-  max-width: 42%;
-  font-weight: 400;
+.directory[data-catalog='true'] aside {
+  --catalog-inset: var(--project-inset, var(--space-8));
+  --catalog-indent: var(--space-6);
+  --catalog-guide: calc(var(--catalog-inset) + var(--space-2));
+  margin-inline: calc(-1 * var(--catalog-inset)) calc(5px - var(--space-8));
+  padding: 0;
+  gap: var(--space-4);
 }
-
+@container project (width < 800px) {
+  .directory[data-catalog='true'] aside {
+    margin-inline-end: calc(-1 * var(--catalog-inset));
+  }
+}
+.directory[data-catalog='true'] aside header {
+  padding-inline: var(--catalog-inset);
+  min-height: var(--space-8);
+}
+.directory[data-catalog='true'] aside h2 {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.directory[data-catalog='true'] .directory-tree-row {
+  padding-inline: var(--catalog-inset) var(--space-4);
+}
+.directory[data-catalog='true'] .directory-tree-row[data-selected='true'] {
+  background-color: var(--gray-5);
+}
+.directory[data-catalog='true'] .directory-tree-row > .directory-choice {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+}
+.directory[data-catalog='true'] .directory-tree-row[data-selected='true'] .directory-node {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.directory[data-catalog='true']
+  aside[data-legacy='true'][data-tab='orthographies']
+  .directory-tree-row {
+  padding-inline-start: calc(
+    var(--catalog-inset) - var(--space-2) + attr(data-depth type(<integer>), 0) *
+      var(--catalog-indent)
+  );
+}
+.directory
+  aside[data-legacy='true'][data-tab='orthographies']
+  .directory-tree-row:not([data-depth='0']) {
+  --tree-guide: linear-gradient(var(--border-subtle), var(--border-subtle));
+  background-image: var(--tree-guide);
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+  background-position: var(--catalog-guide) 0;
+}
+.directory aside[data-legacy='true'][data-tab='orthographies'] .directory-tree-row[data-depth='2'] {
+  background-image: var(--tree-guide), var(--tree-guide);
+  background-position:
+    var(--catalog-guide) 0,
+    calc(var(--catalog-guide) + var(--catalog-indent)) 0;
+}
 .directory-tree-toggle[aria-expanded='true'] svg {
   rotate: 90deg;
 }

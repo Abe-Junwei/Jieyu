@@ -1,49 +1,62 @@
+import { languageUsageSummary } from './languageUsageSummary';
+import { researchFields } from './LanguageProfileField';
+import { featureFlags } from '../ai/config/featureFlags';
+import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
-import { DirectoryInput } from './DirectoryInput';
+import { ObservationEditor } from './ObservationEditor';
+import { FormActionBar } from '../components/ui/FormLayout';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { ObservationTable } from './ObservationTable';
-import { useEffect, useRef, useState } from 'react';
+import { useId, useEffect, useRef, useState } from 'react';
 import type { Metric, Observation } from '../app/desktopProjectReadPageAccess';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { ProfileFields } from './DesktopLanguageDetails';
-import { ProfileField, fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
 import { metrics as columns } from '../desktop/languageMetrics';
 const emptyRecords: Observation[] = [];
-function numeric(key: string) {
-  return key.startsWith('speaker_count') || key === 'literacy_rate';
-}
-export function RemoveRecord({ remove }: { remove: () => void }) {
-  const locale = useLocale();
-  const [confirm, setConfirm] = useState(false);
-  return confirm ? (
-    <div className="directory-row" role="alert">
-      {t(locale, 'app.directory.deleteConfirm')}
-      <PanelButton onClick={() => setConfirm(false)}>
-        {t(locale, 'app.dashboard.cancel')}
-      </PanelButton>
-      <PanelButton variant="danger" onClick={remove}>
-        {t(locale, 'app.directory.delete')}
-      </PanelButton>
-    </div>
-  ) : (
-    <PanelButton variant="ghost" onClick={() => setConfirm(true)}>
-      {t(locale, 'app.directory.delete')}
-    </PanelButton>
-  );
-}
 export function DesktopLanguageRecords(context: DirectoryContext) {
   const { language, label, editing, edit, save } = context;
   const locale = useLocale();
   const records = language.profile?.observations ?? emptyRecords;
+  const inline = featureFlags.desktopProjectInfoLayoutEnabled;
+  const Section = inline ? FormDisclosure : DirectoryDisclosure;
+  const prefix = useId();
+  const [version, reset] = useState(0);
+  const previous = useRef(editing);
   const researchOpen = useRef(false);
   const [intent, setIntent] = useState<'edit' | 'prefer' | 'remove'>('edit');
-  const restore = useRef<{ kind: Metric; id?: string; existing: Set<string> } | null>(null);
+  const restore = useRef<{
+    kind: Metric;
+    id?: string;
+    origin?: string;
+    existing: Set<string>;
+  } | null>(null);
   useEffect(() => {
-    if (editing) return;
+    const changed = previous.current;
+    previous.current = editing;
+    if (editing) {
+      if (
+        inline &&
+        !changed &&
+        restore.current &&
+        !restore.current.id &&
+        records.some((r) => r.kind === editing)
+      )
+        document
+          .getElementById(prefix + editing)
+          ?.querySelector('input')
+          ?.focus();
+      if (inline && !changed && researchOpen.current)
+        document
+          .getElementById(prefix + 'research')
+          ?.querySelector<HTMLElement>('textarea,select,input')
+          ?.focus();
+      return;
+    }
+    if (inline && changed) reset((v) => v + 1);
     if (researchOpen.current) {
       researchOpen.current = false;
       const button = document.getElementById('research-edit');
@@ -52,29 +65,36 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       button?.focus();
     }
     if (!restore.current) return;
-    const { kind, id, existing } = restore.current;
+    const { kind, id, origin, existing } = restore.current;
     restore.current = null;
     const row = records.find((r) => r.kind === kind && (id ? r.id === id : !existing.has(r.id)));
-    const button =
-      (row && document.getElementById('observation-' + intent + '-' + row.id)) ??
-      document.getElementById('observation-' + (row?.id ?? kind));
+    const menuId = intent === 'edit' ? !row && origin : row?.id;
+    const target = row ?? records.find((r) => r.kind === kind);
+    const button = menuId
+      ? document.getElementById('observation-more-' + menuId)
+      : (document.getElementById('observation-' + (target?.id ?? kind)) ??
+        document.getElementById(prefix + kind)?.querySelector('input'));
     const section = button?.closest('details');
     if (section) section.open = true;
     button?.focus();
-  }, [editing, records, intent]);
-  const [year, setYear] = useState('');
-  const [preferred, setPreferred] = useState(false);
+  }, [editing, records, intent, inline, prefix]);
+
   const record = records.find((r) => r.id === editing);
   const kind = record?.kind ?? (editing as Metric);
-  function open(key: string, r?: Observation, action: 'edit' | 'prefer' | 'remove' = 'edit') {
+  function open(
+    key: string,
+    r?: Observation,
+    action: 'edit' | 'prefer' | 'remove' = 'edit',
+    origin?: string,
+  ) {
     setIntent(action);
     restore.current = {
       kind: r?.kind ?? (key as Metric),
       ...(r ? { id: r.id } : {}),
+      ...(origin ? { origin } : {}),
       existing: new Set(records.map((item) => item.id)),
     };
-    setYear(String(r?.year ?? ''));
-    setPreferred(action === 'prefer' || !!r?.is_preferred);
+
     edit(key);
   }
   if (record && intent === 'remove')
@@ -100,102 +120,34 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.delete')} />
       </form>
     );
-  if (editing === 'research')
+  if (!inline && editing === 'research')
     return (
       <>
         <h2>{t(locale, 'app.directory.research')}</h2>
         <ProfileFields context={context} research />
       </>
     );
-  if (editing)
-    return (
-      <form
-        onKeyDownCapture={protectCompositionEnter}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          const values: Observation['values'] = {};
-          for (const key of columns[kind]) {
-            const v = String(data.get(key) ?? '').trim();
-            values[key] = !v ? null : numeric(key) ? Number(v) : v;
-          }
-          save({
-            action: 'observation',
-            value: {
-              id: record?.id ?? '',
-              year: year ? Number(year) : null,
-              source: String(data.get('source')).trim() || null,
-              kind,
-              is_preferred: preferred ? 1 : 0,
-              values,
-            },
-          });
-        }}
-      >
-        <h2>
-          {t(locale, `app.directory.${kind}`)} · {label}
-        </h2>
-        <div className="directory-grid">
-          <FormField label={t(locale, 'app.directory.year')}>
-            <DirectoryInput
-              type="number"
-              min={1}
-              max={9999}
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-            />
-          </FormField>
-          <FormField label={t(locale, 'app.directory.source')}>
-            <input name="source" defaultValue={record?.source ?? ''} />
-          </FormField>
-          {columns[kind].map((key) =>
-            numeric(key) ? (
-              <FormField key={key} label={fieldLabel(locale, key)}>
-                <DirectoryInput
-                  name={key}
-                  type="number"
-                  min={0}
-                  max={kind === 'literacy' ? 100 : Number.MAX_SAFE_INTEGER}
-                  step={kind === 'literacy' ? 'any' : 1}
-                  defaultValue={record?.values[key] ?? ''}
-                />
-              </FormField>
-            ) : (
-              <ProfileField key={key} field={key} value={String(record?.values[key] ?? '')} />
-            ),
-          )}
-        </div>
-        <label className="panel-checkbox">
-          <input
-            type="checkbox"
-            checked={preferred}
-            onChange={(e) => setPreferred(e.target.checked)}
-          />
-          {t(locale, 'app.directory.preferred')}
-        </label>
-        {preferred &&
-          records.some(
-            (r) =>
-              r.id !== editing &&
-              r.kind === kind &&
-              r.is_preferred &&
-              String(r.year ?? '') === year,
-          ) && <p role="status">{t(locale, 'app.directory.switch')}</p>}
-        {record && (
-          <RemoveRecord remove={() => save({ action: 'removeObservation', recordId: record.id })} />
-        )}
-        <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.saveRecord')} />
-      </form>
-    );
+  if (editing && (!inline || record))
+    return <ObservationEditor {...{ context, kind, record, intent }} />;
   const roles = (['objectLanguages', 'workingLanguages'] as const).filter((role) =>
     context.model.snapshot?.[role].some((row) => row.languageId === language.id),
   );
+  const hasResearch = researchFields.some((key) => {
+    const raw = language.profile?.fields[key];
+    if (!raw?.trim()) return false;
+    if (!key.endsWith('_json')) return true;
+    return Object.values(JSON.parse(raw) as Record<string, string>).some((v) => v?.trim());
+  });
   const domains = JSON.parse(language.profile?.fields.domains_json ?? '[]') as string[];
   return (
     <>
-      <div className="directory-title">
-        <h2>{t(locale, 'app.directory.usage')}</h2>
-        <p>{[label, ...roles.map((role) => t(locale, `app.workspace.${role}`))].join(' · ')}</p>
+      <div className={inline ? 'info-title' : 'directory-title'}>
+        <h2>{inline ? label : t(locale, 'app.directory.usage')}</h2>
+        {inline ? (
+          <InfoSummary rows={languageUsageSummary(locale, records)} />
+        ) : (
+          <p>{[label, ...roles.map((role) => t(locale, `app.workspace.${role}`))].join(' · ')}</p>
+        )}
       </div>
       <div className="directory-groups">
         {(Object.keys(columns) as Metric[]).map((k) => {
@@ -203,46 +155,100 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           const years = new Set(rows.flatMap((r) => (r.year == null ? [] : [r.year]))).size;
           const count = tf(locale, 'app.info.records', { count: rows.length });
           return (
-            <DirectoryDisclosure
+            <Section
               key={k}
               initial={k === 'population'}
               title={t(locale, `app.directory.${k}`)}
               caption={rows.length ? count : ''}
             >
-              <div className="directory-tools">
-                <span>
-                  {count}
-                  {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
-                </span>
-                <PanelButton variant="ghost" id={'observation-' + k} onClick={() => open(k)}>
-                  {t(locale, 'app.directory.addRecord')}
-                </PanelButton>
-              </div>
-              {!!rows.length && <ObservationTable kind={k} rows={rows} open={open} />}
-            </DirectoryDisclosure>
+              {inline && (!rows.length || editing === k) ? (
+                <fieldset disabled={!!editing && editing !== k} className="directory-fields">
+                  <ObservationEditor
+                    key={version}
+                    context={context}
+                    kind={k}
+                    formId={prefix + k}
+                    begin={() => {
+                      if (!editing) open(k);
+                    }}
+                  />
+                </fieldset>
+              ) : !inline ? (
+                <div className="directory-tools">
+                  <span>
+                    {count}
+                    {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
+                  </span>
+                  {!rows.length && (
+                    <PanelButton
+                      disabled={!!editing}
+                      variant="ghost"
+                      id={'observation-' + k}
+                      onClick={() => open(k)}
+                    >
+                      {t(locale, 'app.directory.addRecord')}
+                    </PanelButton>
+                  )}
+                </div>
+              ) : null}
+              {!!rows.length && (!inline || editing !== k) && (
+                <fieldset className="directory-fields" disabled={!!editing}>
+                  <ObservationTable
+                    add={(origin) => open(k, undefined, 'edit', origin)}
+                    kind={k}
+                    rows={rows}
+                    open={open}
+                  />
+                </fieldset>
+              )}
+            </Section>
           );
         })}
-        <DirectoryDisclosure
+        <Section
           title={t(locale, 'app.directory.research')}
           caption={new Intl.ListFormat(locale, { style: 'narrow' }).format(domains)}
         >
-          <div className="directory-tools">
-            <span>{t(locale, 'app.info.currentData')}</span>
-            <PanelButton
-              id="research-edit"
-              variant="ghost"
-              size="compact"
-              onClick={() => {
-                researchOpen.current = true;
-                edit('research');
-              }}
-            >
-              {t(locale, 'app.directory.edit')}
-            </PanelButton>
-          </div>
-          <ProfileFields context={context} research />
-        </DirectoryDisclosure>
+          {inline && (!hasResearch || editing === 'research') ? (
+            <fieldset className="directory-fields" disabled={!!editing && editing !== 'research'}>
+              <ProfileFields
+                key={version}
+                context={context}
+                research
+                inlineForm={prefix + 'research'}
+              />
+            </fieldset>
+          ) : (
+            <div className="form-layout-container research-record">
+              <ProfileFields context={{ ...context, editing: '' }} research />
+              <PanelButton
+                id="research-edit"
+                disabled={!!editing}
+                variant="ghost"
+                size="compact"
+                onClick={() => {
+                  researchOpen.current = true;
+                  edit('research');
+                }}
+              >
+                {t(locale, 'app.directory.edit')}
+              </PanelButton>
+            </div>
+          )}
+        </Section>
       </div>
+      {inline && !!editing && (
+        <FormActionBar
+          form={prefix + editing}
+          disabled={context.saving}
+          cancel={() => {
+            edit('');
+          }}
+          title={t(
+            locale,
+            editing === 'research' ? 'app.directory.save' : 'app.directory.saveRecord',
+          )}
+        />
+      )}
     </>
   );
 }
