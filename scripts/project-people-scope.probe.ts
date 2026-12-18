@@ -4,7 +4,12 @@ import type { Command, Db } from './project-people-command.probe';
 import { selectedRoots } from './project-people-interlocutors.probe';
 import { codeKey } from './project-people.probe';
 
+import { importBasis } from './project-people-import.probe';
 export function selectionStamp(db: Db, command: Command, visible: ReadonlySet<string> | null) {
+  if (command.action === 'importRows') {
+    if (visible) throw Error('filtered import');
+    return importBasis(db, command);
+  }
   const profiles = new Set<string>(),
     roles = new Set<string>(),
     languages = new Set<string>();

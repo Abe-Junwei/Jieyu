@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { editDigest, withEditReceipt } from '../src/db/desktop/editReceipts';
+import { editDigest, withEditReceipt, inspectEditReceipt } from '../src/db/desktop/editReceipts';
 import { withHistoryTransaction, afterHistoryCommit } from '../src/db/desktop/sessionHistory';
 import { validate, type Command, type Db, type Step } from './project-people-command.probe';
 import { applyProfile } from './project-people-profile.probe';
@@ -12,6 +12,7 @@ import { checkCandidate } from './project-people-round2.probe';
 
 import { selectionStamp } from './project-people-scope.probe';
 import { transform } from './project-people-transform.probe';
+import { applyImport } from './project-people-import.probe';
 type Frame = { step: Step; ticket: string; generation: number };
 type Move = { action: 'undo' | 'redo'; ticket: string; steps?: number };
 type Intent = { command: Command; basis: string };
@@ -28,6 +29,10 @@ function stamp(db: Db) {
     ),
     terms: rows('SELECT id,revision FROM participant_terms ORDER BY id'),
     languages: rows('SELECT id,catalog_revision FROM languages ORDER BY id'),
+    assets: rows(
+      'SELECT id,metadata_revision,lifecycle_generation,deleted_at,media_id FROM project_assets ORDER BY id',
+    ),
+    media: rows('SELECT id,sha256,duration,deleted_at FROM media ORDER BY id'),
     manuscripts: rows('SELECT id,lifecycle_generation,deleted_at FROM manuscripts ORDER BY id'),
     layers: rows('SELECT id,manuscript_id,deleted_at FROM layers ORDER BY id'),
     units: rows(
@@ -55,7 +60,7 @@ export function peopleSession(db: Db) {
     return editDigest('probe.selection', {
       grant,
       state: selectionStamp(db, command, visible),
-      view: 'manuscript' in command ? view : null,
+      view: 'manuscript' in command || command.action === 'importRows' ? view : null,
       command: command.action === 'assign' ? { ...command, confirm: false } : command,
     });
   }
@@ -78,6 +83,7 @@ export function peopleSession(db: Db) {
       [...undo, ...redo].some((frame) => frame.step.holds.includes(command.id))
     )
       throw Error('held by history');
+    if (command.action === 'importRows') return applyImport(db, command);
     if (command.action === 'transform') return transform(db, command, visible);
     if (command.action === 'createAndAssign') {
       const created = applyProfile(db, { action: 'create', fields: command.fields });
@@ -154,13 +160,12 @@ export function peopleSession(db: Db) {
     )
       throw Error('invalid history request');
     const command = 'command' in request ? request.command : null;
-    return withHistoryTransaction(db, () =>
-      withEditReceipt(
+    return withHistoryTransaction(db, () => {
+      const receipt = { operationId, kind: 'probe.people', payload: { request } };
+      const result = withEditReceipt(
         db,
         {
-          operationId,
-          kind: 'probe.people',
-          payload: { request },
+          ...receipt,
           manuscriptId: () => (command && 'manuscript' in command ? command.manuscript : null),
         },
         () => {
@@ -179,8 +184,12 @@ export function peopleSession(db: Db) {
           );
           return { ids: [...new Set(steps.flatMap((s) => s.ids))] };
         },
-      ),
-    );
+      );
+      const stored = inspectEditReceipt(db, receipt);
+      if (stored.status !== 'committed' || JSON.stringify(stored.result) !== JSON.stringify(result))
+        throw Error('receipt readback failed');
+      return result;
+    });
   }
   return {
     preview,

@@ -1,5 +1,6 @@
 // Isolated command surface. The caller never supplies SQL, row snapshots or history payloads.
 import type Database from 'better-sqlite3';
+import type { ImportRows } from './project-people-import.probe';
 export type Db = InstanceType<typeof Database>;
 export interface Step {
   ids: string[];
@@ -49,7 +50,7 @@ export type Transform = {
     | { kind: 'merge'; use: 'same' | 'left' | 'right' }
     | { kind: 'remove' };
 };
-export type Command = ProfileCommand | Assignment | CreateAndAssign | Transform;
+export type Command = ProfileCommand | Assignment | CreateAndAssign | Transform | ImportRows;
 
 function shape(value: unknown, keys: string[], partial = false) {
   if (
@@ -71,6 +72,51 @@ function ids(value: string[]) {
 }
 export function validate(input: Command) {
   switch (input.action) {
+    case 'importRows': {
+      shape(input, ['action', 'assetId', 'languageId', 'people', 'rows']);
+      identifier(input.assetId);
+      identifier(input.languageId);
+      if (!Array.isArray(input.people) || !Array.isArray(input.rows) || !input.rows.length)
+        throw Error('invalid import');
+      const bindings = new Map<string, string>();
+      for (const item of input.people) {
+        identifier(item.source);
+        if (bindings.has(item.source)) throw Error('duplicate source');
+        if ('existing' in item) {
+          shape(item, ['source', 'existing']);
+          identifier(item.existing);
+          bindings.set(item.source, 'id:' + item.existing);
+        } else {
+          shape(item, ['source', 'create']);
+          shape(item.create, ['name']);
+          identifier(item.create.name);
+          bindings.set(item.source, 'new:' + item.source);
+        }
+      }
+      const used = new Set<string>();
+      for (const row of input.rows) {
+        shape(row, ['start', 'end', 'text', 'speaker', 'recipients']);
+        if (
+          !Number.isSafeInteger(row.start) ||
+          !Number.isSafeInteger(row.end) ||
+          row.start < 0 ||
+          row.end <= row.start ||
+          typeof row.text !== 'string' ||
+          row.text.includes('\0')
+        )
+          throw Error('invalid row');
+        ids(row.recipients);
+        const people = new Set<string>();
+        for (const key of [row.speaker, ...row.recipients]) {
+          const target = bindings.get(key);
+          if (!target || people.has(target)) throw Error('unresolved or conflicting person');
+          people.add(target);
+          used.add(key);
+        }
+      }
+      if (used.size !== bindings.size) throw Error('unused binding');
+      break;
+    }
     case 'transform': {
       shape(input, ['action', 'manuscript', 'roots', 'operation']);
       identifier(input.manuscript);
