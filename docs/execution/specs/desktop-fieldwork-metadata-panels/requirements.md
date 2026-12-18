@@ -3,13 +3,13 @@ title: 元数据显示编辑面板 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 ---
 
 # 元数据显示编辑面板
 
-> 2026-12-16 用户确认项目信息页与田野面板默认开启。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。联网仍默认关闭。库和包格式检查始终生效，a2a 格式 50 仍是候选。f2b、f2c 等各自切片。
+> 2026-12-18 用户确认新版项目信息布局默认开启。设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退原田野布局。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。新版在语言分布详情可见时自动加载底图，原田野布局默认关闭联网。设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 禁用在线地图及地名服务。库和包格式检查始终生效，a2a 格式 50 仍是候选。f2b、f2c 等各自切片。
 
 ## 唯一归属与范围
 
@@ -35,7 +35,7 @@ source_of_truth: desktop-fieldwork-metadata-panels-spec
 
 ## f2 后续验收（不是 f1 前置）
 
-- [ ] f2a 首发可主动加载在线底图与提交地名搜索。底图默认未选，可选 OpenStreetMap 或输入带署名的自有 HTTPS XYZ 地址。保存连接不请求瓦片，加载前说明查看区域外发和 OpenStreetMap 瓦片可能跨重启留存。底图与搜索配置分别保存在设备，不进交换包。搜索前说明查询词去向。开关关闭或请求失败后可手填保存。地图、列表和选用候选共用同一地点草稿。
+- [ ] f2a 首发可主动加载在线底图与提交地名搜索。新版默认加载 OpenStreetMap，可切换到带署名的自有 HTTPS XYZ 地址。原田野布局保留主动加载。说明查看区域外发和 OpenStreetMap 瓦片可能跨重启留存。底图与搜索配置分别保存在设备，不进交换包。搜索前说明查询词去向。开关关闭或请求失败后可手填保存。地图、列表和选用候选共用同一地点草稿。
 - [ ] 同一语言的项目默认正字法按对象、工作角色分别保存。双角色时可选择其中一个或同时设置两者，不改既有文稿、层或资料的绑定。
 - [ ] 多期值支持同年多来源、指定首选与取消。同语言混写无需标记，转换读取层内各语言绑定的方案，未选语言不变。
 

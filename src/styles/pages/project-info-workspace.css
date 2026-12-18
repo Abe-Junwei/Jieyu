@@ -216,6 +216,10 @@
 .info-workspace .info-detail .creation-location input {
   min-width: 0;
 }
+.info-workspace .research-form textarea {
+  /* Leave room for the sticky summary and actions when notes grow past the viewport. */
+  max-height: 35dvh;
+}
 .info-workspace .info-detail textarea {
   width: 100%;
 }

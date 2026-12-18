@@ -405,6 +405,7 @@ export const DICT_KEYS = [
   'app.projectInfo.private',
   'app.projectInfo.search',
   'app.projectInfo.empty',
+  'app.projectInfo.countOne',
   'app.projectInfo.count',
   'app.projectInfo.profile',
   'app.projectInfo.manage',

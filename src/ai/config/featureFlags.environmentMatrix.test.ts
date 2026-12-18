@@ -23,10 +23,11 @@ describe('featureFlags environment matrix', () => {
   });
 
   it.each([
-    ['', '', false],
+    ['', '', true],
+    ['1', '0', false],
     ['1', '1', true],
     ['0', '1', false],
-  ] as const)('project layout with panels %s and opt in %s', async (panels, layout, expected) => {
+  ] as const)('project layout with panels %s and layout %s', async (panels, layout, expected) => {
     const flags = await loadFeatureFlagsWithEnv({
       VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: panels,
       VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: layout,
@@ -55,7 +56,7 @@ describe('featureFlags environment matrix', () => {
     });
     expect(flags.desktopFieldworkPanelsEnabled).toBe(fieldwork);
     expect(flags.desktopProjectInfoTabsEnabled).toBe(tabbed);
-    expect(flags.desktopDistributionOnlineEnabled).toBe(false);
+    expect(flags.desktopDistributionOnlineEnabled).toBe(fieldwork);
   });
 
   it.each([

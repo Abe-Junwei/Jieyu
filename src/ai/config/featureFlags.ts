@@ -164,7 +164,7 @@ const desktopFieldworkPanelsEnabled =
 
 const desktopProjectInfoLayoutEnabled =
   desktopFieldworkPanelsEnabled &&
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) === true;
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) !== false;
 
 export const featureFlags = {
   desktopOperationHistoryV1Enabled:
