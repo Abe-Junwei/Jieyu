@@ -1,3 +1,4 @@
+import { inlineReference } from './project-people-references.probe';
 import { randomUUID } from 'node:crypto';
 import { writeRequiredFieldValues } from '../src/db/desktop/customFields';
 import { person, codeKey } from './project-people.probe';
@@ -79,6 +80,7 @@ function erase(db: Db, id: string) {
     .prepare(
       `SELECT 1 FROM custom_field_values WHERE
  (target_type='speaker' AND target_id=@id) OR EXISTS(SELECT 1 FROM json_tree(value_json) WHERE atom=@id)
+ UNION ALL ${inlineReference}
  UNION ALL SELECT 1 FROM custom_field_definitions WHERE EXISTS(SELECT 1 FROM json_tree(default_value_json) WHERE atom=@id)
  UNION ALL SELECT 1 FROM units WHERE EXISTS(SELECT 1 FROM json_tree(analysis_graph_json) WHERE atom=@id)
  LIMIT 1`,

@@ -1,4 +1,5 @@
 // Trial begins after decoding an external annotation file. Only explicit source keys bind people.
+import { inlineReference } from './project-people-references.probe';
 import { randomUUID } from 'node:crypto';
 import { createManuscript } from '../src/db/desktop/manuscripts';
 import { insertManuscriptLanguages } from '../src/db/desktop/projectLanguages';
@@ -91,6 +92,7 @@ function remove(db: Db, mid: string, parts: Part[]) {
  UNION ALL SELECT 1 FROM unit_text_language_ranges WHERE text_id=@id
  UNION ALL SELECT 1 FROM unit_text_audios WHERE unit_text_id=@id
  UNION ALL SELECT 1 FROM custom_field_values WHERE target_id=@id OR EXISTS(SELECT 1 FROM json_tree(value_json) WHERE atom=@id)
+ UNION ALL ${inlineReference}
  UNION ALL SELECT 1 FROM custom_field_definitions d,json_tree(d.default_value_json) j WHERE j.atom=@id
  UNION ALL SELECT 1 FROM units u,json_tree(u.analysis_graph_json) j WHERE j.atom=@id
  UNION ALL SELECT 1 FROM unit_span_maps WHERE old_id=@id OR new_id=@id LIMIT 1`);

@@ -21,7 +21,7 @@ source_of_truth: decision-index
 
 [ADR-0181](./0181-multilingual-text-ranges-format.md) 接受多语言正文范围、草稿基准及物理格式合同。
 
-[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。[ADR-0183](./0183-desktop-write-history-coverage.md) 记录桌面持久写入的历史覆盖与例外审批。[ADR-0184](./0184-manuscript-creation-time-and-asset-capture.md) 将采集时间地点限定到资料，转写稿只读创建时间。[ADR-0185](./0185-project-and-fieldwork-metadata.md) 记录原 3b 并入田野元信息。[ADR-0186](./0186-basic-orthography-conversion.md) 确认基础正字法转换。[ADR-0187](./0187-project-language-directory-format.md) 记录项目语言目录本地存储决策。[ADR-0188](./0188-project-people-and-interlocutors.md) 记录项目人物、角色归属和语段会话人语义。[ADR-0189](./0189-segment-interlocutor-exclusion.md) 记录语段会话人身份互斥与批量改派。[ADR-0190](./0190-desktop-exchange-people.md) 区分普通导出、匿名视频分享和完整备份的人物信息。下一号是 **0191**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。[ADR-0183](./0183-desktop-write-history-coverage.md) 记录桌面持久写入的历史覆盖与例外审批。[ADR-0184](./0184-manuscript-creation-time-and-asset-capture.md) 将采集时间地点限定到资料，转写稿只读创建时间。[ADR-0185](./0185-project-and-fieldwork-metadata.md) 记录原 3b 并入田野元信息。[ADR-0186](./0186-basic-orthography-conversion.md) 确认基础正字法转换。[ADR-0187](./0187-project-language-directory-format.md) 记录项目语言目录本地存储决策。[ADR-0188](./0188-project-people-and-interlocutors.md) 记录项目人物、角色归属和语段会话人语义。[ADR-0189](./0189-segment-interlocutor-exclusion.md) 记录语段会话人身份互斥与批量改派。[ADR-0190](./0190-desktop-exchange-people.md) 区分普通导出、匿名视频分享和完整备份的人物信息。[ADR-0191](./0191-annotation-import-people-undo.md) 记录候选 51 标注导入的人物撤销范围。下一号是 **0192**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 0179 同号的[视频原件授权与兼容副本](./0179-video-proxy-backup-and-sharing.md)与 CLI 写入授权分别保留原文件名，引用时带标题区分。
 

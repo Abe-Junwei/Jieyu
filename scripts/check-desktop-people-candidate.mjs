@@ -3,21 +3,31 @@ import { execFileSync } from 'node:child_process';
 import { accessSync } from 'node:fs';
 import { differences, inventory } from './check-desktop-people-fields.mjs';
 
+import { loadCutoverSources, cutoverRoutes } from './lib/desktop-people-cutover.mjs';
+
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 1 || args[0] !== '--check-exit'))
-  throw Error('Usage: node scripts/check-desktop-people-candidate.mjs [--check-exit]');
+if (args.length && (args.length !== 1 || !['--check-exit', '--inventory'].includes(args[0])))
+  throw Error('Usage: node scripts/check-desktop-people-candidate.mjs [--check-exit|--inventory]');
 
 const counts = inventory();
 const legacy = differences(51, counts);
-const matches = Object.values(counts).reduce((sum, value) => sum + value, 0);
+const matches = Object.values(counts).reduce((sum, value) => sum + value.count, 0);
 const summary = `[people-51] legacy fields ${legacy.length ? 'HOLD' : 'clear'} (${legacy.length} files, ${matches} matches)`;
-if (args.length) {
+if (args[0] === '--inventory') {
+  console.log(
+    JSON.stringify({ fields: counts, routes: cutoverRoutes(loadCutoverSources()) }, null, 2),
+  );
+} else if (args.length) {
   console.log(summary);
   if (legacy.length) {
     console.error(legacy.join('\n'));
     process.exitCode = 1;
   }
 } else {
+  const routes = cutoverRoutes(loadCutoverSources());
+  console.log(
+    `[people-51] ${new Set(routes.map((r) => r.method)).size} methods, ${routes.length} registered scenarios`,
+  );
   // Exact paths prevent a removed test file from silently shrinking this matrix.
   const probes = [
     'compat',
@@ -33,6 +43,8 @@ if (args.length) {
     'p4-exchange',
     'p5',
     'p6',
+    'cutover',
+    'import-undo',
   ];
   const desktop = [
     'formatFreeze',
@@ -45,6 +57,10 @@ if (args.length) {
     'speakerInheritance',
     'speakerReceipts',
     'editReceipts',
+    'customFieldReferences',
+    'recordingTarget',
+    'layerLaneLocks',
+    'foreignImport',
     'unitViewScope',
     'unitSplit',
     'unitMerge',
@@ -72,6 +88,8 @@ if (args.length) {
     ['node_modules/vitest/vitest.mjs', 'run', '--no-cache', '--maxWorkers=3', ...files],
     { stdio: 'inherit' },
   );
-  console.log('[people-51] isolated checks passed. Production approval is separate.');
+  console.log(
+    '[people-51] format 50 controls and isolated checks passed. Production approval is separate.',
+  );
   console.log(summary);
 }
