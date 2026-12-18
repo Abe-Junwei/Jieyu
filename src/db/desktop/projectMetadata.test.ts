@@ -2756,3 +2756,35 @@ it('sorts an inline dialect before its child and refuses undo with another survi
     varietyKind: 'dialect',
   });
 });
+
+it.each(['place', 'removePlace'] as const)(
+  'matches an imported place id byte for byte on %s',
+  (action) => {
+    const f = fixture();
+    f.db.exec(`INSERT INTO language_distribution_places(id,language_id,description,sort_order)
+            VALUES ('p','lang','Valley',0), (' p ','lang','Harbor',1)`);
+    const read = () =>
+      f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+    const before = read().profile!.places;
+    const changed = { ...before[1]!, description: 'Port' };
+    const after = action === 'place' ? [before[0], changed] : [before[0]];
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision: read().revision,
+      operationId: crypto.randomUUID(),
+      change: action === 'place' ? { action, value: changed } : { action, recordId: changed.id },
+    });
+    expect(read().profile!.places).toEqual(after);
+    for (const direction of ['undo', 'redo'] as const) {
+      f.call('history.' + direction, f.request('project/project', direction, direction + '-place'));
+      expect(read().profile!.places).toEqual(direction === 'undo' ? before : after);
+    }
+    resetDesktopSessions();
+    const opened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'lang' }),
+    ).toMatchObject({
+      profile: { places: after },
+    });
+  },
+);

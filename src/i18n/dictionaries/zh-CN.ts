@@ -521,6 +521,8 @@ export const zhCNDictionary = {
   'app.directory.place': '地点',
   'app.directory.addPlace': '添加地点',
   'app.directory.editPlace': '编辑地点',
+  'app.directory.deletePlace': '删除地点',
+  'app.directory.deletePlaceConfirm': '确定删除列表中的第 {index} 个地点「{name}」吗？',
   'app.directory.savePlace': '保存地点',
   'app.directory.placeName': '地点名称或描述',
   'app.directory.degrees': '度',

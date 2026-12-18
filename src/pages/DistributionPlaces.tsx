@@ -1,14 +1,17 @@
+import { FormDeleteConfirmation } from '../components/ui/FormLayout';
+import { IconTipTrigger } from '../components/ui/IconTip';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { coordinate } from './placeCoordinates';
 import type { Place } from '../app/desktopProjectReadPageAccess';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import { getCountryOptions } from './languageMetadataWorkspace.country';
 export function DistributionPlaces({
   places,
   selected,
   start,
+  remove,
   add,
   select,
   create,
@@ -19,6 +22,7 @@ export function DistributionPlaces({
   places: Place[];
   selected: string;
   start: (p: Place) => void;
+  remove: (p: Place) => void;
 }) {
   const locale = useLocale();
   const countries = getCountryOptions(locale);
@@ -90,16 +94,36 @@ export function DistributionPlaces({
                     )}
                   </td>
                   <td>
-                    <PanelButton
-                      variant="ghost"
-                      size="compact"
-                      aria-label={
-                        t(locale, 'app.directory.edit') + ' · ' + name + ' ' + (index + 1)
-                      }
-                      onClick={() => start(place)}
-                    >
-                      {t(locale, 'app.directory.edit')}
-                    </PanelButton>
+                    <div className="place-actions">
+                      <PanelButton
+                        data-edit-place
+                        variant="ghost"
+                        size="compact"
+                        aria-label={
+                          t(locale, 'app.directory.edit') + ' · ' + name + ' ' + (index + 1)
+                        }
+                        onClick={() => start(place)}
+                      >
+                        {t(locale, 'app.directory.edit')}
+                      </PanelButton>
+                      <IconTipTrigger label={t(locale, 'app.directory.deletePlace')}>
+                        <PanelButton
+                          data-delete-place
+                          variant="ghost"
+                          size="compact"
+                          aria-label={
+                            t(locale, 'app.directory.deletePlace') +
+                            ' · ' +
+                            name +
+                            ' ' +
+                            (index + 1)
+                          }
+                          onClick={() => remove(place)}
+                        >
+                          <JieyuIcon name="Trash2" className={JIEYU_ICON_INLINE} />
+                        </PanelButton>
+                      </IconTipTrigger>
+                    </div>
                   </td>
                 </tr>
               );
@@ -108,5 +132,50 @@ export function DistributionPlaces({
         </table>
       )}
     </section>
+  );
+}
+
+export function PlaceDeletion({
+  place,
+  index,
+  onCancel,
+  onConfirm,
+}: {
+  place: Place;
+  index: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const locale = useLocale();
+  const country =
+    getCountryOptions(locale).find((c) => c.value === place.country_code)?.label ??
+    place.country_code;
+  const point =
+    place.latitude !== null && place.longitude !== null
+      ? coordinate(place.latitude, 'latitude') + '  ' + coordinate(place.longitude, 'longitude')
+      : null;
+  const name = [place.description, country, point].filter(Boolean).join(' · ');
+  const label = t(locale, 'app.directory.deletePlace');
+  return (
+    <div
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
+        e.stopPropagation();
+        if (!e.currentTarget.closest(':disabled')) onCancel();
+      }}
+    >
+      <FormDeleteConfirmation
+        title={label}
+        description={
+          index < 0
+            ? t(locale, 'app.workspace.loading')
+            : tf(locale, 'app.directory.deletePlaceConfirm', { name, index: index + 1 })
+        }
+        confirm={label}
+        blocked={index < 0}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />
+    </div>
   );
 }

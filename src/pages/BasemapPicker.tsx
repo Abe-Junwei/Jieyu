@@ -36,7 +36,7 @@ export function BasemapPicker({
     if (!editing) return;
     form.current?.querySelector('input')?.focus();
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !form.current?.closest('[inert]')) {
         e.preventDefault();
         e.stopPropagation();
         if (!form.current?.querySelector(':disabled')) close();
@@ -61,6 +61,7 @@ export function BasemapPicker({
   const items: ContextMenuItem[] = [
     {
       label: osm,
+      selectionVariant: 'check',
       selectionState: connection?.provider === 'osm' ? 'selected' : 'unselected',
       onClick: () => {
         if (connection?.provider !== 'osm') void apply({ provider: 'osm' });
@@ -70,6 +71,7 @@ export function BasemapPicker({
   if (custom)
     items.push({
       label: custom,
+      selectionVariant: 'check',
       selectionState: connection?.provider === 'xyz' ? 'selected' : 'unselected',
       onClick: () => {
         if (connection?.provider !== 'xyz') void apply({ provider: 'saved-xyz' });
@@ -89,7 +91,11 @@ export function BasemapPicker({
         aria-expanded={!!menu}
         aria-label={t(locale, 'app.projectInfo.switchMap')}
         disabled={!save || connection === undefined || pending}
+        onMouseDown={(e) => {
+          if (menu) e.stopPropagation();
+        }}
         onClick={(e) => {
+          if (menu) return setMenu(null);
           if (editing) {
             close();
             return;
@@ -106,6 +112,8 @@ export function BasemapPicker({
       </PanelButton>
       {menu && (
         <ContextMenu
+          appearance="desktop-transcription"
+          className="desktop-choice-menu"
           {...menu}
           items={items}
           onClose={() => {
@@ -117,7 +125,7 @@ export function BasemapPicker({
       {editing && (
         <form
           ref={form}
-          className="place-map-config"
+          className="desktop-popover place-map-config"
           onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {
             e.preventDefault();

@@ -100,12 +100,16 @@ function fixture(
   let drop = unknown;
   let failRefresh = false;
   let failDetail = false;
+  let failRemove = false;
   let roleOnly = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
+      if (failRemove && method === 'catalog.updateLanguage') {
+        throw Error('write rejected');
+      }
       if (failDetail && method === 'catalog.getLanguage') {
         failDetail = false;
         throw Error('detail interrupted');
@@ -124,6 +128,7 @@ function fixture(
         drop &&
         (method === 'orthographies.create' ||
           method === 'project.metadata.update' ||
+          method === 'catalog.updateLanguage' ||
           method === 'manuscripts.createConfigured' ||
           method === 'units.inspectEdit')
       )
@@ -178,11 +183,17 @@ function fixture(
     requireRoleOnly: () => {
       roleOnly = true;
     },
+    rejectRemoval: (reject: boolean) => {
+      failRemove = reject;
+    },
     interruptDetail: () => {
       failDetail = true;
     },
     interruptRefresh: () => {
       failRefresh = true;
+    },
+    loseResponse: () => {
+      drop = true;
     },
     allow: () => {
       drop = false;
@@ -1888,4 +1899,73 @@ it('reloads competing project edits without overwriting them from the switch', a
   fireEvent.click(toggle);
   await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
   expect(f.read().title.und).toBe('External name');
+});
+
+it('confirms the intended place, keeps the draft on cancel and reopens only surviving places', async () => {
+  const f = workspaceFixture();
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(screen.getByRole('tab', { name: 'Language distribution' }));
+  const button = (name: string | RegExp) => screen.getByRole('button', { name });
+  const input = () => screen.getByLabelText('Place name or description');
+  const read = (session = f.sessionId) =>
+    (
+      callDesktopSession(session, 'catalog.getLanguage', { id: 'language' }) as {
+        profile: { places: { description: string }[] };
+      }
+    ).profile.places;
+  await screen.findByRole('button', { name: 'Add place' });
+  for (const name of ['Valley', 'Harbor']) {
+    fireEvent.click(button('Add place'));
+    fireEvent.change(input(), { target: { value: name } });
+    fireEvent.click(button('Save place'));
+    await screen.findByText(name);
+  }
+  const original = read();
+  fireEvent.click(button(/Edit · Valley/));
+  fireEvent.change(input(), { target: { value: 'Uncommitted' } });
+  fireEvent.click(button('Delete place'));
+  expect(button('Cancel')).toHaveFocus();
+  expect(screen.getByRole('form')).toHaveTextContent('Valley');
+  fireEvent.click(button('Cancel'));
+  expect(input()).toHaveValue('Uncommitted');
+  expect(button('Delete place')).toHaveFocus();
+  fireEvent.click(button('Cancel'));
+  const remove = () => button(/Delete place · Valley/);
+  fireEvent.click(remove());
+  fireEvent.click(button('Cancel'));
+  expect(remove()).toHaveFocus();
+  expect(read()).toEqual(original);
+  fireEvent.click(remove());
+  f.rejectRemoval(true);
+  fireEvent.click(button('Delete place'));
+  await screen.findByText(/Could not save/);
+  expect(read()).toEqual(original);
+  f.rejectRemoval(false);
+  f.loseResponse();
+  fireEvent.click(button('Delete place'));
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(button('Delete place')).toBeDisabled();
+  expect(read()).toEqual([original[1]]);
+  f.allow();
+  fireEvent.click(retry);
+  await waitFor(() => expect(button(/Edit · Harbor/)).toHaveFocus());
+  expect(read()).toEqual([original[1]]);
+  cleanup();
+  const scopeId = 'project/project';
+  const state = (id: string) =>
+    callDesktopSession(f.sessionId, 'history.state', { scopeId: id }) as ReturnType<
+      typeof import('../db/desktop/sessionHistory').historyState
+    >;
+  for (const direction of ['undo', 'redo'] as const) {
+    const frame = state(scopeId)[direction].at(-1)!;
+    await callDesktopSession(f.sessionId, 'history.' + direction, {
+      scopeId,
+      operationId: direction + '-place',
+      frameId: frame.frameId,
+      revisions: Object.fromEntries(frame.scopeIds.map((id) => [id, state(id).revision])),
+    });
+    expect(read()).toEqual(direction === 'undo' ? original : [original[1]]);
+  }
+  resetDesktopSessions();
+  expect(read(openDesktopSession(f.folder, [f.folder]).sessionId)).toEqual([original[1]]);
 });

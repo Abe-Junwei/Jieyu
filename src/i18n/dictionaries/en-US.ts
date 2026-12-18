@@ -565,6 +565,8 @@ export const enUSDictionary = {
   'app.directory.place': 'Place',
   'app.directory.addPlace': 'Add place',
   'app.directory.editPlace': 'Edit place',
+  'app.directory.deletePlace': 'Delete place',
+  'app.directory.deletePlaceConfirm': 'Delete place {index} from this list (“{name}”)?',
   'app.directory.savePlace': 'Save place',
   'app.directory.placeName': 'Place name or description',
   'app.directory.degrees': 'Degrees',

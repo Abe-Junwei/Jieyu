@@ -21,7 +21,7 @@ export function usePlaceToolFocus({
   useEffect(() => {
     if (!picking && !results && !settings) return;
     function escape(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || root.current?.closest('[inert]')) return;
       e.preventDefault();
       e.stopPropagation();
       if (settings || results) {

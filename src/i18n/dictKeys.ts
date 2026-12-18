@@ -507,6 +507,8 @@ export const DICT_KEYS = [
   'app.directory.place',
   'app.directory.addPlace',
   'app.directory.editPlace',
+  'app.directory.deletePlace',
+  'app.directory.deletePlaceConfirm',
   'app.directory.savePlace',
   'app.directory.placeName',
   'app.directory.degrees',

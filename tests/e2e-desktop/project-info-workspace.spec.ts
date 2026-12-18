@@ -253,22 +253,40 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 name: zh ? '配置自定义 XYZ…' : 'Configure custom XYZ…',
               });
               await expect(osm).toHaveAttribute('aria-checked', 'true');
+              await expect(page.getByRole('menu')).toHaveClass(/desktop-tx-context-menu/);
+              await expect(osm.locator('.context-menu-item-selection-check')).toBeVisible();
+              await page.keyboard.press('End');
+              await expect(config).toBeFocused();
+              await page.keyboard.press('Home');
+              await expect(osm).toBeFocused();
+              await page.keyboard.press('ArrowDown');
+              await expect(config).toBeFocused();
+              await page.keyboard.press('ArrowUp');
+              await expect(osm).toBeFocused();
               await expect(workspace.locator('[name=template]')).toHaveCount(0);
               await page.keyboard.press('Escape');
               await expect(switcher).toBeFocused();
+              await switcher.click();
+              await switcher.click();
+              await expect(config).toHaveCount(0);
               await switcher.click();
               await config.click();
               await expect(map).toBeVisible();
               await expect(workspace.locator('[name=template]')).toBeFocused();
               await map.evaluate((el) => el.setAttribute('data-same-map', 'yes'));
+              await workspace.locator('[name=template]').fill('https://tiles.example.test/invalid');
+              await workspace.locator('[name=credit]').fill('Test tiles');
+              const saveBasemap = workspace.getByRole('button', {
+                name: zh ? '保存底图' : 'Save basemap',
+              });
+              await saveBasemap.click();
+              await expect(workspace.locator('.place-map-config [role=alert]')).toBeVisible();
+              await expect(switcher).toHaveText('OpenStreetMap');
               await workspace
                 .locator('[name=template]')
                 .fill('https://tiles.example.test/{z}/{x}/{y}.png');
-              await workspace.locator('[name=credit]').fill('Test tiles');
               await capturePanelThemes(workspace, 'info-map-settings');
-              await workspace
-                .getByRole('button', { name: zh ? '保存底图' : 'Save basemap' })
-                .click();
+              await saveBasemap.click();
               await expect(switcher).toHaveText('tiles.example.test');
               await expect
                 .poll(async () =>
@@ -280,6 +298,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(map).toBeVisible();
               await switcher.click();
               await expect(xyz).toHaveAttribute('aria-checked', 'true');
+              await capturePanelThemes(page.getByRole('menu'), 'info-basemap-menu');
               await osm.click();
               await expect(switcher).toHaveText('OpenStreetMap');
               await expect(map).toBeVisible();
@@ -372,6 +391,36 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(workspace.locator('.distribution-table')).toContainText('Picked valley');
               await workspace.locator('.distribution-table tbody button').first().click();
               const submitPlace = bar.locator('[data-form-command=submit]');
+              await workspace.locator('.place-dms input').nth(2).focus();
+              await expect(workspace.locator('.place-dms').first()).toHaveCSS(
+                'border-top-width',
+                '0px',
+              );
+              await capturePanelThemes(workspace, 'info-place-edit');
+              const deleteDraft = workspace.getByRole('button', {
+                name: zh ? '删除地点' : 'Delete place',
+                exact: true,
+              });
+              await description.fill('Unsaved name');
+              await workspace
+                .getByRole('button', { name: zh ? '清除坐标' : 'Clear coordinates' })
+                .click();
+              await expect(workspace.locator('.place-dms input').first()).toHaveValue('');
+              await pick.click();
+              await deleteDraft.click();
+              const confirm = workspace.locator('.form-delete-confirmation');
+              await expect(confirm).toContainText('Picked valley');
+              await expect(confirm).toContainText('°');
+              await expect(workspace.locator('.place-pin-label')).toHaveText('Picked valley');
+              await expect(confirm.locator('button').first()).toBeFocused();
+              await page.keyboard.press('Escape');
+              await expect(deleteDraft).toBeFocused();
+              await expect(description).toHaveValue('Unsaved name');
+              await page.keyboard.press('Escape');
+              await expect(pick).toHaveAttribute('aria-pressed', 'false');
+              await expect(workspace.locator('.place-dms input').first()).toHaveValue('');
+              await bar.locator('[data-form-command=cancel]').click();
+              await workspace.locator('.distribution-table [data-edit-place]').first().click();
               await expect(submitPlace).toBeDisabled();
               const direction = workspace.locator('.place-dms select').first();
               const original = await direction.inputValue();
@@ -454,7 +503,31 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               );
               await expect(map).toBeVisible();
             }
+            const stationRow = workspace
+              .locator('.distribution-table tr')
+              .filter({ hasText: 'Field station' });
+            const trash = stationRow.locator('[data-delete-place]');
+            await stationRow.locator('[data-edit-place]').focus();
+            await page.keyboard.press('Tab');
+            await expect(trash).toBeFocused();
             await capturePanelThemes(workspace, 'info-workspace-distribution');
+            await trash.press('Enter');
+            const deletion = workspace.locator('.form-delete-confirmation');
+            await expect(deletion).toContainText('Field station');
+            await expect(deletion.locator('button').first()).toBeFocused();
+            await capturePanelThemes(workspace, 'info-place-delete');
+            await deletion.locator('button').first().click();
+            await expect(trash).toBeFocused();
+            await trash.click();
+            await deletion.getByRole('button', { name: zh ? '删除地点' : 'Delete place' }).click();
+            await expect(stationRow).toHaveCount(0);
+            await expect(workspace.locator('.info-summary dd').last()).toHaveText('0');
+            await expect(
+              workspace
+                .locator('.distribution-table tr')
+                .filter({ hasText: 'Riverside' })
+                .locator('[data-edit-place]'),
+            ).toBeFocused();
             if (online) {
               const tools = workspace.locator('.place-tools');
               await tools
@@ -467,7 +540,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await workspace
                 .locator('.distribution-table tr')
                 .filter({ hasText: 'Riverside' })
-                .locator('td:last-child button')
+                .locator('[data-edit-place]')
                 .click();
               await tools.getByRole('button', { name: zh ? '地图点选' : 'Pick on map' }).click();
               await map.click({ position: { x: 125, y: 95 } });
@@ -691,6 +764,27 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await capture('scheme-narrow-dark');
+        await workspace.locator('.info-heading select').selectOption('distribution');
+        await workspace
+          .locator('.directory-choice')
+          .filter({ hasText: zh ? '英语' : 'English' })
+          .first()
+          .click();
+        await workspace
+          .locator('.distribution-table tr')
+          .filter({ hasText: 'Riverside' })
+          .locator('[data-edit-place]')
+          .click();
+        await workspace.locator('.place-dms input').last().focus();
+        await capturePanelThemes(workspace, 'info-place-narrow');
+        expect(
+          await workspace
+            .locator('.place-dms input, .place-dms select, .place-fields')
+            .evaluateAll((nodes) =>
+              nodes.every((node) => node.scrollWidth <= node.clientWidth + 1),
+            ),
+        ).toBe(true);
+        await bar.locator('[data-form-command=cancel]').click();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
         await expectInlineChoices(working.locator('label'), 4);
@@ -734,6 +828,11 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
             ),
           );
+          expect(
+            languages
+              .flatMap((lang) => lang.profile?.places ?? [])
+              .some((place) => place.description === 'Field station'),
+          ).toBe(false);
           const moved = languages
             .flatMap((lang) => lang.profile?.places ?? [])
             .find((p) => p.description === 'Riverside');

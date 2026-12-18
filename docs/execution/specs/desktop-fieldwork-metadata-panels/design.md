@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -624,3 +624,11 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - 地图上方常驻搜索框、「搜索」「地图点选」和搜索设置。搜索结果靠左、设置靠右，浮层在工具栏下方覆盖地图，服务与凭据纵向排列，关闭后回到搜索框。参考 [ArcGIS Pro 的定位面板](https://pro.arcgis.com/en/pro-app/3.6/help/data/geocoding/find-places-on-the-map.htm)分开查询与服务管理，沿用 [Google My Maps](https://support.google.com/mymaps/answer/3024925?hl=en-GB) 搜索或落点后确认添加的流程。
 - 输入不自动联网。提交才发送搜索词。进入点选模式后单击一次地图，退出模式并填写原始坐标。Esc 取消。未配置地名服务仅更新坐标，已配置则在披露目标服务后按用户点选反查。沿用 LocationIQ 或自有 Nominatim 的同源标准路径，不向其他服务转发。
 - [Nominatim](https://nominatim.org/release-docs/latest/api/Reverse/) 和 [LocationIQ](https://docs.locationiq.com/docs/reverse-geocoding) 的反查结果只用于填写地名及国家或地区，附近地物的坐标不能替换点选坐标。手填优先，等待识别时禁止保存，失败保留坐标。新操作替代旧请求，取消丢弃草稿。保存沿用既有地点写入和撤销路径，项目格式不变。
+
+### 语言分布的坐标、底图和删除地点（2026-12-18）
+
+- **设计状态与授权**　按用户要求调整新版语言分布页，沿用上节的分栏、地图视野、度分秒、方向和项目保存边界。以下局部规则替代 05、12、23、63、122–129 中相应的坐标外框和地点操作。Pixso 已核对，画布未改。其余画面及旧版布局继续沿用。
+- **输入依据**　[Google 地图](https://support.google.com/maps/answer/18539?hl=en)在搜索框接受纬度在前的整串度分秒，[ArcGIS Pro](https://pro.arcgis.com/en/pro-app/3.6/help/mapping/navigation/go-to-xy.htm)允许用单位或空格分段，也能用方向字母标示半球。[LatLong.net](https://www.latlong.net/degrees-minutes-seconds-to-decimal-degrees)把每轴的度、分、秒拆成三个带单位的输入段。这里保留逐段键入和独立方向选择，用 °、′、″ 和短底线标出输入位置。去掉整轴边框，只加深焦点段的底线，越界和缺失轴在原位提示。未新增整串粘贴解析。
+- **组件与变量**　参照公共表单 289:1705、行内按钮 11:29224 和菜单项 11:29819／11:29828。底图复用桌面 ContextMenu 的 264px 菜单与勾选状态，长主机名可换行，配置面板用 desktop-popover。分段输入复用 --border-control、--focus-color 和 --state-danger-solid。触屏显示删除按钮，鼠标悬停或键盘聚焦行时在「编辑」旁显示 Trash2。已存地点的表单右上角直接显示「删除地点」，与只改草稿的「清除坐标」分开。
+- **取消与提交**　FormDeleteConfirmation 默认聚焦取消，按列表序号、已保存的地名、地区和坐标核对目标。确认期间暂停地图操作。取消或 Esc 返回原按钮并保留草稿。确认只提交 removePlace，按语言与原始地点 ID 精确匹配，编辑地点也不修剪 ID。写入失败保留确认页，回执未知锁定提交并查原操作。成功后回到下行、上行或添加入口。沿用项目撤销与重做，无格式变更。
+- **运行证据**　基线 cd3547954，初始工作区干净。打开新版项目信息 → 语言分布，复现蓝点菜单、整轴边框和隐藏移除。以 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1、VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=1 运行 [project information workspace](../../../../tests/e2e-desktop/project-info-workspace.spec.ts)，中英文亮暗与 800×600、140% 字号下核对分段输入，验证菜单键盘、错误模板更正、取消删除、删除未标注地点、退出并重开 Electron。截图见本地 test-results/project-info-workspace-project-information-workspace-*/panel-info-*，摘要见 [面板记录](../../../../design/jieyu-paper/panel-acceptance.json)。使用模拟瓦片与地名服务。拒写、丢回执、撤销、重做与重开由 [表单测试](../../../../src/pages/DesktopMetadataDialog.test.tsx)和[目录测试](../../../../src/db/desktop/projectMetadata.test.ts)通过 SQLite 会话验证。

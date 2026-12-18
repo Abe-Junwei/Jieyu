@@ -1,11 +1,12 @@
 import { PlaceFields, type Inputs } from './PlaceFields';
 import { parseDms } from './placeCoordinates';
 import { LegacyPlaceFields } from './LegacyPlaceFields';
-import { DistributionPlaces } from './DistributionPlaces';
+import { DistributionPlaces, PlaceDeletion } from './DistributionPlaces';
 import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DesktopPlaceMap } from './DesktopPlaceMap';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
+import { usePlaceFocus } from './usePlaceFocus';
 import type { Place } from '../app/desktopProjectReadPageAccess';
 import { DirectoryFooter } from './DirectoryFooter';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -42,32 +43,16 @@ export function DesktopDistribution({
   const [resolving, setResolving] = useState(false);
   const [selected, select] = useState('');
   const manual = useRef({ description: false, country: false });
-  const restore = useRef<string | null | undefined>(undefined);
-  const add = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (editing || restore.current === undefined) return;
-    const target =
-      places.find((p) => p.id === restore.current) ??
-      (restore.current === '' ? places.at(-1) : undefined);
-    restore.current = undefined;
-    if (target) {
-      const group = document.getElementById('place-' + target.id)?.closest('details');
-      if (group) group.open = true;
-      select(target.id);
-      document
-        .getElementById('place-' + target.id)
-        ?.querySelector<HTMLButtonElement>('button:last-child')
-        ?.focus();
-    } else add.current?.focus();
-  }, [editing, places]);
-  const start = (place: Place) => {
+  const { add, restore } = usePlaceFocus(editing, places, select);
+  const deleting = editing === 'removePlace' || editing === 'removeEditedPlace';
+  const start = (place: Place, remove = false) => {
     manual.current = { description: false, country: false };
-    restore.current = place.id || null;
+    restore.current = { id: place.id || null, remove };
     setRaw({});
     origin.current = place;
     setDraft(place);
     select(place.id);
-    edit('place');
+    edit(remove ? 'removePlace' : 'place');
   };
   const marked = places.filter((p) => p.latitude !== null);
   const title = (p: Place) =>
@@ -76,7 +61,8 @@ export function DesktopDistribution({
       .filter(Boolean)
       .join(' · ') ||
     t(locale, 'app.directory.place');
-  const saved = places.find((p) => p.id === draft.id);
+  const index = places.findIndex((p) => p.id === draft.id);
+  const saved = places[index];
   const unchanged =
     saved &&
     saved.latitude === draft.latitude &&
@@ -93,6 +79,11 @@ export function DesktopDistribution({
         ) ||
         (!draft.description?.trim() && !draft.country_code && draft.latitude === null)));
   const current = modern && !editing && !selected ? (marked[0]?.id ?? '') : selected;
+  function cancelDelete() {
+    const fromRow = editing === 'removePlace';
+    restore.current = { id: draft.id, remove: true };
+    edit(fromRow ? '' : 'place');
+  }
   const rows =
     !modern &&
     places.map((p, index) => (
@@ -179,60 +170,72 @@ export function DesktopDistribution({
           ))}
       </div>
       {online && (
-        <DesktopPlaceMap
-          describe={title}
-          host={host}
-          sessionId={sessionId}
-          languageId={language.id}
-          places={places}
-          draft={editing ? draft : null}
-          selected={current}
-          select={(id) => {
-            select(id);
-            if (id && !editing) {
-              const row = document.getElementById('place-' + id);
-              const group = row?.closest('details');
-              if (group) group.open = true;
-              row?.focus();
-            }
-          }}
-          change={(values, picking) => {
-            setRaw({});
-            if (!editing) return start({ ...empty, ...values });
-            origin.current = { ...draft, ...values };
-            if (values.description !== undefined)
-              manual.current = { description: false, country: false };
-            const { description, country } = manual.current;
-            setDraft((p) => ({
-              ...p,
-              ...(picking && !description && { description: null }),
-              ...(picking && !country && { country_code: null }),
-              ...values,
-            }));
-          }}
-          setResolving={setResolving}
-          resolvePoint={(point, id, name, country) => {
-            const keep = manual.current;
-            setDraft((p) =>
-              p.latitude === point.latitude && p.longitude === point.longitude && p.id === id
-                ? {
-                    ...p,
-                    description: keep.description ? p.description : name,
-                    country_code: keep.country ? p.country_code : country,
-                  }
-                : p,
-            );
+        <div inert={deleting}>
+          <DesktopPlaceMap
+            describe={title}
+            host={host}
+            sessionId={sessionId}
+            languageId={language.id}
+            places={places}
+            draft={deleting ? (saved ?? null) : editing ? draft : null}
+            selected={deleting ? draft.id : current}
+            select={(id) => {
+              select(id);
+              if (id && !editing) {
+                const row = document.getElementById('place-' + id);
+                const group = row?.closest('details');
+                if (group) group.open = true;
+                row?.focus();
+              }
+            }}
+            change={(values, picking) => {
+              setRaw({});
+              if (!editing) return start({ ...empty, ...values });
+              origin.current = { ...draft, ...values };
+              if (values.description !== undefined)
+                manual.current = { description: false, country: false };
+              const { description, country } = manual.current;
+              setDraft((p) => ({
+                ...p,
+                ...(picking && !description && { description: null }),
+                ...(picking && !country && { country_code: null }),
+                ...values,
+              }));
+            }}
+            setResolving={setResolving}
+            resolvePoint={(point, id, name, country) => {
+              const keep = manual.current;
+              setDraft((p) =>
+                p.latitude === point.latitude && p.longitude === point.longitude && p.id === id
+                  ? {
+                      ...p,
+                      description: keep.description ? p.description : name,
+                      country_code: keep.country ? p.country_code : country,
+                    }
+                  : p,
+              );
+            }}
+          />
+        </div>
+      )}
+      {deleting ? (
+        <PlaceDeletion
+          place={saved ?? draft}
+          index={index}
+          onCancel={cancelDelete}
+          onConfirm={() => {
+            restore.current = { id: places[index + 1]?.id ?? places[index - 1]?.id ?? null };
+            save({ action: 'removePlace', recordId: draft.id });
           }}
         />
-      )}
-      {editing ? (
+      ) : editing ? (
         <form
           className="distribution-place-form"
           onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {
             e.preventDefault();
             if (invalid) return;
-            restore.current = draft.id;
+            restore.current = { id: draft.id };
             save({
               action: 'place',
               value: { ...draft, description: draft.description?.trim() || null },
@@ -244,7 +247,7 @@ export function DesktopDistribution({
               origin={origin.current}
               draft={draft}
               raw={raw}
-              remove={() => save({ action: 'removePlace', recordId: draft.id })}
+              remove={() => edit('removeEditedPlace')}
               update={(values, inputs) => {
                 if (inputs) setRaw(inputs);
                 if ('description' in values) manual.current.description = true;
@@ -258,23 +261,20 @@ export function DesktopDistribution({
           <DirectoryFooter
             saveDisabled={invalid}
             cancel={() => {
-              restore.current = draft.id || null;
+              restore.current = { id: draft.id || null };
               edit('');
             }}
             title={t(locale, 'app.directory.savePlace')}
           />
         </form>
+      ) : modern ? (
+        <DistributionPlaces
+          {...{ places, selected: current, start, add, select }}
+          create={() => start(empty)}
+          remove={(p) => start(p, true)}
+        />
       ) : (
-        <>
-          {modern ? (
-            <DistributionPlaces
-              {...{ places, selected: current, start, add, select }}
-              create={() => start(empty)}
-            />
-          ) : (
-            rows
-          )}
-        </>
+        rows
       )}
     </>
   );

@@ -356,23 +356,39 @@
     ]
   },
   {
-    "scope": "asset-sort-menu",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "capturedAt": "2026-12-15T13:26:03.432Z",
+    "scope": "info-basemap-menu",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-18T03:25:17.503Z",
     "light": {
-      "image": "8b138bd51519fe00",
-      "focused": 5
+      "image": "c30f545c428b961f",
+      "focused": 3
     },
     "dark": {
-      "image": "c1f7ade9d28038b3",
-      "focused": 5
+      "image": "72e0f63d00878926",
+      "focused": 3
     },
     "files": {
-      "src/components/ContextMenu.tsx": "64cc253b37477430"
+      "src/components/ContextMenu.tsx": "047d9eb55017d7a6",
+      "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
     },
-    "keyboard": "键盘打开排序菜单，Esc 返回排序按钮，选择名称排序。",
-    "error": "排序菜单无表单校验，资料加载失败在资料页呈现。",
+    "keyboard": "底图菜单方向键、Home、End 逐项移动，Esc 回到切换地图，再点触发器收起，选择配置后焦点进入地址框。",
+    "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
     "related": [
+      {
+        "scope": "asset-sort-menu",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-15T13:26:03.432Z",
+        "light": {
+          "image": "8b138bd51519fe00",
+          "focused": 5
+        },
+        "dark": {
+          "image": "c1f7ade9d28038b3",
+          "focused": 5
+        },
+        "keyboard": "键盘打开排序菜单，Esc 返回排序按钮，选择名称排序。",
+        "error": "排序菜单无表单校验，资料加载失败在资料页呈现。"
+      },
       {
         "scope": "dashboard-tabs",
         "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
@@ -385,6 +401,21 @@
           "image": "e3df4a6151ae6dab",
           "focused": 1
         }
+      },
+      {
+        "scope": "motion-context-menu",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-16T02:50:01.609Z",
+        "light": {
+          "image": "6857ba1802a84a18",
+          "focused": 10
+        },
+        "dark": {
+          "image": "37ebd49cda91c8d4",
+          "focused": 10
+        },
+        "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
+        "error": "限制菜单高度并滚动 80 像素后关闭，验证退场副本未返回顶部，且退场后无残留。"
       }
     ]
   },
@@ -2243,24 +2274,6 @@
       "image": "1bb407df1683f63d",
       "focused": 2
     }
-  },
-  {
-    "scope": "motion-context-menu",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-16T02:50:01.609Z",
-    "light": {
-      "image": "6857ba1802a84a18",
-      "focused": 10
-    },
-    "dark": {
-      "image": "37ebd49cda91c8d4",
-      "focused": 10
-    },
-    "files": {
-      "src/styles/foundation/context-menu.css": "6b676e24881d7b74"
-    },
-    "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
-    "error": "限制菜单高度并滚动 80 像素后关闭，验证退场副本未返回顶部，且退场后无残留。"
   },
   {
     "scope": "layer-actions",
@@ -4310,13 +4323,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T03:04:43.523Z",
+    "capturedAt": "2026-12-18T03:25:11.951Z",
     "light": {
-      "image": "e5bfb53375fb2113",
+      "image": "0f32c2292b5461b4",
       "focused": 17
     },
     "dark": {
-      "image": "72f184ede271b6a1",
+      "image": "3ab2c4878dad8776",
       "focused": 17
     },
     "files": {
@@ -4325,7 +4338,7 @@
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "eab00c0f297beb60"
+      "src/styles/pages/project-info-workspace.css": "883397eded80c18e"
     },
     "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4335,7 +4348,9 @@
       "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
       "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。",
       "9e5ed221089401ac": "MapLibre 原生缩放按钮保持地图行为，按地图精稿与恢复全图统一为 32 像素。",
-      "1a45b8e6d6318227": "度分秒组合框共用外部轴标签，沿用公共 dialog-field-label 与元信息字号和行高。"
+      "1a45b8e6d6318227": "度分秒组合框共用外部轴标签，沿用公共 dialog-field-label 与元信息字号和行高。",
+      "ec70c8b7bb15cba1": "本次要求去掉整轴外框。度分秒和方向各用短底线，悬停和聚焦使用公共次级文字色和灰底，单段独立指示。",
+      "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。"
     },
     "related": [
       {
@@ -4380,26 +4395,26 @@
       {
         "scope": "info-workspace-distribution",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:04:59.584Z",
+        "capturedAt": "2026-12-18T03:25:26.829Z",
         "light": {
-          "image": "53659a82f412879f",
-          "focused": 27
+          "image": "10f0dda92689b010",
+          "focused": 30
         },
         "dark": {
-          "image": "f809d2f90c5378d5",
-          "focused": 27
+          "image": "b6b9c43a7b3c14a8",
+          "focused": 30
         }
       },
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:04:59.170Z",
+        "capturedAt": "2026-12-18T03:25:26.427Z",
         "light": {
-          "image": "2e7dade46f00c511",
+          "image": "24c597fc5b547729",
           "focused": 33
         },
         "dark": {
-          "image": "839ca01bbd71e3b8",
+          "image": "80bc6200a9fe415b",
           "focused": 33
         }
       }
@@ -4670,40 +4685,40 @@
   {
     "scope": "info-workspace-distribution",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T03:04:59.584Z",
+    "capturedAt": "2026-12-18T03:25:26.829Z",
     "light": {
-      "image": "53659a82f412879f",
-      "focused": 27
+      "image": "10f0dda92689b010",
+      "focused": 30
     },
     "dark": {
-      "image": "f809d2f90c5378d5",
-      "focused": 27
+      "image": "b6b9c43a7b3c14a8",
+      "focused": 30
     },
     "files": {
-      "src/pages/DesktopDistribution.tsx": "675415d001163bad",
+      "src/pages/DesktopDistribution.tsx": "2f5fc83aade9fe38",
       "src/pages/DesktopPlaceMap.tsx": "cd117d5b4efced6a",
       "src/pages/DirectoryFooter.tsx": "56e7d7d54d34a82f",
       "src/pages/DistributionMapPanel.tsx": "8c8dd44ed09b8262",
-      "src/pages/DistributionPlaces.tsx": "333c50cf1f57c0b7",
+      "src/pages/DistributionPlaces.tsx": "dfa29097d73ca01b",
       "src/pages/DistributionMapView.tsx": "ed251918d25eca72",
-      "src/pages/PlaceFields.tsx": "e893c7b9ba72aef5",
+      "src/pages/PlaceFields.tsx": "bb9cbd61376714d3",
       "src/pages/LegacyPlaceFields.tsx": "565b9bc461a49300",
       "src/pages/PlaceNote.tsx": "07589bdde8c87c07",
-      "src/pages/BasemapPicker.tsx": "c91f1e800fe7b60f"
+      "src/pages/BasemapPicker.tsx": "630368642227460d"
     },
-    "keyboard": "底图按钮打开列表，Esc 返回按钮。选配置自定义 XYZ 后焦点进入地址。直接切换 OSM 和已保存 XYZ，地点草稿保持，地图未卸载。度分秒及方向逐项聚焦。",
-    "error": "纬度 91 度和三位分钟均保留无效输入并禁用保存，更正后可提交。切换方向再还原后保存禁用，只改地名并重开读回精确坐标。",
+    "keyboard": "Tab 从行内编辑进入删除图标，Enter 打开确认并聚焦取消。点选期间按 Esc 取消删除回到编辑按钮「删除地点」，再按 Esc 退出点选。列表取消回原按钮，确认回相邻行编辑。800×600 和 140% 字号下逐段检查度分秒及方向。",
+    "error": "纬度 91 和三位分钟保留原文并禁用提交。无效 XYZ 模板报错后可改正再保存。确认只显示已保存的地点，取消保留未提交地名与已清空的坐标。拒写、丢失回执后重试及撤销重做由 DesktopMetadataDialog.test.tsx 验证。",
     "related": [
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:04:59.170Z",
+        "capturedAt": "2026-12-18T03:25:26.427Z",
         "light": {
-          "image": "2e7dade46f00c511",
+          "image": "24c597fc5b547729",
           "focused": 33
         },
         "dark": {
-          "image": "839ca01bbd71e3b8",
+          "image": "80bc6200a9fe415b",
           "focused": 33
         }
       },
@@ -4724,13 +4739,13 @@
       {
         "scope": "info-map-settings",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:04:49.566Z",
+        "capturedAt": "2026-12-18T03:25:16.411Z",
         "light": {
-          "image": "e860bdcc75a0ddb5",
+          "image": "bf8d20c560b41e71",
           "focused": 23
         },
         "dark": {
-          "image": "def6b8046611111a",
+          "image": "742b56c25e4992cc",
           "focused": 23
         }
       },
@@ -4746,11 +4761,50 @@
           "image": "885e9d630e001f29",
           "focused": 19
         }
+      },
+      {
+        "scope": "info-place-edit",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T03:25:23.429Z",
+        "light": {
+          "image": "9e32d1b06bf161f3",
+          "focused": 32
+        },
+        "dark": {
+          "image": "b7b1375bf3bf3419",
+          "focused": 32
+        }
+      },
+      {
+        "scope": "info-place-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T03:25:31.921Z",
+        "light": {
+          "image": "d7f694bdf3d8cbab",
+          "focused": 26
+        },
+        "dark": {
+          "image": "cef875cc82d3388a",
+          "focused": 26
+        }
+      },
+      {
+        "scope": "info-place-delete",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T03:25:27.055Z",
+        "light": {
+          "image": "bcf356a40be07a65",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b0d31a4142fdc7c6",
+          "focused": 11
+        }
       }
     ],
     "exceptions": {
-      "0f06c0d4f43b327e": "Pixso 23 度分秒组合框使用共享边框和标签，三个数字分段独立键盘聚焦，保留越界原文。",
-      "79c545af90e5f870": "Pixso 23 的半球选择与数字段同框，使用原生方向选项、独立无障碍名称和公共焦点色。"
+      "3b27eb4113745042": "度、分、秒分段必须独立输入并保留无效原文，复用字段标签、错误说明与公共焦点色，各段通过 aria-describedby 关联轴错误。",
+      "79c545af90e5f870": "半球选择与数字段按同一基线排列，原生选项保留方向键交互，复用公共下拉箭头与焦点色。"
     }
   },
   {

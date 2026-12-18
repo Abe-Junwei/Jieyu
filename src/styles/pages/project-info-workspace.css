@@ -516,7 +516,7 @@
   outline: 1px solid var(--focus-color);
 }
 .info-workspace .distribution-table tr > :last-child {
-  width: 5em;
+  width: 7em;
   padding-inline: 0;
   white-space: nowrap;
 }
@@ -545,7 +545,7 @@
   display: grid;
   gap: 16px;
   align-items: start;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 28em);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 31.2em);
   margin-bottom: 16px;
 }
 .place-fields > :not(.place-axes),
@@ -560,7 +560,7 @@
   min-width: 0;
 }
 .place-axes {
-  grid-template-columns: repeat(2, minmax(0, 13.5em));
+  grid-template-columns: repeat(2, minmax(0, 15em));
   row-gap: 8px;
   margin: 0;
 }
@@ -571,52 +571,59 @@
 }
 .place-dms {
   display: grid;
-  grid-template-columns: 3.2fr 2.6fr 4.2fr 3.4em;
-  max-width: 13.5em;
+  grid-template-columns: 3.4fr 2.8fr 4.8fr 3.4em;
+  gap: var(--space-1);
+  max-width: 15em;
   align-items: center;
-  min-height: var(--btn-h-md);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-control);
-  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
 }
 .place-dms span {
   display: flex;
   align-items: center;
+  gap: 2px;
   min-width: 0;
-  padding-inline-end: 6px;
 }
 .info-workspace .directory .place-fields .place-dms :is(.place-number, .place-direction) {
-  min-height: 0;
-  height: calc(var(--btn-h-md) - 2px);
-  border-radius: 0;
-  box-shadow: none;
+  height: var(--btn-h-md);
   min-width: 0;
   width: 100%;
-  padding: 0 2px;
+  padding: 0;
   background: transparent;
   border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border-control);
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: center;
   box-sizing: border-box;
 }
 .info-workspace .directory .place-fields .place-dms .place-direction {
   appearance: none;
-  border-inline-start: 1px solid var(--border-subtle);
-  padding-inline: 6px 22px;
-  background: var(--select-caret-icon) no-repeat right 8px center / 10px 10px;
-  text-align: center;
+  padding-inline-end: 18px;
+  background: var(--select-caret-icon) no-repeat right 4px center / 10px 10px;
 }
-.place-dms[aria-invalid='true'] {
+.info-workspace .directory .place-fields .place-dms :is(input, select):is(:hover, :focus) {
+  border-color: var(--text-secondary);
+  background-color: var(--gray-3);
+}
+/* Keep focus on the active numeric segment without enclosing the axis. */
+.info-workspace .directory .place-fields .place-dms :is(.place-number, .place-direction):focus {
+  box-shadow: inset 0 -2px var(--focus-color);
+}
+.info-workspace .directory .place-fields .place-dms[aria-invalid='true'] input {
   border-color: var(--state-danger-solid);
 }
-.place-dms:focus-within {
-  outline: 1px solid var(--focus-color);
+.place-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
 }
-.place-remove {
-  align-self: flex-end;
-  margin-bottom: 8px;
+@media (hover: hover) {
+  .distribution-place:not(:hover, :focus-within) [data-delete-place] {
+    opacity: 0;
+  }
 }
 .distribution-credit a {
   color: var(--text-primary);
@@ -793,10 +800,6 @@
 .place-results h3 {
   margin-bottom: 12px;
 }
-.info-workspace .place-dms :is(.place-number, .place-direction):focus-visible {
-  outline: 1.5px solid var(--focus-color);
-  outline-offset: -2px;
-}
 .distribution-map-body .directory-map:has([data-picking='true']) {
   outline: 2px solid var(--brand-solid);
   outline-offset: -2px;
@@ -805,18 +808,14 @@
 .distribution-map-body {
   position: relative;
 }
-.place-map-config {
+.distribution-map-body .place-map-config {
   position: absolute;
   top: 54px;
   left: 12px;
   z-index: var(--z-popover);
   box-sizing: border-box;
   width: min(416px, calc(100% - 24px));
-  padding: 16px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--surface-panel);
-  box-shadow: var(--shadow-popover);
+  padding: var(--space-4);
   max-height: 55dvh;
   overflow: auto;
 }
