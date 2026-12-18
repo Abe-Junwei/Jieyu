@@ -11,6 +11,8 @@ depends_on:
 
 # a1／a2 字段与保存技术设计
 
+> 2026-12-18 当前验收与结构设计见 [§34–36](#34-候选-50-前置验收复核)。格式 50、51 均未冻结，生产仍为候选 50。人物格式按 §35，取代早期匿名专号、旧列占位及名单宿主提案。
+>
 > 2026-12-16 修订见[项目人物与语段会话人实施提案](#31-项目人物与语段会话人实施提案)。冲突处按新增产品决定规划，旧正文仍记录当前实施或既有稿件依据。新稿尚未采用。
 
 **2026-12-14 分片状态**　[a2a](#16-a2a-冻结前复审2026-12-13)、[a2b](#20-a2b-冻结前复审) 和 [a2c](#22-a2c-冻结前复审) 技术设计均已接受，待正式实施。f2a、f2b、f2c 精稿均已采用。生产格式未冻结，运行验收未完成。当前证据和冻结判据见 [§29](#29-生产格式冻结复核)。
@@ -899,3 +901,57 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 定向 Vitest 33 文件 813 项通过，包含 365 项历史覆盖检查及 16 项第 0 批隔离用例。范围为 src/db/desktop 下 formatFreeze、schema、projectIntegrity、catalog、projectMetadata、languageDistribution、speakerAssign、speakerFields、speakerInheritance、sessionHistory、historyJump、unitMerge、unitSplit、operationContract、editReceipts、projectLock.process、dailyBackup、projectExchange、projectExchangePayload、openProject、historyCoverage、projectAssetContent、projectAssetOperations、projectAssets、projectAssetLifecycle、projectAssetPurge、projectAssetFiles、projectAssetCandidates、projectAssetImport、projectAssetMediaImport 以及 scripts/project-people 三组原有测试。主工程及 Electron 类型检查通过。隔离构建补齐指南依赖与本地提交历史后，启用 Dashboard 的 Electron 定向用例 `1d2 asset library UI import duplicate edit preview and reopen` 中英文各通过一次，验证导入、重复处理、编辑及重开。异常包和错绑由上述数据库及桌面会话用例覆盖。
 
 M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panels/design.md#第-1-批公共布局验证)。同一干净发布候选的完整 M1、M2、M8，真实自配地名服务、限流与署名、安装包内驱动、适用平台签名和公证仍待发布专项。未启动发布，未使用真实项目，未改变布局开关或兼容策略。
+
+## 35 候选 51 正式结构设计
+
+2026-12-18。按 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md)、[ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 和本轮 A、B、A 决定，a2b 整体设计，档案与转写分批开放。50 独立核定后才能分配下一正式版本。此处的 51 是候选称呼。只对合成新库执行 [试验 DDL](../../../../scripts/project-people-round2.schema.ts)，未登记正式版本、生产摘要或客户端写入。旧版、仅配置库、旧包及未知历史载荷均按 §33.2 拒绝，原件不变。无迁移、按名配对或降级写入。
+
+### 35.1 物理增量与宿主
+
+相对 §34，试验为 55 张原表加 13 张关系表。下表及试验 DDL 给出拟用列、键和索引。沿用 §8.2 的非空稳定 ID、修订安全整数、外键及实际变化才递增约束。日期存有效公历日，空白文本归空，枚举不接收显示译名。正式建库应直接生成目标 CREATE 语句。试验复用了第 0 批建表文本，不能充当生产迁移脚本。
+
+| 表 | 增量、约束与读写边界 |
+| --- | --- |
+| project | 增加 person_high_water、roster_revision，默认 0。前者记录自动序号上界，后者保护项目成员、词项和角色变更。保留已有项目表单修订，标题编辑不覆盖名单。 |
+| speakers | 沿用 id。code 存用户输入，code_key 非空且唯一，name 允许 NULL。保留 pseudonym、gender、dialect、accent、address、notes_json 和 access_rights。移除 role、language_ids_json 及相应旧修订键。profile_revision 覆盖整份档案，evidence_revision 单独保护证明集合，field_revisions_json 只存当前有效字段的修订，缺项按 0。 |
+| speakers 扩展列 | birth_year 与 birth_date 至多一个，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负整数。 |
+| person_languages | 主键 (person_id,id)。language_id 引用目录且建反向索引，和 external_label 二选一，同人同节点唯一。relationship、from_childhood、acquired_age、proficiency、frequency、contexts、listening、speaking、reading、writing 分开存。自幼与年龄互斥，未知、不具备、不适用和未填分开。项目外语言不自动建目录。 |
+| participant_terms | 体裁、关键词、角色按 kind、name_key 唯一。id、kind、is_builtin 不可原地改义，内置仅限角色，label、revision 管编辑。asset_terms、manuscript_terms 以 (owner_id,term_id) 关联宿主，仅允许体裁与关键词。两个方向均有索引。 |
+| project_members、project_roles | 项目成员主键 person_id，角色主键 (person_id,role)。角色必须先有成员，允许零角色。删人物只可级联移除本人的项目成员、项目角色及档案自有明细。移出成员不删档。 |
+| asset_people、asset_roles、manuscript_people、manuscript_roles | 名单主键 (owner_id,person_id)，角色再加 role。外键保护成员、人物及角色类别，按人物和角色分别建反向索引。材料、文稿各持独立名单，以宿主 metadata_revision、lifecycle_generation 保护。文稿只存手工项，显示时与语段说话人、指定受话人按 ID 并集。来源带入只复制选中角色差集，换源不覆盖既有角色或转移授权。 |
+| units、unit_recipients | 保留 speaker_id，移除 addressee，增加 audience、interlocutor_revision。根段 audience 为 everyone 或 unknown 时无子表行。NULL 且无行表示未指定，有行表示指定集合。关系主键 (unit_id,person_id)，反向索引 (person_id,unit_id)。子段无私有受话范围。speaker_key 是虚拟生成列，用延迟复合外键约束父子说话人一致，不进入包的可写列。 |
+| speakers 同意与 speaker_consent_evidence | consent_status 仅 NULL、granted、refused、withdrawn，另有 consent_date、consent_method、consent_conditions、consent_note。访问受限和匿名不再作为同意值。证明主键 (speaker_id,asset_id)，反查资产。original_sha256 绑定原件，start_ms、end_ms 同空或表示合法半开区间，口述定位需可验证原件时长。被引用原件禁止回收、替换或清除。 |
+| project_assets、asset_sensitivity、manuscripts | 资料保留 sharing_allowed、access_text，增加 cloud_processing。敏感类别用 (asset_id,category) 去重，限 consent、identity、confidential-agreement。文稿增加 direct_text 和 cloud_processing。云端用途为 unknown、allow、deny，默认 unknown。只有直接新建纯文字且无来源的稿件能设独立许可，绑定或对齐来源时同事务失去资格并清空许可，解绑不自动回升。 |
+
+词项与名单直接关联资料、文稿，沿用现有 fieldwork_metadata 的采集信息归属，不引入第二份采集记录。自定义值沿用 custom_field_definitions 与 custom_field_values，限定 speaker 目标和定义修订。layers.participant_label 仍是 ADR-0164 的描述字段，不解析为人物键。层锁、语段、名单、证明及自定义引用统一反查，回收中的宿主和未释放历史也在保护范围内。a2c 的桥修订和转换来源不进入本片。
+
+### 35.2 编号、事务与回放
+
+1. 编号按 §33 归一。显示值独立保存，所有创建、改号、恢复、包安装与公开重开都重算比较键，拒绝不一致、空号或重复。正式实现须固定并复核跨运行时大小写折叠样本。自动从 P001 起，三位为最小宽度。试验对手工指定的 P 加数字也推进序号上界，避免手工号释放后被自动重发，超过安全上限拒绝继续自动分配。上界随创建事务提交，失败回滚，删除、改号、撤销均不递减。
+2. 释放的旧号可手工复用，项目内仍在用的号不可复用。撤销删除、撤销改号和重做创建按原 ID、原显示编号、原关系恢复。旧号已归他人、词项修订不符、权限不足或新增引用时整帧拒绝，不占新号、不改他人。没有永久禁用旧号的墓碑表。
+3. 经 StoragePort、operationContract、desktopCall 进入单事务。核验项目会话、权限和非空操作 ID，再查项目与请求摘要。同号同意图按现权限重投，先于旧修订拒绝。不同意图拒绝。新意图先核对冻结的稿件、筛选、根段、后代、人物与词项修订，拒绝越权和过期。写入、读回和最小回执原子提交，随后发布一帧历史。空差集不发帧。权限降低失效受限前态及缓存。
+4. 受话人 ID 按稳定顺序参与指纹，父子树按深度再按 ID 写入。先移除冲突边，父先子后更新说话人，再恢复指定集合。单段确认绑定完整前态，批量任何冲突零写入。拆分按已确认去向复制范围，合并对范围或集合差异要求确认。删除、拆合、撤销、重做共同保存归属根、后代结构及有序 ID 集。跨层统计按 §31 去重。
+5. 旧 speakers.create、createAndAssign、assign、clear、patch、units.record.update 和拆合、回放、导入消费者必须同步切换或拒绝旧形状。只关闭入口不能保留旁路。档案只读投影优先化名，否则按权限显示实名或编号。禁止把受限前态写入回执、普通日志、搜索索引及 AI 请求。
+
+### 35.3 备份、交换与授权
+
+完整 JYM 按版本隔离，保留序号上界、原有 ID、角色、修订、证明与受限字段。恢复同时验证外键、业务键、主从关系、原件摘要、定位与用途资格，失败不覆盖原件。证明解除和历史清除分别核对附件、转码来源、资料原件的持有者。历史仍持有文件时不得回收。
+
+普通整包、普通单稿和匿名视频单稿分别投影。选稿后先裁宿主，再收集手工项、语段两类身份、层锁、必要角色词项和语言闭包。包内匿名 ID 统一重映射。排除项目名单、无关人物、证明、可复用授权、回执和联系方式。自定义引用、默认值、图内字段及附件无法安全裁切时阻断。敏感类别、同源证明、用途和所有关联人物同意状态均需在发送前重新检查，撤回令旧预览和重试失效。单稿的裁切试验不替代 §19、M7 完整外发验收或 1d-6g 跨项目合并。
+
+## 36 人物第二轮隔离验证
+
+以 34dcb97a6 为基线，macOS arm64、Node 24.11.1、临时 SQLite 与合成媒体。执行 `npx vitest run scripts/project-people*.test.ts`，第 0 批 16 项、第二轮 10 项。连同 §34 中从 formatFreeze 至 projectExchangePayload 的 19 个桌面领域测试，共 24 文件 275 项通过。代码和证据均在本节所在提交。保留生产版本 50 与原格式记录，第二轮标记 0x50524f32 不分配发行号。
+
+[结构与事务](../../../../scripts/project-people-round2.probe.ts)使用真实 SQLite 外键、延迟约束及 withEditReceipt。直接关系测试向合成库传入试验 DDL。[包和重开](../../../../scripts/project-people-round2.probe.test.ts)在测试进程内替换建库常量，并给公开业务校验、单稿目录裁切注入候选规则。项目打开、JYT 打包安装、每日 JYM 保存恢复使用现有实现。旧生产客户端不能读写此格式。
+
+| 反例与正例 | 本轮证据 |
+| --- | --- |
+| 改号、删档、自动编号与历史 | 旧单角色、语言数组和文本受话人列均不可访问。只填编号建档，闰日合法、非闰日及双精度并填拒绝。释放 P001 后手工使用全角号，旧档恢复因占用整步拒绝。释放后按原 ID 恢复两角色、两条语言及出生日期。改号释放后手工使用 p002，关闭重开自动得到 P003。另验手工全角 P005 后删除，回执晚失败未占号，重试得到 P006。权限不足与角色已消失的恢复均无部分写入。 |
+| 比较键与异常包 | 篡改显示值，使两个现用号规范化相同且旧键仍满足 SQL 唯一性。公开身份检查、JYT 安装、每日 JYM 有效性判断和恢复均拒绝，原数据库与备份字节不变，无目标数据库。 |
+| [会话人、名单及回放](../../../../scripts/project-people-round2-history.probe.test.ts) | 迟到选择、名单或后代变化均拒绝。两根段后一项冲突，前项及回执整体回滚。单段确认改派保留另一受话人，父子同步撤销重做。最初按 ID 写入导致 child 先于 root，复现 invalid inheritance，改为深度优先级后通过。旧帧拒绝。异意图及失权重投被拒，同号同意图重开重投后修订仍为 1。 |
+| M3、M4 子集 | 两稿带入材料角色，第二稿过期时首稿也无改动。成功后各稿保留手工角色，移除材料角色不影响稿件。错类词项与被引用词项删除拒绝。直接文本绑定来源时须同时清除用途，解绑不自行回升。受控发送替身先通过一次正例，新增未确认参与者、撤回、过期预览与同源证明均零调用。 |
+| 单稿 JYT | 真实选稿包安装至空目录重开，保留仅受话者和未发言名单成员，两者使用包内新身份。材料和稿件共享同一包内人物，排除无关项目成员、档案、私密联系方式和回执，清空用途。敏感资料和证明原件阻断该次输出。 |
+| 完整 JYM | 原件摘要不符、定位越界拒绝。合法证明阻止删档和回收。原库和新目录恢复库均关闭重开，读回档案、两种语言、材料与稿件角色。另起 Node 进程分别只读核对 P001、序号上界 1、受话人 ID、证明范围 100–4000 ms 与原件摘要。 |
+
+**放行边界。** 第二轮验证通过仅覆盖表中场景。合成命令、私有回放函数和发送替身没有接入正式 RPC、SessionEdit、云端或桌面界面。生产说话人入口仍缺旧选择防护。正式切换前须以同一生产候选复核全部写者、拆合与非相邻历史、筛选并发、旧开关、敏感字段和复杂引用裁切、三类文件保留清除、故障恢复、全部实际外发点零发送及 Electron 进程重启。完整 M3、M4、M7 与跨平台发布验证仍待实施，不据本节冻结或开放人物写入。

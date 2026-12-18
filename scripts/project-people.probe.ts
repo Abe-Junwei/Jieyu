@@ -106,7 +106,7 @@ BEGIN SELECT RAISE(ABORT,'identity conflict'); END;`,
 
 export const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 export const time = '2026-12-17T00:00:00.000Z';
-export function seed(p: ReturnType<typeof oldFixture>, dir: string) {
+export function seedLayer(p: ReturnType<typeof oldFixture>, dir: string) {
   const bytes = Buffer.from('synthetic');
   writeFileSync(join(dir, 'a.wav'), bytes);
   p.db
@@ -122,6 +122,11 @@ export function seed(p: ReturnType<typeof oldFixture>, dir: string) {
     tierType: 'time-aligned',
     contentType: 'transcription',
   });
+  return { layer, manuscript };
+}
+
+export function seed(p: ReturnType<typeof oldFixture>, dir: string) {
+  const { layer } = seedLayer(p, dir);
   return [0, 1, 2, 3].map(
     (i) =>
       p.units.create({
