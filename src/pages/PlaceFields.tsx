@@ -157,7 +157,6 @@ export function PlaceFields({
               </div>
             );
           })}
-          <small>{t(locale, 'app.directory.dms')}</small>
         </div>
       </div>
     </>

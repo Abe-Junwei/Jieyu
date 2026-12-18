@@ -527,7 +527,7 @@ export const zhCNDictionary = {
   'app.directory.minutes': '分',
   'app.directory.seconds': '秒',
   'app.directory.hemisphere': '方向',
-  'app.directory.dms': 'WGS 84 · 度分秒（° ′ ″）',
+  'app.directory.configureXyz': '配置自定义 XYZ…',
   'app.directory.latError': '纬度须在 0–90° 之间，分、秒须小于 60。',
   'app.directory.lonError': '经度须在 0–180° 之间，分、秒须小于 60。',
   'app.directory.pairError': '请补全经纬度，或清除坐标。',

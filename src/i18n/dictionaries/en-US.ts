@@ -571,7 +571,7 @@ export const enUSDictionary = {
   'app.directory.minutes': 'Minutes',
   'app.directory.seconds': 'Seconds',
   'app.directory.hemisphere': 'Direction',
-  'app.directory.dms': 'WGS 84 · Degrees, minutes, seconds (° ′ ″)',
+  'app.directory.configureXyz': 'Configure custom XYZ…',
   'app.directory.latError': 'Use 0–90° and minutes and seconds below 60.',
   'app.directory.lonError': 'Use 0–180° and minutes and seconds below 60.',
   'app.directory.pairError': 'Enter both coordinates or clear them.',

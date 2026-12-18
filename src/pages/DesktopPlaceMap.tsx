@@ -79,28 +79,13 @@ export function DesktopPlaceMap(props: MapProps) {
           connection={connection}
           failed={state === 'failed'}
           retry={() => setState('online')}
-          configuring={configuring}
-          configure={() => configure(true)}
-          control={loadButton}
-          settings={
-            configuring &&
-            setBasemap && (
-              <DesktopBasemapSettings
-                current={connection ?? null}
-                setBasemap={setBasemap}
-                changed={(value) => {
-                  setConnection(value);
-                  setState('online');
-                  closeSettings();
-                }}
-                close={closeSettings}
-              />
-            )
-          }
+          changed={(value) => {
+            setConnection(value);
+            setState('online');
+          }}
         >
           {connection && (
             <OnlineMap
-              key={connection.key}
               {...props}
               pick={tools.pick}
               connectionKey={connection.key}

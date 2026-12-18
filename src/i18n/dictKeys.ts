@@ -513,7 +513,7 @@ export const DICT_KEYS = [
   'app.directory.minutes',
   'app.directory.seconds',
   'app.directory.hemisphere',
-  'app.directory.dms',
+  'app.directory.configureXyz',
   'app.directory.latError',
   'app.directory.lonError',
   'app.directory.pairError',

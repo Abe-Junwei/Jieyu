@@ -2,24 +2,66 @@ import { safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes } from 'node:crypto';
-import type { BasemapSummary, PlaceSearchSummary } from '../src/desktop/projectReadHost';
+import type {
+  BasemapConnection,
+  BasemapSummary,
+  PlaceSearchSummary,
+} from '../src/desktop/projectReadHost';
 import { secretStoreRefusal } from '../src/desktop/skeleton/desktopSecurity';
 import { osmTemplate, validateBasemap, validatePlaceSearchConfig } from './distributionService';
 
 const basemapKey = randomBytes(32);
+type Xyz = Extract<BasemapConnection, { provider: 'xyz' }>;
+type StoredMap = Xyz | { provider: 'osm'; savedXyz?: Xyz };
+
+// Only the main process can recover the template, which may contain a token.
+function storedMap(raw: unknown): StoredMap {
+  const active = validateBasemap(raw);
+  if (active.provider === 'osm' && raw && typeof raw === 'object' && 'savedXyz' in raw) {
+    const savedXyz = validateBasemap(raw.savedXyz);
+    if (savedXyz.provider !== 'xyz') throw Error('invalid saved basemap');
+    return { ...active, savedXyz };
+  }
+  return active;
+}
 export function basemapPreferences(userData: string, defaultOsm = false) {
-  return distributionPreferences(
+  const prefs = distributionPreferences<StoredMap, BasemapSummary>(
     userData,
     'basemap',
-    validateBasemap,
-    (config): BasemapSummary => ({
+    storedMap,
+    (config) => ({
       provider: config.provider,
       host: new URL(config.provider === 'osm' ? osmTemplate : config.template).host,
-      ...(config.provider === 'xyz' ? { attribution: config.attribution } : {}),
+      ...(config.provider === 'xyz'
+        ? { attribution: config.attribution }
+        : config.savedXyz
+          ? { savedXyzHost: new URL(config.savedXyz.template).host }
+          : {}),
       key: createHmac('sha256', basemapKey).update(JSON.stringify(config)).digest('hex'),
     }),
     defaultOsm ? { provider: 'osm' } : null,
   );
+  return {
+    ...prefs,
+    async save(raw: unknown) {
+      if (raw === null) return prefs.save(null);
+      if (
+        defaultOsm &&
+        typeof raw === 'object' &&
+        'provider' in raw &&
+        (raw.provider === 'osm' || raw.provider === 'saved-xyz')
+      ) {
+        const current = await prefs.read();
+        const xyz = current?.provider === 'xyz' ? current : current?.savedXyz;
+        if (raw.provider === 'saved-xyz') {
+          if (!xyz) throw Error('no saved XYZ');
+          return prefs.save(xyz);
+        }
+        if (xyz) return prefs.save({ provider: 'osm', savedXyz: xyz });
+      }
+      return prefs.save(validateBasemap(raw));
+    },
+  };
 }
 
 export function placeSearchPreferences(userData: string) {

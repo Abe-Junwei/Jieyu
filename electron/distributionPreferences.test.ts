@@ -32,7 +32,15 @@ it('uses OSM without a write, reopens XYZ, resets, and never replaces unreadable
     const reopened = basemapPreferences(dir, true);
     expect(await reopened.read()).toEqual(xyz);
     expect(await reopened.summary()).toEqual(saved);
+    const switched = await reopened.save({ provider: 'osm' });
+    expect(switched).toMatchObject({ provider: 'osm', savedXyzHost: 'tiles.example.test' });
+    expect(JSON.stringify(switched)).not.toContain(xyz.template);
+    const again = basemapPreferences(dir, true);
+    expect(await again.summary()).toEqual(switched);
+    expect(await again.save({ provider: 'saved-xyz' })).toEqual(saved);
+    expect(await basemapPreferences(dir, true).read()).toEqual(xyz);
     expect(await reopened.save(null)).toEqual(initial);
+    await expect(basemapPreferences(dir, true).save({ provider: 'saved-xyz' })).rejects.toThrow();
     expect(await basemapPreferences(dir, true).summary()).toEqual(initial);
     fs.writeFileSync(file, 'unreadable');
     expect(await basemapPreferences(dir, true).read()).toBeNull();

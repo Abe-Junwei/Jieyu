@@ -247,9 +247,20 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 ),
               ).toBe(true);
               await switcher.click();
-              const provider = workspace.getByLabel(zh ? '底图来源' : 'Basemap source');
-              await expect(provider).toHaveValue('osm');
-              await provider.selectOption('xyz');
+              const osm = page.getByRole('menuitemradio', { name: 'OpenStreetMap' });
+              const xyz = page.getByRole('menuitemradio', { name: 'tiles.example.test' });
+              const config = page.getByRole('menuitem', {
+                name: zh ? '配置自定义 XYZ…' : 'Configure custom XYZ…',
+              });
+              await expect(osm).toHaveAttribute('aria-checked', 'true');
+              await expect(workspace.locator('[name=template]')).toHaveCount(0);
+              await page.keyboard.press('Escape');
+              await expect(switcher).toBeFocused();
+              await switcher.click();
+              await config.click();
+              await expect(map).toBeVisible();
+              await expect(workspace.locator('[name=template]')).toBeFocused();
+              await map.evaluate((el) => el.setAttribute('data-same-map', 'yes'));
               await workspace
                 .locator('[name=template]')
                 .fill('https://tiles.example.test/{z}/{x}/{y}.png');
@@ -258,17 +269,27 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await workspace
                 .getByRole('button', { name: zh ? '保存底图' : 'Save basemap' })
                 .click();
+              await expect(switcher).toHaveText('tiles.example.test');
+              await expect
+                .poll(async () =>
+                  (await tiles.jsonValue()).some((url) =>
+                    url.startsWith('https://tiles.example.test/'),
+                  ),
+                )
+                .toBe(true);
               await expect(map).toBeVisible();
-              expect(
-                (await tiles.jsonValue()).some((url) =>
-                  url.startsWith('https://tiles.example.test/'),
-                ),
-              ).toBe(true);
               await switcher.click();
-              await expect(provider).toHaveValue('xyz');
-              await workspace
-                .getByRole('button', { name: zh ? '恢复 OpenStreetMap' : 'Restore OpenStreetMap' })
-                .click();
+              await expect(xyz).toHaveAttribute('aria-checked', 'true');
+              await osm.click();
+              await expect(switcher).toHaveText('OpenStreetMap');
+              await expect(map).toBeVisible();
+              await switcher.click();
+              await xyz.click();
+              await expect(switcher).toHaveText('tiles.example.test');
+              await expect(map).toBeVisible();
+              await expect(map).toHaveAttribute('data-same-map', 'yes');
+              await switcher.click();
+              await osm.click();
               await expect(map).toBeVisible();
               await expect(workspace.locator('.distribution-credit a')).toBeVisible();
               const tools = workspace.locator('.place-tools');
@@ -404,6 +425,16 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 await expect(bar.locator('[data-form-command=submit]')).toBeDisabled();
                 for (const [index, part] of ['28', '12', '00.00', '101', '24', '00.00'].entries())
                   await fields.nth(index).fill(part);
+                await expect(workspace.locator('.place-axes')).not.toContainText('WGS');
+                if (online) {
+                  await switcher.click();
+                  await page.getByRole('menuitemradio', { name: 'tiles.example.test' }).click();
+                  await expect(switcher).toHaveText('tiles.example.test');
+                  await expect(fields.first()).toHaveValue('28');
+                  await switcher.click();
+                  await page.getByRole('menuitemradio', { name: 'OpenStreetMap' }).click();
+                  await expect(map).toBeVisible();
+                }
                 await capturePanelThemes(workspace, 'info-place-form');
               }
               await bar.locator('[data-form-command=submit]').click();

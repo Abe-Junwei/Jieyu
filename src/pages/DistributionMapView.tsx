@@ -34,6 +34,7 @@ export function OnlineMap({
   const [view, setView] = useState<{ map: MapView; gl: typeof import('maplibre-gl') } | null>(null);
   const [overview, showAll] = useState(0);
   const fitted = useRef<{ map: MapView; overview: number } | null>(null);
+  const sourceKey = useRef(connectionKey);
   const latest = useRef({ draft, select, change, fail, pick });
   useEffect(() => {
     latest.current = { draft, select, change, fail, pick };
@@ -47,12 +48,8 @@ export function OnlineMap({
         if (!host.mapTile) throw Error('offline');
         gl.setWorkerUrl(workerUrl);
         gl.addProtocol(scheme, async ({ url }, controller) => {
-          const bytes = await host.mapTile!(
-            sessionId,
-            languageId,
-            url.slice(scheme.length + 3),
-            connectionKey,
-          );
+          const [key, ...path] = url.slice(scheme.length + 3).split('/');
+          const bytes = await host.mapTile!(sessionId, languageId, path.join('/'), key!);
           controller.signal.throwIfAborted();
           return { data: await createImageBitmap(new Blob([bytes])) };
         });
@@ -67,7 +64,7 @@ export function OnlineMap({
             sources: {
               osm: {
                 type: 'raster',
-                tiles: [scheme + '://{z}/{x}/{y}'],
+                tiles: [scheme + '://' + sourceKey.current + '/{z}/{x}/{y}'],
                 tileSize: 256,
                 maxzoom: 19,
               },
@@ -97,7 +94,10 @@ export function OnlineMap({
           else if (!featureFlags.desktopProjectInfoLayoutEnabled && latest.current.draft)
             latest.current.change(point);
         });
-        setView({ map, gl });
+        // A layer choice made during startup must be applied once the raster source exists.
+        map.once('style.load', () => {
+          if (active) setView({ map, gl });
+        });
       })
       .catch(() => {
         if (active) latest.current.fail();
@@ -106,7 +106,15 @@ export function OnlineMap({
       active = false;
       cleanup?.();
     };
-  }, [host.mapTile, sessionId, languageId, connectionKey]);
+  }, [host.mapTile, sessionId, languageId]);
+  useEffect(() => {
+    if (!view || sourceKey.current === connectionKey) return;
+    const source = view.map.getSource<import('maplibre-gl').RasterTileSource>('osm');
+    if (!source) return;
+    if (root.current) delete root.current.dataset.loaded;
+    sourceKey.current = connectionKey;
+    source.setTiles([scheme + '://' + connectionKey + '/{z}/{x}/{y}']);
+  }, [connectionKey, view]);
   const points = draft ? [...places.filter((p) => p.id !== draft.id), draft] : places;
   const numbered = featureFlags.desktopProjectInfoLayoutEnabled
     ? places.filter((p) => p.latitude !== null && p.longitude !== null)

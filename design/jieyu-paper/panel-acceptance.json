@@ -4310,13 +4310,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T02:58:23.556Z",
+    "capturedAt": "2026-12-18T03:04:43.523Z",
     "light": {
-      "image": "3b8aa782136122b9",
+      "image": "e5bfb53375fb2113",
       "focused": 17
     },
     "dark": {
-      "image": "7fd614c3587b97a8",
+      "image": "72f184ede271b6a1",
       "focused": 17
     },
     "files": {
@@ -4325,7 +4325,7 @@
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "9c018eea6cf82639"
+      "src/styles/pages/project-info-workspace.css": "eab00c0f297beb60"
     },
     "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4380,7 +4380,7 @@
       {
         "scope": "info-workspace-distribution",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:52:02.550Z",
+        "capturedAt": "2026-12-18T03:04:59.584Z",
         "light": {
           "image": "53659a82f412879f",
           "focused": 27
@@ -4393,13 +4393,13 @@
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:58:36.302Z",
+        "capturedAt": "2026-12-18T03:04:59.170Z",
         "light": {
-          "image": "c983bd7d1d2ef223",
+          "image": "2e7dade46f00c511",
           "focused": 33
         },
         "dark": {
-          "image": "38824f37621da950",
+          "image": "839ca01bbd71e3b8",
           "focused": 33
         }
       }
@@ -4670,7 +4670,7 @@
   {
     "scope": "info-workspace-distribution",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T02:52:02.550Z",
+    "capturedAt": "2026-12-18T03:04:59.584Z",
     "light": {
       "image": "53659a82f412879f",
       "focused": 27
@@ -4681,28 +4681,29 @@
     },
     "files": {
       "src/pages/DesktopDistribution.tsx": "675415d001163bad",
-      "src/pages/DesktopPlaceMap.tsx": "e3a8f8cf403c1851",
+      "src/pages/DesktopPlaceMap.tsx": "cd117d5b4efced6a",
       "src/pages/DirectoryFooter.tsx": "56e7d7d54d34a82f",
-      "src/pages/DistributionMapPanel.tsx": "7650803b22c94727",
+      "src/pages/DistributionMapPanel.tsx": "8c8dd44ed09b8262",
       "src/pages/DistributionPlaces.tsx": "333c50cf1f57c0b7",
-      "src/pages/DistributionMapView.tsx": "2e41b5c90175a97d",
-      "src/pages/PlaceFields.tsx": "751c1e9a4a556df1",
+      "src/pages/DistributionMapView.tsx": "ed251918d25eca72",
+      "src/pages/PlaceFields.tsx": "e893c7b9ba72aef5",
       "src/pages/LegacyPlaceFields.tsx": "565b9bc461a49300",
-      "src/pages/PlaceNote.tsx": "07589bdde8c87c07"
+      "src/pages/PlaceNote.tsx": "07589bdde8c87c07",
+      "src/pages/BasemapPicker.tsx": "c91f1e800fe7b60f"
     },
-    "keyboard": "地点表格保留行内编辑，度分秒和方向可逐项聚焦，Esc 取消选点。底图切换为自定义 XYZ 后可恢复 OSM。旧版明暗验证见 directory-distribution。",
+    "keyboard": "底图按钮打开列表，Esc 返回按钮。选配置自定义 XYZ 后焦点进入地址。直接切换 OSM 和已保存 XYZ，地点草稿保持，地图未卸载。度分秒及方向逐项聚焦。",
     "error": "纬度 91 度和三位分钟均保留无效输入并禁用保存，更正后可提交。切换方向再还原后保存禁用，只改地名并重开读回精确坐标。",
     "related": [
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:52:02.122Z",
+        "capturedAt": "2026-12-18T03:04:59.170Z",
         "light": {
-          "image": "0ce571de08d36b50",
+          "image": "2e7dade46f00c511",
           "focused": 33
         },
         "dark": {
-          "image": "60be1d4a858befe1",
+          "image": "839ca01bbd71e3b8",
           "focused": 33
         }
       },
@@ -4723,14 +4724,14 @@
       {
         "scope": "info-map-settings",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:51:54.912Z",
+        "capturedAt": "2026-12-18T03:04:49.566Z",
         "light": {
-          "image": "0049abae690171cc",
-          "focused": 15
+          "image": "e860bdcc75a0ddb5",
+          "focused": 23
         },
         "dark": {
-          "image": "c919554828f56832",
-          "focused": 15
+          "image": "def6b8046611111a",
+          "focused": 23
         }
       },
       {

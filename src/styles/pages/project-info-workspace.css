@@ -415,6 +415,10 @@
   border: 0;
   border-radius: var(--radius-control);
 }
+.distribution-map-body .place-basemap {
+  max-width: calc(100% - 76px);
+  overflow: hidden;
+}
 .distribution-map-body .place-basemap,
 .distribution-map-body .directory-overview {
   position: absolute;
@@ -541,7 +545,7 @@
   display: grid;
   gap: 16px;
   align-items: start;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 2.2fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 28em);
   margin-bottom: 16px;
 }
 .place-fields > :not(.place-axes),
@@ -556,7 +560,7 @@
   min-width: 0;
 }
 .place-axes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 13.5em));
   row-gap: 8px;
   margin: 0;
 }
@@ -565,12 +569,10 @@
   line-height: var(--type-meta-tool-line);
   color: var(--text-secondary);
 }
-.place-axes small {
-  grid-column: 1/-1;
-}
 .place-dms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(4.2em, 1fr) 3.4em;
+  grid-template-columns: 3.2fr 2.6fr 4.2fr 3.4em;
+  max-width: 13.5em;
   align-items: center;
   min-height: var(--btn-h-md);
   border: 1px solid var(--border-control);
@@ -581,14 +583,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  /* Keep the unit attached to the number while centering each group. */
-  padding-inline-end: max(6px, calc(50% - 1.2em));
-}
-.place-dms span:nth-child(2) {
-  padding-inline-end: max(6px, calc(50% - 0.8em));
-}
-.place-dms span:nth-child(3) {
-  padding-inline-end: max(6px, calc(50% - 1.6em));
+  padding-inline-end: 6px;
 }
 .info-workspace .directory .place-fields .place-dms :is(.place-number, .place-direction) {
   min-height: 0;
@@ -805,4 +800,31 @@
 .distribution-map-body .directory-map:has([data-picking='true']) {
   outline: 2px solid var(--brand-solid);
   outline-offset: -2px;
+}
+
+.distribution-map-body {
+  position: relative;
+}
+.place-map-config {
+  position: absolute;
+  top: 54px;
+  left: 12px;
+  z-index: var(--z-popover);
+  box-sizing: border-box;
+  width: min(416px, calc(100% - 24px));
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-popover);
+  max-height: 55dvh;
+  overflow: auto;
+}
+.place-map-config p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.place-map-config .directory-row {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
