@@ -619,7 +619,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
 
-- 摘要显示当前语言和已保存的地点总数、已标注数、未标注数。地图通栏，列表与添加或编辑表单在地图下方原位切换。切换时保持地图位置、尺寸、底图、中心和缩放，切换语言或显式恢复全图时才重置视野。宽窗列表按地点、国家或地区、坐标、操作排列，表单按地点名称或描述、国家或地区、纬度、经度排列。窄窗换行，编辑时底栏固定在详情区。
+- 摘要显示当前语言和已保存的地点总数、已标注数、未标注数。地图通栏，列表与添加或编辑表单在地图下方原位切换。切换时保持地图位置、尺寸、底图、中心和缩放，切换语言或显式恢复全图时才重置视野。宽窗表头只显示「地点」「国家或地区」「坐标」。每行右侧保留「编辑」，上方不显示「操作」。标准行高 44px，「编辑」用 28px 紧凑按钮，「添加地点」用 32px 常规按钮，外框右缘对齐。表单按地点名称或描述、国家或地区、纬度、经度排列。窄窗换行，编辑时底栏固定在详情区。
 - 坐标采用 WGS 84，纬度在前，经度在后。度、分、秒分段输入，方向分别选 N/S 和 E/W，秒显示两位小数，进位后显示。两轴同时填写或同时留空。只改地名时保留原始坐标精度。
 - 地图上方常驻搜索框、「搜索」「地图点选」和搜索设置。搜索结果靠左、设置靠右，浮层在工具栏下方覆盖地图，服务与凭据纵向排列，关闭后回到搜索框。参考 [ArcGIS Pro 的定位面板](https://pro.arcgis.com/en/pro-app/3.6/help/data/geocoding/find-places-on-the-map.htm)分开查询与服务管理，沿用 [Google My Maps](https://support.google.com/mymaps/answer/3024925?hl=en-GB) 搜索或落点后确认添加的流程。
 - 输入不自动联网。提交才发送搜索词。进入点选模式后单击一次地图，退出模式并填写原始坐标。Esc 取消。未配置地名服务仅更新坐标，已配置则在披露目标服务后按用户点选反查。沿用 LocationIQ 或自有 Nominatim 的同源标准路径，不向其他服务转发。
