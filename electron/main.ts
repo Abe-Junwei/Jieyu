@@ -446,7 +446,10 @@ function registerIpc(ffmpeg: string | null): void {
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   if (featureFlags.desktopFieldworkPanelsEnabled && featureFlags.desktopDistributionOnlineEnabled) {
     const placePreferences = placeSearchPreferences(app.getPath('userData'));
-    const tilePreferences = basemapPreferences(app.getPath('userData'));
+    const tilePreferences = basemapPreferences(
+      app.getPath('userData'),
+      featureFlags.desktopProjectInfoLayoutEnabled,
+    );
     const maps = distributionService(
       (url, options) => session.fromPartition('distribution-search').fetch(String(url), options),
       (url, options) =>
@@ -492,14 +495,26 @@ function registerIpc(ffmpeg: string | null): void {
       requireMapLanguage(event, sessionId, id);
       return maps.tile(connection, path);
     });
-    ipcMain.handle('desktop:distribution-search', async (event, sessionId, id, query, locale, expected) => {
+    const placeConfig = async (
+      event: IpcMainInvokeEvent, sessionId: unknown, id: unknown, expected: { provider?: unknown; endpoint?: unknown } | null,
+    ) => {
       requireMapLanguage(event, sessionId, id);
       const config = await placePreferences.read();
       if (config?.provider !== expected?.provider ||
-          (config?.provider === 'nominatim' && config.endpoint !== expected.endpoint)) {
+          (config?.provider === 'nominatim' && config.endpoint !== expected?.endpoint)) {
         throw Error('place search provider changed');
       }
+      return config;
+    };
+    ipcMain.handle('desktop:distribution-search', async (event, sessionId, id, query, locale, expected) => {
+      const config = await placeConfig(event, sessionId, id, expected);
+      requireMapLanguage(event, sessionId, id);
       return maps.search(config, query, locale);
+    });
+    ipcMain.handle('desktop:distribution-reverse', async (event, sessionId, id, latitude, longitude, locale, expected) => {
+      const config = await placeConfig(event, sessionId, id, expected);
+      requireMapLanguage(event, sessionId, id);
+      return maps.reverse(config, latitude, longitude, locale);
     });
   }
   ipcMain.on('desktop:history-menu', (event, label: unknown) => {

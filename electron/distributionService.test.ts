@@ -96,3 +96,93 @@ it('queries an explicitly configured Nominatim service without forwarding a toke
   expect(url.searchParams.get('q')).toBe('周庄镇');
   expect(url.searchParams.has('key')).toBe(false);
 });
+
+it('reverse geocodes with the selected provider, keeping the picked location and sharing the search limit', async () => {
+  const config = { provider: 'locationiq', token: 'pk.synthetic' } as const;
+  const send = vi.fn<typeof fetch>().mockResolvedValueOnce(
+    Response.json({
+      display_name: ' Town ',
+      address: { country_code: 'cn' },
+      lat: '20',
+      lon: '30',
+    }),
+  );
+  const maps = distributionService(send);
+  await expect(maps.reverse(config, 0, -1.25, 'zh-CN')).resolves.toEqual({
+    description: 'Town',
+    country_code: 'CN',
+    latitude: 0,
+    longitude: -1.25,
+  });
+  const [href, options] = send.mock.calls[0]!;
+  const url = new URL(String(href));
+  expect(url.origin + url.pathname).toBe('https://us1.locationiq.com/v1/reverse');
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    lat: '0',
+    lon: '-1.25',
+    key: 'pk.synthetic',
+    format: 'json',
+    addressdetails: '1',
+    'accept-language': 'zh-CN,zh,en',
+  });
+  expect(options).toMatchObject({ credentials: 'omit', cache: 'no-store', redirect: 'error' });
+  await expect(maps.search(config, 'Town', 'zh-CN')).rejects.toThrow('rate limited');
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it('uses a sibling reverse endpoint only on the configured Nominatim origin and path prefix', async () => {
+  const config = {
+    provider: 'nominatim',
+    endpoint: 'https://geo.example.test/geo/v2/search/',
+  } as const;
+  const send = vi.fn<typeof fetch>().mockResolvedValueOnce(
+    Response.json({
+      display_name: 'District',
+      address: { country_code: 'bad' },
+    }),
+  );
+  const maps = distributionService(send);
+  await expect(maps.reverse(null, 1, 2, 'zh-CN')).rejects.toThrow('unavailable');
+  await expect(
+    maps.reverse({ ...config, endpoint: 'https://geo.example.test/custom' }, 1, 2, 'en-US'),
+  ).rejects.toThrow('unsupported');
+  for (const [lat, lon] of [
+    [91, 1],
+    [1, 181],
+    [NaN, 1],
+    [1, Infinity],
+    ['0', 0],
+  ]) {
+    await expect(maps.reverse(config, lat, lon, 'en-US')).rejects.toThrow('invalid');
+  }
+  await expect(maps.reverse(config, 1, 2, 'xx')).rejects.toThrow('invalid');
+  expect(send).not.toHaveBeenCalled();
+  await expect(maps.reverse(config, -90, 180, 'en-US')).resolves.toEqual({
+    description: 'District',
+    latitude: -90,
+    longitude: 180,
+    country_code: null,
+  });
+  const url = new URL(String(send.mock.calls[0]![0]));
+  expect(url.origin + url.pathname).toBe('https://geo.example.test/geo/v2/reverse');
+  expect(url.searchParams.has('key')).toBe(false);
+  expect(url.searchParams.get('accept-language')).toBe('en-US,en');
+});
+
+it('does not invent a name for missing reverse results or expose failed request details', async () => {
+  const config = { provider: 'locationiq', token: 'pk.synthetic' } as const;
+  for (const result of [
+    new Response(null, { status: 404 }),
+    Response.json({ error: 'not found' }),
+    Response.json({ display_name: ' ' }),
+  ]) {
+    await expect(
+      distributionService(async () => result).reverse(config, 1, 2, 'en-US'),
+    ).resolves.toBeNull();
+  }
+  await expect(
+    distributionService(async (url) => {
+      throw Error(String(url));
+    }).reverse(config, 1, 2, 'en-US'),
+  ).rejects.toThrow(/^map service unavailable$/);
+});

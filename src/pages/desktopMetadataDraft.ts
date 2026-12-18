@@ -213,3 +213,46 @@ export async function readDirectory(
 
   return { orthographies, entries };
 }
+
+export function metadataUpdateInput(
+  snapshot: MetadataSnapshot,
+  languageFields: ReturnType<typeof existingCreationFields>,
+  name: string,
+  description: string,
+  fieldValues: Record<string, unknown>,
+) {
+  const { id, kind } = snapshot;
+  return {
+    id,
+    expectedRevision: snapshot.revision,
+    ...(kind === 'manuscript' ? { expectedGeneration: snapshot.lifecycleGeneration! } : {}),
+    patch: {
+      ...languageFields,
+      description: description.trim() ? description : null,
+      title: name,
+      fieldValues: {
+        ...Object.fromEntries(Object.keys(snapshot.fieldValues).map((key) => [key, null])),
+        ...fieldValues,
+      },
+    },
+  };
+}
+
+export function registerMetadataLanguage(
+  model: Pick<import('./ProjectInfoWorkspace').InfoModel, 'catalog' | 'setLists'>,
+  registration: keyof CreationLanguageLists,
+  language: CreationCatalogLanguage,
+) {
+  const known =
+    model.catalog.find(
+      (entry) =>
+        entry.draftId === language.draftId ||
+        (entry.iso6393 !== null && entry.iso6393 === language.iso6393),
+    ) ?? language;
+  model.setLists((previous) => ({
+    ...previous,
+    [registration]: previous[registration].some((row) => row.language.draftId === known.draftId)
+      ? previous[registration]
+      : [...previous[registration], { language: known, orthographyId: null }],
+  }));
+}

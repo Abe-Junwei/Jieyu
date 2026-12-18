@@ -188,6 +188,11 @@ export const coverageScenarios = {
     expect(f.call('catalog.getLanguage', { id: languageId })).toMatchObject({ id: languageId });
     expect(verify(readEffect(f, { id: 'missing' }))).toBeNull();
   },
+  'catalog.getLanguage|reverse|desktop:distribution-reverse': (verify) => {
+    const f = fixture();
+    expect(f.call('catalog.getLanguage', { id: 'missing' })).toBeNull();
+    expect(verify(readEffect(f, { id: languageId }))).toMatchObject({ id: languageId });
+  },
   'catalog.getLanguage|existing|desktop:call': (verify) => {
     const f = fixture();
     expect(verify(readEffect(f, { id: languageId }))).toMatchObject({ id: languageId });

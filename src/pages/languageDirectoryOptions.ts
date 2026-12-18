@@ -3,7 +3,7 @@ import type { Locale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 
 export function languageDirectoryOptions(
-  nodes: ProjectLanguage[],
+  nodes: Pick<ProjectLanguage, 'id' | 'name' | 'parentId'>[],
   snapshot: MetadataSnapshot | null,
   selected: string,
   catalog: boolean,
@@ -33,6 +33,7 @@ export function languageDirectoryOptions(
         label,
         parent: node.parentId ?? null,
         root: root.id,
+        parts,
         path: parts.join(' / '),
       };
     })
@@ -41,7 +42,7 @@ export function languageDirectoryOptions(
     options.find((o) => o.id === selected) ??
     options.find((o) => o.id === snapshot?.objectLanguages[0]?.languageId) ??
     options[0];
-  return { options, id: current?.id ?? '', root: current?.root ?? '' };
+  return { options, parts: current?.parts ?? [], id: current?.id ?? '', root: current?.root ?? '' };
 }
 
 /** A missing membership differs from a role without a default (null). */

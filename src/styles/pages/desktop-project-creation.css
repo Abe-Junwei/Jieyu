@@ -385,7 +385,7 @@
 .manuscript-recording label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 .manuscript-recording input[type='radio'],
 .manuscript-recording input[type='checkbox'] {
@@ -406,7 +406,6 @@
   min-height: 22px;
 }
 .manuscript-language-choice label {
-  gap: 8px;
   min-width: 0;
 }
 .manuscript-language-choice label span {

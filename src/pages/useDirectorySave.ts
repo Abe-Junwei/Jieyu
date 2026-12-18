@@ -37,6 +37,11 @@ export function useDirectorySave(
       const result = await write(operationId);
       setRetrySave(null);
       await model.refreshDirectory(result?.revision ?? snapshot.revision);
+      if (result?.switched) {
+        model.setRecordOpen(false);
+        focus(detailRef, '[role=switch]');
+        return;
+      }
       saved(result);
     } catch (error) {
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {

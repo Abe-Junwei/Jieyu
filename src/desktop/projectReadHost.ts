@@ -30,6 +30,7 @@ export type PlaceSearchSummary =
 export type BasemapConnection =
   { provider: 'osm' } | { provider: 'xyz'; template: string; attribution: string };
 export type BasemapSummary = {
+  savedXyzHost?: string;
   provider: BasemapConnection['provider'];
   host: string;
   attribution?: string;
@@ -40,13 +41,23 @@ export interface DesktopReadHost {
   getPlaceSearchConfig?(): Promise<PlaceSearchSummary | null>;
   setPlaceSearchConfig?(config: PlaceSearchConfig | null): Promise<PlaceSearchSummary | null>;
   getBasemap?(): Promise<BasemapSummary | null>;
-  setBasemap?(connection: BasemapConnection | null): Promise<BasemapSummary | null>;
+  setBasemap?(
+    connection: BasemapConnection | { provider: 'saved-xyz' } | null,
+  ): Promise<BasemapSummary | null>;
   mapTile?(
     sessionId: string,
     id: string,
     path: string,
     connectionKey: string,
   ): Promise<ArrayBuffer>;
+  reversePlace?(
+    sessionId: string,
+    id: string,
+    latitude: number,
+    longitude: number,
+    locale: string,
+    expected: PlaceSearchSummary,
+  ): Promise<PlaceSuggestion | null>;
   searchPlace?(
     sessionId: string,
     id: string,

@@ -46,6 +46,8 @@ const desktop = {
   setBasemap: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-basemap', input),
   searchPlace: (sessionId: string, id: string, query: string, locale: string, expected: unknown) =>
     ipcRenderer.invoke('desktop:distribution-search', sessionId, id, query, locale, expected),
+  reversePlace: (sessionId: string, id: string, latitude: number, longitude: number, locale: string, expected: unknown) =>
+    ipcRenderer.invoke('desktop:distribution-reverse', sessionId, id, latitude, longitude, locale, expected),
   getPlaceSearchConfig: () => ipcRenderer.invoke('desktop:distribution-config'),
   setPlaceSearchConfig: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-config', input),
   desktopCall: (sessionId: string, method: string, args: unknown) =>

@@ -42,7 +42,9 @@ export function SchemeEditor({
   existing,
   cancel,
   save,
+  compact = false,
   removal,
+  onDirty,
   failure,
   saving,
   clearFailure,
@@ -52,6 +54,8 @@ export function SchemeEditor({
   existing?: { label: string }[];
   cancel: () => void;
   save: (input: SchemeInput) => void;
+  onDirty?: (dirty: boolean) => void;
+  compact?: boolean;
   removal?: (dirty: boolean) => ReactNode;
   failure?: string;
   saving?: boolean;
@@ -127,11 +131,14 @@ export function SchemeEditor({
       onKeyDownCapture={protectCompositionEnter}
       onChange={(event) => {
         clearFailure?.();
-        setDirty(read(event.currentTarget).changed);
+        const changed = read(event.currentTarget).changed;
+        setDirty(changed);
+        onDirty?.(changed);
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        const { input } = read(event.currentTarget);
+        const { input, changed } = read(event.currentTarget);
+        if (scheme && !changed) return;
         if (input.fields.variantGroups) {
           const groups = input.fields.variantGroups
             .split('\n')
@@ -153,12 +160,21 @@ export function SchemeEditor({
         save(input);
       }}
     >
-      <header className="directory-language-heading">
-        <h2>{name || t(locale, 'app.directory.newScheme')}</h2>
-        <span className="directory-language-summary">
-          {existing ? tf(locale, 'app.creation.schemeHint', { language: label }) : label}
-        </span>
-      </header>
+      {!scheme && (
+        <header className="directory-language-heading">
+          <h2>{name || t(locale, 'app.directory.newScheme')}</h2>
+          <span className="directory-language-summary">
+            {existing ? tf(locale, 'app.creation.schemeHint', { language: label }) : label}
+          </span>
+        </header>
+      )}
+      {!!scheme?.references?.length && (
+        <p role="note" className="language-binding-hint">
+          {tf(locale, 'app.directory.schemeImpact', {
+            uses: scheme.references.map((key) => fieldLabel(locale, key)).join(' · '),
+          })}
+        </p>
+      )}
       <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
         <FormGrid>
           <FormField label={t(locale, 'app.directory.name')}>
@@ -194,7 +210,7 @@ export function SchemeEditor({
           {field('normalization')}
         </FormGrid>
       </FormDisclosure>
-      <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')} initial>
+      <FormDisclosure title={t(locale, 'app.directory.schemeCharacters')} initial={!compact}>
         <FormGrid>
           {field('characters')}
           {field('variantGroups')}
@@ -210,32 +226,34 @@ export function SchemeEditor({
       </FormDisclosure>
       <FormDisclosure
         title={t(locale, 'app.directory.notes')}
-        initial={!!existing || !!scheme?.fields?.notes}
+        initial={!compact && (!!existing || !!scheme?.fields?.notes)}
       >
         <FormGrid>{field('notes')}</FormGrid>
       </FormDisclosure>
       {removal?.(dirty)}
-      <FormActionBar
-        cancel={cancel}
-        disabled={!!scheme && !dirty}
-        cancelDisabled={false}
-        title={t(locale, existing ? 'app.creation.schemeSave' : 'app.directory.saveScheme')}
-        status={
-          <FormSaveStatus
-            error={
-              failure ||
-              (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
-            }
-            message={
-              saving
-                ? t(locale, 'app.directory.saving')
-                : dirty
-                  ? t(locale, 'app.directory.stay')
-                  : undefined
-            }
-          />
-        }
-      />
+      {(!scheme || dirty) && (
+        <FormActionBar
+          cancel={cancel}
+          disabled={false}
+          cancelDisabled={false}
+          title={t(locale, existing ? 'app.creation.schemeSave' : 'app.directory.saveScheme')}
+          status={
+            <FormSaveStatus
+              error={
+                failure ||
+                (errors ? tf(locale, 'app.directory.errors', { count: errors }) : undefined)
+              }
+              message={
+                saving
+                  ? t(locale, 'app.directory.saving')
+                  : dirty
+                    ? t(locale, 'app.directory.stay')
+                    : undefined
+              }
+            />
+          }
+        />
+      )}
     </form>
   );
 }

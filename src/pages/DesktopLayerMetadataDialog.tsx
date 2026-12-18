@@ -43,6 +43,7 @@ export function DesktopLayerMetadataDialog(props: {
   locale: Locale;
   sessionId: string;
   view: LayerMetadataView;
+  nested?: boolean;
   call: NonNullable<DesktopReadHost['desktopCall']>;
   onClose: () => void;
   preview: ReturnType<typeof previewLayerMetadata> | null;
@@ -272,7 +273,7 @@ export function DesktopLayerMetadataDialog(props: {
                       locations={view.languageUseLocations}
                       manuscriptId={original.manuscriptId}
                       layerId={original.id}
-                      onLocate={props.onClose}
+                      onLocate={props.nested ? undefined : props.onClose}
                       defaultId={languageId}
                       allowAdd={featureFlags.desktopTextLanguagesEnabled}
                       onChange={(languages) => update({ languages, bridgeId: null })}

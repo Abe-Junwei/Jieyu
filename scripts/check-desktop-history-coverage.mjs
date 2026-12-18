@@ -30,6 +30,10 @@ const placeSearchPreferencePoints = {
   "electron/main.ts#registerIpc|ipc:'desktop:distribution-set-config'": 1,
 };
 const basemapPreferencePoints = {
+  // Validate the active provider, the retained XYZ and incoming IPC settings separately.
+  'electron/distributionPreferences.ts#storedMap.active|domain-call:validateBasemap': 1,
+  'electron/distributionPreferences.ts#storedMap.savedXyz|domain-call:validateBasemap': 1,
+  'electron/distributionPreferences.ts#basemapPreferences.save|domain-call:validateBasemap': 1,
   'electron/main.ts#registerIpc.tilePreferences|domain-call:basemapPreferences': 1,
   "electron/main.ts#registerIpc|ipc:'desktop:distribution-basemap'": 1,
   "electron/main.ts#registerIpc|ipc:'desktop:distribution-set-basemap'": 1,

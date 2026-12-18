@@ -1139,6 +1139,7 @@
       "flagKeys": [
         "desktopFieldworkPanelsEnabled",
         "desktopDistributionOnlineEnabled",
+        "desktopProjectInfoLayoutEnabled",
         "desktopProjectInfoTabsEnabled"
       ],
       "sourcePaths": [
@@ -1146,6 +1147,11 @@
         "src/pages/DesktopPlaceMap.tsx",
         "electron/distributionService.ts",
         "src/pages/DesktopProjectInfoPage.tsx",
+        "src/pages/ProjectInfoWorkspace.tsx",
+        "src/pages/ProjectInfoDetails.tsx",
+        "src/pages/ProjectParticipants.tsx",
+        "src/pages/useProjectRecordLeave.tsx",
+        "src/styles/pages/project-info-workspace.css",
         "src/pages/DesktopMetadataDialog.tsx",
         "src/pages/DesktopLanguageDirectory.tsx",
         "src/pages/DesktopLanguageRegistration.tsx",
