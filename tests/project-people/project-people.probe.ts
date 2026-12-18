@@ -2,8 +2,8 @@ import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { openConfiguredFixture as oldFixture } from '../src/test/desktopConfiguredFixture';
-import * as baseline from '../src/db/desktop/schema';
+import type { openConfiguredFixture as oldFixture } from '../../src/test/desktopConfiguredFixture';
+import * as baseline from '../../src/db/desktop/schema';
 export const sentinel = 0x50524f42;
 export const ddl =
   baseline.DESKTOP_PROJECT_SCHEMA_SQL.replace(

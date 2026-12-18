@@ -869,14 +869,14 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 
 ### 33.1 可重复证据
 
-运行 `npx vitest run scripts/project-people*.test.ts` 覆盖 16 项。连同 src/db/desktop 下 speakerAssign、speakerFields、speakerInheritance、formatFreeze、dailyBackup、projectExchange、projectExchangePayload 七组基线，共 10 个文件 66 项通过。
+运行 `npx vitest run tests/project-people` 覆盖 16 项。连同 src/db/desktop 下 speakerAssign、speakerFields、speakerInheritance、formatFreeze、dailyBackup、projectExchange、projectExchangePayload 七组基线，共 10 个文件 66 项通过。
 
-- [候选结构](../../../../scripts/project-people.probe.ts)保留 speakers.id，旧 role 和 addressee 只允许 NULL。根段特殊范围只存 everyone 或 unknown。普通范围用 unit_recipients 联合主键和人物反向索引，零行表示未标注。语段和关系两侧插入、更新均检查互斥。延迟外键先写关系再插入冲突语段时，同人冲突和特殊范围冲突都回滚。
-- [角色与引用](../../../../scripts/project-people-relations.probe.test.ts)分别保存项目、素材、文稿成员及多角色。角色必须引用角色类词项。未知值、空值、关键词和无成员的角色均拒绝。移出项目不改变材料分工。仅有项目身份和角色可删档，连带清理成员和角色，保留词典。分别只剩素材、文稿、说话人或受话人引用时均阻删。层与证明引用仍需在正式模型验收。
+- [候选结构](../../../../tests/project-people/project-people.probe.ts)保留 speakers.id，旧 role 和 addressee 只允许 NULL。根段特殊范围只存 everyone 或 unknown。普通范围用 unit_recipients 联合主键和人物反向索引，零行表示未标注。语段和关系两侧插入、更新均检查互斥。延迟外键先写关系再插入冲突语段时，同人冲突和特殊范围冲突都回滚。
+- [角色与引用](../../../../tests/project-people/project-people-relations.probe.test.ts)分别保存项目、素材、文稿成员及多角色。角色必须引用角色类词项。未知值、空值、关键词和无成员的角色均拒绝。移出项目不改变材料分工。仅有项目身份和角色可删档，连带清理成员和角色，保留词典。分别只剩素材、文稿、说话人或受话人引用时均阻删。层与证明引用仍需在正式模型验收。
 - 编号保留原文，比较键去首尾空白、做 NFKC、再去边界空白并按与区域无关的大小写规则归一。新增和改号共用唯一键。验证全角、大小写、组合重音、空编号、改号冲突及重开原样读回。数据库只保证键唯一，探针另行重算拒绝伪造键。正式接入须统一写入、打开和导入校验，并固定 Unicode 版本与大小写折叠测试向量。试验算法未做全字符一致性认证。
 - 共用一段的转写、翻译共享同一集合。独立时间子段逐级继承，只有根段存储和编辑。试验创建时间子段并构造三级链，验证父段更改、清空、重开读回、子段名单与范围写入被拒、脱离父段和循环被拒。现有 speakerAssign 负责递归改派说话人，验证冲突拒绝与无冲突级联。独立审查指出只清父段说话人再把原说话人设为受话人，会令子段身份重合。试验用包含空值标记的说话人键和延迟复合外键约束父子在提交时一致，单改父段及同事务换身份漏改后代均回滚。生产批量命令须复查根段和后代基线，拒绝直接编辑子段。筛选显示有效值，计数按根段去重，拆合、撤销、恢复后重新解析归属。
-- [写入与恢复](../../../../scripts/project-people-format.probe.test.ts)验证批量第二段冲突回滚、档案角色失败无残留、模拟丢响应后重开同号重试。同号只验证回执摘要及异载荷拒绝，未验证生产并发基线。原项目与每日 JYM 恢复目录关闭重开后核对四种范围、人物编号、三类角色和合成媒体。另起 Node 进程只读核对两个目录的受话人 ID。
-- [旧库保护](../../../../scripts/project-people-compat.probe.test.ts)验证同号异构、异号同构及新旧客户端互拒不兼容项目和 JYM。仅配置、旧受话文本、旧单角色、历史回执及其他数据五类旧库均拒开，原库 SHA-256 不变。仅配置旧包被拒，未创建目标项目库，原包哈希不变。
+- [写入与恢复](../../../../tests/project-people/project-people-format.probe.test.ts)验证批量第二段冲突回滚、档案角色失败无残留、模拟丢响应后重开同号重试。同号只验证回执摘要及异载荷拒绝，未验证生产并发基线。原项目与每日 JYM 恢复目录关闭重开后核对四种范围、人物编号、三类角色和合成媒体。另起 Node 进程只读核对两个目录的受话人 ID。
+- [旧库保护](../../../../tests/project-people/project-people-compat.probe.test.ts)验证同号异构、异号同构及新旧客户端互拒不兼容项目和 JYM。仅配置、旧受话文本、旧单角色、历史回执及其他数据五类旧库均拒开，原库 SHA-256 不变。仅配置旧包被拒，未创建目标项目库，原包哈希不变。
 
 ### 33.2 兼容方案 B
 
