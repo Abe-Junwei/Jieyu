@@ -1,3 +1,4 @@
+import { assertAssetOrthography } from './assetOrthography';
 import { writeAssetLanguages } from './projectAssets';
 import { writeAssetCapture } from './assetCapture';
 import {
@@ -206,6 +207,8 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       db.prepare(`INSERT INTO project_assets (${keys}) VALUES (${keys.map(() => '?')})`).run(
         ...keys.map((k) => row[k]),
       );
+    if (target.languages?.some((row) => row.orthographyId !== null) === true)
+      assertAssetOrthography(db, undo.id);
     writeAssetLanguages(db, undo.id, target.languages ?? []);
     writeAssetCapture(db, undo.id, current?.capture ?? null, target.capture ?? null);
     for (const link of target.links) {

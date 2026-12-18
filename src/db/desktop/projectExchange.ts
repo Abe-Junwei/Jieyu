@@ -398,7 +398,7 @@ export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: st
     if (parsed.kind !== 'jym') return false;
     if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
       return false;
-    assertCurrentProjectPayload(parsed.tables);
+    assertCurrentProjectPayload(parsed.tables, parsed);
     return true;
   } catch {
     return false;
@@ -438,6 +438,9 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
   if (existsSync(folder) && readdirSync(folder).length > 0) {
     throw new Error('import destination is not empty');
   }
+  // Validate track-dependent bindings before creating media directories or publishing files.
+  if (parsed.tables.fieldwork_asset_languages?.some((row) => row.orthography_id !== null) === true)
+    assertCurrentProjectPayload(parsed.tables, parsed);
   const target = path.join(folder, 'project.sqlite');
   const files =
     expected === 'jym'
@@ -463,7 +466,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
     }
     const project = openProject(folder);
     try {
-      insertProjectPayload(project.db, parsed.tables);
+      insertProjectPayload(project.db, parsed.tables, parsed);
     } catch (error) {
       try {
         project.close();

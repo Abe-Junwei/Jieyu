@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -883,3 +883,19 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 遵循 [ADR-0086](../../../adr/0086-desktop-release-scope-and-format-freeze.md)。首发严格拒绝不兼容格式，保留原件。不做迁移器，不从仅配置项目复制语言或配置，不按姓名匹配。开发期只重建合成项目。项目同时校验版本和结构，每日备份按版本隔离。整包外层版本 3 沿用现状。若前版仍为 50，下一版暂称候选 51。前版仍按 §29 单独核定。
 
 后续按 §32 验收生产入口、受限身份与外发、功能关闭时旧文本写入保护、异常库完整性、人物完整扩展字段、跨层撤销重做、Electron 重启和跨平台安装包。完整备份结果不覆盖单稿 JYT 投影，仍须专项检查默认全表枚举路径。
+
+## 34 候选 50 前置验收复核
+
+2026-12-18，macOS arm64，Node 24.11.1。以 7ba0c5b8d 为基线，复验本节所在提交的代码与合成项目。生产表列无变动，仍为候选 50，55 表，应用标识 1247367242，DELETE 日志。精确摘要及列集沿用[候选记录](../../../../src/db/desktop/formatFreeze.record.json)。本节只记录本地前置验证，不核准冻结。
+
+| 范围 | 同批验证及读回 |
+| --- | --- |
+| M1 目录、地点和多期 | [projectMetadata](../../../../src/db/desktop/projectMetadata.test.ts) 与 [languageDistribution](../../../../src/db/desktop/languageDistribution.test.ts) 覆盖同码独立 ID、父链、双角色默认、半对坐标、零值、未知年份和同年首选整步撤销重做。新增同修订两个首选请求，后者冲突，首个同号重投后只有一条 2025 年首选，关闭桌面会话并重新打开仍为 0 人。 |
+| M2 资料与方案 | [资料操作](../../../../src/db/desktop/projectAssetOperations.test.ts) 覆盖跨语言错绑回滚、合法绑定撤销重做和关闭重开。[内容测试](../../../../src/db/desktop/projectAssetContent.test.ts) 核对纯音频只写语言、带音轨视频保留方案，重开及独立 JYM 恢复读回原关系。 |
+| F50-01 异常库与包 | 修复前 WAV、仅音轨 WebM 错绑均被备份保留检查接受。修复后普通打开、身份预检、导出、备份保留检查和异常 JYM 安装均拒绝，库文件字节不变，目标目录为空。无原件 JYT 按可判定的音频元数据拒绝。无法判轨的双用途容器在重连发布前检查同源资料，音频拒绝且不落原件，视频成功且重开方案不变。 |
+| 损坏与恢复 | [交换测试](../../../../src/db/desktop/projectExchange.test.ts) 模拟视频原件被错摘要 WAV 替换，保留缺损原件的代理恢复能力和方案。只在疑似错绑时核对本地原件摘要，不根据损坏替代件更改档案。 |
+| 版本与历史 | formatFreeze、schema、projectIntegrity、projectExchangePayload、sessionHistory、historyJump、historyCoverage、editReceipts 等覆盖结构拒开、回执、历史及事务回滚。独立审查首次指出损坏视频和无原件重连风险，修正后复审通过，另验重连拒绝、截断、错摘要及还原后的三次重开。 |
+
+定向 Vitest 33 文件 813 项通过，包含 365 项历史覆盖检查及 16 项第 0 批隔离用例。范围为 src/db/desktop 下 formatFreeze、schema、projectIntegrity、catalog、projectMetadata、languageDistribution、speakerAssign、speakerFields、speakerInheritance、sessionHistory、historyJump、unitMerge、unitSplit、operationContract、editReceipts、projectLock.process、dailyBackup、projectExchange、projectExchangePayload、openProject、historyCoverage、projectAssetContent、projectAssetOperations、projectAssets、projectAssetLifecycle、projectAssetPurge、projectAssetFiles、projectAssetCandidates、projectAssetImport、projectAssetMediaImport 以及 scripts/project-people 三组原有测试。主工程及 Electron 类型检查通过。隔离构建补齐指南依赖与本地提交历史后，启用 Dashboard 的 Electron 定向用例 `1d2 asset library UI import duplicate edit preview and reopen` 中英文各通过一次，验证导入、重复处理、编辑及重开。异常包和错绑由上述数据库及桌面会话用例覆盖。
+
+M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panels/design.md#第-1-批公共布局验证)。同一干净发布候选的完整 M1、M2、M8，真实自配地名服务、限流与署名、安装包内驱动、适用平台签名和公证仍待发布专项。未启动发布，未使用真实项目，未改变布局开关或兼容策略。

@@ -1,6 +1,7 @@
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
-import { assetContentFile, previewFormat } from './projectAssetContent';
+import { assertSchemeAllowed } from './assetOrthography';
+import { assetContentFile } from './projectAssetContent';
 import { managedAssetPath } from './projectAssetFiles';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -80,13 +81,7 @@ export function patchProjectAsset(
       const file = assetContentFile(db, input.assetId);
       const absolute = managedAssetPath(folder, file.relpath);
       assertAssetFileDigest(absolute, file.sha256);
-      const format = previewFormat(absolute, file.mimeType);
-      if (
-        format.previewKind === 'audio' ||
-        (format.previewKind !== 'video' &&
-          (file.kind === 'audio' || file.mimeType.startsWith('audio/')))
-      )
-        throw Error('audio does not accept orthography');
+      assertSchemeAllowed(file, absolute);
     }
     const languagesChanged = rows ? writeAssetLanguages(db, input.assetId, rows) : false;
     const prior = before.capture ?? null;

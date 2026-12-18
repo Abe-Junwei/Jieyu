@@ -97,19 +97,21 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
 }
 /** Only recognized raster and media signatures can receive a serving capability. */
 export function previewFormat(
-  absolute: string,
+  source: string | Uint8Array,
   hint: string,
 ): {
   previewKind: 'image' | 'audio' | 'video' | null;
   mimeType: string | null;
 } {
-  const fd = openSync(absolute, 'r'),
-    bytes = Buffer.alloc(16);
-  try {
-    readSync(fd, bytes, 0, bytes.length, 0);
-  } finally {
-    closeSync(fd);
-  }
+  const bytes = Buffer.alloc(16);
+  if (typeof source === 'string') {
+    const fd = openSync(source, 'r');
+    try {
+      readSync(fd, bytes, 0, bytes.length, 0);
+    } finally {
+      closeSync(fd);
+    }
+  } else bytes.set(source.subarray(0, bytes.length));
   const ascii = bytes.toString('ascii');
   let mimeType: string | null = null;
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
@@ -124,7 +126,7 @@ export function previewFormat(
     mimeType = 'audio/mpeg';
   else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
     mimeType = 'audio/aiff';
-  else mimeType = readAssetMediaContainer(absolute, hint)?.mimeType ?? null;
+  else mimeType = readAssetMediaContainer(source, hint)?.mimeType ?? null;
   return {
     mimeType,
     previewKind:

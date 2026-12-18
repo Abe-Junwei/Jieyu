@@ -5515,9 +5515,61 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
-    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.format|domain-call:previewFormat": {
+    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.kind|domain-call:previewFormat": {
       "count": 1,
-      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.audioHint|domain-call:assetMime": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed|domain-call:hashAssetFileSync": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#original|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#assertAssetOrthography.file|domain-call:assetContentFile": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#assertReconnectOrthographies.rows|sql:prepare:00eb678f806d": {
+      "count": 1,
+      "cases": ["assets.reconnect|identical|desktop:call"]
+    },
+    "src/db/desktop/assetOrthography.ts#assertReconnectOrthographies|domain-call:assetContentFile": {
+      "count": 1,
+      "cases": ["assets.reconnect|identical|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#assertExistingProject|domain-call:assertAssetOrthographies": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#assertRecoverableSchema|domain-call:assertAssetOrthographies": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertAssetOrthography": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetIntegrity.ts#assertProjectAssetIntegrity|domain-call:assertAssetOrthographies": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call", "exchange.exportJym|project|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:assertSchemeAllowed": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetReconnect.ts#reconnectProjectAsset.result|domain-call:assertReconnectOrthographies": {
+      "count": 1,
+      "cases": ["assets.reconnect|identical|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#installPackage|domain-call:assertCurrentProjectPayload": {
+      "count": 1,
+      "cases": ["assets.patch|languages|desktop:call", "exchange.exportJym|project|desktop:call"]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.languagesChanged|domain-call:writeAssetLanguages": {
       "count": 1,

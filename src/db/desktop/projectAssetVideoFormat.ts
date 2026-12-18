@@ -106,30 +106,34 @@ function webmTracks(read: Read, end: number): Tracks | undefined {
 
 /** Catalogue classification uses container headers. The media decoder validates playback. */
 export function readAssetMediaContainer(
-  absolute: string,
+  source: string | Uint8Array,
   hint: string,
 ): { mimeType: string; hasAudioTrack: boolean } | null {
   // RAW qualification belongs to the SDK, not the BMFF browser-preview path.
   if (hint === 'video/x-blackmagic-raw' || hint === 'video/x-red-r3d') return null;
   let fd: number | undefined;
   try {
-    fd = openSync(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    const opened = fd;
-    const stat = fstatSync(opened);
-    if (!stat.isFile() || stat.nlink !== 1) return null;
+    let size = source.length;
+    if (typeof source === 'string') {
+      fd = openSync(source, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      const stat = fstatSync(fd);
+      if (!stat.isFile() || stat.nlink !== 1) return null;
+      size = stat.size;
+    }
     // ponytail: bound synchronous metadata reads per file. Unusual layouts remain unknown.
     let budget = 256;
     const read: Read = (offset, length) => {
-      if (offset < 0 || offset + length > stat.size || --budget < 0)
+      if (offset < 0 || offset + length > size || --budget < 0)
         throw new Error('media metadata outside scan bounds');
+      if (typeof source !== 'string') return Buffer.from(source.subarray(offset, offset + length));
       const buffer = Buffer.alloc(length);
-      if (length > 0 && readSync(opened, buffer, 0, length, offset) !== length)
+      if (length > 0 && readSync(fd!, buffer, 0, length, offset) !== length)
         throw new Error('truncated media container');
       return buffer;
     };
     const header = read(0, 8);
     if (header.readUInt32BE(0) === 0x1a45dfa3) {
-      const tracks = webmTracks(read, stat.size);
+      const tracks = webmTracks(read, size);
       if (!tracks) return null;
       return { mimeType: tracks.video ? 'video/webm' : 'audio/webm', hasAudioTrack: tracks.audio };
     }
@@ -139,7 +143,7 @@ export function readAssetMediaContainer(
       (hint !== 'video/quicktime' || !['moov', 'mdat', 'wide', 'free'].includes(box))
     )
       return null;
-    const tracks = bmffTracks(read, stat.size);
+    const tracks = bmffTracks(read, size);
     if (!tracks) return null;
     return {
       mimeType: tracks.video

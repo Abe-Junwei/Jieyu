@@ -1,9 +1,11 @@
+import { assertAssetOrthographies, type PackageFiles } from './assetOrthography';
 import { PROJECT_ASSET_RETENTION_DAYS } from './retention';
 import { assetPurgePending } from './projectAssetPurgeReceipt';
 import type Database from 'better-sqlite3';
 import type { ProjectAssetRow } from './projectAssets';
 type Sqlite = InstanceType<typeof Database>;
-export function assertProjectAssetIntegrity(db: Sqlite): void {
+export function assertProjectAssetIntegrity(db: Sqlite, files?: PackageFiles): void {
+  assertAssetOrthographies(db, files);
   const iso = (value: string) => {
     const date = new Date(value);
     return Number.isFinite(date.getTime()) && date.toISOString() === value;

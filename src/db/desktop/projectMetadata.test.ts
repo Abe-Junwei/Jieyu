@@ -2788,3 +2788,40 @@ it.each(['place', 'removePlace'] as const)(
     });
   },
 );
+
+it('rejects a stale preferred observation and retries the winner once across reopen', () => {
+  const f = fixture();
+  const read = () =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+  const expectedRevision = read().revision;
+  const write = (source: string) =>
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision,
+      operationId: source,
+      change: {
+        action: 'observation',
+        value: {
+          id: '',
+          kind: 'population',
+          year: 2025,
+          source,
+          is_preferred: 1,
+          values: { speaker_count_l1: 0 },
+        },
+      },
+    });
+  write('winner');
+  const after = read();
+  expect(() => write('stale')).toThrow('conflict');
+  write('winner');
+  expect(read()).toEqual(after);
+  expect(after.profile!.observations).toMatchObject([
+    { source: 'winner', is_preferred: 1, values: { speaker_count_l1: 0 } },
+  ]);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'lang' })).toEqual(
+    after,
+  );
+});
