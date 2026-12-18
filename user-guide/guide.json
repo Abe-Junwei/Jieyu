@@ -51,7 +51,8 @@
         "guide-updates-context",
         "untimed-text-manuscript",
         "creation-language-groups",
-        "project-language-distribution"
+        "project-language-distribution",
+        "project-info-workspace"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -1133,6 +1134,23 @@
       ]
     },
     {
+      "id": "project-info-workspace",
+      "testFile": "tests/e2e-desktop/project-info-workspace.spec.ts",
+      "testTitle": "project information workspace ${locale}",
+      "flagKeys": [
+        "desktopProjectInfoLayoutEnabled",
+        "desktopDistributionOnlineEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ProjectInfoWorkspace.tsx",
+        "src/pages/ProjectInfoDetails.tsx",
+        "src/pages/ProjectParticipants.tsx",
+        "src/pages/useProjectRecordLeave.tsx",
+        "src/pages/projectInfoScroll.ts",
+        "src/styles/pages/project-info-workspace.css"
+      ]
+    },
+    {
       "id": "project-language-distribution",
       "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
       "testTitle": "project language directory and role bindings persist after reopening ${locale}",
@@ -1147,11 +1165,6 @@
         "src/pages/DesktopPlaceMap.tsx",
         "electron/distributionService.ts",
         "src/pages/DesktopProjectInfoPage.tsx",
-        "src/pages/ProjectInfoWorkspace.tsx",
-        "src/pages/ProjectInfoDetails.tsx",
-        "src/pages/ProjectParticipants.tsx",
-        "src/pages/useProjectRecordLeave.tsx",
-        "src/styles/pages/project-info-workspace.css",
         "src/pages/DesktopMetadataDialog.tsx",
         "src/pages/DesktopLanguageDirectory.tsx",
         "src/pages/DesktopLanguageRegistration.tsx",

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { featureFlags } from '../ai/config/featureFlags';
 import { CreationCatalog } from '../desktop/creationCatalog';
-import { beforeAll, afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, beforeEach, afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
@@ -31,6 +31,20 @@ import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 
 const roots: string[] = [];
 beforeAll(() => preloadLocaleDictionary('en-US'));
+// The original panel scenarios exercise the fallback. workspaceFixture opts into the new layout.
+beforeEach(() => {
+  const { desktopProjectInfoLayoutEnabled, desktopDistributionOnlineEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopProjectInfoLayoutEnabled: false,
+    desktopDistributionOnlineEnabled: false,
+  });
+  return () => {
+    Object.assign(featureFlags, {
+      desktopProjectInfoLayoutEnabled,
+      desktopDistributionOnlineEnabled,
+    });
+  };
+});
 afterEach(() => {
   cleanup();
   resetDesktopSessions();
@@ -1530,11 +1544,7 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
   }));
 
 function workspaceFixture(unknown = false, custom = true, schemes = false) {
-  const before = featureFlags.desktopProjectInfoLayoutEnabled;
   Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: true });
-  onTestFinished(() => {
-    Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: before });
-  });
   return fixture(unknown, custom, false, undefined, (session) => {
     if (schemes)
       for (const name of ['Latin A', 'Latin B'])

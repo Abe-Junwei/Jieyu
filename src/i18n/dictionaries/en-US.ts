@@ -458,6 +458,7 @@ export const enUSDictionary = {
   'app.projectInfo.private': 'Anonymous participant',
   'app.projectInfo.search': 'Search names and pseudonyms',
   'app.projectInfo.empty': 'No participants yet',
+  'app.projectInfo.countOne': '{count} person',
   'app.projectInfo.count': '{count} people',
   'app.projectInfo.profile': 'Project details',
   'app.projectInfo.manage': 'Manage languages',

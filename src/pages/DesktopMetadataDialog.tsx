@@ -101,6 +101,7 @@ export function DesktopMetadataDialog({
     destination.current = null;
     nextAction.current = null;
     model.stay();
+    if (layout) leave.restoreField();
     if (sourceIntent) requestAnimationFrame(() => sourceButton.current?.focus());
   };
   const loaded = !!model.snapshot;

@@ -16,8 +16,9 @@ import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale } from '../i18n';
 import { DirectoryDisclosureState } from './DirectoryDisclosure';
 import { DesktopLanguageDirectory, type DirectoryContext } from './DesktopLanguageDirectory';
+import { revealGrowingField, updateSummary } from './projectInfoScroll';
 import { ProjectInfoDetails } from './ProjectInfoDetails';
-import { ProjectParticipants, projectPeople } from './ProjectParticipants';
+import { participantCount, ProjectParticipants, projectPeople } from './ProjectParticipants';
 import '../styles/pages/project-info-workspace.css';
 
 const keys = {
@@ -123,7 +124,7 @@ export function ProjectInfoWorkspace({
     orthographies: tf(locale, 'app.info.schemes', { count: model.schemes.length }),
     distribution: known ? tf(locale, 'app.info.places', { count: total('places') }) : '—',
     usage: known ? tf(locale, 'app.info.records', { count: total('observations') }) : '—',
-    people: people ? tf(locale, 'app.projectInfo.count', { count: people.length }) : '—',
+    people: people ? participantCount(locale, people.length) : '—',
     custom: tf(locale, 'app.projectInfo.complete', {
       done: model.definitions.filter((d) => snapshot?.fieldValues[d.id] != null).length,
       total: model.definitions.length,
@@ -239,6 +240,8 @@ export function ProjectInfoWorkspace({
           <DirectoryDisclosureState.Provider value={memory.current.get(objectKey)!}>
             <div
               role="tabpanel"
+              onFocusCapture={(e) => leave.rememberField(e.target)}
+              onInputCapture={(e) => revealGrowingField(e.target)}
               id={'project-info-' + active}
               aria-labelledby={'project-info-' + active + '-tab'}
               onScrollCapture={(e) => {
@@ -248,7 +251,7 @@ export function ProjectInfoWorkspace({
                   node.tagName === 'ASIDE' ? active : objectKey + '/body',
                   node.scrollTop,
                 );
-                if (node.tagName !== 'ASIDE') node.dataset.scrolled = String(node.scrollTop > 48);
+                if (node.tagName !== 'ASIDE') updateSummary(node);
               }}
             >
               {snapshot &&

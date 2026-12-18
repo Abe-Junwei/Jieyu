@@ -4323,24 +4323,24 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T05:33:43.158Z",
+    "capturedAt": "2026-12-18T09:08:37.757Z",
     "light": {
-      "image": "6c06c75fbb220635",
+      "image": "4f0c7d531fa5c320",
       "focused": 17
     },
     "dark": {
-      "image": "1add3d3fbe810450",
+      "image": "490bd63d44776ebc",
       "focused": 17
     },
     "files": {
       "src/components/ui/FormLayout.tsx": "51f25dea2700f4de",
-      "src/pages/DesktopMetadataDialog.tsx": "68786ca3ec566271",
+      "src/pages/DesktopMetadataDialog.tsx": "da3413f29c56f2a4",
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
-      "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "a689b10eed541545"
+      "src/pages/ProjectInfoWorkspace.tsx": "d9011d747c2a2cc0",
+      "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0"
     },
-    "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
+    "keyboard": "英文单人摘要显示 1 person。项目名称修改后切页签，Esc 回到名称，Tab 进入位置。中英文 140% 字号复核工作语言选项。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
     "exceptions": {
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
@@ -4350,7 +4350,8 @@
       "9e5ed221089401ac": "MapLibre 原生缩放按钮保持地图行为，按地图精稿与恢复全图统一为 32 像素。",
       "1a45b8e6d6318227": "度分秒组合框共用外部轴标签，沿用公共 dialog-field-label 与元信息字号和行高。",
       "ec70c8b7bb15cba1": "本次要求去掉整轴外框。度分秒和方向各用短底线，悬停和聚焦使用公共次级文字色和灰底，单段独立指示。",
-      "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。"
+      "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。",
+      "43a9ec6168bda66c": "研究记录多行框沿用公共表单外观，自动增高最多占窗口高度的 35%，超长内容在框内滚动，给固定标题和保存栏留出空间。"
     },
     "related": [
       {
@@ -4430,6 +4431,20 @@
           "image": "b8edcd0e99178ee4",
           "focused": 11
         }
+      },
+      {
+        "scope": "info-research-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T09:09:00.659Z",
+        "light": {
+          "image": "d0474be49a3fc6f8",
+          "focused": 10
+        },
+        "dark": {
+          "image": "535599286e40aced",
+          "focused": 10
+        },
+        "result": "800×600、140% 字号长备注末行可见，取消后还原空表单。"
       }
     ]
   },
@@ -4836,7 +4851,7 @@
   {
     "scope": "info-workspace-usage",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:24:59.676Z",
+    "capturedAt": "2026-12-18T09:08:23.472Z",
     "light": {
       "image": "a2c397ef358be35e",
       "focused": 17
@@ -4849,15 +4864,15 @@
       "src/pages/DesktopLanguageRecords.tsx": "972b18cde3b192f8",
       "src/pages/ObservationEditor.tsx": "9aa7b72295f08f53"
     },
-    "keyboard": "使用与研究记录保存后显示六项资料，编辑恢复原值，取消返回。空分组直接填写，已保存的多期记录从三点菜单添加。",
+    "keyboard": "键盘逐行输入五行备注，切页签后返回仍可看见选区。800×600、140% 字号复验长文本末行与底栏。保存后查看六项资料，编辑恢复原值，取消返回。",
     "error": "摘要仅展示四项。验证保存后人数与活力值，负数回焦。研究资料的编辑与上方表格对齐。",
     "related": [
       {
         "scope": "info-usage-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:25:00.072Z",
+        "capturedAt": "2026-12-18T09:08:23.847Z",
         "light": {
-          "image": "0ed5d7e8ba841116",
+          "image": "b2a13ba6dba477f2",
           "focused": 11
         },
         "dark": {
@@ -4882,9 +4897,9 @@
       {
         "scope": "info-usage-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:25:00.072Z",
+        "capturedAt": "2026-12-18T09:08:23.847Z",
         "light": {
-          "image": "0ed5d7e8ba841116",
+          "image": "b2a13ba6dba477f2",
           "focused": 11
         },
         "dark": {
@@ -4895,26 +4910,26 @@
       {
         "scope": "info-research-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:25:02.762Z",
+        "capturedAt": "2026-12-18T09:08:27.396Z",
         "light": {
-          "image": "592451f3f49f070c",
+          "image": "a15ce3ef9ef23285",
           "focused": 17
         },
         "dark": {
-          "image": "908091938cd43cb1",
+          "image": "2a4beaacabf69f0d",
           "focused": 17
         }
       },
       {
         "scope": "info-research-saved",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T13:25:03.208Z",
+        "capturedAt": "2026-12-18T09:08:28.316Z",
         "light": {
-          "image": "c52a9ef7fa718988",
+          "image": "2e409dff17d28deb",
           "focused": 16
         },
         "dark": {
-          "image": "0cb3ca4357d88ebb",
+          "image": "528aeb26e86f7a49",
           "focused": 16
         }
       }
@@ -4923,37 +4938,37 @@
   {
     "scope": "info-workspace-people",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T12:44:02.380Z",
+    "capturedAt": "2026-12-18T09:09:01.678Z",
     "light": {
-      "image": "bba2ac11c6015f04",
+      "image": "3c21e80a71206656",
       "focused": 5
     },
     "dark": {
-      "image": "a75c6a93400b0a74",
+      "image": "b28fb2354fe6b8f2",
       "focused": 5
     },
     "files": {
-      "src/pages/ProjectParticipants.tsx": "26e2a64042784d16"
+      "src/pages/ProjectParticipants.tsx": "62c0fe360df0a1cf"
     },
     "keyboard": "检查搜索框、角色与选中人物的亮暗键盘焦点，详情在页内展示。",
-    "error": "无匹配时隐藏人物详情，清空搜索恢复名单和选中人物，当前为只读。"
+    "error": "英文搜索无匹配显示 0 people，隐藏详情。清空后恢复 1 person 和原人物，中文同步核对人数。"
   },
   {
     "scope": "info-workspace-leave",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T11:42:11.799Z",
+    "capturedAt": "2026-12-18T09:08:05.250Z",
     "light": {
-      "image": "77552cc91a41a303",
+      "image": "9f033dfda9b06487",
       "focused": 4
     },
     "dark": {
-      "image": "4244b766c42587c8",
+      "image": "ac1c25927b4b3aad",
       "focused": 4
     },
     "files": {
-      "src/pages/useProjectRecordLeave.tsx": "7bbafdd7eeba1f34"
+      "src/pages/useProjectRecordLeave.tsx": "a7531c1690dd1cd9"
     },
-    "keyboard": "确认框三个按钮均有亮暗焦点，选择继续编辑后留在当前语言。",
+    "keyboard": "切换语言后选择继续编辑回到名称。研究备注切页签时分别选择继续编辑和 Esc，回到原输入框并保留第五行选区。",
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
   },
   {
