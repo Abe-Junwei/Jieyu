@@ -5,6 +5,7 @@ import { beforeAll, afterAll, afterEach, expect, vi } from 'vitest';
 import * as baseline from '../src/db/desktop/schema';
 import { trialDdl, trialVersion } from './project-people-round2.schema';
 import { checkPeoplePayload, projectPeople } from './project-people-exchange.probe';
+import { ordinaryPeople } from './project-people-manuscript.probe';
 import { checkCandidate } from './project-people-round2.probe';
 import { seedLayer, time } from './project-people.probe';
 
@@ -12,6 +13,15 @@ let fixture: typeof import('../src/test/desktopConfiguredFixture').openConfigure
 export let opening: typeof import('../src/db/desktop/openProject');
 export let exchange: typeof import('../src/db/desktop/projectExchange');
 export let daily: typeof import('../src/db/desktop/dailyBackup');
+let anonymous = false;
+export function anonymousJyt(db: Db, ids: readonly string[]) {
+  anonymous = true;
+  try {
+    return exchange.exportDesktopManuscriptJyt(db, ids);
+  } finally {
+    anonymous = false;
+  }
+}
 beforeAll(async () => {
   expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(50);
   vi.resetModules();
@@ -38,11 +48,11 @@ beforeAll(async () => {
     return {
       ...base,
       assertCurrentProjectPayload(...args: Parameters<typeof base.assertCurrentProjectPayload>) {
-        checkPeoplePayload(args[0]);
+        checkPeoplePayload(args[0], args[1]);
         base.assertCurrentProjectPayload(...args);
       },
       insertProjectPayload(...args: Parameters<typeof base.insertProjectPayload>) {
-        checkPeoplePayload(args[1]);
+        checkPeoplePayload(args[1], args[2]);
         base.insertProjectPayload(...args);
       },
     };
@@ -52,7 +62,9 @@ beforeAll(async () => {
     return {
       ...base,
       projectManuscriptCatalog: (t: Parameters<typeof base.projectManuscriptCatalog>[0]) =>
-        projectPeople(t, base.projectManuscriptCatalog),
+        anonymous
+          ? projectPeople(t, base.projectManuscriptCatalog)
+          : ordinaryPeople(t, base.projectManuscriptCatalog),
     };
   });
   fixture = (await import('../src/test/desktopConfiguredFixture')).openConfiguredFixture;

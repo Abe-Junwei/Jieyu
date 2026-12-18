@@ -5,6 +5,7 @@ export interface Step {
   ids: string[];
   holds: string[];
   units?: string[];
+  fullLayer?: boolean;
   reverse: () => Step;
 }
 export type ProfileFields = {
@@ -39,7 +40,16 @@ export type CreateAndAssign = {
   roots: string[];
   fields: ProfileFields;
 };
-export type Command = ProfileCommand | Assignment | CreateAndAssign;
+export type Transform = {
+  action: 'transform';
+  manuscript: string;
+  roots: string[];
+  operation:
+    | { kind: 'split'; at: number; to: 'left' | 'right' | 'both' }
+    | { kind: 'merge'; use: 'same' | 'left' | 'right' }
+    | { kind: 'remove' };
+};
+export type Command = ProfileCommand | Assignment | CreateAndAssign | Transform;
 
 function shape(value: unknown, keys: string[], partial = false) {
   if (
@@ -61,6 +71,30 @@ function ids(value: string[]) {
 }
 export function validate(input: Command) {
   switch (input.action) {
+    case 'transform': {
+      shape(input, ['action', 'manuscript', 'roots', 'operation']);
+      identifier(input.manuscript);
+      ids(input.roots);
+      const op = input.operation;
+      if (input.roots.length !== (op.kind === 'merge' ? 2 : 1)) throw Error('invalid selection');
+      switch (op.kind) {
+        case 'split':
+          shape(op, ['kind', 'at', 'to']);
+          if (!Number.isSafeInteger(op.at) || !['left', 'right', 'both'].includes(op.to))
+            throw Error('invalid split');
+          break;
+        case 'merge':
+          shape(op, ['kind', 'use']);
+          if (!['left', 'right', 'same'].includes(op.use)) throw Error('invalid merge');
+          break;
+        case 'remove':
+          shape(op, ['kind']);
+          break;
+        default:
+          throw Error('invalid transform');
+      }
+      break;
+    }
     case 'createAndAssign':
       shape(input, ['action', 'manuscript', 'roots', 'fields']);
       identifier(input.manuscript);

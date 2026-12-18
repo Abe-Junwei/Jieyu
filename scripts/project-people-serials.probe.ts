@@ -7,7 +7,7 @@ import { withEditReceipt } from '../src/db/desktop/editReceipts';
 type Db = InstanceType<typeof Database>;
 type Issue = { serial: number; automatic: number };
 const display = (serial: number) => 'P' + String(serial).padStart(3, '0');
-function serialOf(key: string) {
+export function serialOf(key: string) {
   const serial = Number(key.slice(1));
   return Number.isSafeInteger(serial) && serial > 0 && display(serial) === key ? serial : null;
 }

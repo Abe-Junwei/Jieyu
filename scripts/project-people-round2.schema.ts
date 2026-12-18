@@ -2,8 +2,8 @@
 import { ddl } from './project-people.probe';
 import { issueDigest } from './project-people-serials.probe';
 
-// New sentinel so round two files cannot be opened as round three.
-export const trialVersion = 0x50524f33;
+// The P4 trial adds proof-source guards. Earlier trial files must not open under this schema.
+export const trialVersion = 0x50524f34;
 const fields = [
   'code',
   'name',
@@ -149,6 +149,27 @@ CREATE TRIGGER protect_evidence BEFORE UPDATE OF deleted_at,media_id,file_id,sou
 WHEN EXISTS(SELECT 1 FROM speaker_consent_evidence WHERE asset_id=OLD.id)
 AND (NEW.deleted_at IS NOT NULL OR NEW.media_id IS NOT OLD.media_id OR NEW.file_id IS NOT OLD.file_id OR NEW.source_file_id IS NOT OLD.source_file_id)
 BEGIN SELECT RAISE(ABORT,'evidence in use'); END;
+${[
+  ['media', 'media_id', ['sha256', 'relpath', 'duration', 'deleted_at']],
+  ['attachment_files', 'file_id', ['sha256', 'relpath', 'byte_size', 'state']],
+  ['project_source_files', 'source_file_id', ['sha256', 'relpath', 'byte_size', 'state']],
+]
+  .map(([table, key, fields]) => {
+    const names = fields as string[];
+    return `CREATE TRIGGER protect_proof_${table} BEFORE UPDATE OF ${names.join(',')} ON ${table}
+ WHEN (${names.map((name) => `NEW.${name} IS NOT OLD.${name}`).join(' OR ')})
+ AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e ON a.id=e.asset_id WHERE a.${key}=OLD.id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;`;
+  })
+  .join('\n')}
+${['INSERT', 'UPDATE']
+  .map(
+    (event) => `CREATE TRIGGER protect_proof_cleanup_${event} BEFORE ${event} ON media_cleanups
+ WHEN NEW.state IN ('intent','unknown') AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e
+ ON a.id=e.asset_id WHERE a.media_id=NEW.media_id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;`,
+  )
+  .join('\n')}
 CREATE TABLE asset_sensitivity(
  asset_id TEXT NOT NULL REFERENCES project_assets(id) ON DELETE CASCADE,
  category TEXT NOT NULL CHECK(category IN ('consent','identity','confidential-agreement')),

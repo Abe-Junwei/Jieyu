@@ -1,12 +1,43 @@
+import type { PackageFiles } from '../src/db/desktop/assetOrthography';
+import { inlineCustomFields } from '../src/db/desktop/inlineCustomFields';
 import { randomUUID } from 'node:crypto';
 import { codeKey, time } from './project-people.probe';
 import { issueDigest } from './project-people-serials.probe';
 
+import { scopeOwners, scopeTerms } from './project-people-manuscript.probe';
 import { counters } from './project-people-round2.schema';
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 // Check wire types before SQLite affinity can turn text into an integer.
-export function checkPeoplePayload(tables: Tables) {
+export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
+  for (const proof of tables.speaker_consent_evidence ?? []) {
+    const { start_ms: start, end_ms: end } = proof;
+    if (
+      !(start === null && end === null) &&
+      (!Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        Number(start) < 0 ||
+        Number(end) <= Number(start))
+    )
+      throw Error('invalid proof interval');
+    if (files && 'kind' in files && files.kind === 'jym') {
+      const asset = tables.project_assets?.find((a) => a.id === proof.asset_id);
+      if (!asset) throw Error('missing proof asset');
+      const original =
+        asset.media_id !== null
+          ? files.media.get(String(asset.media_id))
+          : asset.file_id !== null
+            ? files.attachments.get(
+                String(tables.attachment_files?.find((f) => f.id === asset.file_id)?.sha256),
+              )
+            : files.sources.get(
+                String(
+                  tables.project_source_files?.find((f) => f.id === asset.source_file_id)?.relpath,
+                ),
+              );
+      if (!original) throw Error('missing proof original');
+    }
+  }
   for (const row of tables.speakers ?? []) {
     for (const key of ['school_years', 'residence_years']) {
       if (row[key] !== null && (!Number.isSafeInteger(row[key]) || Number(row[key]) < 0))
@@ -28,15 +59,23 @@ export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown)
   if (
     t.custom_field_values!.length ||
     t.custom_field_definitions!.length ||
+    t.languages!.some(
+      (row) => Object.keys(JSON.parse(String(row.custom_fields_json))).length > 0,
+    ) ||
+    t.lexemes!.some((row) =>
+      Array.from(inlineCustomFields(row)).some((fields) => Object.keys(fields).length > 0),
+    ) ||
     t.units!.some((r) => r.analysis_graph_json !== null)
   )
     throw Error('unreviewed custom content');
   const profiles = t.speakers!;
-  const selected = new Set(t.manuscripts!.map((r) => r.id));
+  const hashes = new Set(
+    [...t.media!, ...t.attachment_files!, ...t.project_source_files!].map((r) => r.sha256),
+  );
   const assets = new Set(t.project_assets!.map((r) => r.id));
   if (
     t.asset_sensitivity!.some((r) => assets.has(r.asset_id)) ||
-    t.speaker_consent_evidence!.some((r) => assets.has(r.asset_id))
+    t.speaker_consent_evidence!.some((r) => assets.has(r.asset_id) || hashes.has(r.original_sha256))
   )
     throw Error('restricted original');
   for (const table of [
@@ -48,16 +87,9 @@ export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown)
     'edit_receipts',
   ])
     t[table] = [];
-  for (const host of ['manuscript', 'asset']) {
-    const ids = host === 'asset' ? assets : selected;
-    for (const suffix of ['people', 'roles', 'terms']) {
-      const name = host + '_' + suffix;
-      t[name] = t[name]!.filter((row) => ids.has(row.owner_id));
-    }
-  }
-  const terms = new Set([...t.asset_roles!, ...t.manuscript_roles!].map((r) => r.role));
-  for (const r of [...t.asset_terms!, ...t.manuscript_terms!]) terms.add(r.term_id);
-  t.participant_terms = t.participant_terms!.filter((r) => terms.has(r.id));
+  scopeOwners(t);
+  scopeTerms(t);
+  t.project![0]!.settings_json = '{}';
   for (const r of t.manuscripts!) {
     r.direct_text = 0;
     r.cloud_processing = 'unknown';

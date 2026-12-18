@@ -16,6 +16,7 @@ import { changeCode } from './project-people-serials.probe';
 import { hash } from './project-people.probe';
 
 import {
+  anonymousJyt,
   daily,
   opening,
   exchange,
@@ -132,7 +133,7 @@ it('keeps only scoped participants, including a recipient with no speaker role, 
  INSERT INTO manuscript_people SELECT id,'quiet' FROM manuscripts;
  INSERT INTO manuscript_terms SELECT id,'k','keyword' FROM manuscripts;
  UPDATE project_assets SET cloud_processing='allow',sharing_allowed=1;`);
-    const pack = exchange.exportDesktopManuscriptJyt(db, [mid]);
+    const pack = anonymousJyt(db, [mid]);
     const json = strFromU8(unzipSync(pack)['data/project.json']!);
     for (const secret of [
       'alice',
@@ -148,7 +149,7 @@ it('keeps only scoped participants, including a recipient with no speaker role, 
       expect(json).not.toContain(secret);
     exchange.importDesktopJyt(target, pack);
     db.exec("INSERT INTO asset_sensitivity SELECT id,'identity' FROM project_assets");
-    expect(() => exchange.exportDesktopManuscriptJyt(db, [mid])).toThrow('restricted original');
+    expect(() => anonymousJyt(db, [mid])).toThrow('restricted original');
   });
   reopen(target, (db) => {
     expect(db.prepare('SELECT count(*) n FROM speakers').get()).toEqual({ n: 2 });
@@ -241,7 +242,7 @@ it('holds evidence, validates range and digest, restores real JYM data and reche
     expect(() =>
       db.exec("UPDATE manuscripts SET direct_text=1,cloud_processing='allow'"),
     ).toThrow();
-    expect(() => exchange.exportDesktopManuscriptJyt(db, [mid])).toThrow('restricted original');
+    expect(() => anonymousJyt(db, [mid])).toThrow('restricted original');
     const saved = daily.saveDailyProjectBackup({
       db,
       folder: dir,

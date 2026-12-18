@@ -38,7 +38,9 @@ export function checkCandidate(db: Db) {
  JOIN project_assets a ON a.id=e.asset_id
  LEFT JOIN media m ON m.id=a.media_id LEFT JOIN attachment_files f ON f.id=a.file_id
  LEFT JOIN project_source_files s ON s.id=a.source_file_id
- WHERE a.deleted_at IS NOT NULL OR coalesce(m.sha256,f.sha256,s.sha256) IS NOT e.original_sha256
+ WHERE a.deleted_at IS NOT NULL OR m.deleted_at IS NOT NULL OR f.state<>'ready' OR s.state<>'ready'
+ OR EXISTS(SELECT 1 FROM media_cleanups c WHERE c.media_id=m.id AND c.state IN ('intent','unknown'))
+ OR coalesce(m.sha256,f.sha256,s.sha256) IS NOT e.original_sha256
  OR (e.end_ms IS NOT NULL AND (m.duration IS NULL OR e.end_ms>m.duration*1000))
  UNION ALL SELECT 1 FROM units u JOIN unit_recipients r ON r.unit_id=u.id
  WHERE u.parent_unit_id IS NOT NULL OR u.audience IS NOT NULL OR r.person_id=u.speaker_id

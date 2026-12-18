@@ -10,8 +10,10 @@ import {
 } from './project-people-interlocutors.probe';
 import { checkCandidate } from './project-people-round2.probe';
 
+import { selectionStamp } from './project-people-scope.probe';
+import { transform } from './project-people-transform.probe';
 type Frame = { step: Step; ticket: string; generation: number };
-type Move = { action: 'undo' | 'redo'; ticket: string };
+type Move = { action: 'undo' | 'redo'; ticket: string; steps?: number };
 type Intent = { command: Command; basis: string };
 type Request = Intent | Move;
 
@@ -29,7 +31,7 @@ function stamp(db: Db) {
     manuscripts: rows('SELECT id,lifecycle_generation,deleted_at FROM manuscripts ORDER BY id'),
     layers: rows('SELECT id,manuscript_id,deleted_at FROM layers ORDER BY id'),
     units: rows(
-      'SELECT id,layer_id,parent_unit_id,speaker_id,audience,interlocutor_revision,updated_at FROM units ORDER BY id',
+      'SELECT id,layer_id,parent_unit_id,start_ms,end_ms,sort_order,speaker_id,audience,interlocutor_revision,updated_at FROM units ORDER BY id',
     ),
     recipients: rows('SELECT * FROM unit_recipients ORDER BY unit_id,person_id'),
   });
@@ -49,10 +51,10 @@ export function peopleSession(db: Db) {
     if (!writable) throw Error('forbidden');
     if (db.inTransaction) throw Error('requires outermost transaction');
   }
-  function digest(command: Command, state: string) {
+  function digest(command: Command) {
     return editDigest('probe.selection', {
       grant,
-      state,
+      state: selectionStamp(db, command, visible),
       view: 'manuscript' in command ? view : null,
       command: command.action === 'assign' ? { ...command, confirm: false } : command,
     });
@@ -64,18 +66,19 @@ export function peopleSession(db: Db) {
       if (command.action === 'createAndAssign') selectedRoots(db, command, visible);
       const collisions =
         command.action === 'assign' ? planAssignment(db, command, visible).collisions : [];
-      return { collisions, basis: digest(command, stamp(db)) };
+      return { collisions, basis: digest(command) };
     })();
   }
 
-  function apply(intent: Intent, state: string): Step | null {
+  function apply(intent: Intent): Step | null {
     const { command, basis } = intent;
-    if (basis !== digest(command, state)) throw Error('stale selection');
+    if (basis !== digest(command)) throw Error('stale selection');
     if (
       command.action === 'delete' &&
       [...undo, ...redo].some((frame) => frame.step.holds.includes(command.id))
     )
       throw Error('held by history');
+    if (command.action === 'transform') return transform(db, command, visible);
     if (command.action === 'createAndAssign') {
       const created = applyProfile(db, { action: 'create', fields: command.fields });
       const person = created?.ids[0];
@@ -101,16 +104,23 @@ export function peopleSession(db: Db) {
   }
 
   function replay(move: Move, state: string) {
-    const frame = top(move.action === 'undo' ? undo : redo);
+    const stack = move.action === 'undo' ? undo : redo;
+    const steps = move.steps ?? 1;
     if (
-      !frame ||
-      move.ticket !== frame.ticket ||
-      frame.generation !== generation ||
+      !Number.isSafeInteger(steps) ||
+      steps < 1 ||
+      steps > stack.length ||
+      top(stack)?.ticket !== move.ticket ||
       latest !== state
     )
       throw Error('stale history');
-    if (visible && frame.step.units?.some((id) => !visible!.has(id))) throw Error('hidden unit');
-    return frame.step.reverse();
+    const frames = stack.slice(-steps).reverse();
+    for (const { generation: epoch, step } of frames) {
+      if (epoch !== generation) throw Error('stale history');
+      if (visible && step.fullLayer) throw Error('filtered transform');
+      if (visible && step.units?.some((id) => !visible!.has(id))) throw Error('hidden unit');
+    }
+    return frames.map((frame) => frame.step.reverse());
   }
 
   function publish(request: Request, step: Step, before: string, after: string) {
@@ -137,7 +147,8 @@ export function peopleSession(db: Db) {
         throw Error('missing basis');
       validate(request.command);
     } else if (
-      Object.keys(request).length !== 2 ||
+      Object.keys(request).some((k) => !['action', 'ticket', 'steps'].includes(k)) ||
+      ('steps' in request && !Number.isSafeInteger(request.steps)) ||
       !['undo', 'redo'].includes(request.action) ||
       typeof request.ticket !== 'string'
     )
@@ -155,13 +166,18 @@ export function peopleSession(db: Db) {
         () => {
           checkCandidate(db);
           const before = stamp(db);
-          const step = 'command' in request ? apply(request, before) : replay(request, before);
-          if (!step) return { ids: [] as string[] };
+          const steps =
+            'command' in request
+              ? [apply(request)].filter((s): s is Step => s !== null)
+              : replay(request, before);
+          if (!steps.length) return { ids: [] as string[] };
           checkCandidate(db);
           const after = stamp(db);
-          if (after === before) throw Error('missing change');
-          afterHistoryCommit(() => publish(request, step, before, after));
-          return { ids: [...step.ids] };
+          if (steps.length === 1 && after === before) throw Error('missing change');
+          afterHistoryCommit(() =>
+            steps.forEach((step, i) => publish(request, step, i ? after : before, after)),
+          );
+          return { ids: [...new Set(steps.flatMap((s) => s.ids))] };
         },
       ),
     );
