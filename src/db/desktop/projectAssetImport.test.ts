@@ -1,10 +1,12 @@
 import { saveLexemeEntry } from './lexicon';
 import {
   exportDesktopJym,
+  exportDesktopJyt,
   exportDesktopManuscriptJyt,
   importDesktopJym,
   importDesktopJyt,
 } from './projectExchange';
+import { strFromU8, unzipSync } from 'fflate';
 import { openProject } from './openProject';
 import { readManuscriptAttachments } from './projectAssetContent';
 import { saveDailyProjectBackup } from './dailyBackup';
@@ -435,6 +437,35 @@ it('preserves a single-manuscript asset receipt through the selected JYT roundtr
   } finally {
     restored.close();
   }
+});
+
+it('excludes superseded asset information from ordinary exchanges but preserves backup receipts', async () => {
+  const f = await fixture();
+  const { id } = callDesktopFixture(f.sessionId, 'manuscripts.create', {
+    title: { und: 'Host' },
+  }) as { id: string };
+  declareFixtureRoles(f.db);
+  const { asset } = f.call<AssetSnapshot>('assets.import', {
+    ...f.input,
+    association: { target: { kind: 'manuscript', id }, information: {} },
+  });
+  f.call('assets.patch', {
+    assetId: asset.id,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: randomUUID(),
+    patch: { sourceText: 'Current source' },
+  });
+  const payload = (bytes: Uint8Array) => strFromU8(unzipSync(bytes)['data/project.json']!);
+  for (const bytes of [
+    exportDesktopManuscriptJyt(f.db, [id]),
+    exportDesktopJyt(f.db),
+    exportDesktopJym(f.db, f.folder),
+  ]) {
+    expect(payload(bytes)).toContain('Current source');
+    expect(payload(bytes)).not.toContain('Field source');
+  }
+  expect(payload(exportDesktopJym(f.db, f.folder, 'backup'))).toContain('Field source');
 });
 
 it('removes only one manuscript attachment, restores it through history and reads it after reopen', async () => {

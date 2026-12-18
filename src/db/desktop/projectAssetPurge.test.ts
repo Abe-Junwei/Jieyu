@@ -4,7 +4,8 @@ import {
   releaseDesktopMediaSession,
   resetDesktopMediaGrants,
 } from '../../desktop/skeleton/desktopMediaGrant';
-import { readExistingProjectIdentity } from './openProject';
+import { openProject, readExistingProjectIdentity } from './openProject';
+import { assetPurgePending } from './projectAssetPurgeReceipt';
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,
@@ -35,7 +36,7 @@ import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { MediaTrash } from './mediaCleanup';
 import { holdAssetFile } from './projectAssetReferences';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { exportDesktopJym } from './projectExchange';
+import { exportDesktopJym, exportDesktopJyt, importDesktopJyt } from './projectExchange';
 import { createDesktopClient } from './client';
 import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
 import { createMedia } from './media';
@@ -275,6 +276,15 @@ it.each(['attachment', 'source', 'media'] as const)(
     expect(f.get().asset.deleted_at).not.toBeNull();
     expect(() => f.call('assets.restore', f.input())).toThrow('unresolved');
     expect(() => exportDesktopJym(f.db(), f.folder)).toThrow('unresolved');
+    const destination = mkdtempSync(join(tmpdir(), 'jieyu-pending-purge-'));
+    roots.push(destination);
+    importDesktopJyt(destination, exportDesktopJyt(f.db()));
+    const reopened = openProject(destination);
+    try {
+      expect(assetPurgePending(reopened.db, f.get().asset, request.operationId)).toBe(true);
+    } finally {
+      reopened.close();
+    }
     f.restart();
     expect(f.preview().blocker).toBe('unresolved');
     expect((await f.purge(request, trash)).state).toBe('unknown');

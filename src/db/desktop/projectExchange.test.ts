@@ -73,7 +73,9 @@ function seedVideoSpeakers(
   ).run(T, T);
   db.exec(`INSERT INTO speakers (id,name,consent_status,created_at,updated_at)
     VALUES ('private-lock','private-lane','granted','${T}','${T}'), ('private-unused','private-unused',NULL,'${T}','${T}')`);
-  db.prepare("UPDATE units SET speaker_id='private-id' WHERE id=?").run(unitId);
+  db.prepare(
+    "UPDATE units SET speaker_id='private-id', addressee='private-listener' WHERE id=?",
+  ).run(unitId);
   db.prepare(
     "INSERT INTO layer_lane_locks VALUES (?, 'private-id', 0), (?, 'private-lock', 1)",
   ).run(layerId, layerId);
@@ -957,6 +959,9 @@ describe('desktop JYT exchange', () => {
         const reopened = openProject(restored);
         try {
           expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
+          expect(
+            reopened.db.prepare('SELECT addressee FROM units WHERE id=?').get(unit.id),
+          ).toEqual({ addressee: null });
           const stored = reopened.db
             .prepare('SELECT analysis_graph_json,graph_fingerprint FROM units WHERE id=?')
             .get(unit.id) as { analysis_graph_json: string; graph_fingerprint: string };
@@ -1121,6 +1126,9 @@ describe('desktop JYT exchange', () => {
         ).toEqual({ orthography_id: scheme.id });
         expect(listSpeakers(source.db)).toEqual(originalPeople);
         expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
+        for (const db of [source.db, restoredProject.db]) {
+          expect(readStoredUnit(db, unit.id)?.addressee).toBe('private-listener');
+        }
         expect(
           restoredProject.db
             .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')

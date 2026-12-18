@@ -937,7 +937,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 
 完整 JYM 按版本隔离，保留序号上界、原有 ID、角色、修订、证明与受限字段。恢复同时验证外键、业务键、主从关系、原件摘要、定位与用途资格，失败不覆盖原件。证明解除和历史清除分别核对附件、转码来源、资料原件的持有者。历史仍持有文件时不得回收。
 
-普通整包、普通单稿和匿名视频单稿分别投影。选稿后先裁宿主，再收集手工项、语段两类身份、层锁、必要角色词项和语言闭包。包内匿名 ID 统一重映射。排除项目名单、无关人物、证明、可复用授权、回执和联系方式。自定义引用、默认值、图内字段及附件无法安全裁切时阻断。敏感类别、同源证明、用途和所有关联人物同意状态均需在发送前重新检查，撤回令旧预览和重试失效。单稿的裁切试验不替代 §19、M7 完整外发验收或 1d-6g 跨项目合并。
+按 [ADR-0190](../../../adr/0190-desktop-exchange-people.md)，普通导出保留范围内当前档案与身份。以下为匿名外发设计，§36 的单稿匿名试验仅用于该用途。选稿后先裁宿主，再收集手工项、语段两类身份、层锁、必要角色词项和语言闭包。包内匿名 ID 统一重映射。排除项目名单、无关人物、证明、可复用授权、回执和联系方式。自定义引用、默认值、图内字段及附件无法安全裁切时阻断。敏感类别、同源证明、用途和所有关联人物同意状态均需在发送前重新检查，撤回令旧预览和重试失效。单稿的裁切试验不替代 §19、M7 完整外发验收或 1d-6g 跨项目合并。
 
 ## 36 人物第二轮隔离验证
 
@@ -955,3 +955,24 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 | 完整 JYM | 原件摘要不符、定位越界拒绝。合法证明阻止删档和回收。原库和新目录恢复库均关闭重开，读回档案、两种语言、材料与稿件角色。另起 Node 进程分别只读核对 P001、序号上界 1、受话人 ID、证明范围 100–4000 ms 与原件摘要。 |
 
 **放行边界。** 第二轮验证通过仅覆盖表中场景。合成命令、私有回放函数和发送替身没有接入正式 RPC、SessionEdit、云端或桌面界面。生产说话人入口仍缺旧选择防护。正式切换前须以同一生产候选复核全部写者、拆合与非相邻历史、筛选并发、旧开关、敏感字段和复杂引用裁切、三类文件保留清除、故障恢复、全部实际外发点零发送及 Electron 进程重启。完整 M3、M4、M7 与跨平台发布验证仍待实施，不据本节冻结或开放人物写入。
+
+## 37 格式 50 导出与备份的人物信息
+
+[导出入口](../../../../src/db/desktop/projectExchange.ts)在内存快照中按用途过滤。普通整包与单稿保留当前人物数据。已有视频单稿分享对仅标注、视频原件、播放副本使用同一投影，所有语段均清空受话人，包括没有说话人或分析图的语段。媒体授权和原件复核不变。备份由内部调用方明确指定，不向界面开放用途参数。
+
+普通交换排除内部诊断投递记录。仅为仍存在的文本稿保留 createText 或文本模式 createConfigured 来源标记，换用包内操作号和不可重投的全零摘要，移除原始标题与结果。仅当带稿件归属的 assets.import、assets.link、assets.unlink、assets.patch 结果仍与当前资料完整快照一致时保留。选稿再核对稿件、资料及每条关联。整项目保留未决的 assets.purge 凭据以通过资料完整性校验。匿名视频单稿不携带编辑回执。完整备份不应用上述过滤。以上规则不保证正文、音视频或其他用户填写的字段匿名。
+
+### 回归证据
+
+- [人物与语段](../../../../src/db/desktop/projectMetadata.test.ts)通过桌面会话新建并指派、改名、修改受话人两次。普通整包 JYT、单稿 JYT、普通 JYM 不含旧姓名、旧受话人、原始稿名和内部诊断投递记录。安装至空目录并打开新会话后读回当前姓名、化名、原 ID、说话人、受话人和文本稿来源。备份 JYM 另核对逐行回执相等。
+- [视频分享](../../../../src/db/desktop/projectExchange.test.ts)验证三类包及安装后重开的项目库，受话人为空，匿名人物分组、层锁、语言证据仍在。源库及完整备份恢复库保留原受话人和档案。
+- [未知回执](../../../../src/db/desktop/projectExchangePayload.test.ts)默认排除。[单稿资料导入](../../../../src/db/desktop/projectAssetImport.test.ts)回执往返，资料来源变更后不再带出旧值。遗漏未决清理凭据曾使三种整库 JYT 安装均报 asset reference is invalid，补入后[附件、来源文件和媒体](../../../../src/db/desktop/projectAssetPurge.test.ts)均能安装重开并核对原清理操作。
+- [Electron 视频文稿](../../../../tests/e2e-desktop/video-proxy-workspace.spec.ts)在 macOS 开发构建使用合成 ProRes。取消和保存后原会话受话人均未变，代理 JYM 内无原说话人姓名和受话人文字。退出应用再启动，打开该交换包读到 S1 并播放副本。没有新增确认框。原件和仅标注包的受话人验证止于项目库重开。
+- 独立复审首次发现改题、资料来源历史值和未选人物诊断摘要残留。修订后以生产导出、安装写入及 SQLite 新连接读回复审通过。连续选稿 JYT、整包 JYT、普通 JYM 仍保留当前稿名和文本来源。未覆盖其他平台、签名包和通用匿名选项。
+
+在仓库根目录用 zsh 复跑。下列 Vitest 组合通过 37 个文件、871 项。Electron 另跑 1 项，使用本机的 FFmpeg 和同目录 ffprobe。项目首页和视频同步开关均须开启，旧测试首页及关闭同步的运行分别停在打开项目和生成副本之前。
+
+```sh
+npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{projectExchange*,projectAsset*,dailyBackup*,projectCreation*,manuscriptSource*,editReceipts*,projectMetadata,speaker*,projectIntegrity,formatFreeze,schema,unitTextLayers,textLanguages,foreignImport,historyCoverage,releaseChain,unitViewScope}.test.ts
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=true VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED=true JIEYU_VIDEO_PROXY_TEST_ENCODER=h264_videotoolbox JIEYU_DESKTOP_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=/opt/homebrew/bin/ffmpeg npm run test:e2e:desktop-project -- --grep 'video proxy workspace generates switches and reopens prores$'
+```

@@ -3,6 +3,7 @@ import {
   type AnalysisGraphPayload,
 } from '../../annotation/analysisGraphDomain';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
+import { readAssetSnapshot } from './projectAssets';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
@@ -148,7 +149,7 @@ export function exportDesktopJym(
   purpose: 'exchange' | 'backup' = 'exchange',
 ): Uint8Array {
   return withAssetFileSnapshot(db, () => {
-    const tables = snapshot(db);
+    const tables = snapshot(db, purpose);
     const unavailable = purpose === 'backup' ? new Map<string, VideoOriginalProblem>() : undefined;
     const media = readMediaFiles(folder, tables.media ?? [], unavailable);
     const videoProxies =
@@ -287,7 +288,7 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
 function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record<string, Row[]> {
   rejectPendingSourceEdit(db, manuscriptId);
   const tables = manuscriptExchangeTables(db, [manuscriptId], (source) => {
-    const data = snapshot(source);
+    const data = snapshot(source, 'video');
     for (const name of Object.keys(data)) if (!VIDEO_MANUSCRIPT_TABLES.has(name)) data[name] = [];
     return data;
   });
@@ -299,6 +300,8 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
     if (removeSpeakerFields(fields)) row.custom_fields_json = JSON.stringify(fields);
   }
   for (const row of tables.units ?? []) {
+    // Format 50 stores the listener as free text, even on units without a speaker or graph.
+    row.addressee = null;
     if (row.analysis_graph_json === null) continue;
     const graph = JSON.parse(String(row.analysis_graph_json)) as AnalysisGraphPayload;
     let changed = false;
@@ -484,10 +487,64 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
   }
 }
 
-function snapshot(db: SqliteDatabase): Record<string, Row[]> {
+// Ordinary packages carry current records. Old edit results can still contain retired identities.
+// Text origin is derived from creation receipts. Asset snapshots also need scope checks in keepRow.
+const EXCHANGE_ASSET_RECEIPTS = new Set([
+  'assets.import',
+  'assets.link',
+  'assets.unlink',
+  'assets.patch',
+]);
+
+function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Row[] {
+  const manuscripts = new Set(tables.manuscripts?.map((row) => row.id));
+  const assets = new Map<string, string>();
+  const retained: Row[] = [];
+  for (const row of tables.edit_receipts ?? []) {
+    // A retained file with unresolved cleanup requires the matching purge receipt on reopen.
+    if (row.kind === 'assets.purge' && row.manuscript_id === null) {
+      const result: unknown = JSON.parse(String(row.result_json));
+      if (isRecord(result) && result.state === 'unknown') retained.push(row);
+      continue;
+    }
+    if (!manuscripts.has(row.manuscript_id)) continue;
+    if (row.kind === 'createText' || row.kind === 'createConfigured') {
+      const result: unknown = JSON.parse(String(row.result_json));
+      if (row.kind === 'createConfigured' && (!isRecord(result) || result.mode !== 'text'))
+        continue;
+      // listManuscripts needs only the origin. Never replay a redacted result as a successful edit.
+      retained.push({
+        ...row,
+        operation_id: randomUUID(),
+        digest: '0'.repeat(64),
+        result_json: row.kind === 'createText' ? 'null' : '{"mode":"text"}',
+      });
+      continue;
+    }
+    if (typeof row.kind !== 'string' || !EXCHANGE_ASSET_RECEIPTS.has(row.kind)) continue;
+    const result: unknown = JSON.parse(String(row.result_json));
+    if (!isRecord(result) || !isRecord(result.asset) || typeof result.asset.id !== 'string')
+      continue;
+    const id = result.asset.id;
+    if (!assets.has(id)) assets.set(id, JSON.stringify(readAssetSnapshot(db, id)));
+    // A scoped asset can outlive its original description, capture data or link notes.
+    if (assets.get(id) === row.result_json) retained.push(row);
+  }
+  return retained;
+}
+
+function snapshot(
+  db: SqliteDatabase,
+  purpose: 'exchange' | 'backup' | 'video' = 'exchange',
+): Record<string, Row[]> {
   assertProjectAssetIntegrity(db);
   const tables: Record<string, Row[]> = {};
-  for (const name of projectTableNames(db)) tables[name] = selectAll(db, name);
+  for (const name of projectTableNames(db)) {
+    // Diagnostic delivery summaries can reference people outside the exported manuscript.
+    tables[name] =
+      name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
+  }
+  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(db, tables);
   // A promoted attachment can still be held by local undo. Packages carry the live media copy.
   const mediaHashes = new Set(tables.media?.map((row) => row.sha256));
   tables.attachment_files = (tables.attachment_files ?? []).filter(
@@ -578,7 +635,7 @@ function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
   if (name === 'edit_receipts') {
     if (row.manuscript_id == null || !scope.wanted.has(String(row.manuscript_id))) return false;
-    if (typeof row.kind !== 'string' || !row.kind.startsWith('assets.')) return true;
+    if (row.kind === 'createText' || row.kind === 'createConfigured') return true;
     const result: unknown = JSON.parse(String(row.result_json));
     return (
       isRecord(result) &&

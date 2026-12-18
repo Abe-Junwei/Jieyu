@@ -5331,6 +5331,14 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
+    "src/db/desktop/projectExchange.ts#exchangeReceipts|domain-call:readAssetSnapshot": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
     "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:projectManuscriptCatalog": {
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]

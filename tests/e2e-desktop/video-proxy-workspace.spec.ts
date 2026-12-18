@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
@@ -430,6 +431,15 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
             unitIds: [segment.id],
             operationId: crypto.randomUUID(),
           });
+          const target = { unitId: segment.id, textLayerId: layer.id };
+          const readRecord = () => desktopCall(page, session, 'units.record.get', target);
+          const addressee = 'Private listener name';
+          await desktopCall(page, session, 'units.record.update', {
+            ...target,
+            baseline: await readRecord(),
+            patch: { addressee },
+            operationId: crypto.randomUUID(),
+          });
           const exportButton = page.getByRole('button', {
             name: 'Export manuscript',
             exact: true,
@@ -446,6 +456,7 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           await expect(annotations).toBeChecked();
           await expect(includeCopy).toHaveCount(0);
           await exchange.getByRole('button', { name: 'Cancel', exact: true }).click();
+          expect(await readRecord()).toMatchObject({ addressee });
           await desktopCall(page, session, 'assets.patch', {
             assetId: asset.asset.id,
             assetExpectedRevision: asset.asset.metadata_revision,
@@ -464,6 +475,10 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           }, shared);
           await exchange.getByRole('button', { name: 'Continue export' }).click();
           await expect.poll(() => existsSync(shared)).toBe(true);
+          const payload = strFromU8(unzipSync(readFileSync(shared))['data/project.json']!);
+          expect(payload).not.toContain(addressee);
+          expect(payload).not.toContain('Private source name');
+          expect(await readRecord()).toMatchObject({ addressee });
           await expect(page.locator('.transcription-toast.toast-success')).toContainText(
             'The export file is saved',
           );
