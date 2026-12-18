@@ -158,6 +158,7 @@ export function PlaceDeletion({
   const label = t(locale, 'app.directory.deletePlace');
   return (
     <div
+      className="place-records"
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
         e.stopPropagation();

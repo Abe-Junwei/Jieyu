@@ -4323,13 +4323,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T03:25:11.951Z",
+    "capturedAt": "2026-12-18T05:33:43.158Z",
     "light": {
-      "image": "0f32c2292b5461b4",
+      "image": "6c06c75fbb220635",
       "focused": 17
     },
     "dark": {
-      "image": "3ab2c4878dad8776",
+      "image": "1add3d3fbe810450",
       "focused": 17
     },
     "files": {
@@ -4338,7 +4338,7 @@
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "883397eded80c18e"
+      "src/styles/pages/project-info-workspace.css": "a689b10eed541545"
     },
     "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4395,27 +4395,40 @@
       {
         "scope": "info-workspace-distribution",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:26.829Z",
+        "capturedAt": "2026-12-18T05:33:58.923Z",
         "light": {
-          "image": "10f0dda92689b010",
+          "image": "1842ec8a13d7207f",
           "focused": 30
         },
         "dark": {
-          "image": "b6b9c43a7b3c14a8",
+          "image": "1936a702813ef896",
           "focused": 30
         }
       },
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:26.427Z",
+        "capturedAt": "2026-12-18T05:33:58.589Z",
         "light": {
-          "image": "24c597fc5b547729",
+          "image": "1c3df651fd0aa8ad",
           "focused": 33
         },
         "dark": {
-          "image": "80bc6200a9fe415b",
+          "image": "340f70dd223f87ae",
           "focused": 33
+        }
+      },
+      {
+        "scope": "info-place-delete-mapped",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T05:33:56.018Z",
+        "light": {
+          "image": "917ca74edb99316d",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b8edcd0e99178ee4",
+          "focused": 11
         }
       }
     ]
@@ -4685,40 +4698,40 @@
   {
     "scope": "info-workspace-distribution",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T03:25:26.829Z",
+    "capturedAt": "2026-12-18T05:33:58.923Z",
     "light": {
-      "image": "10f0dda92689b010",
+      "image": "1842ec8a13d7207f",
       "focused": 30
     },
     "dark": {
-      "image": "b6b9c43a7b3c14a8",
+      "image": "1936a702813ef896",
       "focused": 30
     },
     "files": {
-      "src/pages/DesktopDistribution.tsx": "2f5fc83aade9fe38",
-      "src/pages/DesktopPlaceMap.tsx": "cd117d5b4efced6a",
+      "src/pages/DesktopDistribution.tsx": "9be19dcf20ea0883",
+      "src/pages/DesktopPlaceMap.tsx": "f909a3590d9b77c6",
       "src/pages/DirectoryFooter.tsx": "56e7d7d54d34a82f",
       "src/pages/DistributionMapPanel.tsx": "8c8dd44ed09b8262",
-      "src/pages/DistributionPlaces.tsx": "dfa29097d73ca01b",
+      "src/pages/DistributionPlaces.tsx": "a5b10c6311f7074f",
       "src/pages/DistributionMapView.tsx": "ed251918d25eca72",
       "src/pages/PlaceFields.tsx": "bb9cbd61376714d3",
       "src/pages/LegacyPlaceFields.tsx": "565b9bc461a49300",
       "src/pages/PlaceNote.tsx": "07589bdde8c87c07",
       "src/pages/BasemapPicker.tsx": "630368642227460d"
     },
-    "keyboard": "Tab 从行内编辑进入删除图标，Enter 打开确认并聚焦取消。点选期间按 Esc 取消删除回到编辑按钮「删除地点」，再按 Esc 退出点选。列表取消回原按钮，确认回相邻行编辑。800×600 和 140% 字号下逐段检查度分秒及方向。",
+    "keyboard": "Tab 从行内编辑进入删除图标，Enter 打开确认并聚焦取消。点选中打开删除确认时暂停点选，Esc 回到编辑页的删除按钮并恢复点选，再按 Esc 退出点选。列表取消回原按钮，确认回相邻行编辑。宽窗单轴 234px，800×600 和 140% 字号下逐段检查度分秒及方向。",
     "error": "纬度 91 和三位分钟保留原文并禁用提交。无效 XYZ 模板报错后可改正再保存。确认只显示已保存的地点，取消保留未提交地名与已清空的坐标。拒写、丢失回执后重试及撤销重做由 DesktopMetadataDialog.test.tsx 验证。",
     "related": [
       {
         "scope": "info-place-form",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:26.427Z",
+        "capturedAt": "2026-12-18T05:33:58.589Z",
         "light": {
-          "image": "24c597fc5b547729",
+          "image": "1c3df651fd0aa8ad",
           "focused": 33
         },
         "dark": {
-          "image": "80bc6200a9fe415b",
+          "image": "340f70dd223f87ae",
           "focused": 33
         }
       },
@@ -4752,7 +4765,7 @@
       {
         "scope": "info-place-pick",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:51:58.844Z",
+        "capturedAt": "2026-12-18T05:33:53.951Z",
         "light": {
           "image": "4652729fcb69ca73",
           "focused": 19
@@ -4765,39 +4778,52 @@
       {
         "scope": "info-place-edit",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:23.429Z",
+        "capturedAt": "2026-12-18T05:33:55.672Z",
         "light": {
-          "image": "9e32d1b06bf161f3",
+          "image": "7d4876b40ee6bd82",
           "focused": 32
         },
         "dark": {
-          "image": "b7b1375bf3bf3419",
+          "image": "da67a63e92e77af9",
           "focused": 32
         }
       },
       {
         "scope": "info-place-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:31.921Z",
+        "capturedAt": "2026-12-18T05:34:05.197Z",
         "light": {
-          "image": "d7f694bdf3d8cbab",
+          "image": "644d169e3ba37a24",
           "focused": 26
         },
         "dark": {
-          "image": "cef875cc82d3388a",
+          "image": "c40d3cdee533cc99",
           "focused": 26
         }
       },
       {
         "scope": "info-place-delete",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T03:25:27.055Z",
+        "capturedAt": "2026-12-18T05:33:59.133Z",
         "light": {
-          "image": "bcf356a40be07a65",
+          "image": "d478ed44d85243b8",
           "focused": 11
         },
         "dark": {
-          "image": "b0d31a4142fdc7c6",
+          "image": "e641730074ea9528",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "info-place-delete-mapped",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T05:33:56.018Z",
+        "light": {
+          "image": "917ca74edb99316d",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b8edcd0e99178ee4",
           "focused": 11
         }
       }
@@ -5177,9 +5203,9 @@
   {
     "scope": "info-place-search",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T02:51:58.480Z",
+    "capturedAt": "2026-12-18T05:33:53.601Z",
     "light": {
-      "image": "940e405cc538603c",
+      "image": "35fad3bc6998aed3",
       "focused": 21
     },
     "dark": {
@@ -5187,15 +5213,15 @@
       "focused": 21
     },
     "files": {
-      "src/pages/usePlaceTools.tsx": "f966944692a8456a"
+      "src/pages/usePlaceTools.tsx": "4e81d8e099da0f93"
     },
-    "keyboard": "打开配置时定位服务选择框，保存后回到查询框。地图点选可用 Esc 取消。",
+    "keyboard": "保存配置后回到查询框。点选中打开删除确认暂停点选，按 Esc 恢复点选，再按 Esc 退出。",
     "error": "无服务时点选只改坐标，反查中禁止保存，手填改名不被迟到结果覆盖。",
     "related": [
       {
         "scope": "info-place-pick",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-18T02:51:58.844Z",
+        "capturedAt": "2026-12-18T05:33:53.951Z",
         "light": {
           "image": "4652729fcb69ca73",
           "focused": 19
@@ -5203,6 +5229,19 @@
         "dark": {
           "image": "885e9d630e001f29",
           "focused": 19
+        }
+      },
+      {
+        "scope": "info-place-delete-mapped",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T05:33:56.018Z",
+        "light": {
+          "image": "917ca74edb99316d",
+          "focused": 11
+        },
+        "dark": {
+          "image": "b8edcd0e99178ee4",
+          "focused": 11
         }
       }
     ]

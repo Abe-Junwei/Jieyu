@@ -28,7 +28,9 @@ export function usePlaceTools(
   const enabled = modern || search;
   const [config, setConfig] = useState<PlaceSearchSummary | null>();
   const [settings, setSettings] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [pickRequested, setPicking] = useState(false);
+  // Keep the draft's pick mode available when the delete confirmation is cancelled.
+  const picking = pickRequested && !props.paused;
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [items, setItems] = useState<PlaceSuggestion[] | null>(null);

@@ -172,6 +172,7 @@ export function DesktopDistribution({
       {online && (
         <div inert={deleting}>
           <DesktopPlaceMap
+            paused={deleting}
             describe={title}
             host={host}
             sessionId={sessionId}

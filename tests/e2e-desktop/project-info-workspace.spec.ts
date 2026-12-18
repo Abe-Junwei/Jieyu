@@ -298,6 +298,8 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(map).toBeVisible();
               await switcher.click();
               await expect(xyz).toHaveAttribute('aria-checked', 'true');
+              await expect(page.getByRole('menu')).toHaveCSS('width', '264px');
+              await expect(xyz.locator('.context-menu-item-selection-check')).toBeVisible();
               await capturePanelThemes(page.getByRole('menu'), 'info-basemap-menu');
               await osm.click();
               await expect(switcher).toHaveText('OpenStreetMap');
@@ -392,10 +394,19 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await workspace.locator('.distribution-table tbody button').first().click();
               const submitPlace = bar.locator('[data-form-command=submit]');
               await workspace.locator('.place-dms input').nth(2).focus();
-              await expect(workspace.locator('.place-dms').first()).toHaveCSS(
-                'border-top-width',
-                '0px',
-              );
+              const axes = workspace.locator('.place-dms');
+              await expect(axes).toHaveCount(2);
+              for (const axis of await axes.all()) {
+                await expect(axis).toHaveCSS('width', '234px');
+                await expect(axis).toHaveCSS('border-top-width', '0px');
+                const segments = axis.locator('input, select');
+                await expect(segments).toHaveCount(4);
+                for (const segment of await segments.all()) {
+                  await expect(segment).toHaveCSS('border-bottom-width', '1px');
+                  await expect(segment).toHaveCSS('border-inline-start-width', '0px');
+                }
+              }
+              await expect(workspace.locator('.place-pin-label')).toHaveCSS('height', '32px');
               await capturePanelThemes(workspace, 'info-place-edit');
               const deleteDraft = workspace.getByRole('button', {
                 name: zh ? '删除地点' : 'Delete place',
@@ -413,8 +424,15 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
               await expect(confirm).toContainText('°');
               await expect(workspace.locator('.place-pin-label')).toHaveText('Picked valley');
               await expect(confirm.locator('button').first()).toBeFocused();
+              await expect(map).toHaveAttribute('data-picking', 'false');
+              await expect(workspace.locator('.place-records')).toHaveCSS(
+                'border-top-width',
+                '1px',
+              );
+              await capturePanelThemes(workspace, 'info-place-delete-mapped');
               await page.keyboard.press('Escape');
               await expect(deleteDraft).toBeFocused();
+              await expect(map).toHaveAttribute('data-picking', 'true');
               await expect(description).toHaveValue('Unsaved name');
               await page.keyboard.press('Escape');
               await expect(pick).toHaveAttribute('aria-pressed', 'false');

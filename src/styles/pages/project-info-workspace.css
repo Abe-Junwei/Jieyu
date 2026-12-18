@@ -462,6 +462,13 @@
   padding: 16px;
 }
 .place-pin-label {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--btn-h-md);
+  padding: 4px 8px;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
   left: calc(100% + 8px);
   top: 50%;
   transform: translateY(-50%);
@@ -540,12 +547,15 @@
 .place-coordinates span {
   white-space: nowrap;
 }
-.place-fields,
-.place-axes {
+.place-fields {
+  --place-axis-width: calc(234px * var(--ui-font-scale, 1));
   display: grid;
   gap: 16px;
   align-items: start;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 31.2em);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(
+      0,
+      calc(2 * var(--place-axis-width) + 16px)
+    );
   margin-bottom: 16px;
 }
 .place-fields > :not(.place-axes),
@@ -560,9 +570,10 @@
   min-width: 0;
 }
 .place-axes {
-  grid-template-columns: repeat(2, minmax(0, 15em));
-  row-gap: 8px;
-  margin: 0;
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, var(--place-axis-width)));
+  gap: 8px 16px;
 }
 .place-axes .dialog-field-label {
   font-size: var(--type-meta-tool-size);
@@ -571,9 +582,9 @@
 }
 .place-dms {
   display: grid;
-  grid-template-columns: 3.4fr 2.8fr 4.8fr 3.4em;
+  grid-template-columns: 3.4fr 2.8fr 4.8fr 3.7em;
   gap: var(--space-1);
-  max-width: 15em;
+  max-width: var(--place-axis-width);
   align-items: center;
   font-variant-numeric: tabular-nums;
 }
@@ -669,7 +680,7 @@
     padding: 0;
   }
 }
-@container detail (width < 32em) {
+@container detail (width < 35em) {
   .place-fields,
   .place-axes {
     grid-template-columns: minmax(0, 1fr);

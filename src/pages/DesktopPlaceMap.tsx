@@ -10,6 +10,7 @@ import { DesktopBasemapSettings } from './DesktopBasemapSettings';
 import { useLocale, t } from '../i18n';
 
 export interface MapProps {
+  paused: boolean;
   describe?: (p: Place) => string;
   host: DesktopReadHost;
   sessionId: string;
