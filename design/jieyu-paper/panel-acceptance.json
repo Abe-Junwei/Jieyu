@@ -4310,13 +4310,13 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T02:51:49.122Z",
+    "capturedAt": "2026-12-18T02:58:23.556Z",
     "light": {
-      "image": "82930cca6f7fa49b",
+      "image": "3b8aa782136122b9",
       "focused": 17
     },
     "dark": {
-      "image": "8d3f3073ea1dd14f",
+      "image": "7fd614c3587b97a8",
       "focused": 17
     },
     "files": {
@@ -4325,7 +4325,7 @@
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
       "src/pages/ProjectInfoWorkspace.tsx": "24ab249ee8703e84",
-      "src/styles/pages/project-info-workspace.css": "836a9ce4a0b95cca"
+      "src/styles/pages/project-info-workspace.css": "9c018eea6cf82639"
     },
     "keyboard": "名称按 Tab 进入位置，检查项目内容仅保留四项统计，窄窗 140% 字号复选框与文字对齐。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4388,6 +4388,19 @@
         "dark": {
           "image": "f809d2f90c5378d5",
           "focused": 27
+        }
+      },
+      {
+        "scope": "info-place-form",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-18T02:58:36.302Z",
+        "light": {
+          "image": "c983bd7d1d2ef223",
+          "focused": 33
+        },
+        "dark": {
+          "image": "38824f37621da950",
+          "focused": 33
         }
       }
     ]
