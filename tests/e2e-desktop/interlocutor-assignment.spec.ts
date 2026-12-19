@@ -1,7 +1,7 @@
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Page, type ElectronApplication } from '@playwright/test';
+import { expect, test, type Page, type Locator, type ElectronApplication } from '@playwright/test';
 import {
   chosenSessionId,
   clipLayer,
@@ -9,8 +9,43 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  waitForAudio,
 } from './project-flow.fixtures';
+import { interruptSave } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
+async function confirmComposition(view: Page, search: Locator, candidate: Locator) {
+  await search.focus();
+  const input = await view.context().newCDPSession(view);
+  try {
+    await input.send('Input.imeSetComposition', {
+      text: 'Ada',
+      selectionStart: 3,
+      selectionEnd: 3,
+    });
+    await expect(search).toHaveValue('Ada');
+    await expect(candidate).toBeVisible();
+    await expect(candidate).toBeEnabled();
+    await search.evaluate((field) => {
+      field.addEventListener(
+        'keydown',
+        (event) => {
+          field.setAttribute('data-composing-key', String((event as KeyboardEvent).isComposing));
+        },
+        { once: true },
+      );
+    });
+    await search.press('Enter');
+    await expect(search).toHaveAttribute('data-composing-key', 'true');
+    await expect(search).toBeFocused();
+    await expect(candidate).not.toBeChecked();
+    await input.send('Input.insertText', { text: '阿达' });
+    await expect(search).toHaveValue('阿达');
+  } finally {
+    await input.detach();
+  }
+  await search.fill('');
+}
+
 type Row = {
   id: string;
   speakerId: string | null;
@@ -39,7 +74,10 @@ if (enabled)
         await rememberChosenSession(app);
         page = await app.firstWindow();
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+        await page
+          .locator('main')
+          .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+          .click();
         sessionId = await chosenSessionId(app);
         return page;
       };
@@ -100,13 +138,47 @@ if (enabled)
             })
             .toEqual([speakerId, [...ids].sort(), audience]);
         };
+        await waitForAudio(view);
+        await view.context().setOffline(true);
+        await expect.poll(() => view.evaluate(() => navigator.onLine)).toBe(false);
         await open(0, true);
+        const search = picker.locator('input');
+        const layer = await desktopCall<{ metadata: { manuscriptId: string } }>(
+          view,
+          sessionId!,
+          'layers.metadata.get',
+          { id: layerId },
+        );
+        const history = async () =>
+          (
+            await desktopCall<{ undo: { frameId: string }[] }>(view, sessionId!, 'history.state', {
+              scopeId: 'manuscript/' + layer.metadata.manuscriptId,
+            })
+          ).undo.map((frame) => frame.frameId);
+        const initial = await history();
+        await confirmComposition(view, search, entry(ada));
+        await check(0, []);
+        await interruptSave(app!, 'before', 'speakers.assign');
         await entry(ada).click();
+        const retry = view.getByRole('button', { name: /^(重试|Retry)$/ });
+        await expect(retry).toBeVisible();
+        await check(0, []);
+        expect(await history()).toEqual(initial);
+        await retry.click();
         await check(0, [ada]);
         await expect(entry(ada)).toBeChecked();
+        expect(await history()).toHaveLength(initial.length + 1);
+        await interruptSave(app!, 'after', 'speakers.assign');
         await entry(lee).click();
+        const inspect = view.getByRole('button', { name: /^(查询保存结果|Check save result)$/ });
+        await expect(inspect).toBeVisible();
         await check(0, [ada, lee]);
-        const search = picker.locator('input');
+        const committed = await history();
+        expect(committed).toHaveLength(initial.length + 2);
+        await inspect.click();
+        await expect(inspect).toBeHidden();
+        await expect(entry(lee)).toBeChecked();
+        expect(await history()).toEqual(committed);
         await search.fill('nobody');
         await search.press('ArrowDown');
         await search.press('Enter');
@@ -179,7 +251,20 @@ if (enabled)
         await check(0, [ada]);
         await check(1, [ada]);
         await check(2, [ada], lee);
+        const audio = view.locator('audio');
+        await audio.evaluate(async (el: HTMLAudioElement) => {
+          el.currentTime = 0;
+          await el.play();
+        });
+        const playback = () =>
+          audio.evaluate((el: HTMLAudioElement) => ({ paused: el.paused, time: el.currentTime }));
+        await expect.poll(async () => (await playback()).time).toBeGreaterThan(0.04);
+        expect((await playback()).paused).toBe(false);
         await locate.click();
+        await expect.poll(async () => (await playback()).paused).toBe(true);
+        await expect
+          .poll(async () => (await playback()).time)
+          .toBeCloseTo(rows[2]!.startMs / 1000, 2);
         await capturePanelThemes(
           view.locator('section.interlocutor-conflict'),
           'interlocutor-locate',

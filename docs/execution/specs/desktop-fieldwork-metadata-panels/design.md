@@ -665,3 +665,20 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - **桌面写入与重开**。[中英文用例](../../../../tests/e2e-desktop/interlocutor-assignment.spec.ts)在合成项目连续选择、切换全体范围、双向改派与撤销重做。三段补齐 Ada 后，第三段说话人为 Lee，批量加入 Lee 触发冲突，三段均未改。定位后单独改派，进度由 0/1 变为 1/1，撤销回到 0/1。档案按 Lee 说话与 Ada 受话分别命中 1 和 3 段。退出 Electron 进程再启动并重新打开项目，经 units.list 读回三段受话人均为 Ada，前两段无说话人，第三段仍为 Lee。
 - **独立界面审查通过**。[亮暗与焦点记录](../../../../design/jieyu-paper/panel-acceptance.json)覆盖菜单、改派、批量、冲突、材料和返回。另以 800×600、140% 字号、中英文长名单验证键盘首尾与清除命令，修复末行焦点裁切。三处窄窗键盘补图为亮色。全套桌面流程、真实播放与系统输入法仍归第 4 批。
 - **复跑**。设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1`、`VITE_DESKTOP_INTERLOCUTORS_ENABLED=1`、`VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=1`、`VITE_DESKTOP_DASHBOARD_V1_ENABLED=0`、`JIEYU_PANEL_THEME_AUDIT=1`、`JIEYU_PANEL_FOCUS_AUDIT=1`，执行 `npm run test:e2e:desktop-project -- --grep 'interlocutor assignment'`。本地使用隔离工作副本及系统 FFmpeg，未推送。
+
+### 第 4 批桌面综合验收
+
+2026-12-19，按[分批放行条件](../desktop-fieldwork-metadata-model/design.md#324-分批顺序与放行条件)在 macOS arm64 的隔离副本运行。应用基线 `d7620d8ed`，使用合成项目、独立用户目录与本机 FFmpeg。本次修改验收用例、工作流和使用指南，产品默认值和文件结构保持不变。以下各行均覆盖中文和英文。
+
+| Electron 用例 | 验收结果 |
+|---|---|
+| [participant profiles](../../../../tests/e2e-desktop/participant-profiles.spec.ts) | 2/2。编号冲突保留草稿，角色与化名经撤销、重做及进程重启读回。证明片段播放到 1.25 秒自动暂停。800×600、140% 长名，125% 与减少动态效果下实测工作区 1328、960、748 像素，草稿保留，Tab 和 Shift+Tab 往返取消与保存。 |
+| [interlocutor assignment](../../../../tests/e2e-desktop/interlocutor-assignment.spec.ts) | 2/2。音频加载后令渲染器离线，Chromium 组词时 Ada 候选可用，Enter 的 isComposing 为真，未指派，提交「阿达」后搜索框值正确。播放合成 WAV，确认时间前进，定位第三段后暂停在 0.800 秒。恢复人物材料、批量冲突及进程重启读回同第 3 批。 |
+| [project information workspace](../../../../tests/e2e-desktop/project-info-workspace.spec.ts) 和 [layer records slice](../../../../tests/e2e-desktop/layer-records.spec.ts) | 各 2/2。关闭参与者编辑与会话人入口，复验默认公共布局、只读目录和旧版语段记录路径。 |
+| [video sync V2 real frames](../../../../tests/e2e-desktop/video-sync.spec.ts) | 2/2。打开两个新入口及视频同步，使用生成的横竖屏视频验证真实帧、播放暂停、布局及切换文稿。该用例独立于音频冲突定位。 |
+
+[写入中断](../../../../tests/e2e-desktop/fieldwork-interrupt.ts)分别覆盖提交前两次失败及 SQLite 已提交后丢失写入回复和首次查询回复。前者数据库与历史不变，重试后 Ada 成为受话人，历史增加一步。后者读回 Ada、Lee，历史再增加一步，查询原操作后撤销帧 ID 序列不变。独立只读审查通过。22 文件 279 项 Vitest 包括 [会话人及重开](../../../../src/db/desktop/unitRecipients.test.ts)、拆合撤重、[完整 JYM 恢复人物](../../../../src/db/desktop/projectExchange.test.ts)和每日备份。旧网页 Chromium 定向运行 importExportWorkflowReview 的 2 项导入异常用例。
+
+[desktop-flow](../../../../.github/workflows/electron-smoke.yml)增加单独的开启场景，不影响原有关闭场景。按第 3 批环境将 `VITE_DESKTOP_DASHBOARD_V1_ENABLED` 设为 1，运行 `npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment'`。本地另开主题与焦点采集复核亮暗。旧入口分别在 Dashboard 1 和 0 下按表内名称筛选。使用指南见[人物档案](../../../../user-guide/src/getting-started.md#participants)和[会话人](../../../../user-guide/src/transcription-segments.md#interlocutors)。
+
+**放行边界**。本机自动化通过。原生输入法候选窗选词及真实研究语料未手测，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。系统输入法待在中文输入源下核对搜索框组词、方向键选词和 Enter 提交候选均不触发人物指派。保留公共布局默认开启、参与者和会话人入口默认关闭。格式 50、51 均不冻结。

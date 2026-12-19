@@ -355,6 +355,29 @@ if (
         await alias.fill('An unusually long participant pseudonym for a field recording');
         await expect(submit).toBeVisible();
         await capturePanelThemes(workspace, 'participant-long');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page
+          .locator('html')
+          .evaluate((el) => el.style.setProperty('--ui-font-scale', '1.25'));
+        const inset = await workspace.evaluate((el) => window.innerWidth - el.clientWidth);
+        for (const width of [1328, 960, 748]) {
+          await win.evaluate((w, outer) => w.setContentSize(outer, 800), width + inset);
+          await expect.poll(() => workspace.evaluate((el) => el.clientWidth)).toBe(width);
+          await expect
+            .poll(() => content.evaluate((el) => el.scrollWidth - el.clientWidth))
+            .toBeLessThanOrEqual(1);
+          await expect(alias).toHaveValue(
+            'An unusually long participant pseudonym for a field recording',
+          );
+          await cancel.focus();
+          await expect(cancel).toBeInViewport();
+          await cancel.press('Tab');
+          await expect(submit).toBeFocused();
+          await expect(submit).toBeInViewport();
+          await submit.press('Shift+Tab');
+          await expect(cancel).toBeFocused();
+        }
+        await win.evaluate((w) => w.setContentSize(800, 600));
         await cancel.click();
         await expect(alias).toHaveValue('River');
         await content.locator('.directory-return').press('Enter');
