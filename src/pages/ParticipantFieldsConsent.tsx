@@ -155,7 +155,11 @@ function Evidence({ host, sessionId, data, detail, onChange }: ConsentProps) {
     <>
       <div className="participant-proof-header">
         <strong>{label('proof')}</strong>
-        <PanelButton size="sm" disabled={!assets.length} onClick={() => edit(data.evidence.length)}>
+        <PanelButton
+          variant="ghost"
+          disabled={!assets.length}
+          onClick={() => edit(data.evidence.length)}
+        >
           {label('link')}
         </PanelButton>
       </div>

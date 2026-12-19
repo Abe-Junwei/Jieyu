@@ -5376,9 +5376,7 @@
     "files": {
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
       "src/pages/ParticipantFieldsBasic.tsx": "511ec12a771021dc",
-      "src/pages/ParticipantFieldsConsent.tsx": "3795e4e65734219d",
       "src/pages/ParticipantFieldsControls.tsx": "60d1239858aec26c",
-      "src/pages/ParticipantFieldsLanguages.tsx": "38c24b43e8918577",
       "src/pages/ParticipantFieldsPreview.tsx": "ed84ef9a00eaca3d",
       "src/pages/ParticipantProfile.tsx": "4692ebbcf7d69911",
       "src/pages/ParticipantRoles.tsx": "5225cc34b154989f",
@@ -5607,6 +5605,40 @@
         "dark": {
           "image": "96d9021efa9dff74",
           "focused": 2
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-inline-actions",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-19T13:21:35.049Z",
+    "light": {
+      "image": "fca581814df33780",
+      "focused": 17
+    },
+    "dark": {
+      "image": "1e387b77f252c44e",
+      "focused": 17
+    },
+    "files": {
+      "src/pages/ParticipantFieldsConsent.tsx": "d0507d8c158b2fc1",
+      "src/pages/ParticipantFieldsLanguages.tsx": "82ed3dcba2891f34"
+    },
+    "keyboard": "展开语言背景及知情同意后检查添加语言与关联证明无常驻描边。键盘焦点在亮暗主题均可见。",
+    "error": "关联证明未确认时禁止应用，取消后不提交。",
+    "related": [
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-19T13:21:46.449Z",
+        "light": {
+          "image": "edcba65ed907f5f5",
+          "focused": 17
+        },
+        "dark": {
+          "image": "44a0b2e3142b7e3c",
+          "focused": 17
         }
       }
     ]

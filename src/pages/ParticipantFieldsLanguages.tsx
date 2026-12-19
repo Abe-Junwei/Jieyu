@@ -197,7 +197,7 @@ export function ParticipantLanguages(props: FieldProps) {
     >
       <PanelButton
         className="form-disclosure-action"
-        size="sm"
+        variant="ghost"
         onClick={() => {
           adding.current = true;
           onChange({ ...data, languages: [...data.languages, newLanguage()] });

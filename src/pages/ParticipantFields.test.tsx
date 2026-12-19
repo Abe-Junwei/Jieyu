@@ -145,7 +145,9 @@ it('allows code-only profiles, keeps custom education and external languages mea
 });
 it('stages evidence until application and prevents duplicate or out-of-bounds links', () => {
   const change = mount(fixture(), 'extra');
-  fireEvent.click(screen.getByText('关联证明'));
+  const action = screen.getByText('关联证明').closest('button')!;
+  expect(action.classList.contains('panel-button--ghost')).toBe(true);
+  fireEvent.click(action);
   fill('原件', 'proof');
   fireEvent.click(screen.getByText('应用到草稿'));
   expect(change).not.toHaveBeenCalled();
@@ -209,7 +211,9 @@ it('pins the active notes translation during clearing and preserves other transl
 it('stores external languages locally with childhood or a specified age and proficiency details', () => {
   const detail = fixture();
   const change = mount(detail);
-  fireEvent.click(screen.getByText('添加语言'));
+  const action = screen.getByText('添加语言').closest('button')!;
+  expect(action.classList.contains('panel-button--ghost')).toBe(true);
+  fireEvent.click(action);
   fill('语言', 'external');
   fill('项目外语言', 'Local');
   fill('语言身份', 'native');

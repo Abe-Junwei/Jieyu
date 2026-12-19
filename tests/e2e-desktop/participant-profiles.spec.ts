@@ -189,7 +189,20 @@ if (
           .filter({ hasText: zh ? '知情同意与授权' : 'Consent and permissions' })
           .click();
         await consent.selectOption('withdrawn');
-        await button(zh ? '关联证明' : 'Link evidence').click();
+        const languages = content.locator('summary').filter({
+          hasText: zh ? '语言背景' : 'Language background',
+        });
+        await languages.click();
+        const addLanguage = button(zh ? '添加语言' : 'Add language');
+        const linkEvidence = button(zh ? '关联证明' : 'Link evidence');
+        for (const action of [addLanguage, linkEvidence]) {
+          await expect(action).toBeVisible();
+          await expect(action).toHaveCSS('border-top-width', '0px');
+        }
+        await addLanguage.focus();
+        await capturePanelThemes(content, 'participant-inline-actions');
+        await languages.click();
+        await linkEvidence.click();
         const link = page.getByRole('dialog', {
           name: zh ? '关联授权证明' : 'Link consent evidence',
         });
