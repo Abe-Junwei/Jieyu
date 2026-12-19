@@ -1,0 +1,113 @@
+aside.participant-directory ~ div.participant-content.directory-content {
+  padding-top: 0;
+  gap: 0;
+}
+.participant-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  overflow-wrap: anywhere;
+}
+.participant-line > h2 {
+  margin-inline-end: auto;
+}
+.participant-line > h2:has(+ span) {
+  margin-inline-end: 0;
+}
+.participant-line > h2 + span {
+  margin-inline-end: auto;
+}
+.participant-directory .directory-choice small {
+  margin-inline-start: auto;
+  font-weight: normal;
+}
+.participant-directory .directory-options details[open] > .directory-choice {
+  padding-inline-end: var(--project-inset);
+}
+.participant-directory summary .panel-button {
+  opacity: 0;
+}
+.participant-directory summary:hover .panel-button,
+.participant-directory summary:focus-within .panel-button {
+  opacity: 1;
+}
+aside.participant-directory summary .panel-button svg {
+  transform: none;
+}
+.participant-directory summary {
+  overflow-wrap: anywhere;
+}
+.participant-directory h2 small {
+  margin-inline-start: 8px;
+}
+.participant-sub {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.participant-content[data-scrolled='true'] .participant-sub {
+  display: none;
+}
+.participant-body {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+  flex: none;
+}
+.participant-body p {
+  margin: 0 0 12px;
+}
+.participant-roles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-block: 12px;
+}
+.participant-materials .participant-table {
+  overflow: auto;
+  max-width: 100%;
+}
+.participant-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.participant-table :is(td, th) {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.participant-table td:nth-child(-n + 2) {
+  white-space: normal;
+  min-width: 7em;
+  overflow-wrap: anywhere;
+}
+@container detail (width < 44em) {
+  .participant-roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40em) {
+  .participant-roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.participant-directory header .participant-line {
+  width: 100%;
+  justify-content: space-between;
+}
+.participant-role-dialog {
+  --dialog-auto-width: 40rem;
+}
+.participant-roles {
+  overflow-wrap: anywhere;
+}
+.participant-proof-confirm,
+.participant-roles > .panel-checkbox {
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+}

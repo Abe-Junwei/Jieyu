@@ -305,7 +305,15 @@
     "units.undoText": ["units.undoText|undo|desktop:call"],
     "units.untimedInsertPreview": ["units.untimedInsertPreview|after|desktop:call"],
     "units.updateBoundary": ["units.updateBoundary|legacy|desktop:call"],
-    "units.updateText": ["units.updateText|grouped|desktop:call"]
+    "units.updateText": ["units.updateText|grouped|desktop:call"],
+    "participants.directory": ["participants.directory|roles|desktop:call"],
+    "participants.detail": ["participants.detail|profile|desktop:call"],
+    "participants.save": [
+      "participants.save|create|desktop:call",
+      "participants.save|edit|desktop:call",
+      "participants.save|remove|desktop:call",
+      "participants.save|delete|desktop:call"
+    ]
   },
   "cases": {
     "analysis.segmentWords|graph|desktop:call": {
@@ -2842,6 +2850,60 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
+    "participants.directory|roles|desktop:call": {
+      "method": "participants.directory",
+      "branch": "roles",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.directory.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "participants.detail|profile|desktop:call": {
+      "method": "participants.detail",
+      "branch": "profile",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.detail.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "participants.save|create|desktop:call": {
+      "method": "participants.save",
+      "branch": "create",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "participants.save|edit|desktop:call": {
+      "method": "participants.save",
+      "branch": "edit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "participants.save|remove|desktop:call": {
+      "method": "participants.save",
+      "branch": "remove",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "participants.save|delete|desktop:call": {
+      "method": "participants.save",
+      "branch": "delete",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
     }
   },
   "writerCases": {
@@ -7062,6 +7124,638 @@
     "src/db/desktop/projectAssetOperations.ts#unlinkProjectAsset|domain-call:getProjectAsset": {
       "count": 1,
       "cases": ["assets.unlink|shared|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#restoreProfileRevision|domain-call:advanceParticipant": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:advanceParticipant": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.participantSave|receipt:participants.save": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.participants.directory.run|domain-call:participantDirectory": {
+      "count": 1,
+      "cases": ["participants.directory|roles|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.participants.detail.run|domain-call:participantDetail": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run|domain-call:saveParticipant": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantHistory.ts#retargetParticipant.stack|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantHistory.ts#retargetParticipant.stack|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantDirectory|commit:transaction": {
+      "count": 1,
+      "cases": ["participants.directory|roles|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantData.profile|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantReferenced|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["participants.save|delete|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantReferenced|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": ["participants.save|delete|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantReferenced|sql:prepare:659b96f0386a": {
+      "count": 1,
+      "cases": ["participants.save|delete|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#dependencies.definitions|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#dependencies.basis|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#previewCode.{ high, used }|domain-call:checkSerials": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#describe.profile|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#describe.languages.path|domain-call:participantLabel": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#describe.languages|domain-call:participantLabel": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#describe.stats|domain-call:participantMaterials": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#participantDetail|commit:transaction": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantReadMaterials.ts#collectedOn.period|domain-call:readCapturePeriod": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantReadMaterials.ts#assetMaterials.mime|domain-call:assetMime": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
+    "src/db/desktop/participantWrite.ts#checkInputs.proofFiles|domain-call:verifyProof": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWrite.ts#checkInputs.dependencies|domain-call:dependencies": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:participantBasis": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant.before|domain-call:readState": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:participantRestricted": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant.provision|domain-call:provisionRoles": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:draft": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:participantReferenced": {
+      "count": 1,
+      "cases": ["participants.save|delete|desktop:call"]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:same": {
+      "count": 2,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:isConsent": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant.consent|domain-call:isConsent": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:applyTerms": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:applyConsent": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant.after|domain-call:storeState": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant.current|domain-call:readState": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant|domain-call:same": {
+      "count": 3,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant|domain-call:isConsent": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant|domain-call:applyTerms": {
+      "count": 2,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant|domain-call:applyConsent": {
+      "count": 2,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant.saved|domain-call:storeState": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#replayParticipant|domain-call:retargetParticipant": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRelations.ts#same|domain-call:editDigest": {
+      "count": 2,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#provisionRoles.name_key|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#provisionRoles.key|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyTerms|commit:run": {
+      "count": 2,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyTerms|sql:prepare:343f229f6ff8": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyTerms|sql:prepare:4955345f5dc4": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#dependencies.definitions|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#verifyProof.file|domain-call:assetContentFile": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#verifyProof|domain-call:assertAssetFileDigest": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#verifyProof|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyConsent|commit:run": {
+      "count": 2,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyConsent|sql:prepare:75cad4d64488": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyConsent|sql:prepare:2b73cd8d7c97": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|domain-call:writeRoles": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|commit:run": {
+      "count": 5,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|sql:prepare:e1a64ac04057": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|sql:prepare:1bc66ffc9627": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|sql:prepare:07bfb9e536a2": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|sql:prepare:e9103bf178c3": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|sql:prepare:e8ddc9a57ece": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#readState.profile|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#readState.data|domain-call:participantData": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#draft|domain-call:reserveCode": {
+      "count": 2,
+      "cases": ["participants.save|create|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#draft|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#revision|domain-call:same": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#revision.evidenceRevision|domain-call:same": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|domain-call:applyRelations": {
+      "count": 2,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|domain-call:speakerReferenced": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|commit:run": {
+      "count": 3,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|sql:prepare:6f632dbc01a5": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|domain-call:readProfile": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState.values|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|sql:prepare:c0bbd54f002b": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|sql:prepare:52fbd46dc0dc": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRows.ts#storeState|domain-call:same": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayParticipant": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayParticipant": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|sql:prepare:21ee3c8d9f77": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/participantWrite.ts#checkIntent|domain-call:participantRestricted": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#checkIntent|domain-call:participantBasis": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#participantProofIds|domain-call:readProfile": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWrite.ts#saveParticipant|domain-call:missingFields": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|domain-call:setFieldValue": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations.expectedRevision|domain-call:requireDefinition": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#protection|domain-call:sessionHeldAssetId": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#purgeAssetRecord.insert|sql:prepare:5fad984cef95": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#purgeAssetRecord|commit:run": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#purgeAssetRecord.removed|commit:run": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#purgeAssetRecord.removed|sql:prepare:129845f69a63": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles|domain-call:participantProofIds": {
+      "count": 1,
+      "cases": [
+        "participants.save|create|desktop:call",
+        "participants.save|edit|desktop:call",
+        "participants.save|remove|desktop:call",
+        "participants.save|delete|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#advanceSpeakerDefinition.stack|domain-call:editHistory": {
+      "count": 1,
+      "cases": [
+        "customFields.addOption|select|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#advanceSpeakerDefinition.stack|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "customFields.addOption|select|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetPurge.ts#blocker|domain-call:canPreserveSensitivity": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurge.ts#purgeProjectAsset.initial|domain-call:purgeAssetRecord": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurge.ts#purgeProjectAsset|domain-call:purgeAssetRecord": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#<module>|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["history.jump|multiple|desktop:call", "history.undo|undo|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#protection.project|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetPurgeSensitivity.ts#protection|domain-call:readCommittedHistory": {
+      "count": 1,
+      "cases": ["assets.purge|manual|desktop:call"]
     }
   },
   "decisions": [
@@ -7874,7 +8568,10 @@
     "units.untimedInsertPreview": "CR untimedInsertPreview",
     "units.updateBoundary": "CU readStoredUnit updateBoundary rememberSessionEdit manuscriptIdOf",
     "units.updateText": "AT readUnitTextDraft peekOralEngine oralProvenanceJson updateUnitText dropOralEngine rememberSessionEdit",
-    "exchange.previewImport": "DR previewForeignFile previewExchangePath"
+    "exchange.previewImport": "DR previewForeignFile previewExchangePath",
+    "participants.directory": "CR participantDirectory",
+    "participants.detail": "CR participantDetail",
+    "participants.save": "CU withEditReceipt saveParticipant"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",
@@ -7975,7 +8672,8 @@
     "session/sweep": "settleThenOpen 切换前 expireAndSweepAttachments，开库后及 recent 的 onOpened → sweepCurrentAttachments → sweepUnheldAttachments + sweepExpiredProjectAssets → purgeProjectAsset，未到期跳过。关窗退出及 redo 分叉 sweepClearedRedo 分查附件持有。",
     "storage:call/project": "开关路径 sqliteStoragePort 独立连接：removeEmptyRecording、replaceManuscriptAudio、putUnitRelation、setUnitParent、assignSpeakerToMixedSelection、commitRegexSplit、putTrackEntity、registerImportedSource、renameSourceRecord、linkSourceRecordMedia、saveMediaItem；项目库及 .jyd 各自提交，不经 SessionEdit。",
     "storage:call/ai": "sqliteAiConversations 的 patchAiConversation / clearAiConversationMessages / patchAiMessageContent、sqliteAgentArtifacts.saveAgentArtifact 写项目及适用审计；turns 和 audit 单独写 userData；查询与 notReady 分开。",
-    "build/roots": "package.main → electron/dist/main.js，preload 转 IPC，projectCreationProcess / projectCreationWorker 仅创建路径，trashProbe 单列工具。无 package.bin 项目 CLI；--smoke 探针和测试夹具、离线迁移脚本不作产品通过证据。"
+    "build/roots": "package.main → electron/dist/main.js，preload 转 IPC，projectCreationProcess / projectCreationWorker 仅创建路径，trashProbe 单列工具。无 package.bin 项目 CLI；--smoke 探针和测试夹具、离线迁移脚本不作产品通过证据。",
+    "participants.save": "新建、编辑整份档案、移出项目、删除档案均记入项目历史。角色、语言与知情同意证明随档案一起撤销重做。"
   },
   "review": {
     "units.prepareTextEdit": "空正文身份 → 延迟建行或并入首次输入",

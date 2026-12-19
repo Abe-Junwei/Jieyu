@@ -1,3 +1,4 @@
+import { coverageScenarios as participants } from './historyCoverage.participants';
 import { readAssetCapture } from './assetCapture';
 import { exportDesktopJyt, importDesktopJyt } from './projectExchange';
 import { openProject } from './openProject';
@@ -417,6 +418,7 @@ const coverageScenarios = {
   ...assets,
   ...links,
   ...speakers,
+  ...participants,
   ...recordings,
   ...manuscripts,
   ...catalog,

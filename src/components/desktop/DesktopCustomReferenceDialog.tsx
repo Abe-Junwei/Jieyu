@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { desktopQueryKeys } from '../../desktop/desktopQueryKeys';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   createDesktopClient,
@@ -39,8 +40,19 @@ export function DesktopCustomReferenceDialog({
   const [offset, setOffset] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const focused = useRef<string | null>(null);
+  // A new picker must never render names cached before consent was withdrawn.
+  const pickerId = useId();
   const page = useQuery({
-    queryKey: ['desktop-custom-reference', sessionId, definition.id, query, offset, draft],
+    gcTime: 0,
+    queryKey: [
+      ...desktopQueryKeys.session(sessionId),
+      'custom-reference',
+      pickerId,
+      definition.id,
+      query,
+      offset,
+      draft,
+    ],
     retry: false,
     placeholderData: keepPreviousData,
     queryFn: () =>

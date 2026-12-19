@@ -91,6 +91,7 @@ export type EditReceiptKind =
   | 'analysis.restore'
   | 'analysis.split'
   | 'analysis.merge'
+  | 'participantSave'
   | 'speakerCreate'
   | 'createAndAssign'
   | 'assign'

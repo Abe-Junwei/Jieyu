@@ -57,7 +57,7 @@ const SOURCES: Record<CustomFieldTarget, Source> = {
   speaker: {
     from: 'speakers a',
     label:
-      "COALESCE(a.pseudonym,CASE WHEN a.access_rights IN ('restricted','confidential') THEN a.code ELSE a.name END,a.code)",
+      "COALESCE(a.pseudonym,CASE WHEN a.access_rights IN ('restricted','confidential') OR a.consent_status IN ('withdrawn','refused') THEN a.code ELSE a.name END,a.code)",
   },
   note: { from: 'notes a', label: 'a.content_json', where: "a.attachment='active'" },
   conversation: { from: 'conversations a', label: 'a.title', where: 'COALESCE(a.archived,0)=0' },

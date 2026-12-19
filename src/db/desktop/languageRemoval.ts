@@ -46,7 +46,7 @@ function otherReferences(db: Db, id: string) {
     UNION ALL SELECT 'place',COALESCE(NULLIF(description,''),country_code,id) FROM language_distribution_places WHERE language_id=?1
     UNION ALL SELECT 'observation',COALESCE(NULLIF(source,''),year,kind) FROM language_observations WHERE language_id=?1
     UNION ALL SELECT 'asset',a.display_name FROM fieldwork_asset_languages f JOIN project_assets a ON a.id=f.asset_id WHERE f.language_id=?1
-    UNION ALL SELECT 'speaker',COALESCE(s.pseudonym,CASE WHEN s.access_rights IN ('restricted','confidential') THEN s.code ELSE s.name END,s.code) FROM speakers s JOIN person_languages p ON p.person_id=s.id WHERE p.language_id=?1
+    UNION ALL SELECT 'speaker',COALESCE(s.pseudonym,CASE WHEN s.access_rights IN ('restricted','confidential') OR s.consent_status IN ('withdrawn','refused') THEN s.code ELSE s.name END,s.code) FROM speakers s JOIN person_languages p ON p.person_id=s.id WHERE p.language_id=?1
     ORDER BY 1,2`,
     )
     .all({ 1: id }) as { kind: LanguageRemovalUse['kind']; label: string }[];

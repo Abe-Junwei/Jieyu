@@ -385,6 +385,13 @@ export function sessionHeldAssetId(assetId: string): boolean {
           [edit.undo.beforeAssetId, edit.undo.afterAssetId].includes(assetId)
         )
           return true;
+        if (
+          edit.kind === 'participant' &&
+          [edit.undo.before, edit.undo.after].some(
+            (state) => state?.data.evidence.some((entry) => entry.assetId === assetId) === true,
+          )
+        )
+          return true;
         if (edit.kind === 'detachMedia' && edit.undo.assetId === assetId) return true;
         if (
           (edit.kind === 'sourceAlignment' || edit.kind === 'sourceAlignmentComplete') &&

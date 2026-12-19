@@ -35,8 +35,9 @@ export function patchSpeaker(
   db: Db,
   input: SpeakerPatch,
   restore?: LanguageRestore,
+  source: 'edit' | 'history' = 'edit',
 ): SpeakerReading {
-  const applied = db.transaction(() => applyPatch(db, input, restore))();
+  const applied = db.transaction(() => applyPatch(db, input, restore, source))();
   if (applied.receipt === null) return applied.reading;
   return finishFieldDelivery(db, applied.reading, applied.receipt, applied.reading.delivery);
 }
@@ -73,6 +74,7 @@ function applyPatch(
   db: Db,
   input: SpeakerPatch,
   restore: LanguageRestore,
+  source: 'edit' | 'history',
 ): { reading: SpeakerReading; receipt: DiagnosticReceipt | null } {
   const fingerprint = editDigest('speakers.patch', { ...input });
   const replay = replayDelivery(db, input.operationId, fingerprint, (summary) =>
@@ -89,7 +91,9 @@ function applyPatch(
     if (!patch) continue;
     if (patch.expectedRevision !== fieldRevision(current, key))
       throw Error('speaker field conflict: ' + key);
-    const value = cleanValue(key, patch.value);
+    // History contains the exact previously persisted scalar or multilingual map.
+    // Re-normalizing it would change the next frame's expected state.
+    const value = source === 'history' ? patch.value : cleanValue(key, patch.value);
     if (JSON.stringify(value) === JSON.stringify(current[key])) continue;
     Object.assign(next, { [key]: value });
     if (key !== 'projectRoles' && key !== 'catalogLanguages') next.revisions[key]++;

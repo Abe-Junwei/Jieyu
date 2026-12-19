@@ -1,3 +1,4 @@
+import type { ParticipantSave } from './participantTypes';
 import { capturePeriod } from './capturePeriod';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -431,3 +432,96 @@ export const profileFields = [
   'accessRights',
   'notes',
 ] as const;
+
+export function checkParticipantSave(raw: Record<string, unknown>): ParticipantSave {
+  function invalid(): never {
+    throw Error('participant profile is invalid');
+  }
+  function record(v: unknown, keys?: readonly string[]) {
+    if (
+      v === null ||
+      typeof v !== 'object' ||
+      Array.isArray(v) ||
+      (keys && Object.keys(v).some((k) => !keys.includes(k)))
+    )
+      invalid();
+    return v as Record<string, unknown>;
+  }
+  function text(v: unknown) {
+    if (typeof v !== 'string' || v.trim() === '') invalid();
+    return v;
+  }
+  function strings(v: unknown) {
+    if (!Array.isArray(v)) invalid();
+    v.forEach(text);
+    if (new Set(v).size !== v.length) invalid();
+  }
+  function number(v: unknown) {
+    if (v !== null && (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)) invalid();
+  }
+  const levels = [
+    'externalLabel',
+    'languageId',
+    'relationship',
+    'proficiency',
+    'frequency',
+    'contexts',
+    'listening',
+    'speaking',
+    'reading',
+    'writing',
+  ];
+
+  const { operationId, basis, id, action } = raw;
+  text(operationId);
+  text(basis);
+  if (id !== null) text(id);
+  const keys = ['operationId', 'basis', 'action', 'id'];
+  if (action === 'delete' || action === 'remove') {
+    record(raw, keys);
+    if (id === null) invalid();
+  } else {
+    if (action !== 'save') invalid();
+    record(raw, [...keys, 'data']);
+    const { fields, projectRoles, newRoles, languages, evidence, fieldValues } = record(raw.data, [
+      'fields',
+      'projectRoles',
+      'newRoles',
+      'languages',
+      'evidence',
+      'fieldValues',
+    ]);
+    if (projectRoles !== null) strings(projectRoles);
+    strings(newRoles);
+    record(fieldValues);
+    for (const [k, v] of Object.entries(record(fields, profileFields))) {
+      if (v === null) {
+        if (k === 'code') invalid();
+        continue;
+      }
+      if (k === 'notes') {
+        for (const [key, n] of Object.entries(record(v))) {
+          text(key);
+          text(n);
+        }
+      } else if (k === 'birthYear' || k === 'residenceYears' || k === 'schoolYears') number(v);
+      else if (k !== 'code' || id !== null || v !== '') text(v);
+    }
+    if (!Array.isArray(languages) || !Array.isArray(evidence)) invalid();
+    for (const v of languages) {
+      const item = record(v, ['id', 'fromChildhood', 'acquiredAge', ...levels]);
+      text(item.id);
+      if (typeof item.fromChildhood !== 'boolean') invalid();
+      number(item.acquiredAge);
+      for (const k of levels) if (item[k] !== null) text(item[k]);
+    }
+    for (const v of evidence) {
+      const item = record(v, ['assetId', 'sha256', 'startMs', 'endMs']);
+      text(item.assetId);
+      text(item.sha256);
+      number(item.startMs);
+      number(item.endMs);
+    }
+  }
+  return raw as ParticipantSave;
+}

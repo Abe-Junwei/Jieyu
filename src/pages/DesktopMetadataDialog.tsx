@@ -81,7 +81,8 @@ export function DesktopMetadataDialog({
     layout ? finish : undefined,
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const leave = useProjectRecordLeave(formRoot, layout && model.recordOpen);
+  const [editingParticipant, setEditingParticipant] = useState(false);
+  const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
   useImperativeHandle(leaveRef, () => (next) => {
     if (model.busy || model.unknown || (!layout && model.recordOpen)) return;
     leave.guard(() => {
@@ -154,10 +155,17 @@ export function DesktopMetadataDialog({
   });
   return (
     <>
-      {!nested && <DesktopMetadataCloseGuard {...model.guard} />}
+      {!nested && (
+        <DesktopMetadataCloseGuard
+          {...model.guard}
+          unknown={model.guard.unknown || editingParticipant}
+        />
+      )}
       {layout ? (
         <ProjectInfoWorkspace
           {...{ host, sessionId, model, feedback, custom, save, leave }}
+          editingParticipant={editingParticipant}
+          onParticipantEdit={setEditingParticipant}
           tab={module}
           onLocation={() => {
             focusRole.current = 'location';

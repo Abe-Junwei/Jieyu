@@ -302,6 +302,10 @@ export async function withVerifiedAssetContents<T>(
   isCurrent: () => boolean,
   run: () => T,
   registrations: readonly Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [],
+  proofs: readonly (import('./projectAssetReferences').AssetFile & {
+    relpath: string;
+    sha256: string;
+  })[] = [],
 ): Promise<T> {
   const facts = new Map<string, { stamp: string; digest: string }>();
   const releases: (() => void)[] = [];
@@ -310,6 +314,7 @@ export async function withVerifiedAssetContents<T>(
     const files = descriptors.map(({ file }) => file);
     for (const file of [
       ...files,
+      ...proofs.map(({ kind, id, relpath, sha256 }) => ({ relpath, sha256, file: { kind, id } })),
       ...registrations.map((media) => ({
         ...media,
         file: { kind: 'media' as const, id: media.id },
@@ -339,6 +344,9 @@ export async function withVerifiedAssetContents<T>(
     for (const { id, file } of descriptors)
       if (JSON.stringify(assetContentFile(db, id)) !== JSON.stringify(file))
         throw new Error('asset content verification is stale');
+    // No awaits remain. A synchronous jump can now unregister a medium it
+    // just detached from a profile. Keep leases owned by other callers intact.
+    if (proofs.length > 0) for (const release of releases.splice(0).reverse()) release();
     return withAssetFileDigests(facts, run);
   } finally {
     for (const release of releases.reverse()) release();

@@ -63,7 +63,7 @@ export function previewPeople(db: Db, sources: Source[], identity: FileIdentity)
     db
       .prepare(
         `SELECT id,code,pseudonym,
- CASE WHEN access_rights IN ('restricted','confidential') THEN NULL ELSE name END AS name,
+ CASE WHEN access_rights IN ('restricted','confidential') OR consent_status IN ('withdrawn','refused') THEN NULL ELSE name END AS name,
  profile_revision,evidence_revision,field_revisions_json,updated_at FROM speakers ORDER BY code_key,id`,
       )
       .all() as { id: string; code: string; pseudonym: string | null; name: string | null }[]

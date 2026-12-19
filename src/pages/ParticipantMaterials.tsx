@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
+import { DesktopTabs } from '../components/ui/DesktopTabs';
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { t, tf, useLocale } from '../i18n';
+import { roleTitle } from './ParticipantRoles';
+
+const types = ['audio', 'video', 'manuscript', 'image', 'document', 'other'] as const;
+const duration = (ms: number) =>
+  [ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60]
+    .map((v) => String(Math.floor(v)).padStart(2, '0'))
+    .join(':');
+export function ParticipantMaterials({ detail }: { detail: ParticipantDetail }) {
+  const locale = useLocale();
+  const [type, select] = useState<string>('all');
+  const [page, show] = useState(0);
+  const rows = detail.materials;
+  const filter = (kind: string) =>
+    rows.filter((row) => kind === 'all' || kind === (types.find((k) => k === row.kind) ?? 'other'));
+  const title = t(locale, 'app.participant.materials');
+  const group = filter(type);
+  const start = page * 5;
+  const items = (['all', ...types] as const)
+    .map((id) => ({ id, label: t(locale, `app.participant.${id}`) + ' ' + filter(id).length }))
+    .filter((item) => filter(item.id).length);
+  const count = (key: 'spoken' | 'addressed') => rows.reduce((n, row) => n + row[key], 0);
+  return (
+    <div className="participant-materials">
+      <FormDisclosure
+        title={title}
+        caption={
+          rows.length === 0 ? '' : tf(locale, 'app.participant.amount', { count: rows.length })
+        }
+      >
+        {!rows.length ? (
+          <p>{t(locale, 'app.participant.none')}</p>
+        ) : (
+          <>
+            <div className="participant-line">
+              <span>{tf(locale, 'app.participant.spoken', { count: count('spoken') })}</span>
+              <span>{tf(locale, 'app.participant.addressed', { count: count('addressed') })}</span>
+              <span>
+                {tf(locale, 'app.participant.time', { duration: duration(detail.durationMs) })}
+              </span>
+            </div>
+            <p>
+              {t(locale, 'app.participant.interval')}{' '}
+              {rows.some((row) => row.unknownTime) && t(locale, 'app.participant.unknownTime')}
+            </p>
+            <div className="participant-table">
+              <DesktopTabs
+                prefix="participant-material"
+                appearance="underline"
+                label={title}
+                items={items}
+                value={type}
+                onChange={(id) => {
+                  select(id);
+                  show(0);
+                }}
+              />
+              <div
+                role="tabpanel"
+                id={'participant-material-' + type}
+                aria-labelledby={'participant-material-' + type + '-tab'}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      {(['material', 'work', 'date', 'says', 'hears', 'duration'] as const).map(
+                        (key) => (
+                          <th scope="col" key={key}>
+                            {t(locale, `app.participant.${key}`)}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.slice(start, start + 5).map((row) => (
+                      <tr key={row.kind + '/' + row.id}>
+                        <td>{row.label}</td>
+                        <td>
+                          {row.roles.map((role) => roleTitle(locale, role)).join(' · ') || '—'}
+                        </td>
+                        <td>{row.collectedOn || '—'}</td>
+                        <td>{row.spoken || '—'}</td>
+                        <td>{row.addressed || '—'}</td>
+                        <td>{row.durationMs ? duration(row.durationMs) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {group.length > 5 && (
+              <div className="participant-line">
+                <PanelButton variant="ghost" disabled={!page} onClick={() => show(page - 1)}>
+                  {t(locale, 'app.participant.prev')}
+                </PanelButton>
+                {start + 1} – {Math.min(start + 5, group.length)} / {group.length}
+                <PanelButton
+                  variant="ghost"
+                  disabled={start + 5 >= group.length}
+                  onClick={() => show(page + 1)}
+                >
+                  {t(locale, 'app.participant.next')}
+                </PanelButton>
+              </div>
+            )}
+          </>
+        )}
+      </FormDisclosure>
+    </div>
+  );
+}

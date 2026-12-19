@@ -1,3 +1,4 @@
+import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
 import type {
   AssignmentChange,
   AssignmentUnit,
@@ -2125,6 +2126,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'analysis.restore',
   'analysis.split',
   'analysis.merge',
+  'participantSave',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -4821,6 +4823,21 @@ export const desktopOperations = {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
+  ),
+  'participants.directory': spec<'read', Record<string, never>, ParticipantRow[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+  ),
+  'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>('read', (input) => {
+    knownKeys(input, ['id']);
+    return { id: input.id === null ? null : requiredString(input.id, 'id') };
+  }),
+  'participants.save': spec<'undoable', ParticipantSave, { id: string }>(
+    'undoable',
+    inputChecks.checkParticipantSave,
   ),
   'speakers.patch': spec<'undoable', SpeakerPatch, SpeakerReading>('undoable', speakerPatch),
   'speakers.redeliver': spec<'preserve', { operationId: string }, SpeakerReading>(

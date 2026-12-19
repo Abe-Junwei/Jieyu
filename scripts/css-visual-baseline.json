@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-18T09:08:42.844Z",
-  "aggregate": "99bf1c402d18edc04b2f40a9c40be8cd15409c88855a600ade719053427c6dde",
+  "generatedAt": "2026-12-19T03:32:37.121Z",
+  "aggregate": "6f9f03e060449998524e10cb6b691c20daea0bc4c7ef886e8d7f9a0da9441ef8",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -58,6 +58,7 @@
     "src/styles/pages/lexicon-workspace.css": "e1b5f5f94ce197b4172b82485777e1d5b9747ddff1e174a7a63e44aa702a56e1",
     "src/styles/pages/orthography-bridge-workspace.css": "1e2d2c4f21c6604ef99fea464abd772dee86ad311c0838222129c20a374dee61",
     "src/styles/pages/orthography-manager-panel.css": "0d45339a278403612a046d2696814914d104a604e73724a7464799c500e25cf2",
+    "src/styles/pages/participant-workspace.css": "139bcb6b923fff56685ec2e5121d6998a99ba2fd1fded981d957867c86299e5b",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
     "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0e044c430f23f2f1a645e273cd269cf3f493a69b9d27eb1f5",
     "src/styles/pages/timeline/time-ruler.css": "766677b25e9307da1838b55e12f09bbbcffe502b4432315b44bc1bb70fb8a825",
@@ -101,6 +102,7 @@
     "src/styles/panels/shortcuts-panel.css": "2f0a934354c42aa37e8677c8d0d245022cda6161fdd200da2aa6e725eb5f857b",
     "src/styles/panels/undo-history.css": "6649f307ffd35d5bbbda45272e15b73a0b6168fbf2fab8ca59045574a32a5a8d",
     "src/styles/panels/voice-agent.css": "047820c6c5d0548e775197766b94acfd2b080f826387837c635441658506e2ac",
+    "src/styles/participantFields.css": "cd265b83cabacfaabff24f01e1c386aaae58ce9d092dc98900b1cd910f510aa1",
     "src/styles/tokens.css": "eb0dc97328a5bcfa56a1001eb41ac7518b384af2bcafb500a181a9936a3b8b78",
     "src/styles/transcription-entry.css": "07d76256f57fdefa5d7a319b2849a2df26730c6388b3be8363d545bb5f96d3a2",
     "src/styles/transcription-timeline.css": "15b57584ca039026d664457c51b69a6e5449bd6e75a6b6c9a7fcdffa0c9eae9e"

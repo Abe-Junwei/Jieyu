@@ -1,3 +1,5 @@
+import { participantDetail, participantDirectory } from './participantRead';
+import { participantProofIds, saveParticipant } from './participantWrite';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { readLanguageRemoval } from './languageRemoval';
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
@@ -429,6 +431,7 @@ const EDIT_METHODS = {
   'analysis.restore': 'analysis.restore',
   'analysis.split': 'analysis.split',
   'analysis.merge': 'analysis.merge',
+  participantSave: 'participants.save',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -1988,6 +1991,24 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
       redeliverSource(ctx.db, input.operationId),
   },
+  'participants.directory': { run: (ctx: ContractCtx) => participantDirectory(ctx.db) },
+  'participants.detail': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['participants.detail']['check']>) =>
+      participantDetail(ctx.db, ctx.sessionId, input.id),
+  },
+  'participants.save': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['participants.save']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'participantSave',
+          manuscriptId: () => null,
+          payload: { ...input },
+        },
+        () => saveParticipant(ctx.db, ctx.sessionId, input, ctx.folder),
+      ),
+  },
   'speakers.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.patch']['check']>) =>
       editDirectorySpeaker(ctx.db, ctx.sessionId, input),
@@ -3235,6 +3256,7 @@ export async function callDesktopSessionWithVerifiedFiles(
       method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
     );
   const ids: string[] = [];
+  const proofs: import('./participantWrite').ParticipantUndo['proofFiles'] = [];
   const registrations: Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {
@@ -3247,6 +3269,11 @@ export async function callDesktopSessionWithVerifiedFiles(
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
+    if (frame?.edit.kind === 'participant') {
+      // A jump can reinstate the asset record before replaying this profile.
+      // Verify the original now and check the restored relation again in replay.
+      proofs.push(...frame.edit.undo.proofFiles);
+    }
     if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
       const target = undo ? frame.edit.undo.before : frame.edit.undo.after;
       if (
@@ -3270,7 +3297,9 @@ export async function callDesktopSessionWithVerifiedFiles(
         undo ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
       );
   };
-  if (method === 'manuscripts.beginSourceAlignment') {
+  if (method === 'participants.save') {
+    ids.push(...participantProofIds(db, desktopOperations[method].check(input)));
+  } else if (method === 'manuscripts.beginSourceAlignment') {
     const checked = desktopOperations[method].check(input);
     sourceIds(checked.manuscriptId, checked.assetId);
   } else if (
@@ -3313,7 +3342,7 @@ export async function callDesktopSessionWithVerifiedFiles(
     const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
     verifyStep(frame, method.includes('undo'));
   }
-  if (ids.length === 0 && registrations.length === 0) return invoke();
+  if (ids.length === 0 && registrations.length === 0 && proofs.length === 0) return invoke();
   const isCurrent = () => {
     if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
     try {
@@ -3353,6 +3382,7 @@ export async function callDesktopSessionWithVerifiedFiles(
         return withManuscriptAudioBounds(ends, invoke);
       },
       registrations,
+      proofs,
     );
   } finally {
     for (const release of releases.reverse()) release();

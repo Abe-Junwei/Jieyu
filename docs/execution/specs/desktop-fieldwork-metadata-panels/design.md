@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-19
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -587,7 +587,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 2026-12-17，基线 f0835225e。沿用已采用的 351:1193 与补充状态。保留现行田野面板开关。当时需显式启用新版，12 月 18 日起默认启用。设为 0 可恢复原布局。未更改项目格式、备份或交换版本。
 
 - [工作区](../../../../src/pages/ProjectInfoWorkspace.tsx)共用一行标题和七个页签，无项目自定义定义时隐藏对应页签。基本信息和自定义字段左侧显示已保存的项目摘要与模块入口。右侧提供现有名称、位置、工作语言、说明、创建时间和内容统计。切换页签前保护草稿，原地保存后仍留在工作区。语言目录无搜索，按模块保存调宽，窄窗选择后进入详情，返回恢复焦点。
-- [参与者](../../../../src/pages/ProjectParticipants.tsx)使用现有说话人及其单角色，显示人数、搜索、分组和只读详情。受限记录排除实名搜索和显示。无编号时不生成临时编号。新增档案、扩展项目字段、人物多角色、会话人和统计按后续批次接入。正字法默认设置沿用现有业务操作，独立开关未改变角色生效规则。
+- 第 1 批的[参与者](../../../../src/pages/ProjectParticipants.tsx)使用当时的说话人及其单角色，显示人数、搜索、分组和只读详情。受限记录排除实名搜索和显示。无编号时不生成临时编号。新增档案、扩展项目字段、人物多角色、会话人和统计按后续批次接入。正字法默认设置沿用现有业务操作，独立开关未改变角色生效规则。
 - [桌面验证](../../../../tests/e2e-desktop/project-info-workspace.spec.ts)使用合成项目、两种语言、参与者和项目自定义字段。设置新版开关和 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 后运行 `npm run test:e2e:desktop-project -- --grep "project information workspace"`。中英文均通过。加设 `JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1` 采集七个页签和离开确认框的亮暗截图与焦点，验证名称必填、菜单 Esc 回焦及人物搜索清空。核对 1560×960 七个模块、编辑时底栏位置、语言切换保护和取消、800×600 目录返回与回焦、暗色 140% 字号。截图在每次运行的 `test-results/project-info-workspace-project-information-workspace-*/` 下，不入库。
 - [保存与恢复](../../../../src/pages/DesktopMetadataDialog.test.tsx)通过实际桌面调用验证项目与语言保存、取消、离开、旧目标清除、工作语言恢复原顺序、冲突时重载新目录及提交未知先查回执。关闭 SQLite 会话后重开，核对名称和工作语言。独立静态复审通过。未以此替代完整人物档案、跨项目合并、手动长时试用或发布验收。用户指南登记开关与源码影响，公开步骤随默认开放同步更新。
 
@@ -642,3 +642,15 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - **组件与变量**　沿用 FormGrid、FormActionBar、ModalPanel 和现有焦点、表单色彩变量。研究记录多行框随内容增长至窗口高度的 35%，更长时内部滚动。只有剩余滚动距离足够时才收起摘要。继续编辑或 Esc 回到原字段，保存和放弃沿用原导航。基本信息与参与者目录共用人数文案。
 - **运行证据**　基线 b0b60ec92，初始工作区干净。五行备注末尾原被底栏遮挡，继续编辑后焦点停在目标页签。修订后中英文 1560×960 逐行输入时末行可见，继续编辑与 Esc 都保留第五行选区。800×600、140% 字号检查中英文长备注末行、取消、正字法菜单及回焦。英文一人显示 1 person，搜索无结果显示 0 people。用例及[面板记录](../../../../design/jieyu-paper/panel-acceptance.json)覆盖亮暗主题。
 - **复验与结案**　macOS 合成项目运行 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1 npm run test:e2e:desktop-project -- --grep "project information workspace"`。新版双语用例通过，模拟搜索、反查与瓦片，退出并重启 Electron 后核对地点和原始坐标。关闭联网的新版与首页 3 项、原田野布局 9 项通过。独立离线复验重启后保留工作语言默认方案、同年首选、活力、研究备注和手填地点。验证限于本机，未验证公网服务、跨平台安装包或远端新工作流。未产生新稿，无旧稿清退。
+
+### 第 2 批参与者与统一人物档案
+
+2026-12-19 在 `codex/people-51` 分支按已确认的 Pixso [参与者主界面](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1194)、新建 351:3778、管理角色 351:5373、更多操作 351:13998 和材料 351:4894 实施。沿用新版项目信息默认开启的决定。单独设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1` 启用本批编辑功能，关闭时保留只读名单。开关不影响候选 51 的存储与兼容检查。格式 50、51 仍未冻结。
+
+- [角色目录](../../../../src/pages/ParticipantWorkspace.tsx)按人物去重计数，支持姓名、化名、编号搜索和清空搜索后恢复位置。宽窗显示分栏，窄窗从标题栏返回选中行。目录、已保存摘要和底部草稿操作分别更新。角色使用项目角色组和自定义角色，材料分工独立，只在本页汇总。材料计数跳转转写筛选留给第 3 批。
+- [档案](../../../../src/pages/ParticipantProfile.tsx)复用 FormDisclosure、FormField、ModalPanel、PanelButton 和公共焦点变量。新建、修改、角色应用、语言能力、知情同意、证明区间及自定义字段一起保存。移出项目保留档案及材料分工，空选不重新加入，有引用时拒绝删除。档案遮名与包内容分别处理，普通交换可能含联系方式。受限记录不显示敏感字段。撤回或拒绝同意后，关联选择、语言删除提示和标注导入候选不再带出原实名。
+- [写入与历史](../../../../src/db/desktop/participantWrite.ts)经 participants.save 校验预期状态及操作 ID。一次事务更新人物关系、发号、资料标记、回执和历史，提交未知先查证。保留项目成员缺席与无角色的区别。撤销、重做及历史跳转复核原件和字段定义。解除关联后保留敏感标记，清除资料时保护历史和同摘要副本。详见[候选 51 联合切换](../desktop-fieldwork-metadata-model/design.md#46-候选-51-生产联合切换)。
+- **独立持久化审查 PASS**。审查者沿调用、落库、回放、重开及恢复查证，独立复跑 192 项及历史覆盖 373 项。回执故障整步回滚，同号重试重开只返回原 ID。修复同摘要副本的标记、旧入口的遮名及旧字段回放后，关闭项目会话并重开 SQLite，读回原字段、关系和证明标记。另用[交换回归](../../../../src/db/desktop/participantExchange.test.ts)核对包和备份。
+- **UI Finish Gate PASS**。独立复跑 5 文件 49 项，核对中英文明暗、焦点和运行记录。修复窄窗焦点裁切、移出后误加入、引用缓存与材料列错位后无阻塞项。保留已保存摘要、应用到草稿、化名优先和独立底栏。验收条件包括 800×600、140% 字号下长化名取消及键盘返回，材料六列对齐，证明敏感确认及预览回焦。见[明暗与焦点记录](../../../../design/jieyu-paper/panel-acceptance.json)。
+- **实际写入与重开**。[桌面用例](../../../../tests/e2e-desktop/participant-profiles.spec.ts)用合成项目验证全角重复编号被拒且保留草稿，改用 R20，保存化名 River 和三项项目角色。另一人物关联合成 WAV 的 500–1250 毫秒，预览从起点播放到终点暂停。关闭全部窗口及 Electron 进程，重新启动并恢复项目会话，经 participants.detail 读回 R20、River、原姓名、三个角色及另一人物的原证明区间。关闭编辑开关，原工作区中英文各通过一次。
+- **复跑**。设置 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1`、`JIEYU_PANEL_THEME_AUDIT=1` 和 `JIEYU_PANEL_FOCUS_AUDIT=1`。编辑开关为 1 时执行 `npm run test:e2e:desktop-project -- --grep 'participant profiles'`，为 0 时执行同命令并筛选 `project information workspace`。数据库和组件核心回归执行 `npx vitest run src/db/desktop/participant src/pages/Participant src/db/desktop/historyCoverage.test.ts src/pages/DesktopMetadataDialog.test.tsx`。本次范围限合成项目，未覆盖真实研究语料、全部输入法、全量桌面流程或发布验收。

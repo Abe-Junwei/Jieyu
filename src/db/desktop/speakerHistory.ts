@@ -15,6 +15,7 @@ import { writeRequiredFieldValues } from './customFields';
 import { languageDetails, roleBasis } from './personCatalog';
 import { isPersonReferenced } from './personReferences';
 import { codeKey } from './personSerials';
+import { advanceParticipant } from './participantHistory';
 
 type Db = InstanceType<typeof Database>;
 type Delta = {
@@ -26,7 +27,7 @@ type Delta = {
 };
 type Details = ReturnType<typeof languageDetails>;
 export type SpeakerUndo = { sessionId: string; id: string } & (
-  | { created: Profile }
+  | { created: Profile; evidenceRevision: number }
   | {
       changes: Delta[];
       revision: number;
@@ -60,7 +61,7 @@ export function createDirectorySpeaker(
       const { id } = createSpeaker(db, input);
       const created = readProfile(db, id);
       if (!created) throw Error('speaker readback failed');
-      remember(db, { sessionId, id, created });
+      remember(db, { sessionId, id, created, evidenceRevision: 0 });
       return { id };
     },
   );
@@ -128,16 +129,21 @@ export function restoreProfileRevision(
     .books.get(sessionId)
     ?.get(`project/${getProjectIdentity(db)!.id}`)?.redo;
   if (!stack || !Number.isSafeInteger(revision + 1)) stale();
+  const restored = {
+    profileRevision: revision + 1,
+    updatedAt: new Date(Math.max(Date.now(), Date.parse(updated) + 1)).toISOString(),
+  };
   for (let i = stack.length - 2; i >= 0; i--) {
     const edit = stack[i]!.edit;
+    if (edit.kind === 'participant' && edit.undo.id === id) {
+      advanceParticipant(edit.undo.before, revision, restored);
+      break;
+    }
     if (edit.kind !== 'speaker' || edit.undo.id !== id) continue;
     if ('changes' in edit.undo && edit.undo.revision === revision) edit.undo.revision++;
     break;
   }
-  return {
-    profileRevision: revision + 1,
-    updatedAt: new Date(Math.max(Date.now(), Date.parse(updated) + 1)).toISOString(),
-  };
+  return restored;
 }
 
 export function replaySpeaker(db: Db, undo: SpeakerUndo, redo: boolean) {
@@ -152,7 +158,7 @@ export function replaySpeaker(db: Db, undo: SpeakerUndo, redo: boolean) {
         restoreProfileRevision(db, sessionId, id, created.profileRevision, created.updatedAt),
       );
       db.prepare(
-        'INSERT INTO speakers(id,name,code,code_key,created_at,updated_at,field_revisions_json,profile_revision) VALUES(?,?,?,?,?,?,?,?)',
+        'INSERT INTO speakers(id,name,code,code_key,created_at,updated_at,field_revisions_json,profile_revision,evidence_revision) VALUES(?,?,?,?,?,?,?,?,?)',
       ).run(
         id,
         created.name,
@@ -162,13 +168,23 @@ export function replaySpeaker(db: Db, undo: SpeakerUndo, redo: boolean) {
         created.updatedAt,
         JSON.stringify(created.revisions),
         created.profileRevision,
+        undo.evidenceRevision,
       );
       writeRequiredFieldValues(db, 'speaker', id, undefined);
-      if (JSON.stringify(readProfile(db, id)) !== JSON.stringify(created)) stale();
+      if (
+        JSON.stringify(readProfile(db, id)) !== JSON.stringify(created) ||
+        db
+          .prepare('SELECT 1 FROM speakers WHERE id=? AND evidence_revision=?')
+          .get(id, undo.evidenceRevision) === undefined
+      )
+        stale();
     } else {
       if (
         !current ||
         JSON.stringify(current) !== JSON.stringify(created) ||
+        db
+          .prepare('SELECT 1 FROM speakers WHERE id=? AND evidence_revision=?')
+          .get(id, undo.evidenceRevision) === undefined ||
         speakerReferenced(db, sessionId, id)
       )
         stale();
@@ -210,7 +226,12 @@ export function replaySpeaker(db: Db, undo: SpeakerUndo, redo: boolean) {
     ?.get(`project/${getProjectIdentity(db)!.id}`);
   const stack = redo ? book?.redo : book?.undo;
   if (!stack) stale();
-  const result = patchSpeaker(db, input, redo ? undo.languages?.after : undo.languages?.before);
+  const result = patchSpeaker(
+    db,
+    input,
+    redo ? undo.languages?.after : undo.languages?.before,
+    'history',
+  );
   // Profile and scalar revisions have different neighbours in an interleaved history.
   let rebaseProfile = current.profileRevision === undo.revision;
   const profileNeighbor = undo.neighbor;
@@ -223,6 +244,11 @@ export function replaySpeaker(db: Db, undo: SpeakerUndo, redo: boolean) {
   }
   for (let i = stack.length - 2; i >= 0; i--) {
     const edit = stack[i]!.edit;
+    if (edit.kind === 'participant' && edit.undo.id === id) {
+      if (rebaseProfile)
+        advanceParticipant(redo ? edit.undo.before : edit.undo.after, profileNeighbor, result);
+      break;
+    }
     if (edit.kind === 'manuscriptCreate') {
       const row = edit.undo.people?.entries.find((p) => p.id === id)?.profile;
       if (!row) continue;

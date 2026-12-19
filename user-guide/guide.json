@@ -52,7 +52,8 @@
         "untimed-text-manuscript",
         "creation-language-groups",
         "project-language-distribution",
-        "project-info-workspace"
+        "project-info-workspace",
+        "participant-profiles"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -1133,6 +1134,32 @@
         "src/components/desktop/useCreationVarietyInput.ts",
         "src/components/desktop/CreationInputTag.tsx",
         "src/styles/pages/desktop-project-creation.css"
+      ]
+    },
+    {
+      "id": "participant-profiles",
+      "testFile": "tests/e2e-desktop/participant-profiles.spec.ts",
+      "testTitle": "participant profiles ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantFields.tsx",
+        "src/pages/ParticipantFieldsBasic.tsx",
+        "src/pages/ParticipantFieldsConsent.tsx",
+        "src/pages/ParticipantFieldsControls.tsx",
+        "src/pages/ParticipantFieldsLanguages.tsx",
+        "src/pages/ParticipantFieldsPreview.tsx",
+        "src/pages/ParticipantMaterials.tsx",
+        "src/pages/ParticipantProfile.tsx",
+        "src/pages/ParticipantRoles.tsx",
+        "src/pages/ParticipantWorkspace.tsx",
+        "src/pages/useParticipantEditor.ts",
+        "src/pages/participantMemory.ts",
+        "src/pages/ParticipantFieldsModel.ts",
+        "src/styles/pages/participant-workspace.css",
+        "src/styles/participantFields.css"
       ]
     },
     {

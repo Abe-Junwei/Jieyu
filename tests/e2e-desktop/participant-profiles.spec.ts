@@ -1,0 +1,402 @@
+import { projectInfoLayout } from './fieldwork-flags';
+import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
+import { capturePanelThemes } from './panel-theme-capture';
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { writeSilenceWav } from './manual-support';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  launch,
+  stubFolderDialog,
+  restoreStartupSession,
+  desktopCall,
+} from './project-flow.fixtures';
+import { buildCreationTestApp } from './creation-test-app';
+
+if (
+  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  projectInfoLayout &&
+  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
+) {
+  for (const locale of ['zh-CN', 'en-US'] as const)
+    test(`participant profiles ${locale}`, async () => {
+      const zh = locale === 'zh-CN';
+      const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
+      const output = path.resolve('tmp', 'info-' + randomUUID());
+      const parent = path.join(root, 'projects');
+      fs.mkdirSync(parent);
+      const entry = await buildCreationTestApp(output);
+
+      let app = await launch(
+        'participant-profiles',
+        path.join(root, 'profile'),
+        undefined,
+        undefined,
+        locale,
+        entry,
+      );
+      try {
+        const page = await app.firstWindow();
+        const win = await app.browserWindow(page);
+        await win.evaluate((w) => w.setContentSize(1560, 960));
+        const title = zh ? '新建项目' : 'New project';
+        await page
+          .locator('.desktop-recent-projects')
+          .getByRole('button', { name: title, exact: true })
+          .click();
+        const form = page.getByRole('dialog', { name: title });
+        await form
+          .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
+          .fill('Fieldwork');
+        await stubFolderDialog(app, parent);
+        await form.getByRole('button', { name: zh ? '选择位置…' : 'Choose location…' }).click();
+        for (const role of zh
+          ? ['对象语言（至少一种）', '工作语言（至少一种）']
+          : ['Object languages (at least one)', 'Working languages (at least one)']) {
+          const picker = form.getByRole('combobox', { name: role, exact: true });
+          const english = zh ? '英语' : 'English';
+          await picker.fill(english);
+          await form.getByRole('option', { name: english, exact: true }).click();
+
+          await form.locator('.creation-language-popover').getByRole('button').last().click();
+        }
+        await form
+          .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
+          .click();
+        await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        const sessionId = await restoreStartupSession(page);
+        const { id: speakerId } = await desktopCall<{ id: string }>(
+          page,
+          sessionId,
+          'speakers.create',
+          {
+            name: 'Nima',
+            operationId: randomUUID(),
+          },
+        );
+        const call = <T>(method: string, args: unknown) =>
+          desktopCall<T>(page, sessionId, method, args);
+        const folder = path.join(
+          parent,
+          fs.readdirSync(parent, { withFileTypes: true }).find((entry) => entry.isDirectory())!
+            .name,
+        );
+        const wav = path.join(folder, 'consent.wav');
+        writeSilenceWav(wav);
+        await call('media.create', {
+          relpath: 'consent.wav',
+          duration: 2,
+          sha256: createHash('sha256').update(fs.readFileSync(wav)).digest('hex'),
+        });
+        const { id: manuscriptId } = await call<{ id: string }>('manuscripts.createText', {
+          title: { und: 'Field notes' },
+          operationId: randomUUID(),
+        });
+        const { id: layerId } = await call<{ id: string }>('layers.create', {
+          manuscriptId,
+          key: 'tx',
+          name: { und: 'Transcription' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+          operationId: randomUUID(),
+        });
+        const { id: unitId } = await call<{ id: string }>('units.create', {
+          layerId,
+          startMs: null,
+          endMs: null,
+          text: 'Example',
+          operationId: randomUUID(),
+        });
+        await call('speakers.assign', { unitIds: [unitId], speakerId, operationId: randomUUID() });
+        const { id: limited } = await call<{ id: string }>('speakers.create', {
+          name: 'Secret',
+          operationId: randomUUID(),
+        });
+        await call('speakers.patch', {
+          id: limited,
+          pseudonym: { value: 'Zed', expectedRevision: 0 },
+          accessRights: { value: 'confidential', expectedRevision: 0 },
+          operationId: randomUUID(),
+        });
+        await call('customFields.createDefinition', {
+          name: { und: 'Related person' },
+          targetType: 'speaker',
+          fieldType: 'ref',
+          cardinality: 'one',
+          targetTypes: ['speaker'],
+        });
+        await page
+          .getByRole('button', {
+            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            exact: true,
+          })
+          .click();
+        const workspace = page.locator('.info-workspace');
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        await workspace.locator('#project-info-people-tab').click();
+        const content = workspace.locator('.participant-content');
+        const heading = content.getByRole('heading', { level: 2 });
+        const submit = content.locator('[data-form-command=submit]');
+        const cancel = content.locator('[data-form-command=cancel]');
+        const alias = content.getByLabel(zh ? '化名' : 'Pseudonym', { exact: true });
+        const code = content.getByLabel(zh ? '参与者编号' : 'Participant ID', { exact: true });
+        const search = workspace.getByRole('searchbox');
+        const speaker = zh ? '发音人' : 'Speaker';
+        const newProfile = button(zh ? '新建' : 'New');
+        await expect(heading).toHaveText('Nima');
+        await content.locator('.participant-materials summary').click();
+        await expect(content.locator('.participant-materials table')).toContainText('Field notes');
+        const columns = await content
+          .locator('.participant-materials table')
+          .evaluate((table: HTMLTableElement) =>
+            Array.from(table.rows, (row) =>
+              Array.from(row.cells, (cell) => [cell.offsetLeft, cell.offsetWidth]),
+            ),
+          );
+        expect(columns[0]).toHaveLength(6);
+        expect(columns[1]).toEqual(columns[0]);
+        const materialRow = content.locator('.participant-materials tbody tr').first();
+        await materialRow.evaluate(async (el) => {
+          const disclosure = el.closest('details')!;
+          await Promise.allSettled(
+            disclosure.getAnimations({ subtree: true }).map((a) => a.finished),
+          );
+          el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        });
+        await expect(materialRow).toBeInViewport({ ratio: 1 });
+        await capturePanelThemes(workspace, 'participant-materials');
+        await content.locator('.participant-materials summary').click();
+        await content
+          .locator('summary')
+          .filter({ hasText: zh ? '自定义字段' : 'Custom fields' })
+          .click();
+        await content.getByLabel(/^Related person/).click();
+        const picker = page.getByRole('dialog', {
+          name: /^(Choose related objects|选择关联对象)$/,
+        });
+        await expect(picker.getByRole('radio', { name: /Nima/ })).toBeVisible();
+        await capturePanelThemes(picker, 'related-objects');
+        await page.keyboard.press('Escape');
+        await expect(picker).toBeHidden();
+        const consent = content.getByRole('combobox', {
+          name: zh ? '同意状态' : 'Consent status',
+          exact: true,
+        });
+        await content
+          .locator('summary')
+          .filter({ hasText: zh ? '知情同意与授权' : 'Consent and permissions' })
+          .click();
+        await consent.selectOption('withdrawn');
+        await button(zh ? '关联证明' : 'Link evidence').click();
+        const link = page.getByRole('dialog', {
+          name: zh ? '关联授权证明' : 'Link consent evidence',
+        });
+        await link.getByRole('combobox').selectOption({ index: 1 });
+        await link.getByLabel(zh ? '开始时间' : 'Start time').fill('00:00:00.500');
+        await link.getByLabel(zh ? '结束时间' : 'End time').fill('00:00:01.250');
+        const apply = button(zh ? '应用到草稿' : 'Apply to draft');
+        await expect(apply).toBeDisabled();
+        await link.getByRole('checkbox').check();
+        await capturePanelThemes(link, 'participant-proof');
+        await apply.click();
+        await submit.click();
+        await expect(heading).toHaveText('P001');
+        await content.getByLabel(/^Related person/).click();
+        await expect(picker.getByRole('radio', { name: /P001/ })).toBeVisible();
+        await expect(picker).not.toContainText('Nima');
+        await picker.locator('#custom-reference-search').fill('Nima');
+        await expect(picker.getByRole('radio')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await button(zh ? '查看' : 'View').click();
+        const preview = page.getByRole('dialog', { name: zh ? '授权证明' : 'Consent evidence' });
+        const audio = preview.locator('audio');
+        await expect
+          .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+          .toBeCloseTo(0.5);
+        await audio.evaluate(async (el: HTMLAudioElement) => {
+          el.muted = true;
+          await el.play();
+        });
+        await expect
+          .poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused && el.currentTime))
+          .toBe(1.25);
+        await capturePanelThemes(preview, 'participant-preview');
+        await page.keyboard.press('Escape');
+        await expect(button(zh ? '查看' : 'View')).toBeFocused();
+        await consent.selectOption('granted');
+        await submit.click();
+        await expect(heading).toHaveText('Nima');
+        await alias.fill('Temporary');
+        await win.evaluate((w) => w.setContentSize(780, 720));
+        await expect(submit).toBeVisible();
+        await content.locator('.directory-return').click();
+        await button(zh ? '继续编辑' : 'Keep editing').click();
+        await expect(alias).toHaveValue('Temporary');
+        await cancel.click();
+        await win.evaluate((w) => w.setContentSize(1560, 960));
+        await expect(heading).toHaveText('Nima');
+        await workspace.locator('.directory-choice').filter({ hasText: 'Zed' }).first().click();
+        await expect(heading).toHaveText('Zed');
+        await expect(content).not.toContainText('Secret');
+        await expect(alias).toHaveCount(0);
+        await capturePanelThemes(workspace, 'participant-restricted');
+        await newProfile.click();
+        await expect(content.locator('.info-summary')).toHaveCount(0);
+        await expect(content.getByRole('checkbox', { checked: true })).toHaveCount(0);
+        await content.getByLabel(zh ? '姓名' : 'Name', { exact: true }).fill('Private');
+        await alias.fill('Lin');
+        await code.fill('Ｐ００１');
+        await content.getByRole('checkbox', { name: speaker, exact: true }).check();
+        await content
+          .getByRole('checkbox', { name: zh ? '语言顾问' : 'Language consultant' })
+          .check();
+        await capturePanelThemes(workspace, 'participant-create');
+        await submit.click();
+        await expect(
+          content
+            .getByText(zh ? '请输入未被占用的编号。' : 'Enter an unused participant ID.')
+            .first(),
+        ).toBeVisible();
+        await expect(alias).toHaveValue('Lin');
+        await code.fill('R20');
+        await submit.click();
+        await expect(heading).toHaveText('Lin');
+        await expect(content.getByLabel(zh ? '姓名' : 'Name', { exact: true })).toHaveValue('••••');
+        await search.fill('Private');
+        await expect(workspace.locator('.info-people h2 small')).toHaveText(
+          zh ? '0 / 3 人' : '0 / 3 people',
+        );
+        await search.fill('ｒ２０');
+        await expect(workspace.locator('.info-people h2 small')).toHaveText(
+          zh ? '1 / 3 人' : '1 / 3 people',
+        );
+        await search.clear();
+        const group = workspace
+          .locator('details')
+          .filter({ has: page.locator('summary').filter({ hasText: speaker }) })
+          .first();
+        await group.locator('summary').click();
+        await group.getByRole('button', { name: /Lin/ }).click();
+        await expect(workspace.locator('.directory-choice[aria-current=true]')).toHaveCount(1);
+        await search.fill('Nima');
+        await expect(heading).toHaveText('Nima');
+        await workspace.locator('.directory-choice').filter({ hasText: 'Nima' }).first().click();
+        await search.clear();
+        await expect(heading).toHaveText('Lin');
+        await expect(group.locator('[aria-current=true]')).toBeVisible();
+        await capturePanelThemes(workspace, 'participant-profile');
+        await group.locator('summary').hover();
+        await group.locator('summary button').click();
+        await expect(content.getByRole('checkbox', { name: speaker, exact: true })).toBeChecked();
+        await cancel.click();
+        await expect(heading).toHaveText('Lin');
+        await button(zh ? '管理角色' : 'Manage roles').click();
+        const roles = page.getByRole('dialog', {
+          name: zh ? '管理项目角色' : 'Manage project roles',
+        });
+        await roles.getByRole('checkbox', { name: zh ? '翻译人' : 'Translator' }).check();
+        await capturePanelThemes(roles, 'participant-roles');
+        await button(zh ? '应用到草稿' : 'Apply to draft').click();
+        await expect(content.locator('.participant-sub')).not.toContainText(
+          zh ? '翻译人' : 'Translator',
+        );
+        await expect(content.locator('.form-action-bar')).toContainText(
+          zh ? '翻译人' : 'Translator',
+        );
+        await alias.fill('River');
+        await workspace.locator('#project-info-basic-tab').click();
+        await button(zh ? '继续编辑' : 'Keep editing').click();
+        await expect(alias).toHaveValue('River');
+        await workspace.locator('.directory-choice').filter({ hasText: 'Nima' }).first().click();
+        await button(zh ? '保存后前往' : 'Save and continue').click();
+        await expect(heading).toHaveText('Nima');
+        const list = () =>
+          desktopCall<ParticipantRow[]>(page, sessionId, 'participants.directory', {});
+        const person = (await list()).find((row) => row.code === 'R20')!;
+        expect(person.pseudonym).toBe('River');
+        expect(person.roles).toHaveLength(3);
+        const project = await desktopCall<{ id: string }>(page, sessionId, 'project.get', {});
+        const scopeId = 'project/' + project.id;
+        for (const direction of ['undo', 'redo'] as const) {
+          const book = await desktopCall<{
+            revision: number;
+            undo: { frameId: string }[];
+            redo: { frameId: string }[];
+          }>(page, sessionId, 'history.state', { scopeId });
+          await desktopCall(page, sessionId, 'history.' + direction, {
+            scopeId,
+            frameId: book[direction].at(-1)!.frameId,
+            revisions: { [scopeId]: book.revision },
+            operationId: randomUUID(),
+          });
+          const row = (await list()).find((r) => r.id === person.id)!;
+          expect([row.pseudonym, row.roles.length]).toEqual(
+            direction === 'undo' ? ['Lin', 2] : ['River', 3],
+          );
+        }
+        await win.evaluate((w) => w.setContentSize(780, 820));
+        await page.locator('html').evaluate((el) => {
+          el.style.setProperty('--ui-font-scale', '1.4');
+        });
+        await content.locator('.directory-return').click();
+        await workspace.locator('.directory-choice').filter({ hasText: 'River' }).first().click();
+        await expect(heading).toHaveText('River');
+        await expect(content.locator('.directory-return')).toBeVisible();
+        await expect
+          .poll(() => content.evaluate((el) => el.scrollWidth - el.clientWidth))
+          .toBeLessThanOrEqual(1);
+        await expect
+          .poll(() => alias.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+          .toBeGreaterThan(19);
+        await capturePanelThemes(workspace, 'participant-narrow');
+        await win.evaluate((w) => w.setContentSize(800, 600));
+        await alias.fill('An unusually long participant pseudonym for a field recording');
+        await expect(submit).toBeVisible();
+        await capturePanelThemes(workspace, 'participant-long');
+        await cancel.click();
+        await expect(alias).toHaveValue('River');
+        await content.locator('.directory-return').press('Enter');
+        await expect(workspace.locator('.directory-choice[aria-current=true]')).toBeFocused();
+        for (const w of app.windows())
+          await (await app.browserWindow(w)).evaluate((w) => w.destroy());
+        await app.close();
+        app = await launch(
+          'participant-profiles-reopen',
+          path.join(root, 'profile'),
+          undefined,
+          undefined,
+          locale,
+          entry,
+        );
+        const reopened = await app.firstWindow();
+        const restored = await restoreStartupSession(reopened);
+        const first = await desktopCall<ParticipantDetail>(
+          reopened,
+          restored,
+          'participants.detail',
+          { id: speakerId },
+        );
+        expect(first.data.evidence).toMatchObject([{ startMs: 500, endMs: 1250 }]);
+        const detail = await desktopCall<ParticipantDetail>(
+          reopened,
+          restored,
+          'participants.detail',
+          { id: person.id },
+        );
+        expect(detail.data.fields).toMatchObject({
+          code: 'R20',
+          pseudonym: 'River',
+          name: 'Private',
+        });
+        expect(detail.data.projectRoles?.sort()).toEqual(['consultant', 'speaker', 'translator']);
+      } finally {
+        for (const p of app.windows())
+          await (await app.browserWindow(p)).evaluate((w) => w.destroy());
+        await app.close();
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(output, { recursive: true, force: true });
+      }
+    });
+}

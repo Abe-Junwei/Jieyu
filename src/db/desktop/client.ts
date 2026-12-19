@@ -1,3 +1,4 @@
+import type { ParticipantSave } from './participantTypes';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { LayerDefaultRestore } from './layerStructure';
 import type { LayerMetadataUpdate } from './layerMetadata';
@@ -117,6 +118,7 @@ type EditMethod =
   | 'analysis.restore'
   | 'analysis.split'
   | 'analysis.merge'
+  | 'participants.save'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -231,6 +233,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'analysis.restore': 'analysis.restore',
   'analysis.split': 'analysis.split',
   'analysis.merge': 'analysis.merge',
+  'participants.save': 'participantSave',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -1070,6 +1073,17 @@ export function createDesktopClient(
       sessionId: string,
       input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
+    participantDirectory: (sessionId: string) => once(sessionId, 'participants.directory', {}),
+    participantDetail: (sessionId: string, id: string | null) =>
+      once(sessionId, 'participants.detail', { id }),
+    saveParticipant: (sessionId: string, input: ParticipantSave) =>
+      receipted(sessionId, 'participants.save', input, input.operationId),
+    inspectParticipant: (sessionId: string, input: ParticipantSave) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'participantSave',
+        operationId: input.operationId,
+        payload: input,
+      }),
     listSpeakers: (sessionId: string) => once(sessionId, 'speakers.list', {}),
     assignSpeaker: (
       sessionId: string,

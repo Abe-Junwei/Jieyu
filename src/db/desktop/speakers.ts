@@ -57,7 +57,8 @@ export function createSpeaker(db: SqliteDatabase, input: SpeakerCreate): Speaker
 
 export function projectSpeaker(profile: Profile): Speaker {
   const hidden = profile.accessRights === 'restricted' || profile.accessRights === 'confidential';
-  const name = profile.pseudonym ?? (hidden ? null : profile.name) ?? profile.code;
+  const mask = hidden || (profile.consentStatus !== null && profile.consentStatus !== 'granted');
+  const name = profile.pseudonym ?? (mask ? null : profile.name) ?? profile.code;
   const display = { ...profile, name };
   if (hidden) {
     for (const key of profileFields)
@@ -72,7 +73,7 @@ export function projectSpeaker(profile: Profile): Speaker {
 export function listSpeakers(db: SqliteDatabase): Speaker[] {
   const rows = db
     .prepare(
-      "SELECT id FROM speakers ORDER BY COALESCE(pseudonym, CASE WHEN access_rights IN ('restricted','confidential') THEN code ELSE name END,code),id",
+      "SELECT id FROM speakers ORDER BY COALESCE(pseudonym, CASE WHEN access_rights IN ('restricted','confidential') OR consent_status IN ('withdrawn','refused') THEN code ELSE name END,code),id",
     )
     .all() as { id: string }[];
   return rows.map(({ id }) => {
