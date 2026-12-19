@@ -31,6 +31,9 @@ export type Profile = Scalar &
   };
 export type Speaker = Omit<Profile, 'name'> & {
   name: string;
+  /** Empty for a manual participant with no active segment references. */
+  manuscriptLastUsed?: string;
+  searchName?: string;
   directoryRoles?: ReturnType<typeof directoryRoles>;
 };
 export interface SpeakerCreate {
@@ -70,15 +73,46 @@ export function projectSpeaker(profile: Profile): Speaker {
   return display;
 }
 
-export function listSpeakers(db: SqliteDatabase): Speaker[] {
+function manuscriptRoster(db: SqliteDatabase, manuscriptId: string) {
+  const members = db
+    .prepare(
+      `
+  WITH roots AS (
+    SELECT u.id,u.speaker_id,u.updated_at FROM units u
+    JOIN layers l ON l.id=u.layer_id
+    WHERE l.manuscript_id=@manuscriptId AND l.deleted_at IS NULL AND u.parent_unit_id IS NULL
+  )
+  SELECT person,MAX(used) AS latest FROM (
+    SELECT person_id AS person,'' AS used FROM manuscript_people WHERE owner_id=@manuscriptId
+    UNION ALL SELECT speaker_id,updated_at FROM roots WHERE speaker_id IS NOT NULL
+    UNION ALL SELECT r.person_id,u.updated_at FROM unit_recipients r JOIN roots u ON u.id=r.unit_id
+  ) GROUP BY person`,
+    )
+    .all({ manuscriptId }) as { person: string; latest: string }[];
+  return new Map(members.map(({ person, latest }) => [person, latest]));
+}
+
+export function listSpeakers(db: SqliteDatabase, manuscriptId?: string): Speaker[] {
+  const roster = manuscriptId === undefined ? undefined : manuscriptRoster(db, manuscriptId);
   const rows = db
     .prepare(
       "SELECT id FROM speakers ORDER BY COALESCE(pseudonym, CASE WHEN access_rights IN ('restricted','confidential') OR consent_status IN ('withdrawn','refused') THEN code ELSE name END,code),id",
     )
     .all() as { id: string }[];
   return rows.map(({ id }) => {
-    const speaker = getSpeaker(db, id);
-    if (!speaker) throw Error('speaker readback failed');
+    const profile = readProfile(db, id);
+    if (!profile) throw Error('speaker readback failed');
+    const speaker = projectSpeaker(profile);
+    const used = roster?.get(id);
+    if (used !== undefined) speaker.manuscriptLastUsed = used;
+    if (
+      roster &&
+      profile.accessRights === 'open' &&
+      profile.consentStatus === 'granted' &&
+      profile.pseudonym !== null &&
+      profile.name !== null
+    )
+      speaker.searchName = profile.name;
     if (speaker.accessRights !== 'restricted' && speaker.accessRights !== 'confidential') {
       const roles = directoryRoles(db, id);
       if (roles.length > 0) speaker.directoryRoles = roles;

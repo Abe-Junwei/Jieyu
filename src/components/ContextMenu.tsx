@@ -24,6 +24,7 @@ export interface ContextMenuItem {
   id?: string;
   label: string;
   icon?: ReactNode;
+  content?: (close: () => void) => ReactNode;
   submenuClassName?: string;
   selectionState?: 'selected' | 'unselected' | 'mixed';
   multiSelect?: boolean;
@@ -60,7 +61,7 @@ interface ContextMenuProps {
 }
 
 function focusSubmenuEntry(panel: HTMLDivElement | null | undefined) {
-  panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  panel?.querySelector<HTMLElement>('[data-menu-entry],button:not(:disabled)')?.focus();
 }
 
 export const ContextMenu = memo(function ContextMenu({
@@ -231,6 +232,14 @@ export const ContextMenu = memo(function ContextMenu({
     cancelSubmenuClose();
     submenuCloseTimer.current = setTimeout(() => {
       submenuCloseTimer.current = null;
+      if (
+        submenuRefs.current.some(
+          (panel) =>
+            panel?.querySelector('[data-menu-entry]') &&
+            (panel.contains(document.activeElement) || panel.querySelector('[aria-busy="true"]')),
+        )
+      )
+        return;
       setSubmenus((prev) => prev.slice(0, depth));
     }, 280);
   };
@@ -271,6 +280,14 @@ export const ContextMenu = memo(function ContextMenu({
 
   useEffect(() => {
     const handler = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent && e.isComposing) return;
+      if (
+        [ref.current, ...submenuRefs.current].some((panel) =>
+          panel?.querySelector('[data-menu-entry]'),
+        ) &&
+        document.querySelector('[role="dialog"][aria-modal="true"]')
+      )
+        return;
       if (e instanceof KeyboardEvent && e.key === 'Escape') {
         onClose();
         return;
@@ -304,6 +321,12 @@ export const ContextMenu = memo(function ContextMenu({
   ) =>
     menuItems.map((item, index) => {
       const itemPath = [...parentPath, index];
+      if (item.content)
+        return (
+          <div key={item.id ?? index} role="none">
+            {item.content(onClose)}
+          </div>
+        );
       if (item.searchField) {
         return (
           <div

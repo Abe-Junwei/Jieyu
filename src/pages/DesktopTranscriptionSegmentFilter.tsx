@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { SegmentPeopleChoices, personLabel } from './SegmentPeopleChoices';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -29,7 +31,8 @@ export interface SegmentFilterPanelProps {
   layers: readonly FilterLayer[];
   links: readonly FilterLink[];
   mainLayerId: string | null;
-  speakers: readonly { id: string; name: string }[];
+  speakers: readonly { id: string; name: string; code?: string }[];
+  recipientCounts?: ReadonlyMap<string | null, number>;
   speakerCounts?: ReadonlyMap<string | null, number>;
   onCriteria: (criteria: SegmentFilterCriteria) => void;
   onRefresh: () => void;
@@ -62,7 +65,10 @@ export function structureFilter(applied: boolean, clear: () => void) {
 }
 
 export function segmentFilterBindings(
-  view: Pick<SegmentFilterPanelProps, 'criteria' | 'result' | 'notesStatus' | 'speakerCounts'>,
+  view: Pick<
+    SegmentFilterPanelProps,
+    'criteria' | 'result' | 'notesStatus' | 'speakerCounts' | 'recipientCounts'
+  >,
   speakers: SegmentFilterPanelProps['speakers'],
   actions: Pick<SegmentFilterPanelProps, 'onCriteria' | 'onRefresh' | 'onClear' | 'onRetryNotes'>,
 ) {
@@ -79,7 +85,11 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
   const pendingFocus = useRef(false);
   const listId = useId();
   const notesBlocked = (props.criteria.notes?.length ?? 0) > 0 && props.notesStatus !== 'ready';
+  const recipients = featureFlags.desktopInterlocutorsEnabled
+    ? (props.criteria.recipients ?? null)
+    : null;
   const filterCount =
+    (recipients?.length ?? 0) +
     (props.criteria.speakers?.length ?? 0) +
     (props.criteria.certainty?.length ?? 0) +
     (props.criteria.notes?.length ?? 0);
@@ -332,11 +342,23 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               type="button"
               onClick={() => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
             >
-              {id === null
-                ? t(props.locale, 'transcription.speaker.common.unassigned')
-                : (props.speakers.find((speaker) => speaker.id === id)?.name ?? id)}
+              {featureFlags.desktopInterlocutorsEnabled &&
+                t(props.locale, 'app.interlocutorFilter.speaker') + ' '}
+              {personLabel(props.locale, props.speakers, id, false)}
               <JieyuIcon name="X" />
             </button>
+          ))}
+          {(recipients ?? []).map((id) => (
+            <PanelButton
+              size="compact"
+              key={'recipient-' + String(id)}
+              type="button"
+              onClick={() => patch({ recipients: toggleMember(recipients, id) })}
+            >
+              {t(props.locale, 'app.interlocutorFilter.recipient')}{' '}
+              {personLabel(props.locale, props.speakers, id, true)}
+              <JieyuIcon name="X" />
+            </PanelButton>
           ))}
           {(props.criteria.certainty ?? []).map((id) => (
             <button
@@ -372,6 +394,10 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
           criteria={props.criteria}
           speakers={props.speakers}
           {...(props.speakerCounts === undefined ? {} : { speakerCounts: props.speakerCounts })}
+          {...(props.recipientCounts === undefined
+            ? {}
+            : { recipientCounts: props.recipientCounts })}
+          onToggleRecipient={(id) => patch({ recipients: toggleMember(recipients, id) })}
           hitCount={props.result?.hitCount ?? null}
           onToggleSpeaker={(id) => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
           onToggleCertainty={(id) =>
@@ -405,12 +431,6 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
   );
 }
 
-function speakerNameMatches(name: string, query: string): boolean {
-  const needle = query.normalize('NFKC').toLowerCase().replaceAll('ς', 'σ').trim();
-  if (needle === '') return true;
-  return name.normalize('NFKC').toLowerCase().replaceAll('ς', 'σ').includes(needle);
-}
-
 function certaintyLabel(locale: Locale, id: SegmentCertainty): string {
   if (id === 'certain') return t(locale, 'transcription.unit.selfCertainty.certain');
   if (id === 'uncertain') return t(locale, 'transcription.unit.selfCertainty.uncertain');
@@ -422,21 +442,17 @@ function FilterMenu(props: {
   id: string;
   locale: Locale;
   criteria: SegmentFilterCriteria;
-  speakers: readonly { id: string; name: string }[];
+  speakers: readonly { id: string; name: string; code?: string }[];
+  recipientCounts?: ReadonlyMap<string | null, number>;
   speakerCounts?: ReadonlyMap<string | null, number>;
   hitCount: number | null;
+  onToggleRecipient: (id: string | null) => void;
   onToggleSpeaker: (id: string | null) => void;
   onToggleCertainty: (id: SegmentCertainty) => void;
   onToggleNote: (id: SegmentNoteChoice) => void;
   onClearNotes: () => void;
   onClear: () => void;
 }) {
-  const [nameQuery, setNameQuery] = useState('');
-  const speakers = [
-    ...props.speakers,
-    { id: '', name: t(props.locale, 'transcription.speaker.common.unassigned') },
-  ].filter((speaker) => speakerNameMatches(speaker.name, nameQuery));
-  const counts = props.speakerCounts;
   return (
     <div
       className="desktop-popover desktop-tx-segment__menu"
@@ -445,33 +461,24 @@ function FilterMenu(props: {
       role="group"
       aria-label={t(props.locale, 'app.desktopTranscription.segmentFilters')}
     >
-      <p>{t(props.locale, 'app.desktopTranscription.contextSpeakers')}</p>
-      <label className="desktop-tx-segment__query">
-        <JieyuIcon name="Search" />
-        <input
-          type="search"
-          className="panel-input"
-          aria-label={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
-          placeholder={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
-          value={nameQuery}
-          onChange={(event) => setNameQuery(event.target.value)}
+      <SegmentPeopleChoices
+        locale={props.locale}
+        people={props.speakers}
+        recipient={false}
+        checked={props.criteria.speakers}
+        counts={props.speakerCounts}
+        toggle={props.onToggleSpeaker}
+      />
+      {featureFlags.desktopInterlocutorsEnabled && (
+        <SegmentPeopleChoices
+          locale={props.locale}
+          people={props.speakers}
+          recipient
+          checked={props.criteria.recipients ?? null}
+          counts={props.recipientCounts}
+          toggle={props.onToggleRecipient}
         />
-      </label>
-      {speakers.map((speaker) => {
-        const id = speaker.id === '' ? null : speaker.id;
-        const count = counts?.get(id) ?? 0;
-        return (
-          <label className="panel-checkbox" key={speaker.id || 'unassigned'}>
-            <input
-              type="checkbox"
-              checked={props.criteria.speakers?.includes(id) ?? false}
-              onChange={() => props.onToggleSpeaker(id)}
-            />
-            <span>{speaker.name}</span>
-            <span> {count}</span>
-          </label>
-        );
-      })}
+      )}
       <p>{t(props.locale, 'app.desktopTranscription.segmentCertainty')}</p>
       {CERTAINTY.map((id) => (
         <label className="panel-checkbox" key={id}>

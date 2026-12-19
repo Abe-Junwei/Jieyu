@@ -195,3 +195,57 @@ it('invalidates pre-withdrawal approvals even when a profile is restored with th
   f.reopen();
   expect(list()[0]).toMatchObject({ id, profileRevision: 2, projectRoles: null });
 });
+
+it('keeps manual manuscript members after their last reference is removed and isolates other manuscripts', () => {
+  const { f, create } = directory();
+  const manual = create('Manual', 'manual').id;
+  const recipient = create('Recipient', 'recipient').id;
+  const manuscriptId = f.a.scope.slice('manuscript/'.length);
+  const roster = () =>
+    f
+      .call<Speaker[]>('speakers.list', { manuscriptId })
+      .filter((s) => s.manuscriptLastUsed !== undefined);
+  f.db
+    .prepare('INSERT INTO manuscript_people(owner_id,person_id) VALUES (?,?)')
+    .run(manuscriptId, manual);
+  f.call('speakers.assign', { unitIds: [f.b.unit.id], speakerId: recipient });
+  expect(roster()).toMatchObject([{ id: manual, manuscriptLastUsed: '' }]);
+  const unitIds = [f.a.unit.id];
+  f.call('speakers.assign', { unitIds, speakerId: manual });
+  f.call('speakers.assign', { unitIds, recipientIds: [recipient], audience: null });
+  expect(roster().map((s) => s.id)).toEqual([manual, recipient]);
+  expect(roster().every((s) => Boolean(s.manuscriptLastUsed))).toBe(true);
+  f.call('speakers.clear', { unitIds });
+  f.call('speakers.assign', { unitIds, recipientIds: [], audience: null });
+  f.reopen();
+  expect(roster()).toMatchObject([{ id: manual, manuscriptLastUsed: '' }]);
+});
+
+it('includes an alias search key for real names only under explicit open access and granted consent', () => {
+  const { f, create, list } = directory();
+  const manuscriptId = f.a.scope.slice('manuscript/'.length);
+  for (const [access, consent] of [
+    ['open', 'granted'],
+    ['open', 'withdrawn'],
+    ['restricted', 'granted'],
+    ['confidential', 'granted'],
+    ['open', null],
+    [null, 'granted'],
+  ] as const) {
+    const key = String(access) + '-' + String(consent);
+    const id = create('Private ' + key, key).id;
+    f.call('speakers.patch', {
+      id,
+      operationId: 'patch-' + key,
+      pseudonym: set('Alias'),
+      ...(access !== null ? { accessRights: set(access) } : {}),
+      ...(consent !== null ? { consentStatus: set(consent) } : {}),
+    });
+    const candidate = f.call<Speaker[]>('speakers.list', { manuscriptId }).find((s) => s.id === id);
+    expect(candidate?.name).toBe('Alias');
+    if (access === 'open' && consent === 'granted')
+      expect(candidate?.searchName).toBe('Private ' + key);
+    else expect(JSON.stringify(candidate)).not.toContain('Private');
+  }
+  expect(JSON.stringify(list())).not.toContain('Private');
+});

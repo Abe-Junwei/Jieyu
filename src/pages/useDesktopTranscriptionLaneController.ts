@@ -1,4 +1,5 @@
-import type { AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
+import { useResumeInterlocutor } from './useResumeInterlocutor';
+import { useDesktopSpeakerRoster, visibleRoster } from './useDesktopSpeakerRoster';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
 import { createElement, Fragment } from 'react';
@@ -46,16 +47,15 @@ export function useDesktopTranscriptionLaneController(input: {
   manuscriptId: string | null;
   layers: readonly LaneLayer[] | undefined;
   selectedUnitId: string | null;
+  selectUnits?: (units: readonly { id: string; startTime: number; endTime: number }[]) => void;
   selectUnit: (unit: { id: string; startTime: number; endTime: number }) => void;
   selectedUnitIds?: readonly string[];
   refresh: () => Promise<unknown>;
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
-  const [speakers, setSpeakers] = useState<(AssignmentSpeaker & { name: string; code?: string })[]>(
-    [],
-  );
-  const [rosterRevision, refreshRoster] = useState(0);
+  const { rosterLoading, speakers, setSpeakers, rosterRevision, refreshRoster } =
+    useDesktopSpeakerRoster(input.sessionId, input.manuscriptId);
   const speaker = useDesktopTranscriptionSpeakerController({
     speakers,
     ...input,
@@ -68,18 +68,8 @@ export function useDesktopTranscriptionLaneController(input: {
     layers: input.layers ?? [],
     selectedUnitIds: input.selectedUnitIds ?? [],
   });
-  const metadata = useDesktopTranscriptionMetadataController({
-    ...input,
-    locale,
-    layers: input.layers ?? [],
-    selectedUnitIds: input.selectedUnitIds ?? [],
-    recipientName: (id) => speakers.find((person) => person.id === id)?.name ?? '',
-    showRecipients: speaker.showRecipients,
-    enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
-  });
   const { showToast } = useToast();
   const [locks, setLocks] = useState<Record<string, Record<string, number>>>({});
-
   const latest = useRef(input);
   latest.current = input;
   const toasted = useRef('');
@@ -90,13 +80,17 @@ export function useDesktopTranscriptionLaneController(input: {
     const call = input.desktopCall;
     if (manuscriptId === null || sessionId === null || call === undefined) {
       setLocks({});
-      setSpeakers([]);
+      setSpeakers(null);
       return;
     }
     let cancelled = false;
     void Promise.all([
       call(sessionId, 'layers.listLaneLocks', { manuscriptId }) as Promise<LaneLockRow[]>,
-      call(sessionId, 'speakers.list', {}) as Promise<typeof speakers>,
+      call(
+        sessionId,
+        'speakers.list',
+        featureFlags.desktopInterlocutorsEnabled ? { manuscriptId } : {},
+      ) as Promise<typeof speakers>,
     ])
       .then(([rows, listed]) => {
         if (cancelled) return;
@@ -105,21 +99,7 @@ export function useDesktopTranscriptionLaneController(input: {
           next[row.layerId] = { ...next[row.layerId], [row.speakerId]: row.laneIndex };
         }
         setLocks(next);
-        const names = new Set<string>(),
-          duplicate = new Set<string>();
-        for (const row of listed) {
-          if (names.has(row.name)) duplicate.add(row.name);
-          names.add(row.name);
-        }
-        setSpeakers(
-          listed.map(({ id, name, code, updatedAt, revisions, profileRevision }) => ({
-            id,
-            name: duplicate.has(name) && code ? name + ' · ' + code : name,
-            updatedAt,
-            revisions,
-            profileRevision,
-          })),
-        );
+        setSpeakers(visibleRoster(listed));
       })
       .catch(() => {
         if (!cancelled) showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
@@ -134,6 +114,7 @@ export function useDesktopTranscriptionLaneController(input: {
     input.layers,
     locale,
     showToast,
+    setSpeakers,
     rosterRevision,
   ]);
 
@@ -145,9 +126,27 @@ export function useDesktopTranscriptionLaneController(input: {
       ),
     [speakers, input.layers],
   );
+  const resume = useResumeInterlocutor(
+    JSON.stringify([input.sessionId, input.manuscriptId, input.viewScope]),
+    locale,
+    input.layers ?? [],
+    menu,
+    speaker.recipients,
+    rosterLoading,
+  );
+  const metadata = useDesktopTranscriptionMetadataController({
+    ...input,
+    locale,
+    layers: input.layers ?? [],
+    selectedUnitIds: input.selectedUnitIds ?? [],
+    recipientName: (id) => speakers.find((person) => person.id === id)?.name ?? '',
+    showRecipients: featureFlags.desktopInterlocutorsEnabled
+      ? resume.openRecipients
+      : speaker.showRecipients,
+    enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
+  });
   const laneView = useDesktopSpeakerLaneView({ ...input, locks });
   const { layouts, modes } = laneView;
-
   useEffect(() => {
     const names: string[] = [];
     const ids: string[] = [];
@@ -274,14 +273,15 @@ export function useDesktopTranscriptionLaneController(input: {
         if (speakerIds.length === 0) return;
         void run('layers.clearLaneLocks', { layerId, speakerIds }).catch(fail);
       },
-      recipients: speaker.recipients,
+      recipients: featureFlags.desktopInterlocutorsEnabled ? resume.recipients : speaker.recipients,
+      conflictPanel: speaker.conflictPanel,
       assign: speaker.assign,
       clear: speaker.clear,
       ...(featureFlags.desktopTranscriptionBatchEditingEnabled
         ? { newSpeaker: speaker.newSpeaker }
         : {}),
       metadata: metadata.metadata,
-      dialog: createElement(Fragment, null, speaker.dialog, metadata.dialog),
+      dialog: createElement(Fragment, null, speaker.dialog, metadata.dialog, resume.menu),
     };
   }, [
     menu,
@@ -293,6 +293,7 @@ export function useDesktopTranscriptionLaneController(input: {
     speakers,
     showToast,
     speaker,
+    resume,
     metadata,
     laneView,
   ]);

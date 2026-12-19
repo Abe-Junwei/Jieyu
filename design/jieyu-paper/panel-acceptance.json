@@ -368,7 +368,6 @@
       "focused": 3
     },
     "files": {
-      "src/components/ContextMenu.tsx": "dd22d111c0e0750b",
       "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
     },
     "keyboard": "底图菜单键盘焦点及 Esc 回退，中英文语段菜单键盘选择受话人并检查勾选与冲突确认。",
@@ -542,7 +541,6 @@
       "focused": 24
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9cbf5ea1f291cc0c",
       "src/pages/DesktopTranscriptionLane.tsx": "3cb4e7864ec321f0"
     },
     "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
@@ -1946,9 +1944,7 @@
     "scope": "unit-record",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopUnitRecordDialog.tsx": "38e9b20dbb75d1fa",
-      "src/pages/useDesktopUnitRecord.tsx": "0a386ac2b214113a",
-      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "b3e1b1e1a5704f6e"
+      "src/pages/DesktopUnitRecordDialog.tsx": "38e9b20dbb75d1fa"
     },
     "light": {
       "image": "dd37826c3323cc37",
@@ -2790,23 +2786,36 @@
     ]
   },
   {
-    "scope": "segment-criteria",
-    "spec": "tests/e2e-desktop/segment-search.spec.ts",
+    "scope": "interlocutor-choices",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "6ea01fd6bc3c7bcc"
+      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "26ca05d6f3146133"
     },
-    "keyboard": "勾选与取消条件，Esc 返回筛选按钮，重新搜索后清除。",
-    "error": "筛选变化后核对命中数与过期待刷新提示。",
-    "capturedAt": "2026-12-12T14:17:41.676Z",
+    "keyboard": "键盘打开筛选，Esc 返回入口。两种身份按编号搜索，交集命中后可分别清除。",
+    "error": "筛选没有结果时允许清除，恢复全部语段。",
+    "capturedAt": "2026-12-19T05:17:30.602Z",
     "light": {
-      "image": "2f10cbb374002af8",
-      "focused": 10
+      "image": "320a895b3a27cab8",
+      "focused": 18
     },
     "dark": {
-      "image": "80ad9892e4165e35",
-      "focused": 10
+      "image": "efd5c8da20f11984",
+      "focused": 18
     },
     "related": [
+      {
+        "scope": "segment-criteria",
+        "spec": "tests/e2e-desktop/segment-search.spec.ts",
+        "capturedAt": "2026-12-12T14:17:41.676Z",
+        "light": {
+          "image": "2f10cbb374002af8",
+          "focused": 10
+        },
+        "dark": {
+          "image": "80ad9892e4165e35",
+          "focused": 10
+        }
+      },
       {
         "scope": "segment-layer-options",
         "spec": "tests/e2e-desktop/segment-search.spec.ts",
@@ -2820,6 +2829,19 @@
           "focused": 2
         },
         "result": "检查层范围与 Esc 返回。"
+      },
+      {
+        "scope": "interlocutor-choices",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:18.900Z",
+        "light": {
+          "image": "1f3a062553ec3208",
+          "focused": 18
+        },
+        "dark": {
+          "image": "d053cc3ed0029de8",
+          "focused": 18
+        }
       }
     ]
   },
@@ -4401,10 +4423,8 @@
     },
     "files": {
       "src/components/ui/FormLayout.tsx": "51f25dea2700f4de",
-      "src/pages/DesktopMetadataDialog.tsx": "22ff7b0a1a6b24b8",
       "src/pages/ProjectBasicInfo.tsx": "bf62b7bcfee6d620",
       "src/pages/ProjectInfoDetails.tsx": "4b97a92abcbdacbf",
-      "src/pages/ProjectInfoWorkspace.tsx": "9d8d35d2e5156622",
       "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0"
     },
     "keyboard": "英文单人摘要显示 1 person。项目名称修改后切页签，Esc 回到名称，Tab 进入位置。中英文 140% 字号复核工作语言选项。",
@@ -5360,10 +5380,8 @@
       "src/pages/ParticipantFieldsControls.tsx": "60d1239858aec26c",
       "src/pages/ParticipantFieldsLanguages.tsx": "38c24b43e8918577",
       "src/pages/ParticipantFieldsPreview.tsx": "ed84ef9a00eaca3d",
-      "src/pages/ParticipantMaterials.tsx": "17591e2c10b78002",
       "src/pages/ParticipantProfile.tsx": "4692ebbcf7d69911",
       "src/pages/ParticipantRoles.tsx": "5225cc34b154989f",
-      "src/pages/ParticipantWorkspace.tsx": "62b49542321193fb",
       "src/styles/pages/participant-workspace.css": "139bcb6b923fff56",
       "src/styles/participantFields.css": "cd265b83cabacfaa"
     },
@@ -5589,6 +5607,341 @@
         "dark": {
           "image": "96d9021efa9dff74",
           "focused": 2
+        }
+      }
+    ]
+  },
+  {
+    "scope": "interlocutor-mixed",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-19T05:17:27.495Z",
+    "light": {
+      "image": "b7f00d55464562cb",
+      "focused": 7
+    },
+    "dark": {
+      "image": "7a9515ac6484fe30",
+      "focused": 7
+    },
+    "files": {
+      "src/components/ContextMenu.tsx": "b408c038ab9da5d5",
+      "src/pages/DesktopMetadataDialog.tsx": "dfaebac6a96e3ee1",
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "fbe07c27e1abb8bf",
+      "src/pages/InterlocutorConflictDialog.tsx": "7883ec332552af4b",
+      "src/pages/InterlocutorConflictPanel.tsx": "0c539b282b989c1d",
+      "src/pages/InterlocutorPicker.tsx": "27dc7b4faa6d2c65",
+      "src/pages/ParticipantMaterials.tsx": "a19811378938303a",
+      "src/pages/ParticipantSegmentLink.tsx": "122d5ec3067cf7d2",
+      "src/pages/ParticipantWorkspace.tsx": "87e04ff5175d2a61",
+      "src/pages/ProjectInfoWorkspace.tsx": "3f226f4295e390d6",
+      "src/pages/SegmentPeopleChoices.tsx": "561e79bf013f547e",
+      "src/pages/SelectedInterlocutors.tsx": "f03f88a9a8525d9d",
+      "src/pages/TranscriptionParticipants.tsx": "6686525b37cacc50",
+      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "bd92e34d6c4e50b5",
+      "src/pages/useDesktopUnitRecord.tsx": "1b60616abb5151bc",
+      "src/pages/useInterlocutorAssignment.tsx": "28f8b3e3fa5deeca",
+      "src/pages/useResumeInterlocutor.tsx": "999c96db263b7dc0"
+    },
+    "keyboard": "方向键移动，回车选择，Esc 关闭。取消换身份后回到原人物。800×600、140% 字号检查首尾人物与底部命令焦点。",
+    "error": "空搜索不写入。批量身份冲突整批保留，定位后单段改派，撤销重算进度。过期请求刷新后由用户重新选择。",
+    "related": [
+      {
+        "scope": "interlocutor-mixed",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:15.857Z",
+        "light": {
+          "image": "38a09b61d4d8098d",
+          "focused": 7
+        },
+        "dark": {
+          "image": "2f9bea5e9fc7bdf9",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "interlocutor-speaker",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:12.797Z",
+        "light": {
+          "image": "4f2eb1fb76ead1ff",
+          "focused": 4
+        },
+        "dark": {
+          "image": "faa6eab02b8857fc",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "interlocutor-recipients",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:12.273Z",
+        "light": {
+          "image": "ed3e9f69e01de9b3",
+          "focused": 7
+        },
+        "dark": {
+          "image": "28216fbbd395f14c",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "interlocutor-reassign",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:13.023Z",
+        "light": {
+          "image": "4df70a8aa947e422",
+          "focused": 2
+        },
+        "dark": {
+          "image": "96ced3008c1962e4",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-badge",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:14.792Z",
+        "light": {
+          "image": "ec113b010c155f16",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e792e3a25e0f075e",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "interlocutor-selected",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:15.617Z",
+        "light": {
+          "image": "1e5a3b9825b1235d",
+          "focused": 2
+        },
+        "dark": {
+          "image": "239b85d66aee529c",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-locate",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:16.542Z",
+        "light": {
+          "image": "e56aee168ccca951",
+          "focused": 3
+        },
+        "dark": {
+          "image": "98f908f05f889ca4",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "interlocutor-directory",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:17.883Z",
+        "light": {
+          "image": "7f60198db075dc4c",
+          "focused": 14
+        },
+        "dark": {
+          "image": "73b0982683793fa9",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "interlocutor-materials",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:18.311Z",
+        "light": {
+          "image": "1246a338ad981ed9",
+          "focused": 16
+        },
+        "dark": {
+          "image": "eb114e1af91f1ad9",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "interlocutor-filter",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:18.661Z",
+        "light": {
+          "image": "eba25088c4e10676",
+          "focused": 10
+        },
+        "dark": {
+          "image": "92550cf1b642a66c",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "interlocutor-choices",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:18.900Z",
+        "light": {
+          "image": "1f3a062553ec3208",
+          "focused": 18
+        },
+        "dark": {
+          "image": "d053cc3ed0029de8",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "interlocutor-return",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:19.823Z",
+        "light": {
+          "image": "3b800dc2042789ff",
+          "focused": 12
+        },
+        "dark": {
+          "image": "4cf4234276b01a52",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "interlocutor-speaker",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:23.999Z",
+        "light": {
+          "image": "dc2f1a24dd0f49b0",
+          "focused": 4
+        },
+        "dark": {
+          "image": "6353eb13b2aec4a5",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "interlocutor-recipients",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:23.410Z",
+        "light": {
+          "image": "2b63e3660bdb771e",
+          "focused": 7
+        },
+        "dark": {
+          "image": "45a0bef16906dc2a",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "interlocutor-reassign",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:24.225Z",
+        "light": {
+          "image": "ee2c630a32cf0800",
+          "focused": 2
+        },
+        "dark": {
+          "image": "c4f098190ab3407d",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-badge",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:26.094Z",
+        "light": {
+          "image": "ec113b010c155f16",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e792e3a25e0f075e",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "interlocutor-selected",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:27.215Z",
+        "light": {
+          "image": "b0405825d5bf2745",
+          "focused": 2
+        },
+        "dark": {
+          "image": "90fb0c29263b253b",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-locate",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:28.148Z",
+        "light": {
+          "image": "2d40646d9c789a5e",
+          "focused": 3
+        },
+        "dark": {
+          "image": "d0be4b3dacf909ce",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "interlocutor-directory",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:29.470Z",
+        "light": {
+          "image": "3826e48b30c58fb9",
+          "focused": 14
+        },
+        "dark": {
+          "image": "5e536d2badbd96f5",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "interlocutor-materials",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:29.936Z",
+        "light": {
+          "image": "f29b7533d075e060",
+          "focused": 16
+        },
+        "dark": {
+          "image": "5fba62be03082318",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "interlocutor-filter",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:30.348Z",
+        "light": {
+          "image": "4f1f80c3968b9076",
+          "focused": 10
+        },
+        "dark": {
+          "image": "943b182c2f35fdfa",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "interlocutor-choices",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:30.602Z",
+        "light": {
+          "image": "320a895b3a27cab8",
+          "focused": 18
+        },
+        "dark": {
+          "image": "efd5c8da20f11984",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "interlocutor-return",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:31.745Z",
+        "light": {
+          "image": "ca81cd1df5aa83b3",
+          "focused": 12
+        },
+        "dark": {
+          "image": "27278a64a336853a",
+          "focused": 12
         }
       }
     ]

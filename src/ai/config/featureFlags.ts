@@ -166,6 +166,12 @@ const desktopProjectInfoLayoutEnabled =
   desktopFieldworkPanelsEnabled &&
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) !== false;
 
+const desktopParticipantsEnabled =
+  desktopProjectInfoLayoutEnabled &&
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PARTICIPANTS_ENABLED) === true;
+const desktopLayerRecordsEnabled =
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true;
+
 export const featureFlags = {
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
@@ -183,9 +189,11 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
-  desktopParticipantsEnabled:
-    desktopProjectInfoLayoutEnabled &&
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PARTICIPANTS_ENABLED) === true,
+  desktopParticipantsEnabled,
+  desktopInterlocutorsEnabled:
+    desktopParticipantsEnabled &&
+    desktopLayerRecordsEnabled &&
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED) === true,
   desktopProjectInfoLayoutEnabled,
   desktopFieldworkPanelsEnabled,
   desktopDistributionOnlineEnabled:
@@ -376,8 +384,7 @@ export const featureFlags = {
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTextLanguagesEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED) ?? false,
-  desktopLayerRecordsEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true,
+  desktopLayerRecordsEnabled,
   desktopTranscriptionBatchEditingEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
     false,

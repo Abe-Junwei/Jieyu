@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { SelectedInterlocutors } from './SelectedInterlocutors';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { type Locale } from '../i18n';
@@ -104,8 +106,21 @@ export function useDesktopWorkspaceSidePane(input: {
   const readModel = read.model;
   const selectedUnitId = selection.selectedUnitId;
   const { clear, setCriteria, refresh, retryNotes } = filter;
+  const conflict = laneChrome.conflictPanel;
+  const locating = Boolean(conflict);
+  const selectedIds = selection.selectedUnitIds;
+  useEffect(() => {
+    if (locating) window.dispatchEvent(new Event('jieyu:show-conflicts'));
+  }, [locating]);
   const manuscriptList = useMemo(() => {
-    const filterSpeakers = [...(laneChrome.menu?.recent ?? []), ...(laneChrome.menu?.rest ?? [])];
+    const filterSpeakers = [
+      ...(laneChrome.menu?.recent ?? []),
+      ...(laneChrome.menu?.rest ?? []),
+    ].map((person) =>
+      featureFlags.desktopInterlocutorsEnabled
+        ? { ...person, name: laneChrome.nameOf(person.id) || person.name }
+        : person,
+    );
     return (
       <DesktopTranscriptionSidePane
         locale={locale}
@@ -120,6 +135,22 @@ export function useDesktopWorkspaceSidePane(input: {
           onClear: clear,
           onRetryNotes: () => void retryNotes(),
         })}
+        selectionPanel={
+          conflict ??
+          (featureFlags.desktopInterlocutorsEnabled &&
+          featureFlags.desktopTranscriptionBatchEditingEnabled &&
+          selectedIds.length > 1 &&
+          readModel ? (
+            <SelectedInterlocutors
+              locale={locale}
+              chrome={laneChrome}
+              ids={selectedIds}
+              layers={readModel.layers}
+              key={JSON.stringify(selectedIds)}
+            />
+          ) : null)
+        }
+        selectionCount={conflict ? 0 : selectedIds.length}
         selectedUnitId={selectedUnitId}
         actions={layerActions}
         layerRequest={layerRequest}
@@ -160,7 +191,9 @@ export function useDesktopWorkspaceSidePane(input: {
     playbackDuration,
     readModel,
     selectedUnitId,
-    laneChrome.menu,
+    laneChrome,
+    selectedIds,
+    conflict,
     visible,
     clear,
     setCriteria,

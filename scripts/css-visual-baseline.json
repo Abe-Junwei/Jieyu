@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T03:32:37.121Z",
-  "aggregate": "6f9f03e060449998524e10cb6b691c20daea0bc4c7ef886e8d7f9a0da9441ef8",
+  "generatedAt": "2026-12-19T05:17:46.049Z",
+  "aggregate": "8627b89739fa12a5e2305a6097fc76968f54385c2b0ac846febffd07da7fb7d8",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -54,6 +54,7 @@
     "src/styles/pages/desktop-waveform-scroll.css": "da50c4f813b0dce6a2f6f5c1adf80e911072c4371d4562008922d7f1876b2e79",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
+    "src/styles/pages/interlocutor-picker.css": "2214403427fbd8a17ed47d9219ded18b8a288697203e67eb9fa76d6a112034da",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",
     "src/styles/pages/lexicon-workspace.css": "e1b5f5f94ce197b4172b82485777e1d5b9747ddff1e174a7a63e44aa702a56e1",
     "src/styles/pages/orthography-bridge-workspace.css": "1e2d2c4f21c6604ef99fea464abd772dee86ad311c0838222129c20a374dee61",
@@ -61,6 +62,7 @@
     "src/styles/pages/participant-workspace.css": "139bcb6b923fff56685ec2e5121d6998a99ba2fd1fded981d957867c86299e5b",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
     "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0e044c430f23f2f1a645e273cd269cf3f493a69b9d27eb1f5",
+    "src/styles/pages/selected-interlocutors.css": "01105d6ddc5522763235ecbcd66b4ca816c2af74255f9c00786eb334ce637893",
     "src/styles/pages/timeline/time-ruler.css": "766677b25e9307da1838b55e12f09bbbcffe502b4432315b44bc1bb70fb8a825",
     "src/styles/pages/timeline/timeline-a11y.css": "3e0cd93cae83f98f4dc552159e7a4a0856d0b55587dd64e1e039bc29949f1b80",
     "src/styles/pages/timeline/timeline-annotation.css": "8de44a5cc6bfd82c8a58254564ddc64ee2d95095b352310b942c336ddd5826b9",

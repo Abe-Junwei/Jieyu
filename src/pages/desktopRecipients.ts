@@ -1,11 +1,13 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerAssignmentBasis, type AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
-import type { AssignmentChange, RecipientSelection } from '../desktop/speakerAssignmentBasis';
+import type { AssignmentChange, AssignmentUnit } from '../desktop/speakerAssignmentBasis';
 import type { RecipientMenu } from './desktopTranscriptionSpeakerMenuItem';
 export function recipientMenu(
   targets: readonly string[],
-  layers: readonly { units: readonly ({ id: string } & Partial<RecipientSelection>)[] }[],
+  layers: readonly {
+    units: readonly ({ id: string; parentUnitId?: string | null } & Partial<AssignmentUnit>)[];
+  }[],
   apply: (change: AssignmentChange) => void,
 ): RecipientMenu {
   const units = new Map(layers.flatMap((l) => l.units.map((u) => [u.id, u] as const)));
@@ -16,6 +18,23 @@ export function recipientMenu(
   return {
     counts,
     total: targets.length,
+    reflects: (written) =>
+      written.every((next) => {
+        const row = units.get(next.id);
+        return (
+          row !== undefined &&
+          row.updatedAt === next.updatedAt &&
+          row.interlocutorRevision === next.interlocutorRevision &&
+          row.speakerId === next.speakerId &&
+          (row.audience ?? null) === (next.audience ?? null) &&
+          JSON.stringify(row.recipientIds ?? []) === JSON.stringify(next.recipientIds ?? [])
+        );
+      }),
+    inherited: rows.some((row) => !!row?.parentUnitId),
+    ranges: {
+      everyone: rows.filter((row) => row?.audience === 'everyone').length,
+      unknown: rows.filter((row) => row?.audience === 'unknown').length,
+    },
     active: counts.size > 0 || rows.some((row) => row?.audience),
     current: rows.every((row) => row?.audience === rows[0]?.audience)
       ? (rows[0]?.audience ?? null)

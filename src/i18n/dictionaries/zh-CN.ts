@@ -1,7 +1,15 @@
+import { menuZh } from './interlocutorMenu';
+import { conflictZh } from './interlocutorConflict';
+import { filterZh } from './interlocutorFilter';
 import { participantFieldZh } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
+  ...menuZh,
+  ...conflictZh,
+  ...filterZh,
+  'app.interlocutor.selected': '已选语段',
+  'app.interlocutor.inheritedValue': '继承自父语段 · {name}',
   ...participantFieldZh,
   'app.participant.materialOnly': '仅材料',
   'app.participant.rolePending': '项目角色已修改，请保存档案。',

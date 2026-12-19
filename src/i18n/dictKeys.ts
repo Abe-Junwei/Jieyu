@@ -1,9 +1,17 @@
+import { menuZh } from './dictionaries/interlocutorMenu';
+import { conflictZh } from './dictionaries/interlocutorConflict';
+import { filterZh } from './dictionaries/interlocutorFilter';
 import { participantFieldKeys } from './dictionaries/participantFields';
 // Key naming convention:
 // 1) dot notation: <domain>.<group>.<name>
 // 2) at least 2 segments: <domain>.<name>[.<name>...]
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
+  ...(Object.keys(menuZh) as (keyof typeof menuZh)[]),
+  ...(Object.keys(conflictZh) as (keyof typeof conflictZh)[]),
+  ...(Object.keys(filterZh) as (keyof typeof filterZh)[]),
+  'app.interlocutor.selected',
+  'app.interlocutor.inheritedValue',
   ...participantFieldKeys,
   'app.participant.materialOnly',
   'app.participant.rolePending',

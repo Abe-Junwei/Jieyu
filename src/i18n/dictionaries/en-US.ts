@@ -1,7 +1,15 @@
+import { menuEn } from './interlocutorMenu';
+import { conflictEn } from './interlocutorConflict';
+import { filterEn } from './interlocutorFilter';
 import { participantFieldEn } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  ...menuEn,
+  ...conflictEn,
+  ...filterEn,
+  'app.interlocutor.selected': 'Selected segments',
+  'app.interlocutor.inheritedValue': 'Inherited from parent · {name}',
   ...participantFieldEn,
   'app.participant.materialOnly': 'Material only',
   'app.participant.rolePending': 'Project roles changed. Save the profile to apply.',

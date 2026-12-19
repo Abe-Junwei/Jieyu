@@ -654,3 +654,14 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - **UI Finish Gate PASS**。独立复跑 5 文件 49 项，核对中英文明暗、焦点和运行记录。修复窄窗焦点裁切、移出后误加入、引用缓存与材料列错位后无阻塞项。保留已保存摘要、应用到草稿、化名优先和独立底栏。验收条件包括 800×600、140% 字号下长化名取消及键盘返回，材料六列对齐，证明敏感确认及预览回焦。见[明暗与焦点记录](../../../../design/jieyu-paper/panel-acceptance.json)。
 - **实际写入与重开**。[桌面用例](../../../../tests/e2e-desktop/participant-profiles.spec.ts)用合成项目验证全角重复编号被拒且保留草稿，改用 R20，保存化名 River 和三项项目角色。另一人物关联合成 WAV 的 500–1250 毫秒，预览从起点播放到终点暂停。关闭全部窗口及 Electron 进程，重新启动并恢复项目会话，经 participants.detail 读回 R20、River、原姓名、三个角色及另一人物的原证明区间。关闭编辑开关，原工作区中英文各通过一次。
 - **复跑**。设置 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1`、`JIEYU_PANEL_THEME_AUDIT=1` 和 `JIEYU_PANEL_FOCUS_AUDIT=1`。编辑开关为 1 时执行 `npm run test:e2e:desktop-project -- --grep 'participant profiles'`，为 0 时执行同命令并筛选 `project information workspace`。数据库和组件核心回归执行 `npx vitest run src/db/desktop/participant src/pages/Participant src/db/desktop/historyCoverage.test.ts src/pages/DesktopMetadataDialog.test.tsx`。本次范围限合成项目，未覆盖真实研究语料、全部输入法、全量桌面流程或发布验收。
+
+### 第 3 批会话人指派与筛选
+
+2026-12-19，按[会话人指派](#会话人指派)与 [ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 实施。公共布局仍默认开启。参与者和会话人编辑独立控制，默认关闭。会话人还依赖参与者和层记录，批量编辑关闭时只操作当前段。格式 50、51 均未冻结。
+
+- [名单](../../../../src/db/desktop/speakers.ts)按文稿合并手动成员和活跃引用。选择器通过人物 ID 写入，重名用编号区分，实名检索受权限和同意状态约束。菜单初次读回后绑定操作依据，写入后等界面读到提交版本再接受下一次勾选。过期时收起并刷新，由用户重选。结果未知时核查原操作回执。
+- [筛选](../../../../src/pages/desktopSegmentFilter.ts)用有效身份匹配。按人物筛选时统计根段，保留子段 ID 供显示和写入范围校验。材料跳转只传会话及对象标识、身份、材料类别和位置。返回按文稿 ID 找到当前页，避免条目重排后落到其他材料。
+- **独立审查通过**。复核名单延迟加载、权限变更、徽标与菜单行为、过期重选、同名和跨层计数、档案返回及写入保护。定向 Vitest 49 文件 345 项通过。多层去重和同名区分主要由单测和代码审查覆盖。
+- **桌面写入与重开**。[中英文用例](../../../../tests/e2e-desktop/interlocutor-assignment.spec.ts)在合成项目连续选择、切换全体范围、双向改派与撤销重做。三段补齐 Ada 后，第三段说话人为 Lee，批量加入 Lee 触发冲突，三段均未改。定位后单独改派，进度由 0/1 变为 1/1，撤销回到 0/1。档案按 Lee 说话与 Ada 受话分别命中 1 和 3 段。退出 Electron 进程再启动并重新打开项目，经 units.list 读回三段受话人均为 Ada，前两段无说话人，第三段仍为 Lee。
+- **独立界面审查通过**。[亮暗与焦点记录](../../../../design/jieyu-paper/panel-acceptance.json)覆盖菜单、改派、批量、冲突、材料和返回。另以 800×600、140% 字号、中英文长名单验证键盘首尾与清除命令，修复末行焦点裁切。三处窄窗键盘补图为亮色。全套桌面流程、真实播放与系统输入法仍归第 4 批。
+- **复跑**。设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1`、`VITE_DESKTOP_INTERLOCUTORS_ENABLED=1`、`VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=1`、`VITE_DESKTOP_DASHBOARD_V1_ENABLED=0`、`JIEYU_PANEL_THEME_AUDIT=1`、`JIEYU_PANEL_FOCUS_AUDIT=1`，执行 `npm run test:e2e:desktop-project -- --grep 'interlocutor assignment'`。本地使用隔离工作副本及系统 FFmpeg，未推送。

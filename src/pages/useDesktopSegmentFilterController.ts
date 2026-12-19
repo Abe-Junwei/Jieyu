@@ -18,6 +18,7 @@ import {
   segmentCriteriaActive,
   segmentFilterModel,
   segmentFilterNotes,
+  recipientSegmentCounts,
   speakerSegmentCounts,
   visibleSegmentLayerIds,
   type SegmentFilterCriteria,
@@ -171,6 +172,7 @@ export function useDesktopSegmentFilterController(rawHost: DesktopReadHost | nul
       matchedUnitIds: active && result !== null ? result.matchedUnitIds : [],
       snapshot,
       result,
+      recipientCounts: read === null ? new Map() : recipientSegmentCounts(read),
       speakerCounts: read === null ? new Map() : speakerSegmentCounts(read),
     };
   }
@@ -204,6 +206,9 @@ export function useDesktopSegmentFilterController(rawHost: DesktopReadHost | nul
     },
     clear() {
       commit(EMPTY);
+    },
+    fromParticipant(id: string, spoken: boolean) {
+      commit({ ...EMPTY, ...(spoken ? { speakers: [id] } : { recipients: [id] }) }, true);
     },
     clearForStructure() {
       commit(EMPTY, true);
@@ -259,5 +264,6 @@ interface View {
   matchedUnitIds: readonly string[];
   snapshot: readonly string[] | null;
   result: SegmentFilterResult | null;
+  recipientCounts: ReadonlyMap<string | null, number>;
   speakerCounts: ReadonlyMap<string | null, number>;
 }

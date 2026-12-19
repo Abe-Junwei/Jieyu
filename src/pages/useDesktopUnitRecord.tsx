@@ -17,7 +17,7 @@ import { unitRecordMarkItems } from './desktopUnitRecordMenu';
 
 interface Input {
   recipientName?: (id: string) => string;
-  showRecipients?: (id: string) => void;
+  showRecipients?: (id: string, anchor?: HTMLElement) => void;
   sessionId: string | null;
   manuscriptId: string | null;
   locale: Locale;
@@ -230,8 +230,10 @@ export function useDesktopUnitRecord(input: Input) {
                 guard([unit.id], () => void open(unit.id, layer.id, { rangeId })),
             }
           : {}),
-        onOpenRecord: () =>
-          guard([unit.id], () => input.showRecipients?.(unit.parentUnitId ?? unit.id)),
+        onOpenRecord: (anchor?: HTMLElement) =>
+          featureFlags.desktopInterlocutorsEnabled && unit.parentUnitId
+            ? toast.showToast(t(input.locale, 'app.interlocutor.inherited'), 'info')
+            : guard([unit.id], () => input.showRecipients?.(unit.parentUnitId ?? unit.id, anchor)),
       };
     },
     menu(

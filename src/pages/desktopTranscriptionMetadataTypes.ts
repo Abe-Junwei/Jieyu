@@ -24,7 +24,7 @@ export interface TranscriptionMetadata {
     onNoteClick: () => void;
     recipientLabel?: string;
     grammarMark?: 'suspect' | 'ungrammatical';
-    onOpenRecord?: () => void;
+    onOpenRecord?: (anchor?: HTMLElement) => void;
     languageRanges?: DisplayLanguageRange[];
     onOpenLanguages?: () => void;
     formRanges?: SegmentFormRange[];
@@ -57,7 +57,7 @@ export interface TranscriptionMetadataInput {
   refresh: () => Promise<unknown>;
   enabled: boolean;
   recipientName?: (id: string) => string;
-  showRecipients?: (id: string) => void;
+  showRecipients?: (id: string, anchor?: HTMLElement) => void;
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }
 

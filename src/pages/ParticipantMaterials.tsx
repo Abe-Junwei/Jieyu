@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { featureFlags } from '../ai/config/featureFlags';
+import { ProfileNavigation, ParticipantSegmentLink } from './ParticipantSegmentLink';
+import { useContext, useState } from 'react';
 import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -11,15 +13,25 @@ const duration = (ms: number) =>
   [ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60]
     .map((v) => String(Math.floor(v)).padStart(2, '0'))
     .join(':');
-export function ParticipantMaterials({ detail }: { detail: ParticipantDetail }) {
+export function ParticipantMaterials({
+  detail,
+}: {
+  detail: Pick<ParticipantDetail, 'id' | 'durationMs' | 'materials'>;
+}) {
   const locale = useLocale();
-  const [type, select] = useState<string>('all');
-  const [page, show] = useState(0);
+  const mark = useContext(ProfileNavigation)?.memory.material;
+  const origin = mark?.personId === detail.id ? mark : null;
   const rows = detail.materials;
   const filter = (kind: string) =>
     rows.filter((row) => kind === 'all' || kind === (types.find((k) => k === row.kind) ?? 'other'));
   const title = t(locale, 'app.participant.materials');
+  const [type, select] = useState(() =>
+    origin && filter(origin.type).length ? origin.type : 'all',
+  );
   const group = filter(type);
+  const [page, show] = useState(() =>
+    Math.max(0, Math.floor(group.findIndex((item) => item.id === origin?.manuscriptId) / 5)),
+  );
   const start = page * 5;
   const items = (['all', ...types] as const)
     .map((id) => ({ id, label: t(locale, `app.participant.${id}`) + ' ' + filter(id).length }))
@@ -28,6 +40,7 @@ export function ParticipantMaterials({ detail }: { detail: ParticipantDetail }) 
   return (
     <div className="participant-materials">
       <FormDisclosure
+        initial={!!origin}
         title={title}
         caption={
           rows.length === 0 ? '' : tf(locale, 'app.participant.amount', { count: rows.length })
@@ -85,8 +98,25 @@ export function ParticipantMaterials({ detail }: { detail: ParticipantDetail }) 
                           {row.roles.map((role) => roleTitle(locale, role)).join(' · ') || '—'}
                         </td>
                         <td>{row.collectedOn || '—'}</td>
-                        <td>{row.spoken || '—'}</td>
-                        <td>{row.addressed || '—'}</td>
+                        {(['spoken', 'addressed'] as const).map((role) => (
+                          <td key={role}>
+                            {featureFlags.desktopInterlocutorsEnabled &&
+                            row[role] > 0 &&
+                            detail.id &&
+                            row.kind === 'manuscript' ? (
+                              <ParticipantSegmentLink
+                                type={type}
+                                name={row.label}
+                                count={row[role]}
+                                role={role}
+                                manuscriptId={row.id}
+                                personId={detail.id}
+                              />
+                            ) : (
+                              row[role] || '—'
+                            )}
+                          </td>
+                        ))}
                         <td>{row.durationMs ? duration(row.durationMs) : '—'}</td>
                       </tr>
                     ))}

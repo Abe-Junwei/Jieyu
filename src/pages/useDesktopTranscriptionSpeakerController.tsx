@@ -1,3 +1,5 @@
+import { useInterlocutorAssignment } from './useInterlocutorAssignment';
+import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopUnitRecordDialog, type ParticipantPrompt } from './DesktopUnitRecordDialog';
 import {
   assignmentConflicts,
@@ -21,12 +23,14 @@ interface Input extends AssignmentInput {
   sessionId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   viewScope?: string;
+  selectUnits?: (rows: readonly { id: string; startTime: number; endTime: number }[]) => void;
   selectUnit?: (unit: { id: string; startTime: number; endTime: number }) => void;
   refresh: () => Promise<unknown>;
 }
 
 /** Directory and assignment share scope; a late reply cannot close a new manuscript's dialog. */
 export function useDesktopTranscriptionSpeakerController(input: Input) {
+  const assignment = useInterlocutorAssignment(input);
   const live = useRef(input);
   live.current = input;
 
@@ -99,6 +103,10 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     )
       return;
     setPrompt(null);
+    if (featureFlags.desktopInterlocutorsEnabled) {
+      await assignment.apply(unitId, frozenIds ?? input.selectedUnitIds, change, true);
+      return;
+    }
     const api = createDesktopClient({ desktopCall: now.desktopCall });
     const edit = selection(unitId, frozenIds, change);
     if (!edit) return;
@@ -211,14 +219,19 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     }
   }
   function recipients(id: string, ids: readonly string[]) {
-    return recipientMenu(ids, input.layers, (change) => {
+    const menu = recipientMenu(ids, input.layers, (change) => {
       const go = () => void run(id, change, ids);
       if (input.beforeMetadata) input.beforeMetadata(ids, go);
       else go();
     });
+    if (featureFlags.desktopInterlocutorsEnabled)
+      menu.apply = (change, resume, dismiss) =>
+        assignment.apply(id, ids, change, false, resume, dismiss);
+    return menu;
   }
   return {
     recipients,
+    conflictPanel: assignment.conflictPanel,
     showRecipients: (id: string) => setPrompt({ menu: recipients(id, [id]) }),
     assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => {
       void run(unitId, { speakerId }, unitIds);
@@ -227,53 +240,55 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
       void run(unitId, null, unitIds);
     },
     newSpeaker: requestNew,
-    dialog: prompt ? (
-      <DesktopUnitRecordDialog
-        prompt={prompt}
-        locale={input.locale}
-        onClose={() => setPrompt(null)}
-        people={input.speakers.map((p) => ({ id: p.id, name: p.name ?? '' }))}
-      />
-    ) : request === null ? null : (
-      <ModalPanel
-        hideCloseButton
-        isOpen
-        compact
-        bodyClassName="desktop-tx-orthography-form panel-design-match-content"
-        title={tf(input.locale, 'app.desktopTranscription.newSpeakerAssign', {
-          count: request.unitIds.length,
-        })}
-        onClose={() => {
-          if (!busy) setRequest(null);
-        }}
-        footer={
-          <>
-            <PanelButton type="button" disabled={busy} onClick={() => setRequest(null)}>
-              {t(input.locale, 'app.desktopTranscription.cancel')}
-            </PanelButton>
-            <PanelButton
-              variant="primary"
-              type="button"
-              disabled={busy || !name.trim()}
-              onClick={() => {
-                void create();
-              }}
-            >
-              {t(input.locale, 'app.desktopTranscription.createAndAssign')}
-            </PanelButton>
-          </>
-        }
-      >
-        <FormField label={t(input.locale, 'app.desktopTranscription.speakerName')}>
-          <input
-            className="panel-input"
-            autoFocus
-            value={name}
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </FormField>
-      </ModalPanel>
-    ),
+    dialog:
+      assignment.dialog ??
+      (prompt ? (
+        <DesktopUnitRecordDialog
+          prompt={prompt}
+          locale={input.locale}
+          onClose={() => setPrompt(null)}
+          people={input.speakers.map((p) => ({ id: p.id, name: p.name ?? '' }))}
+        />
+      ) : request === null ? null : (
+        <ModalPanel
+          hideCloseButton
+          isOpen
+          compact
+          bodyClassName="desktop-tx-orthography-form panel-design-match-content"
+          title={tf(input.locale, 'app.desktopTranscription.newSpeakerAssign', {
+            count: request.unitIds.length,
+          })}
+          onClose={() => {
+            if (!busy) setRequest(null);
+          }}
+          footer={
+            <>
+              <PanelButton type="button" disabled={busy} onClick={() => setRequest(null)}>
+                {t(input.locale, 'app.desktopTranscription.cancel')}
+              </PanelButton>
+              <PanelButton
+                variant="primary"
+                type="button"
+                disabled={busy || !name.trim()}
+                onClick={() => {
+                  void create();
+                }}
+              >
+                {t(input.locale, 'app.desktopTranscription.createAndAssign')}
+              </PanelButton>
+            </>
+          }
+        >
+          <FormField label={t(input.locale, 'app.desktopTranscription.speakerName')}>
+            <input
+              className="panel-input"
+              autoFocus
+              value={name}
+              disabled={busy}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </FormField>
+        </ModalPanel>
+      )),
   };
 }

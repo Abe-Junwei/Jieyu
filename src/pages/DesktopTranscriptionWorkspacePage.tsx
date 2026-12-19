@@ -37,6 +37,7 @@ import { useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
+import { TranscriptionParticipants } from './TranscriptionParticipants';
 import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls';
 import { DesktopTranscriptionWaveMenu, type WaveMenuState } from './DesktopTranscriptionWaveMenu';
 import { useDesktopTranscriptionSplitController } from './useDesktopTranscriptionSplitController';
@@ -52,7 +53,7 @@ import {
 import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
 import { useDesktopLayerView } from './useDesktopLayerView';
 import { useDesktopTranscriptionLayerController } from './useDesktopTranscriptionLayerController';
-import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
+import { useWorkspaceSpeakerLanes } from './useWorkspaceSpeakerLanes';
 import type { LayerListRequest } from './DesktopTranscriptionLayerList';
 import { runWorkspaceLayerCommand, type LayerCommandId } from './desktopTranscriptionLayerCommands';
 import { DesktopLayerDragReason } from './useDesktopTranscriptionLayerDragController';
@@ -302,27 +303,6 @@ function DesktopTranscriptionWorkspace() {
     });
   }, [paired, selectedUnit, selection.selectedUnitId, textLayerId]);
 
-  const laneChrome = useDesktopTranscriptionLaneController({
-    viewScope,
-    sessionId: read.sessionId,
-    desktopCall: host?.desktopCall,
-    manuscriptId: read.model?.manuscriptId ?? null,
-    layers: read.model?.layers,
-    selectedUnitId: selection.selectedUnitId,
-    selectUnit: (unit) => {
-      points.clearSelection();
-      selection.selectUnit(unit);
-    },
-    selectedUnitIds: selection.selectedUnitIds,
-    beforeMetadata: (unitIds, go) =>
-      oral.leave(() =>
-        draft.leave(() => {
-          setFinishBodyEditFor([...unitIds]);
-          go();
-        }),
-      ),
-    refresh: () => read.refresh(),
-  });
   const layerActions = useDesktopTranscriptionLayerController({
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
@@ -361,6 +341,17 @@ function DesktopTranscriptionWorkspace() {
     structureKey: (sourceUnits ?? []).map((unit) => unit.id).join('\n'),
     refresh: () => read.refresh(),
   });
+  const laneChrome = useWorkspaceSpeakerLanes(
+    viewScope,
+    read,
+    host,
+    selection,
+    playback,
+    points,
+    oral,
+    draft,
+    setFinishBodyEditFor,
+  );
   oralGate.current = {
     get holding() {
       return sourceAlign.holding() || oral.holding || split.blocked || merge.blocked;
@@ -783,6 +774,13 @@ function DesktopTranscriptionWorkspace() {
         />
       )}
       {laneChrome.dialog}
+      {featureFlags.desktopInterlocutorsEnabled && read.sessionId && (
+        <TranscriptionParticipants
+          key={read.sessionId}
+          {...{ host, read, filter, sessionId: read.sessionId, leave: filter.leaveRef.current }}
+          refresh={read.refresh}
+        />
+      )}
       {oral.ask ? (
         <DesktopOralLeaveDialog
           saving={oral.saving}

@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
 import { featureFlags } from '../ai/config/featureFlags';
 import { participantMemory } from './participantMemory';
 import { ParticipantWorkspace } from './ParticipantWorkspace';
@@ -69,7 +71,8 @@ export function ProjectInfoWorkspace({
   const [compact, setCompact] = useState(false);
   const header = useRef<HTMLDivElement>(null);
   const memory = useRef(new Map<string, Map<string, boolean>>());
-  const [participantState] = useState(participantMemory);
+  const origin = useContext(ProfileOrigin);
+  const [participantState] = useState(() => origin ?? participantMemory());
   const scroll = useRef(new Map<string, number>());
   const { people, directory, profiles, retry } = useProjectInfoSummary(
     host,
@@ -232,12 +235,24 @@ export function ProjectInfoWorkspace({
                   />
                 ) : active === 'people' ? (
                   featureFlags.desktopParticipantsEnabled ? (
-                    <ParticipantWorkspace
-                      editing={editingParticipant}
-                      key={sessionId}
-                      {...{ host, sessionId, leave, retry, directory, onParticipantEdit }}
-                      memory={participantState}
-                    />
+                    <ProfileNavigation.Provider
+                      value={{
+                        sessionId,
+                        memory: participantState,
+                        leave: (go) =>
+                          leave.guard(() => {
+                            navigate('close');
+                            requestAnimationFrame(go);
+                          }),
+                      }}
+                    >
+                      <ParticipantWorkspace
+                        editing={editingParticipant}
+                        key={sessionId}
+                        {...{ host, sessionId, leave, retry, directory, onParticipantEdit }}
+                        memory={participantState}
+                      />
+                    </ProfileNavigation.Provider>
                   ) : (
                     <ProjectParticipants {...{ people, retry }} />
                   )

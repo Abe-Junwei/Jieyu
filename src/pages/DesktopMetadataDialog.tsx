@@ -36,6 +36,7 @@ export function DesktopMetadataDialog({
   onSource,
   returnToSource,
   nested,
+  initialTab,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -46,6 +47,7 @@ export function DesktopMetadataDialog({
   onSource?: (id: string) => void;
   returnToSource?: boolean;
   nested?: boolean;
+  initialTab?: InfoTab;
   leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
@@ -55,7 +57,7 @@ export function DesktopMetadataDialog({
   const [sourceIntent, setSourceIntent] = useState<string | null>(null);
   const sourceButton = useRef<HTMLButtonElement>(null);
   const layout = page && featureFlags.desktopProjectInfoLayoutEnabled;
-  const [module, setModule] = useState<InfoTab>('basic');
+  const [module, setModule] = useState<InfoTab>(initialTab ?? 'basic');
   const destination = useRef<InfoTab | 'close' | null>(null);
   const finish = () => {
     const target = destination.current;

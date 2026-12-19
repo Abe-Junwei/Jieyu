@@ -1,0 +1,25 @@
+.selected-interlocutors {
+  overflow: auto;
+  padding: 8px 16px;
+  overflow-wrap: anywhere;
+}
+.selected-interlocutor-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+}
+.selected-interlocutor-actions > * {
+  flex: 1;
+}
+.selected-interlocutor-row {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 12px;
+}
+.selected-interlocutor-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}

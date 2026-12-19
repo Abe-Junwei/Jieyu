@@ -10,7 +10,7 @@ export function TimelineSegmentPeople({
   locale: Locale;
   speaker: string | undefined;
   recipientLabel: string | undefined;
-  onOpenRecord: (() => void) | undefined;
+  onOpenRecord: ((anchor?: HTMLElement) => void) | undefined;
 }) {
   if (!speaker && !recipientLabel) return null;
   const speakerTitle = speaker
@@ -43,7 +43,7 @@ export function TimelineSegmentPeople({
           onDoubleClick={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
-            onOpenRecord?.();
+            onOpenRecord?.(event.currentTarget);
           }}
         >
           <JieyuIcon name="UserRound" className="jieyu-icon--segment-person" />

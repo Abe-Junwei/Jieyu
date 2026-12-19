@@ -4867,9 +4867,11 @@ export const desktopOperations = {
     knownKeys(input, ['name', 'unitIds', 'operationId', 'assignmentBasis']);
     return { ...assignmentInput(input), name: requiredString(input.name, 'name').trim() };
   }),
-  'speakers.list': spec<'read', Record<string, never>, Speaker[]>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
+  'speakers.list': spec<'read', { manuscriptId?: string }, Speaker[]>('read', (input) => {
+    knownKeys(input, ['manuscriptId']);
+    return input.manuscriptId === undefined
+      ? {}
+      : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
   }),
   'speakers.assign': spec<'undoable', AssignmentInput & AssignmentChange, AssignmentUnit[]>(
     'undoable',

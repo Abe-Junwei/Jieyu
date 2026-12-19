@@ -63,6 +63,11 @@ export function useDesktopShellSidePane() {
   const [sidePaneWidth, setSidePaneWidth] = useState(readPersistedSidePaneWidth);
   const [dashboardNarrow, setDashboardNarrow] = useState(false);
   useEffect(() => {
+    if (desktopContextPane && featureFlags.desktopInterlocutorsEnabled) {
+      const reveal = () => setIsSidePaneCollapsed(false);
+      window.addEventListener('jieyu:show-conflicts', reveal);
+      return () => window.removeEventListener('jieyu:show-conflicts', reveal);
+    }
     if (!dashboardContextPane) return;
     const media = window.matchMedia?.('(max-width: 1024px)');
     if (!media) return;
@@ -73,7 +78,7 @@ export function useDesktopShellSidePane() {
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, [dashboardContextPane, session, location.search]);
+  }, [dashboardContextPane, desktopContextPane, session, location.search]);
   const shownPaneWidth = dashboardContextPane
     ? SIDE_PANE_DEFAULT_WIDTH
     : desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH

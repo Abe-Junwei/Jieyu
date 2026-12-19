@@ -1,10 +1,13 @@
+import { createElement } from 'react';
+import { InterlocutorPicker } from './InterlocutorPicker';
+import type { AssignmentChange, AssignmentUnit } from '../desktop/speakerAssignmentBasis';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { ContextMenuItem } from '../components/ContextMenu';
 import { t, tf, type Locale } from '../i18n';
 
 export interface TranscriptionSpeakerMenu {
-  recent: readonly { id: string; name: string }[];
-  rest: readonly { id: string; name: string }[];
+  recent: readonly { id: string; name: string; code?: string; searchName?: string }[];
+  rest: readonly { id: string; name: string; code?: string; searchName?: string }[];
   currentId: string | null;
   values?: readonly (string | null)[];
   owningSegment?: boolean;
@@ -16,6 +19,16 @@ export interface TranscriptionSpeakerMenu {
 }
 
 export interface RecipientMenu {
+  rosterLoading?: boolean;
+  inherited?: boolean;
+  ranges?: Record<'everyone' | 'unknown', number>;
+  apply?: (
+    change: AssignmentChange | null,
+    resume?: () => void,
+    dismiss?: () => void,
+  ) => Promise<boolean | AssignmentUnit[]>;
+  reflects?: (written: readonly AssignmentUnit[]) => boolean;
+  resume?: (position: import('./useResumeInterlocutor').PickerLocation) => void;
   counts: Map<string, number>;
   total: number;
   current: 'everyone' | 'unknown' | null;
@@ -27,7 +40,7 @@ export interface RecipientMenu {
 export function recipientItems(
   locale: Locale,
   menu: RecipientMenu,
-  roster: readonly { id: string; name: string }[],
+  roster: readonly { id: string; name: string; code?: string }[],
 ): ContextMenuItem[] {
   const rows: ContextMenuItem[] = roster.map(({ id, name }) => {
     const count = menu.counts.get(id) ?? 0;
@@ -69,6 +82,32 @@ export function transcriptionSpeakerMenuItem(
   locale: Locale,
   speakers: TranscriptionSpeakerMenu,
 ): ContextMenuItem {
+  if (featureFlags.desktopInterlocutorsEnabled && speakers.recipients?.apply) {
+    const section = (recipient: boolean): ContextMenuItem => {
+      const label = t(
+        locale,
+        recipient ? 'workspace.annotation.addressee' : 'app.desktopTranscription.segmentSpeaker',
+      );
+      return {
+        label,
+        children: [
+          {
+            label,
+            id: recipient ? 'recipient' : 'speaker',
+            content: (close) =>
+              createElement(InterlocutorPicker, { recipient, locale, label, close, speakers }),
+          },
+        ],
+      };
+    };
+    return {
+      label: t(locale, 'app.desktopTranscription.interlocutor'),
+      separatorBefore: true,
+      disabled: !!speakers.disabledReason,
+      disabledReason: speakers.disabledReason,
+      children: [section(false), section(true)],
+    };
+  }
   const values = speakers.values ?? [speakers.currentId];
   const common = values.every((value) => value === values[0]) ? values[0] : undefined;
   const roster = [...speakers.recent, ...speakers.rest];

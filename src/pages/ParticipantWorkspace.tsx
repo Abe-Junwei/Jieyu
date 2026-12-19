@@ -34,7 +34,7 @@ export function ParticipantWorkspace(props: Props) {
   const [query, search] = useState(memory.query);
   const [selection, select] = useState<Selection>(memory.selection);
   const [creating, create] = useState<string | null>(null);
-  const [narrow, show] = useState(false);
+  const [narrow, show] = useState(memory.material?.personId === memory.selection.id);
   const [version, refresh] = useState(0);
   const [loaded, load] = useState<{ key: string; value: ParticipantDetail | null }>();
   const aside = useRef<HTMLElement>(null);

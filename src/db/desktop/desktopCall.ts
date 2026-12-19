@@ -2052,7 +2052,8 @@ const operationHandlers = {
       ),
   },
   'speakers.list': {
-    run: (ctx: ContractCtx) => listSpeakers(ctx.db),
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.list']['check']>) =>
+      listSpeakers(ctx.db, input.manuscriptId),
   },
   'speakers.assign': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.assign']['check']>) =>

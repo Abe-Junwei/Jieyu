@@ -58,7 +58,7 @@ export interface TimelineAnnotationItemProps {
   speakerName?: string;
   recipientLabel?: string;
   grammarMark?: 'suspect' | 'ungrammatical';
-  onOpenRecord?: () => void;
+  onOpenRecord?: (anchor?: HTMLElement) => void;
   languageRanges?: DisplayLanguageRange[];
   onOpenLanguages?: () => void;
   formRanges?: SegmentFormRange[];

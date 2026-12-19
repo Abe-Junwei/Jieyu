@@ -289,7 +289,8 @@
         "transcription-visual-capture",
         "transcription-visual-reading",
         "untimed-alignment-queue",
-        "untimed-merge"
+        "untimed-merge",
+        "interlocutor-assignment"
       ],
       "dictKeys": [
         "app.desktopTranscription.splitSegment",
@@ -1134,6 +1135,26 @@
         "src/components/desktop/useCreationVarietyInput.ts",
         "src/components/desktop/CreationInputTag.tsx",
         "src/styles/pages/desktop-project-creation.css"
+      ]
+    },
+    {
+      "id": "interlocutor-assignment",
+      "testFile": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+      "testTitle": "interlocutor assignment ${locale}",
+      "flagKeys": [
+        "desktopInterlocutorsEnabled",
+        "desktopParticipantsEnabled",
+        "desktopTranscriptionBatchEditingEnabled",
+        "desktopLayerRecordsEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/InterlocutorPicker.tsx",
+        "src/pages/SelectedInterlocutors.tsx",
+        "src/pages/InterlocutorConflictPanel.tsx",
+        "src/pages/InterlocutorConflictDialog.tsx",
+        "src/pages/TranscriptionParticipants.tsx",
+        "src/pages/ParticipantSegmentLink.tsx",
+        "src/pages/SegmentPeopleChoices.tsx"
       ]
     },
     {

@@ -347,9 +347,9 @@ export function createDesktopClient(
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
       if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
       if (
-        method === 'speakers.assign' &&
+        (method === 'speakers.assign' || method === 'speakers.clear') &&
         error instanceof Error &&
-        error.message.includes('speaker recipient conflict')
+        /speaker recipient conflict|stale|is missing/.test(error.message)
       )
         throw error;
       try {
@@ -1091,9 +1091,21 @@ export function createDesktopClient(
         unitIds: string[];
         assignmentBasis: string;
       },
-    ) => receipted(sessionId, 'speakers.assign', input),
-    clearSpeaker: (sessionId: string, input: { unitIds: string[]; assignmentBasis: string }) =>
-      receipted(sessionId, 'speakers.clear', input),
+      operationId?: string,
+    ) => receipted(sessionId, 'speakers.assign', input, operationId),
+    clearSpeaker: (
+      sessionId: string,
+      input: { unitIds: string[]; assignmentBasis: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'speakers.clear', input, operationId),
+    inspectSpeakerEdit: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assign' | 'clearSpeaker';
+        payload: { unitIds: string[]; assignmentBasis: string };
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
     listLaneLocks: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'layers.listLaneLocks', { manuscriptId }),
     replaceLaneLocks: (
