@@ -52,7 +52,9 @@ export function useDesktopTranscriptionLaneController(input: {
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
-  const [speakers, setSpeakers] = useState<(AssignmentSpeaker & { name: string })[]>([]);
+  const [speakers, setSpeakers] = useState<(AssignmentSpeaker & { name: string; code?: string })[]>(
+    [],
+  );
   const [rosterRevision, refreshRoster] = useState(0);
   const speaker = useDesktopTranscriptionSpeakerController({
     speakers,
@@ -71,6 +73,8 @@ export function useDesktopTranscriptionLaneController(input: {
     locale,
     layers: input.layers ?? [],
     selectedUnitIds: input.selectedUnitIds ?? [],
+    recipientName: (id) => speakers.find((person) => person.id === id)?.name ?? '',
+    showRecipients: speaker.showRecipients,
     enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
   });
   const { showToast } = useToast();
@@ -101,8 +105,20 @@ export function useDesktopTranscriptionLaneController(input: {
           next[row.layerId] = { ...next[row.layerId], [row.speakerId]: row.laneIndex };
         }
         setLocks(next);
+        const names = new Set<string>(),
+          duplicate = new Set<string>();
+        for (const row of listed) {
+          if (names.has(row.name)) duplicate.add(row.name);
+          names.add(row.name);
+        }
         setSpeakers(
-          listed.map(({ id, name, updatedAt, revisions }) => ({ id, name, updatedAt, revisions })),
+          listed.map(({ id, name, code, updatedAt, revisions, profileRevision }) => ({
+            id,
+            name: duplicate.has(name) && code ? name + ' · ' + code : name,
+            updatedAt,
+            revisions,
+            profileRevision,
+          })),
         );
       })
       .catch(() => {
@@ -258,15 +274,14 @@ export function useDesktopTranscriptionLaneController(input: {
         if (speakerIds.length === 0) return;
         void run('layers.clearLaneLocks', { layerId, speakerIds }).catch(fail);
       },
+      recipients: speaker.recipients,
       assign: speaker.assign,
       clear: speaker.clear,
       ...(featureFlags.desktopTranscriptionBatchEditingEnabled
         ? { newSpeaker: speaker.newSpeaker }
         : {}),
       metadata: metadata.metadata,
-      dialog: featureFlags.desktopTranscriptionBatchEditingEnabled
-        ? createElement(Fragment, null, speaker.dialog, metadata.dialog)
-        : metadata.dialog,
+      dialog: createElement(Fragment, null, speaker.dialog, metadata.dialog),
     };
   }, [
     menu,

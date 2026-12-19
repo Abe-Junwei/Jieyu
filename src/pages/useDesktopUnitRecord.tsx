@@ -9,7 +9,6 @@ import {
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useRef, useState } from 'react';
-import { DesktopUnitRecordDialog } from './DesktopUnitRecordDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
 import { t, type Locale } from '../i18n';
@@ -17,6 +16,8 @@ import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
 import { unitRecordMarkItems } from './desktopUnitRecordMenu';
 
 interface Input {
+  recipientName?: (id: string) => string;
+  showRecipients?: (id: string) => void;
   sessionId: string | null;
   manuscriptId: string | null;
   locale: Locale;
@@ -197,7 +198,9 @@ export function useDesktopUnitRecord(input: Input) {
       unit:
         | {
             id: string;
-            addressee?: string;
+            parentUnitId?: string | null;
+            recipientIds?: string[];
+            audience?: 'everyone' | 'unknown' | null;
             grammarMark?: 'suspect' | 'ungrammatical';
             formRanges?: SegmentFormRange[];
           }
@@ -208,7 +211,17 @@ export function useDesktopUnitRecord(input: Input) {
       if (!featureFlags.desktopLayerRecordsEnabled || !unit || !layer || !isTextMenuLayer(layer))
         return {};
       return {
-        ...(unit.addressee ? { addressee: unit.addressee } : {}),
+        recipientLabel: unit.audience
+          ? t(
+              input.locale,
+              unit.audience === 'everyone'
+                ? 'app.desktopTranscription.recipientEveryone'
+                : 'app.desktopTranscription.recipientUnknown',
+            )
+          : (unit.recipientIds ?? [])
+              .map((id) => input.recipientName?.(id))
+              .filter(Boolean)
+              .join(', '),
         ...(unit.grammarMark ? { grammarMark: unit.grammarMark } : {}),
         ...(layer.contentType === 'transcription'
           ? {
@@ -217,12 +230,8 @@ export function useDesktopUnitRecord(input: Input) {
                 guard([unit.id], () => void open(unit.id, layer.id, { rangeId })),
             }
           : {}),
-        onOpenRecord: () => guard([unit.id], () => void open(unit.id, layer.id)),
-        onSetAddressee: (addressee: string | null) =>
-          guard(
-            [unit.id],
-            () => void setFields({ unitId: unit.id, textLayerId: layer.id }, { addressee }),
-          ),
+        onOpenRecord: () =>
+          guard([unit.id], () => input.showRecipients?.(unit.parentUnitId ?? unit.id)),
       };
     },
     menu(
@@ -283,18 +292,7 @@ export function useDesktopUnitRecord(input: Input) {
             error={error}
             onSubmit={(edit) => void submit({}, edit)}
           />
-        ) : (
-          <DesktopUnitRecordDialog
-            key={`${record.sessionId}:${record.unitId}:${record.textLayerId}`}
-            locale={input.locale}
-            baseline={record.baseline}
-            onClose={() => setRecord(null)}
-            busy={busy}
-            pending={pending.current !== null}
-            error={error}
-            onSubmit={(patch) => void submit(patch)}
-          />
-        )
+        ) : null
       ) : null,
   };
 }

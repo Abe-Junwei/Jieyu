@@ -261,7 +261,7 @@ it('holds evidence, validates range and digest, restores real JYM data and reche
       const bad = zipSync(entries);
       expect(exchange.isCurrentDesktopBackup(bad)).toBe(false);
       expect(() => exchange.importDesktopJym(folder(), bad)).toThrow(
-        'invalid candidate relationships',
+        'end_ms' in patch ? 'invalid participant relationships' : 'missing proof original',
       );
     }
   });

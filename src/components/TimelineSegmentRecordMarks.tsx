@@ -4,19 +4,19 @@ import { JieyuIcon } from './ui/JieyuIcon';
 export function TimelineSegmentPeople({
   locale,
   speaker,
-  addressee,
+  recipientLabel,
   onOpenRecord,
 }: {
   locale: Locale;
   speaker: string | undefined;
-  addressee: string | undefined;
+  recipientLabel: string | undefined;
   onOpenRecord: (() => void) | undefined;
 }) {
-  if (!speaker && !addressee) return null;
+  if (!speaker && !recipientLabel) return null;
   const speakerTitle = speaker
     ? tf(locale, 'transcription.timeline.speakerTitle', { name: speaker })
     : undefined;
-  const addresseeTitle = `${t(locale, 'workspace.annotation.addressee')} · ${addressee ?? ''}`;
+  const recipientLabelTitle = `${t(locale, 'workspace.annotation.addressee')} · ${recipientLabel ?? ''}`;
   return (
     <span
       className="timeline-annotation-speaker-name timeline-annotation-people"
@@ -32,13 +32,13 @@ export function TimelineSegmentPeople({
           <span className="timeline-annotation-person-name">{speaker}</span>
         </span>
       )}
-      {addressee && (
+      {recipientLabel && (
         <button
           type="button"
           className="timeline-annotation-addressee"
           data-person-role="addressee"
-          aria-label={addresseeTitle}
-          title={addresseeTitle}
+          aria-label={recipientLabelTitle}
+          title={recipientLabelTitle}
           onPointerDown={(event) => event.stopPropagation()}
           onDoubleClick={(event) => event.stopPropagation()}
           onClick={(event) => {
@@ -47,7 +47,7 @@ export function TimelineSegmentPeople({
           }}
         >
           <JieyuIcon name="UserRound" className="jieyu-icon--segment-person" />
-          <span className="timeline-annotation-person-name">{addressee}</span>
+          <span className="timeline-annotation-person-name">{recipientLabel}</span>
         </button>
       )}
     </span>

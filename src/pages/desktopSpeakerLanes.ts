@@ -43,6 +43,10 @@ export interface SpeakerLaneChrome {
   toggleWindow?: (layerId: string, unitId: string) => void;
   lock: (layerId: string) => void;
   clearConflicts: (layerId: string) => void;
+  recipients?: (
+    id: string,
+    targets: readonly string[],
+  ) => import('./desktopTranscriptionSpeakerMenuItem').RecipientMenu;
   assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => void;
   clear: (unitId: string, unitIds?: readonly string[]) => void;
   newSpeaker?: (unitId: string, unitIds?: readonly string[]) => void;
@@ -315,14 +319,6 @@ export function speakerMenuProps(
   const unitId = menu.unitId;
   const recordLayer = menu.layerId ?? textLayerId ?? undefined;
   const targets = contextTargetIds(unitId, menu.unitIds ?? []);
-  const addressee =
-    targets.length === 1 && targets[0] === unitId
-      ? chrome.metadata?.paint(
-          unitId,
-          recordLayer ??
-            layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.id,
-        )
-      : undefined;
   return {
     metadataItems: chrome.metadata?.items(
       unitId,
@@ -335,15 +331,7 @@ export function speakerMenuProps(
       recent: chrome.menu.recent,
       rest: chrome.menu.rest,
       currentId: speakerOn(layers, unitId),
-      ...(addressee?.onSetAddressee &&
-        addressee.onOpenRecord && {
-          addressee: {
-            value: addressee.addressee,
-            assign: addressee.onSetAddressee,
-            enterText: addressee.onOpenRecord,
-            clear: () => addressee.onSetAddressee?.(null),
-          },
-        }),
+      recipients: chrome.recipients?.(unitId, targets),
       values: targets.map((id) => speakerOn(layers, id)),
       onAssign: (speakerId: string) => {
         chrome.assign(unitId, speakerId, menu.unitIds);

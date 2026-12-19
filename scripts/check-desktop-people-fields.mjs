@@ -137,39 +137,9 @@ const otherFormats = {
   'src/utils/timelineUnitMapping.ts': 'f8a1aa6036ada50ac8ad',
 };
 
-// Review each diff against the owning flow before changing an expected signature.
-const legacy = {
-  'src/components/TimelineAnnotationItem.tsx': '33dad37594e623372cab',
-  'src/components/TimelineSegmentRecordMarks.tsx': '411271a5c731ec4004b3',
-  'src/db/desktop/catalogHistory.ts': '3954abe745275f1f652b',
-  'src/db/desktop/languageRemoval.ts': '65b3c69a663023465476',
-  'src/db/desktop/operationContract.ts': '40556873b19db34843b9',
-  'src/db/desktop/projectExchange.ts': '57de0ba99394223fba02',
-  'src/db/desktop/projectExchangeCatalog.ts': '0213def5d825c882f7ec',
-  'src/db/desktop/schema.ts': '05d8b37d4e4e8eabd678',
-  'src/db/desktop/speakerFields.ts': 'ff7901d82f3a42bde2b7',
-  'src/db/desktop/speakers.ts': '6e280ea3675e408b73a7',
-  'src/db/desktop/unitMerge.ts': '1776b060a9fdb2f734a9',
-  'src/db/desktop/unitMergeFingerprint.ts': '0559faf60e67391d6611',
-  'src/db/desktop/unitRecordTransforms.ts': 'f0d2828d1f2a774829f3',
-  'src/db/desktop/unitRecords.ts': '49d7fd7c92082b905a59',
-  'src/db/desktop/unitSpan.ts': '433f237c60428da6e890',
-  'src/db/desktop/unitSplit.ts': '7403e44a2de2546b84d9',
-  'src/db/desktop/unitSplitTextPlan.ts': '6cff659b971a9b3743a6',
-  'src/db/desktop/units.ts': '6854ad43f4b3bc60ce84',
-  'src/pages/DesktopPairedReadingCell.tsx': '9129a6d19b6b03951eca',
-  'src/pages/DesktopRecordTransformFields.tsx': 'a47810b776daee9624a5',
-  'src/pages/DesktopUnitRecordDialog.tsx': 'c2e0e2932ea37b5aed2e',
-  'src/pages/DesktopUntimedPendingGroups.tsx': 'a0ae454a7692f398c080',
-  'src/pages/desktopSpeakerLanes.ts': '71d8c43cf2a82ca57aba',
-  'src/pages/desktopTranscriptionMetadataTypes.ts': '1c369a38f3a0f43a8597',
-  'src/pages/desktopTranscriptionSpeakerMenuItem.ts': 'e939313cb586a5951b26',
-  'src/pages/useDesktopUnitRecord.tsx': 'a8fb2b3bfe0ca75b0c39',
-  'src/pages/useSpeakerMenuSnapshot.ts': '395fe9610a426685f875',
-};
-
 export function differences(version, found) {
-  const expected = version === 50 ? legacy : {};
+  if (version < 51) throw Error('Unsupported desktop project version');
+  const expected = {};
   return [...new Set([...Object.keys(found), ...Object.keys(expected)])]
     .sort()
     .filter(

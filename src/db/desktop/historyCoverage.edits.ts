@@ -378,18 +378,18 @@ export const coverageScenarios = {
     expect(test.capture().histories).toEqual(saved.histories);
     test.replay(endpoint);
   },
-  'units.record.update|listener|desktop:call': (verify, endpoint: Endpoint = 'jump') => {
+  'units.record.update|grammar|desktop:call': (verify, endpoint: Endpoint = 'jump') => {
     const f = fixture(),
       target = { unitId: f.a.unit.id, textLayerId: f.a.unit.layerId };
-    const record = () => f.call<{ addressee: string | null }>('units.record.get', target);
+    const record = () => f.call<{ ungrammatical: boolean }>('units.record.get', target);
     const input = {
       ...target,
       operationId: 'listener',
       baseline: record(),
-      patch: { addressee: 'Listener' },
+      patch: { ungrammatical: true },
     };
-    expect(input.baseline.addressee).toBeNull();
-    const test = edit(f, 'unitRecord', input, () => record().addressee, 'Listener');
+    expect(input.baseline.ungrammatical).toBe(false);
+    const test = edit(f, 'unitRecord', input, () => record().ungrammatical, true);
     const result = verify(test.effect);
     const saved = test.capture();
     expect(f.call('units.record.update', input)).toEqual(result);

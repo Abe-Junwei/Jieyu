@@ -116,10 +116,10 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
       : (scenario === 'other-speaker-between' || scenario === 'unassigned-other-speaker-disabled') ? [originals[0]!, originals[2]!, originals[3]!] : originals.slice(0,3);
     if (['same-speaker', 'different-speakers-disabled', 'other-speaker-between', 'unassigned-other-speaker-disabled'].includes(scenario)) {
       if (scenario === 'other-speaker-between') {
-        const selectedSpeaker = await call<{ id: string }>(page, session, 'speakers.create', { name: 'Selected speaker' });
+        const selectedSpeaker = await call<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Selected speaker' });
         await call(page, session, 'speakers.assign', { unitIds: selected.map(unit => unit.id), speakerId: selectedSpeaker.id });
       }
-      const speaker = await call<{ id: string }>(page, session, 'speakers.create', { name: 'Boundary speaker' });
+      const speaker = await call<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Boundary speaker' });
       await call(page, session, 'speakers.assign', { unitIds: scenario === 'same-speaker' ? selected.map(unit => unit.id)
         : [(scenario === 'other-speaker-between' || scenario === 'unassigned-other-speaker-disabled') ? originals[1]!.id : selected[1]!.id], speakerId: speaker.id });
     }
@@ -573,7 +573,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   let {page,session}=running;
   const manuscripts=await call<{id:string}[]>(page,session,'manuscripts.list');const manuscript=manuscripts[0]!;
   const root=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance',name:{und:'Inheritance'},tierType:'time-aligned',contentType:'transcription'});
-  const alpha=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Alpha'});const beta=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Beta',operationId:'create-beta'});
+  const alpha=await call<{id:string}>(page,session,'speakers.create',{operationId: globalThis.crypto.randomUUID(),name:'Tree Alpha'});const beta=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Beta',operationId:'create-beta'});
   const parent=await call<Unit>(page,session,'units.create',{layerId:root.id,startMs:0,endMs:1200,text:'tree parent',speakerId:alpha.id});
   const layer=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance-child',name:{und:'Tree child'},tierType:'time-subdivision',contentType:'transcription',hosts:[{hostLayerId:root.id}]});
   const child=await call<Unit>(page,session,'units.create',{layerId:layer.id,parentUnitId:parent.id,startMs:100,endMs:1000,text:'tree child'});

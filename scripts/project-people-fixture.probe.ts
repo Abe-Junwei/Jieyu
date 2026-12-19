@@ -5,7 +5,6 @@ import { beforeAll, afterAll, afterEach, expect, vi } from 'vitest';
 import * as baseline from '../src/db/desktop/schema';
 import { trialDdl, trialVersion } from './project-people-round2.schema';
 import { checkPeoplePayload, projectPeople } from './project-people-exchange.probe';
-import { ordinaryPeople } from './project-people-manuscript.probe';
 import { checkCandidate } from './project-people-round2.probe';
 import { seedLayer, time } from './project-people.probe';
 
@@ -23,7 +22,7 @@ export function anonymousJyt(db: Db, ids: readonly string[]) {
   }
 }
 beforeAll(async () => {
-  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(50);
+  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(51);
   vi.resetModules();
   vi.doMock('../src/db/desktop/schema', () => ({
     ...baseline,
@@ -57,14 +56,16 @@ beforeAll(async () => {
       },
     };
   });
-  vi.doMock('../src/db/desktop/projectExchangeCatalog', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/projectExchangeCatalog')>();
+  // The anonymous non-video experiment is independent from ordinary single-manuscript
+  // exchange. Finish normal scoping first, then assign fresh identities and a fresh ledger.
+  vi.doMock('../src/db/desktop/exchangePeople', async (original) => {
+    const base = await original<typeof import('../src/db/desktop/exchangePeople')>();
     return {
       ...base,
-      projectManuscriptCatalog: (t: Parameters<typeof base.projectManuscriptCatalog>[0]) =>
-        anonymous
-          ? projectPeople(t, base.projectManuscriptCatalog)
-          : ordinaryPeople(t, base.projectManuscriptCatalog),
+      finishScopedPeople(t: Parameters<typeof base.finishScopedPeople>[0]) {
+        base.finishScopedPeople(t);
+        if (anonymous) projectPeople(t);
+      },
     };
   });
   fixture = (await import('../src/test/desktopConfiguredFixture')).openConfiguredFixture;
@@ -74,7 +75,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
   vi.doUnmock('../src/db/desktop/projectExchangePayload');
-  vi.doUnmock('../src/db/desktop/projectExchangeCatalog');
+  vi.doUnmock('../src/db/desktop/exchangePeople');
   vi.doUnmock('../src/db/desktop/projectIntegrity');
   vi.doUnmock('../src/db/desktop/schema');
   vi.resetModules();

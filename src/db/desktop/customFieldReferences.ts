@@ -54,7 +54,11 @@ const SOURCES: Record<CustomFieldTarget, Source> = {
   },
   media: { from: 'media a', label: 'a.filename', where: 'a.deleted_at IS NULL' },
   source: { from: 'sources a', label: 'a.label', context: 'a.external_id' },
-  speaker: { from: 'speakers a', label: 'a.name' },
+  speaker: {
+    from: 'speakers a',
+    label:
+      "COALESCE(a.pseudonym,CASE WHEN a.access_rights IN ('restricted','confidential') THEN a.code ELSE a.name END,a.code)",
+  },
   note: { from: 'notes a', label: 'a.content_json', where: "a.attachment='active'" },
   conversation: { from: 'conversations a', label: 'a.title', where: 'COALESCE(a.archived,0)=0' },
   message: {

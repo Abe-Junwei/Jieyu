@@ -44,6 +44,7 @@ if (args[0] === '--inventory') {
     'p5',
     'p6',
     'cutover',
+    'production',
     'import-undo',
   ];
   const desktop = [
@@ -53,6 +54,10 @@ if (args[0] === '--inventory') {
     'openProject',
     'operationContract',
     'speakerAssign',
+    'speakerDirectory',
+    'unitRecipients',
+    'annotationParticipants',
+    'manuscriptDirectText',
     'speakerFields',
     'speakerInheritance',
     'speakerReceipts',
@@ -89,7 +94,7 @@ if (args[0] === '--inventory') {
     { stdio: 'inherit' },
   );
   console.log(
-    '[people-51] format 50 controls and isolated checks passed. Production approval is separate.',
+    '[people-51] candidate 51 production and isolation checks passed. Release approval is separate.',
   );
   console.log(summary);
 }

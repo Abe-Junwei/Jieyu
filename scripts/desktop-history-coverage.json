@@ -103,6 +103,7 @@
       "exchange.importFile|lift|desktop:call",
       "exchange.importFile|sourceOnly|desktop:call"
     ],
+    "exchange.previewImport": ["exchange.previewImport|participants|desktop:call"],
     "exchange.releaseImport": ["exchange.releaseImport|roles|desktop:call"],
     "history.drop": ["history.drop|undo|desktop:call"],
     "history.jump": ["history.jump|multiple|desktop:call"],
@@ -244,7 +245,10 @@
     "sources.create": ["sources.create|project|desktop:call"],
     "sources.patch": ["sources.patch|project|desktop:call"],
     "sources.redeliver": ["sources.redeliver|pending|desktop:call"],
-    "speakers.assign": ["speakers.assign|pair|desktop:call"],
+    "speakers.assign": [
+      "speakers.assign|pair|desktop:call",
+      "speakers.assign|recipients|desktop:call"
+    ],
     "speakers.clear": ["speakers.clear|one|desktop:call"],
     "speakers.create": ["speakers.create|directory|desktop:call"],
     "speakers.createAndAssign": ["speakers.createAndAssign|retain|desktop:call"],
@@ -287,8 +291,8 @@
     "units.putTimeDraft": ["units.putTimeDraft|pending|desktop:call"],
     "units.readTextDraft": ["units.readTextDraft|draft|desktop:call"],
     "units.readTimeDraft": ["units.readTimeDraft|draft|desktop:call"],
-    "units.record.get": ["units.record.get|addressee|desktop:call"],
-    "units.record.update": ["units.record.update|listener|desktop:call"],
+    "units.record.get": ["units.record.get|grammar|desktop:call"],
+    "units.record.update": ["units.record.update|grammar|desktop:call"],
     "units.redo": ["units.redo|redo|desktop:call"],
     "units.reorder": ["units.reorder|receipt|desktop:call"],
     "units.saveAndNext": ["units.saveAndNext|enter|desktop:call"],
@@ -1109,6 +1113,15 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.exchange.ts",
       "decisionId": "D-exchange.importFile"
+    },
+    "exchange.previewImport|participants|desktop:call": {
+      "method": "exchange.previewImport",
+      "branch": "participants",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.previewImport.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
     },
     "exchange.releaseImport|roles|desktop:call": {
       "method": "exchange.releaseImport",
@@ -2523,9 +2536,9 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
     },
-    "units.record.update|listener|desktop:call": {
+    "units.record.update|grammar|desktop:call": {
       "method": "units.record.update",
-      "branch": "listener",
+      "branch": "grammar",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.record.update.run",
       "expectedPolicy": "undoable",
@@ -2631,9 +2644,9 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.queries.ts"
     },
-    "units.record.get|addressee|desktop:call": {
+    "units.record.get|grammar|desktop:call": {
       "method": "units.record.get",
-      "branch": "addressee",
+      "branch": "grammar",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.record.get.run",
       "expectedPolicy": "read",
@@ -2820,6 +2833,15 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.assets.ts"
+    },
+    "speakers.assign|recipients|desktop:call": {
+      "method": "speakers.assign",
+      "branch": "recipients",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.assign.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
     }
   },
   "writerCases": {
@@ -2986,8 +3008,8 @@
       "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|commit:run": {
-      "count": 5,
-      "cases": ["assets.patch|shared|desktop:call"]
+      "count": 6,
+      "cases": ["assets.patch|shared|desktop:call", "exchange.importFile|annotation|desktop:call"]
     },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.restoreAssetRevision|sql:prepare:a4b896e8b4bb": {
       "count": 1,
@@ -3106,14 +3128,15 @@
     },
     "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis.speaker|domain-call:getSpeaker": {
       "count": 1,
-      "cases": ["speakers.assign|pair|desktop:call"]
+      "cases": ["speakers.assign|pair|desktop:call", "speakers.assign|recipients|desktop:call"]
     },
     "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:speakerAssignmentBasis": {
       "count": 1,
       "cases": [
         "speakers.assign|pair|desktop:call",
         "speakers.clear|one|desktop:call",
-        "speakers.createAndAssign|retain|desktop:call"
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
       ]
     },
     "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:manuscriptIdOf": {
@@ -3121,7 +3144,8 @@
       "cases": [
         "speakers.assign|pair|desktop:call",
         "speakers.clear|one|desktop:call",
-        "speakers.createAndAssign|retain|desktop:call"
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
       ]
     },
     "src/db/desktop/desktopCall.ts#operationHandlers.speakers.patch.run|domain-call:editDirectorySpeaker": {
@@ -5355,7 +5379,7 @@
       ]
     },
     "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:inlineCustomFields": {
-      "count": 1,
+      "count": 2,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
     "src/db/desktop/catalog.ts#listOrthographies.inline|domain-call:inlineSchemeReferences": {
@@ -5689,6 +5713,1355 @@
         "catalog.getLanguage|search|desktop:distribution-search",
         "catalog.getLanguage|reverse|desktop:distribution-reverse"
       ]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople.detach|sql:prepare:6f4078a4a529": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople|commit:run": {
+      "count": 2,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople|sql:prepare:6f632dbc01a5": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople|commit:run": {
+      "count": 2,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople|sql:prepare:08604b88e7eb": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople.assign|sql:prepare:a7a2477fcccf": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople|domain-call:editDigest": {
+      "count": 2,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#markRetracted|commit:run": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#markRetracted|sql:prepare:f7e07c3e1dfe": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationParticipants.ts#sourcePeople|domain-call:secToMs": {
+      "count": 2,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/annotationParticipants.ts#previewPeople.basis|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/annotationParticipants.ts#previewPeople.candidates.revision|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/annotationParticipants.ts#bindPeople.person|domain-call:createSpeaker": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/exchangePeople.ts#ledger.serials.serial|domain-call:serialOf": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/exchangePeople.ts#ledger.person_serials_sha256|domain-call:issueDigest": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|domain-call:checkSerials": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|sql:prepare:423113890785": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|sql:prepare:06e4ac6b45e3": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|sql:prepare:ab36e390ff12": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles|commit:run": {
+      "count": 4,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles|sql:prepare:05a495dc7413": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles|sql:prepare:8db70ce69006": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles|sql:prepare:0b3fd14fa11b": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles|sql:prepare:36702dc9e7da": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeRoles.after|sql:prepare:2c834b6addae": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeLanguages|commit:run": {
+      "count": 3,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeLanguages|sql:prepare:6547393ca9d1": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeLanguages|sql:prepare:decf809a3e95": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personCatalog.ts#writeLanguages|sql:prepare:28c62f0cad82": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/personSerials.ts#reserveCode|commit:run": {
+      "count": 2,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.patch|fields|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/personSerials.ts#reserveCode|sql:prepare:1513ca7ae976": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.patch|fields|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/personSerials.ts#reserveCode|sql:prepare:9fa2ed3cc9ee": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.patch|fields|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitRecipients.ts#readRecipients.row|sql:prepare:972056c66605": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "units.split|cut|desktop:call",
+        "units.merge|pair|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitRecipients.ts#writeRecipients|commit:run": {
+      "count": 2,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "units.split|cut|desktop:call",
+        "units.merge|pair|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitRecipients.ts#writeRecipients|sql:prepare:3c81a9798ebb": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "units.split|cut|desktop:call",
+        "units.merge|pair|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitRecipients.ts#writeRecipients.insert|sql:prepare:0071dd95a995": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "units.split|cut|desktop:call",
+        "units.merge|pair|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.createAndAssign.run|domain-call:resolveAssignedSpeaker": {
+      "count": 1,
+      "cases": ["speakers.createAndAssign|retain|desktop:call"]
+    },
+    "src/db/desktop/editReceipts.ts#inspectEditReceipt.person|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": ["units.inspectEdit|receipt|desktop:call"]
+    },
+    "src/db/desktop/editReceipts.ts#inspectEditReceipt.result|domain-call:resolveAssignedSpeaker": {
+      "count": 1,
+      "cases": ["units.inspectEdit|receipt|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.previewImport.run|domain-call:previewForeignFile": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.previewImport.run.file|domain-call:previewExchangePath": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.previewImport.run.roles|domain-call:previewExchangePath": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#decodeFile|domain-call:ensureDomParser": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#previewForeignFile.sources|domain-call:sourcePeople": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#previewForeignFile|domain-call:previewPeople": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation.sources|domain-call:sourcePeople": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation|domain-call:bindPeople": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation|domain-call:previewPeople": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation.preview|domain-call:previewPeople": {
+      "count": 1,
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#material.units|sql:prepare:8dbd83516e7d": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#material.annotation.recipients|sql:prepare:8c0cfca3379a": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#replayManuscriptCreation|domain-call:markRetracted": {
+      "count": 2,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#replayManuscriptCreation|domain-call:retractImportedPeople": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#replayManuscriptCreation|domain-call:restoreImportedPeople": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:scopePeople": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:finishScopedPeople": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:scopePeople": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#videoManuscriptTables|domain-call:anonymizeVideoPeople": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertPeopleIntegrity": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload|domain-call:checkPeoplePayload": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|sql:prepare:6f3465ca1703": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertPeopleIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#redoSplit.split.baseline|domain-call:splitTextPreview": {
+      "count": 5,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#redoAssign.value|domain-call:redoAssignSpeaker": {
+      "count": 1,
+      "cases": ["speakers.assign|pair|desktop:call"]
+    },
+    "src/db/desktop/speakerAssign.ts#person.profile|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#identity|domain-call:recipientsOf": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#same|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#apply.clear|sql:prepare:f953fa41ad3d": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#apply.update|sql:prepare:89c2634cbc2f": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#apply|commit:run": {
+      "count": 2,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#apply|domain-call:writeRecipients": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#apply.current|domain-call:readStoredUnit": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#assign|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#assign.undo.manuscriptId|domain-call:manuscriptIdOf": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#undoAssignSpeaker|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#redoAssignSpeaker|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#matchingUnits|domain-call:manuscriptIdOf": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#speakerTargets.load.unit|domain-call:readStoredUnit": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerAssign.ts#speakerTargets.load|domain-call:resolveUnitTextContext": {
+      "count": 1,
+      "cases": [
+        "speakers.assign|pair|desktop:call",
+        "speakers.clear|one|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "speakers.assign|recipients|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerFields.ts#cleanValue.notes|domain-call:notesOf": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch.fingerprint|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch.current|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch.reading|domain-call:projectSpeaker": {
+      "count": 2,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:writeRoles": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:writeLanguages": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:reserveCode": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|sql:prepare:255dd3dfcfc8": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch.stored|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:replayDelivery": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker.{ id }|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker.{ id }.{ id }|domain-call:createSpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker.{ id }.created|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker.speaker|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.before|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.previous|domain-call:languageDetails": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.reading|domain-call:patchSpeaker": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.after|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.changes.revision|domain-call:fieldRevision": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.changes.neighbor|domain-call:fieldRevision": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.languages.after|domain-call:languageDetails": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.terms|domain-call:roleBasis": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker.current|domain-call:readProfile": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|sql:prepare:84f32afda279": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:readProfile": {
+      "count": 2,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:languageDetails": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:roleBasis": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:fieldRevision": {
+      "count": 3,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker.code|domain-call:reserveCode": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker|commit:run": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker|sql:prepare:ee36df91dff3": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#createSpeaker|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "speakers.createAndAssign|retain|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakers.ts#listSpeakers.roles|domain-call:directoryRoles": {
+      "count": 1,
+      "cases": ["speakers.list|directory|desktop:call"]
+    },
+    "src/db/desktop/speakers.ts#readProfile|domain-call:codeKey": {
+      "count": 1,
+      "cases": ["speakers.list|directory|desktop:call"]
+    },
+    "src/db/desktop/speakers.ts#readProfile|domain-call:readCatalog": {
+      "count": 1,
+      "cases": ["speakers.list|directory|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#recipientConflict|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#recipientConflict.recipientConflict|domain-call:recipientsOf": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#mergeBaseline.payload.units.people|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#mergeUnits.write|domain-call:writeRecipients": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#mergeUnits.write|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMergeFingerprint.ts#afterFingerprint.kept.recipients|domain-call:recipientsOf": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMergeFingerprint.ts#afterFingerprint.kept.recipients|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitSpan.ts#insertRemovedUnitRow|sql:prepare:6c64ac8733d2": {
+      "count": 1,
+      "cases": ["units.delete|tree|desktop:call", "units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitSpan.ts#insertRemovedUnitRow|domain-call:writeRecipients": {
+      "count": 1,
+      "cases": ["units.delete|tree|desktop:call", "units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write.selection|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write|domain-call:writeRecipients": {
+      "count": 2,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write|domain-call:equalRecipients": {
+      "count": 2,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#fingerprintOf.parts.recipients|domain-call:recipientsOf": {
+      "count": 1,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#fingerprintOf.parts.recipients|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplitTextPlan.ts#splitTextPreview.people|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/unitSplitTextPlan.ts#splitTextPreview.recipientSelection|domain-call:recipientsOf": {
+      "count": 1,
+      "cases": ["units.split|cut|desktop:call"]
+    },
+    "src/db/desktop/units.ts#subdivisionSpeaker.owner|domain-call:readRecipients": {
+      "count": 1,
+      "cases": ["units.create|timed|desktop:call"]
+    },
+    "src/db/desktop/units.ts#readUnitRow|sql:prepare:01378b018e37": {
+      "count": 1,
+      "cases": ["units.create|timed|desktop:call"]
+    },
+    "src/db/desktop/units.ts#listUnits.rows|sql:prepare:832a190da529": {
+      "count": 1,
+      "cases": ["speakers.assign|pair|desktop:call", "speakers.assign|recipients|desktop:call"]
+    },
+    "src/db/desktop/foreignImport.ts#writeAnnotation.people|domain-call:bindPeople": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#readCompletionSnapshot.units|sql:prepare:99e6e571551d": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#redoCompletedSourceAlignment|domain-call:treeStillMatches": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/unitEdges.ts#treeStillMatches|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople.own|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople|domain-call:speakerReferenced": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#checkImportedReferences|sql:prepare:e23cbecd5bc3": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/personReferences.ts#isPersonReferenced|sql:prepare:09b9842e61f4": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#captureManuscriptCreation.people.entries|domain-call:captureImportedPeople": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#replayManuscriptCreation|domain-call:checkImportedReferences": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#speakerReferenced|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#speakerReferenced|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#speakerReferenced|domain-call:isPersonReferenced": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#retractImportedPeople.current|domain-call:editDigest": {
+      "count": 2,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/annotationImportHistory.ts#restoreImportedPeople.restored|domain-call:restoreProfileRevision": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#directTextState.assets|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.beginSourceAlignment|timed|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#setPermission|commit:run": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.beginSourceAlignment|timed|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#setPermission|sql:prepare:1aba881f86b2": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.beginSourceAlignment|timed|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "electron/videoExchangeIpc.ts#registerVideoExchangeIpc.reviewKey|domain-call:videoExchangeReviewKey": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "electron/videoExchangeIpc.ts#registerVideoExchangeIpc.reviewKey|domain-call:requireDesktopSession": {
+      "count": 1,
+      "cases": ["exchange.exportManuscript|single|desktop:call"]
+    },
+    "src/db/desktop/dailyBackup.ts#saveDailyProjectBackup|domain-call:isCurrentDesktopBackup": {
+      "count": 2,
+      "cases": ["exchange.exportJym|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.createAndAssign.run.units|domain-call:assignmentResult": {
+      "count": 1,
+      "cases": ["speakers.createAndAssign|retain|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.assign.run|domain-call:assignmentResult": {
+      "count": 1,
+      "cases": ["speakers.assign|pair|desktop:call", "speakers.assign|recipients|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.clear.run|domain-call:assignmentResult": {
+      "count": 1,
+      "cases": ["speakers.clear|one|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#runContract.books|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#runContract.scope|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#runContract|domain-call:sessionEditManuscript": {
+      "count": 1,
+      "cases": [
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#runContract.frames|domain-call:historyPath": {
+      "count": 1,
+      "cases": ["history.jump|multiple|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#previewAttachMedia.baseline|domain-call:directTextState": {
+      "count": 1,
+      "cases": ["manuscripts.attachMediaPreview|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#attachManuscriptMedia.directText|domain-call:suspendDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#attachManuscriptMedia|domain-call:afterBinding": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#replayAttachMedia|domain-call:checkDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#replayAttachMedia|domain-call:restoreDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#replayAttachMedia|domain-call:getManuscript": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#replayAttachMedia|domain-call:directTextState": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptMedia.ts#replayAttachMedia|domain-call:afterBinding": {
+      "count": 1,
+      "cases": ["manuscripts.attachMedia|replacement|desktop:call"]
+    },
+    "src/db/desktop/manuscriptSourceAlignment.ts#beginSourceAlignment.directText|domain-call:suspendDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.beginSourceAlignment|timed|desktop:call"]
+    },
+    "src/db/desktop/manuscriptSourceAlignment.ts#beginSourceAlignment|domain-call:afterBinding": {
+      "count": 1,
+      "cases": ["manuscripts.beginSourceAlignment|timed|desktop:call"]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write|sql:prepare:773a6ca346ee": {
+      "count": 1,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#rememberAssetChange|domain-call:afterBinding": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:checkDirectText": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:suspendDirectText": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:afterBinding": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:restoreDirectText": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#insertProjectAssetLink.directText|domain-call:suspendDirectText": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchange.ts#pack|domain-call:checkPeoplePayload": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#retargetGeneration|domain-call:rebaseDirectText": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#retargetGeneration|domain-call:retargetMetadataHistory": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#retargetGeneration|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call"
+      ]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#completeSourceAlignment.begin|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#completeSourceAlignment.begin|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#completeSourceAlignment|domain-call:checkDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#completeSourceAlignment|domain-call:afterBinding": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#undoCompletedSourceAlignment|domain-call:checkDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#undoCompletedSourceAlignment|domain-call:restoreDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#redoCompletedSourceAlignment|domain-call:checkDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#redoCompletedSourceAlignment|domain-call:suspendDirectText": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentCompletion.ts#redoCompletedSourceAlignment|domain-call:afterBinding": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#restoreProfileRevision.stack|domain-call:editHistory": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/speakerHistory.ts#restoreProfileRevision.stack|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "speakers.create|directory|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#directTextState.assets|sql:prepare:d08112cd5c1a": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "assets.link|second|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#directTextState.identities|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "assets.link|second|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#targetState.asset|sql:prepare:8c30f9a55573": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "assets.link|second|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectText.ts#targetState|domain-call:editDigest": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "assets.link|second|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceStep.books|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.detachMedia|timed|desktop:call",
+        "manuscripts.delete|retained|desktop:call",
+        "manuscripts.restore|retained|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call",
+        "manuscripts.retime|timed|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "media.delete|linked|desktop:call",
+        "media.restoreRegistered|deleted|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceStep|domain-call:directTextState": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.detachMedia|timed|desktop:call",
+        "manuscripts.delete|retained|desktop:call",
+        "manuscripts.restore|retained|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call",
+        "manuscripts.retime|timed|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "media.delete|linked|desktop:call",
+        "media.restoreRegistered|deleted|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceStep.after|domain-call:directTextState": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.detachMedia|timed|desktop:call",
+        "manuscripts.delete|retained|desktop:call",
+        "manuscripts.restore|retained|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call",
+        "manuscripts.retime|timed|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "media.delete|linked|desktop:call",
+        "media.restoreRegistered|deleted|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#adjacent.books|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#adjacent|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceReplay.matches|domain-call:directTextState": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceReplay|domain-call:retargetMetadataHistory": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceReplay|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceReplay.observed|domain-call:directTextState": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#runContract.execute.finish|domain-call:beginSourceStep": {
+      "count": 1,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.detachMedia|timed|desktop:call",
+        "manuscripts.delete|retained|desktop:call",
+        "manuscripts.restore|retained|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call",
+        "manuscripts.retime|timed|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "media.delete|linked|desktop:call",
+        "media.restoreRegistered|deleted|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#runContract.execute.result|commit:run": {
+      "count": 2,
+      "cases": [
+        "manuscripts.attachMedia|replacement|desktop:call",
+        "manuscripts.detachMedia|timed|desktop:call",
+        "manuscripts.delete|retained|desktop:call",
+        "manuscripts.restore|retained|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call",
+        "manuscripts.retime|timed|desktop:call",
+        "manuscripts.completeSourceAlignment|offset|desktop:call",
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "media.delete|linked|desktop:call",
+        "media.restoreRegistered|deleted|desktop:call"
+      ]
+    },
+    "src/db/desktop/historyCommands.ts#replayStep.finish|domain-call:beginSourceReplay": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.finish|domain-call:beginSourceStep": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#undoSessionEdit.finish|domain-call:beginSourceReplay": {
+      "count": 1,
+      "cases": ["units.undo|undo|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#redoSessionEdit.finish|domain-call:beginSourceReplay": {
+      "count": 1,
+      "cases": ["units.redo|redo|desktop:call"]
+    },
+    "src/db/desktop/manuscriptDirectTextHistory.ts#beginSourceReplay|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#writePoints.time|domain-call:secToMs": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:editDigest": {
+      "count": 4,
+      "cases": [
+        "history.jump|multiple|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "units.undo|undo|desktop:call",
+        "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:getProjectAsset": {
+      "count": 3,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#edit.stored|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.unlink|shared|desktop:call",
+        "assets.patch|shared|desktop:call",
+        "assets.patch|languages|desktop:call",
+        "assets.linkPatch|purpose|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#insertProjectAssetLink.stored|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": [
+        "assets.link|second|desktop:call",
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#unlinkProjectAsset|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.unlink|shared|desktop:call"]
     }
   },
   "decisions": [
@@ -5929,9 +7302,9 @@
       "key": "exchange.importFile|annotation|desktop:call",
       "before": null,
       "after": "undoable",
-      "reason": "导入标注后撤销新稿，保留项目共用资料和人物",
-      "approval": "用户批准保留关联资料和人物",
-      "dialogueDate": "2026-12-13",
+      "reason": "标注导入与本次新建档案同帧撤回，保留项目共用资料、既有档案和发号记录，其他引用阻断整步",
+      "approval": "用户批准 ADR-0191 标注导入撤销 B",
+      "dialogueDate": "2026-12-18",
       "evidence": "src/db/desktop/historyCoverage.exchange.ts#exchange.importFile|annotation|desktop:call"
     },
     {
@@ -6142,6 +7515,105 @@
       "reason": "方言字符串及批量改名查询退出，节点按 ID 改名，保留引用检查、冲突阻断及历史回放，拒绝旧查询。",
       "dialogueDate": "2026-12-14",
       "evidence": "src/db/desktop/historyCoverage.catalog.ts#catalog.updateLanguage|bound|desktop:call, src/db/desktop/historyCoverage.edits.ts#project.metadata.update|membership|desktop:call, src/db/desktop/historyCoverage.queries.ts#metadata.languageUses|layer|desktop:call"
+    },
+    {
+      "id": "D51-remove-case-41",
+      "kind": "remove-case",
+      "key": "units.record.get|addressee|desktop:call",
+      "before": "{\"method\":\"units.record.get\",\"branch\":\"addressee\",\"entry\":\"desktop:call\",\"writer\":\"src/db/desktop/desktopCall.ts#operationHandlers.units.record.get.run\",\"expectedPolicy\":\"read\",\"status\":\"verified\",\"test\":\"src/db/desktop/historyCoverage.queries.ts\"}",
+      "after": null,
+      "reason": "受话人退出语段记录，保留该入口语法字段的读写与回放，受话人改验人物 ID 集",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.assign|recipients|desktop:call"
+    },
+    {
+      "id": "D51-remove-case-42",
+      "kind": "remove-case",
+      "key": "units.record.update|listener|desktop:call",
+      "before": "{\"method\":\"units.record.update\",\"branch\":\"listener\",\"entry\":\"desktop:call\",\"writer\":\"src/db/desktop/desktopCall.ts#operationHandlers.units.record.update.run\",\"expectedPolicy\":\"undoable\",\"status\":\"verified\",\"test\":\"src/db/desktop/historyCoverage.edits.ts\"}",
+      "after": null,
+      "reason": "受话人退出语段记录，保留该入口语法字段的读写与回放，受话人改验人物 ID 集",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.assign|recipients|desktop:call"
+    },
+    {
+      "id": "D51-scenario-assertion-43",
+      "kind": "scenario-assertion",
+      "key": "speakers.patch|fields|desktop:call|expect(verify(c.effect)).toMatchObject({ id, revisions: { dialect: 1, role: 1 } })",
+      "before": 1,
+      "after": 0,
+      "reason": "单角色与字段修订切换为多角色关系及档案修订，连续回放验原关系",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.patch|fields|desktop:call"
+    },
+    {
+      "id": "D51-scenario-assertion-44",
+      "kind": "scenario-assertion",
+      "key": "speakers.patch|fields|desktop:call|expect(directory(f)[0]!.revisions).toMatchObject({ dialect: 3, role: 3 })",
+      "before": 1,
+      "after": 0,
+      "reason": "单角色与字段修订切换为多角色关系及档案修订，连续回放验原关系",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.patch|fields|desktop:call"
+    },
+    {
+      "id": "D51-assertion-45",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.speakers.ts|expect(verify(c.effect)).toMatchObject({ id, revisions: { dialect: 1, role: 1 } })",
+      "before": 1,
+      "after": 0,
+      "reason": "单角色与字段修订切换为多角色关系及档案修订，连续回放验原关系",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.patch|fields|desktop:call"
+    },
+    {
+      "id": "D51-assertion-46",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.speakers.ts|expect(directory(f)[0]!.revisions).toMatchObject({ dialect: 3, role: 3 })",
+      "before": 1,
+      "after": 0,
+      "reason": "单角色与字段修订切换为多角色关系及档案修订，连续回放验原关系",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.patch|fields|desktop:call"
+    },
+    {
+      "id": "D51-assertion-47",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.edits.ts|expect(input.baseline.addressee).toBeNull()",
+      "before": 1,
+      "after": 0,
+      "reason": "受话人退出语段记录，保留该入口语法字段的读写与回放，受话人改验人物 ID 集",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.assign|recipients|desktop:call"
+    },
+    {
+      "id": "D51-assertion-48",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(baseline).toMatchObject({ addressee: null })",
+      "before": 1,
+      "after": 0,
+      "reason": "受话人退出语段记录，保留该入口语法字段的读写与回放，受话人改验人物 ID 集",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.assign|recipients|desktop:call"
+    },
+    {
+      "id": "D51-assertion-49",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.queries.ts|expect(verify(readEffect(f, target))).toMatchObject({ textId: f.a.unit.textId, addressee: 'Listener', })",
+      "before": 1,
+      "after": 0,
+      "reason": "受话人退出语段记录，保留该入口语法字段的读写与回放，受话人改验人物 ID 集",
+      "approval": "用户选择 A，仅批准等效替换两类已删除字段的场景及断言，增加关系与冲突验证",
+      "dialogueDate": "2026-12-18",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.assign|recipients|desktop:call"
     }
   ],
   "handlers": {
@@ -6226,7 +7698,7 @@
     "exchange.exportJym": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym",
     "exchange.exportJyt": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt",
     "exchange.exportManuscript": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopManuscriptJyt",
-    "exchange.importFile": "DU withEditReceipt consumeExchangePath importForeignFile",
+    "exchange.importFile": "DU withEditReceipt consumeExchangePath Error importForeignFile",
     "exchange.releaseImport": "DX releaseExchangePath",
     "history.drop": "AH dropHistory desktopSessionEpoch",
     "history.jump": "AH jumpHistory desktopSessionEpoch",
@@ -6347,10 +7819,10 @@
     "sources.create": "FU editProjectRecord createSource",
     "sources.patch": "FU editProjectRecord patchSource",
     "sources.redeliver": "FP redeliverSource",
-    "speakers.assign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit",
-    "speakers.clear": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit",
+    "speakers.assign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit assignmentResult",
+    "speakers.clear": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit assignmentResult",
     "speakers.create": "CU createDirectorySpeaker",
-    "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit",
+    "speakers.createAndAssign": "CU resolveAssignedSpeaker withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit assignmentResult",
     "speakers.list": "CR listSpeakers",
     "speakers.patch": "CU editDirectorySpeaker",
     "speakers.redeliver": "FP redeliverSpeaker",
@@ -6401,7 +7873,8 @@
     "units.undoText": "AH undoSessionEdit",
     "units.untimedInsertPreview": "CR untimedInsertPreview",
     "units.updateBoundary": "CU readStoredUnit updateBoundary rememberSessionEdit manuscriptIdOf",
-    "units.updateText": "AT readUnitTextDraft peekOralEngine oralProvenanceJson updateUnitText dropOralEngine rememberSessionEdit"
+    "units.updateText": "AT readUnitTextDraft peekOralEngine oralProvenanceJson updateUnitText dropOralEngine rememberSessionEdit",
+    "exchange.previewImport": "DR previewForeignFile previewExchangePath"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

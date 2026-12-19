@@ -55,7 +55,7 @@ export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
 }
 
 // Only the synthetic, reference-free text fixture is supported here.
-export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown) {
+export function projectPeople(t: Tables) {
   if (
     t.custom_field_values!.length ||
     t.custom_field_definitions!.length ||
@@ -98,7 +98,6 @@ export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown)
     r.sharing_allowed = 0;
     r.cloud_processing = 'unknown';
   }
-  const result = projectCatalog(t);
   const people = new Map<unknown, string>();
   const reference = (row: Row, column: string) => {
     const old = row[column];
@@ -137,5 +136,4 @@ export function projectPeople(t: Tables, projectCatalog: (t: Tables) => unknown)
   t.project![0]!.person_serials_sha256 = issueDigest(serials);
   t.project![0]!.person_high_water = people.size;
   t.project![0]!.roster_revision = 0;
-  return result;
 }

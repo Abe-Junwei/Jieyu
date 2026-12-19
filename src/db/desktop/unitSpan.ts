@@ -1,3 +1,4 @@
+import { writeRecipients } from './unitRecipients';
 import { readTextLanguageRanges, writeTextLanguageRanges } from './textLanguageWrite';
 import type { TextLanguageRange } from './textLanguageRanges';
 import { temporaryOrder } from './unitOrder';
@@ -14,7 +15,9 @@ import {
 type SqliteDatabase = InstanceType<typeof Database>;
 
 interface UnitRow {
-  addressee: string | null;
+  audience: 'everyone' | 'unknown' | null;
+  recipientIds: string[];
+  interlocutor_revision: number;
   id: string;
   layer_id: string;
   speaker_id: string | null;
@@ -202,11 +205,16 @@ export function readRemovedUnit(
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
               source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
-              analysis_generation, graph_fingerprint, addressee
+              analysis_generation, graph_fingerprint, audience, interlocutor_revision
        FROM units WHERE id = ?`,
     )
     .get(unitId) as UnitRow | undefined;
   if (!unit) throw new Error('unit is missing');
+  unit.recipientIds = idsOf(
+    db,
+    'SELECT person_id AS id FROM unit_recipients WHERE unit_id=? ORDER BY person_id',
+    unitId,
+  );
   const tokenIds = idsOf(db, 'SELECT id FROM tokens WHERE unit_id = ?', unitId);
   const morphemeIds = morphemeIdsOf(db, tokenIds);
   const noteIds = idsOf(db, 'SELECT id FROM notes WHERE unit_id = ?', unitId);
@@ -301,8 +309,8 @@ export function insertRemovedUnitRow(db: SqliteDatabase, unit: RemovedUnit['unit
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
       source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
-      analysis_generation, graph_fingerprint, addressee
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      analysis_generation, graph_fingerprint, audience, interlocutor_revision
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -319,8 +327,10 @@ export function insertRemovedUnitRow(db: SqliteDatabase, unit: RemovedUnit['unit
     unit.analysis_graph_json,
     unit.analysis_generation,
     unit.graph_fingerprint,
-    unit.addressee,
+    unit.audience,
+    unit.interlocutor_revision,
   );
+  if (unit.parent_unit_id === null) writeRecipients(db, unit.id, unit);
 }
 
 export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): void {

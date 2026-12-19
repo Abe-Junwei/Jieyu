@@ -20,7 +20,7 @@ function Harness(props: {
     viewScope: props.viewScope ?? 'v',
     desktopCall: props.desktopCall,
     selectedUnitIds: ['u'],
-    speakers: [{ id: 'ada', updatedAt: 'v1', revisions: { name: 0 } }],
+    speakers: [{ id: 'ada', profileRevision: 0, updatedAt: 'v1', revisions: { name: 0 } }],
     layers: [
       { id: 'l', units: [{ id: 'u', speakerId: null, updatedAt: props.version ?? 't' }] },
       ...(props.mixed
@@ -132,4 +132,64 @@ describe('useDesktopTranscriptionSpeakerController', () => {
     rerender(show('next', 'another'));
     expect(screen.queryByRole('textbox')).toBeNull();
   });
+});
+
+it('counts physical conflicts, then locates the selected segment without retrying', async () => {
+  const { featureFlags } = await import('../ai/config/featureFlags');
+  const previous = featureFlags.desktopTranscriptionBatchEditingEnabled;
+  const selectUnit = vi.fn();
+  const desktopCall = vi.fn(async (_session: string, method: string) => {
+    if (method === 'units.inspectEdit') return { status: 'not-submitted' };
+    throw Error('speaker recipient conflict');
+  });
+  function Batch() {
+    const units = ['a', 'b', 'c'].map((id, index) => ({
+      id,
+      speakerId: null,
+      updatedAt: 't',
+      startMs: index * 1000,
+      endMs: index * 1000 + 500,
+      recipientIds: index === 0 ? [] : ['ada'],
+    }));
+    const controller = useDesktopTranscriptionSpeakerController({
+      locale: 'zh-CN',
+      sessionId: 's',
+      manuscriptId: 'm',
+      desktopCall,
+      selectUnit,
+      selectedUnitIds: ['a', 'b', 'c'],
+      layers: [{ id: 'l', units }],
+      speakers: [{ id: 'ada', updatedAt: 't', profileRevision: 0, revisions: {} }],
+      refresh: async () => undefined,
+    });
+    return (
+      <>
+        {controller.dialog}
+        <button type="button" onClick={() => controller.assign('a', 'ada')}>
+          batch
+        </button>
+      </>
+    );
+  }
+  try {
+    Object.assign(featureFlags, { desktopTranscriptionBatchEditingEnabled: true });
+    render(
+      <ToastProvider>
+        <Batch />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('batch'));
+    expect(await screen.findByText(/2 段存在身份冲突/)).toBeTruthy();
+    expect(
+      desktopCall.mock.calls.filter(([, method]) => method === 'speakers.assign'),
+    ).toHaveLength(1);
+    const count = desktopCall.mock.calls.length;
+    fireEvent.click(screen.getByText('定位冲突语段 3'));
+    expect(selectUnit).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'c', startTime: 2, endTime: 2.5 }),
+    );
+    expect(desktopCall).toHaveBeenCalledTimes(count);
+  } finally {
+    Object.assign(featureFlags, { desktopTranscriptionBatchEditingEnabled: previous });
+  }
 });

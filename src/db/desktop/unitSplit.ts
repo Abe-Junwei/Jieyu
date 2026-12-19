@@ -1,3 +1,4 @@
+import { readRecipients, recipientsOf, writeRecipients, equalRecipients } from './unitRecipients';
 import { readUnitTextDraft } from './textSave';
 import { unitTextPayloadSql } from './unitTextIdentity';
 import { splitTextLanguages } from './textLanguageTransforms';
@@ -59,6 +60,7 @@ export interface UnitSplitPreset {
 }
 
 export interface UnitSplitUndo {
+  recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearedAlignment?: ClearAlignmentUndo;
   operationId: string;
@@ -132,6 +134,7 @@ interface TextRow {
 }
 
 export interface UnitSplitInput {
+  recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearAlignment?: boolean;
   baseline?: string;
@@ -176,8 +179,14 @@ export function splitUnit(
     rejectPendingUnitEdit(db, input.unitId);
     let root = liveUnit(db, input.unitId);
     const recordChoices = input.recordChoices ?? [];
+    const selection = readRecipients(db, root.id);
+    const owns =
+      selection.parentUnitId === null &&
+      (selection.audience !== null || selection.recipientIds.length > 0);
+    if (owns !== (input.recipientSide !== undefined))
+      throw Error('split recipient choice required');
     if (
-      recordChoices.length > 0 &&
+      (owns || recordChoices.length > 0) &&
       input.baseline !== splitTextPreview(db, root.id, input.time).baseline
     )
       throw new Error('split record base changed');
@@ -280,6 +289,10 @@ export function splitUnit(
       parentLeft: root.parent_unit_id,
       parentRight: root.parent_unit_id,
     });
+    if (owns) {
+      if (input.recipientSide !== 'right') writeRecipients(db, split.leftId, selection);
+      if (input.recipientSide !== 'left') writeRecipients(db, split.rightId, selection);
+    }
     if (recordChoices.some((choice) => !accum.presets.some((row) => row.oldId === choice.unitId)))
       throw new Error('split record target changed');
     const now = new Date().toISOString();
@@ -291,6 +304,8 @@ export function splitUnit(
     if (
       !left ||
       !right ||
+      !equalRecipients(left, input.recipientSide === 'right' ? {} : selection) ||
+      !equalRecipients(right, input.recipientSide === 'left' ? {} : selection) ||
       readStoredUnit(db, root.id) !== null ||
       left.startMs !== root.start_ms ||
       left.endMs !== (input.time === undefined ? root.end_ms : input.time) ||
@@ -322,6 +337,7 @@ export function splitUnit(
         reparents: accum.reparents,
         createdIds: accum.createdIds,
         fingerprint: fingerprintOf(db, accum.createdIds),
+        ...(input.recipientSide === undefined ? {} : { recipientSide: input.recipientSide }),
         ...(recordChoices.length === 0 ? {} : { recordChoices }),
         textDrafts: accum.textDrafts,
         saveReceipts: accum.saveReceipts,
@@ -865,9 +881,10 @@ function splitStillAfter(db: SqliteDatabase, undo: UnitSplitUndo): boolean {
 function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
   const parts = [...ids].sort().map((id) => ({
     id,
+    recipients: recipientsOf(readRecipients(db, id)),
     unit: db
       .prepare(
-        `SELECT start_ms, end_ms, speaker_id, skip_processing, source_range_review_required, addressee
+        `SELECT start_ms, end_ms, speaker_id, skip_processing, source_range_review_required, parent_unit_id
          FROM units WHERE id = ?`,
       )
       .get(id),

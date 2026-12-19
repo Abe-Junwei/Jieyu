@@ -1,3 +1,4 @@
+import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { isQualifiedMedia } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
@@ -124,6 +125,10 @@ export function importProjectAsset(
         () => {
           const candidate = requireAssetCandidate(scope, input.candidateId);
           candidate.staged.verify();
+          const finish = beginSourceStep(db, scope.sessionId, 'assets.import', {
+            target: input.association?.target,
+            assetId: input.choice.kind === 'reuse' ? input.choice.assetId : undefined,
+          });
           let before: AssetSnapshot | null = null;
           let assetId: string;
           if (input.choice.kind === 'reuse') {
@@ -198,19 +203,27 @@ export function importProjectAsset(
           if (
             before &&
             (input.association !== null || status !== before.asset.media_qualification_status)
-          )
+          ) {
             db.prepare(
               'UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?',
             ).run(assetId);
+            if (
+              getProjectAsset(db, assetId).asset.metadata_revision !==
+              before.asset.metadata_revision + 1
+            )
+              throw Error('asset revision readback failed');
+          }
+          let directText;
           if (input.association !== null) {
-            insertProjectAssetLink(
+            directText = insertProjectAssetLink(
               db,
               assetId,
               input.association.target,
               input.association.information,
             );
           }
-          rememberAssetChange(db, scope.sessionId, before, assetId);
+          rememberAssetChange(db, scope.sessionId, before, assetId, undefined, directText);
+          finish?.();
           return getProjectAsset(db, assetId);
         },
       ),

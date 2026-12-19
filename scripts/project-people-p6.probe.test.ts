@@ -11,6 +11,7 @@ import * as current from '../src/db/desktop/projectExchange';
 import { openProject } from '../src/db/desktop/openProject';
 import { trialVersion } from './project-people-round2.schema';
 import { hash, seed } from './project-people.probe';
+import { packages50, readers50, writeLegacy } from './project-people-legacy.probe';
 import { create } from './project-people-round2.probe';
 import { folder, sample, exchange, opening, reopen, type Db } from './project-people-fixture.probe';
 
@@ -30,24 +31,31 @@ function rejectPackages(db: Db, dir: string, source: typeof current, target: typ
   }
 }
 const digest = (dir: string) => hash(readFileSync(join(dir, 'project.sqlite')));
-it('keeps legacy text, role and language data intact when rejecting 50 libraries and packages in the trial', () => {
+it('keeps legacy text, role and language data intact when rejecting 50 libraries and packages in production and the trial', async () => {
   const dir = folder(),
-    p = openConfiguredFixture(dir);
-  try {
-    expect(p.db.pragma('user_version', { simple: true })).toBe(50);
-    const [unit] = seed(p, dir);
-    p.db.exec(
-      `INSERT INTO speakers(id,name,role,language_ids_json,created_at,updated_at) VALUES('legacy','Same','speaker','["synthetic-fixture-language"]','t','t')`,
-    );
-    p.db.prepare("UPDATE units SET speaker_id='legacy',addressee='Same' WHERE id=?").run(unit);
-    rejectPackages(p.db, dir, current, exchange);
-  } finally {
-    p.close();
+    old = await readers50();
+  writeLegacy(dir, 'full');
+  for (const target of [current, exchange]) {
+    expect(target.isCurrentDesktopBackup(packages50.jym)).toBe(false);
+    for (const [bytes, install] of [
+      [packages50.jym, target.importDesktopJym],
+      [packages50.jyt, target.importDesktopJyt],
+    ] as const) {
+      const dest = folder(),
+        before = hash(Buffer.from(bytes));
+      expect(() => install(dest, bytes)).toThrow(/version is unsupported/);
+      expect(readdirSync(dest)).toEqual([]);
+      expect(hash(Buffer.from(bytes))).toBe(before);
+    }
   }
+  const originalHash = digest(dir);
+  expect(() => openProject(dir)).toThrow('not a Jieyu project library');
+  expect(digest(dir)).toBe(originalHash);
   const before = digest(dir);
   expect(() => opening.openProject(dir)).toThrow('not a Jieyu project library');
   expect(digest(dir)).toBe(before);
-  const original = openProject(dir);
+  const original = old.openProject(dir);
+  expect(original.db.pragma('user_version', { simple: true })).toBe(50);
   try {
     expect(
       original.db
@@ -62,7 +70,8 @@ it('keeps legacy text, role and language data intact when rejecting 50 libraries
     original.close();
   }
 });
-it('keeps trial IDs and recipient relationships intact when refusing trial projects and packages on 50', () => {
+it('keeps trial IDs and recipient relationships intact when refusing trial projects and packages on 50', async () => {
+  const old = await readers50();
   const dir = folder();
   sample(dir, (db) => {
     expect(db.pragma('user_version', { simple: true })).toBe(trialVersion);
@@ -70,9 +79,11 @@ it('keeps trial IDs and recipient relationships intact when refusing trial proje
     create(db, 'person', 'candidate');
     db.exec("INSERT INTO unit_recipients VALUES('u','candidate')");
     rejectPackages(db, dir, exchange, current);
+    rejectPackages(db, dir, exchange, old.exchange);
   });
   const before = digest(dir);
   expect(() => openProject(dir)).toThrow('not a Jieyu project library');
+  expect(() => old.openProject(dir)).toThrow('not a Jieyu project library');
   expect(digest(dir)).toBe(before);
   reopen(dir, (db) => {
     expect(
@@ -83,6 +94,32 @@ it('keeps trial IDs and recipient relationships intact when refusing trial proje
         .get('u'),
     ).toEqual({ person_id: 'candidate', code: 'P001' });
   });
+});
+
+it('rejects new 51 databases, JYT and JYM on the format 50 reader without disturbing the source', async () => {
+  const old = await readers50();
+  const dir = folder(),
+    p = openConfiguredFixture(dir);
+  try {
+    seed(p, dir);
+    expect(p.db.pragma('user_version', { simple: true })).toBe(51);
+    const { id } = p.speakers.create({ name: null });
+    p.db.prepare('INSERT INTO unit_recipients SELECT id,? FROM units LIMIT 1').run(id);
+    rejectPackages(p.db, dir, current, old.exchange);
+  } finally {
+    p.close();
+  }
+  const before = digest(dir);
+  expect(() => old.openProject(dir)).toThrow('not a Jieyu project library');
+  expect(digest(dir)).toBe(before);
+  const again = openProject(dir);
+  try {
+    expect(
+      again.db.prepare('SELECT code FROM unit_recipients JOIN speakers ON id=person_id').all(),
+    ).toEqual([{ code: 'P001' }]);
+  } finally {
+    again.close();
+  }
 });
 
 // A separate Node VM has neither Vitest mocks nor a shared history stack.

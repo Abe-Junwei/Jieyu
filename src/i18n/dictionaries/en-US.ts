@@ -294,6 +294,11 @@ export const enUSDictionary = {
   'app.customFields.createLayer': 'Create',
   'app.workspace.recentTitleWarning':
     'Project details are saved, but the recent-project title could not be refreshed.',
+  'app.annotationImport.participant': '{tier} · {name} (required)',
+  'app.annotationImport.choose': 'Select a project participant or create a profile',
+  'app.annotationImport.create': 'Create a profile for this participant',
+  'app.annotationImport.retracted':
+    'Import undone. Redo in the original session or import the source file again.',
   'app.annotationImport.title': 'Import annotation',
   'app.annotationImport.objectDefault': 'Default language for transcription layers',
   'app.annotationImport.workingDefault': 'Default language for translation and note layers',
@@ -1491,7 +1496,17 @@ export const enUSDictionary = {
   'app.desktopTranscription.contextSpeakers': 'Speakers',
   'app.desktopTranscription.interlocutor': 'Interlocutor',
   'app.desktopTranscription.assignInterlocutor': 'Assign',
-  'app.desktopTranscription.addresseeFreeText': 'Enter text…',
+  'app.desktopTranscription.recipientEveryone': 'Everyone present',
+  'app.desktopTranscription.recipientUnknown': 'Unknown',
+  'app.desktopTranscription.recipientMixed': 'Some segments',
+  'app.desktopTranscription.recipientLocate': 'Go to conflicting segment {index}',
+  'app.desktopTranscription.speakerToRecipient':
+    'Add this person to the recipients and clear the speaker?',
+  'app.desktopTranscription.recipientConflict':
+    'Replace the speaker with this person and remove them from the recipients?',
+  'app.desktopTranscription.recipientBatchConflict':
+    'Segments with conflicting roles: {count}. No segments were changed.',
+  'app.desktopTranscription.recipientReassign': 'Reassign',
   'app.desktopTranscription.contextEmptyManuscripts': 'No transcripts yet',
   'app.desktopTranscription.contextEmptyLayers': 'No layers yet',
   'app.desktopTranscription.contextEmptySegments': 'No segments yet',

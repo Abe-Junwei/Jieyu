@@ -1,3 +1,5 @@
+import { getSpeaker } from './speakers';
+import { resolveAssignedSpeaker } from './speakerAssign';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
@@ -216,6 +218,7 @@ export function withEditReceipt<T>(
       db.prepare('SELECT id FROM manuscripts WHERE id = ?').get(manuscriptId) === undefined
     )
       throw new Error('receipt manuscript is missing');
+    const resultJson = JSON.stringify(value ?? null);
     db.prepare(
       `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at, project_id)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -224,10 +227,25 @@ export function withEditReceipt<T>(
       receipt.kind,
       digest,
       manuscriptId,
-      JSON.stringify(value ?? null),
+      resultJson,
       new Date().toISOString(),
       projectId,
     );
+    const saved = db
+      .prepare(
+        'SELECT kind,digest,project_id,manuscript_id,result_json FROM edit_receipts WHERE operation_id=?',
+      )
+      .get(operationId) as
+      (ReceiptRow & { kind: string; manuscript_id: string | null }) | undefined;
+    if (
+      !saved ||
+      saved.kind !== receipt.kind ||
+      saved.project_id !== projectId ||
+      saved.digest !== digest ||
+      saved.manuscript_id !== manuscriptId ||
+      saved.result_json !== resultJson
+    )
+      throw Error('receipt readback failed');
     return value;
   });
   return run();
@@ -255,5 +273,14 @@ export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): E
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
   if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
-  return { status: 'committed', result: JSON.parse(row.result_json) as unknown };
+  const result: unknown = JSON.parse(row.result_json);
+  if (input.kind === 'speakerCreate') {
+    const person = getSpeaker(db, (result as { id: string }).id);
+    if (!person) return { status: 'conflict' };
+    return { status: 'committed', result: person };
+  }
+  return {
+    status: 'committed',
+    result: input.kind === 'createAndAssign' ? resolveAssignedSpeaker(db, result) : result,
+  };
 }

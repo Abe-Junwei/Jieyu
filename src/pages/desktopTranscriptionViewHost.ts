@@ -57,7 +57,13 @@ const PREVIEWS = new Set([
   'units.deletePreview',
   'units.deleteManyPreview',
 ]);
-const HISTORY = new Set(['units.undo', 'units.redo']);
+const HISTORY = new Set([
+  'units.undo',
+  'units.redo',
+  'history.jump',
+  'history.undo',
+  'history.redo',
+]);
 const STRUCTURE = new Set([
   'manuscripts.createText',
   'layers.delete',
@@ -131,7 +137,8 @@ export function createTranscriptionViewHost(
       const key =
         typeof input.operationId === 'string' ? `${sessionId}/${input.operationId}` : null;
       let entry = key === null ? undefined : pending.get(key);
-      if (!seen.scope && !entry) return host.desktopCall(sessionId, method, input);
+      if (!entry && (!seen.scope || (method.startsWith('history.') && seen.scope.kind === 'all')))
+        return host.desktopCall(sessionId, method, input);
       if (
         !entry?.dispatched &&
         seen.scope?.kind === 'units' &&

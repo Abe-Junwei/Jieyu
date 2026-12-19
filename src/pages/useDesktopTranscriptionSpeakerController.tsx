@@ -1,34 +1,27 @@
+import { DesktopUnitRecordDialog, type ParticipantPrompt } from './DesktopUnitRecordDialog';
+import {
+  assignmentConflicts,
+  assignmentSelection,
+  recipientMenu,
+  type AssignmentInput,
+} from './desktopRecipients';
+import type { AssignmentChange } from '../desktop/speakerAssignmentBasis';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { viewFailure } from './desktopTranscriptionViewHost';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
 import { t, tf, type Locale } from '../i18n';
 import { ModalPanel } from '../components/ui/ModalPanel';
-import { speakerAssignmentBasis, type AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
-import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 
-interface Input {
+interface Input extends AssignmentInput {
   locale: Locale;
   sessionId: string | null;
-  manuscriptId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
-  selectedUnitIds: readonly string[];
   viewScope?: string;
-  speakers: readonly AssignmentSpeaker[];
-  layers: readonly {
-    id: string;
-    units: readonly {
-      id: string;
-      layerId?: string;
-      parentUnitId?: string | null;
-      speakerId: string | null;
-      updatedAt: string;
-    }[];
-  }[];
+  selectUnit?: (unit: { id: string; startTime: number; endTime: number }) => void;
   refresh: () => Promise<unknown>;
 }
 
@@ -45,11 +38,13 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     assignmentBasis: string;
     viewScope: string | undefined;
   } | null>(null);
+  const [prompt, setPrompt] = useState<ParticipantPrompt | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const { sessionId, manuscriptId, viewScope } = input;
   useEffect(() => {
+    setPrompt(null);
     setRequest(null);
     setName('');
   }, [sessionId, manuscriptId, viewScope]);
@@ -57,33 +52,11 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
   function selection(
     unitId: string,
     frozenIds: readonly string[] | undefined,
-    speakerId: string | null,
+    change: AssignmentChange | null,
   ) {
     if (!manuscriptId || live.current.viewScope !== viewScope) return;
-    const layer = input.layers.find((row) => row.units.some((unit) => unit.id === unitId));
-    const unitIds = segmentMenuTargets(
-      unitId,
-      featureFlags.desktopTranscriptionBatchEditingEnabled
-        ? (frozenIds ?? input.selectedUnitIds)
-        : [unitId],
-      layer?.units.map((unit) => unit.id) ?? [],
-    );
-    const speaker = input.speakers.find((person) => person.id === speakerId);
-    if (!unitIds.length || (speakerId !== null && !speaker)) return;
-    const units = input.layers.flatMap((row) =>
-      row.units.map((unit) => ({
-        id: unit.id,
-        layerId: unit.layerId ?? row.id,
-        parentUnitId: unit.parentUnitId ?? null,
-        speakerId: unit.speakerId,
-        updatedAt: unit.updatedAt,
-      })),
-    );
     try {
-      return {
-        unitIds,
-        assignmentBasis: speakerAssignmentBasis(manuscriptId, unitIds, units, speaker),
-      };
+      return assignmentSelection(input, unitId, frozenIds, change);
     } catch (error) {
       failure(error, t(input.locale, 'app.desktopTranscription.layerActionFailed'));
       return undefined;
@@ -112,7 +85,11 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     toast.showToast(viewFailure(error, fallback), 'error');
   }
 
-  async function run(unitId: string, speakerId: string | null, frozenIds?: readonly string[]) {
+  async function run(
+    unitId: string,
+    change: AssignmentChange | null,
+    frozenIds?: readonly string[],
+  ) {
     const now = live.current;
     if (
       !now.sessionId ||
@@ -121,12 +98,13 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
       now.manuscriptId !== manuscriptId
     )
       return;
+    setPrompt(null);
     const api = createDesktopClient({ desktopCall: now.desktopCall });
-    const edit = selection(unitId, frozenIds, speakerId);
+    const edit = selection(unitId, frozenIds, change);
     if (!edit) return;
     try {
-      if (speakerId === null) await api.clearSpeaker(now.sessionId, edit);
-      else await api.assignSpeaker(now.sessionId, { ...edit, speakerId });
+      if (change === null) await api.clearSpeaker(now.sessionId, edit);
+      else await api.assignSpeaker(now.sessionId, { ...edit, ...change });
       if (
         live.current.sessionId === now.sessionId &&
         live.current.manuscriptId === now.manuscriptId
@@ -134,6 +112,36 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
         await live.current.refresh();
       }
     } catch (error) {
+      if (
+        change &&
+        error instanceof Error &&
+        error.message.includes('speaker recipient conflict')
+      ) {
+        if (
+          live.current.sessionId !== sessionId ||
+          live.current.manuscriptId !== manuscriptId ||
+          live.current.viewScope !== viewScope
+        )
+          return;
+        if (edit.unitIds.length === 1 && !change.confirm)
+          setPrompt({
+            speaker: 'speakerId' in change,
+            confirm: () => void run(unitId, { ...change, confirm: true }, edit.unitIds),
+          });
+        else {
+          const conflicts = assignmentConflicts(input, edit.unitIds, change);
+          if (conflicts.length > 0)
+            setPrompt({
+              conflicts,
+              locate: (row) => {
+                setPrompt(null);
+                live.current.selectUnit?.(row);
+              },
+            });
+          else failure(error, t(now.locale, 'app.desktopTranscription.speakerAssignmentStale'));
+        }
+        return;
+      }
       failure(
         error,
         t(
@@ -202,55 +210,70 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
       setBusy(false);
     }
   }
+  function recipients(id: string, ids: readonly string[]) {
+    return recipientMenu(ids, input.layers, (change) => {
+      const go = () => void run(id, change, ids);
+      if (input.beforeMetadata) input.beforeMetadata(ids, go);
+      else go();
+    });
+  }
   return {
+    recipients,
+    showRecipients: (id: string) => setPrompt({ menu: recipients(id, [id]) }),
     assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => {
-      void run(unitId, speakerId, unitIds);
+      void run(unitId, { speakerId }, unitIds);
     },
     clear: (unitId: string, unitIds?: readonly string[]) => {
       void run(unitId, null, unitIds);
     },
     newSpeaker: requestNew,
-    dialog:
-      request === null ? null : (
-        <ModalPanel
-          hideCloseButton
-          isOpen
-          compact
-          bodyClassName="desktop-tx-orthography-form panel-design-match-content"
-          title={tf(input.locale, 'app.desktopTranscription.newSpeakerAssign', {
-            count: request.unitIds.length,
-          })}
-          onClose={() => {
-            if (!busy) setRequest(null);
-          }}
-          footer={
-            <>
-              <PanelButton type="button" disabled={busy} onClick={() => setRequest(null)}>
-                {t(input.locale, 'app.desktopTranscription.cancel')}
-              </PanelButton>
-              <PanelButton
-                variant="primary"
-                type="button"
-                disabled={busy || !name.trim()}
-                onClick={() => {
-                  void create();
-                }}
-              >
-                {t(input.locale, 'app.desktopTranscription.createAndAssign')}
-              </PanelButton>
-            </>
-          }
-        >
-          <FormField label={t(input.locale, 'app.desktopTranscription.speakerName')}>
-            <input
-              className="panel-input"
-              autoFocus
-              value={name}
-              disabled={busy}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </FormField>
-        </ModalPanel>
-      ),
+    dialog: prompt ? (
+      <DesktopUnitRecordDialog
+        prompt={prompt}
+        locale={input.locale}
+        onClose={() => setPrompt(null)}
+        people={input.speakers.map((p) => ({ id: p.id, name: p.name ?? '' }))}
+      />
+    ) : request === null ? null : (
+      <ModalPanel
+        hideCloseButton
+        isOpen
+        compact
+        bodyClassName="desktop-tx-orthography-form panel-design-match-content"
+        title={tf(input.locale, 'app.desktopTranscription.newSpeakerAssign', {
+          count: request.unitIds.length,
+        })}
+        onClose={() => {
+          if (!busy) setRequest(null);
+        }}
+        footer={
+          <>
+            <PanelButton type="button" disabled={busy} onClick={() => setRequest(null)}>
+              {t(input.locale, 'app.desktopTranscription.cancel')}
+            </PanelButton>
+            <PanelButton
+              variant="primary"
+              type="button"
+              disabled={busy || !name.trim()}
+              onClick={() => {
+                void create();
+              }}
+            >
+              {t(input.locale, 'app.desktopTranscription.createAndAssign')}
+            </PanelButton>
+          </>
+        }
+      >
+        <FormField label={t(input.locale, 'app.desktopTranscription.speakerName')}>
+          <input
+            className="panel-input"
+            autoFocus
+            value={name}
+            disabled={busy}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </FormField>
+      </ModalPanel>
+    ),
   };
 }

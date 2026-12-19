@@ -191,10 +191,16 @@ describe('recording text target', () => {
       tierType: 'time-aligned',
       contentType: 'transcription',
     }) as { id: string };
-    const firstSpeaker = callDesktopSession(sessionId, 'speakers.create', { name: '甲' }) as {
+    const firstSpeaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '甲',
+    }) as {
       id: string;
     };
-    const secondSpeaker = callDesktopSession(sessionId, 'speakers.create', { name: '乙' }) as {
+    const secondSpeaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '乙',
+    }) as {
       id: string;
     };
     const first = callDesktopSession(sessionId, 'units.create', {
@@ -230,7 +236,10 @@ describe('recording text target', () => {
 
   it('stops when the copied speaker would overlap, and the new segment can be undone', () => {
     const { sessionId, manuscriptId, unitId } = project();
-    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: '甲' }) as {
+    const speaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '甲',
+    }) as {
       id: string;
     };
     const db = requireDesktopSession(sessionId).db;

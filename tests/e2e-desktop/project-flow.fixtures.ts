@@ -93,7 +93,7 @@ export async function desktopCall<T>(
     args !== null &&
     !('assignmentBasis' in args)
   ) {
-    const edit = args as { unitIds: string[]; speakerId?: string };
+    const edit = args as { unitIds: string[]; speakerId?: string; recipientIds?: string[] };
     const call = <R>(name: string, input: unknown = {}) =>
       desktopCall<R>(page, sessionId, name, input);
     const target = await call<AssignmentUnit>('units.get', { id: edit.unitIds[0] });
@@ -104,13 +104,23 @@ export async function desktopCall<T>(
       const units = await Promise.all(
         layers.map((row) => call<AssignmentUnit[]>('units.list', { layerId: row.id })),
       );
-      const speaker = (await call<AssignmentSpeaker[]>('speakers.list')).find(
-        (row) => row.id === edit.speakerId,
-      );
+      const people = await call<AssignmentSpeaker[]>('speakers.list');
+      const speaker =
+        edit.recipientIds?.map((id) => {
+          const selected = people.find((row) => row.id === id);
+          if (!selected) throw Error('fixture recipient missing');
+          return selected;
+        }) ?? people.find((row) => row.id === edit.speakerId);
       args = {
         operationId: crypto.randomUUID(),
         ...edit,
-        assignmentBasis: speakerAssignmentBasis(manuscriptId, edit.unitIds, units.flat(), speaker),
+        assignmentBasis: speakerAssignmentBasis(
+          manuscriptId,
+          edit.unitIds,
+          units.flat(),
+          speaker,
+          people,
+        ),
       };
       break;
     }
@@ -269,10 +279,9 @@ export async function clipLayer(page: Page, sessionId: string): Promise<{ layerI
   return { layerId: layer.id };
 }
 
-export async function waitForAudio(page: Page): Promise<void> {
-  const audio = page.locator('audio');
+export async function waitForAudio(page: Page, audio = page.locator('audio')): Promise<void> {
   const audioState = await audio.evaluate((element) => {
-    const media = element as HTMLAudioElement;
+    const media = element as HTMLMediaElement;
     if (media.readyState >= 1) return media.error?.code ?? 0;
     return new Promise<number>((resolve) => {
       const timer = setTimeout(() => resolve(media.error?.code ?? -2), 5000);
@@ -289,7 +298,7 @@ export async function waitForAudio(page: Page): Promise<void> {
   await expect
     .poll(async () =>
       audio.evaluate(async (element) => {
-        const media = element as HTMLAudioElement;
+        const media = element as HTMLMediaElement;
         if (!media.src) return { status: 0, body: '' };
         const response = await fetch(media.src, { headers: { Range: 'bytes=0-3' } });
         return { status: response.status, body: (await response.text()).slice(0, 4) };

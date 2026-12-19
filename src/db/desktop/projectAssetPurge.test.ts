@@ -582,7 +582,10 @@ it.each(['attachment', 'source', 'media'] as const)(
   'reopens a legacy pending %s purge sharing a speaker edit id without enabling replay',
   async (kind) => {
     const f = await fixture(true, kind);
-    const { id } = f.call<{ id: string }>('speakers.create', { name: 'Before' });
+    const { id } = f.call<{ id: string }>('speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'Before',
+    });
     const request = f.input();
     const trash = vi.fn<MediaTrash>(async () => 'unknown');
     f.call('speakers.patch', {

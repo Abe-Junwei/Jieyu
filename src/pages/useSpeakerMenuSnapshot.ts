@@ -8,5 +8,5 @@ export function useSpeakerMenuSnapshot(menu: object | null, speakers?: Transcrip
     setOpened({ menu, speakers });
     return speakers;
   }
-  return opened.speakers && { ...opened.speakers, addressee: speakers?.addressee };
+  return opened.speakers;
 }

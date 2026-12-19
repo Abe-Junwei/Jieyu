@@ -55,7 +55,10 @@ function seed() {
 
 it('protects all speakers, clips to free half-open spans, retries one receipt, and reopens with one batch', async () => {
   const { dir, sessionId, scope, call, createId, add, read, history } = seed();
-  const speaker = createId('speakers.create', { name: 'Other' });
+  const speaker = createId('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Other',
+  });
   const retained = add(1000, 1600, 'spoken');
   const untimed = add(null, null, 'untimed');
   const overlap = add(1400, 1800, 'other speaker', speaker);
@@ -171,7 +174,10 @@ it('rejects stale media and prevents undo or redo from erasing newer edits', () 
   expect(read()[1]?.draftText).toBe('draft');
   db.prepare('DELETE FROM unit_text_drafts WHERE unit_id = ?').run(created[1]!.id);
   call('units.undo', { manuscriptId: scope.manuscriptId });
-  const speaker = createId('speakers.create', { name: 'New speaker' });
+  const speaker = createId('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'New speaker',
+  });
   const later = add(1000, 1100, 'new', speaker);
   expect(() => call('units.redo', { manuscriptId: scope.manuscriptId })).toThrow(/stale/);
   expect(read()).toEqual([later]);

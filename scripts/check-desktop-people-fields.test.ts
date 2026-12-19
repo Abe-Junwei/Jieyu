@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 // @ts-expect-error — Node guard module does not ship declarations.
 import * as guard from './check-desktop-people-fields.mjs';
@@ -7,17 +6,12 @@ import * as guard from './check-desktop-people-fields.mjs';
 import * as audit from './lib/desktop-people-cutover.mjs';
 const { describeFields, differences, inventory, retiredFields } = guard;
 const files = inventory();
-it('withdraws all legacy allowances when the project format changes', () => {
-  const counts = files;
-  expect(differences(50, counts)).toEqual([]);
+it('keeps the production sources free of retired fields', () => {
+  expect(files).toEqual({});
+  expect(differences(51, files)).toEqual([]);
   expect(
-    differences(50, {
-      ...counts,
-      'src/db/desktop/new.ts': describeFields('new.ts', 'a.addressee'),
-    }),
+    differences(51, { 'src/db/desktop/new.ts': describeFields('new.ts', 'a.addressee') }),
   ).toHaveLength(1);
-  expect(differences(51, counts)).toHaveLength(Object.keys(counts).length);
-  expect(differences(51, {})).toEqual([]);
 });
 
 it('catches old storage, RPC, history and menu fields while preserving unrelated role and label uses', () => {
@@ -55,45 +49,36 @@ it('catches old storage, RPC, history and menu fields while preserving unrelated
   ).toBe(0);
 });
 
-it('checks the menu snapshot and shared timeline outside Desktop-prefixed paths', () => {
-  const found = files;
+it('detects any regression in shared menu or timeline sources', () => {
   for (const file of [
     'src/pages/useSpeakerMenuSnapshot.ts',
     'src/components/TimelineAnnotationItem.tsx',
     'src/components/TimelineSegmentRecordMarks.tsx',
-  ])
-    expect(found[file].count).toBeGreaterThan(0);
-  expect(found['src/utils/eafTierRole.ts']).toBeUndefined();
-  expect(found['src/pages/annotation/saveAnnotationUnitMeta.ts']).toBeUndefined();
+  ]) {
+    expect(differences(51, { [file]: describeFields(file, 'unit.addressee') })).toHaveLength(1);
+  }
+  expect(files['src/utils/eafTierRole.ts']).toBeUndefined();
+  expect(files['src/pages/annotation/saveAnnotationUnitMeta.ts']).toBeUndefined();
 });
-
-it('rejects a changed use with the same count and reports current lines without pinning offsets', () => {
-  const file = 'src/pages/useSpeakerMenuSnapshot.ts';
-  const source = readFileSync(file, 'utf8');
-  const found = files;
-  const moved = describeFields(file, '\n' + source);
-  expect(differences(50, { ...found, [file]: moved })).toEqual([]);
-  const changed = describeFields(
-    file,
-    source.replace('speakers?.addressee', 'opened.speakers.addressee'),
-  );
-  expect(changed.count).toBe(found[file].count);
-  expect(differences(50, { ...found, [file]: changed })).toEqual([
-    expect.stringContaining(file + ':' + changed.lines.join(',')),
-  ]);
+it('distinguishes equally sized regressions without pinning offsets', () => {
+  const file = 'src/pages/useSpeakerMenuSnapshot.ts',
+    source = 'speakers?.addressee';
+  const found = describeFields(file, source);
+  expect(describeFields(file, '\n' + source).signature).toBe(found.signature);
+  const changed = describeFields(file, 'opened.speakers.addressee');
+  expect(changed.count).toBe(found.count);
+  expect(changed.signature).not.toBe(found.signature);
+  for (const result of [found, changed])
+    expect(differences(51, { [file]: result })).toHaveLength(1);
 });
-
-it('detects moving the listener scrub after the early exit for units without graphs', () => {
-  const file = 'src/db/desktop/projectExchange.ts';
-  const source = readFileSync(file, 'utf8');
-  const clear = 'row.addressee = null;',
+it('identifies a listener scrub on either side of an early return', () => {
+  const file = 'src/db/desktop/projectExchange.ts',
+    clear = 'row.addressee = null;',
     skip = 'if (row.analysis_graph_json === null) continue;';
-  const changed = describeFields(
-    file,
-    source.replace(clear, skip).replace(skip + '\n    ' + skip, skip + '\n    ' + clear),
-  );
-  expect(changed.count).toBe(files[file].count);
-  expect(differences(50, { ...files, [file]: changed })).toHaveLength(1);
+  const first = describeFields(file, clear + '\n' + skip);
+  const second = describeFields(file, skip + '\n' + clear);
+  expect(first.signature).not.toBe(second.signature);
+  for (const result of [first, second]) expect(differences(51, { [file]: result })).toHaveLength(1);
 });
 
 it('links live handlers to their registered branches including the separate recording policy', () => {

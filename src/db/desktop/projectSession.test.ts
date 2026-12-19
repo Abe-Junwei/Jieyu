@@ -132,6 +132,7 @@ describe('desktop project session', () => {
 
   it('does not write another daily package while the session stays open', () => {
     const dir = folder();
+    openConfiguredFixture(dir).close();
     const backupDir = folder();
     const opened = openDesktopSession(dir, [dir], {
       dir: backupDir,

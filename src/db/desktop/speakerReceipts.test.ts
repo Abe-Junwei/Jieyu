@@ -14,7 +14,10 @@ function setup() {
   setDiagnosticStore(null);
   const f = fixture();
   const call = (method: string, args: object) => callDesktopSession(f.sessionId, method, args);
-  const { id } = call('speakers.create', { name: 'Before' }) as Speaker;
+  const { id } = call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Before',
+  }) as Speaker;
   const operationId = 'shared';
   const patch = { operationId, id, name: { expectedRevision: 0, value: 'After' } };
   const create = { operationId, name: 'Other' };

@@ -146,9 +146,11 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     const target = units.find((unit) => unit.text === 'two') ?? units[0];
     if (target?.startMs == null || target.endMs == null) throw new Error('clip unit missing');
     const ada = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
       name: 'Ada',
     });
     const bai = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
       name: 'Bai',
     });
     await desktopCall(page, sessionId, 'speakers.assign', {
@@ -4466,7 +4468,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
   await run1b4Window('speaker-identity-strip', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
     const speakerName = 'Alexandra Richardson';
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: speakerName });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: speakerName });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: speaker.id });
     await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { en: 'Identity strip note' } });
     await open1b4(page);
@@ -4712,7 +4714,7 @@ test('context menu unassigned merge stops at an assigned segment', async () => {
   await run1b4Window('context-unassigned-stop', async ({ page, session, layerId }) => {
     const ids: string[] = [];
     for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 200, endMs: 1200 + index * 200, text: '' })).id);
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Middle speaker' });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Middle speaker' });
     await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [ids[1]] });
     const before = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
     await open1b4(page); await waitForAudio(page);
@@ -4728,7 +4730,7 @@ test('context menu unassigned merge stops at an assigned segment', async () => {
 test('recording controls reserve the speaker identity strip', async () => {
   await run1b4Window('recording-speaker-strip', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(row => row.text === 'two')!;
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Aikhenvald 11' });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Aikhenvald 11' });
     await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [unit.id] });
     const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'voice', audioName: { und: 'Recording' }, textName: { und: 'Interpretation' } });
     await open1b4(page);
@@ -4941,8 +4943,8 @@ test('segment widgets scale with typography and preserve text and drag cancellat
 test('segment widgets keep narrow overlap cycling above lane clipping', async () => {
   await run1b4Window('widget-cycle', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
-    const a = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Ada' });
-    const b = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Bai' });
+    const a = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Ada' });
+    const b = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Bai' });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: a.id });
     const overlap = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: unit.startMs, endMs: unit.endMs, text: 'overlap' });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [overlap.id], speakerId: b.id });

@@ -56,7 +56,7 @@ export interface TimelineAnnotationItemProps {
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
   speakerName?: string;
-  addressee?: string;
+  recipientLabel?: string;
   grammarMark?: 'suspect' | 'ungrammatical';
   onOpenRecord?: () => void;
   languageRanges?: DisplayLanguageRange[];
@@ -125,7 +125,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   speakerLabel,
   speakerColor,
   speakerName,
-  addressee,
+  recipientLabel,
   grammarMark,
   onOpenRecord,
   languageRanges,
@@ -378,7 +378,9 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           </button>
         ) : null}
         {featureFlags.desktopLayerRecordsEnabled ? (
-          <TimelineSegmentPeople {...{ locale, speaker: speakerName, addressee, onOpenRecord }} />
+          <TimelineSegmentPeople
+            {...{ locale, speaker: speakerName, recipientLabel, onOpenRecord }}
+          />
         ) : speakerName ? (
           <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>

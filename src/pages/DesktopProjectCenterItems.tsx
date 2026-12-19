@@ -89,6 +89,7 @@ export function DesktopProjectCenterItems({
               )}
             </div>
             <div className="project-center-item-detail">
+              {item.importRetracted && <p>{t(locale, 'app.annotationImport.retracted')}</p>}
               <p>
                 {backups
                   ? t(locale, 'app.center.kind.backup')
@@ -108,7 +109,7 @@ export function DesktopProjectCenterItems({
                     type="button"
                     className="icon-btn project-center-icon-action"
                     label={t(locale, 'app.center.restore')}
-                    disabled={busy || item.cleanupUnknown}
+                    disabled={busy || item.cleanupUnknown || item.importRetracted}
                     onClick={() => onRestore({ project, item })}
                   >
                     <JieyuIcon name="RotateCcw" />
@@ -128,7 +129,7 @@ export function DesktopProjectCenterItems({
               ) : (
                 <>
                   <PanelButton
-                    disabled={busy || item.cleanupUnknown}
+                    disabled={busy || item.cleanupUnknown || item.importRetracted}
                     onClick={() => onRestore({ project, item })}
                   >
                     {t(locale, 'app.center.restore')}

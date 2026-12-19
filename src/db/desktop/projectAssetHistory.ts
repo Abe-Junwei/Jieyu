@@ -1,5 +1,11 @@
+import {
+  checkDirectText,
+  afterBinding,
+  restoreDirectText,
+  suspendDirectText,
+  type DirectTextChange,
+} from './manuscriptDirectText';
 import { assertAssetOrthography } from './assetOrthography';
-import { writeAssetLanguages } from './projectAssets';
 import { writeAssetCapture } from './assetCapture';
 import {
   restoreRegistration,
@@ -13,6 +19,7 @@ import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
 import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
 import {
+  writeAssetLanguages,
   assetLinkManuscript,
   assetTargetAvailability,
   assetLinkTarget,
@@ -28,6 +35,7 @@ import {
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
+  directText?: DirectTextChange;
   registration?: Registration;
   id: string;
   before: AssetSnapshot | null;
@@ -45,12 +53,7 @@ function linkContent({ revision: _revision, updated_at: _time, ...link }: Projec
 }
 function content(value: AssetSnapshot | null) {
   if (!value) return null;
-  const {
-    metadata_revision: _revision,
-    lifecycle_generation: _generation,
-    updated_at: _time,
-    ...asset
-  } = value.asset;
+  const { metadata_revision: _r, lifecycle_generation: _g, updated_at: _t, ...asset } = value.asset;
   return {
     asset,
     languages: value.languages ?? [],
@@ -64,7 +67,9 @@ export function rememberAssetChange(
   before: AssetSnapshot | null,
   id: string,
   registration?: Registration,
+  directText?: DirectTextChange,
 ): void {
+  afterBinding(db, directText);
   const after = readAssetSnapshot(db, id);
   if (
     editDigest('asset', { value: content(before) }) ===
@@ -77,12 +82,18 @@ export function rememberAssetChange(
     const manuscriptId = assetLinkManuscript(db, link);
     if (manuscriptId !== null) scopes.push(`manuscript/${manuscriptId}`);
   }
-  rememberHistoryFrame(
-    sessionId,
-    { kind: 'projectAsset', undo: assetChange(db, before, id, after, registration) },
-    scopes,
-  );
+  const undo = assetChange(db, before, id, after, registration);
+  if (directText) undo.directText = directText;
+  rememberHistoryFrame(sessionId, { kind: 'projectAsset', undo }, scopes);
 }
+const informationFields = [
+  'display_name',
+  'description',
+  'source_text',
+  'license_text',
+  'access_text',
+  'sharing_allowed',
+] as const;
 export function assetChange(
   db: Sqlite,
   before: AssetSnapshot | null,
@@ -113,16 +124,7 @@ export function assetChange(
       after === null ||
       JSON.stringify(before.languages) !== JSON.stringify(after.languages) ||
       JSON.stringify(before.capture) !== JSON.stringify(after.capture) ||
-      (
-        [
-          'display_name',
-          'description',
-          'source_text',
-          'license_text',
-          'access_text',
-          'sharing_allowed',
-        ] as const
-      ).some((field) => before.asset[field] !== after.asset[field]),
+      informationFields.some((field) => before.asset[field] !== after.asset[field]),
   };
 }
 export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean): void {
@@ -136,6 +138,8 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  checkDirectText(db, undo.directText);
+  if (forward && undo.directText) suspendDirectText(db, undo.directText.id, undo.id);
   if (undo.registration && forward) restoreRegistration(db, undo.registration);
   const liveLinks = new Map(current?.links.map((link) => [link.id, link]) ?? []);
   if (target) {
@@ -175,6 +179,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
   db.prepare('DELETE FROM project_asset_links WHERE asset_id=?').run(undo.id);
   const revision = undo.lastRevision + 1;
   const now = new Date().toISOString();
+  let written: AssetSnapshot | null = null;
   if (!target) db.prepare('DELETE FROM project_assets WHERE id=?').run(undo.id);
   else {
     const row = {
@@ -198,6 +203,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
         : {}),
       updated_at: undo.affectsInformation ? now : target.asset.updated_at,
     };
+    written = { ...target, asset: row, links: [] };
     const keys = Object.keys(row) as (keyof typeof row)[];
     if (current)
       db.prepare(
@@ -210,7 +216,8 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
     if (target.languages?.some((row) => row.orthographyId !== null) === true)
       assertAssetOrthography(db, undo.id);
     writeAssetLanguages(db, undo.id, target.languages ?? []);
-    writeAssetCapture(db, undo.id, current?.capture ?? null, target.capture ?? null);
+    if (writeAssetCapture(db, undo.id, current?.capture ?? null, target.capture ?? null))
+      written.asset.metadata_revision++;
     for (const link of target.links) {
       const live = liveLinks.get(link.id);
       const unchanged =
@@ -223,6 +230,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
           : Math.max(revision, (live?.revision ?? -1) + 1, link.revision + 1),
         updated_at: unchanged ? live.updated_at : now,
       };
+      written.links.push(saved);
       const cols = Object.keys(saved) as (keyof typeof saved)[];
       db.prepare(`INSERT INTO project_asset_links (${cols}) VALUES (${cols.map(() => '?')})`).run(
         ...cols.map((k) => saved[k]),
@@ -233,14 +241,17 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
     queueUnreferencedAttachment(db, current.asset.file_id);
   if (undo.registration && !forward) removeRegistration(db, undo.registration, undo.id);
   const stored = readAssetSnapshot(db, undo.id);
+  if (stored?.asset.metadata_revision !== written?.asset.metadata_revision)
+    throw new Error('asset revision readback failed');
+  if (editDigest('asset', { value: stored }) !== editDigest('asset', { value: written }))
+    throw new Error('asset replay readback failed');
+  if (forward) afterBinding(db, undo.directText);
+  else restoreDirectText(db, undo.directText);
   undo.expectedRevision = stored?.asset.metadata_revision ?? null;
   undo.lastRevision = undo.expectedRevision ?? revision;
   undo.expectedGeneration = stored?.asset.lifecycle_generation ?? null;
   undo.lastGeneration = Math.max(undo.lastGeneration, stored?.asset.lifecycle_generation ?? 0);
-  if (undo.affectsLifecycle) {
-    if (forward) undo.after = stored;
-    else undo.before = stored;
-  }
+  if (undo.affectsLifecycle) undo[forward ? 'after' : 'before'] = stored;
 }
 function sameCycleContent(value: AssetSnapshot | null) {
   if (value === null) return null;
@@ -282,6 +293,5 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
 }
 
 export function retargetEditAssetHistory(db: Sqlite, sessionId: string, edit: SessionEdit): void {
-  const ids = edit.kind === 'projectAsset' ? [edit.undo.id] : [];
-  for (const id of new Set(ids)) retargetAssetHistory(db, sessionId, id);
+  if (edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, edit.undo.id);
 }

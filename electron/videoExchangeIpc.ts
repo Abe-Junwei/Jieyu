@@ -4,6 +4,7 @@ import { originalProblem, sourceFor, verifiedProxyPlayback } from './videoProxyP
 import {
   assertExportTarget,
   canExportVideoManuscriptMedia,
+  videoExchangeReviewKey,
   exportDesktopVideoManuscript,
   saveDesktopPackage,
 } from '../src/db/desktop/projectExchange';
@@ -27,7 +28,14 @@ export function registerVideoExchangeIpc(
       )
         throw new Error('invalid video exchange request');
       const source = sourceFor(session, manuscriptId);
-      const sourceKey = JSON.stringify([source.prefix, source.assetId]);
+      const reviewKey = () =>
+        JSON.stringify([
+          session,
+          source.prefix,
+          source.assetId,
+          videoExchangeReviewKey(requireDesktopSession(session).db, manuscriptId),
+        ]);
+      const sourceKey = reviewKey();
       if (include !== undefined && expectedSource !== sourceKey)
         throw new Error('video source changed');
       if (include === undefined) {
@@ -61,7 +69,11 @@ export function registerVideoExchangeIpc(
       });
       if (selected.canceled || !selected.filePath) return { saved: false };
       const current = sourceFor(session, manuscriptId);
-      if (current.prefix !== source.prefix || current.assetId !== source.assetId)
+      if (
+        current.prefix !== source.prefix ||
+        current.assetId !== source.assetId ||
+        reviewKey() !== sourceKey
+      )
         throw new Error('video source changed');
       assertExportTarget(current.folder, selected.filePath, [current.media.relpath]);
       const bytes = exportDesktopVideoManuscript(

@@ -289,7 +289,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const [index, [startMs, endMs, text]] of [
         [4000, 4800, 'Replay target'], [4100, 4950, 'Overlapping speaker'],
       ].entries()) {
-        const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: `Speaker ${index + 1}` });
+        const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: `Speaker ${index + 1}` });
         const unit = await desktopCall<{ id: string }>(page, session, 'units.create', {
           layerId: layer.id, startMs, endMs, text,
         });

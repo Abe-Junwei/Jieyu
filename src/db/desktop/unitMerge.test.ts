@@ -317,7 +317,10 @@ describe('unit merge', () => {
       unit(sessionId, layerId, 1000, 2000, '中间'),
       unit(sessionId, layerId, 2000, 3000, ''),
     ];
-    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: 'Speaker' }) as {
+    const speaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'Speaker',
+    }) as {
       id: string;
     };
     callDesktopSession(sessionId, 'speakers.assign', { speakerId: speaker.id, unitIds: [ids[1]] });
@@ -343,7 +346,10 @@ describe('unit merge', () => {
     const left = unit(sessionId, layerId, 0, 1000, '甲');
     const middle = unit(sessionId, layerId, 1000, 2000, '中间');
     const right = unit(sessionId, layerId, 2000, 3000, '乙');
-    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: 'Speaker' }) as {
+    const speaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'Speaker',
+    }) as {
       id: string;
     };
     callDesktopSession(sessionId, 'speakers.assign', {

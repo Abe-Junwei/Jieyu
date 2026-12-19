@@ -1,3 +1,4 @@
+import { suspendDirectText, type DirectTextChange } from './manuscriptDirectText';
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
 import { assertSchemeAllowed } from './assetOrthography';
@@ -30,7 +31,7 @@ function edit(
   sessionId: string,
   kind: string,
   input: AssetEdit,
-  apply: (before: AssetSnapshot) => boolean,
+  apply: (before: AssetSnapshot) => boolean | DirectTextChange,
 ): AssetSnapshot {
   let priorLinks: AssetSnapshot['links'] = [];
   return withEditReceipt<AssetSnapshot>(
@@ -47,12 +48,28 @@ function edit(
       if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
       if (before.asset.metadata_revision !== input.assetExpectedRevision)
         throw new Error('asset revision conflict');
-      if (apply(before)) {
+      const applied = apply(before);
+      if (applied !== false) {
         db.prepare(
           `UPDATE project_assets SET metadata_revision=metadata_revision+1,
         updated_at=CASE WHEN ? THEN ? ELSE updated_at END WHERE id=?`,
         ).run(kind === 'assets.patch' ? 1 : 0, new Date().toISOString(), input.assetId);
-        rememberAssetChange(db, sessionId, before, input.assetId);
+        // fieldwork_revision_* also advances the revision for a changed capture.
+        const stored = getProjectAsset(db, input.assetId);
+        const changedCapture = JSON.stringify(stored.capture) !== JSON.stringify(before.capture);
+        if (
+          stored.asset.metadata_revision !==
+          before.asset.metadata_revision + 1 + Number(changedCapture)
+        )
+          throw new Error('asset revision readback failed');
+        rememberAssetChange(
+          db,
+          sessionId,
+          before,
+          input.assetId,
+          undefined,
+          applied === true ? undefined : applied,
+        );
       }
       return getProjectAsset(db, input.assetId);
     },
@@ -113,8 +130,7 @@ export function linkProjectAsset(
     const file = assetContentFile(db, input.assetId);
     const absolute = managedAssetPath(folder, file.relpath);
     assertAssetFileDigest(absolute, file.sha256);
-    insertProjectAssetLink(db, input.assetId, input.target, input.information);
-    return true;
+    return insertProjectAssetLink(db, input.assetId, input.target, input.information) ?? true;
   });
 }
 export function insertProjectAssetLink(
@@ -122,7 +138,7 @@ export function insertProjectAssetLink(
   assetId: string,
   target: AssetTarget,
   information: AssetLinkInformation,
-): void {
+): DirectTextChange | undefined {
   assertAssetTarget(db, target);
   if (target.kind !== 'manuscript' && target.kind !== 'lexeme')
     throw new Error('project and unit asset associations are retired');
@@ -138,11 +154,14 @@ export function insertProjectAssetLink(
       .get(assetId, target.id) !== undefined
   )
     throw new Error('asset target is already linked');
-  const now = new Date().toISOString();
+  const directText =
+    target.kind === 'manuscript' ? suspendDirectText(db, target.id, assetId) : undefined;
+  const now = new Date().toISOString(),
+    id = randomUUID();
   db.prepare(
     `INSERT INTO project_asset_links(id,asset_id,${column},purpose_note,additional_restriction,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`,
   ).run(
-    randomUUID(),
+    id,
     assetId,
     target.id,
     information.purposeNote,
@@ -150,6 +169,15 @@ export function insertProjectAssetLink(
     now,
     now,
   );
+  const stored = getProjectAsset(db, assetId).links.find((link) => link.id === id);
+  if (
+    !stored ||
+    stored[column] !== target.id ||
+    stored.purpose_note !== information.purposeNote ||
+    stored.additional_restriction !== information.additionalRestriction
+  )
+    throw Error('asset link readback failed');
+  return directText;
 }
 function existingLink(before: AssetSnapshot, input: AssetLinkEdit) {
   const link = before.links.find((row) => row.id === input.linkId);
@@ -189,6 +217,8 @@ export function unlinkProjectAsset(
   return edit(db, sessionId, 'assets.unlink', input, (before) => {
     existingLink(before, input);
     db.prepare('DELETE FROM project_asset_links WHERE id=?').run(input.linkId);
+    if (getProjectAsset(db, input.assetId).links.some((link) => link.id === input.linkId))
+      throw Error('asset unlink readback failed');
     return true;
   });
 }

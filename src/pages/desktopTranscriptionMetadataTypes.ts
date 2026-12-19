@@ -22,10 +22,9 @@ export interface TranscriptionMetadata {
     selfCertainty?: UnitSelfCertainty;
     noteCount: number;
     onNoteClick: () => void;
-    addressee?: string;
+    recipientLabel?: string;
     grammarMark?: 'suspect' | 'ungrammatical';
     onOpenRecord?: () => void;
-    onSetAddressee?: (value: string | null) => void;
     languageRanges?: DisplayLanguageRange[];
     onOpenLanguages?: () => void;
     formRanges?: SegmentFormRange[];
@@ -47,7 +46,8 @@ export interface TranscriptionMetadataInput {
     units: readonly {
       id: string;
       textId?: string | null;
-      addressee?: string;
+      recipientIds?: string[];
+      audience?: 'everyone' | 'unknown' | null;
       grammarMark?: 'suspect' | 'ungrammatical';
       languageRanges?: TextLanguageRange[];
       formRanges?: SegmentFormRange[];
@@ -56,6 +56,8 @@ export interface TranscriptionMetadataInput {
   }[];
   refresh: () => Promise<unknown>;
   enabled: boolean;
+  recipientName?: (id: string) => string;
+  showRecipients?: (id: string) => void;
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }
 

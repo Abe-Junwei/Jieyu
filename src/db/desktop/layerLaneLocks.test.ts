@@ -122,5 +122,10 @@ function layer(sessionId: string): string {
 }
 
 function speaker(sessionId: string, name: string): string {
-  return (callDesktopSession(sessionId, 'speakers.create', { name }) as { id: string }).id;
+  return (
+    callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name,
+    }) as { id: string }
+  ).id;
 }

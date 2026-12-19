@@ -147,7 +147,7 @@ it('reuses existing information, adds one association, and undo removes only tha
   const first = f.call<AssetSnapshot>('assets.import', f.input),
     count = f.state().undo.length;
   const candidateId = await f.prepare();
-  const reused = f.call<AssetSnapshot>('assets.import', {
+  const input = {
     candidateId,
     operationId: randomUUID(),
     choice: {
@@ -159,7 +159,17 @@ it('reuses existing information, adds one association, and undo removes only tha
       target: { kind: 'lexeme', id: 'compat-target' },
       information: { purposeNote: 'Context', additionalRestriction: 'Anonymize' },
     },
-  });
+  };
+  const reuse = () => f.call<AssetSnapshot>('assets.import', input);
+  f.db.exec(
+    'CREATE TEMP TRIGGER lost_revision BEFORE UPDATE OF metadata_revision ON project_assets BEGIN SELECT RAISE(IGNORE); END',
+  );
+  expect(reuse).toThrow('asset revision readback failed');
+  expect(f.state().undo).toHaveLength(count);
+  expect(f.call('assets.get', { assetId: first.asset.id })).toEqual(first);
+  f.db.exec('DROP TRIGGER lost_revision');
+  const reused = reuse();
+  expect(reused.asset.metadata_revision).toBe(first.asset.metadata_revision + 1);
   expect(reused.asset.id).toBe(first.asset.id);
   expect(reused.asset.source_text).toBe('Field source');
   expect(reused.asset.updated_at).toBe(first.asset.updated_at);

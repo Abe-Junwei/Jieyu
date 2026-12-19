@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-19
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -11,7 +11,7 @@ depends_on:
 
 # a1／a2 字段与保存技术设计
 
-> 2026-12-18 格式前置验收与结构设计见 [§34–36](#34-候选-50-前置验收复核)，最新切换准备见 [§45](#45-候选-51-生产联合切换准备)。格式 50、51 均未冻结，生产仍为候选 50。人物格式按 §35，取代早期匿名专号、旧列占位及名单宿主提案。
+> 2026-12-18 格式前置验收与结构设计见 [§34–36](#34-候选-50-前置验收复核)，切换准备见 [§45](#45-候选-51-生产联合切换准备)，候选分支的正式入口及验证见 [§46](#46-候选-51-生产联合切换)。格式 50、51 均未冻结。人物格式按 §35，取代早期匿名专号、旧列占位及名单宿主提案。
 >
 > 2026-12-16 修订见[项目人物与语段会话人实施提案](#31-项目人物与语段会话人实施提案)。冲突处按新增产品决定规划，旧正文仍记录当前实施或既有稿件依据。新稿尚未采用。
 
@@ -220,6 +220,8 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 生产验证顺序：主进程输入／事务负例→真实单项保存与历史→JYM／JYT 独立恢复→flag 两态与 f1 Electron／中英文。a1 与 f1 联合退出，不以领域测试独立宣称用户功能交付；详见 tasks。
 
 ## UI 精稿对照
+
+- 候选 51 采用现有[面板规格](../desktop-fieldwork-metadata-panels/design.md#ui-精稿对照)的会话人操作（帧 106、117）和既有语段记录、拆分与合并对话框。菜单沿用 ContextMenu，人物多选暴露勾选与混合状态。标注导入沿用表单选择控件。此次只调整受影响的入口，桌面复验范围见 [§46](#46-候选-51-生产联合切换)。
 
 - 设计状态：现行
 - 设计依据：a1 数据层沿用 [f1 项目信息页](../desktop-fieldwork-metadata-panels/design.md#ui-精稿对照) 的七页签定稿 Pixso 351:1193 与补充状态 364:24074。
@@ -1198,3 +1200,49 @@ node scripts/check-desktop-people-candidate.mjs
 - Node 24.11.1 执行 §45.1 第三条命令，44 个文件 833 项通过。主工作区 npm run typecheck、check:architecture-guard、check:desktop-format-freeze 和 check:desktop-history-coverage -- --base origin/main 通过。历史检查为 257 个方法、276 个场景，零违规只表示登记与规则一致。
 - 独立副本复核生产入口、旧字段及 50 对照通过。定向 2 文件 9 项通过，额外核查匿名导出等量替换、EAF 姓名改变和重做未恢复文稿。另一份独立副本发现 §45.3 分析建议引用缺口，修复前节点和关系两例均可错误撤销，修复后 [11 项撤销回归](../../../../scripts/project-people-import-undo.probe.test.ts)通过。另由未参与实施的审查者在独立副本中交换引用方向，节点指向新人物、关系多选指向导入语段、无关残留三例复审通过。
 - 本轮为切换准备。旧字段退出检查预期返回 1，生产切换继续暂缓。尚未验证 51 正式文件解析与导入预览、生产写入与历史、跨进程并发、真实 Electron 及发布矩阵。两个候选格式均不冻结。
+
+## 46 候选 51 生产联合切换
+
+2026-12-19，基线 5cd5ac2b3。独立分支 codex/people-51 的真实桌面入口使用候选 51。§45 中生产为 50、旧字段未清零的结论仅适用于切换前基线。只用合成项目。两格式均未冻结，不据此发布或打开真实旧库。
+
+### 46.1 写入和兼容
+
+- 新库、打开、交换安装、每日备份与恢复共同校验结构和关系。按兼容方案 B 拒绝旧库、旧 JYT 和 JYM，不原地升级或猜测文本指向。[合成 50 夹具](../../../../scripts/generate-people50-fixture.sh)提供跨版本对照。formatFreeze.record.json 记录本分支候选结构以验证一致性，正式冻结仍按 §29 单独确认。
+- 人物采用持久 ID。编号按 NFKC 与大小写归一判重。已发序号独立保存，撤回创建不回收序号。项目、文稿和材料的角色分别记录，语言引用、授权证明和关系均检查归属。受限姓名从名单、选择器和回执读回路径排除。参与者页保留只读边界。
+- 说话人与受话人的选择基于当前人物和语段状态。根段保存受话集合或特殊范围，子段继承。批量冲突整步拒绝，拆分指定去向，合并处理差异。单步回放和跨步跳转都校验可见范围。历史内部的授权快照不随 history.state 返回。
+- 按 ADR-0183 和用户 2026-12-18 的批准，在历史清单登记受话人文本、单角色旧断言及场景的等效替换。保留原有操作、回放及重开验证，新增[多角色、人物 ID 集和过期选择](../../../../src/db/desktop/historyCoverage.speakers.ts)。登记检查只核对覆盖关系。
+- 普通单稿按所选范围保留身份，内部回执按允许清单裁剪。视频分享先查权限，保存对话框返回后复核依赖，再在副本中重编身份。ProRes 桌面用例在分享包重开后读到说话人 P001、受话人 P002。完整备份保留原始身份和回执。
+
+### 46.2 导入和历史
+
+按 ADR-0191，在授权文件、音频、来源及选择仍匹配时，将人物对应、资料和语段写入同一步。撤销时保留复用人物、撤回新档案，保留原编号账，外部引用阻断整步。重做恢复原 ID。禁止从回收站绕过人物核验单独恢复。文件遵循原有按内容复用规则，回执丢写时回滚数据库和历史，已发布的共享字节可能保留。重选文件后可复用，不能将这些字节作为独占临时文件删除。
+
+直接文本稿挂接原件或关联资料时撤回直接文本授权。逆操作只在来源、身份、权限和修订仍匹配时恢复。资料更新、关联与解除关联、导入及回放在提交前核对写入结果。采集信息触发器的修订增量也计入预期。共享媒体多次导入时，已验证的正反向资料回放只更新匹配的历史修订，外部变更继续阻断。
+
+### 46.3 复验与独立审查
+
+- 使用 Node 24.11.1，执行 `node scripts/check-desktop-people-candidate.mjs`。用 `--inventory` 查看 64 个方法、73 个登记场景，用 `--check-exit` 核对旧字段零命中。另跑 `npm run check:desktop-history-coverage -- --base origin/main`。
+- [正式入口](../../../../scripts/project-people-cutover.probe.test.ts)经真实文件授权、人物编辑、指派、历史和备份后关闭并重开会话。[进程测试](../../../../scripts/project-people-production.probe.test.ts)用第二连接持锁，失败不写入，释放后重试只产生一条回执。子进程在回执提交中退出，重开无人物和发号残留。提交后退出，重开同号重投只读到 P001。
+- 独立审查覆盖人物与导入、转写筛选与冲突、建库与交换恢复。复核修复了筛选下跨步回放、过期改派、授权与资料修订丢写、出处丢写和共享媒体交错回放问题。导入与资料复审 7 文件 161 项通过，含 35 项独立反例。两次导入同一 EAF，中间修改媒体，连续两轮撤销均仅留 P001，重做后会话重开读回 5 人、6 段和原对应。另验完整 JYM 安装重开。
+- 桌面用例按 `npm run test:e2e:desktop-project -- --grep` 定向执行。项目信息与视频使用 Dashboard 开关，语段记录、跨视图徽标及无时间段落使用工作区入口。标注导入对话框由测试宿主驱动，正式导入经 RPC 验证。未恢复已退役菜单，未验收完整人物编辑面板、全量桌面流程或发行包。
+
+### 46.4 本地记录
+
+候选联合套件 49 文件 901 项通过，旧字段 0 文件 0 命中。历史覆盖 258 方法、278 场景、4032 个写入点，零违规。桌面存储、转写与公共菜单回归 204 文件 2228 项通过，限定环境的 projectFlowSeed 在 Electron 命令中单独通过。以上套件有交集。
+
+```bash
+node_modules/.bin/vitest run --maxWorkers=4 src/db/desktop/ src/pages/DesktopMetadataDialog.test.tsx src/pages/*Transcription*.test.* src/pages/*Speaker*.test.* src/pages/*Split*.test.* src/pages/*Merge*.test.* src/components/Timeline*.test.* src/components/ContextMenu*.test.*
+```
+
+Electron 用例分组复跑。项目入口使用 Dashboard，工作区独立测试使用默认入口。开启视频同步时同一 WAV 由视频元素承载，检查仍要求媒体就绪、范围请求返回 206 和 RIFF、定位到 600 ms。确认改派后先移开指针再用键盘进入菜单，避免悬停抢占焦点。
+
+```bash
+export JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1
+export JIEYU_DESKTOP_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
+npm run test:e2e:desktop-project -- --grep 'layer records slice|shared segment badges across views|1b7 approved recording dialog and mixed alignment queue'
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED=1 VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED=false VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0 npm run test:e2e:desktop-project -- --grep '1d-1 annotation creation fields and references'
+export VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=true VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED=true
+export JIEYU_VIDEO_PROXY_TEST_ENCODER=h264_videotoolbox JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=/opt/homebrew/bin/ffmpeg
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=0 npm run test:e2e:desktop-project -- --grep 'layer records slice|shared segment badges across views'
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'project information workspace|video proxy workspace generates switches and reopens prores$'
+```

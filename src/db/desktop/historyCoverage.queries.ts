@@ -181,20 +181,20 @@ export const coverageScenarios = {
     ]);
     expect(f.call('units.list', { layerId: 'absent' })).toEqual([]);
   },
-  'units.record.get|addressee|desktop:call': (verify) => {
+  'units.record.get|grammar|desktop:call': (verify) => {
     const f = fixture(),
       target = { unitId: f.a.unit.id, textLayerId: f.a.unit.layerId };
     const baseline = f.call('units.record.get', target);
-    expect(baseline).toMatchObject({ addressee: null });
+    expect(baseline).toMatchObject({ ungrammatical: false });
     f.call('units.record.update', {
       ...target,
       baseline,
-      patch: { addressee: 'Listener' },
+      patch: { ungrammatical: true },
       operationId: 'listener',
     });
     expect(verify(readEffect(f, target))).toMatchObject({
       textId: f.a.unit.textId,
-      addressee: 'Listener',
+      ungrammatical: true,
     });
   },
   'units.language.get|ranges|desktop:call': (verify) => {

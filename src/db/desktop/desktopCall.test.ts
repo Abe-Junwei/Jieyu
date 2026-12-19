@@ -232,6 +232,7 @@ describe('desktop call', () => {
       startMs: 0,
       endMs: 1,
       text: '父',
+      speakerId: speaker.id,
     }) as { id: string };
     const unit = callDesktopSession(session.sessionId, 'units.create', {
       layerId: layer.id,

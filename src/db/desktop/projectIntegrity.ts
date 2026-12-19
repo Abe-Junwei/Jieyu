@@ -1,3 +1,4 @@
+import { assertPeopleIntegrity } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
 import { readCapturePeriod } from './capturePeriod';
 import { readTextLanguageRangesBatch, languageMembers } from './textLanguageWrite';
@@ -12,6 +13,7 @@ export function assertProjectBusinessIntegrity(
   files?: PackageFiles,
 ): void {
   assertProjectAssetIntegrity(db, files);
+  assertPeopleIntegrity(db);
   if (
     db
       .prepare(

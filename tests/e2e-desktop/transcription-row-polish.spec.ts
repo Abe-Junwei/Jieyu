@@ -33,6 +33,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const unit = units[0]!;
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Kala',
       });
       await desktopCall(page, session, 'speakers.assign', {

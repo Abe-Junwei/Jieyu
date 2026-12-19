@@ -907,14 +907,14 @@ it('requires explicit record choices before splitting and merging, and restores 
     ...target,
     operationId: 'record',
     baseline: initial,
-    patch: { addressee: 'A', ungrammatical: 'suspect', actualForm: 'ta' },
+    patch: { ungrammatical: 'suspect', actualForm: 'ta' },
   };
   const record = f.call<import('./unitRecords').UnitRecord>('units.record.update', update);
   expect(f.call('units.record.update', update)).toEqual(record);
   const preview = f.call<import('./unitSplitTextPlan').SplitTextPreview>('units.splitPreview', {
     unitId: unit.id,
   });
-  expect(preview.recordFields).toHaveLength(3);
+  expect(preview.recordFields).toHaveLength(2);
   const args = { ...target, cutIndex: 2, rawInput: 'tata', baseline: preview.baseline };
   expect(() => f.call('units.split', args)).toThrow('split record choices are incomplete');
   expect(f.call('units.record.get', target)).toEqual(record);
@@ -924,17 +924,15 @@ it('requires explicit record choices before splitting and merging, and restores 
       unitId,
       layerId,
       field,
-      side: field === 'addressee' ? 'both' : 'right',
+      side: 'right',
     })),
   });
   const read = (unitId: string) => f.call('units.record.get', { unitId, textLayerId: layerId });
   expect(read(split.left.id)).toMatchObject({
-    addressee: 'A',
     actualForm: null,
     ungrammatical: false,
   });
   expect(read(split.right.id)).toMatchObject({
-    addressee: 'A',
     actualForm: 'ta',
     ungrammatical: 'suspect',
   });
@@ -953,7 +951,7 @@ it('requires explicit record choices before splitting and merging, and restores 
       value: field === 'ungrammatical' ? false : 'ta',
     })),
   });
-  expect(read(merged.id)).toMatchObject({ addressee: 'A', actualForm: 'ta', ungrammatical: false });
+  expect(read(merged.id)).toMatchObject({ actualForm: 'ta', ungrammatical: false });
   f.call('history.undo', f.request(`manuscript/${made.manuscript.id}`, 'undo', 'undo-merge'));
   expect(read(split.right.id)).toMatchObject({ actualForm: 'ta', ungrammatical: 'suspect' });
   f.call('history.redo', f.request(`manuscript/${made.manuscript.id}`, 'redo', 'redo-merge'));
@@ -1241,7 +1239,7 @@ it('round-trips layer language references and segment records through manuscript
     ...target,
     baseline: f.call('units.record.get', target),
     operationId: 'pack-record',
-    patch: { addressee: 'A', ungrammatical: true, targetForm: 'mãe' },
+    patch: { ungrammatical: true, targetForm: 'mãe' },
   });
   const getForms = { ...target, includeForms: true };
   const current = f.call<import('./unitRecords').UnitRecord>('units.record.get', getForms);
@@ -2515,13 +2513,17 @@ it.each(['speaker', 'default', 'value'])(
     const f = fixture();
     const ref = { targetType: 'language', targetId: 'lang' };
     const input = f.input(f.read('project', 'project'), 'Original', 'delete-ref');
-    if (source === 'speaker')
-      f.db
-        .prepare(
-          "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
-        )
-        .run(JSON.stringify(['lang']));
-    else {
+    if (source === 'speaker') {
+      const { id } = f.call<{ id: string }>('speakers.create', {
+        name: 'S',
+        operationId: 'create-reference',
+      });
+      f.call('speakers.patch', {
+        id,
+        operationId: 'reference',
+        catalogLanguages: { expectedRevision: 0, value: ['lang'] },
+      });
+    } else {
       const definition = createDefinition(f.db, {
         targetType: 'project',
         fieldType: 'ref',
@@ -2853,11 +2855,16 @@ it.each(['jyt', 'selected', 'jym', 'backup'])(
       useDiagnosticStore(null);
     }
     const target = { unitId: id, textLayerId: layer.id };
-    for (const [index, addressee] of ['Previous listener', 'Current listener'].entries()) {
+    const listener = f.call<{ id: string }>('speakers.create', {
+      name: 'Current listener',
+      operationId: 'new-listener',
+    });
+    f.call('speakers.assign', { unitIds: [id], recipientIds: [listener.id], audience: null });
+    for (const [index, actualForm] of ['Previous form', 'Current form'].entries()) {
       f.call('units.record.update', {
         ...target,
         baseline: f.call('units.record.get', target),
-        patch: { addressee },
+        patch: { actualForm },
         operationId: `recipient-${index}`,
       });
     }
@@ -2865,7 +2872,9 @@ it.each(['jyt', 'selected', 'jym', 'backup'])(
     const diagnostics = f.db.prepare('SELECT * FROM diagnostic_deliveries').all();
     expect(diagnostics).toHaveLength(1);
     const people = f.call('speakers.list');
-    expect(people).toMatchObject([{ id: speaker.id, name: 'Current name', pseudonym: 'Alias' }]);
+    expect(people).toContainEqual(
+      expect.objectContaining({ id: speaker.id, name: 'Alias', pseudonym: 'Alias' }),
+    );
     const original = receipts();
     const bytes =
       kind === 'selected'
@@ -2875,7 +2884,8 @@ it.each(['jyt', 'selected', 'jym', 'backup'])(
           : exportDesktopJym(f.db, f.folder, kind === 'backup' ? 'backup' : 'exchange');
     expect(receipts()).toEqual(original);
     const payload = strFromU8(unzipSync(bytes)['data/project.json']!);
-    for (const old of ['Retired name', 'Previous listener', 'Retired title']) {
+    if (kind !== 'backup') expect(payload).not.toContain('Retired name');
+    for (const old of ['Previous form', 'Retired title']) {
       expect(payload.includes(old)).toBe(kind === 'backup');
     }
     const dir = mkdtempSync(join(tmpdir(), 'jieyu-people-readback-'));
@@ -2892,9 +2902,10 @@ it.each(['jyt', 'selected', 'jym', 'backup'])(
     expect(callDesktopSession(session, 'speakers.list', {})).toEqual(people);
     expect(callDesktopSession(session, 'units.get', { id })).toMatchObject({
       speakerId: speaker.id,
+      recipientIds: [listener.id],
     });
     expect(callDesktopSession(session, 'units.record.get', target)).toMatchObject({
-      addressee: 'Current listener',
+      actualForm: 'Current form',
     });
     if (kind === 'backup') {
       expect(

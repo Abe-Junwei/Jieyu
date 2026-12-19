@@ -46,6 +46,7 @@ import {
 } from './sessionHistory';
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
+import { beginSourceReplay } from './manuscriptDirectTextHistory';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
 import type { SourceAlignmentCompleteUndo, SourceAlignmentUndo } from './manuscriptSourceAlignment';
 import {
@@ -67,13 +68,7 @@ import { splitTextPreview } from './unitSplitTextPlan';
 import { undoTextClear, redoTextClear, type TextClearUndo } from './unitTextClear';
 import type Database from 'better-sqlite3';
 import { undoUnitText } from './analysisRestore';
-import {
-  assignSpeaker,
-  clearSpeaker,
-  undoAssignSpeaker,
-  speakerAssignmentMatches,
-  type SpeakerAssignUndo,
-} from './speakerAssign';
+import { redoAssignSpeaker, undoAssignSpeaker, type SpeakerAssignUndo } from './speakerAssign';
 import {
   moveSharedBoundary,
   moveUnitSpan,
@@ -421,6 +416,7 @@ export function reviseSourceAlignmentFrame(
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of book.undo) {
       if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
+      if (frame.edit.undo.directText) undo.directText = frame.edit.undo.directText;
       frame.edit = { kind: 'sourceAlignment', undo };
       frame.operationIds.push(operationId);
       book.revision += 1;
@@ -472,8 +468,10 @@ export function undoSessionEdit(
     if (!frame || (only === 'text' && frame.edit.kind !== 'text')) {
       throw new Error('unit text undo is empty');
     }
+    const finish = beginSourceReplay(db, sessionId, frame, 'undo');
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
+    finish?.();
     if (
       frame.edit.kind === 'metadata' ||
       frame.edit.kind === 'fieldValue' ||
@@ -495,8 +493,10 @@ export function redoSessionEdit(
     const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
     const frame = book?.redo[book.redo.length - 1];
     if (!frame) throw new Error('unit text redo is empty');
+    const finish = beginSourceReplay(db, sessionId, frame, 'redo');
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
+    finish?.();
     if (
       frame.edit.kind === 'metadata' ||
       frame.edit.kind === 'fieldValue' ||
@@ -1120,6 +1120,14 @@ function assertTransformRecords(db: SqliteDatabase, sources: RemovedUnit[]): voi
     splitRecordFields(source)
       .map((field) => JSON.stringify(field))
       .concat(
+        [
+          JSON.stringify([
+            source.unit.parent_unit_id,
+            source.unit.speaker_id,
+            source.unit.audience,
+            source.unit.recipientIds,
+          ]),
+        ],
         source.texts
           .filter((text) => text.form_ranges_json !== '[]')
           .map((text) => JSON.stringify([text.layer_id, text.form_ranges_json])),
@@ -1157,6 +1165,12 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
       cutIndex: undo.cutIndex,
       rawInput: undo.rawInput,
       presets: undo.presets,
+      ...(undo.recipientSide === undefined
+        ? {}
+        : {
+            recipientSide: undo.recipientSide,
+            baseline: splitTextPreview(db, undo.rootId, undo.time ?? undefined).baseline,
+          }),
       ...(undo.recordChoices === undefined
         ? {}
         : {
@@ -1188,6 +1202,7 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
       separator: undo.separator,
       discardAudioIds: undo.discardAudioIds,
       newId: undo.newId,
+      ...(undo.recipientSource === undefined ? {} : { recipientSource: undo.recipientSource }),
       ...(undo.textOverrides === undefined ? {} : { textOverrides: undo.textOverrides }),
       ...(undo.recordChoices === undefined ? {} : { recordChoices: undo.recordChoices }),
       ...(undo.textLayerId === undefined
@@ -1210,16 +1225,7 @@ function redoAssign(
   undo: SpeakerAssignUndo,
 ): { value: Unit[]; edit: SessionEdit } {
   try {
-    if (!speakerAssignmentMatches(db, undo, false)) throw new Error('assign redo is stale');
-    const assigned =
-      undo.speakerId === null
-        ? clearSpeaker(db, { unitIds: undo.rootUnitIds })
-        : assignSpeaker(db, {
-            speakerId: undo.speakerId,
-            unitIds: undo.rootUnitIds,
-          });
-    if (!assigned.undo) throw new Error('assign redo is stale');
-    return { value: assigned.units, edit: { kind: 'assign', undo: assigned.undo } };
+    return { value: redoAssignSpeaker(db, undo), edit: { kind: 'assign', undo } };
   } catch (error) {
     if (error instanceof Error && error.message.endsWith('redo is stale')) throw error;
     throw new Error('assign redo is stale');
@@ -1233,6 +1239,9 @@ function unitFromTree(tree: RemovedUnit): Unit {
     layerId: tree.unit.layer_id,
     textLayerId: tree.unit.layer_id,
     speakerId: tree.unit.speaker_id,
+    audience: tree.unit.audience,
+    recipientIds: tree.unit.recipientIds,
+    interlocutorRevision: tree.unit.interlocutor_revision,
     parentUnitId: tree.unit.parent_unit_id,
     startMs: tree.unit.start_ms,
     endMs: tree.unit.end_ms,

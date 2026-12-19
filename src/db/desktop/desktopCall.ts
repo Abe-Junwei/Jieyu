@@ -1,3 +1,4 @@
+import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { readLanguageRemoval } from './languageRemoval';
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
@@ -163,7 +164,13 @@ import { migrateDefinition, previewMigration } from './customFieldMigration';
 import { readLexemeLinks } from './referenceState';
 import { patchBibliography, redeliverBibliography } from './bibliographyFields';
 import { patchConversation, redeliverConversation } from './conversationFields';
-import { assertSpeakerAssignment, assignSpeaker, clearSpeaker } from './speakerAssign';
+import {
+  assertSpeakerAssignment,
+  assignSpeaker,
+  clearSpeaker,
+  assignmentResult,
+  resolveAssignedSpeaker,
+} from './speakerAssign';
 import { clearLaneLocks, listManuscriptLaneLocks, replaceLaneLocks } from './layerLaneLocks';
 import { createDirectorySpeaker, editDirectorySpeaker } from './speakerHistory';
 import { redeliverSpeaker } from './speakerFields';
@@ -1998,23 +2005,29 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['speakers.createAndAssign']['check']>,
     ) =>
-      withEditReceipt(
+      resolveAssignedSpeaker(
         ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'createAndAssign',
-          payload: input,
-          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
-        },
-        () => {
-          assertSpeakerAssignment(ctx.db, input);
-          if (input.name === '') throw new Error('speaker name is empty');
-          const speaker = createSpeaker(ctx.db, { name: input.name });
-          const assigned = assignSpeaker(ctx.db, { speakerId: speaker.id, unitIds: input.unitIds });
-          if (assigned.undo)
-            rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
-          return { speaker, units: assigned.units };
-        },
+        withEditReceipt(
+          ctx.db,
+          {
+            operationId: input.operationId,
+            kind: 'createAndAssign',
+            payload: input,
+            manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+          },
+          () => {
+            assertSpeakerAssignment(ctx.db, input);
+            if (input.name === '') throw new Error('speaker name is empty');
+            const speaker = createSpeaker(ctx.db, { name: input.name });
+            const assigned = assignSpeaker(ctx.db, {
+              speakerId: speaker.id,
+              unitIds: input.unitIds,
+            });
+            if (assigned.undo)
+              rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
+            return { speakerId: speaker.id, units: assignmentResult(assigned.units) };
+          },
+        ),
       ),
   },
   'speakers.list': {
@@ -2035,7 +2048,7 @@ const operationHandlers = {
           const changed = assignSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
-          return changed.units;
+          return assignmentResult(changed.units);
         },
       ),
   },
@@ -2054,7 +2067,7 @@ const operationHandlers = {
           const changed = clearSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
-          return changed.units;
+          return assignmentResult(changed.units);
         },
       ),
   },
@@ -2629,7 +2642,7 @@ const operationHandlers = {
         () =>
           rememberCreatedManuscript(
             ctx,
-            createManuscript(ctx.db, { title: input.title, mediaId: null }),
+            createManuscript(ctx.db, { title: input.title, mediaId: null }, 'directText'),
           ),
       );
     },
@@ -3018,7 +3031,15 @@ function runContract(
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {
-      if (!interruptsHistory(method)) return run(ctx, input);
+      if (!interruptsHistory(method)) {
+        const finish =
+          method === 'assets.import'
+            ? undefined
+            : beginSourceStep(project.db, sessionId, method, input);
+        const result = run(ctx, input);
+        finish?.();
+        return result;
+      }
       const changedScopes = prepareHistoryInterruption(project.db, sessionId, method, input);
       const result = run(ctx, input);
       interruptHistory(sessionId, changedScopes(result), method);
@@ -3042,7 +3063,45 @@ function runContract(
         if (inspection.status === 'conflict') throw new Error('operation id conflict');
         if (inspection.status === 'committed') return inspection.result;
       }
-      assertUnitViewEdit(project.db, method, input);
+      const view = input.viewScope;
+      if (
+        view &&
+        (method === 'units.undo' ||
+          method === 'units.redo' ||
+          method === 'history.undo' ||
+          method === 'history.redo' ||
+          method === 'history.jump')
+      ) {
+        const books = readHistory().books.get(sessionId);
+        const id = view.manuscriptId;
+        const scope = method.startsWith('history.')
+          ? (input.scopeId as import('./sessionHistory').HistoryScope)
+          : manuscriptScope(id);
+        if (method === 'units.undo' || method === 'units.redo') {
+          if (
+            id !==
+            sessionEditManuscript(
+              sessionId,
+              typeof input.manuscriptId === 'string' ? input.manuscriptId : undefined,
+            )
+          )
+            throw Error('view targets do not belong to manuscript');
+        }
+        if (view.kind === 'units') {
+          const visible = new Set(view.unitIds);
+          const frames =
+            method === 'history.jump'
+              ? historyPath(books, epoch, desktopOperations['history.jump'].check(raw)).frames
+              : (books?.get(scope)?.[method.endsWith('.undo') ? 'undo' : 'redo'].slice(-1) ?? []);
+          for (const { edit } of frames)
+            if (
+              edit.kind === 'assign' &&
+              edit.undo.manuscriptId === id &&
+              edit.undo.units.some((row) => !visible.has(row.id))
+            )
+              throw Error('view excludes hidden unit');
+        }
+      } else assertUnitViewEdit(project.db, method, input);
       return execute();
     })();
   } finally {

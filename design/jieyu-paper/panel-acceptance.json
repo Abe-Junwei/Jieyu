@@ -358,20 +358,20 @@
   {
     "scope": "info-basemap-menu",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T03:25:17.503Z",
+    "capturedAt": "2026-12-18T23:51:10.781Z",
     "light": {
-      "image": "c30f545c428b961f",
+      "image": "addefb3ab94a54ef",
       "focused": 3
     },
     "dark": {
-      "image": "72e0f63d00878926",
+      "image": "d392a797e45920c6",
       "focused": 3
     },
     "files": {
-      "src/components/ContextMenu.tsx": "047d9eb55017d7a6",
+      "src/components/ContextMenu.tsx": "dd22d111c0e0750b",
       "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
     },
-    "keyboard": "底图菜单方向键、Home、End 逐项移动，Esc 回到切换地图，再点触发器收起，选择配置后焦点进入地址框。",
+    "keyboard": "底图菜单键盘焦点及 Esc 回退，中英文语段菜单键盘选择受话人并检查勾选与冲突确认。",
     "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
     "related": [
       {
@@ -417,7 +417,10 @@
         "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
         "error": "限制菜单高度并滚动 80 像素后关闭，验证退场副本未返回顶部，且退场后无残留。"
       }
-    ]
+    ],
+    "exceptions": {
+      "42641206a513b504": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。"
+    }
   },
   {
     "scope": "settings-appearance",
@@ -1083,11 +1086,44 @@
     ]
   },
   {
+    "capturedAt": "2026-12-18T14:06:45.873Z",
+    "light": {
+      "image": "0ad99209bdec35fb",
+      "focused": 14
+    },
+    "dark": {
+      "image": "afed7ac29c6f02a6",
+      "focused": 14
+    },
+    "scope": "annotation-import",
+    "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
+    "files": {
+      "src/pages/DesktopAnnotationImportDialog.tsx": "23b7d6aa3dddcfe0"
+    },
+    "keyboard": "初始焦点在转写稿名称，未指定人物时聚焦对应选择框，选定后继续检查来源字段。",
+    "error": "人物未对应时显示必填错误并阻止提交，补充人物后验证来源字段。",
+    "related": [
+      {
+        "scope": "annotation-import",
+        "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
+        "capturedAt": "2026-12-18T14:06:38.049Z",
+        "light": {
+          "image": "2060ed56f476258d",
+          "focused": 14
+        },
+        "dark": {
+          "image": "66ad608a138697cb",
+          "focused": 14
+        },
+        "result": "英文亮暗主题和可用控件焦点复核。"
+      }
+    ]
+  },
+  {
     "capturedAt": "2026-12-15T11:54:34.454Z",
     "scope": "annotation-import",
     "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
     "files": {
-      "src/pages/DesktopAnnotationImportDialog.tsx": "5d08e0167e91d0f9",
       "src/styles/foundation/panel-primitives.css": "b1531e03312e52e3"
     },
     "light": {
@@ -1502,36 +1538,36 @@
     ]
   },
   {
-    "capturedAt": "2026-12-12T12:57:29.649Z",
-    "scope": "project-purge",
-    "spec": "tests/e2e-desktop/project-centers.spec.ts",
-    "files": {
-      "src/pages/DesktopProjectCenterItems.tsx": "b36bc4acf2a1b8bb"
-    },
+    "capturedAt": "2026-12-18T14:06:47.629Z",
     "light": {
-      "image": "c880e3696e926b74",
-      "focused": 3
+      "image": "29cd67af312a12ce",
+      "focused": 5
     },
     "dark": {
-      "image": "0549e34b0229fec6",
-      "focused": 3
+      "image": "32830eabf24a8d21",
+      "focused": 5
     },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "删除失败后条目保留，刷新并重试，重启后核对结果，无重复 Toast。",
+    "scope": "retracted-import",
+    "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
+    "files": {
+      "src/pages/DesktopProjectCenterItems.tsx": "0ef0f28f654b4b0b"
+    },
+    "keyboard": "亮暗主题检查可用控件焦点环，普通恢复按钮禁用，永久删除按钮可聚焦。",
+    "error": "已撤销导入的转写稿显示原会话重做或重新导入提示，保留期限仍可见。",
     "related": [
       {
-        "scope": "center-purge-failure",
-        "spec": "tests/e2e-desktop/project-centers.spec.ts",
-        "capturedAt": "2026-12-12T14:54:23.400Z",
+        "scope": "retracted-import",
+        "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
+        "capturedAt": "2026-12-18T14:06:40.260Z",
         "light": {
-          "image": "352cbc16ba2f2397",
-          "focused": 1
+          "image": "75d87c54b55b8fb3",
+          "focused": 5
         },
         "dark": {
-          "image": "529e8a1956e07a6a",
-          "focused": 1
+          "image": "e3c7b49515b725c4",
+          "focused": 5
         },
-        "result": "删除失败后条目保留，刷新并重试，重启后核对结果，无重复 Toast。"
+        "result": "英文亮暗主题和可用控件焦点复核。"
       }
     ]
   },
@@ -1613,22 +1649,40 @@
     ]
   },
   {
-    "capturedAt": "2026-12-12T09:54:56.884Z",
+    "capturedAt": "2026-12-18T23:59:49.798Z",
     "scope": "split-shared",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopRecordTransformFields.tsx": "c7667e5932cb2f49"
+      "src/pages/DesktopRecordTransformFields.tsx": "5d674772b9e1ae45",
+      "src/pages/DesktopTranscriptionSplitDialog.tsx": "3aeb8355cbf559ac",
+      "src/pages/useDesktopSplitConfirmation.tsx": "d443a3c7e296c2ab"
     },
     "light": {
-      "image": "3db68dd35f505b15",
-      "focused": 6
+      "image": "d2fc8aaeb9ef8165",
+      "focused": 5
     },
     "dark": {
-      "image": "8c4d62e11c43af74",
-      "focused": 6
+      "image": "6d78429f0fb47682",
+      "focused": 5
     },
-    "keyboard": "Tab 1→2→3→4→5→0，Shift+Tab 5→4→3→2→1→0，关闭后 MAIN",
-    "error": "同一拆分流程另验无时间片段的写入失败"
+    "keyboard": "亮暗逐控件检查可见焦点，Esc 取消拆分。",
+    "error": "拆分预览过期后重置受话人去向，禁用确认并保持原段。",
+    "related": [
+      {
+        "scope": "split-shared",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-19T00:00:07.402Z",
+        "light": {
+          "image": "88f6cdb731c6635b",
+          "focused": 5
+        },
+        "dark": {
+          "image": "c731b605b0022c05",
+          "focused": 5
+        },
+        "result": "中文亮暗各检查全部可用控件的可见焦点，操作与英文用例一致。"
+      }
+    ]
   },
   {
     "capturedAt": "2026-12-15T01:57:15.669Z",
@@ -1819,37 +1873,37 @@
     "error": "关系预览失败后更改选项重算"
   },
   {
-    "capturedAt": "2026-12-15T01:57:30.402Z",
-    "scope": "merge-multiple",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-18T23:59:48.965Z",
+    "scope": "merge",
+    "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionMergeDialog.tsx": "6d6bcffba7e6ac5f",
-      "src/pages/useDesktopTranscriptionMergeController.tsx": "79fe9382d454a0bf"
+      "src/pages/DesktopTranscriptionMergeDialog.tsx": "a054ebd50645ae56",
+      "src/pages/useDesktopTranscriptionMergeController.tsx": "be5a20a325346514"
     },
     "light": {
-      "image": "19ba59cbcd246a93",
-      "focused": 6
+      "image": "9e8f6750193f60aa",
+      "focused": 5
     },
     "dark": {
-      "image": "65dc718be9494529",
-      "focused": 6
+      "image": "637d157954e3d31a",
+      "focused": 5
     },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "取消默认焦点，模拟写入失败后弹窗内提示，确认可重试",
+    "keyboard": "逐控件核对亮暗焦点，键盘撤销后读回左右段原受话人。",
+    "error": "两段受话人不同时禁止直接合并，指定来源及语法标记后复核结果。",
     "related": [
       {
-        "scope": "merge-single",
-        "spec": "tests/e2e-desktop/project-flow.spec.ts",
-        "capturedAt": "2026-12-15T02:04:25.194Z",
+        "scope": "merge",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-19T00:00:06.585Z",
         "light": {
-          "image": "cc2aff2e3a864201",
-          "focused": 4
+          "image": "c0f3354878dadc76",
+          "focused": 5
         },
         "dark": {
-          "image": "7a8ef731c5cad1be",
-          "focused": 4
+          "image": "ce38cc5fb0152de6",
+          "focused": 5
         },
-        "result": "普通合并只显示页脚取消，取消后两个句段的原文保留。"
+        "result": "中文亮暗各检查全部可用控件的可见焦点，操作与英文用例一致。"
       }
     ]
   },
@@ -1888,40 +1942,56 @@
     ]
   },
   {
-    "capturedAt": "2026-12-15T01:58:11.346Z",
-    "scope": "untimed-split",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionSplitDialog.tsx": "173d64638fe6b213"
-    },
-    "light": {
-      "image": "a0d7ea5d5e2dcc54",
-      "focused": 5
-    },
-    "dark": {
-      "image": "d4a8e58389645c73",
-      "focused": 5
-    },
-    "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
-    "error": "无时间拆分写入失败，另查共享拆分键盘操作"
-  },
-  {
-    "capturedAt": "2026-12-15T01:57:13.952Z",
+    "capturedAt": "2026-12-18T23:59:43.808Z",
     "scope": "unit-record",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopUnitRecordDialog.tsx": "6b55aefa871134eb"
+      "src/pages/DesktopUnitRecordDialog.tsx": "38e9b20dbb75d1fa",
+      "src/pages/useDesktopUnitRecord.tsx": "0a386ac2b214113a",
+      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "b3e1b1e1a5704f6e"
     },
     "light": {
-      "image": "9e286b86ae83ddd8",
-      "focused": 3
+      "image": "dd37826c3323cc37",
+      "focused": 6
     },
     "dark": {
-      "image": "9183f4176ec30281",
-      "focused": 3
+      "image": "cd1a8ed8a0f47ee1",
+      "focused": 6
     },
-    "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
-    "error": "片段记录保存失败和回执不明后查回"
+    "keyboard": "中英文键盘选择受话人，Esc 退出，撤销和重做后检查徽标与人物 ID。",
+    "error": "选择现有说话人为受话人须确认改派，确认前写入状态不变。",
+    "related": [
+      {
+        "scope": "unit-record",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-19T00:00:01.357Z",
+        "light": {
+          "image": "b7a6b3ca504d0cdc",
+          "focused": 6
+        },
+        "dark": {
+          "image": "7aab9ff753bdbf2f",
+          "focused": 6
+        },
+        "result": "中文亮暗各检查全部可用控件的可见焦点，操作与英文用例一致。"
+      },
+      {
+        "capturedAt": "2026-12-18T11:52:27.527Z",
+        "scope": "create-and-assign-speaker",
+        "spec": "tests/e2e-desktop/project-flow.spec.ts",
+        "light": {
+          "image": "a3c8ff6a3f4ef2b6",
+          "focused": 2
+        },
+        "dark": {
+          "image": "126cbcfe34aae39f",
+          "focused": 2
+        },
+        "keyboard": "中英文亮暗逐项检查姓名框和取消按钮焦点，空姓名禁用提交。填名后提交关闭，键盘撤销重做核对三张卡片。",
+        "error": "控制器模拟过期，重试沿用原状态，切换视图关闭窗口。桌面验证指派过期提示及改名后重新选择。",
+        "result": "历史采集的新建并指派场景。当前变更在会话人指派入口验收。"
+      }
+    ]
   },
   {
     "capturedAt": "2026-12-15T01:57:25.332Z",
@@ -2106,24 +2176,6 @@
     },
     "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
     "error": "解除录音关联失败后重试"
-  },
-  {
-    "capturedAt": "2026-12-18T11:52:27.527Z",
-    "scope": "create-and-assign-speaker",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
-    "files": {
-      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "8b1d518cbeb0163d"
-    },
-    "light": {
-      "image": "a3c8ff6a3f4ef2b6",
-      "focused": 2
-    },
-    "dark": {
-      "image": "126cbcfe34aae39f",
-      "focused": 2
-    },
-    "keyboard": "中英文亮暗逐项检查姓名框和取消按钮焦点，空姓名禁用提交。填名后提交关闭，键盘撤销重做核对三张卡片。",
-    "error": "控制器模拟过期，重试沿用原状态，切换视图关闭窗口。桌面验证指派过期提示及改名后重新选择。"
   },
   {
     "capturedAt": "2026-12-12T13:28:17.769Z",
@@ -2809,7 +2861,7 @@
     "scope": "pending-assign",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7c7638f3a6a6f0cf"
+      "src/pages/DesktopUntimedPendingGroups.tsx": "7929ab57d889a95f"
     },
     "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
     "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
@@ -2826,13 +2878,13 @@
       "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
       "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
     },
-    "capturedAt": "2026-12-12T14:18:03.816Z",
+    "capturedAt": "2026-12-19T00:00:29.360Z",
     "light": {
-      "image": "5ec06fe0c5299156",
+      "image": "47e2f2ede4d2c4e6",
       "focused": 5
     },
     "dark": {
-      "image": "4afe184c4b6ba8fe",
+      "image": "5648b6bffb3d3d45",
       "focused": 5
     },
     "related": [
@@ -4938,17 +4990,17 @@
   {
     "scope": "info-workspace-people",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T09:09:01.678Z",
+    "capturedAt": "2026-12-18T23:51:29.100Z",
     "light": {
-      "image": "3c21e80a71206656",
+      "image": "e9aab8a6abfd88ec",
       "focused": 5
     },
     "dark": {
-      "image": "b28fb2354fe6b8f2",
+      "image": "3b867ea7e6d76565",
       "focused": 5
     },
     "files": {
-      "src/pages/ProjectParticipants.tsx": "62c0fe360df0a1cf"
+      "src/pages/ProjectParticipants.tsx": "50efc8e28348440b"
     },
     "keyboard": "检查搜索框、角色与选中人物的亮暗键盘焦点，详情在页内展示。",
     "error": "英文搜索无匹配显示 0 people，隐藏详情。清空后恢复 1 person 和原人物，中文同步核对人数。"

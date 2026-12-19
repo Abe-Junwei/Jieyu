@@ -5,6 +5,7 @@ import type { SessionEdit } from './sessionEdit';
 type SqliteDatabase = InstanceType<typeof Database>;
 export type HistoryScope = `project/${string}` | `manuscript/${string}`;
 export interface HistoryFrame {
+  sources?: Map<string, import('./manuscriptDirectTextHistory').SourceTransition>;
   frameId: string;
   mergeable: boolean;
   segment?: number;
@@ -213,8 +214,12 @@ export interface HistoryRequest {
 }
 export function historyState(sessionId: string, scope: HistoryScope) {
   const book = readHistory().books.get(sessionId)?.get(scope);
-  const describe = ({ edit, mergeable: _mergeable, ...frame }: HistoryFrame) => ({
-    ...frame,
+  const describe = ({ edit, frameId, segment, scopeIds, groupId, operationIds }: HistoryFrame) => ({
+    frameId,
+    ...(segment === undefined ? {} : { segment }),
+    scopeIds,
+    groupId,
+    operationIds,
     kind: edit.kind,
   });
   return {

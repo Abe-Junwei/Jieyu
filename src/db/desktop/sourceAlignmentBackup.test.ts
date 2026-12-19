@@ -173,7 +173,10 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
   it('rejects a speaker operation id before creating or rotating alignment backups', async () => {
     const f = setupDeletableAlignment();
     const operationId = 'speaker-edit';
-    const { id } = call<{ id: string }>(f.sessionId, 'speakers.create', { name: 'First' });
+    const { id } = call<{ id: string }>(f.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'First',
+    });
     call(f.sessionId, 'speakers.patch', {
       id,
       operationId,

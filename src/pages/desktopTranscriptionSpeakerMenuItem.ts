@@ -8,18 +8,61 @@ export interface TranscriptionSpeakerMenu {
   currentId: string | null;
   values?: readonly (string | null)[];
   owningSegment?: boolean;
-  addressee?: TranscriptionAddresseeMenu | undefined;
+  recipients?: RecipientMenu | undefined;
   disabledReason?: string | undefined;
   onAssign: (speakerId: string) => void;
   onCreate?: () => void;
   onClear: () => void;
 }
 
-export interface TranscriptionAddresseeMenu {
-  value?: string | undefined;
-  assign: (name: string) => void;
-  enterText: () => void;
-  clear: () => void;
+export interface RecipientMenu {
+  counts: Map<string, number>;
+  total: number;
+  current: 'everyone' | 'unknown' | null;
+  active: boolean;
+  toggle: (id: string) => void;
+  scope: (kind: 'everyone' | 'unknown' | null) => void;
+}
+
+export function recipientItems(
+  locale: Locale,
+  menu: RecipientMenu,
+  roster: readonly { id: string; name: string }[],
+): ContextMenuItem[] {
+  const rows: ContextMenuItem[] = roster.map(({ id, name }) => {
+    const count = menu.counts.get(id) ?? 0;
+    return {
+      id,
+      label: name,
+      selectionVariant: 'check',
+      multiSelect: true,
+      selectionState: count === menu.total ? 'selected' : count > 0 ? 'mixed' : 'unselected',
+      ...(count > 0 && count !== menu.total
+        ? {
+            meta:
+              t(locale, 'app.desktopTranscription.recipientMixed') +
+              ' ' +
+              count +
+              ' / ' +
+              menu.total,
+          }
+        : {}),
+      onClick: () => menu.toggle(id),
+    };
+  });
+  for (const kind of ['everyone', 'unknown'] as const)
+    rows.push({
+      label: t(
+        locale,
+        kind === 'everyone'
+          ? 'app.desktopTranscription.recipientEveryone'
+          : 'app.desktopTranscription.recipientUnknown',
+      ),
+      separatorBefore: kind === 'everyone' && roster.length > 0,
+      selectionState: menu.current === kind ? 'selected' : 'unselected',
+      onClick: () => menu.scope(kind),
+    });
+  return rows;
 }
 
 export function transcriptionSpeakerMenuItem(
@@ -58,7 +101,7 @@ export function transcriptionSpeakerMenuItem(
     onClick: speakers.onClear,
   };
   if (featureFlags.desktopLayerRecordsEnabled) {
-    const { addressee } = speakers;
+    const { recipients } = speakers;
     const assign = t(locale, 'app.desktopTranscription.assignInterlocutor');
     return {
       label: t(locale, 'app.desktopTranscription.interlocutor'),
@@ -75,28 +118,17 @@ export function transcriptionSpeakerMenuItem(
         },
         {
           label: t(locale, 'workspace.annotation.addressee'),
-          disabled: !addressee,
-          ...(addressee && {
+          disabled: !recipients,
+          ...(recipients && {
             children: [
               {
                 label: assign,
-                children: [
-                  ...roster.map(({ id, name }) => ({
-                    id,
-                    label: name,
-                    onClick: () => addressee.assign(name),
-                  })),
-                  {
-                    label: t(locale, 'app.desktopTranscription.addresseeFreeText'),
-                    onClick: addressee.enterText,
-                    separatorBefore: roster.length > 0,
-                  },
-                ],
+                children: recipientItems(locale, recipients, roster),
               },
               {
                 label: t(locale, 'app.desktopTranscription.speakerClear'),
-                disabled: !addressee.value,
-                onClick: addressee.clear,
+                disabled: !recipients.active,
+                onClick: () => recipients.scope(null),
               },
             ],
           }),

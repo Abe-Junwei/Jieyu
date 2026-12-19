@@ -343,6 +343,12 @@ export function createDesktopClient(
       }
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
       if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      if (
+        method === 'speakers.assign' &&
+        error instanceof Error &&
+        error.message.includes('speaker recipient conflict')
+      )
+        throw error;
       try {
         return await once(sessionId, method, args);
       } catch (retryError) {
@@ -559,9 +565,19 @@ export function createDesktopClient(
     listManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.list', {}),
     getProject: (sessionId: string) => once(sessionId, 'project.get', {}),
     getProjectOverview: (sessionId: string) => once(sessionId, 'project.overview', {}),
+    previewImport: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
+      once(sessionId, 'exchange.previewImport', {
+        grantId: input.grantId,
+        ...(input.rolesGrantId === undefined ? {} : { rolesGrantId: input.rolesGrantId }),
+      }),
     importFile: (
       sessionId: string,
-      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      input: {
+        grantId: string;
+        rolesGrantId?: string;
+        configuration?: AnnotationImportFields;
+        participants?: import('./annotationParticipants').ImportPeople;
+      },
       operationId?: string,
     ) => receipted(sessionId, 'exchange.importFile', input, operationId),
     releaseImport: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
@@ -571,7 +587,12 @@ export function createDesktopClient(
       }),
     inspectImport: (
       sessionId: string,
-      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      input: {
+        grantId: string;
+        rolesGrantId?: string;
+        configuration?: AnnotationImportFields;
+        participants?: import('./annotationParticipants').ImportPeople;
+      },
       operationId: string,
     ) =>
       once(sessionId, 'units.inspectEdit', {
@@ -878,6 +899,7 @@ export function createDesktopClient(
     splitUnit: (
       sessionId: string,
       input: {
+        recipientSide?: 'left' | 'right' | 'both';
         recordChoices?: SplitRecordChoice[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
@@ -906,6 +928,7 @@ export function createDesktopClient(
     mergeUnits: (
       sessionId: string,
       input: {
+        recipientSource?: string;
         recordChoices?: MergeRecordChoice[];
         operationId?: string;
         unitIds?: string[];
@@ -1041,7 +1064,7 @@ export function createDesktopClient(
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
       receipted(sessionId, 'bridges.update', input),
-    createSpeaker: (sessionId: string, input: { name: string }) =>
+    createSpeaker: (sessionId: string, input: { name: string | null; code?: string }) =>
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
@@ -1050,7 +1073,10 @@ export function createDesktopClient(
     listSpeakers: (sessionId: string) => once(sessionId, 'speakers.list', {}),
     assignSpeaker: (
       sessionId: string,
-      input: { speakerId: string; unitIds: string[]; assignmentBasis: string },
+      input: import('../../desktop/speakerAssignmentBasis').AssignmentChange & {
+        unitIds: string[];
+        assignmentBasis: string;
+      },
     ) => receipted(sessionId, 'speakers.assign', input),
     clearSpeaker: (sessionId: string, input: { unitIds: string[]; assignmentBasis: string }) =>
       receipted(sessionId, 'speakers.clear', input),

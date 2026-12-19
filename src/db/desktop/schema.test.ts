@@ -42,12 +42,9 @@ function seed(db: SqliteDatabase): void {
     db.prepare(
       "INSERT INTO project_assets(id,media_id,media_qualification_status,display_name,created_at,updated_at) VALUES (?,?,'ready',?,?,?)",
     ).run(id, id, id, T, T);
-  db.prepare('INSERT INTO speakers (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)').run(
-    'sp',
-    'A',
-    T,
-    T,
-  );
+  db.prepare(
+    "INSERT INTO speakers (id, name, created_at, updated_at, code, code_key) VALUES (?, ?, ?, ?, 'sp', 'SP')",
+  ).run('sp', 'A', T, T);
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"und":"一"}', 'm1', T, T);
@@ -122,6 +119,9 @@ describe('desktop project schema', () => {
         .all()
         .map((row) => (row as { name: string }).name),
     ).toEqual([
+      'import_retracted',
+      'direct_text',
+      'cloud_processing',
       'id',
       'title_json',
       'description',
@@ -160,7 +160,8 @@ describe('desktop project schema', () => {
         .all()
         .map((row) => (row as { name: string }).name),
     ).toEqual([
-      'addressee',
+      'interlocutor_revision',
+      'audience',
       'id',
       'layer_id',
       'speaker_id',
@@ -232,8 +233,8 @@ describe('desktop project schema', () => {
       layer(db, 'other', 'ms1', 'second');
       db.exec(`
         UPDATE layers SET is_default=1 WHERE id='l';
-        INSERT INTO units (id,layer_id,sort_order,created_at,updated_at,addressee)
-          VALUES ('u','l',0,'now','now','A');
+        INSERT INTO units (id,layer_id,sort_order,created_at,updated_at,audience)
+          VALUES ('u','l',0,'now','now','everyone');
         INSERT INTO unit_texts (id,unit_id,layer_id,role,body,updated_at,ungrammatical,actual_form)
           VALUES ('t','u','l','transcription','','now',1,'an');
       `);
@@ -276,6 +277,10 @@ describe('desktop project schema', () => {
     ]);
     expect(names).toEqual([
       { name: 'analysis_candidates' },
+      { name: 'asset_people' },
+      { name: 'asset_roles' },
+      { name: 'asset_sensitivity' },
+      { name: 'asset_terms' },
       { name: 'attachment_files' },
       { name: 'bibliography' },
       { name: 'conversations' },
@@ -299,7 +304,10 @@ describe('desktop project schema', () => {
       { name: 'lexemes' },
       { name: 'local_id_map' },
       { name: 'manuscript_languages' },
+      { name: 'manuscript_people' },
+      { name: 'manuscript_roles' },
       { name: 'manuscript_source_alignments' },
+      { name: 'manuscript_terms' },
       { name: 'manuscripts' },
       { name: 'media' },
       { name: 'media_cleanups' },
@@ -309,19 +317,26 @@ describe('desktop project schema', () => {
       { name: 'notes' },
       { name: 'orthographies' },
       { name: 'orthography_bridges' },
+      { name: 'participant_terms' },
+      { name: 'person_languages' },
+      { name: 'person_serials' },
       { name: 'points' },
       { name: 'project' },
       { name: 'project_asset_links' },
       { name: 'project_assets' },
       { name: 'project_languages' },
+      { name: 'project_members' },
+      { name: 'project_roles' },
       { name: 'project_source_files' },
       { name: 'reception_batches' },
       { name: 'sources' },
+      { name: 'speaker_consent_evidence' },
       { name: 'speakers' },
       { name: 'text_save_receipts' },
       { name: 'token_lexeme_links' },
       { name: 'tokens' },
       { name: 'transcription_acceptances' },
+      { name: 'unit_recipients' },
       { name: 'unit_span_maps' },
       { name: 'unit_text_audios' },
       { name: 'unit_text_drafts' },
@@ -556,6 +571,7 @@ describe('desktop project schema', () => {
         .all()
         .map((row) => (row as { name: string }).name),
     ).toEqual([
+      'cloud_processing',
       'id',
       'media_id',
       'file_id',

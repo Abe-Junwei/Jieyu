@@ -19,13 +19,13 @@ export async function projectPeople(
 ) {
   const rows = await client.listSpeakers(sessionId);
   return rows.map(
-    ({ id, role, pseudonym, consentStatus, accessRights, name, gender, birthYear }) => {
+    ({ id, directoryRoles, pseudonym, consentStatus, accessRights, name, gender, birthYear }) => {
       const limited =
         (accessRights != null && accessRights !== 'open') ||
         (consentStatus != null && consentStatus !== 'granted');
       return {
         id,
-        role: role ?? ('unassigned' as const),
+        roles: directoryRoles ?? [],
         pseudonym,
         name: limited ? null : name,
         gender: limited ? null : gender,
@@ -57,7 +57,20 @@ export function ProjectParticipants({
   );
   const current = rows.find((p) => p.id === selected) ?? rows[0];
   const activeRole = current?.id === selected ? activeGroup : 'all';
-  const roleLabel = (role: People[number]['role'] | 'all') => t(locale, `app.projectInfo.${role}`);
+  const roles = new Map<string, string>([['all', t(locale, 'app.projectInfo.all')]]);
+  for (const person of rows)
+    for (const item of person.roles) {
+      const key = item.id;
+      const builtin =
+        key === 'speaker' || key === 'translator' || key === 'annotator' || key === 'researcher';
+      roles.set(
+        'term/' + key,
+        item.builtin && builtin ? t(locale, `app.projectInfo.${key}`) : item.label,
+      );
+    }
+  const unassigned = t(locale, 'app.projectInfo.unassigned');
+  roles.set('unassigned', unassigned);
+
   const title = t(locale, 'app.projectInfo.participants');
   if (!people)
     return people === null ? (
@@ -84,43 +97,47 @@ export function ProjectParticipants({
             onChange={(e) => search(e.target.value)}
           />
         </header>
-        {(['all', 'speaker', 'researcher', 'translator', 'annotator', 'unassigned'] as const).map(
-          (role) => {
-            const group = rows.filter((p) => role === 'all' || p.role === role);
-            if (!group.length) return null;
-            return (
-              <details key={role} open={role === 'all'}>
-                <summary>
-                  <JieyuIcon name="ChevronRight" />
-                  {roleLabel(role)}
-                  <small>{group.length}</small>
-                </summary>
-                {group.map((person) => (
-                  <PanelButton
-                    key={person.id}
-                    className="directory-choice"
-                    variant="ghost"
-                    aria-current={current?.id === person.id && role === activeRole}
-                    onClick={() => {
-                      scroll.current =
-                        directory.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
-                      setActiveGroup(role);
-                      choose(person.id);
-                      show(true);
-                      requestAnimationFrame(() =>
-                        directory.current?.parentElement
-                          ?.querySelector<HTMLButtonElement>('.directory-return')
-                          ?.focus(),
-                      );
-                    }}
-                  >
-                    {label(person)}
-                  </PanelButton>
-                ))}
-              </details>
-            );
-          },
-        )}
+        {[...roles.keys()].map((role) => {
+          const group = rows.filter(
+            (p) =>
+              role === 'all' ||
+              (role === 'unassigned'
+                ? p.roles.length === 0
+                : p.roles.some((item) => 'term/' + item.id === role)),
+          );
+          if (!group.length) return null;
+          return (
+            <details key={role} open={role === 'all'}>
+              <summary>
+                <JieyuIcon name="ChevronRight" />
+                {roles.get(role)}
+                <small>{group.length}</small>
+              </summary>
+              {group.map((person) => (
+                <PanelButton
+                  key={person.id}
+                  className="directory-choice"
+                  variant="ghost"
+                  aria-current={current?.id === person.id && role === activeRole}
+                  onClick={() => {
+                    scroll.current =
+                      directory.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
+                    setActiveGroup(role);
+                    choose(person.id);
+                    show(true);
+                    requestAnimationFrame(() =>
+                      directory.current?.parentElement
+                        ?.querySelector<HTMLButtonElement>('.directory-return')
+                        ?.focus(),
+                    );
+                  }}
+                >
+                  {label(person)}
+                </PanelButton>
+              ))}
+            </details>
+          );
+        })}
         {!current && (
           <p>
             {t(
@@ -137,7 +154,9 @@ export function ProjectParticipants({
             <div className="info-title">
               <h2>{label(current)}</h2>
               <small>
-                {roleLabel(current.role)} · {t(locale, 'app.projectInfo.readOnly')}
+                {current.roles.map((item) => roles.get('term/' + item.id)).join(' · ') ||
+                  unassigned}{' '}
+                · {t(locale, 'app.projectInfo.readOnly')}
               </small>
               <InfoSummary
                 rows={[

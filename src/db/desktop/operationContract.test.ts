@@ -142,6 +142,7 @@ describe('desktop operation contract', () => {
       'assets.unlink',
       'customFields.searchReferences',
       'exchange.releaseImport',
+      'exchange.previewImport',
       'metadata.languageUses',
       'metadata.languageRemoval',
       'project.location',

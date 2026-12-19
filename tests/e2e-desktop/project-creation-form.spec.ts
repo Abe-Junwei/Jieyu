@@ -2657,7 +2657,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           readOnly: true,
         });
         try {
-          expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 50 });
+          expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 51 });
           expect(db.prepare('SELECT description FROM language_distribution_places').all()).toEqual([
             { description: 'Test valley' },
           ]);

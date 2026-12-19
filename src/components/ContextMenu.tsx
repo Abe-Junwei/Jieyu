@@ -25,7 +25,8 @@ export interface ContextMenuItem {
   label: string;
   icon?: ReactNode;
   submenuClassName?: string;
-  selectionState?: 'selected' | 'unselected';
+  selectionState?: 'selected' | 'unselected' | 'mixed';
+  multiSelect?: boolean;
   selectionVariant?: 'dot' | 'check';
   meta?: string;
   shortcut?: string;
@@ -363,8 +364,20 @@ export const ContextMenu = memo(function ContextMenu({
             aria-description={item.disabledReason}
             aria-label={item.label}
             {...(item.testId !== undefined ? { 'data-testid': item.testId } : {})}
-            role={item.selectionState ? 'menuitemradio' : 'menuitem'}
-            aria-checked={item.selectionState ? item.selectionState === 'selected' : undefined}
+            role={
+              item.multiSelect
+                ? 'menuitemcheckbox'
+                : item.selectionState
+                  ? 'menuitemradio'
+                  : 'menuitem'
+            }
+            aria-checked={
+              item.selectionState === 'mixed'
+                ? 'mixed'
+                : item.selectionState
+                  ? item.selectionState === 'selected'
+                  : undefined
+            }
             aria-haspopup={item.children && item.children.length > 0 ? 'menu' : undefined}
             aria-expanded={
               item.children && item.children.length > 0
@@ -409,7 +422,7 @@ export const ContextMenu = memo(function ContextMenu({
                     item.selectionVariant === 'check'
                       ? 'context-menu-item-selection-check'
                       : 'context-menu-item-selection-dot',
-                    item.selectionState === 'selected'
+                    item.selectionState !== 'unselected'
                       ? 'context-menu-item-selection-selected'
                       : '',
                   ]
@@ -417,8 +430,12 @@ export const ContextMenu = memo(function ContextMenu({
                     .join(' ')}
                   aria-hidden="true"
                 >
-                  {item.selectionVariant === 'check' && (
-                    <CheckIcon className="context-menu-item-selection-check-icon" />
+                  {item.selectionState === 'mixed' ? (
+                    <span>−</span>
+                  ) : (
+                    item.selectionVariant === 'check' && (
+                      <CheckIcon className="context-menu-item-selection-check-icon" />
+                    )
                   )}
                 </span>
               ) : item.icon ? (

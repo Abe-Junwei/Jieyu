@@ -114,7 +114,7 @@ export function assertUnitViewEdit(
   input: Record<string, unknown> & UnitViewGuard,
 ): void {
   const scope = input.viewScope;
-  if (!scope || method === 'units.undo' || method === 'units.redo') return;
+  if (!scope) return;
   if (!VIEW_EDIT_METHODS.has(method))
     throw new Error('view scope is not supported for this operation');
   if (scope.kind === 'units' && BLOCKED.has(method))

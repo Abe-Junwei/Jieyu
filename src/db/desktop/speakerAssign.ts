@@ -1,168 +1,207 @@
-import { speakerAssignmentBasis } from '../../desktop/speakerAssignmentBasis';
+import {
+  speakerAssignmentBasis,
+  type AssignmentChange,
+  type AssignmentUnit,
+  type RecipientSelection,
+} from '../../desktop/speakerAssignmentBasis';
 import { manuscriptIdOf } from './unitEdges';
 import { resolveUnitTextContext } from './unitTextLayers';
 import type Database from 'better-sqlite3';
 import { getSpeaker } from './speakers';
 import { readStoredUnit, type Unit } from './units';
+import { equalRecipients, recipientsOf, writeRecipients } from './unitRecipients';
 
-type SqliteDatabase = InstanceType<typeof Database>;
+type Db = InstanceType<typeof Database>;
+type Targets = { unitIds: readonly string[] };
+type Desired = AssignmentChange | { speakerId: null };
+type Identity = Pick<Unit, 'id' | 'layerId' | 'parentUnitId' | 'speakerId'> & RecipientSelection;
 
 export interface SpeakerAssignUndo {
-  /** Speaker after the write. `null` means the units were cleared. */
   speakerId: string | null;
   manuscriptId: string;
   rootUnitIds: string[];
-  units: { id: string; speakerId: string | null; parentUnitId: string | null; layerId: string }[];
+  units: Identity[];
+  after: Identity[];
 }
 
-export function readSpeakerAssignmentBasis(
-  db: SqliteDatabase,
-  input: { unitIds: readonly string[]; speakerId?: string },
-): string {
-  const speaker = input.speakerId === undefined ? undefined : getSpeaker(db, input.speakerId);
-  if (speaker === null) throw new Error('speaker is missing');
+function person(db: Db, id: string) {
+  const profile = getSpeaker(db, id);
+  if (!profile) throw Error('speaker is missing');
+  return profile;
+}
+
+export function resolveAssignedSpeaker(db: Db, result: unknown) {
+  const value = result as { speakerId: string; units: AssignmentUnit[] };
+  return { speaker: person(db, value.speakerId), units: value.units };
+}
+
+type BasisInput = Targets & { speakerId?: string; recipientIds?: string[] };
+export function readSpeakerAssignmentBasis(db: Db, input: BasisInput): string {
+  const people =
+    input.recipientIds?.map((id) => person(db, id)) ??
+    (input.speakerId === undefined ? undefined : person(db, input.speakerId));
+  const units = speakerTargets(db, input.unitIds);
+  const current = new Set(
+    units.flatMap((row) => [
+      ...(row.speakerId === null ? [] : [row.speakerId]),
+      ...(row.recipientIds ?? []),
+    ]),
+  );
   return speakerAssignmentBasis(
     manuscriptIdOf(db, input.unitIds[0]!),
     input.unitIds,
-    speakerTargets(db, input.unitIds),
-    speaker,
+    units,
+    people,
+    [...current].map((id) => person(db, id)),
   );
 }
 
-// Called inside the receipt transaction, only for an uncommitted intent.
-export function assertSpeakerAssignment(
-  db: SqliteDatabase,
-  input: { unitIds: string[]; speakerId?: string; assignmentBasis: string },
-) {
+export function assertSpeakerAssignment(db: Db, input: BasisInput & { assignmentBasis: string }) {
   if (readSpeakerAssignmentBasis(db, input) !== input.assignmentBasis)
-    throw new Error('speaker assignment is stale');
+    throw Error('speaker assignment is stale');
 }
 
-export function assignSpeaker(
-  db: SqliteDatabase,
-  input: { speakerId: string; unitIds: readonly string[] },
-  afterWrite?: () => void,
-): { units: Unit[]; undo: SpeakerAssignUndo | null } {
-  if (input.unitIds.length === 0) throw new Error('speaker assign is empty');
-  if (new Set(input.unitIds).size !== input.unitIds.length) {
-    throw new Error('speaker assign ids repeat');
+function identity(unit: Unit): Identity {
+  const { id, layerId, parentUnitId, speakerId } = unit;
+  return { id, layerId, parentUnitId, speakerId, ...recipientsOf(unit) };
+}
+function change(before: Identity, desired: Desired, confirm: boolean): Identity {
+  if ('speakerId' in desired) {
+    const conflict = desired.speakerId !== null && before.recipientIds.includes(desired.speakerId);
+    if (conflict && !confirm) throw Error('speaker recipient conflict');
+    return {
+      ...before,
+      speakerId: desired.speakerId,
+      recipientIds: before.recipientIds.filter((id) => id !== desired.speakerId),
+    };
   }
-  const write = db.transaction(() => {
-    if (getSpeaker(db, input.speakerId) === null) throw new Error('speaker is missing');
-    const before = speakerTargets(db, input.unitIds, input.speakerId);
-    if (before.every((unit) => unit.speakerId === input.speakerId)) {
-      return { units: before, undo: null };
+  const { recipientIds, recipientAction, audience } = desired;
+  if (recipientAction === 'remove')
+    return {
+      ...before,
+      recipientIds: before.recipientIds.filter((id) => !recipientIds.includes(id)),
+    };
+  const ids = [
+    ...new Set(
+      recipientAction === 'add' ||
+        (confirm && before.speakerId !== null && recipientIds.includes(before.speakerId))
+        ? [...before.recipientIds, ...recipientIds]
+        : recipientIds,
+    ),
+  ].sort();
+  const conflict = before.speakerId !== null && ids.includes(before.speakerId);
+  if (conflict && !confirm) throw Error('speaker recipient conflict');
+  return { ...before, recipientIds: ids, audience, speakerId: conflict ? null : before.speakerId };
+}
+// Replay the original assignment outcome, never the segment body or its draft.
+export function assignmentResult(rows: Unit[]): AssignmentUnit[] {
+  return rows.map((row) => ({
+    ...identity(row),
+    updatedAt: row.updatedAt,
+    interlocutorRevision: row.interlocutorRevision ?? 0,
+  }));
+}
+
+function same(a: Identity, b: Identity) {
+  return (
+    a.speakerId === b.speakerId &&
+    a.parentUnitId === b.parentUnitId &&
+    a.layerId === b.layerId &&
+    equalRecipients(a, b)
+  );
+}
+function apply(db: Db, before: Unit[], target: Identity[], afterWrite?: () => void): Unit[] {
+  const time = nextAssignmentTime(before);
+  const clear = db.prepare('DELETE FROM unit_recipients WHERE unit_id=?');
+  const update = db.prepare(
+    'UPDATE units SET speaker_id=?, audience=NULL, updated_at=?,interlocutor_revision=interlocutor_revision+1 WHERE id=?',
+  );
+  for (const row of target) {
+    if (row.parentUnitId === null) clear.run(row.id);
+    update.run(row.speakerId, time, row.id);
+    if (row.parentUnitId === null) writeRecipients(db, row.id, row);
+  }
+  afterWrite?.();
+  const prior = new Map(before.map((row) => [row.id, row]));
+  return target.map((row) => {
+    const current = readStoredUnit(db, row.id);
+    const original = prior.get(row.id)!;
+    if (
+      !current ||
+      !same(identity(current), row) ||
+      current.interlocutorRevision !== (original.interlocutorRevision ?? 0) + 1 ||
+      current.text !== original.text ||
+      current.updatedAt !== time
+    )
+      throw Error('speaker assign readback failed');
+    return current;
+  });
+}
+
+function assign(db: Db, input: Targets, desired: Desired, afterWrite?: () => void) {
+  return db.transaction(() => {
+    if ('speakerId' in desired) {
+      if (desired.speakerId !== null) person(db, desired.speakerId);
+    } else {
+      for (const id of desired.recipientIds) person(db, id);
+      if (
+        input.unitIds.length > 1 &&
+        desired.recipientIds.length > 0 &&
+        desired.recipientAction === undefined
+      )
+        throw Error('batch recipients require add or remove');
     }
-    const now = nextAssignmentTime(before);
-    const update = db.prepare('UPDATE units SET speaker_id = ?, updated_at = ? WHERE id = ?');
-    for (const unit of before) update.run(input.speakerId, now, unit.id);
-    afterWrite?.();
-    const units = before.map((unit) => {
-      const stored = readStoredUnit(db, unit.id);
-      if (!stored || stored.speakerId !== input.speakerId || stored.text !== unit.text) {
-        throw new Error('speaker assign readback failed');
-      }
-      return stored;
-    });
-    const manuscript = db
-      .prepare(`SELECT manuscript_id AS manuscriptId FROM layers WHERE id = ?`)
-      .get(before[0]?.layerId) as { manuscriptId: string } | undefined;
-    if (!manuscript) throw new Error('unit is missing');
-    return {
+    const before = speakerTargets(db, input.unitIds);
+    const confirm = 'confirm' in desired && desired.confirm === true && input.unitIds.length === 1;
+    const units: Identity[] = [],
+      after: Identity[] = [],
+      affected: Unit[] = [];
+    for (const row of before) {
+      const prior = identity(row);
+      const next = change(prior, desired, confirm);
+      if (same(prior, next)) continue;
+      units.push(prior);
+      after.push(next);
+      affected.push(row);
+    }
+    if (after.length === 0) return { units: [], undo: null };
+    const undo: SpeakerAssignUndo = {
+      speakerId: after[0]!.speakerId,
+      manuscriptId: manuscriptIdOf(db, before[0]!.id),
+      rootUnitIds: units.filter((row) => row.parentUnitId === null).map((row) => row.id),
       units,
-      undo: {
-        speakerId: input.speakerId,
-        manuscriptId: manuscript.manuscriptId,
-        rootUnitIds: [...input.unitIds],
-        units: before.map(({ id, speakerId, parentUnitId, layerId }) => ({
-          id,
-          speakerId,
-          parentUnitId,
-          layerId,
-        })),
-      },
+      after,
     };
-  });
-  return write();
+    return { units: apply(db, affected, after, afterWrite), undo };
+  })();
 }
 
-export function clearSpeaker(
-  db: SqliteDatabase,
-  input: { unitIds: readonly string[] },
-  afterWrite?: () => void,
-): { units: Unit[]; undo: SpeakerAssignUndo | null } {
-  if (input.unitIds.length === 0) throw new Error('speaker assign is empty');
-  if (new Set(input.unitIds).size !== input.unitIds.length) {
-    throw new Error('speaker assign ids repeat');
-  }
-  const write = db.transaction(() => {
-    const before = speakerTargets(db, input.unitIds, null);
-    if (before.every((unit) => unit.speakerId === null)) return { units: before, undo: null };
-    const now = nextAssignmentTime(before);
-    const update = db.prepare('UPDATE units SET speaker_id = NULL, updated_at = ? WHERE id = ?');
-    for (const unit of before) update.run(now, unit.id);
-    afterWrite?.();
-    const units = before.map((unit) => {
-      const stored = readStoredUnit(db, unit.id);
-      if (!stored || stored.speakerId !== null || stored.text !== unit.text) {
-        throw new Error('speaker assign readback failed');
-      }
-      return stored;
-    });
-    const manuscript = db
-      .prepare(`SELECT manuscript_id AS manuscriptId FROM layers WHERE id = ?`)
-      .get(before[0]?.layerId) as { manuscriptId: string } | undefined;
-    if (!manuscript) throw new Error('unit is missing');
-    return {
-      units,
-      undo: {
-        speakerId: null,
-        manuscriptId: manuscript.manuscriptId,
-        rootUnitIds: [...input.unitIds],
-        units: before.map(({ id, speakerId, parentUnitId, layerId }) => ({
-          id,
-          speakerId,
-          parentUnitId,
-          layerId,
-        })),
-      },
-    };
-  });
-  return write();
+export function assignSpeaker(db: Db, input: Targets & AssignmentChange, afterWrite?: () => void) {
+  return assign(db, input, input, afterWrite);
+}
+export function clearSpeaker(db: Db, input: Targets, afterWrite?: () => void) {
+  return assign(db, input, { speakerId: null }, afterWrite);
 }
 
 export function undoAssignSpeaker(
-  db: SqliteDatabase,
+  db: Db,
   undo: SpeakerAssignUndo,
   afterWrite?: () => void,
 ): Unit[] {
-  const write = db.transaction(() => {
+  return db.transaction(() => {
     const before = matchingUnits(db, undo, true);
-    if (!before) throw new Error('speaker assign undo is stale');
-    const now = nextAssignmentTime(before);
-    const update = db.prepare('UPDATE units SET speaker_id = ?, updated_at = ? WHERE id = ?');
-    for (const unit of undo.units) update.run(unit.speakerId, now, unit.id);
-    afterWrite?.();
-    return undo.units.map((unit) => {
-      const stored = readStoredUnit(db, unit.id);
-      if (!stored || stored.speakerId !== unit.speakerId) {
-        throw new Error('speaker assign undo readback failed');
-      }
-      return stored;
-    });
-  });
-  return write();
+    if (!before) throw Error('speaker assign undo is stale');
+    return apply(db, before, undo.units, afterWrite);
+  })();
+}
+export function redoAssignSpeaker(db: Db, undo: SpeakerAssignUndo): Unit[] {
+  return db.transaction(() => {
+    const before = matchingUnits(db, undo, false);
+    if (!before) throw Error('assign redo is stale');
+    return apply(db, before, undo.after);
+  })();
 }
 
-export function speakerAssignmentMatches(
-  db: SqliteDatabase,
-  undo: SpeakerAssignUndo,
-  after: boolean,
-): boolean {
-  return matchingUnits(db, undo, after) !== null;
-}
-
-// A clear followed by undo can restore the same speaker in one clock tick.
 function nextAssignmentTime(units: readonly Unit[]) {
   let time = Date.now();
   for (const unit of units) {
@@ -171,19 +210,16 @@ function nextAssignmentTime(units: readonly Unit[]) {
   }
   return new Date(time).toISOString();
 }
-
-function matchingUnits(db: SqliteDatabase, undo: SpeakerAssignUndo, after: boolean): Unit[] | null {
+function matchingUnits(db: Db, undo: SpeakerAssignUndo, after: boolean) {
   try {
     const current = speakerTargets(db, undo.rootUnitIds);
-    const byId = new Map(current.map((unit) => [unit.id, unit]));
-    return current.length === undo.units.length &&
-      undo.units.every((unit) => {
-        const now = byId.get(unit.id);
-        return (
-          now?.speakerId === (after ? undo.speakerId : unit.speakerId) &&
-          now.parentUnitId === unit.parentUnitId &&
-          now.layerId === unit.layerId
-        );
+    const byId = new Map(current.map((row) => [row.id, identity(row)]));
+    if (manuscriptIdOf(db, current[0]!.id) !== undo.manuscriptId) return null;
+    const expected = after ? undo.after : undo.units;
+    return expected.length === current.length &&
+      expected.every((row) => {
+        const now = byId.get(row.id);
+        return now !== undefined && same(now, row);
       })
       ? current
       : null;
@@ -192,41 +228,22 @@ function matchingUnits(db: SqliteDatabase, undo: SpeakerAssignUndo, after: boole
   }
 }
 
-function speakerTargets(
-  db: SqliteDatabase,
-  ids: readonly string[],
-  speakerId?: string | null,
-): Unit[] {
-  const rows = ids.map((id) => {
+function speakerTargets(db: Db, ids: readonly string[]): Unit[] {
+  if (ids.length === 0) throw Error('speaker assign is empty');
+  if (new Set(ids).size !== ids.length) throw Error('speaker assign ids repeat');
+  const load = (id: string) => {
     const unit = readStoredUnit(db, id);
-    if (!unit) throw new Error('unit is missing');
+    if (!unit) throw Error('unit is missing');
     resolveUnitTextContext(db, id);
     return unit;
-  });
-  if (rows.some((unit) => unit.layerId !== rows[0]?.layerId)) {
-    throw new Error('speaker targets must share the same layer and same manuscript');
+  };
+  const rows = ids.map(load);
+  if (rows.some((row) => row.layerId !== rows[0]?.layerId))
+    throw Error('speaker targets must share the same layer and same manuscript');
+  if (rows.some((row) => row.parentUnitId !== null)) throw Error('change the parent unit instead');
+  const children = db.prepare('SELECT id FROM units WHERE parent_unit_id=? ORDER BY id');
+  for (const row of rows) {
+    for (const child of children.all(row.id) as { id: string }[]) rows.push(load(child.id));
   }
-  if (speakerId !== undefined) {
-    for (const unit of rows) {
-      if (
-        unit.parentUnitId !== null &&
-        readStoredUnit(db, unit.parentUnitId)?.speakerId !== speakerId
-      )
-        throw new Error('time subdivision speaker differs from its parent');
-    }
-  }
-  const all = new Map(rows.map((unit) => [unit.id, unit]));
-  const descendants = db.prepare(`WITH RECURSIVE tree(id) AS (
-    SELECT ? UNION SELECT units.id FROM units JOIN tree ON units.parent_unit_id = tree.id
-  ) SELECT id FROM tree`);
-  for (const root of rows) {
-    for (const { id } of descendants.all(root.id) as { id: string }[]) {
-      if (all.has(id)) continue;
-      const unit = readStoredUnit(db, id);
-      if (!unit) throw new Error('unit is missing');
-      resolveUnitTextContext(db, id);
-      all.set(id, unit);
-    }
-  }
-  return [...all.values()];
+  return rows;
 }

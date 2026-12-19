@@ -2,11 +2,14 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0174/0175 define format 45 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 50;
+/** Candidate only. ADR-0188 and ADR-0191. No migration or release approval. */
+export const DESKTOP_PROJECT_USER_VERSION = 51;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
+  person_serials_sha256 TEXT NOT NULL DEFAULT 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  person_high_water INTEGER NOT NULL DEFAULT 0 CHECK(typeof(person_high_water)='integer' AND person_high_water BETWEEN 0 AND 9007199254740991),
+  roster_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(roster_revision)='integer' AND roster_revision BETWEEN 0 AND 9007199254740991),
   form_revision INTEGER NOT NULL DEFAULT 0 CHECK (typeof(form_revision)='integer' AND form_revision BETWEEN 0 AND 9007199254740991),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL CHECK (json_valid(title_json) AND json_type(title_json) = 'object'),
@@ -42,22 +45,28 @@ CREATE TABLE media_cleanups (
 );
 
 CREATE TABLE speakers (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL CHECK (length(name) > 0),
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  profile_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(profile_revision)='integer' AND profile_revision BETWEEN 0 AND 9007199254740991),
+  evidence_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(evidence_revision)='integer' AND evidence_revision BETWEEN 0 AND 9007199254740991),
+  code TEXT NOT NULL CHECK(length(trim(code))>0 AND instr(code,char(0))=0),
+  code_key TEXT NOT NULL UNIQUE CHECK(length(trim(code_key))>0),
+  name TEXT CHECK (name IS NULL OR length(trim(name))>0),
   pseudonym TEXT CHECK (pseudonym IS NULL OR length(pseudonym) > 0),
   gender TEXT CHECK (gender IS NULL OR length(gender) > 0),
-  birth_year INTEGER,
-  language_ids_json TEXT CHECK (
-    language_ids_json IS NULL OR (
-      json_valid(language_ids_json) AND json_type(language_ids_json) = 'array'
-    )
-  ),
-  dialect TEXT CHECK (dialect IS NULL OR length(dialect) > 0),
-  accent TEXT CHECK (accent IS NULL OR length(accent) > 0),
-  role TEXT CHECK (role IS NULL OR role IN ('speaker', 'translator', 'annotator', 'researcher')),
-  consent_status TEXT CHECK (
-    consent_status IS NULL OR consent_status IN ('granted', 'restricted', 'anonymous')
-  ),
+
+  birth_year INTEGER CHECK(birth_year IS NULL OR (typeof(birth_year)='integer' AND birth_year BETWEEN 1 AND 9999 AND birth_date IS NULL)),
+  birth_date TEXT CHECK(birth_date IS NULL OR (length(birth_date)=10 AND substr(birth_date,1,4) BETWEEN '0001' AND '9999' AND date(birth_date,'+0 days') IS birth_date)), dialect TEXT,accent TEXT,
+  origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,residence_years INTEGER CHECK(residence_years IS NULL OR
+  (typeof(residence_years)='integer' AND residence_years BETWEEN 0 AND 9007199254740991)),
+  ethnicity TEXT,occupation TEXT,education TEXT CHECK(education IN ('none','preschool','primary','lowerSecondary','upperSecondary','vocational','associate','bachelor','master','doctorate','other','unknown')),
+  education_other TEXT CHECK(education_other IS NULL OR (education IS 'other' AND length(trim(education_other))>0)),
+  school_years INTEGER CHECK(school_years IS NULL OR
+  (typeof(school_years)='integer' AND school_years BETWEEN 0 AND 9007199254740991)),
+  community_role TEXT,background_note TEXT,
+  institution TEXT,department TEXT,position TEXT,phone TEXT,email TEXT,other_contact TEXT,
+  consent_status TEXT CHECK(consent_status IN ('granted','refused','withdrawn')),
+  consent_date TEXT CHECK(consent_date IS NULL OR (length(consent_date)=10 AND substr(consent_date,1,4) BETWEEN '0001' AND '9999' AND date(consent_date,'+0 days') IS consent_date)),consent_method TEXT CHECK(length(trim(consent_method))>0),
+  consent_note TEXT,consent_conditions TEXT,
   access_rights TEXT CHECK (
     access_rights IS NULL OR access_rights IN ('open', 'restricted', 'confidential')
   ),
@@ -65,7 +74,7 @@ CREATE TABLE speakers (
   notes_json TEXT CHECK (
     notes_json IS NULL OR (json_valid(notes_json) AND json_type(notes_json) = 'object')
   ),
-  field_revisions_json TEXT NOT NULL DEFAULT '{"name":0,"pseudonym":0,"gender":0,"birthYear":0,"languageIds":0,"dialect":0,"accent":0,"role":0,"consentStatus":0,"accessRights":0,"address":0,"notes":0}' CHECK (
+  field_revisions_json TEXT NOT NULL DEFAULT '{}' CHECK (
     json_valid(field_revisions_json) AND json_type(field_revisions_json) = 'object'
   ),
   created_at TEXT NOT NULL,
@@ -73,6 +82,9 @@ CREATE TABLE speakers (
 );
 
 CREATE TABLE manuscripts (
+  import_retracted INTEGER NOT NULL DEFAULT 0 CHECK(import_retracted IN (0,1) AND (import_retracted=0 OR deleted_at IS NOT NULL)),
+  direct_text INTEGER NOT NULL DEFAULT 0 CHECK(direct_text IN (0,1) AND (direct_text=0 OR (asset_id IS NULL))),
+  cloud_processing TEXT NOT NULL DEFAULT 'unknown' CHECK(cloud_processing IN ('unknown','allow','deny')) CHECK(direct_text=1 OR cloud_processing='unknown'),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL,
   description TEXT CHECK (description IS NULL OR (typeof(description)='text' AND length(trim(description))>0 AND instr(description,char(0))=0)),
@@ -362,11 +374,13 @@ CREATE UNIQUE INDEX layer_links_one_preferred
 ON layer_links(layer_id) WHERE is_preferred = 1;
 
 CREATE TABLE units (
-  addressee TEXT CHECK (addressee IS NULL OR length(trim(addressee)) > 0),
+  interlocutor_revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(interlocutor_revision)='integer' AND interlocutor_revision BETWEEN 0 AND 9007199254740991),
+  audience TEXT CHECK(audience IN ('everyone','unknown')),
   id TEXT PRIMARY KEY,
   layer_id TEXT NOT NULL REFERENCES layers(id),
   speaker_id TEXT REFERENCES speakers(id),
   parent_unit_id TEXT,
+  speaker_key TEXT GENERATED ALWAYS AS (coalesce('id:' || speaker_id,'unset')) VIRTUAL,
   start_ms INTEGER,
   end_ms INTEGER,
   sort_order INTEGER NOT NULL CHECK (
@@ -399,7 +413,9 @@ CREATE TABLE units (
       AND start_ms >= 0 AND end_ms > start_ms
     )
   ),
-  UNIQUE (layer_id, sort_order)
+  UNIQUE (layer_id, sort_order),
+  UNIQUE (id,speaker_key),
+  FOREIGN KEY(parent_unit_id,speaker_key) REFERENCES units(id,speaker_key) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TRIGGER units_parent_same_manuscript_insert
@@ -1604,6 +1620,7 @@ CREATE TABLE project_source_files (
 );
 
 CREATE TABLE project_assets (
+  cloud_processing TEXT NOT NULL DEFAULT 'unknown' CHECK(cloud_processing IN ('unknown','allow','deny')),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   media_id TEXT REFERENCES media(id),
   file_id TEXT REFERENCES attachment_files(id),
@@ -1848,4 +1865,185 @@ CREATE TABLE fieldwork_asset_languages (
 );
 CREATE INDEX asset_languages_language ON fieldwork_asset_languages(language_id);
 CREATE INDEX asset_languages_scheme ON fieldwork_asset_languages(orthography_id,language_id);
+
+CREATE TABLE participant_terms (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  kind TEXT NOT NULL CHECK(kind IN ('genre','role','keyword')),
+  label TEXT NOT NULL CHECK(length(trim(label))>0),
+  name_key TEXT NOT NULL CHECK(length(trim(name_key))>0),
+  is_builtin INTEGER NOT NULL DEFAULT 0 CHECK(is_builtin=0 OR (kind='role' AND is_builtin=1)),
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(revision)='integer' AND revision BETWEEN 0 AND 9007199254740991),UNIQUE(kind,name_key), UNIQUE(id,kind)
+);
+CREATE TABLE project_members (
+  person_id TEXT PRIMARY KEY NOT NULL REFERENCES speakers(id) ON DELETE CASCADE
+);
+CREATE TABLE project_roles (
+  person_id TEXT NOT NULL REFERENCES project_members(person_id) ON DELETE CASCADE,
+  role TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'role' CHECK(kind='role'),
+  FOREIGN KEY(role,kind) REFERENCES participant_terms(id,kind) ON DELETE RESTRICT,
+  PRIMARY KEY(person_id,role)
+);
+
+CREATE TABLE asset_people (
+  owner_id TEXT NOT NULL REFERENCES project_assets(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE RESTRICT,
+  PRIMARY KEY(owner_id,person_id)
+);
+CREATE TABLE asset_roles (
+  owner_id TEXT NOT NULL, person_id TEXT NOT NULL, role TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'role' CHECK(kind='role'),
+  FOREIGN KEY(owner_id,person_id) REFERENCES asset_people(owner_id,person_id) ON DELETE CASCADE,
+  FOREIGN KEY(role,kind) REFERENCES participant_terms(id,kind) ON DELETE RESTRICT,
+  PRIMARY KEY(owner_id,person_id,role)
+);
+
+CREATE TABLE manuscript_people (
+  owner_id TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE RESTRICT,
+  PRIMARY KEY(owner_id,person_id)
+);
+CREATE TABLE manuscript_roles (
+  owner_id TEXT NOT NULL, person_id TEXT NOT NULL, role TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'role' CHECK(kind='role'),
+  FOREIGN KEY(owner_id,person_id) REFERENCES manuscript_people(owner_id,person_id) ON DELETE CASCADE,
+  FOREIGN KEY(role,kind) REFERENCES participant_terms(id,kind) ON DELETE RESTRICT,
+  PRIMARY KEY(owner_id,person_id,role)
+);
+CREATE TABLE unit_recipients (
+  unit_id TEXT NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE RESTRICT,
+  PRIMARY KEY(unit_id,person_id)
+);
+CREATE INDEX recipients_person ON unit_recipients(person_id,unit_id);
+
+CREATE TRIGGER reject_scope_INSERT BEFORE INSERT ON units
+BEGIN
+ SELECT RAISE(ABORT,'missing parent') WHERE NEW.parent_unit_id IS NULL AND
+   EXISTS(SELECT 1 FROM layers WHERE id=NEW.layer_id AND tier_type='time-subdivision');
+ SELECT RAISE(ABORT,'child cannot own recipients') WHERE NEW.parent_unit_id IS NOT NULL
+   AND (NEW.audience IS NOT NULL OR EXISTS(SELECT 1 FROM unit_recipients WHERE unit_id=NEW.id));
+ SELECT RAISE(ABORT,'identity conflict') WHERE EXISTS(SELECT 1 FROM unit_recipients WHERE unit_id=NEW.id
+   AND (NEW.audience IS NOT NULL OR person_id=NEW.speaker_id));
+ SELECT RAISE(ABORT,'invalid inheritance') WHERE NEW.parent_unit_id IS NOT NULL AND
+   (NEW.speaker_id IS NOT (SELECT speaker_id FROM units WHERE id=NEW.parent_unit_id)
+    OR NEW.id IN (WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_unit_id UNION SELECT parent_unit_id FROM units JOIN ancestors ON units.id=ancestors.id
+    ) SELECT id FROM ancestors));
+END;
+CREATE TRIGGER reject_recipient_INSERT BEFORE INSERT ON unit_recipients
+WHEN EXISTS(SELECT 1 FROM units WHERE id=NEW.unit_id AND
+ (parent_unit_id IS NOT NULL OR audience IS NOT NULL OR speaker_id=NEW.person_id))
+BEGIN SELECT RAISE(ABORT,'identity conflict'); END;
+
+CREATE TRIGGER reject_scope_UPDATE BEFORE UPDATE OF id,layer_id,parent_unit_id,speaker_id,audience ON units
+BEGIN
+ SELECT RAISE(ABORT,'missing parent') WHERE NEW.parent_unit_id IS NULL AND
+   EXISTS(SELECT 1 FROM layers WHERE id=NEW.layer_id AND tier_type='time-subdivision');
+ SELECT RAISE(ABORT,'child cannot own recipients') WHERE NEW.parent_unit_id IS NOT NULL
+   AND (NEW.audience IS NOT NULL OR EXISTS(SELECT 1 FROM unit_recipients WHERE unit_id=NEW.id));
+ SELECT RAISE(ABORT,'identity conflict') WHERE EXISTS(SELECT 1 FROM unit_recipients WHERE unit_id=NEW.id
+   AND (NEW.audience IS NOT NULL OR person_id=NEW.speaker_id));
+ SELECT RAISE(ABORT,'invalid inheritance') WHERE NEW.parent_unit_id IS NOT NULL AND
+   (NEW.speaker_id IS NOT (SELECT speaker_id FROM units WHERE id=NEW.parent_unit_id)
+    OR NEW.id IN (WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_unit_id UNION SELECT parent_unit_id FROM units JOIN ancestors ON units.id=ancestors.id
+    ) SELECT id FROM ancestors));
+END;
+CREATE TRIGGER reject_recipient_UPDATE BEFORE UPDATE ON unit_recipients
+WHEN EXISTS(SELECT 1 FROM units WHERE id=NEW.unit_id AND
+ (parent_unit_id IS NOT NULL OR audience IS NOT NULL OR speaker_id=NEW.person_id))
+BEGIN SELECT RAISE(ABORT,'identity conflict'); END;
+CREATE TABLE person_serials (
+  serial INTEGER NOT NULL PRIMARY KEY CHECK(serial BETWEEN 1 AND 9007199254740991),
+  automatic INTEGER NOT NULL CHECK(automatic IN (0,1))
+) WITHOUT ROWID;
+
+CREATE TRIGGER check_person_revisions_0 BEFORE INSERT ON speakers
+WHEN json_type(NEW.field_revisions_json)<>'object' OR EXISTS(
+  SELECT 1 FROM json_each(NEW.field_revisions_json)
+  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthYear','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
+    OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)
+BEGIN SELECT RAISE(ABORT,'invalid profile revisions'); END;
+CREATE TRIGGER check_person_revisions_1 BEFORE UPDATE OF field_revisions_json ON speakers
+WHEN json_type(NEW.field_revisions_json)<>'object' OR EXISTS(
+  SELECT 1 FROM json_each(NEW.field_revisions_json)
+  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthYear','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
+    OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)
+BEGIN SELECT RAISE(ABORT,'invalid profile revisions'); END;
+CREATE TABLE person_languages (
+  person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE CASCADE, id TEXT NOT NULL,
+  language_id TEXT REFERENCES languages(id), external_label TEXT CHECK(length(trim(external_label))>0),
+  relationship TEXT, from_childhood INTEGER NOT NULL DEFAULT 0 CHECK(from_childhood IN (0,1)),
+  acquired_age INTEGER CHECK(typeof(acquired_age)='integer' AND acquired_age>=0 AND from_childhood=0 OR acquired_age IS NULL),
+  proficiency TEXT, frequency TEXT, contexts TEXT, listening TEXT, speaking TEXT, reading TEXT, writing TEXT,
+  CHECK((language_id IS NULL)<>(external_label IS NULL)), PRIMARY KEY(person_id,id), UNIQUE(person_id,language_id)
+);
+CREATE INDEX person_languages_reverse ON person_languages(language_id,person_id);
+CREATE TABLE speaker_consent_evidence (
+ speaker_id TEXT NOT NULL REFERENCES speakers(id),asset_id TEXT NOT NULL REFERENCES project_assets(id),
+ original_sha256 TEXT NOT NULL CHECK(length(original_sha256)=64 AND original_sha256 NOT GLOB '*[^0-9a-f]*'),
+ start_ms INTEGER,end_ms INTEGER,
+ CHECK((start_ms IS NULL AND end_ms IS NULL) OR
+ (typeof(start_ms)='integer' AND typeof(end_ms)='integer' AND start_ms>=0 AND end_ms>start_ms AND end_ms<=9007199254740991)),
+ PRIMARY KEY(speaker_id,asset_id)
+);
+CREATE INDEX evidence_reverse ON speaker_consent_evidence(asset_id,speaker_id);
+CREATE TRIGGER protect_evidence BEFORE UPDATE OF deleted_at,media_id,file_id,source_file_id ON project_assets
+WHEN EXISTS(SELECT 1 FROM speaker_consent_evidence WHERE asset_id=OLD.id)
+AND (NEW.deleted_at IS NOT NULL OR NEW.media_id IS NOT OLD.media_id OR NEW.file_id IS NOT OLD.file_id OR NEW.source_file_id IS NOT OLD.source_file_id)
+BEGIN SELECT RAISE(ABORT,'evidence in use'); END;
+CREATE TRIGGER protect_proof_media BEFORE UPDATE OF sha256,relpath,duration,deleted_at ON media
+ WHEN (NEW.sha256 IS NOT OLD.sha256 OR NEW.relpath IS NOT OLD.relpath OR NEW.duration IS NOT OLD.duration OR NEW.deleted_at IS NOT OLD.deleted_at)
+ AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e ON a.id=e.asset_id WHERE a.media_id=OLD.id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;
+CREATE TRIGGER protect_proof_attachment_files BEFORE UPDATE OF sha256,relpath,byte_size,state ON attachment_files
+ WHEN (NEW.sha256 IS NOT OLD.sha256 OR NEW.relpath IS NOT OLD.relpath OR NEW.byte_size IS NOT OLD.byte_size OR NEW.state IS NOT OLD.state)
+ AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e ON a.id=e.asset_id WHERE a.file_id=OLD.id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;
+CREATE TRIGGER protect_proof_project_source_files BEFORE UPDATE OF sha256,relpath,byte_size,state ON project_source_files
+ WHEN (NEW.sha256 IS NOT OLD.sha256 OR NEW.relpath IS NOT OLD.relpath OR NEW.byte_size IS NOT OLD.byte_size OR NEW.state IS NOT OLD.state)
+ AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e ON a.id=e.asset_id WHERE a.source_file_id=OLD.id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;
+CREATE TRIGGER protect_proof_cleanup_INSERT BEFORE INSERT ON media_cleanups
+ WHEN NEW.state IN ('intent','unknown') AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e
+ ON a.id=e.asset_id WHERE a.media_id=NEW.media_id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;
+CREATE TRIGGER protect_proof_cleanup_UPDATE BEFORE UPDATE ON media_cleanups
+ WHEN NEW.state IN ('intent','unknown') AND EXISTS(SELECT 1 FROM project_assets a JOIN speaker_consent_evidence e
+ ON a.id=e.asset_id WHERE a.media_id=NEW.media_id)
+ BEGIN SELECT RAISE(ABORT,'proof source in use'); END;
+CREATE TABLE asset_sensitivity (
+ asset_id TEXT NOT NULL REFERENCES project_assets(id) ON DELETE CASCADE,
+ category TEXT NOT NULL CHECK(category IN ('consent','identity','confidential-agreement')),
+ PRIMARY KEY(asset_id,category)
+);
+CREATE TRIGGER keep_consent_category BEFORE DELETE ON asset_sensitivity
+WHEN OLD.category='consent' AND EXISTS(SELECT 1 FROM speaker_consent_evidence e WHERE e.asset_id=OLD.asset_id)
+BEGIN SELECT RAISE(ABORT,'evidence in use'); END;
+CREATE TRIGGER keep_consent_binding BEFORE UPDATE OF category,asset_id ON asset_sensitivity
+WHEN OLD.category='consent' AND (NEW.category<>OLD.category OR NEW.asset_id<>OLD.asset_id)
+AND EXISTS(SELECT 1 FROM speaker_consent_evidence e WHERE e.asset_id=OLD.asset_id)
+BEGIN SELECT RAISE(ABORT,'evidence in use'); END;
+CREATE INDEX evidence_original ON speaker_consent_evidence(original_sha256);
+CREATE INDEX project_roles_term ON project_roles(role,person_id);
+CREATE TRIGGER term_identity BEFORE UPDATE OF id,kind,is_builtin ON participant_terms
+BEGIN SELECT RAISE(ABORT,'term identity'); END;
+
+CREATE TABLE asset_terms (
+ owner_id TEXT NOT NULL REFERENCES project_assets(id) ON DELETE CASCADE,
+ term_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('genre','keyword')),
+ FOREIGN KEY(term_id,kind) REFERENCES participant_terms(id,kind), PRIMARY KEY(owner_id,term_id)
+);
+CREATE INDEX asset_terms_reverse ON asset_terms(term_id,owner_id);
+CREATE INDEX asset_people_reverse ON asset_people(person_id,owner_id);
+CREATE INDEX asset_roles_term ON asset_roles(role,owner_id,person_id);
+
+CREATE TABLE manuscript_terms (
+ owner_id TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+ term_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('genre','keyword')),
+ FOREIGN KEY(term_id,kind) REFERENCES participant_terms(id,kind), PRIMARY KEY(owner_id,term_id)
+);
+CREATE INDEX manuscript_terms_reverse ON manuscript_terms(term_id,owner_id);
+CREATE INDEX manuscript_people_reverse ON manuscript_people(person_id,owner_id);
+CREATE INDEX manuscript_roles_term ON manuscript_roles(role,owner_id,person_id);
 `;

@@ -1,3 +1,8 @@
+import type {
+  AssignmentChange,
+  AssignmentUnit,
+  RecipientSelection,
+} from '../../desktop/speakerAssignmentBasis';
 import type { LanguageRemoval } from './languageRemoval';
 import type { LanguageEdit } from './languageProfile';
 import type { TextLanguageState } from './textLanguageWrite';
@@ -579,7 +584,7 @@ const LEGACY_LAYER_KEYS = [
   'layerFieldValues',
 ] as const;
 
-const UNIT_RECORD_KEYS = ['addressee', 'ungrammatical', 'actualForm', 'targetForm'] as const;
+const UNIT_RECORD_KEYS = ['ungrammatical', 'actualForm', 'targetForm'] as const;
 
 function unitRecordTarget(input: Record<string, unknown>): UnitRecordTarget {
   return {
@@ -631,7 +636,7 @@ function checkUnitRecordUpdate(input: Record<string, unknown>): UnitRecordUpdate
   const rawPatch = objectArg(input.patch);
   knownKeys(rawPatch, UNIT_RECORD_KEYS);
   const patch: Partial<UnitRecordValues> = {};
-  for (const key of ['addressee', 'actualForm', 'targetForm'] as const) {
+  for (const key of ['actualForm', 'targetForm'] as const) {
     if (Object.hasOwn(rawPatch, key)) patch[key] = unitRecordText(rawPatch[key], key);
   }
   if (Object.hasOwn(rawPatch, 'ungrammatical'))
@@ -641,7 +646,6 @@ function checkUnitRecordUpdate(input: Record<string, unknown>): UnitRecordUpdate
     operationId: requiredString(input.operationId, 'operationId'),
     baseline: {
       textId: optionalString(baseline.textId, 'textId'),
-      addressee: unitRecordText(baseline.addressee, 'addressee'),
       actualForm: unitRecordText(baseline.actualForm, 'actualForm'),
       targetForm: unitRecordText(baseline.targetForm, 'targetForm'),
       ungrammatical: unitGrammarMark(baseline.ungrammatical),
@@ -1493,9 +1497,8 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 
 function recordField(input: Record<string, unknown>) {
   const field = UNIT_RECORD_KEYS.find((key) => key === input.field);
-  const layerId = optionalString(input.layerId, 'layerId');
-  if (field === undefined || (layerId === null) !== (field === 'addressee'))
-    throw new Error('desktop call record field is invalid');
+  const layerId = requiredString(input.layerId, 'layerId');
+  if (field === undefined) throw new Error('desktop call record field is invalid');
   return { layerId, field };
 }
 
@@ -1527,6 +1530,7 @@ function mergeRecordChoices(raw: unknown): MergeRecordChoice[] {
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearAlignment?: boolean;
   childSplitIndex?: number;
@@ -1550,6 +1554,7 @@ function unitSplit(input: Record<string, unknown>): {
     'formalCuts',
     'childSplitIndex',
     'clearAlignment',
+    'recipientSide',
     'recordChoices',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
@@ -1569,7 +1574,11 @@ function unitSplit(input: Record<string, unknown>): {
             };
           });
         })();
+  const side = input.recipientSide;
+  if (side !== undefined && side !== 'left' && side !== 'right' && side !== 'both')
+    throw Error('invalid recipient side');
   return {
+    ...(side === undefined ? {} : { recipientSide: side }),
     ...(input.recordChoices === undefined
       ? {}
       : { recordChoices: splitRecordChoices(input.recordChoices) }),
@@ -1626,6 +1635,7 @@ function unitMergeText(value: unknown, name: string): string {
 }
 
 function unitMerge(input: Record<string, unknown>): {
+  recipientSource?: string;
   recordChoices?: MergeRecordChoice[];
   textOverrides?: { layerId: string; text: string }[];
   unitIds?: string[];
@@ -1641,6 +1651,7 @@ function unitMerge(input: Record<string, unknown>): {
 } {
   knownKeys(input, [
     'recordChoices',
+    'recipientSource',
     'keepId',
     'removeId',
     'unitIds',
@@ -1672,6 +1683,9 @@ function unitMerge(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.recipientSource === undefined
+      ? {}
+      : { recipientSource: requiredString(input.recipientSource, 'recipientSource') }),
     ...(input.recordChoices === undefined
       ? {}
       : { recordChoices: mergeRecordChoices(input.recordChoices) }),
@@ -2280,64 +2294,82 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
   knownKeys(input, [
     'operationId',
     'id',
-    'name',
-    'pseudonym',
-    'gender',
-    'birthYear',
-    'languageIds',
-    'dialect',
-    'accent',
-    'role',
-    'consentStatus',
-    'accessRights',
-    'address',
-    'notes',
+    'projectRoles',
+    'catalogLanguages',
+    ...inputChecks.profileFields,
   ]);
   const patch: SpeakerPatch = {
     operationId: speakerOperationId(input),
     id: requiredString(input.id, 'id'),
   };
-  const name = speakerText(input.name, 'name', false);
-  const pseudonym = speakerText(input.pseudonym, 'pseudonym', true);
-  const gender = speakerText(input.gender, 'gender', true);
-  const dialect = speakerText(input.dialect, 'dialect', true);
-  const accent = speakerText(input.accent, 'accent', true);
-  const address = speakerText(input.address, 'address', true);
-  const birthYear = speakerBirthYear(input.birthYear);
-  const languageIds = speakerLanguageIds(input.languageIds);
-  const role = speakerEnum(input.role, 'role', [
-    'speaker',
-    'translator',
-    'annotator',
-    'researcher',
-  ]);
-  const consentStatus = speakerEnum(input.consentStatus, 'consentStatus', [
-    'granted',
-    'restricted',
-    'anonymous',
-  ]);
-  const accessRights = speakerEnum(input.accessRights, 'accessRights', [
-    'open',
-    'restricted',
-    'confidential',
-  ]);
-  const notes = speakerNotes(input.notes);
-  if (name !== undefined) {
-    if (typeof name.value !== 'string') throw new Error('desktop call name.value must be a string');
-    patch.name = { expectedRevision: name.expectedRevision, value: name.value };
+  for (const key of inputChecks.profileFields) {
+    const value = input[key];
+    if (value === undefined) continue;
+    if (key === 'education') {
+      const education = speakerEnum(value, key, [
+        'none',
+        'preschool',
+        'primary',
+        'lowerSecondary',
+        'upperSecondary',
+        'vocational',
+        'associate',
+        'bachelor',
+        'master',
+        'doctorate',
+        'other',
+        'unknown',
+      ]);
+      if (education) patch.education = education;
+    } else if (key === 'consentStatus') {
+      const status = speakerEnum(value, key, ['granted', 'refused', 'withdrawn']);
+      if (status) patch.consentStatus = status;
+    } else if (key === 'accessRights') {
+      const access = speakerEnum(value, key, ['open', 'restricted', 'confidential']);
+      if (access) patch.accessRights = access;
+    } else if (key === 'notes') {
+      const notes = speakerNotes(value);
+      if (notes) patch.notes = notes;
+    } else if (key === 'birthYear' || key === 'residenceYears' || key === 'schoolYears') {
+      const record = objectArg(value);
+      knownKeys(record, ['expectedRevision', 'value']);
+      const n = record.value;
+      if (
+        n !== null &&
+        (typeof n !== 'number' ||
+          !Number.isSafeInteger(n) ||
+          n < 0 ||
+          (key === 'birthYear' && (n === 0 || n > 9999)))
+      )
+        throw Error('desktop call ' + key + '.value is invalid');
+      patch[key] = { expectedRevision: revisionOf(record.expectedRevision, key), value: n };
+    } else if (key === 'code') {
+      const record = objectArg(value);
+      knownKeys(record, ['expectedRevision', 'value']);
+      patch.code = {
+        expectedRevision: revisionOf(record.expectedRevision, key),
+        value: requiredString(record.value, 'code'),
+      };
+    } else {
+      const text = speakerText(value, key, true);
+      if (text) patch[key] = text;
+    }
   }
-  if (pseudonym !== undefined) patch.pseudonym = pseudonym;
-  if (gender !== undefined) patch.gender = gender;
-  if (birthYear !== undefined) patch.birthYear = birthYear;
-  if (languageIds !== undefined) patch.languageIds = languageIds;
-  if (dialect !== undefined) patch.dialect = dialect;
-  if (accent !== undefined) patch.accent = accent;
-  if (role !== undefined) patch.role = role;
-  if (consentStatus !== undefined) patch.consentStatus = consentStatus;
-  if (accessRights !== undefined) patch.accessRights = accessRights;
-  if (address !== undefined) patch.address = address;
-  if (notes !== undefined) patch.notes = notes;
-  if (Object.keys(patch).length === 2) throw new Error('speaker patch is empty');
+  for (const key of ['projectRoles', 'catalogLanguages'] as const) {
+    if (input[key] === undefined) continue;
+    const record = objectArg(input[key]);
+    knownKeys(record, ['expectedRevision', 'value']);
+    const ids = record.value;
+    if (
+      ids !== null &&
+      (!Array.isArray(ids) ||
+        ids.some((v) => typeof v !== 'string' || v.trim() === '') ||
+        new Set(ids).size !== ids.length)
+    )
+      throw Error('desktop call ' + key + '.value must be unique ids');
+    patch[key] = { expectedRevision: revisionOf(record.expectedRevision, key), value: ids };
+  }
+  if (Object.keys(patch).length === 2) throw Error('speaker patch is empty');
   return patch;
 }
 
@@ -2356,40 +2388,6 @@ export function speakerText(
   return {
     expectedRevision: revisionOf(record.expectedRevision, name),
     value: requiredString(text, `${name}.value`),
-  };
-}
-
-function speakerBirthYear(
-  value: unknown,
-): { expectedRevision: number; value: number | null } | undefined {
-  if (value === undefined) return undefined;
-  const record = objectArg(value);
-  knownKeys(record, ['expectedRevision', 'value']);
-  const year = record.value;
-  if (year !== null && (typeof year !== 'number' || !Number.isInteger(year))) {
-    throw new Error('desktop call birthYear.value must be a year');
-  }
-  return { expectedRevision: revisionOf(record.expectedRevision, 'birthYear'), value: year };
-}
-
-function speakerLanguageIds(
-  value: unknown,
-): { expectedRevision: number; value: string[] | null } | undefined {
-  if (value === undefined) return undefined;
-  const record = objectArg(value);
-  knownKeys(record, ['expectedRevision', 'value']);
-  const ids = record.value;
-  if (ids === null) {
-    return { expectedRevision: revisionOf(record.expectedRevision, 'languageIds'), value: null };
-  }
-  if (!Array.isArray(ids) || ids.some((item) => typeof item !== 'string' || item.length === 0)) {
-    throw new Error('desktop call languageIds.value must be language ids');
-  }
-  if (new Set(ids).size !== ids.length)
-    throw new Error('desktop call languageIds.value must be language ids');
-  return {
-    expectedRevision: revisionOf(record.expectedRevision, 'languageIds'),
-    value: ids as string[],
   };
 }
 
@@ -2851,19 +2849,46 @@ function exportManuscript(input: Record<string, unknown>): {
   };
 }
 
+function importChoices(raw: unknown): import('./annotationParticipants').ImportPeople {
+  const value = objectArg(raw);
+  knownKeys(value, ['basis', 'choices']);
+  if (!Array.isArray(value.choices)) throw Error('invalid import participants');
+  return {
+    basis: requiredString(value.basis, 'basis'),
+    choices: value.choices.map((item) => {
+      const row = objectArg(item);
+      const source = requiredString(row.source, 'source');
+      if (row.create === true) {
+        knownKeys(row, ['source', 'create']);
+        return { source, create: true as const };
+      }
+      knownKeys(row, ['source', 'existing', 'revision']);
+      return {
+        source,
+        existing: requiredString(row.existing, 'existing'),
+        revision: requiredString(row.revision, 'revision'),
+      };
+    }),
+  };
+}
+
 function exchangeImport(input: Record<string, unknown>): {
   grantId: string;
   rolesGrantId?: string;
   configuration?: AnnotationImportFields;
+  participants?: ReturnType<typeof importChoices>;
   operationId?: string;
 } {
-  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'operationId']);
+  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'participants', 'operationId']);
   const rolesGrantId =
     input.rolesGrantId === undefined
       ? undefined
       : requiredString(input.rolesGrantId, 'rolesGrantId');
   return {
     ...editOperationId(input),
+    ...(input.participants === undefined
+      ? {}
+      : { participants: importChoices(input.participants) }),
     ...(input.configuration === undefined
       ? {}
       : { configuration: inputChecks.checkAnnotationImportFields(input.configuration) }),
@@ -4352,6 +4377,7 @@ export const desktopOperations = {
   'units.split': spec<
     'undoable',
     {
+      recipientSide?: 'left' | 'right' | 'both';
       recordChoices?: SplitRecordChoice[];
       clearAlignment?: boolean;
       childSplitIndex?: number;
@@ -4369,6 +4395,7 @@ export const desktopOperations = {
   'units.merge': spec<
     'undoable',
     {
+      recipientSource?: string;
       recordChoices?: MergeRecordChoice[];
       textOverrides?: { layerId: string; text: string }[];
       unitIds?: string[];
@@ -4388,6 +4415,7 @@ export const desktopOperations = {
     'read',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
+      recipientConflict?: (RecipientSelection & { unitId: string })[];
       recordConflicts?: MergeRecordConflict[];
       unitIds?: string[];
       keepId: string;
@@ -4802,17 +4830,22 @@ export const desktopOperations = {
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
-  'speakers.create': spec<'undoable', { name: string; operationId?: string }, Speaker>(
+  'speakers.create': spec<
     'undoable',
-    (input) => {
-      knownKeys(input, ['name', 'operationId']);
-      return { name: requiredString(input.name, 'name'), ...editOperationId(input) };
-    },
-  ),
+    { name: string | null; code?: string; operationId: string },
+    Speaker
+  >('undoable', (input) => {
+    knownKeys(input, ['name', 'code', 'operationId']);
+    return {
+      name: input.name === null ? null : requiredString(input.name, 'name'),
+      ...(input.code === undefined ? {} : { code: requiredString(input.code, 'code') }),
+      operationId: speakerOperationId(input),
+    };
+  }),
   'speakers.createAndAssign': spec<
     'undoable',
     AssignmentInput & { name: string },
-    { speaker: Speaker; units: Unit[] }
+    { speaker: Speaker; units: AssignmentUnit[] }
   >('undoable', (input) => {
     knownKeys(input, ['name', 'unitIds', 'operationId', 'assignmentBasis']);
     return { ...assignmentInput(input), name: requiredString(input.name, 'name').trim() };
@@ -4821,14 +4854,40 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'speakers.assign': spec<'undoable', AssignmentInput & { speakerId: string }, Unit[]>(
+  'speakers.assign': spec<'undoable', AssignmentInput & AssignmentChange, AssignmentUnit[]>(
     'undoable',
     (input) => {
-      knownKeys(input, ['speakerId', 'unitIds', 'operationId', 'assignmentBasis']);
-      return { ...assignmentInput(input), speakerId: requiredString(input.speakerId, 'speakerId') };
+      const fields = ['unitIds', 'operationId', 'assignmentBasis', 'confirm'];
+      const targets = assignmentInput(input);
+      if (input.confirm !== undefined && (input.confirm !== true || targets.unitIds.length !== 1))
+        throw Error('invalid conflict confirmation');
+      const base = { ...targets, ...(input.confirm === true ? { confirm: true as const } : {}) };
+      if (Object.hasOwn(input, 'speakerId')) {
+        knownKeys(input, [...fields, 'speakerId']);
+        return { ...base, speakerId: requiredString(input.speakerId, 'speakerId') };
+      }
+      knownKeys(input, [...fields, 'recipientIds', 'audience', 'recipientAction']);
+      const { audience, recipientAction } = input;
+      const recipientIds = stringIds(input.recipientIds, 'recipientIds');
+      if (
+        input.recipientIds === undefined ||
+        new Set(recipientIds).size !== recipientIds.length ||
+        !(audience === null || audience === 'everyone' || audience === 'unknown') ||
+        (recipientIds.length > 0 && audience !== null) ||
+        (recipientAction !== undefined &&
+          ((recipientAction !== 'add' && recipientAction !== 'remove') ||
+            recipientIds.length === 0))
+      )
+        throw Error('invalid recipient selection');
+      return {
+        ...base,
+        recipientIds,
+        audience,
+        ...(recipientAction === undefined ? {} : { recipientAction }),
+      };
     },
   ),
-  'speakers.clear': spec<'undoable', AssignmentInput, Unit[]>('undoable', (input) => {
+  'speakers.clear': spec<'undoable', AssignmentInput, AssignmentUnit[]>('undoable', (input) => {
     knownKeys(input, ['unitIds', 'operationId', 'assignmentBasis']);
     return assignmentInput(input);
   }),
@@ -4965,6 +5024,19 @@ export const desktopOperations = {
     ReturnType<typeof analysisMerge> & { operationId?: string },
     AnalysisRoot
   >('undoable', checkedEdit(analysisMerge)),
+  'exchange.previewImport': spec<
+    'read',
+    { grantId: string; rolesGrantId?: string },
+    import('./annotationParticipants').ImportPreview
+  >('read', (raw) => {
+    knownKeys(raw, ['grantId', 'rolesGrantId']);
+    return {
+      grantId: requiredString(raw.grantId, 'grantId'),
+      ...(raw.rolesGrantId === undefined
+        ? {}
+        : { rolesGrantId: requiredString(raw.rolesGrantId, 'rolesGrantId') }),
+    };
+  }),
   'exchange.releaseImport': spec<
     'read',
     { grantId: string; rolesGrantId?: string },

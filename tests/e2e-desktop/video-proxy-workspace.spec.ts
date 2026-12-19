@@ -426,18 +426,28 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         const shared = join(root, 'shared.jym');
         const openedExchange = join(root, 'opened-exchange');
         if (codec === 'prores') {
-          await desktopCall(page, session, 'speakers.createAndAssign', {
+          const { speaker } = await desktopCall<{ speaker: { id: string } }>(page, session, 'speakers.createAndAssign', {
             name: 'Private source name',
             unitIds: [segment.id],
             operationId: crypto.randomUUID(),
           });
-          const target = { unitId: segment.id, textLayerId: layer.id };
-          const readRecord = () => desktopCall(page, session, 'units.record.get', target);
-          const addressee = 'Private listener name';
-          await desktopCall(page, session, 'units.record.update', {
-            ...target,
-            baseline: await readRecord(),
-            patch: { addressee },
+          const readIdentities = () => desktopCall(page, session, 'units.get', { id: segment.id });
+          const listener = 'Private listener name';
+          const { id: personId } = await desktopCall<{ id: string }>(
+            page,
+            session,
+            'speakers.create',
+            { name: listener, operationId: crypto.randomUUID() },
+          );
+          for (const id of [speaker.id, personId]) await desktopCall(page, session, 'speakers.patch', {
+            id,
+            operationId: crypto.randomUUID(),
+            consentStatus: { value: 'granted', expectedRevision: 0 },
+          });
+          await desktopCall(page, session, 'speakers.assign', {
+            unitIds: [segment.id],
+            recipientIds: [personId],
+            audience: null,
             operationId: crypto.randomUUID(),
           });
           const exportButton = page.getByRole('button', {
@@ -456,7 +466,7 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           await expect(annotations).toBeChecked();
           await expect(includeCopy).toHaveCount(0);
           await exchange.getByRole('button', { name: 'Cancel', exact: true }).click();
-          expect(await readRecord()).toMatchObject({ addressee });
+          expect(await readIdentities()).toMatchObject({ recipientIds: [personId] });
           await desktopCall(page, session, 'assets.patch', {
             assetId: asset.asset.id,
             assetExpectedRevision: asset.asset.metadata_revision,
@@ -476,9 +486,10 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           await exchange.getByRole('button', { name: 'Continue export' }).click();
           await expect.poll(() => existsSync(shared)).toBe(true);
           const payload = strFromU8(unzipSync(readFileSync(shared))['data/project.json']!);
-          expect(payload).not.toContain(addressee);
+          expect(payload).not.toContain(listener);
+          expect(payload).not.toContain(personId);
           expect(payload).not.toContain('Private source name');
-          expect(await readRecord()).toMatchObject({ addressee });
+          expect(await readIdentities()).toMatchObject({ recipientIds: [personId] });
           await expect(page.locator('.transcription-toast.toast-success')).toContainText(
             'The export file is saved',
           );
@@ -579,7 +590,8 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           const sharedCard = page
             .locator(`.timeline-annotation[data-unit-id="${segment.id}"]`)
             .first();
-          await expect(sharedCard.getByTestId('speaker-name')).toHaveText('S1');
+          await expect(sharedCard.locator('[data-person-role="speaker"]')).toHaveText('P001');
+          await expect(sharedCard.locator('[data-person-role="addressee"]')).toHaveText('P002');
         }
       }
     } finally {

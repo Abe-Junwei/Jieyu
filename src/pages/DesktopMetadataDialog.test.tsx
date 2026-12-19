@@ -1236,11 +1236,13 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     await waitFor(() => expect(f.read().revision).toBe(1));
     await showChildren();
     const before = f.read();
-    requireDesktopSession(f.sessionId)
-      .db.prepare(
-        "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
-      )
-      .run(JSON.stringify([before.objectLanguages[2]!.languageId]));
+    const db = requireDesktopSession(f.sessionId).db;
+    db.exec(
+      "INSERT INTO speakers(id,name,code,code_key,created_at,updated_at) VALUES('speaker','S','S','S','now','now')",
+    );
+    db.prepare(
+      "INSERT INTO person_languages(person_id,id,language_id) VALUES('speaker','link',?)",
+    ).run(before.objectLanguages[2]!.languageId);
     click('Delete First');
     click('Delete Second');
     const name = screen.getByRole('textbox', { name: 'Name' });

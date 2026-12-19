@@ -68,6 +68,7 @@ const groups = {
     'units.dropRedo',
   ],
   exchange: [
+    'exchange.previewImport',
     'exchange.importFile',
     'exchange.releaseImport',
     'exchange.exportJyt',

@@ -1,3 +1,4 @@
+import type { historyState } from '../../src/db/desktop/sessionHistory';
 import { capturePanelThemes } from './panel-theme-capture';
 import { unzipSync, strFromU8 } from 'fflate';
 import { test, expect } from '@playwright/test';
@@ -20,7 +21,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     const file = join(root, 'source.flextext');
     writeFileSync(
       file,
-      '<document><interlinear-text><paragraphs><paragraph><phrases><phrase begin-time-offset="0" end-time-offset="1000"><item type="txt" lang="und">Synthetic imported sentence</item></phrase></phrases></paragraph></paragraphs></interlinear-text></document>',
+      '<document><interlinear-text><paragraphs><paragraph><phrases><phrase speaker="Import contributor" begin-time-offset="0" end-time-offset="1000"><item type="txt" lang="und">Synthetic imported sentence</item></phrase></phrases></paragraph></paragraphs></interlinear-text></document>',
     );
     cpSync(join(seed, 'clip.wav'), join(root, 'source.wav'));
     const before = readFileSync(file);
@@ -99,11 +100,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         cardinality: 'one',
       });
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Synthetic field speaker',
       });
       // Explicit test-only route retains native import/dialog coverage after menu retirement.
       await expect(page.locator('.dashboard-projects')).toHaveAttribute('aria-busy', 'false');
-      await expect(page.locator('main').getByRole('heading', { name: 'Synthetic flow project', exact: true })).toBeVisible();
+      await expect(
+        page.locator('main').getByRole('heading', { name: 'Synthetic flow project', exact: true }),
+      ).toBeVisible();
       await page.evaluate(() => {
         history.pushState(null, '', '/?legacy-test-tools=1');
         dispatchEvent(new PopStateEvent('popstate'));
@@ -121,11 +125,17 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       }, file);
       await page.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
       const dialog = page.getByRole('dialog', { name: /^(Import annotation|导入标注)$/ });
+      const person = dialog.getByRole('combobox', { name: /Import contributor/ });
+      await expect(person).toBeVisible();
       await capturePanelThemes(dialog, 'annotation-import');
       await expect(
         dialog.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/),
       ).toBeFocused();
       await expect(dialog.getByLabel(/^Source note/)).toBeVisible();
+      await dialog.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
+      await expect(person).toBeFocused();
+      await expect(person).toHaveAttribute('aria-invalid', 'true');
+      await person.selectOption('create');
       await dialog.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
       await expect(dialog.getByLabel(/^Source note/)).toBeFocused();
       await expect(dialog.locator('.panel-feedback[role="alert"]')).toBeVisible();
@@ -235,6 +245,47 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       );
       expect(JSON.parse(rank!.value_json)).toBe(0);
       await page.getByRole('link', { name: /^(Home|首页)$/, exact: true }).click();
+      const project = await desktopCall<{ id: string }>(page, session, 'project.get', {});
+      const replay = async (direction: 'undo' | 'redo') => {
+        const scopeId = 'project/' + project.id;
+        const state = (scopeId: string) =>
+          desktopCall<ReturnType<typeof historyState>>(page, session, 'history.state', { scopeId });
+        const frame = (await state(scopeId))[direction].at(-1)!;
+        expect(frame.kind).toBe('manuscriptCreate');
+        const revisions: Record<string, number> = {};
+        for (const scope of frame.scopeIds) revisions[scope] = (await state(scope)).revision;
+        await desktopCall(page, session, 'history.' + direction, {
+          scopeId,
+          frameId: frame.frameId,
+          revisions,
+          operationId: crypto.randomUUID(),
+        });
+      };
+      const participants = async () =>
+        (
+          await desktopCall<{ name: string; id: string }[]>(page, session, 'speakers.list', {})
+        ).filter((p) => p.name === 'Import contributor');
+      const created = await participants();
+      expect(created).toHaveLength(1);
+      await replay('undo');
+      expect(await participants()).toEqual([]);
+      await win.evaluate((w) => w.setContentSize(1280, 960));
+      const expand = page.getByRole('button', { name: /^(展开功能面板|Expand feature panel)$/ });
+      if (await expand.isVisible()) await expand.click();
+      await page
+        .locator('.dashboard-project-actions')
+        .getByRole('button', { name: /^(Recycle bin|回收站)$/ })
+        .click();
+      const item = page
+        .locator('.project-center-item')
+        .filter({ hasText: /Import undone|已撤销标注导入/ });
+      await expect(item).toBeVisible();
+      await expect(item.getByRole('button').first()).toBeDisabled();
+      await expect(item.getByRole('button').last()).toBeEnabled();
+      await capturePanelThemes(page.locator('.desktop-project-center'), 'retracted-import');
+      await replay('redo');
+      expect((await participants()).map((p) => p.id)).toEqual(created.map((p) => p.id));
+      await page.goBack();
       // desktop-selector-data: source is the synthetic manuscript title, opened through its Dashboard deep link.
       await page
         .locator(`.dashboard-item[data-manuscript-id="${imported.id}"]`)

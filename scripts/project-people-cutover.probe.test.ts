@@ -1,8 +1,7 @@
 // @vitest-environment node
-// Production format 50 control. No schema or handler mocks, only synthetic projects.
+// Production format 51. No schema or handler mocks, only synthetic projects.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Database from 'better-sqlite3';
 import { expect, it, vi } from 'vitest';
 import { createDesktopClient } from '../src/db/desktop/client';
 import { callDesktopSessionWithVerifiedFiles as invoke } from '../src/db/desktop/desktopCall';
@@ -11,16 +10,14 @@ import { speakerAssignmentBasis } from '../src/desktop/speakerAssignmentBasis';
 import { manuscriptScope } from '../src/db/desktop/sessionHistory';
 import { exportDesktopJym, importDesktopJym } from '../src/db/desktop/projectExchange';
 import { openProject } from '../src/db/desktop/openProject';
-import { createSpeaker } from '../src/db/desktop/speakers';
 import type { UnitRecord } from '../src/db/desktop/unitRecords';
 import { annotationFixtureFields } from '../src/test/desktopAnnotationFixture';
 import { grantExchangePath } from '../src/desktop/exchangePathGrant';
 import { transcriptionRole } from '../src/db/desktop/__tests__/historyFixtures';
-import { trialDdl } from './project-people-round2.schema';
 
 function setup() {
   const f = fixture();
-  expect(f.db.pragma('user_version', { simple: true })).toBe(50);
+  expect(f.db.pragma('user_version', { simple: true })).toBe(51);
   const calls: string[] = [];
   let drop = '';
   const api = createDesktopClient({
@@ -68,18 +65,18 @@ it('traces the production profile, assignment, record, history and backup paths 
   const patch = {
     id: first.id,
     operationId: 'profile',
-    role: { expectedRevision: 0, value: 'speaker' },
-    languageIds: { expectedRevision: 0, value: ['synthetic-fixture-language'] },
+    projectRoles: { expectedRevision: 0, value: ['speaker'] },
+    catalogLanguages: { expectedRevision: 0, value: ['synthetic-fixture-language'] },
   };
-  await expect(api.patchSpeaker(sid, { ...patch, projectRoles: ['speaker'] })).rejects.toThrow(
-    'field projectRoles is not supported',
+  await expect(api.patchSpeaker(sid, { ...patch, role: 'speaker' })).rejects.toThrow(
+    'field role is not supported',
   );
   await api.patchSpeaker(sid, patch);
   const changed = (await api.listSpeakers(sid)).find((p) => p.id === first.id)!;
   expect(changed).toMatchObject({
-    role: 'speaker',
-    languageIds: patch.languageIds.value,
-    revisions: { role: 1, languageIds: 1 },
+    projectRoles: ['speaker'],
+    catalogLanguages: patch.catalogLanguages.value,
+    profileRevision: 1,
   });
   const before = f.histories();
   await expect(api.assignSpeaker(sid, stale)).rejects.toThrow('stale');
@@ -92,47 +89,56 @@ it('traces the production profile, assignment, record, history and backup paths 
   expect(result).toMatchObject([{ id: unit.id, speakerId: first.id }]);
   const target = { unitId: unit.id, textLayerId: unit.layerId };
   const baseline = (await invoke(sid, 'units.record.get', target)) as UnitRecord;
-  const request = {
-    ...target,
-    operationId: 'listener',
-    baseline,
-    patch: { addressee: second.name },
-  };
   const saved = f.histories();
   await expect(
     invoke(sid, 'units.record.update', {
-      ...request,
-      patch: { ...request.patch, recipients: [second.id] },
+      ...target,
+      baseline,
+      patch: { addressee: second.name },
+      operationId: 'old',
     }),
-  ).rejects.toThrow('field recipients is not supported');
+  ).rejects.toThrow('addressee');
   expect(f.histories()).toEqual(saved);
   expect(await invoke(sid, 'units.record.get', target)).toEqual(baseline);
-  await api.updateUnitRecord(sid, request);
+  const request = {
+    unitIds,
+    operationId: 'listener',
+    recipientIds: [second.id],
+    audience: null,
+    assignmentBasis: speakerAssignmentBasis(
+      f.a.scope.slice('manuscript/'.length),
+      unitIds,
+      [result[0]!],
+      [second],
+      [changed],
+    ),
+  };
+  await invoke(sid, 'speakers.assign', request);
   const view = async () => {
     const row = await api.getUnit(f.sessionId, unit.id);
     if (!row) throw Error('unit did not survive replay');
-    return [row.speakerId, row.addressee ?? null];
+    return [row.speakerId, row.recipientIds ?? []];
   };
-  expect(await view()).toEqual([first.id, 'Same']);
+  expect(await view()).toEqual([first.id, [second.id]]);
   const move = async (action: 'undo' | 'redo', id: string) => {
     const { operationId, ...req } = f.request(f.a.scope, action, id);
     await (action === 'undo' ? api.undoHistory : api.redoHistory)(sid, req, operationId);
   };
   await move('undo', 'undo-record');
-  expect(await view()).toEqual([first.id, null]);
+  expect(await view()).toEqual([first.id, []]);
   await move('undo', 'undo-assign');
-  expect(await view()).toEqual([null, null]);
+  expect(await view()).toEqual([null, []]);
   await move('redo', 'redo-assign');
   await move('redo', 'redo-record');
-  expect(await view()).toEqual([first.id, 'Same']);
+  expect(await view()).toEqual([first.id, [second.id]]);
   const statements = [...new Set(prepare.mock.calls.map(([sql]) => sql))];
   prepare.mockRestore();
   const dest = tempFolder('people-backup-');
   importDesktopJym(dest, exportDesktopJym(f.db, f.folder, 'backup'));
   f.reopen();
-  expect(await view()).toEqual([first.id, 'Same']);
+  expect(await view()).toEqual([first.id, [second.id]]);
   const history = f.histories();
-  await api.updateUnitRecord(f.sessionId, request);
+  await invoke(f.sessionId, 'speakers.assign', request);
   await api.patchSpeaker(f.sessionId, patch);
   expect(f.histories()).toEqual(history);
   const copy = openProject(dest);
@@ -141,14 +147,15 @@ it('traces the production profile, assignment, record, history and backup paths 
       expect(
         db
           .prepare(
-            'SELECT s.id, s.role,s.language_ids_json,u.addressee FROM speakers s JOIN units u ON s.id=u.speaker_id WHERE u.id=?',
+            'SELECT s.id,s.code,r.role,l.language_id,t.person_id FROM speakers s JOIN units u ON s.id=u.speaker_id JOIN project_roles r ON r.person_id=s.id JOIN person_languages l ON l.person_id=s.id JOIN unit_recipients t ON t.unit_id=u.id WHERE u.id=?',
           )
           .get(unit.id),
       ).toEqual({
         id: first.id,
         role: 'speaker',
-        language_ids_json: JSON.stringify(patch.languageIds.value),
-        addressee: 'Same',
+        code: 'P001',
+        language_id: patch.catalogLanguages.value[0],
+        person_id: second.id,
       });
       expect(
         db
@@ -156,7 +163,7 @@ it('traces the production profile, assignment, record, history and backup paths 
             "SELECT kind FROM edit_receipts WHERE kind IN ('assign','unitRecord') ORDER BY kind",
           )
           .all(),
-      ).toEqual([{ kind: 'assign' }, { kind: 'unitRecord' }]);
+      ).toEqual([{ kind: 'assign' }, { kind: 'assign' }]);
       expect(
         db
           .prepare("SELECT operation_id FROM diagnostic_deliveries WHERE operation_id='profile'")
@@ -166,36 +173,8 @@ it('traces the production profile, assignment, record, history and backup paths 
   } finally {
     copy.close();
   }
-  // Prepare recorded SQL, never run production DML on a real project with a different schema.
-  const trial = new Database(':memory:');
-  try {
-    trial.exec(trialDdl);
-    const failures = new Set<string>();
-    for (const sql of statements) {
-      try {
-        trial.prepare(sql);
-      } catch (err) {
-        if (
-          !(err instanceof Error) ||
-          !/no such column: (units\.)?(addressee|language_ids_json|role)/.test(err.message)
-        )
-          throw err;
-        failures.add(
-          sql.match(/^\s*(\w+)/)![1] + ' ' + (sql.includes('addressee') ? 'units' : 'speakers'),
-        );
-      }
-    }
-    expect([...failures].sort()).toEqual([
-      'SELECT speakers',
-      'SELECT units',
-      'UPDATE speakers',
-      'UPDATE units',
-    ]);
-    expect(() => createSpeaker(trial, { name: 'Same' })).toThrow('speakers.code');
-    expect(trial.prepare('SELECT id FROM speakers').all()).toEqual([]);
-  } finally {
-    trial.close();
-  }
+  expect(statements.some((sql) => sql.includes('unit_recipients'))).toBe(true);
+  expect(statements.some((sql) => /\b(language_ids_json|addressee)\b/i.test(sql))).toBe(false);
 });
 
 it('traces a named EAF participant through file grants, history and session reopen', async () => {
@@ -219,10 +198,16 @@ it('traces a named EAF participant through file grants, history and session reop
   );
   writeFileSync(roles, transcriptionRole);
   writeFileSync(join(dir, 'test.wav'), 'synthetic');
-  const input = {
+  const grant = {
     grantId: grantExchangePath(f.sessionId, file, 'import'),
     rolesGrantId: grantExchangePath(f.sessionId, roles, 'import-roles'),
     configuration: annotationFixtureFields(f.db, 'EAF'),
+  };
+  const preview = await api.previewImport(f.sessionId, grant);
+  expect(preview.sources).toEqual([{ source: '0', name: 'Same', tier: 'transcription' }]);
+  const input = {
+    ...grant,
+    participants: { basis: preview.basis, choices: [{ source: '0', create: true as const }] },
   };
   const before = f.histories();
   await expect(
@@ -259,9 +244,10 @@ it('traces a named EAF participant through file grants, history and session reop
   const undo = f.request(f.projectScope, 'undo', 'undo-file');
   await api.undoHistory(f.sessionId, undo, undo.operationId);
   expect((await api.listManuscripts(f.sessionId)).some((x) => x.id === row.mid)).toBe(false);
-  // Format 50 retains the material for soft restore. A directory row survives this undo.
-  expect(await list()).toEqual([original.id, row.person].sort());
-  expect(read()).toEqual(row);
+  expect((await api.listSpeakers(f.sessionId)).map((p) => p.id)).toEqual([original.id]);
+  expect(read()).toEqual({ ...row, person: null });
+  expect(await api.importFile(f.sessionId, input, 'file')).toEqual(imported);
+  expect((await api.listSpeakers(f.sessionId)).map((p) => p.id)).toEqual([original.id]);
   expect(f.db.prepare('SELECT deleted_at FROM manuscripts WHERE id=?').get(row.mid)).toMatchObject({
     deleted_at: expect.any(String),
   });

@@ -1,3 +1,4 @@
+import { checkPeoplePayload } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import Database from 'better-sqlite3';
@@ -43,6 +44,7 @@ export function insertProjectPayload(
   }
   if (known.size !== Object.keys(tables).length)
     throw new Error('desktop package table set is incomplete');
+  checkPeoplePayload(tables, files);
   const order = insertOrder(db, Object.keys(tables));
   const project = tables.project?.[0];
   const revision = project?.form_revision;
@@ -106,6 +108,7 @@ export function insertProjectPayload(
           if (existing.n !== 0) throw new Error('unit text role is duplicated');
         }
         if (name === 'manuscripts' || name === 'media' || name === 'project_assets') {
+          if (name === 'manuscripts') storing.import_retracted = 0;
           deferred.push({ table: name, row });
           for (const col of DEFERRED_COLUMNS) storing[col] = null;
         }
@@ -122,6 +125,12 @@ export function insertProjectPayload(
     for (const row of tables.project_assets ?? [])
       restoreAssetRevision.run(row.metadata_revision, row.id);
     for (const item of deferred) {
+      if (item.table === 'manuscripts') {
+        db.prepare(
+          'UPDATE manuscripts SET deleted_at=?,retain_until=?,reminder_shown_at=NULL,import_retracted=? WHERE id=?',
+        ).run(item.row.deleted_at, item.row.retain_until, item.row.import_retracted, item.row.id);
+        continue;
+      }
       const statement = db.prepare(
         `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,
       );

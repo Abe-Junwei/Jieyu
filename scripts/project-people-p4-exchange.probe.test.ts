@@ -88,7 +88,8 @@ it('keeps media, attachment and source originals held by proof and reads all thr
     ).run(hash(source), write('sources/' + hash(source) + '.txt', source), source.length, time);
     db.exec(`INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at) VALUES('doc','f','Doc','${time}','${time}');
    INSERT INTO project_assets(id,source_file_id,display_name,created_at,updated_at) VALUES('src','s','Src','${time}','${time}');
-   INSERT INTO speaker_consent_evidence(speaker_id,asset_id,original_sha256)
+   INSERT INTO asset_sensitivity SELECT id,'consent' FROM project_assets;
+    INSERT INTO speaker_consent_evidence(speaker_id,asset_id,original_sha256)
    SELECT 'a',a.id,coalesce(m.sha256,f.sha256,s.sha256) FROM project_assets a LEFT JOIN media m ON a.media_id=m.id
    LEFT JOIN attachment_files f ON a.file_id=f.id LEFT JOIN project_source_files s ON a.source_file_id=s.id`);
     checkCandidate(db);
@@ -123,6 +124,7 @@ it('blocks unresolved inline identities and refuses proof time coercion or proxy
     );
     expect(() => anonymousJyt(db, [mid])).toThrow('unreviewed custom content');
     db.exec(`UPDATE languages SET custom_fields_json='{}';
+    INSERT INTO asset_sensitivity SELECT id,'consent' FROM project_assets;
     INSERT INTO speaker_consent_evidence SELECT 'private-id',a.id,m.sha256,100,200 FROM project_assets a JOIN media m ON a.media_id=m.id`);
     const entries = unzipSync(exchange.exportDesktopJym(db, dir, 'backup'));
     const json = strFromU8(entries['data/project.json']!);
@@ -146,10 +148,13 @@ it('blocks unresolved inline identities and refuses proof time coercion or proxy
     writeFileSync(join(dir, targetOf({ prefix }, digest)), bytes);
     writeFileSync(join(dir, prefix + '.json'), JSON.stringify({ digest, duration: 4 }));
     writeFileSync(join(dir, 'a.wav'), 'damaged media');
-    const bad = exchange.exportDesktopJym(db, dir, 'backup');
+    expect(() => exchange.exportDesktopJym(db, dir, 'backup')).toThrow('missing proof original');
+    db.exec('DELETE FROM speaker_consent_evidence');
+    const proxy = unzipSync(exchange.exportDesktopJym(db, dir, 'backup'));
+    proxy['data/project.json'] = strToU8(json);
+    const bad = zipSync(proxy);
     expect(exchange.isCurrentDesktopBackup(bad)).toBe(false);
     expect(() => exchange.importDesktopJym(folder(), bad)).toThrow('missing proof original');
-    db.exec('DELETE FROM speaker_consent_evidence');
     expect(exchange.isCurrentDesktopBackup(exchange.exportDesktopJym(db, dir, 'backup'))).toBe(
       true,
     );

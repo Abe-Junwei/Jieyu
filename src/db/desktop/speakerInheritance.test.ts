@@ -46,7 +46,10 @@ function setup() {
     endMs: 2000,
     text: 'hidden',
   }) as Unit;
-  const speaker = call('speakers.create', { name: 'Visible speaker' }) as { id: string };
+  const speaker = call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Visible speaker',
+  }) as { id: string };
   call('speakers.assign', { unitIds: [a.id], speakerId: speaker.id });
   const db = requireDesktopSession(session).db;
   const scope = {
@@ -122,7 +125,10 @@ function treeFixture() {
 it('assigns the complete tree, keeps it visible to the new speaker, and undoes/redoes before reopen', () => {
   const f = treeFixture();
   const original = f.read(f.a.id).speakerId;
-  const speaker = f.call('speakers.create', { name: 'Other' }) as { id: string };
+  const speaker = f.call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Other',
+  }) as { id: string };
   const payload = {
     unitIds: [f.a.id],
     speakerId: speaker.id,
@@ -151,7 +157,10 @@ it('assigns the complete tree, keeps it visible to the new speaker, and undoes/r
 it('clears the complete tree and rejects independent child assignment or clearing', () => {
   const f = treeFixture();
   const original = f.speakers();
-  const speaker = f.call('speakers.create', { name: 'Other' }) as { id: string };
+  const speaker = f.call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Other',
+  }) as { id: string };
   expect(() => f.call('speakers.assign', { unitIds: [f.child.id], speakerId: speaker.id })).toThrow(
     /parent/,
   );
@@ -164,10 +173,12 @@ it('clears the complete tree and rejects independent child assignment or clearin
   f.call('units.redo', { manuscriptId: f.manuscript.id });
   expect(f.speakers()).toEqual([null, null, null]);
 });
-it('previews all descendants and refuses hidden legacy descendants without partial assignment', () => {
+it('previews all descendants and refuses hidden descendants without partial assignment', () => {
   const f = treeFixture();
-  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(f.leaf.id);
-  const speaker = f.call('speakers.create', { name: 'Other' }) as { id: string };
+  const speaker = f.call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Other',
+  }) as { id: string };
   const input = { unitIds: [f.a.id], speakerId: speaker.id };
   const guarded = f.guard('speakers.assign', {
     ...input,
@@ -191,10 +202,12 @@ it('creates and assigns one speaker to the tree and refuses undo after the tree 
   expect(f.speakers()).toEqual(f.ids.map(() => made.speaker.id));
 });
 
-it('repairs touched legacy descendants even if the parent already has the requested speaker', () => {
+it('rejects independent divergence at the storage boundary even when bypassing RPC', () => {
   const f = treeFixture();
   const speakerId = f.read(f.a.id).speakerId;
-  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(f.leaf.id);
+  expect(() =>
+    f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(f.leaf.id),
+  ).toThrow(/inheritance|FOREIGN KEY/);
   f.call('speakers.assign', { unitIds: [f.a.id], speakerId });
   expect(f.speakers()).toEqual(f.ids.map(() => speakerId));
 });
@@ -237,8 +250,18 @@ it.each(['speakers.assign', 'speakers.clear', 'speakers.createAndAssign'] as con
   'rejects a late %s across the entire batch without a receipt, profile or history step',
   (method) => {
     const f = treeFixture();
-    const other = (f.call('speakers.create', { name: 'Chosen' }) as { id: string }).id;
-    const speakerId = (f.call('speakers.create', { name: 'Intervening' }) as { id: string }).id;
+    const other = (
+      f.call('speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
+        name: 'Chosen',
+      }) as { id: string }
+    ).id;
+    const speakerId = (
+      f.call('speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
+        name: 'Intervening',
+      }) as { id: string }
+    ).id;
     const unitIds = [f.b.id, f.a.id];
     const intent = {
       unitIds,
@@ -286,7 +309,11 @@ it.each(['speakers.assign', 'speakers.clear', 'speakers.createAndAssign'] as con
 
 it('checks changed descendants and target profile, and replays an already committed assignment before stale checks', () => {
   const f = treeFixture();
-  const target = (f.call('speakers.create', { name: 'Chosen' }) as { id: string }).id;
+  const target = (
+    f.call('speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Chosen' }) as {
+      id: string;
+    }
+  ).id;
   const intent = { unitIds: [f.a.id], speakerId: target };
   const request = () => ({
     ...intent,

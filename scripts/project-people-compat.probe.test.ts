@@ -1,14 +1,14 @@
 // @vitest-environment node
 // Only synthetic format-50 projects. No automatic migration or production version registration.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
 import { openProject } from '../src/db/desktop/openProject';
-import * as baseline from '../src/db/desktop/schema';
-import { saveDailyProjectBackup } from '../src/db/desktop/dailyBackup';
+import { packages50, readers50, writeLegacy } from './project-people-legacy.probe';
+import { importDesktopJym } from '../src/db/desktop/projectExchange';
 import { DESKTOP_PROJECT_USER_VERSION } from '../src/db/desktop/schema';
 import { withEditReceipt } from '../src/db/desktop/editReceipts';
 import { seed, ddl, sentinel, person } from './project-people.probe';
@@ -25,30 +25,22 @@ afterEach(() => {
 const file = (d: string) => join(d, 'project.sqlite');
 const digest = (d: string) => hashFile(file(d));
 const hashFile = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
-let candidate: typeof import('../src/db/desktop/openProject');
+let old: Awaited<ReturnType<typeof readers50>>;
 beforeAll(async () => {
-  vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
-    ...baseline,
-    DESKTOP_PROJECT_SCHEMA_SQL: ddl,
-    DESKTOP_PROJECT_USER_VERSION: sentinel,
-  }));
-  candidate = await import('../src/db/desktop/openProject');
-});
-afterAll(() => {
-  vi.doUnmock('../src/db/desktop/schema');
-  vi.resetModules();
+  old = await readers50();
 });
 it.each(['free text', 'legacy role', 'history', 'other data', 'configuration only'])(
   'guards %s before writing any candidate',
   (kind) => {
-    const dir = folder(),
-      p = openConfiguredFixture(dir);
+    const dir = folder();
+    writeLegacy(dir, kind === 'free text' ? 'text' : 'configured');
+    const p = old.openProject(dir);
     try {
       expect(p.db.pragma('user_version', { simple: true })).toBe(50);
       if (kind === 'free text') {
-        const [a] = seed(p, dir);
-        p.db.prepare("UPDATE units SET addressee='Same' WHERE id=?").run(a);
+        expect(
+          p.db.prepare('SELECT addressee FROM units WHERE addressee IS NOT NULL').all(),
+        ).toEqual([{ addressee: 'Same' }]);
       }
       if (kind === 'legacy role' || kind === 'other data') {
         p.db
@@ -67,10 +59,10 @@ it.each(['free text', 'legacy role', 'history', 'other data', 'configuration onl
       p.close();
     }
     const before = digest(dir);
-    expect(() => candidate.openProject(dir)).toThrow(/not a Jieyu project library/);
-    expect(() => openProject(dir, ddl)).toThrow(/not a Jieyu project library/);
+    expect(() => openProject(dir)).toThrow(/not a Jieyu project library/);
+    expect(() => old.openProject(dir, ddl)).toThrow(/not a Jieyu project library/);
     expect(digest(dir)).toBe(before);
-    const legacy = openProject(dir);
+    const legacy = old.openProject(dir);
     try {
       expect(legacy.db.pragma('foreign_key_check')).toEqual([]);
     } finally {
@@ -81,7 +73,7 @@ it.each(['free text', 'legacy role', 'history', 'other data', 'configuration onl
 
 it('distinguishes both the header version and the schema, including a same-version change', () => {
   const dir = folder();
-  const candidate = openProject(dir, ddl);
+  const candidate = openProject(dir, ddl + '\nCREATE TABLE unexpected(value TEXT);');
   try {
     expect(candidate.db.pragma('user_version', { simple: true })).toBe(
       DESKTOP_PROJECT_USER_VERSION,
@@ -104,30 +96,17 @@ it('distinguishes both the header version and the schema, including a same-versi
   expect(digest(other)).toBe(changed);
 });
 
-it('rejects a configuration-only legacy package before creating a project', async () => {
-  const source = folder(),
-    destination = folder(),
-    legacy = openConfiguredFixture(source);
-  let packagePath: string;
-  try {
-    packagePath = saveDailyProjectBackup({
-      db: legacy.db,
-      folder: source,
-      backupDir: folder(),
-      now: new Date(2026, 11, 17, 12),
-    });
-  } finally {
-    legacy.close();
-  }
+it('rejects a configuration-only legacy package before creating a project', () => {
+  const destination = folder();
+  const packagePath = join(folder(), 'daily.jym');
+  writeFileSync(packagePath, packages50.daily);
   const before = hashFile(packagePath);
-  const exchange = await import('../src/db/desktop/projectExchange');
-  expect(() => exchange.importDesktopJym(destination, readFileSync(packagePath))).toThrow(
+  expect(() => importDesktopJym(destination, readFileSync(packagePath))).toThrow(
     /version is unsupported/,
   );
   expect(existsSync(file(destination))).toBe(false);
   expect(hashFile(packagePath)).toBe(before);
 });
-
 it.each(['speaker', 'scope'])('checks the parent inserted after deferred edges: %s', (kind) => {
   const dir = folder(),
     project = openConfiguredFixture(dir, ddl),
