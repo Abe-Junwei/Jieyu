@@ -761,10 +761,15 @@
       "src/pages/DesktopSpeakerCatalogPanel.tsx": "0b771b1f291a0792",
       "src/styles/panels/left-rail-project-hub.css": "76fa6bc17bd50903",
       "src/styles/panels/search-replace.css": "1de34fd83a738f59",
-      "src/styles/panels/voice-agent.css": "c69aa6a654a0331e"
+      "src/styles/panels/voice-agent.css": "c69aa6a654a0331e",
+      "src/components/WaveformToolbar.tsx": "5d24d0b7502b06c6"
     },
     "exceptions": {
-      "99f903947bde27a1": "未开放的语音部件保留原按住说话按钮，取消与移出事件仅由格式化工具折行调整。"
+      "99f903947bde27a1": "未开放的语音部件保留原按住说话按钮，取消与移出事件仅由格式化工具折行调整。",
+      "b09ab2e08b8679a9": "旧版波形工具栏圆形播放暂停入口保留播放专用尺寸及动态名称。",
+      "b3257039e32764fc": "旧版声学叠加的强度开关与基频开关成组，沿用波形面板的切换状态。",
+      "35abe8cb689ca78d": "旧版播放音量标签直接包裹滑杆，保持点击关联及紧凑布局。",
+      "86dfb91beca0c0dd": "原生 range 以 0.05 为步长调节媒体音量，读屏名称包含音量百分比，沿用公共滑杆颜色。"
     }
   },
   {
