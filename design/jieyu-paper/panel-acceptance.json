@@ -3954,23 +3954,49 @@
     ]
   },
   {
-    "capturedAt": "2026-12-20T09:17:35.808Z",
-    "scope": "related-objects",
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "files": {
-      "src/components/desktop/DesktopCustomReferenceDialog.tsx": "6bdb21871c7bd824"
-    },
+    "scope": "reference-long-list",
+    "spec": "tests/e2e-desktop/participant-references.spec.ts",
     "light": {
-      "image": "1ba111a00c6eb779",
-      "focused": 5
+      "image": "fd273c9aac61df85",
+      "focused": 56
     },
     "dark": {
-      "image": "9b9867ad30638cbe",
-      "focused": 5
+      "image": "86877a00f1e2200b",
+      "focused": 56
     },
-    "keyboard": "Esc 关闭选择器后回到引用控件，亮暗焦点逐项检查。",
-    "error": "撤回同意后立即重开同一字段，旧姓名不再显示，实名搜索无结果。",
+    "capturedAt": "2026-12-20T10:03:37.028Z",
+    "files": {
+      "src/components/desktop/DesktopCustomReferenceDialog.tsx": "0df6575c110c2c82"
+    },
+    "keyboard": "800×600、140% 的 53 项跨页选择，键盘切页定位未选项，取消跨页选择、清空与搜索回焦，Esc 回原入口。",
+    "error": "次页加载失败保留所选计数，禁用应用并聚焦重试。恢复后验证跨页勾选集合。",
     "related": [
+      {
+        "scope": "reference-page-error",
+        "spec": "tests/e2e-desktop/participant-references.spec.ts",
+        "light": {
+          "image": "10c6cb103ed8fa5c",
+          "focused": 5
+        },
+        "dark": {
+          "image": "6088241404f5d049",
+          "focused": 5
+        },
+        "capturedAt": "2026-12-20T10:03:36.724Z"
+      },
+      {
+        "scope": "related-objects",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T09:17:35.808Z",
+        "light": {
+          "image": "1ba111a00c6eb779",
+          "focused": 5
+        },
+        "dark": {
+          "image": "9b9867ad30638cbe",
+          "focused": 5
+        }
+      },
       {
         "scope": "related-objects",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
@@ -6195,7 +6221,6 @@
       "focused": 16
     },
     "files": {
-      "src/pages/ParticipantWorkspace.tsx": "13a01fe177464545",
       "src/pages/ParticipantRoles.tsx": "cfb652a137759be3"
     },
     "keyboard": "操作更多菜单、取消删除及窄栏回目录，键盘可在保存与取消之间切换，清空角色后保存。",
@@ -6368,6 +6393,39 @@
         "dark": {
           "image": "ea26a2585b70c383",
           "focused": 13
+        }
+      }
+    ]
+  },
+  {
+    "scope": "material-error",
+    "spec": "tests/e2e-desktop/participant-material-recovery.spec.ts",
+    "light": {
+      "image": "a1359e94f0498e58",
+      "focused": 1
+    },
+    "dark": {
+      "image": "7b9712bdaf175eec",
+      "focused": 1
+    },
+    "capturedAt": "2026-12-20T10:06:07.612Z",
+    "files": {
+      "src/pages/ParticipantWorkspace.tsx": "ea2773e6e628bbe3"
+    },
+    "keyboard": "窄窗详情重试恢复标题焦点，键盘可继续浏览。",
+    "error": "详情连续读取失败后可再次重试并恢复真实数据。",
+    "related": [
+      {
+        "scope": "participant-material-only",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:41.395Z",
+        "light": {
+          "image": "e2ccb37f9f24268e",
+          "focused": 16
+        },
+        "dark": {
+          "image": "0d88bc7198ead258",
+          "focused": 16
         }
       }
     ]
@@ -6941,23 +6999,63 @@
     ]
   },
   {
-    "scope": "participant-restricted",
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T09:17:49.463Z",
+    "scope": "material-recovery",
+    "spec": "tests/e2e-desktop/participant-material-recovery.spec.ts",
     "light": {
-      "image": "e74ac952032f8cb3",
-      "focused": 10
+      "image": "f9786c087117a469",
+      "focused": 3
     },
     "dark": {
-      "image": "ca59be8326c32861",
-      "focused": 10
+      "image": "fa9347f6b074f8bd",
+      "focused": 3
     },
+    "capturedAt": "2026-12-20T10:06:08.525Z",
     "files": {
-      "src/pages/ParticipantProfile.tsx": "08dd14db90c9f3f6"
+      "src/pages/ParticipantMaterials.tsx": "43808fd3027bbfbe",
+      "src/pages/ParticipantProfile.tsx": "12c6d1a31db38f49"
     },
-    "keyboard": "受限档案保留权限说明入口，亮暗焦点可辨。",
-    "error": "受限档案不显示敏感字段与证明列表。",
+    "keyboard": "键盘进入材料区域、翻页和返回，页边界焦点移动到可用操作。",
+    "error": "窄窗 140% 长英文材料，切页水平归位，恢复后读取六份材料。",
     "related": [
+      {
+        "scope": "participant-materials",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T09:17:34.389Z",
+        "light": {
+          "image": "ec02f4c3731f64e6",
+          "focused": 18
+        },
+        "dark": {
+          "image": "21be2cf715d26196",
+          "focused": 18
+        }
+      },
+      {
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "scope": "participant-materials",
+        "capturedAt": "2026-12-20T09:18:31.270Z",
+        "light": {
+          "image": "b51c44a775218446",
+          "focused": 19
+        },
+        "dark": {
+          "image": "29f39a294c93de2c",
+          "focused": 19
+        }
+      },
+      {
+        "scope": "participant-restricted",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T09:17:49.463Z",
+        "light": {
+          "image": "e74ac952032f8cb3",
+          "focused": 10
+        },
+        "dark": {
+          "image": "ca59be8326c32861",
+          "focused": 10
+        }
+      },
       {
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
         "scope": "participant-restricted",
@@ -7160,20 +7258,20 @@
   {
     "scope": "interlocutor-recipients",
     "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-    "capturedAt": "2026-12-20T05:29:51.441Z",
     "light": {
-      "image": "b301dd94d3bfbfe9",
-      "focused": 7
+      "image": "e77500d06deef645",
+      "focused": 8
     },
     "dark": {
-      "image": "890176cf1da46b70",
-      "focused": 7
+      "image": "ac1c732053f3b53c",
+      "focused": 8
     },
+    "capturedAt": "2026-12-20T10:01:39.273Z",
     "files": {
-      "src/pages/InterlocutorPicker.tsx": "cc11b188eb1731da"
+      "src/pages/InterlocutorPicker.tsx": "1b13043bc9f69b5d"
     },
-    "keyboard": "搜索和上下键移动，空格确认，重复激活范围保持选中。",
-    "error": "保存前故障允许重试，提交后中断只查询结果，不重复追加历史。",
+    "keyboard": "中英文中文组合输入不误指派，方向键进入候选和返回搜索。",
+    "error": "无匹配时有状态提示，组合确认不写入历史。",
     "related": [
       {
         "scope": "interlocutor-recipients",
@@ -7391,7 +7489,6 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "c73f16be5dcd9ae7",
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
       "src/pages/DesktopProjectRow.tsx": "0b09222f5716901b",
       "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
@@ -7465,6 +7562,39 @@
         },
         "dark": {
           "image": "5b4eaede02f6fc64",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "recent-lookup-error",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "light": {
+      "image": "dab0bb813e3cfa65",
+      "focused": 1
+    },
+    "dark": {
+      "image": "953e226ae7f2ef88",
+      "focused": 1
+    },
+    "capturedAt": "2026-12-20T10:01:14.705Z",
+    "files": {
+      "src/pages/DesktopDashboardProjects.tsx": "924dc3e32fdedc05"
+    },
+    "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。",
+    "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",
+    "related": [
+      {
+        "scope": "project-close",
+        "spec": "tests/e2e-desktop/project-close.spec.ts",
+        "capturedAt": "2026-12-20T09:12:29.475Z",
+        "light": {
+          "image": "8313b509f66deb55",
+          "focused": 1
+        },
+        "dark": {
+          "image": "ab3f5fdf045b1a54",
           "focused": 1
         }
       }
@@ -7654,39 +7784,6 @@
         "dark": {
           "image": "94cd259d066f18cd",
           "focused": 10
-        }
-      }
-    ]
-  },
-  {
-    "scope": "participant-materials",
-    "capturedAt": "2026-12-20T09:17:34.389Z",
-    "light": {
-      "image": "ec02f4c3731f64e6",
-      "focused": 18
-    },
-    "dark": {
-      "image": "21be2cf715d26196",
-      "focused": 18
-    },
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "keyboard": "Enter 前进、Space 返回，检查第六条记录与前页焦点。",
-    "error": "分页首尾禁用，校验六条材料无遗漏或重复。",
-    "files": {
-      "src/pages/ParticipantMaterials.tsx": "616c55ff7763f782"
-    },
-    "related": [
-      {
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "scope": "participant-materials",
-        "capturedAt": "2026-12-20T09:18:31.270Z",
-        "light": {
-          "image": "b51c44a775218446",
-          "focused": 19
-        },
-        "dark": {
-          "image": "29f39a294c93de2c",
-          "focused": 19
         }
       }
     ]

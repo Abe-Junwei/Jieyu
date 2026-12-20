@@ -285,3 +285,21 @@ it('uses the first ready roster for a menu opened during a delayed read and free
   expect(empty).not.toHaveBeenCalled();
   expect(changed).not.toHaveBeenCalled();
 });
+
+it('keeps search focus throughout composition even without a native composing flag', () => {
+  const apply = vi.fn();
+  render(<Menu apply={apply} />);
+  show();
+  const input = screen.getByRole('searchbox', { name: '搜索姓名、化名或编号' });
+  input.focus();
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: 'Cy' } });
+  for (const key of ['ArrowDown', 'Enter', 'Escape']) {
+    fireEvent.keyDown(input, { key });
+    expect(document.activeElement).toBe(input);
+  }
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(input);
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(check(/Cy/));
+});

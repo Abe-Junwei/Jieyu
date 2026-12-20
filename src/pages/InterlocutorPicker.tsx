@@ -22,6 +22,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
   const [busy, wait] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
+  const composing = useRef(false);
   useEffect(() => {
     if (!initial) return;
     const frame = requestAnimationFrame(() => {
@@ -177,6 +178,8 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
     <div
       ref={root}
       className="interlocutor-picker"
+      role="group"
+      aria-label={label}
       aria-busy={busy}
       onKeyDown={(event) => handlePickerKey(event, close)}
     >
@@ -203,6 +206,13 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
         placeholder={placeholder}
         aria-label={placeholder}
         value={query}
+        onCompositionStart={() => (composing.current = true)}
+        onCompositionEnd={() => (composing.current = false)}
+        onBlur={() => (composing.current = false)}
+        onKeyDown={(event) => {
+          // A composition can span key events that lack the native composing flag.
+          if (composing.current) event.stopPropagation();
+        }}
         onChange={(e) => filter(e.target.value)}
       />
       <div className="interlocutor-list">
@@ -214,7 +224,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
         {group(t(locale, 'app.interlocutor.here'), recent)}
         {group(t(locale, 'app.interlocutor.others'), rest)}
         {recent.length + rest.length === 0 && (
-          <div className="interlocutor-meta">
+          <div className="interlocutor-meta" role="status">
             {t(locale, menu.rosterLoading ? 'app.workspace.loading' : 'app.interlocutor.noResults')}
           </div>
         )}

@@ -20,11 +20,15 @@ async function confirmComposition(view: Page, search: Locator, candidate: Locato
   const input = await view.context().newCDPSession(view);
   try {
     await input.send('Input.imeSetComposition', {
-      text: 'Ada',
-      selectionStart: 3,
-      selectionEnd: 3,
+      text: '阿达',
+      selectionStart: 2,
+      selectionEnd: 2,
     });
-    await expect(search).toHaveValue('Ada');
+    await expect(search).toHaveValue('阿达');
+    await expect(search).toHaveRole('searchbox');
+    await expect(search).toHaveAccessibleName(/^(搜索姓名、化名或编号|Name, alias or code)$/);
+    await expect(candidate).toHaveRole('menuitemcheckbox');
+    await expect(candidate).toHaveAccessibleName(/阿达/);
     await expect(candidate).toBeVisible();
     await expect(candidate).toBeEnabled();
     await search.evaluate((field) => {
@@ -42,6 +46,30 @@ async function confirmComposition(view: Page, search: Locator, candidate: Locato
     await expect(candidate).not.toBeChecked();
     await input.send('Input.insertText', { text: '阿达' });
     await expect(search).toHaveValue('阿达');
+    // Inspect Chromium's accessibility tree as well as the DOM. This checks
+    // what is exposed to assistive software, not the system reader's speech.
+    const focusedNode = async () => {
+      const { nodes } = await input.send('Accessibility.getFullAXTree');
+      const node = nodes.find(
+        (n) =>
+          !n.ignored &&
+          n.role?.value !== 'RootWebArea' &&
+          n.properties?.some((p) => p.name === 'focused' && p.value.value === true),
+      );
+      return { role: node?.role?.value, name: node?.name?.value };
+    };
+    await expect.poll(focusedNode).toEqual({
+      role: 'searchbox',
+      name: expect.stringMatching(/^(搜索姓名、化名或编号|Name, alias or code)$/),
+    });
+    await search.press('ArrowDown');
+    await expect(candidate).toBeFocused();
+    await expect(candidate).not.toBeChecked();
+    await expect
+      .poll(focusedNode)
+      .toEqual({ role: 'menuitemcheckbox', name: expect.stringContaining('阿达') });
+    await candidate.press('ArrowLeft');
+    await expect(search).toBeFocused();
   } finally {
     await input.detach();
   }
@@ -134,6 +162,7 @@ if (enabled)
         const inherited = () => desktopCall<Row>(page, sessionId, 'units.get', { id: child.id });
         const ada = await person('Ada');
         const lee = await person('Lee');
+        const chinese = await person('阿达');
         await view.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
         const card = (n: number) =>
           view.locator('.timeline-annotation[data-unit-id="' + rows[n]!.id + '"]').first();
@@ -184,7 +213,8 @@ if (enabled)
             })
           ).undo.map((frame) => frame.frameId);
         const initial = await history();
-        await confirmComposition(view, search, entry(ada));
+        await confirmComposition(view, search, entry(chinese));
+        expect(await history()).toEqual(initial);
         await check(0, []);
         await interruptSave(app!, 'before', 'speakers.assign');
         await entry(ada).click();
@@ -208,6 +238,9 @@ if (enabled)
         await expect(entry(lee)).toBeChecked();
         expect(await history()).toEqual(committed);
         await search.fill('nobody');
+        await expect(
+          picker.getByRole('status').filter({ hasText: /没有匹配的会话人|No matching people/ }),
+        ).toBeVisible();
         await search.press('ArrowDown');
         await search.press('Enter');
         await expect(search).toBeFocused();

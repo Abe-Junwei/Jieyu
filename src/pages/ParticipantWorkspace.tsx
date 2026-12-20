@@ -38,6 +38,7 @@ export function ParticipantWorkspace(props: Props) {
   const [loaded, load] = useState<{ key: string; value: ParticipantDetail | null }>();
   const aside = useRef<HTMLElement>(null);
   const scroll = useRef(0);
+  const retrying = useRef<string | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const all = directory ?? [];
   const rows = all.filter((row) =>
@@ -104,7 +105,14 @@ export function ParticipantWorkspace(props: Props) {
         ?.focus({ preventScroll: true });
     if (detail && content.current)
       content.current.scrollTop = memory.offset.get(detail.id ?? '') ?? 0;
-  }, [detail, memory, narrow]);
+    if (retrying.current && detail !== undefined) {
+      if (retrying.current === id && document.activeElement === document.body)
+        content.current
+          ?.querySelector<HTMLElement>(detail ? '.info-title h2' : '[role=alert] button')
+          ?.focus();
+      retrying.current = null;
+    }
+  }, [detail, memory, narrow, id]);
   const groups = participantGroups(locale, rows);
   const active =
     current && matchesParticipantGroup(current, selection.group) ? selection.group : 'all';
@@ -144,16 +152,16 @@ export function ParticipantWorkspace(props: Props) {
     }
     reload();
   }
-  const failed = (
+  const failed = (again: () => void) => (
     <div role="alert">
       {t(locale, 'app.workspace.firstLoadFailed')}
-      <PanelButton variant="subtle" icon="RotateCcw" onClick={reload}>
+      <PanelButton variant="subtle" icon="RotateCcw" onClick={again}>
         {t(locale, 'app.directory.retry')}
       </PanelButton>
     </div>
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
-  if (!directory) return directory === null ? failed : loading;
+  if (!directory) return directory === null ? failed(reload) : loading;
   const back = (
     <DirectoryReturn
       directoryRef={aside}
@@ -261,7 +269,10 @@ export function ParticipantWorkspace(props: Props) {
         ) : detail === undefined ? (
           loading
         ) : !detail ? (
-          failed
+          failed(() => {
+            retrying.current = id;
+            refresh((value) => value + 1);
+          })
         ) : (
           <DirectoryDisclosureState.Provider value={memory.sections.get(object)!}>
             <ParticipantProfile

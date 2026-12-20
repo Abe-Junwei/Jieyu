@@ -100,7 +100,7 @@ export function ParticipantProfile(props: Props) {
       <div className="info-title">
         <div className="participant-line">
           {props.back}
-          <h2>{name}</h2>
+          <h2 tabIndex={-1}>{name}</h2>
           {fields.code !== name && <span>{fields.code}</span>}
           {!fresh && !detail.restricted && (
             <>

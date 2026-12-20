@@ -1,6 +1,6 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import { ProfileNavigation, ParticipantSegmentLink } from './ParticipantSegmentLink';
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -25,13 +25,32 @@ export function ParticipantMaterials({
   const filter = (kind: string) =>
     rows.filter((row) => kind === 'all' || kind === (types.find((k) => k === row.kind) ?? 'other'));
   const title = t(locale, 'app.participant.materials');
-  const [type, select] = useState(() =>
+  const [requestedType, select] = useState(() =>
     origin && filter(origin.type).length ? origin.type : 'all',
   );
+  const type = filter(requestedType).length ? requestedType : 'all';
   const group = filter(type);
-  const [page, show] = useState(() =>
+  const [requestedPage, show] = useState(() =>
     Math.max(0, Math.floor(group.findIndex((item) => item.id === origin?.manuscriptId) / 5)),
   );
+  const last = Math.max(0, Math.ceil(group.length / 5) - 1);
+  const page = Math.min(requestedPage, last);
+  if (requestedType !== type) select(type);
+  if (page !== requestedPage) show(page);
+  const table = useRef<HTMLDivElement>(null);
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const changePage = (index: number) => {
+    show(index);
+    if (index === 0 || index === last) {
+      const button = index === 0 ? next : previous;
+      const origin = index === 0 ? previous.current : next.current;
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body || document.activeElement === origin)
+          button.current?.focus();
+      });
+    }
+  };
   const start = page * 5;
   const items = (['all', ...types] as const)
     .map((id) => ({ id, label: t(locale, `app.participant.${id}`) + ' ' + filter(id).length }))
@@ -61,7 +80,14 @@ export function ParticipantMaterials({
               {t(locale, 'app.participant.interval')}{' '}
               {rows.some((row) => row.unknownTime) && t(locale, 'app.participant.unknownTime')}
             </p>
-            <div className="participant-table">
+            <div
+              key={page}
+              ref={table}
+              className="participant-table"
+              role="region"
+              aria-label={title}
+              tabIndex={0}
+            >
               <DesktopTabs
                 prefix="participant-material"
                 appearance="underline"
@@ -71,6 +97,14 @@ export function ParticipantMaterials({
                 onChange={(id) => {
                   select(id);
                   show(0);
+                  // Resetting a later page remounts the scroll region, including the tab strip.
+                  if (page !== 0)
+                    requestAnimationFrame(() => {
+                      if (document.activeElement === document.body)
+                        table.current
+                          ?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')
+                          ?.focus();
+                    });
                 }}
               />
               <div
@@ -129,17 +163,21 @@ export function ParticipantMaterials({
                 <PanelButton
                   variant="subtle"
                   size="compact"
+                  ref={previous}
                   disabled={!page}
-                  onClick={() => show(page - 1)}
+                  onClick={() => changePage(page - 1)}
                 >
                   {t(locale, 'app.participant.prev')}
                 </PanelButton>
-                {start + 1} – {Math.min(start + 5, group.length)} / {group.length}
+                <span role="status">
+                  {start + 1} – {Math.min(start + 5, group.length)} / {group.length}
+                </span>
                 <PanelButton
                   variant="subtle"
                   size="compact"
-                  disabled={start + 5 >= group.length}
-                  onClick={() => show(page + 1)}
+                  ref={next}
+                  disabled={page === last}
+                  onClick={() => changePage(page + 1)}
                 >
                   {t(locale, 'app.participant.next')}
                 </PanelButton>
