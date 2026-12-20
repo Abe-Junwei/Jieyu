@@ -7488,16 +7488,16 @@
     "scope": "recent-lookup-error",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "light": {
-      "image": "d92eade799791d75",
+      "image": "dcc52925c820f701",
       "focused": 1
     },
     "dark": {
-      "image": "78b460f86fc9b8e2",
+      "image": "0a36ec95aae8adbf",
       "focused": 1
     },
-    "capturedAt": "2026-12-20T11:43:14.223Z",
+    "capturedAt": "2026-12-20T17:04:55.444Z",
     "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "c3feb9e1ef1ef391"
+      "src/pages/DesktopDashboardProjects.tsx": "919461a4eacca2b7"
     },
     "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。 移除最后一项后焦点回到最近项目空状态。",
     "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",
@@ -7505,13 +7505,13 @@
       {
         "scope": "project-close",
         "spec": "tests/e2e-desktop/project-close.spec.ts",
-        "capturedAt": "2026-12-20T09:12:29.475Z",
+        "capturedAt": "2026-12-20T17:05:13.661Z",
         "light": {
-          "image": "8313b509f66deb55",
+          "image": "76dc0ce258f7b1d1",
           "focused": 1
         },
         "dark": {
-          "image": "ab3f5fdf045b1a54",
+          "image": "2e4c569bd4eca73c",
           "focused": 1
         }
       }

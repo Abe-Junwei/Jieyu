@@ -55,6 +55,13 @@ export function DesktopDashboardProjects({
   } | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
   const [removeError, setRemoveError] = useState('');
+  const removedPath = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (removedPath.current === null || remove || actions.busy) return;
+    if (actions.entries.some((entry) => entry.absolutePath === removedPath.current)) return;
+    removedPath.current = null;
+    root.current?.querySelector<HTMLElement>(recentTarget)?.focus();
+  }, [actions.busy, actions.entries, recentTarget, remove]);
   const showMenu = (
     entry: RecentProject,
     target: HTMLElement,
@@ -278,10 +285,8 @@ export function DesktopDashboardProjects({
                 if (!remove) return;
                 const ok = await actions.remove(remove, (key) => setRemoveError(t(locale, key)));
                 if (!ok) return;
+                removedPath.current = remove.absolutePath;
                 setRemove(null);
-                requestAnimationFrame(() =>
-                  root.current?.querySelector<HTMLElement>(recentTarget)?.focus(),
-                );
               }}
             >
               {t(locale, 'app.dashboard.removeConfirm')}
