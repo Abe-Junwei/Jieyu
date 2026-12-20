@@ -1052,3 +1052,12 @@
 :root[data-appearance='qing'] .app-left-rail .desktop-rail-subnav__item:disabled {
   opacity: 0.45;
 }
+
+:root[data-appearance='qing'] .app-side-pane,
+:root[data-appearance='qing'] .desktop-tx-context {
+  background: var(--context-pane-bg);
+}
+
+:root[data-appearance='qing'] .app-side-pane-empty-state {
+  background: transparent;
+}

@@ -44,3 +44,10 @@
   gap: var(--space-2);
   width: min(100%, 360px);
 }
+
+:root[data-appearance='qing'] .desktop-project-read-query mark {
+  color: var(--text-primary);
+  background: var(--state-warning-bg);
+  text-decoration: underline var(--state-warning-solid) 2px;
+  text-underline-offset: 2px;
+}

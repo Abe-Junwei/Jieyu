@@ -1186,8 +1186,7 @@
     "scope": "corpus-query",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopCorpusQueryPanel.tsx": "d40c749341a2c682",
-      "src/styles/pages/desktop-project-read.css": "ed929ec75a67f47a"
+      "src/pages/DesktopCorpusQueryPanel.tsx": "d40c749341a2c682"
     },
     "light": {
       "image": "9b2b9534c29d2299",
@@ -5266,24 +5265,6 @@
     }
   },
   {
-    "scope": "palette-d1",
-    "spec": "tests/e2e-desktop/appearance-rail.spec.ts",
-    "capturedAt": "2026-12-20T05:32:59.123Z",
-    "light": {
-      "image": "9546a8558380e262",
-      "focused": 5
-    },
-    "dark": {
-      "image": "c114a51876f6b2c0",
-      "focused": 5
-    },
-    "files": {
-      "src/styles/pages/app-shell-layout.css": "bef26374291ea4d7"
-    },
-    "keyboard": "Tab 聚焦对读时保留时间轴，Enter 切换，系统暗色下切回时间轴。",
-    "error": "悬停及焦点不能提前切换视图，始终保留当前项。"
-  },
-  {
     "scope": "motion-context-menu",
     "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
     "capturedAt": "2026-12-20T05:33:11.806Z",
@@ -5296,14 +5277,10 @@
       "focused": 10
     },
     "files": {
-      "src/styles/foundation/context-menu.css": "1af9be6de411dd8d",
-      "src/styles/pages/desktop-transcription-workspace.css": "7f1e9ffe774fe4e9"
+      "src/styles/foundation/context-menu.css": "1af9be6de411dd8d"
     },
     "keyboard": "检查转写右键菜单亮暗焦点、开关及界面焦点归还。",
-    "error": "关闭动画的菜单副本不参与交互，保留真实菜单背景。",
-    "exceptions": {
-      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
-    }
+    "error": "关闭动画的菜单副本不参与交互，保留真实菜单背景。"
   },
   {
     "scope": "microphone-unavailable",
@@ -5322,5 +5299,62 @@
     },
     "keyboard": "亮暗检查错误提示关闭按钮可见焦点。",
     "error": "没有麦克风时准确提示，关闭后可重试录音。"
+  },
+  {
+    "scope": "motion-context",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:43:09.822Z",
+    "light": {
+      "image": "03c88b190f3bf6c6",
+      "focused": 4
+    },
+    "dark": {
+      "image": "efd2774a24c2ef53",
+      "focused": 4
+    },
+    "files": {
+      "src/styles/pages/app-shell-layout.css": "4dc31e2039bbe526"
+    },
+    "keyboard": "亮暗检查上下文栏按钮的可见焦点与折叠操作。",
+    "error": "切换时保留选中项独立灰度，未改变墨色。"
+  },
+  {
+    "scope": "motion-workspace",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:43:10.055Z",
+    "light": {
+      "image": "1ab9a54e2a740df2",
+      "focused": 24
+    },
+    "dark": {
+      "image": "486ce1935910de8e",
+      "focused": 24
+    },
+    "files": {
+      "src/styles/pages/desktop-transcription-workspace.css": "94713cf415d27cb0"
+    },
+    "keyboard": "亮暗检查转写工具与语段按钮，Esc 退出编辑后进入对读。",
+    "error": "添加段落不再继承纸白导航底色，明暗两版验证图标和底色。",
+    "exceptions": {
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+    }
+  },
+  {
+    "scope": "workspace-query",
+    "spec": "tests/e2e-desktop/appearance-workspaces.spec.ts",
+    "capturedAt": "2026-12-20T05:42:51.865Z",
+    "light": {
+      "image": "4485ebda37e68da1",
+      "focused": 8
+    },
+    "dark": {
+      "image": "a624ce77bb67f653",
+      "focused": 8
+    },
+    "files": {
+      "src/styles/pages/desktop-project-read.css": "700c16d4cb85fe42"
+    },
+    "keyboard": "亮暗检查六个输入框、查询操作和结果定位的键盘焦点。",
+    "error": "结果命中保留下划线，避免浏览器默认黄底在暗色下突出。"
   }
 ]

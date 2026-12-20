@@ -5510,3 +5510,13 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 :root[data-appearance='qing'] .desktop-tx-wave {
   color: color-mix(in srgb, var(--text-secondary) 42%, transparent);
 }
+
+/* The rail's paper tile is reserved for the active destination. */
+:root[data-appearance='qing'] .desktop-tx-add-paragraph {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+:root[data-appearance='qing'] .desktop-tx-add-paragraph:enabled:hover {
+  border-color: var(--mark-secondary);
+}
