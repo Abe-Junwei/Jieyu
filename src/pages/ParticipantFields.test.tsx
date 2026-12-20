@@ -10,7 +10,10 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ParticipantFields, participantAge, validateParticipantFields } from './ParticipantFields';
+import { participantProofClip } from './participantProofClip';
 import { normalizeParticipantFields, newLanguage } from './ParticipantFieldsModel';
+
+vi.mock('./participantProofClip', () => ({ participantProofClip: vi.fn() }));
 
 beforeAll(async () => {
   await preloadLocaleDictionary('zh-CN');
@@ -18,6 +21,8 @@ beforeAll(async () => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  vi.mocked(participantProofClip).mockReset();
   forgetOpenProjectSession();
 });
 function fixture(): ParticipantDetail {
@@ -279,10 +284,12 @@ it('asks to review the last saved link, preserves consent and requires a fresh c
   );
   expect(screen.getByRole('status').textContent).toMatch(/解除关联后.*仍保留/);
 });
-function openPreview(preview: () => Promise<unknown>, sha256 = 'sha') {
+function openPreview(preview: () => Promise<unknown>, sha256 = 'sha', whole = false) {
   rememberOpenProjectSession('session');
   const detail = fixture();
-  detail.data.evidence = [{ assetId: 'proof', sha256, startMs: 500, endMs: 1700 }];
+  detail.data.evidence = [
+    { assetId: 'proof', sha256, startMs: whole ? null : 500, endMs: whole ? null : 1700 },
+  ];
   const desktopCall = vi.fn(async (_session, method, _input) =>
     method === 'assets.preview' ? preview() : { released: true },
   );
@@ -296,12 +303,16 @@ const readyPreview = {
   status: 'ready',
   assetId: 'proof',
   url: 'jieyu-media://local/sample',
+  byteSize: 60000,
   previewId: 'grant',
 };
 
 it.each(['audio', 'video'])(
   'views selected %s range locally, returns to the draft and revokes the grant',
   async (previewKind) => {
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:clipped', revokeObjectURL });
+    vi.mocked(participantProofClip).mockResolvedValue(new Blob());
     const { desktopCall, change, trigger } = openPreview(async () => ({
       ...readyPreview,
       previewKind,
@@ -309,24 +320,58 @@ it.each(['audio', 'video'])(
     const media = await screen.findByLabelText<HTMLMediaElement>('clip');
     expect(desktopCall).toHaveBeenCalledWith('session', 'assets.preview', { assetId: 'proof' });
     expect(media.tagName.toLowerCase()).toBe(previewKind);
-    expect(media.src).toBe(readyPreview.url);
-    const pause = vi.spyOn(media, 'pause').mockImplementation(() => {});
-    fireEvent.loadedMetadata(media);
-    expect(media.currentTime).toBe(0.5);
-    media.currentTime = 1.8;
-    fireEvent.timeUpdate(media);
-    expect(pause).toHaveBeenCalled();
-    expect(media.currentTime).toBe(1.7);
-    fireEvent.play(media);
-    expect(media.currentTime).toBe(0.5);
+    expect(media.src).toBe('blob:clipped');
+    expect(participantProofClip).toHaveBeenCalledWith(
+      { previewKind, url: readyPreview.url, byteSize: 60000 },
+      500,
+      1700,
+      expect.any(AbortSignal),
+    );
+    expect(media.currentTime).toBe(0);
     fireEvent.keyDown(media, { key: 'Escape' });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(desktopCall).toHaveBeenCalledWith('session', 'assets.releasePreview', {
       previewId: 'grant',
     });
     expect(change).not.toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:clipped');
   },
 );
+
+it('never mounts the original player if clipping fails', async () => {
+  vi.mocked(participantProofClip).mockRejectedValue(new Error('unsupported'));
+  const { desktopCall } = openPreview(async () => ({ ...readyPreview, previewKind: 'video' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/解码.*64 MiB/);
+  expect(document.querySelector('video,audio')).toBeNull();
+  expect(desktopCall).toHaveBeenCalledWith('session', 'assets.releasePreview', {
+    previewId: 'grant',
+  });
+});
+
+it('cancels clipping on close and ignores a late completion', async () => {
+  const createObjectURL = vi.fn();
+  vi.stubGlobal('URL', { createObjectURL });
+  let finish!: (clip: Blob) => void;
+  vi.mocked(participantProofClip).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  openPreview(async () => ({ ...readyPreview, previewKind: 'audio' }));
+  await waitFor(() => expect(participantProofClip).toHaveBeenCalled());
+  expect(document.querySelector('audio')).toBeNull();
+  fireEvent.click(screen.getByText('关闭'));
+  expect(vi.mocked(participantProofClip).mock.calls[0]![3].aborted).toBe(true);
+  await act(async () => finish(new Blob()));
+  expect(createObjectURL).not.toHaveBeenCalled();
+});
+
+it('keeps direct playback for a whole original', async () => {
+  openPreview(async () => ({ ...readyPreview, previewKind: 'audio' }), 'sha', true);
+  expect((await screen.findByLabelText<HTMLMediaElement>('clip')).src).toBe(readyPreview.url);
+  expect(participantProofClip).not.toHaveBeenCalled();
+});
 it('refuses a changed original before requesting a preview, even for the same asset ID', () => {
   const { desktopCall, change } = openPreview(async () => readyPreview, 'stale');
   expect(screen.getByRole('alert').textContent).toMatch(/校验失败/);

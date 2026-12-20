@@ -6370,7 +6370,7 @@
   {
     "scope": "participant-proof",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T02:55:58.406Z",
+    "capturedAt": "2026-12-20T08:31:42.822Z",
     "light": {
       "image": "c287f5eddef32515",
       "focused": 7
@@ -6381,7 +6381,7 @@
     },
     "files": {
       "src/pages/ParticipantFieldsConsent.tsx": "355b513300307478",
-      "src/pages/ParticipantFieldsPreview.tsx": "4fcb71a543808f7d"
+      "src/pages/ParticipantFieldsPreview.tsx": "a82004a03f2d1a81"
     },
     "keyboard": "选择项目录音并勾选敏感确认，Esc 关闭片段预览后焦点返回查看按钮。",
     "error": "结束时间超过录音时长时阻止应用，调整后实际播放 500–1250 毫秒范围。",
@@ -6389,91 +6389,91 @@
       {
         "scope": "participant-proof",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:56:35.423Z",
+        "capturedAt": "2026-12-20T08:32:35.450Z",
         "light": {
-          "image": "f499e95a257858b8",
+          "image": "36163117678d7a13",
           "focused": 7
         },
         "dark": {
-          "image": "8e1f714be21d3081",
+          "image": "db9fc6e419c1bb9f",
           "focused": 7
         }
       },
       {
         "scope": "participant-preview",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:56:01.084Z",
+        "capturedAt": "2026-12-20T08:31:45.803Z",
         "light": {
-          "image": "6c4a47fa88700e7e",
+          "image": "02b8fb78281f550b",
           "focused": 2
         },
         "dark": {
-          "image": "99feaa3a2122a3c4",
+          "image": "9cf3c70628a90cf9",
           "focused": 2
         }
       },
       {
         "scope": "participant-preview",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:56:37.932Z",
+        "capturedAt": "2026-12-20T08:32:38.337Z",
         "light": {
-          "image": "466d9adb2bb46740",
+          "image": "76ce0ec89383b1f1",
           "focused": 2
         },
         "dark": {
-          "image": "d5141c7497f6f2a3",
+          "image": "b56cf347ba767f1f",
           "focused": 2
         }
       },
       {
         "scope": "participant-proof-range-error",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:55:58.060Z",
+        "capturedAt": "2026-12-20T08:31:42.028Z",
         "light": {
           "image": "c09250eb4ad5bc7c",
           "focused": 6
         },
         "dark": {
-          "image": "7f115f12baa04dc9",
+          "image": "d9562b2c42ccbf05",
           "focused": 6
         }
       },
       {
         "scope": "participant-proof-range-error",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:56:35.168Z",
+        "capturedAt": "2026-12-20T08:32:34.990Z",
         "light": {
-          "image": "8b20cf89d3c4c6b0",
+          "image": "fbb01058ed1a4259",
           "focused": 6
         },
         "dark": {
-          "image": "e043ddd5cdbf2d38",
+          "image": "07ee2cdbe78a7e8b",
           "focused": 6
         }
       },
       {
         "scope": "participant-inline-actions",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:55:57.346Z",
+        "capturedAt": "2026-12-20T08:31:40.958Z",
         "light": {
-          "image": "dc93b830962e83f3",
+          "image": "1734353177226830",
           "focused": 28
         },
         "dark": {
-          "image": "23099cff270f91f0",
+          "image": "311d7f455c5f5757",
           "focused": 28
         }
       },
       {
         "scope": "participant-inline-actions",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:56:34.534Z",
+        "capturedAt": "2026-12-20T08:32:33.725Z",
         "light": {
-          "image": "ce6ef7f70f412a69",
+          "image": "3d9c68b1f4ce9eb0",
           "focused": 28
         },
         "dark": {
-          "image": "bc3b6b30208c213c",
+          "image": "ba41945358c804fc",
           "focused": 28
         }
       }

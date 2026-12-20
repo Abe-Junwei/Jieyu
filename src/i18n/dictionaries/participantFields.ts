@@ -154,6 +154,8 @@ export const participantFieldZh = {
   'app.participantField.actions': '操作',
   'app.participantField.view': '查看',
   'app.participantField.editLink': '编辑关联',
+  'app.participantField.clipFailed':
+    '无法生成片段预览。请核对文件能否解码、所选范围是否有效。预览大小上限为 64 MiB。',
   'app.participantField.unsupported': '此类原件暂不支持预览。',
   'app.participantField.unlink': '解除关联',
   'app.participantField.remove': '移除',
@@ -330,6 +332,8 @@ export const participantFieldEn = {
   'app.participantField.actions': 'Actions',
   'app.participantField.view': 'View',
   'app.participantField.editLink': 'Edit link',
+  'app.participantField.clipFailed':
+    'Cannot preview this clip. Check that the file can be decoded and the range is valid. Preview size is limited to 64 MiB.',
   'app.participantField.unsupported': 'This type of original file cannot be previewed.',
   'app.participantField.unlink': 'Unlink',
   'app.participantField.remove': 'Remove',

@@ -1,3 +1,4 @@
+import { checkProofPlayback } from './participant-proof-playback';
 import { createParticipantProject } from './participant-project';
 import { checkConsentPicker, checkDirectory, setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
@@ -326,16 +327,7 @@ if (
         await viewEvidence.click();
         const preview = page.getByRole('dialog', { name: zh ? '授权证明' : 'Consent evidence' });
         const audio = preview.locator('audio');
-        await expect
-          .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
-          .toBeCloseTo(0.5);
-        await audio.evaluate(async (el: HTMLAudioElement) => {
-          el.muted = true;
-          await el.play();
-        });
-        await expect
-          .poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused && el.currentTime))
-          .toBe(1.25);
+        await checkProofPlayback(audio, 0.75);
         await capturePanelThemes(preview, 'participant-preview');
         await page.keyboard.press('Escape');
         await expect(viewEvidence).toBeFocused();
@@ -606,6 +598,8 @@ if (
             operationId: randomUUID(),
           });
         };
+        await reopened.context().setOffline(true);
+        await expect(reopened.getByTestId('app-offline-status')).toBeVisible();
         await saveProof(person.id, true);
         await reopened.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
         const card = reopened.locator(`[data-asset-id="${assetId}"]`);

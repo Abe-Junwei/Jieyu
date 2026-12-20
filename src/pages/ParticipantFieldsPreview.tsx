@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AssetCandidateView, ParticipantEvidence } from '../app/desktopProjectReadPageAccess';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -7,6 +7,7 @@ import { t, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { formatPlaybackTime } from './desktopPlaybackPreferences';
 import { fieldLabel, type FieldProps } from './ParticipantFieldsModel';
+import { participantProofClip } from './participantProofClip';
 import { useDesktopAssetPreviewController } from './useDesktopAssetPreviewController';
 
 type PreviewProps = {
@@ -50,9 +51,67 @@ function PreviewContent({
   if (!url || !previewKind) return <p role="status">{fieldLabel(locale, 'unsupported')}</p>;
   if (previewKind === 'image')
     return <img className="desktop-asset-image" src={url} alt={name} onError={onError} />;
+  const { startMs, endMs } = entry;
+  return (
+    <ProofMedia
+      key={JSON.stringify([url, startMs, endMs])}
+      url={url}
+      previewKind={previewKind}
+      byteSize={preview.byteSize}
+      startMs={startMs}
+      endMs={endMs}
+      name={name}
+      onError={onError}
+    />
+  );
+}
+
+function ProofMedia({
+  url,
+  previewKind,
+  byteSize,
+  startMs,
+  endMs,
+  name,
+  onError,
+}: {
+  url: string;
+  previewKind: 'audio' | 'video';
+  byteSize: number | null;
+  startMs: number | null;
+  endMs: number | null;
+  name: string;
+  onError: () => void;
+}) {
+  const locale = useLocale();
+  const [source, setSource] = useState<string | null>(
+    startMs === null && endMs === null ? url : null,
+  );
+  useEffect(() => {
+    if (startMs === null && endMs === null) return;
+    const controller = new AbortController();
+    let clip: string | undefined;
+    void participantProofClip(
+      { url, previewKind, byteSize },
+      startMs ?? NaN,
+      endMs ?? NaN,
+      controller.signal,
+    )
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        clip = URL.createObjectURL(blob);
+        setSource(clip);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) onError();
+      });
+    return () => {
+      controller.abort();
+      if (clip) URL.revokeObjectURL(clip);
+    };
+  }, [url, previewKind, byteSize, startMs, endMs, onError]);
+  if (!source) return <p role="status">{t(locale, 'app.assets.checking')}</p>;
   const Media = previewKind;
-  const start = (entry.startMs ?? 0) / 1000;
-  const end = entry.endMs === null ? Infinity : entry.endMs / 1000;
   return (
     <Media
       ref={stopOnDetach}
@@ -60,21 +119,7 @@ function PreviewContent({
       controls
       preload="metadata"
       aria-label={name}
-      src={url}
-      onLoadedMetadata={({ currentTarget }) => {
-        if (entry.startMs !== null) currentTarget.currentTime = start;
-      }}
-      onPlay={({ currentTarget }) => {
-        if (currentTarget.currentTime < start || currentTarget.currentTime >= end)
-          currentTarget.currentTime = start;
-      }}
-      onTimeUpdate={({ currentTarget }) => {
-        if (currentTarget.currentTime < start) currentTarget.currentTime = start;
-        if (currentTarget.currentTime >= end) {
-          currentTarget.pause();
-          if (currentTarget.currentTime > end) currentTarget.currentTime = end;
-        }
-      }}
+      src={source}
       onError={onError}
     />
   );
@@ -96,6 +141,7 @@ export function ParticipantFieldsPreview({
   const { entry } = props;
   const local = entry.local?.kind === 'new' ? entry.local : null;
   const [decodeFailed, setDecodeFailed] = useState(false);
+  const onError = useCallback(() => setDecodeFailed(true), []);
   return (
     <ModalPanel
       isOpen
@@ -141,13 +187,17 @@ export function ParticipantFieldsPreview({
         <p role="alert">{t(locale, 'app.assets.corrupt')}</p>
       ) : decodeFailed ? (
         <>
-          <p role="alert">{t(locale, 'app.assets.decodeFailed')}</p>
+          <p role="alert">
+            {entry.startMs !== null
+              ? fieldLabel(locale, 'clipFailed')
+              : t(locale, 'app.assets.decodeFailed')}
+          </p>
           <PanelButton variant="subtle" icon="RotateCcw" onClick={() => setDecodeFailed(false)}>
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         </>
       ) : (
-        <PreviewContent {...props} name={original.label} onError={() => setDecodeFailed(true)} />
+        <PreviewContent {...props} name={original.label} onError={onError} />
       )}
     </ModalPanel>
   );
