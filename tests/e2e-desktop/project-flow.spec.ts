@@ -3977,12 +3977,19 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect(emptyOwner).toHaveClass(/timeline-annotation-empty/);
     expect(await emptyOwner.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     await waitForAudio(page);
+    // A drag on the empty track auto-collapses the pane. Finish that layout
+    // change first so the gesture stays inside the same gap for both surfaces.
+    const pane = page.locator('.app-left-rail-pane-toggle');
+    if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
+    await expect(pane).toHaveAttribute('aria-expanded', 'false');
     for (const surface of ['spelling', 'waveform']) {
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       await page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-layer-name`).click();
       const target = surface === 'spelling'
         ? page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-lane__track`)
         : page.getByTestId('desktop-waveform');
+      await target.waitFor({ state: 'visible' });
+      await target.scrollIntoViewIfNeeded();
       const box = await target.boundingBox();
       if (!box) throw new Error(`${surface} missing`);
       // Center Y + Alt: zh-CN lane chrome can make y+10 miss the track; Alt disables snap.
@@ -5242,7 +5249,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         );
       await page.getByRole('button', { name: openFolder }).click();
       const session = await chosenSessionId(app);
+      await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expandContextPane(page);
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Take\b/ }).click();
