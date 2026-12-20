@@ -118,7 +118,7 @@ describe('desktop project session', () => {
     expect(
       existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
     ).toBe(false);
-    expect(readFileSync(join(dir, 'project.sqlite'))).toEqual(before);
+    expect(readFileSync(join(dir, 'project.sqlite')).equals(before)).toBe(true);
 
     const inside = folder();
     const insideOpen = openDesktopSession(inside, [inside], {
@@ -154,7 +154,7 @@ describe('desktop project session', () => {
         .filter((name) => name.endsWith('.jym'))
         .sort(),
     ).toEqual(['2026-10-27.jym']);
-    expect(readFileSync(day)).toEqual(packed);
+    expect(readFileSync(day).equals(packed)).toBe(true);
     expect(
       existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-28.jym')),
     ).toBe(false);
@@ -222,6 +222,6 @@ describe('desktop project session', () => {
     expect(
       requireDesktopSession(next.sessionId).db.prepare('SELECT COUNT(*) AS n FROM project').get(),
     ).toEqual({ n: 1 });
-    expect(readFileSync(join(liveDir, 'project.sqlite'))).toEqual(before);
+    expect(readFileSync(join(liveDir, 'project.sqlite')).equals(before)).toBe(true);
   });
 });

@@ -648,7 +648,7 @@ it.each([
     const before = readFileSync(file);
     expect(() => readExistingProjectIdentity(f.folder)).toThrow('audio');
     expect(() => openDesktopSession(f.folder, [f.folder])).toThrow('audio');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   },
 );
 
@@ -691,7 +691,7 @@ it.each([
     expect(() => readFileSync(file)).toThrow('ENOENT');
   } else {
     expect(reconnect()).toMatchObject({ status: 'ready' });
-    expect(readFileSync(file)).toEqual(bytes);
+    expect(readFileSync(file).equals(bytes)).toBe(true);
   }
   callDesktopSession(sessionId, 'reopen', {});
   expect(callDesktopSession(sessionId, 'assets.get', { assetId })).toMatchObject({

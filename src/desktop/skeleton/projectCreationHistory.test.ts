@@ -75,7 +75,7 @@ it.each(['extra-alias', 'marker-mismatch'])(
     f.history.abandon(f.history.list(f.generation), f.input.operationId);
     expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'abandoned' });
     expect(fs.readdirSync(f.input.authorizedTarget)).toEqual(names);
-    expect(fs.readFileSync(final)).toEqual(before);
+    expect(fs.readFileSync(final).equals(before)).toBe(true);
   },
 );
 
@@ -132,7 +132,9 @@ it('compresses only after 90 days, preserves deduplication and never reads or ch
   expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'closed-committed' });
   expect(f.engine.abandon(f.input, f.authority)).toEqual({ state: 'closed-committed' });
   expect(() => f.engine.create(f.input, f.authority)).toThrow('closed');
-  expect(fs.readFileSync(path.join(f.input.authorizedTarget, 'project.sqlite'))).toEqual(before);
+  expect(
+    fs.readFileSync(path.join(f.input.authorizedTarget, 'project.sqlite')).equals(before),
+  ).toBe(true);
 });
 it.each(['owner', 'committed', 'publishing', 'host-recorded'])(
   'never ages out %s without a durable completed terminal',
@@ -144,7 +146,7 @@ it.each(['owner', 'committed', 'publishing', 'host-recorded'])(
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + NINETY_DAYS * 3);
     const bytes = fs.readFileSync(f.intent);
     expect(f.history.compact(f.generation)).toBe(0);
-    expect(fs.readFileSync(f.intent)).toEqual(bytes);
+    expect(fs.readFileSync(f.intent).equals(bytes)).toBe(true);
     expect(() => f.history.clear(f.history.list(f.generation), [])).toThrow('unresolved');
   },
 );
@@ -166,7 +168,7 @@ it('abandons a broken intent by reviewed identity without reconstructing a reque
   expect(end.digest).toBe(null);
   vi.spyOn(Date, 'now').mockReturnValue(end.terminalAt + NINETY_DAYS);
   expect(f.history.compact(f.generation)).toBe(1);
-  expect(fs.readFileSync(stage)).toEqual(bytes);
+  expect(fs.readFileSync(stage).equals(bytes)).toBe(true);
   expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'abandoned' });
 });
 it('persists a tombstone before removing the full intent, including after interruption', () => {
@@ -204,7 +206,7 @@ it.each(['history-generation-rotated', 'history-entry-removed'])(
     fs.renameSync(f.input.authorizedTarget, moved);
     expect(() => f.engine.create(f.input, f.authority)).toThrow('generation expired');
     expect(fs.existsSync(f.input.authorizedTarget)).toBe(false);
-    expect(fs.readFileSync(path.join(moved, 'project.sqlite'))).toEqual(before);
+    expect(fs.readFileSync(path.join(moved, 'project.sqlite')).equals(before)).toBe(true);
     const fresh = { ...f.input, operationId: randomUUID(), projectId: randomUUID() };
     expect(f.engine.create(fresh, { ...f.authority, generation: next })).toMatchObject({
       state: 'committed',
@@ -268,7 +270,7 @@ it('preserves broken or unknown terminal formats instead of aging or silently de
   const review = f.history.list(f.generation);
   expect(review.entries[0]?.state).toBe('unknown');
   expect(() => f.history.clear(review, [])).toThrow('individual acknowledgement');
-  expect(fs.readFileSync(f.terminal)).toEqual(bytes);
+  expect(fs.readFileSync(f.terminal).equals(bytes)).toBe(true);
 });
 it('never follows unknown symlinks and rejects a clear manifest escaping the private directory', () => {
   const f = fixture();

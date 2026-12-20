@@ -268,7 +268,7 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
     reason: 'destination-not-empty',
     folder: occupied,
   });
-  expect(readFileSync(join(occupied, 'keep.sqlite'))).toEqual(original);
+  expect(readFileSync(join(occupied, 'keep.sqlite')).equals(original)).toBe(true);
   expect((await x.snapshot()).lastRestore).toBeUndefined();
   const empty = join(x.root, 'corrected');
   mkdirSync(empty);

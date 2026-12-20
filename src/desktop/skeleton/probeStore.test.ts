@@ -32,7 +32,7 @@ describe('skeleton probe', () => {
     const row = writeSkeletonProbe(tempRoot, 'ping');
 
     expect(row).toEqual({ id: 1, note: 'ping' });
-    expect(readFileSync(library)).toEqual(before);
+    expect(readFileSync(library).equals(before)).toBe(true);
     expect(fileContainsProbeTable(library)).toBe(false);
     expect(fileContainsProbeTable(probeDatabasePath(tempRoot))).toBe(true);
     const relative = path.relative(path.resolve(projectDir), probeDatabasePath(tempRoot));

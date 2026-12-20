@@ -1196,7 +1196,7 @@ describe('desktop JYT exchange', () => {
       const sharedCopy = folder();
       importDesktopJym(sharedCopy, shared);
       checkVideoShare(shared, sharedCopy);
-      expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
+      expect(readFileSync(join(sharedCopy, copy)).equals(bytes)).toBe(true);
       expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
@@ -1239,7 +1239,7 @@ describe('desktop JYT exchange', () => {
       const backup = exportDesktopJym(source.db, dir, 'backup');
       const restored = folder();
       importDesktopJym(restored, backup);
-      expect(readFileSync(join(restored, copy))).toEqual(bytes);
+      expect(readFileSync(join(restored, copy)).equals(bytes)).toBe(true);
       expect(readFileSync(join(restored, marker), 'utf8')).toBe(digest);
       expect(JSON.parse(readFileSync(join(restored, prefix + '.json'), 'utf8'))).toMatchObject({
         originalProblem: 'damaged',
