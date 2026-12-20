@@ -1620,10 +1620,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(newLanguage).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           await newLanguage.hover();
           await expect(newLanguage).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-          await expect(newLanguage).toHaveCSS(
-            'background-color',
-            theme === 'light' ? 'rgb(245, 245, 245)' : /color\(srgb/,
-          );
+          if (theme === 'light')
+            await expectThemeColor(newLanguage, 'background-color', '--chrome-context-bg');
+          else await expect(newLanguage).toHaveCSS('background-color', /color\(srgb/);
           const hover = await newLanguage.evaluate(
             (button) => getComputedStyle(button).backgroundColor,
           );

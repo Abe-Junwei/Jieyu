@@ -4422,7 +4422,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     const prose = dialog.locator('.desktop-tx-notes__copy p').first();
     await expect(prose).toHaveCSS('font-size', '14px');
     await expect(prose).toHaveCSS('line-height', '24px');
-    await expect(prose).toHaveCSS('color', 'rgb(69, 90, 100)');
+    await expectThemeColor(prose, 'color', '--text-reading');
     await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.25'));
     await expect(prose).toHaveCSS('font-size', '17.5px');
     await expect(prose).toHaveCSS('line-height', '30px');
@@ -4430,7 +4430,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
       document.documentElement.style.removeProperty('--ui-font-scale');
       document.documentElement.setAttribute('data-theme', 'dark');
     });
-    await expect(prose).toHaveCSS('color', 'rgb(200, 196, 186)');
+    await expectThemeColor(prose, 'color', '--text-reading');
     await page.screenshot({ path: test.info().outputPath('notes-reading-dark.png') });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
@@ -4449,12 +4449,12 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await expect(textarea).toBeFocused();
     await expect(textarea).toHaveCSS('outline-style', 'none');
     await expect(textarea).toHaveCSS('border-width', '1px');
-    await expect(textarea).toHaveCSS('border-color', 'rgb(58, 58, 58)');
+    await expectThemeColor(textarea, 'border-color', '--text-secondary');
     await page.screenshot({ path: '/tmp/jieyu-notes-input-focus.png' });
     await expect(textarea).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     await expect(textarea).toHaveCSS('outline-style', 'none');
-    await expect(textarea).toHaveCSS('border-color', 'rgb(200, 196, 186)');
+    await expectThemeColor(textarea, 'border-color', '--text-secondary');
     await page.screenshot({ path: '/tmp/jieyu-notes-input-focus-dark.png' });
     await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     await expect(dialog).toHaveCount(0);
@@ -4484,7 +4484,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await expect(nameText).toHaveCSS('text-overflow', 'clip');
     await expect(text).toHaveCSS('text-overflow', 'clip');
     await expect(speakerLabel).toHaveCSS('font-weight', '500');
-    await expect(nameText).toHaveCSS('background-color', 'rgb(236, 236, 236)');
+    await expectThemeColor(nameText, 'background-color', '--desktop-tx-speaker-bg');
     const strip = await speakerLabel.boundingBox();
     const body = await text.boundingBox();
     const box = await card.boundingBox();
@@ -4496,7 +4496,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    await expect(nameText).toHaveCSS('background-color', 'rgb(46, 45, 41)');
+    await expectThemeColor(nameText, 'background-color', '--desktop-tx-speaker-bg');
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
     await setWidth(95);
     await expect(speakerLabel).toBeHidden();
@@ -5043,13 +5043,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(async () => (await card(0).boundingBox())!.width).toBeGreaterThan(200);
       for (const theme of ['light', 'dark']) {
         await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
-        const colors = theme === 'light' ? ['rgb(148, 148, 148)', 'rgb(217, 119, 6)', 'rgb(185, 28, 28)'] : ['rgb(106, 103, 95)', 'rgb(251, 191, 36)', 'rgb(240, 113, 113)'];
+        const colors = ['--border-control', '--state-warning-solid', '--state-danger-text'] as const;
         for (let index = 0; index < values.length; index++) {
           const badge = card(index).locator('.self-certainty-badge');
           await expect(badge).toHaveCSS('width', '12px');
           await expect(badge).toHaveCSS('height', '12px');
           await expect(badge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-          await expect(badge).toHaveCSS('color', colors[index]!);
+          await expectThemeColor(badge, 'color', colors[index]!);
           await expect(badge.locator('svg')).toHaveCSS('stroke-width', index === 0 ? '2.4px' : '1.9px');
           await expect.poll(async () => (await badge.locator('svg').boundingBox())?.width).toBe(index === 0 ? 9 : 12);
         }
@@ -5069,7 +5069,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         const uncertain = page.locator('.desktop-tx-context-menu .self-certainty-badge.timeline-annotation-self-certainty--uncertain');
         await expect(uncertain).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        await expect(uncertain).toHaveCSS('color', colors[1]!);
+        await expectThemeColor(uncertain, 'color', colors[1]);
         await expect(uncertain).toHaveCSS('outline-style', 'none');
         await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
