@@ -110,7 +110,7 @@ test('shared control colors follow Paper in both themes', async () => {
       await page.keyboard.press('Shift');
       await menu.focus();
       await token(menu, 'outline', '1.5px solid var(--focus-color)');
-      await expect(menu).toHaveCSS('outline-offset', '-1.5px');
+      await token(menu, 'outline-offset', '-1.5px');
       await page.keyboard.press('Tab');
       await expect(search).toBeFocused();
       await token(search, 'border-left-color', 'var(--text-secondary)');

@@ -544,10 +544,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
       if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
-      await page
-        .locator('.dashboard-project-actions')
-        .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
-        .click();
+      await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
+      const projects = page.locator('.dashboard-projects');
+      await expect(projects).toHaveAttribute('aria-busy', 'false');
+      const recycle = projects.getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true });
+      await expect(recycle).toBeVisible();
+      await recycle.focus();
+      await expect(recycle).toBeFocused();
+      await recycle.press('Enter');
       const restoreLabel = /^(Restore…|恢复…)$/;
       const center = page.locator('.desktop-project-center');
       await expect(center).toBeVisible();

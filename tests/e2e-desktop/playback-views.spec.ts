@@ -89,7 +89,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         for (const theme of ['light', 'dark'] as const) {
           await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
           const playContrast = await play.evaluate(node => {
-            const style = getComputedStyle(node);
+            // The glyph sits on a transparent icon button. Read its painted surface.
+            const glyph = node.querySelector('svg')!;
+            let surface: Element | null = node;
+            while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') {
+              surface = surface.parentElement;
+            }
+            if (!surface) throw new Error('Playback control has no background surface');
             const luminance = (color: string) => {
               const rgb = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(value => {
                 const normalized = value / 255;
@@ -97,7 +103,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
               });
               return rgb[0]! * 0.2126 + rgb[1]! * 0.7152 + rgb[2]! * 0.0722;
             };
-            const ink = luminance(style.color), paper = luminance(style.backgroundColor);
+            const ink = luminance(getComputedStyle(glyph).fill);
+            const paper = luminance(getComputedStyle(surface).backgroundColor);
             return (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
           });
           expect(playContrast).toBeGreaterThanOrEqual(4.5);
