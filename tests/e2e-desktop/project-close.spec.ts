@@ -247,7 +247,7 @@ if (
         await expect(panel).toBeHidden();
         await expect(page.locator('.desktop-recent-projects')).toBeVisible();
         await expect(
-          page.locator('.desktop-recent-projects .dashboard-open-project'),
+          page.locator('.desktop-recent-projects [data-open-project]'),
         ).toBeFocused();
         await win.evaluate((w) => w.setContentSize(1440, 900));
         await app.close();

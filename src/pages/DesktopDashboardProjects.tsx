@@ -197,7 +197,8 @@ export function DesktopDashboardProjects({
         </IconTipTrigger>
         <IconTipTrigger label={t(locale, 'app.dashboard.openFolder')}>
           <button
-            className="icon-btn dashboard-open-project"
+            className="icon-btn"
+            data-open-project=""
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.openFolder')}
             onClick={() => leave(() => void actions.choose())}

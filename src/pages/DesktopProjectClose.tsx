@@ -37,10 +37,10 @@ function focusRow(section: string, index: number) {
     !button.closest('[inert],.app-side-pane-collapsed');
   const fallback =
     document.querySelector<HTMLButtonElement>(
-      '.desktop-recent-projects .dashboard-open-project:not(:disabled)',
+      '.desktop-recent-projects [data-open-project]:not(:disabled)',
     ) ??
     document.querySelector<HTMLButtonElement>(
-      '.dashboard-projects .dashboard-open-project:not(:disabled)',
+      '.dashboard-projects [data-open-project]:not(:disabled)',
     );
   (visible ? button : fallback)?.focus();
 }

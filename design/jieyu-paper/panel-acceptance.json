@@ -7480,7 +7480,7 @@
   {
     "scope": "project-close",
     "spec": "tests/e2e-desktop/project-close.spec.ts",
-    "capturedAt": "2026-12-20T10:24:43.435Z",
+    "capturedAt": "2026-12-20T11:43:33.927Z",
     "light": {
       "image": "8313b509f66deb55",
       "focused": 1
@@ -7493,9 +7493,9 @@
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
       "src/pages/DesktopProjectRow.tsx": "8e04a40419fa0736",
       "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
-      "src/pages/DesktopRecentProjectsPage.tsx": "30e94c935c97f2d3",
+      "src/pages/DesktopRecentProjectsPage.tsx": "846a473a6b6a5a2c",
       "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588",
-      "src/pages/DesktopProjectClose.tsx": "843e5b7fe4239d64",
+      "src/pages/DesktopProjectClose.tsx": "e46f0b65f6a7bc33",
       "src/pages/DesktopProjectCloseDialog.tsx": "75d5da17e73ce8ad"
     },
     "keyboard": "Shift+F10 打开行菜单，Esc 返回入口。默认取消，Tab 与 Shift+Tab 在弹窗内移动。关闭后回到最近项目，窄版侧栏收起时回到打开项目。 同名项目的按钮用可见路径辅助区分，主区重试失败后保留重试焦点，成功后回到打开项目。",
@@ -7582,9 +7582,9 @@
       "image": "78b460f86fc9b8e2",
       "focused": 1
     },
-    "capturedAt": "2026-12-20T10:24:24.268Z",
+    "capturedAt": "2026-12-20T11:43:14.223Z",
     "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "f7f24c458b13d0cb"
+      "src/pages/DesktopDashboardProjects.tsx": "c3feb9e1ef1ef391"
     },
     "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。 移除最后一项后焦点回到最近项目空状态。",
     "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",

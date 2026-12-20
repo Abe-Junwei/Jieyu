@@ -59,7 +59,7 @@ export function DesktopRecentProjectsPage({
           </PanelButton>
           <PanelButton
             ref={openFolder}
-            className="dashboard-open-project"
+            data-open-project=""
             disabled={actions.busy}
             onClick={() => void actions.choose()}
           >

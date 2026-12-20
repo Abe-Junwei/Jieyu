@@ -107,7 +107,7 @@ it('restores focus after repeated main panel retry failures and recovery', async
   fireEvent.click(button);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus());
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await waitFor(() => expect(document.querySelector('.dashboard-open-project')).toHaveFocus());
+  await waitFor(() => expect(document.querySelector('[data-open-project]')).toHaveFocus());
 });
 
 it('cancels removal without changing the stored list', async () => {
