@@ -6,6 +6,7 @@ import {
   type ParticipantDetail,
 } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { assetPreviewDuration } from '../desktop/mediaQualification';
 import { formatPlaybackTime } from './desktopPlaybackPreferences';
 import { parseTimecode } from './desktopTranscriptionEdge';
 
@@ -101,8 +102,8 @@ export function initialChoice(file?: AssetCandidateView, current?: ParticipantEv
 export type Choice = ReturnType<typeof initialChoice>;
 
 export function durationOf(file: AssetCandidateView) {
-  const probe = file.mediaQualification;
-  return probe && 'durationSec' in probe ? Math.floor(probe.durationSec * 1000) : null;
+  const duration = assetPreviewDuration(file);
+  return duration === undefined ? null : Math.floor(duration * 1000);
 }
 
 export function proofChoice(

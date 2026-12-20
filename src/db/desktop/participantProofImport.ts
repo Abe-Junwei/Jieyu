@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
+import { durationForImport } from './projectAssetProbe';
 import { createMedia } from './media';
 import { registration } from './mediaRegistrationHistory';
 import type { ParticipantEvidence } from './participantTypes';
@@ -63,8 +64,9 @@ function createOriginal(
   source: string | null,
 ): ProofImport {
   const { digest, mediaQualification: probe } = candidate;
-  const qualified = probe?.status === 'ready' || probe?.status === 'ready-video-only';
-  const relpath = qualified ? qualifiedMediaPath(candidate) : 'attachments/objects/' + digest;
+  const duration = durationForImport(db, candidate);
+  const relpath =
+    duration !== undefined ? qualifiedMediaPath(candidate) : 'attachments/objects/' + digest;
   const owned = publishCopy(
     scope.folder,
     candidate.staged.readPath(),
@@ -76,12 +78,12 @@ function createOriginal(
   let assetId: string;
   let attachment: Attachment | undefined;
   let saved;
-  if (qualified) {
+  if (duration !== undefined) {
     const media = createMedia(db, scope.folder, {
       relpath,
       sha256: digest,
       filename: candidate.filename,
-      duration: probe.durationSec,
+      duration,
     });
     saved = registration(db, media.id);
     assetId = (

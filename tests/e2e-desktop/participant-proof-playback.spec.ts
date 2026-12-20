@@ -4,6 +4,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { projectInfoLayout } from './fieldwork-flags';
 import { createParticipantProject } from './participant-project';
 import { checkProofPlayback } from './participant-proof-playback';
@@ -33,8 +34,13 @@ if (
   process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
   projectInfoLayout
 )
-  for (const locale of ['zh-CN', 'en-US'] as const)
-    test(`participant proof playback ${locale}`, async () => {
+  for (const [locale, format] of [
+    ['zh-CN', 'mp4'],
+    ['en-US', 'mp4'],
+    ['zh-CN', 'webm'],
+    ['en-US', 'webm'],
+  ] as const)
+    test(`participant proof playback ${locale}${format === 'webm' ? ' webm' : ''}`, async () => {
       const ffmpeg = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? 'ffmpeg';
       const zh = locale === 'zh-CN';
       const root = mkdtempSync(join(tmpdir(), 'jieyu-proof-preview-'));
@@ -44,7 +50,8 @@ if (
         launch('proof-preview', join(root, 'profile'), undefined, undefined, locale);
       let app = await start();
       try {
-        const video = join(root, 'guard.mp4');
+        const video = join(root, `guard.${format}`);
+        const filePattern = format === 'webm' ? /webm/ : /mp4/;
         // Only the middle second is white. Frames before and after it are black.
         execFileSync(ffmpeg, [
           '-loglevel',
@@ -60,7 +67,7 @@ if (
           '-vf',
           "drawbox=c=white:t=fill:enable='between(n,13,37)'",
           '-c:v',
-          'libvpx-vp9',
+          format === 'mp4' ? 'libvpx-vp9' : 'libvpx',
           '-c:a',
           'libopus',
           video,
@@ -73,17 +80,49 @@ if (
           name: 'Lake',
           operationId: randomUUID(),
         });
-        const wav = join(
-          projects,
-          readdirSync(projects, { withFileTypes: true }).find((e) => e.isDirectory())!.name,
-          'clip.wav',
-        );
-        writeSilenceWav(wav);
-        await desktopCall(page, session, 'media.create', {
-          relpath: 'clip.wav',
-          duration: 2,
-          sha256: createHash('sha256').update(readFileSync(wav)).digest('hex'),
-        });
+        const audioPattern = format === 'webm' ? /weba/ : /wav/;
+        if (format === 'webm') {
+          const weba = join(root, 'audio.weba');
+          execFileSync(ffmpeg, [
+            '-loglevel',
+            'error',
+            '-i',
+            video,
+            '-vn',
+            '-c:a',
+            'copy',
+            '-f',
+            'webm',
+            weba,
+          ]);
+          await stubFolderDialog(app, weba);
+          const candidate = await page.evaluate(async (sessionId) => {
+            const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+              .jieyuDesktop;
+            const file = await host.chooseProjectAsset(sessionId);
+            if ('cancelled' in file) throw new Error('candidate cancelled');
+            return file;
+          }, session);
+          expect(candidate.previewDurationSec).toBeGreaterThan(1.5);
+          await desktopCall(page, session, 'assets.import', {
+            candidateId: candidate.candidateId,
+            operationId: randomUUID(),
+            choice: { kind: 'new', information: { displayName: candidate.filename } },
+            association: null,
+          });
+        } else {
+          const wav = join(
+            projects,
+            readdirSync(projects, { withFileTypes: true }).find((e) => e.isDirectory())!.name,
+            'clip.wav',
+          );
+          writeSilenceWav(wav);
+          await desktopCall(page, session, 'media.create', {
+            relpath: 'clip.wav',
+            duration: 2,
+            sha256: createHash('sha256').update(readFileSync(wav)).digest('hex'),
+          });
+        }
         const { add, content } = await openConsent(page);
         await page.context().setOffline(true);
         await expect(page.getByTestId('app-offline-status')).toBeVisible();
@@ -110,14 +149,14 @@ if (
         await to.fill('00:00:00.100');
         await link.getByRole('checkbox').check();
         await apply.click();
-        await show(/wav/);
+        await show(audioPattern);
         await checkProofPlayback(preview.locator('audio'), 0.1);
         await preview.getByRole('button', { name: /编辑关联|Edit link/ }).click();
         await range();
         await apply.click();
         await save.click();
         await expect(save).toBeHidden();
-        await show(/wav/);
+        await show(audioPattern);
         await checkProofPlayback(preview.locator('audio'), 1);
         await page.keyboard.press('Escape');
         await add.click();
@@ -145,7 +184,7 @@ if (
           };
           return clips;
         });
-        await show(/mp4/);
+        await show(filePattern);
         const player = preview.locator('video');
         await checkProofPlayback(player, 1);
         const bytes = await player.evaluate(
@@ -171,7 +210,13 @@ if (
         const next = await app.firstWindow();
         await next.setViewportSize({ width: 1560, height: 940 });
         const reopened = await restoreStartupSession(next);
-        expect(await desktopCall(next, reopened, 'participants.detail', { id })).toMatchObject({
+        const detail = await desktopCall<{ data: { evidence: { assetId: string }[] } }>(
+          next,
+          reopened,
+          'participants.detail',
+          { id },
+        );
+        expect(detail).toMatchObject({
           data: {
             evidence: [
               { startMs: 500, endMs: 1500 },
@@ -179,10 +224,39 @@ if (
             ],
           },
         });
+        if (format === 'webm') {
+          const records = await Promise.all(
+            detail.data.evidence.map(({ assetId }) =>
+              desktopCall<{
+                asset: {
+                  display_name: string;
+                  media_id: string;
+                  media_qualification_status: string;
+                };
+              }>(next, reopened, 'assets.get', { assetId }),
+            ),
+          );
+          const recordings = await desktopCall<{ id: string }[]>(next, reopened, 'media.list', {});
+          for (const { asset: proof } of records) {
+            expect(proof.media_id).toBeTruthy();
+            expect(['ready', 'ready-video-only']).not.toContain(proof.media_qualification_status);
+            expect(recordings.some((media) => media.id === proof.media_id)).toBe(false);
+            await expect(
+              next.evaluate(
+                ({ session, mediaId }) => {
+                  const host = (window as unknown as { jieyuDesktop: DesktopReadHost })
+                    .jieyuDesktop;
+                  return host.desktopMediaUrl(session, mediaId);
+                },
+                { session: reopened, mediaId: proof.media_id },
+              ),
+            ).rejects.toThrow(/unavailable/);
+          }
+        }
         const restored = await openConsent(next);
         await restored.content
           .locator('.participant-proof-list tr')
-          .filter({ hasText: /mp4/ })
+          .filter({ hasText: filePattern })
           .locator('button')
           .first()
           .click();

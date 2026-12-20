@@ -1,29 +1,23 @@
 import { beginSourceStep } from './manuscriptDirectTextHistory';
-import { isQualifiedMedia } from '../../desktop/mediaQualification';
+import { durationForImport } from './projectAssetProbe';
+import { importTimedMedia, verifyFile, existingFile } from './projectAssetTimedImport';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, realpathSync } from 'node:fs';
-import path from 'node:path';
+import { lstatSync } from 'node:fs';
 import type Database from 'better-sqlite3';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { withEditReceipt } from './editReceipts';
-import { createMedia, mediaRelpath } from './media';
+import { createMedia } from './media';
 import {
   cancelAssetCandidate,
   extensionForMediaMime,
-  qualifiedMediaPath,
   requireAssetCandidate,
   type AssetScope,
-  type AssetCandidate,
 } from './projectAssetCandidates';
 import { readAssetSensitivity } from './projectAssetSensitivity';
 import { stageManagedAsset, hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { rememberAssetChange } from './projectAssetHistory';
 import { insertProjectAssetLink } from './projectAssetOperations';
-import {
-  queueUnreferencedAttachment,
-  assertAssetFileReady,
-  type AssetFile,
-} from './projectAssetReferences';
+import { queueUnreferencedAttachment, type AssetFile } from './projectAssetReferences';
 import {
   assetFileOf,
   assetReceiptManuscript,
@@ -44,63 +38,6 @@ export interface AssetImport {
     | { kind: 'new'; information: AssetInformation }
     | { kind: 'reuse'; assetId: string; assetExpectedRevision: number };
   association: { target: AssetTarget; information: AssetLinkInformation } | null;
-}
-function fileRow(db: Sqlite, file: AssetFile): { sha256: string; relpath: string } {
-  const table = { attachment: 'attachment_files', media: 'media', source: 'project_source_files' }[
-    file.kind
-  ];
-  const row = db.prepare(`SELECT sha256,relpath FROM ${table} WHERE id=?`).get(file.id) as
-    { sha256: string; relpath: string } | undefined;
-  if (!row) throw new Error('asset file is missing');
-  return row;
-}
-function verifyFile(db: Sqlite, folder: string, file: AssetFile, digest: string): void {
-  assertAssetFileReady(db, file);
-  const row = fileRow(db, file);
-  if (row.sha256 !== digest) throw new Error('asset content differs from candidate');
-  let absolute: string;
-  if (file.kind === 'media') {
-    if (mediaRelpath(folder, row.relpath) !== row.relpath)
-      throw new Error('media path escapes the project folder');
-    absolute = path.join(realpathSync(folder), row.relpath);
-    const stat = lstatSync(absolute);
-    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1)
-      throw new Error('media path escapes the project folder');
-  } else absolute = managedAssetPath(folder, row.relpath);
-  if (hashAssetFileSync(absolute) !== digest) throw new Error('asset file is corrupt');
-}
-function existingFile(db: Sqlite, digest: string): AssetFile | undefined {
-  return db
-    .prepare(
-      `SELECT id,'attachment' AS kind FROM attachment_files WHERE sha256=?
-    UNION ALL SELECT id,'media' AS kind FROM media WHERE sha256=? AND deleted_at IS NULL
-    UNION ALL SELECT id,'source' AS kind FROM project_source_files WHERE sha256=? LIMIT 1`,
-    )
-    .get(digest, digest, digest) as AssetFile | undefined;
-}
-function importQualifiedMedia(db: Sqlite, scope: AssetScope, candidate: AssetCandidate): string {
-  const qualification = candidate.mediaQualification;
-  if (qualification?.status !== 'ready' && qualification?.status !== 'ready-video-only')
-    throw new Error('asset media is not qualified');
-  const existing = db
-    .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
-    .get(candidate.digest) as { id: string } | undefined;
-  if (existing) {
-    verifyFile(db, scope.folder, { kind: 'media', id: existing.id }, candidate.digest);
-    return registerProjectAsset(db, { kind: 'media', id: existing.id }, candidate.filename);
-  }
-  const relpath = qualifiedMediaPath(candidate);
-  candidate.staged.reconnect(relpath);
-  const media = createMedia(db, scope.folder, {
-    relpath,
-    sha256: candidate.digest,
-    filename: candidate.filename,
-    duration: qualification.durationSec,
-  });
-  const asset = db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
-    id: string;
-  };
-  return asset.id;
 }
 /** Own the outer commit so cancellation never consumes a candidate from a rolled-back edit. */
 export function importProjectAsset(
@@ -130,6 +67,8 @@ export function importProjectAsset(
           let before: AssetSnapshot | null = null;
           let assetId: string;
           let preserveProof = false;
+          let saved;
+          const duration = durationForImport(db, candidate);
           if (input.choice.kind === 'reuse') {
             before = getProjectAsset(db, input.choice.assetId);
             if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
@@ -138,22 +77,20 @@ export function importProjectAsset(
             verifyFile(db, scope.folder, assetFileOf(before.asset), candidate.digest);
             assetId = before.asset.id;
             preserveProof = readAssetSensitivity(db, assetId).get(assetId)?.consentPeople != null;
-            if (
-              isQualifiedMedia(candidate.mediaQualification?.status) &&
-              before.asset.media_id === null
-            ) {
+            if (duration !== undefined && before.asset.media_id === null) {
               if (preserveProof) throw new Error('evidence in use');
-              const importedId = importQualifiedMedia(db, scope, candidate);
-              const imported = getProjectAsset(db, importedId).asset;
-              db.prepare('DELETE FROM project_assets WHERE id=?').run(importedId);
+              const imported = importTimedMedia(db, scope, candidate, duration);
+              saved = imported.saved;
+              const mediaId = getProjectAsset(db, imported.assetId).asset.media_id;
+              db.prepare('DELETE FROM project_assets WHERE id=?').run(imported.assetId);
               db.prepare(
                 'UPDATE project_assets SET file_id=NULL,source_file_id=NULL,media_id=? WHERE id=?',
-              ).run(imported.media_id, assetId);
+              ).run(mediaId, assetId);
               if (before.asset.file_id !== null)
                 queueUnreferencedAttachment(db, before.asset.file_id);
             }
-          } else if (isQualifiedMedia(candidate.mediaQualification?.status)) {
-            assetId = importQualifiedMedia(db, scope, candidate);
+          } else if (duration !== undefined) {
+            ({ assetId, saved } = importTimedMedia(db, scope, candidate, duration));
           } else {
             let file =
               candidate.mediaQualification === null
@@ -194,7 +131,9 @@ export function importProjectAsset(
             );
           }
           const status =
-            preserveProof && before
+            before &&
+            (preserveProof ||
+              (candidate.previewDurationSec !== undefined && before.asset.media_id !== null))
               ? before.asset.media_qualification_status
               : (candidate.mediaQualification?.status ??
                 before?.asset.media_qualification_status ??
@@ -205,7 +144,9 @@ export function importProjectAsset(
           );
           if (
             before &&
-            (input.association !== null || status !== before.asset.media_qualification_status)
+            (input.association !== null ||
+              status !== before.asset.media_qualification_status ||
+              (duration !== undefined && before.asset.media_id === null))
           ) {
             db.prepare(
               'UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?',
@@ -225,7 +166,7 @@ export function importProjectAsset(
               input.association.information,
             );
           }
-          rememberAssetChange(db, scope.sessionId, before, assetId, undefined, directText);
+          rememberAssetChange(db, scope.sessionId, before, assetId, saved, directText);
           finish?.();
           return getProjectAsset(db, assetId);
         },

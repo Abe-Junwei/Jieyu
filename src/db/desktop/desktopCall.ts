@@ -1,5 +1,6 @@
 import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
+import { proofReplayFiles } from './participantProofFiles';
 import { participantProofIds, saveParticipant } from './participantWrite';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { readLanguageRemoval } from './languageRemoval';
@@ -3271,23 +3272,13 @@ export async function callDesktopSessionWithVerifiedFiles(
       audioTargets.add(target);
     }
   };
-  const stagedRedo = new Map<string, string>();
+  const replayProofs = proofReplayFiles();
   const verifyStep = (
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
     if (frame?.edit.kind === 'participant') {
-      // A jump can reinstate the asset record before replaying this profile.
-      // Verify the original now and check the restored relation again in replay.
-      if (!undo)
-        for (const item of frame.edit.undo.imports)
-          if (item.redo) stagedRedo.set(item.change.id, item.redo.relpath);
-      proofs.push(
-        ...frame.edit.undo.proofFiles.map((file) => ({
-          ...file,
-          relpath: stagedRedo.get(file.assetId) ?? file.relpath,
-        })),
-      );
+      proofs.push(...replayProofs(frame.edit.undo, undo));
     }
     if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
       const target = undo ? frame.edit.undo.before : frame.edit.undo.after;

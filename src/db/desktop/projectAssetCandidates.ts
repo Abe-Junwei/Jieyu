@@ -10,7 +10,8 @@ import {
   stageManagedAsset,
   type StagedAssetFile,
 } from './projectAssetFiles';
-import { readAssetMediaContainer } from './projectAssetVideoFormat';
+import { probeAssetMedia, timingForImport } from './projectAssetProbe';
+import type { AssetProbe, WebmPreviewProbe } from './projectAssetProbe';
 import type { ProjectAssetRow } from './projectAssets';
 export interface AssetScope {
   sessionId: string;
@@ -29,6 +30,7 @@ export interface AssetCandidateView {
   unavailableProofIds?: string[];
   unavailableOriginal?: boolean;
   mediaQualification: DesktopMediaProbe | null;
+  previewDurationSec?: number;
 }
 const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.png': 'image/png',
@@ -106,6 +108,7 @@ export interface AssetCandidate {
   kind: AssetCandidateView['kind'];
   staged: StagedAssetFile;
   mediaQualification: DesktopMediaProbe | null;
+  previewDurationSec?: number;
 }
 const pending = new Map<string, { ownerId: number; controller: AbortController }>();
 const candidates = new Map<string, AssetCandidate>();
@@ -125,10 +128,11 @@ export async function prepareAssetCandidate(
   scope: AssetScope,
   source: string,
   isCurrent: () => boolean,
-  probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe> = async () => ({
+  probe: AssetProbe = async () => ({
     status: 'unavailable',
   }),
-  probeSilentVideo?: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
+  probeSilentVideo?: AssetProbe,
+  probeWebm?: WebmPreviewProbe,
 ): Promise<string> {
   const info = lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('asset source is invalid');
@@ -161,17 +165,17 @@ export async function prepareAssetCandidate(
   try {
     if (!isCurrent()) throw new Error('asset session expired');
     const mimeType = assetMime(filename);
-    let mediaQualification: DesktopMediaProbe | null = null;
-    if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
-      const file = staged.readPath();
-      const container = readAssetMediaContainer(file, mimeType);
-      mediaQualification =
-        container?.hasAudioTrack === false
-          ? container.mimeType.startsWith('video/') && probeSilentVideo
-            ? await probeSilentVideo(file, controller.signal)
-            : { status: 'no-audio' }
-          : await probe(file, controller.signal);
-    }
+    const timing =
+      mimeType.startsWith('audio/') || mimeType.startsWith('video/')
+        ? await probeAssetMedia(
+            staged.readPath(),
+            mimeType,
+            controller.signal,
+            probe,
+            probeSilentVideo,
+            probeWebm,
+          )
+        : { mediaQualification: null };
     controller.signal.throwIfAborted();
     if (!isCurrent()) throw new Error('asset session expired');
     staged.verify();
@@ -184,7 +188,7 @@ export async function prepareAssetCandidate(
       mimeType,
       kind: assetKind(mimeType),
       staged,
-      mediaQualification,
+      ...timing,
     });
     return id;
   } catch (error) {
@@ -272,7 +276,7 @@ export function describeAssetCandidate(
     duplicates,
     ...(unavailableOriginal ? { unavailableOriginal } : {}),
     ...(unavailableProofIds.length > 0 ? { unavailableProofIds } : {}),
-    mediaQualification: value.mediaQualification,
+    ...timingForImport(db, value),
   };
 }
 export function cancelAssetCandidate(scope: AssetScope, id: string): { cancelled: true } {

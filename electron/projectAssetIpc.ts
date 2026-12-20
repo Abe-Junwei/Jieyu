@@ -1,7 +1,7 @@
 import { projectTask } from './projectClose';
 import { randomUUID } from 'node:crypto';
 import { probeVendorRaw } from './vendorRaw';
-import { probeSilentVideo } from './silentVideoProbe';
+import { probePreviewDuration, probeSilentVideo } from './silentVideoProbe';
 import { probeDesktopMedia } from './mediaProbe';
 import { resetAssetPreviews } from '../src/db/desktop/projectAssetPreviews';
 import { dialog, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
@@ -78,6 +78,15 @@ export function registerProjectAssetIpc(ffmpeg: string | null): void {
           },
           (file, signal) =>
             probeSilentVideo(sender, sessionId, file, AbortSignal.any([signal, controller.signal])),
+          (file, signal, video) =>
+            probePreviewDuration(
+              sender,
+              sessionId,
+              file,
+              AbortSignal.any([signal, controller.signal]),
+              video,
+              true,
+            ),
         );
         try {
           return describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);

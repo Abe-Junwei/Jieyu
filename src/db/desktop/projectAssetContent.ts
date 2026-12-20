@@ -280,7 +280,7 @@ function readAssetCatalogItem(
         file.mimeType.startsWith('video/') ||
         file.mimeType === 'audio/webm' ||
         file.mimeType === 'audio/mp4' ||
-        (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm)$/i.test(file.relpath))
+        (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm|weba)$/i.test(file.relpath))
       ) {
         const container = readAssetMediaContainer(absolute, file.mimeType);
         if (container) Object.assign(content, container);

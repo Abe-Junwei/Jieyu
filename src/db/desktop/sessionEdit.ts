@@ -26,7 +26,7 @@ import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
 
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
-import { assetFileOf } from './projectAssets';
+import { historyHoldsAsset } from './projectAssetHistoryHolds';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
 import { replayMetadata, retargetMetadataHistory, type MetadataUndo } from './projectMetadata';
 import type { MetadataSnapshot } from './metadataSnapshot';
@@ -184,70 +184,9 @@ export function sessionHeldFileIds(excludingAssetId?: string): ReadonlySet<strin
   return ids;
 }
 
-bindAssetHistoryHolds((file, excludingAssetId) => {
+bindAssetHistoryHolds((file, excludingAssetId, mode) => {
   if (file.kind === 'attachment' && sessionHeldFileIds(excludingAssetId).has(file.id)) return true;
-  for (const books of readCommittedHistory().books.values())
-    for (const book of books.values())
-      for (const frame of [...book.undo, ...book.redo]) {
-        if (
-          frame.edit.kind === 'participant' &&
-          frame.edit.undo.proofFiles.some((p) => {
-            // The owning joint step is removing this registration itself.
-            if (
-              p.assetId === excludingAssetId &&
-              frame.edit.kind === 'participant' &&
-              frame.edit.undo.imports.some((item) => item.change.id === p.assetId)
-            )
-              return false;
-            if (p.kind !== file.kind || p.id !== file.id) return false;
-            // Only a proof already undone in this session can follow its
-            // own registration onto the redo stack. Purge still checks the ID.
-            if (
-              p.kind !== 'media' ||
-              p.assetId !== excludingAssetId ||
-              activeSessionId == null ||
-              activeSessionId === ''
-            )
-              return true;
-            const scope = frame.scopeIds[0];
-            return (
-              scope == null ||
-              readHistory()
-                .books.get(activeSessionId)
-                ?.get(scope)
-                ?.redo.some((other) => other.frameId === frame.frameId) !== true
-            );
-          })
-        )
-          return true;
-        if (file.kind === 'media') {
-          if (
-            (frame.edit.kind === 'mediaLifecycle' || frame.edit.kind === 'manuscriptLifecycle') &&
-            frame.edit.undo.before.media?.id === file.id
-          )
-            return true;
-          if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
-          if (
-            frame.edit.kind === 'attachMedia' &&
-            [frame.edit.undo.beforeMediaId, frame.edit.undo.afterMediaId].includes(file.id)
-          )
-            return true;
-        }
-        const assets =
-          frame.edit.kind === 'liftImport'
-            ? frame.edit.undo.assets.map((a) => a.after)
-            : frame.edit.kind === 'projectAsset'
-              ? frame.edit.undo.id === excludingAssetId
-                ? []
-                : [frame.edit.undo.before, frame.edit.undo.after]
-              : [];
-        for (const value of assets) {
-          if (!value) continue;
-          const held = assetFileOf(value.asset);
-          if (held.kind === file.kind && held.id === file.id) return true;
-        }
-      }
-  return false;
+  return historyHoldsAsset(file, excludingAssetId, activeSessionId, mode);
 });
 
 export function consumeRedoSweep(): boolean {

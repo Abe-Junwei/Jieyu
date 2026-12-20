@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { constants, copyFileSync, existsSync, unlinkSync, linkSync } from 'node:fs';
+import type { ParticipantUndo } from './participantWrite';
 import type { HistoryFrame } from './sessionHistory';
 import {
   assetFileStamp,
@@ -95,4 +96,23 @@ export function releaseProofRedo(frame: HistoryFrame, commit: Register) {
     const temp = item.redo;
     if (temp) commit(() => discardCopy(folder, temp));
   }
+}
+
+// During one history jump, an alias can refer to a proof whose managed path
+// will only be republished by an earlier step. Verify its exact staged file.
+export function proofReplayFiles() {
+  const staged = new Map<string, string>();
+  const key = ({ kind, id, relpath, sha256 }: ParticipantUndo['proofFiles'][number]) =>
+    JSON.stringify([kind, id, relpath, sha256]);
+  return ({ imports, proofFiles }: ParticipantUndo, undo: boolean) => {
+    if (!undo)
+      for (const item of imports) {
+        if (!item.redo) continue;
+        const file = proofFiles.find((file) => file.assetId === item.change.id);
+        if (!file || file.sha256 !== item.digest || file.relpath !== item.relpath)
+          throw Error('participant proof is stale');
+        staged.set(key(file), item.redo.relpath);
+      }
+    return proofFiles.map((file) => ({ ...file, relpath: staged.get(key(file)) ?? file.relpath }));
+  };
 }

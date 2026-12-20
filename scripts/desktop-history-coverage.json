@@ -2939,6 +2939,218 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/projectAssetHistoryHolds.ts#orderedAliases.books|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "assets.purge|manual|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistoryHolds.ts#historyHoldsAsset|domain-call:readCommittedHistory": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "assets.purge|manual|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistoryHolds.ts#historyHoldsAsset|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "assets.purge|manual|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistoryHolds.ts#historyHoldsAsset.held|domain-call:assetFileOf": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "assets.purge|manual|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetProbe.ts#probeAssetMedia.container|domain-call:readAssetMediaContainer": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetProbe.ts#timingForImport|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetProbe.ts#durationForImport|domain-call:assetPreviewDuration": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#fileRow.row|sql:prepare:bbc516e34917": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#verifyFile|domain-call:assertAssetFileReady": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#verifyFile|domain-call:mediaRelpath": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#verifyFile|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#verifyFile|domain-call:hashAssetFileSync": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#existingFile|sql:prepare:4c2cff8cdba8": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.existing|domain-call:existingTimedMedia": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.assetId|domain-call:registerProjectAsset": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.relpath|domain-call:qualifiedMediaPath": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.media|domain-call:createMedia": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.saved|domain-call:registration": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "electron/projectAssetIpc.ts#registerProjectAssetIpc.candidateId|domain-call:probePreviewDuration": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "electron/silentVideoProbe.ts#probePreviewDuration.token|domain-call:grantDesktopMediaPreview": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "electron/silentVideoProbe.ts#probePreviewDuration.revoke|domain-call:revokeDesktopMediaToken": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles.replayProofs|domain-call:proofReplayFiles": {
+      "count": 1,
+      "cases": ["history.redo|redo|desktop:call", "history.jump|multiple|desktop:call"]
+    },
+    "src/db/desktop/media.ts#listActiveMedia.rows|sql:prepare:b74cdb87e6ea": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.create|register|desktop:call"
+      ]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|domain-call:registrationHeld": {
+      "count": 1,
+      "cases": ["history.undo|undo|desktop:call", "history.jump|multiple|desktop:call"]
+    },
+    "src/db/desktop/mediaUrl.ts#desktopMediaPlayUrl|sql:prepare:7606dbac2170": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.create|register|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:durationForImport": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/projectAssetCandidates.ts#prepareAssetCandidate.timing|domain-call:probeAssetMedia": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetCandidates.ts#describeAssetCandidate|domain-call:timingForImport": {
+      "count": 1,
+      "cases": [
+        "assets.candidate|duplicate|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "assets.import|standalone|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.duration|domain-call:durationForImport": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:verifyFile": {
+      "count": 2,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.imported|domain-call:importTimedMedia": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.mediaId|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:importTimedMedia": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.file|domain-call:existingFile": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#promoteUnavailableMedia|domain-call:verifyFile": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectOverview.ts#readProjectOverview.media|sql:prepare:a67771133ac6": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.create|register|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#<module>|domain-call:historyHoldsAsset": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.jump|multiple|desktop:call",
+        "assets.purge|manual|desktop:call"
+      ]
+    },
     "src/db/desktop/historyJump.ts#readHistorySummary.materialFor|domain-call:historyMaterialReader": {
       "count": 1,
       "cases": ["history.readSummary|shared|desktop:call"]
