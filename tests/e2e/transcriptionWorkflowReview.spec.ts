@@ -52,14 +52,29 @@ test('paired and multi-track editing preserve text while playback and auxiliary 
   const project = await prepare(page);
   const play = page.getByRole('button', { name: /^Play$|^播放$/ }).first();
   await expect(play).toBeEnabled();
+  // The display reflects the requested time before the underlying audio finishes seeking.
+  const waitForSeek = (seconds: number) =>
+    expect
+      .poll(() =>
+        page
+          .locator('audio')
+          .evaluate((node: HTMLAudioElement) =>
+            !node.seeking && node.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+              ? node.currentTime
+              : null,
+          ),
+      )
+      .toBe(seconds);
   const clock = page
     .locator('.waveform-left-status-item')
     .filter({ hasText: /Current|当前/ })
     .locator('.waveform-left-status-value');
   await page.getByRole('button', { name: /^Forward 10 seconds$|^前进 10 秒$/ }).click();
   await expect(clock).toContainText('00:08');
+  await waitForSeek(8);
   await page.getByRole('button', { name: /^Back 10 seconds$|^后退 10 秒$/ }).click();
   await expect(clock).toContainText('00:00');
+  await waitForSeek(0);
   const initialTime = await clock.innerText();
   await play.click();
   const pause = page.getByRole('button', { name: /^Pause$|^暂停$/ }).first();
