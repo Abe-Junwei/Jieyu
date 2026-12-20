@@ -54,6 +54,9 @@
         "project-language-distribution",
         "project-info-workspace",
         "participant-profiles",
+        "participant-proof",
+        "participant-proof-playback",
+        "desktop-offline",
         "project-close"
       ],
       "dictKeys": [
@@ -1182,6 +1185,48 @@
         "src/pages/ParticipantFieldsModel.ts",
         "src/styles/pages/participant-workspace.css",
         "src/styles/participantFields.css"
+      ]
+    },
+    {
+      "id": "participant-proof",
+      "testFile": "tests/e2e-desktop/participant-proof.spec.ts",
+      "testTitle": "participant local proof ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantProofPicker.tsx",
+        "src/pages/ParticipantProofOptions.tsx",
+        "src/db/desktop/participantProofImport.ts"
+      ]
+    },
+    {
+      "id": "participant-proof-playback",
+      "testFile": "tests/e2e-desktop/participant-proof-playback.spec.ts",
+      "testTitle": "participant proof playback ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/participantProofClip.ts",
+        "src/pages/ParticipantFieldsPreview.tsx"
+      ]
+    },
+    {
+      "id": "desktop-offline",
+      "testFile": "tests/e2e-desktop/desktop-offline.spec.ts",
+      "testTitle": "desktop offline local reads ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopInterlocutorsEnabled",
+        "desktopTranscriptionBatchEditingEnabled"
+      ],
+      "sourcePaths": [
+        "src/desktop/desktopQueryKeys.ts",
+        "src/pages/useDesktopWorkspaceSidePane.tsx",
+        "src/pages/useDesktopProjectReadQueries.ts"
       ]
     },
     {
