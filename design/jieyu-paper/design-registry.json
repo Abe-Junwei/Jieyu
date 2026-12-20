@@ -1,807 +1,1664 @@
 {
-  "fileKey": "va44BZLBUSYRQ7KoiO3PJw",
+  "schemaVersion": 2,
+  "files": [
+    {
+      "fileKey": "va44BZLBUSYRQ7KoiO3PJw",
+      "roles": [
+        "system",
+        "current",
+        "demand"
+      ],
+      "targetPageIds": [
+        "0:1",
+        "11:29132",
+        "19:6184"
+      ]
+    }
+  ],
+  "migrations": [],
   "reviewedOn": "2026-12-20",
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
     {
       "scope": "desktop/ink-workspaces-runtime",
       "status": "current",
-      "nodeIds": ["392:4667", "392:5164", "392:5677", "392:6040", "392:6589", "392:7218", "392:7645", "392:8072", "392:8593", "392:9136", "392:9555", "392:10070", "392:10569", "392:10984", "392:11573", "392:12220", "392:12777", "392:13340", "392:13891", "392:14154", "392:14447", "392:14708", "392:14987", "392:15250", "392:15521", "392:16006", "392:16349", "238:417"],
-      "basis": "2026-12-20 本地 d3fd35a5，中文 Electron 合成项目。01–27 仅记录现有工作区显示，七页签及专项交互定稿继续有效。54 帧回读含嵌套实例 1470 个，均关联主件。快捷键在 175:35631 和 175:35755 原位更新五项导航，238:417 保留删除前备份状态。未改产品及青绿。"
+      "basis": "2026-12-20 本地 d3fd35a5，中文 Electron 合成项目。01–27 仅记录现有工作区显示，七页签及专项交互定稿继续有效。54 帧回读含嵌套实例 1470 个，均关联主件。快捷键在 175:35631 和 175:35755 原位更新五项导航，238:417 保留删除前备份状态。未改产品及青绿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:4667"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:5164"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:5677"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:6040"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:6589"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:7218"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:7645"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:8072"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:8593"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:9136"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:9555"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:10070"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:10569"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:10984"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:11573"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:12220"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:12777"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:13340"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:13891"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:14154"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:14447"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:14708"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:14987"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:15250"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:15521"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16006"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16349"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "238:417"}
+      ]
     },
     {
       "scope": "desktop/project-info-seven-tabs-people",
       "status": "current",
-      "nodeIds": [
-        "351:1193", "351:1194", "351:1474", "351:1608", "351:1792", "351:1992", "351:2196",
-        "351:2374", "351:2486", "351:2766", "351:2900", "351:3084", "351:3284", "351:3488",
-        "351:3666", "351:3778", "351:4086", "351:4362", "351:4657", "351:4894", "351:5156",
-        "351:5373", "351:5706", "351:5927", "351:6126", "351:6260", "351:6390", "351:6527",
-        "351:6792", "351:7099", "351:7394", "351:7695", "351:7834", "351:8031", "351:8596",
-        "351:9171", "351:9462", "351:9753", "351:10316", "351:10876", "351:11443", "351:12010",
-        "351:12436", "351:12862", "351:12986", "351:13300", "351:13375", "351:13476", "351:13679",
-        "351:13998", "351:14286", "351:14865", "351:15115", "351:15263", "351:15502", "351:15602",
-        "351:15864", "351:16228", "351:16515", "351:16796", "351:17137", "351:17723", "351:18287",
-        "351:18466", "351:18671", "351:18958", "351:19305", "351:19621", "351:19938", "351:20225",
-        "351:20514", "351:21078", "351:21642", "351:22206", "351:22770", "351:23334", "351:23623",
-        "351:23918", "351:24159", "351:24400", "351:24567", "355:552", "355:658", "355:852",
-        "355:1046", "355:1354", "355:1735", "355:1869", "355:2015", "355:2951",
-        "364:1229", "364:4849", "364:5598", "364:1978", "364:2743", "364:619", "364:6294",
-        "364:6950", "364:7695", "364:8442", "364:9175", "364:3363", "364:9904", "364:10649",
-        "364:11343", "364:12055", "364:1", "364:4112", "364:12682", "364:13447", "364:14212",
-        "364:14977", "364:15741", "364:16478", "364:17269", "364:18016", "364:18767", "364:19511",
-        "364:20641", "364:21299", "364:22056", "364:22679",
-        "364:24074", "364:24075", "364:24236", "364:24433", "364:24629",
-        "373:153", "373:789", "373:1093", "373:1397", "373:154",
-        "373:479", "373:1715", "373:2032", "373:2347",
-        "373:3367", "373:3585", "373:3803", "373:4021",
-        "388:4556", "388:4575", "389:91", "389:196", "389:375", "389:480",
-        "392:16738", "392:16754", "392:17264", "392:17538", "392:17757", "392:18058",
-        "392:18368", "392:18516", "398:15141"
-      ],
-      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作现按 388:2809 的 390:177／390:163、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情操作收纳按 389:1，文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选。专项 02 采用后，名单下方的「全体在场人员」和「不明确」各占一行，使用单选按钮，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。2026-12-20 用户采用专项 01 人物档案与授权证明。392:16738 接管档案角色、证明、资料敏感性和引用保护，351:9171、351:13998、351:14865、351:15263 及 388、389 对应菜单原位同步。使用位置按 217:23748 保持只读，E7 补同内容其他记录。采用不代表本地添加及联合事务已实施。"
+      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作现按 388:2809 的 390:177／390:163、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情操作收纳按 389:1，文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选。专项 02 采用后，名单下方的「全体在场人员」和「不明确」各占一行，使用单选按钮，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。2026-12-20 用户采用专项 01 人物档案与授权证明。392:16738 接管档案角色、证明、资料敏感性和引用保护，351:9171、351:13998、351:14865、351:15263 及 388、389 对应菜单原位同步。使用位置按 217:23748 保持只读，E7 补同内容其他记录。采用不代表本地添加及联合事务已实施。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1193"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1194"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1474"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1608"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1792"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1992"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:2196"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:2374"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:2486"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:2766"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:2900"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:3084"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:3284"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:3488"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:3666"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:3778"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:4086"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:4362"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:4657"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:4894"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:5156"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:5373"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:5706"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:5927"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:6126"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:6260"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:6390"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:6527"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:6792"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:7099"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:7394"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:7695"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:7834"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:8031"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:8596"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:9171"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:9462"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:9753"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:10316"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:10876"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:11443"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:12010"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:12436"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:12862"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:12986"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:13300"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:13375"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:13476"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:13679"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:13998"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:14286"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:14865"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:15115"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:15263"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:15502"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:15602"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:15864"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:16228"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:16515"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:16796"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:17137"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:17723"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:18287"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:18466"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:18671"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:18958"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:19305"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:19621"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:19938"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:20225"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:20514"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:21078"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:21642"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:22206"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:22770"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:23334"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:23623"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:23918"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:24159"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:24400"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:24567"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:552"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:658"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:852"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:1046"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:1354"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:1735"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:1869"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:2015"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "355:2951"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:1229"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:4849"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:5598"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:1978"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:2743"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:619"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:6294"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:6950"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:7695"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:8442"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:9175"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:3363"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:9904"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:10649"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:11343"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:12055"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:4112"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:12682"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:13447"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:14212"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:14977"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:15741"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:16478"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:17269"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:18016"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:18767"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:19511"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:20641"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:21299"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:22056"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:22679"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24074"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24075"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24236"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24433"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24629"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:153"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:789"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:1093"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:1397"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:154"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:479"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:1715"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:2032"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:2347"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3367"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3585"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3803"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:4021"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:4556"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:4575"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:91"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:196"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:375"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:480"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16738"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16754"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17264"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17538"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17757"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18058"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18368"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18516"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:15141"}
+      ]
     },
     {
       "scope": "desktop/interlocutor-picker-segment-labels-02",
       "status": "current",
-      "nodeIds": ["398:13292", "398:13299", "398:13753", "398:14164", "398:14621", "398:15204", "398:20886", "398:20956", "398:21042", "398:21112"],
-      "basis": "2026-12-20 用户确认采用专项 02。351:1193 下 20 个受话人菜单原位改为具体人物复选、特殊范围单选，4 个冲突侧栏及 43 帧语段身份标签已同步。用户确认语段左侧说话人在上、受话人在下，正文在右。只有一个角色时不留空行。上下布局已原位同步到 C1–C6 及 351:1193。保留原型连线，产品实施另计。"
+      "basis": "2026-12-20 用户确认采用专项 02。351:1193 下 20 个受话人菜单原位改为具体人物复选、特殊范围单选，4 个冲突侧栏及 43 帧语段身份标签已同步。用户确认语段左侧说话人在上、受话人在下，正文在右。只有一个角色时不留空行。上下布局已原位同步到 C1–C6 及 351:1193。保留原型连线，产品实施另计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13292"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13299"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13753"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:14164"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:14621"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:15204"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:20886"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:20956"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:21042"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:21112"}
+      ]
     },
     {
       "scope": "desktop/transcription-timeline-03",
       "status": "current",
-      "nodeIds": ["398:22567", "398:22571", "398:23003", "398:23581", "398:24043", "398:24494", "398:24885"],
-      "basis": "2026-12-20 用户确认采用专项 03，18 帧覆盖手测 42、43、47、窄窗、短段、标记与恢复。波形下缘截止播放头，独立时间尺与首轨留白。语段和整卡预览沿用专项 02 上说话人、下受话人，空间不足保留正文。播放与编辑语义沿用现行稿。"
+      "basis": "2026-12-20 用户确认采用专项 03，18 帧覆盖手测 42、43、47、窄窗、短段、标记与恢复。波形下缘截止播放头，独立时间尺与首轨留白。语段和整卡预览沿用专项 02 上说话人、下受话人，空间不足保留正文。播放与编辑语义沿用现行稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:22567"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:22571"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:23003"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:23581"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24043"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24494"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24885"}
+      ]
     },
     {
       "scope": "desktop/project-close-05",
       "status": "current",
-      "nodeIds": ["406:202", "406:206", "406:776", "406:847", "406:912", "406:964", "406:1019", "406:1484"],
-      "basis": "2026-12-20 用户确认采用专项 05，基于 392:4667、392:16006 及已打开项目行 Electron 亮暗运行截图。24 帧涵盖当前与非当前、草稿、任务、关闭失败及重开。保留最近项目和应用进程。复核后统一菜单展开与键盘焦点、20 个自适应弹窗及历史遮罩。B4、C5 对照 140% 长文本，B5 展示纵排按钮。"
+      "basis": "2026-12-20 用户确认采用专项 05，基于 392:4667、392:16006 及已打开项目行 Electron 亮暗运行截图。24 帧涵盖当前与非当前、草稿、任务、关闭失败及重开。保留最近项目和应用进程。复核后统一菜单展开与键盘焦点、20 个自适应弹窗及历史遮罩。B4、C5 对照 140% 长文本，B5 展示纵排按钮。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:202"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:206"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:776"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:847"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:912"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:964"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:1019"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:1484"}
+      ]
     },
     {
       "scope": "project-info/orthography-language-tree",
       "status": "current",
-      "nodeIds": ["336:83742", "336:83743", "336:83938", "336:84133", "336:84315", "336:84415", "336:84831", "336:84610", "336:84697"],
-      "basis": "仅补充层级、空态及变体校验。整页、切换和默认开关按 351:1193。2026-12-16 基于 fe9fce202 的 LanguageDirectoryNavigation、DesktopSchemes、SchemeEditor 和桌面中英文语言目录流程（/tmp/2af-flow4，原界面）。沿用 329:3569 的分栏、329:11536 的表单和 331:3 的语言层级。正字法页左侧用语言、方言、土语树替换语言下拉框和方案列表，右侧仅列当前节点的方案，区分当前查看和角色默认。覆盖亮暗、单套、多套、空态、编辑校验和窄窗进退。复用目录行 11:30003、11:30018，折叠组 329:10171、329:10205，颜色集 4:3 的 --context-pane-selected 和 --selection。Pixso 读回 8 帧、382 个含嵌套实例均关联主组件。2026-12-16 用户明确采用此版，覆盖 304:6100 的正字法语言选择与方案浏览布局。目录按整页行高 44、逐级缩进 24、正文 4:95 与选中 4:93，既有取消默认和编辑影响提示继续保留。按用户后续要求，右侧调整为已保存配置摘要和常显表单，仅多套方案展示切换框。另见 desktop-fieldwork-metadata-panels §2.1、§6.8。"
+      "basis": "仅补充层级、空态及变体校验。整页、切换和默认开关按 351:1193。2026-12-16 基于 fe9fce202 的 LanguageDirectoryNavigation、DesktopSchemes、SchemeEditor 和桌面中英文语言目录流程（/tmp/2af-flow4，原界面）。沿用 329:3569 的分栏、329:11536 的表单和 331:3 的语言层级。正字法页左侧用语言、方言、土语树替换语言下拉框和方案列表，右侧仅列当前节点的方案，区分当前查看和角色默认。覆盖亮暗、单套、多套、空态、编辑校验和窄窗进退。复用目录行 11:30003、11:30018，折叠组 329:10171、329:10205，颜色集 4:3 的 --context-pane-selected 和 --selection。Pixso 读回 8 帧、382 个含嵌套实例均关联主组件。2026-12-16 用户明确采用此版，覆盖 304:6100 的正字法语言选择与方案浏览布局。目录按整页行高 44、逐级缩进 24、正文 4:95 与选中 4:93，既有取消默认和编辑影响提示继续保留。按用户后续要求，右侧调整为已保存配置摘要和常显表单，仅多套方案展示切换框。另见 desktop-fieldwork-metadata-panels §2.1、§6.8。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:83742"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:83743"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:83938"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84133"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84315"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84415"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84831"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84610"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:84697"}
+      ]
     },
     {
       "scope": "design-system/qing-contract",
       "status": "current",
-      "nodeIds": ["336:93879", "336:93883", "336:94299"],
-      "basis": "2026-12-16 用户逐项确认的青绿设计规则，见设计正文青绿外观设计合同。设计系统 09 为明暗规范入口。确认现代研究工作台定位、结构灰与关键交互青绿、灰青暗轨、灰色对象与青绿文字选择及琥珀查找、共享结构与独立视觉参数。仅设计决策，未改变墨色或产品行为。"
+      "basis": "2026-12-16 用户逐项确认的青绿设计规则，见设计正文青绿外观设计合同。设计系统 09 为明暗规范入口。确认现代研究工作台定位、结构灰与关键交互青绿、灰青暗轨、灰色对象与青绿文字选择及琥珀查找、共享结构与独立视觉参数。仅设计决策，未改变墨色或产品行为。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93879"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93883"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:94299"}
+      ]
     },
     {
       "scope": "design-system/qing-timeline-headers",
       "status": "current",
-      "nodeIds": ["392:3284", "392:3415", "392:3428", "392:3456", "392:3484", "392:3459", "392:3457", "392:3489", "392:3718", "336:87636", "336:88084", "336:93394", "336:93798"],
-      "basis": "2026-12-20 按用户确认的墨色桌面结构，仅适配青绿颜色。基于本地 main 3718d8616 的 Electron 合成录音项目，采集明暗时间轴、折叠、增益、对读及窄窗的截图和元素尺寸。组件页 13 替代 64px 静态占位，原 11、12 及其隐藏实例已移除。10 帧关联 38 个时间轴及波形区实例、8 个对读列头实例。28 帧复查共 944 个可见实例均关联主件。青绿为 Pixso 精稿，保留原稿语料和缩放示例，未接入产品。"
+      "basis": "2026-12-20 按用户确认的墨色桌面结构，仅适配青绿颜色。基于本地 main 3718d8616 的 Electron 合成录音项目，采集明暗时间轴、折叠、增益、对读及窄窗的截图和元素尺寸。组件页 13 替代 64px 静态占位，原 11、12 及其隐藏实例已移除。10 帧关联 38 个时间轴及波形区实例、8 个对读列头实例。28 帧复查共 944 个可见实例均关联主件。青绿为 Pixso 精稿，保留原稿语料和缩放示例，未接入产品。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3284"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3415"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3428"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3456"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3484"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3459"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3457"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3489"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3718"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:87636"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:88084"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93394"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93798"}
+      ]
     },
     {
       "scope": "design-system/qing-rail",
       "status": "current",
-      "nodeIds": ["340:6778", "340:7231", "336:75911", "336:85652", "336:85712", "336:85772", "336:75932", "404:3271", "404:3486", "404:4420", "404:4845"],
-      "basis": "2026-12-20 用户确认 D1。纸白一级选中、深青共槽和较小的青灰二级选中卡。一级图标对选中底亮暗分别为 10.18∶1、8.77∶1，二级分别为 4.85∶1、5.31∶1。核对工作区、专项及主件的 86 处一级选中和 18 处二级槽。36 明暗对照覆盖一级 8 态和时间轴、对读各 8 态。组件页 14 引用既有二级视图，区分悬停、按下、焦点、选中组合和禁用。沿用 113 个变量，墨色保持不变。仅适用于青绿设计。"
+      "basis": "2026-12-20 用户确认 D1。纸白一级选中、深青共槽和较小的青灰二级选中卡。一级图标对选中底亮暗分别为 10.18∶1、8.77∶1，二级分别为 4.85∶1、5.31∶1。核对工作区、专项及主件的 86 处一级选中和 18 处二级槽。36 明暗对照覆盖一级 8 态和时间轴、对读各 8 态。组件页 14 引用既有二级视图，区分悬停、按下、焦点、选中组合和禁用。沿用 113 个变量，墨色保持不变。仅适用于青绿设计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:6778"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:7231"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:75911"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:85652"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:85712"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:85772"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:75932"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3271"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3486"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4845"}
+      ]
     },
     {
       "scope": "design-system/qing-toast-placement",
       "status": "current",
-      "nodeIds": ["336:92302", "336:92831", "398:12676", "398:12986"],
-      "basis": "青绿沿用墨色公共 Toast 定位和行为，见设计正文提示条。12 保存失败与 35 弹窗队列按整窗居中、底距 64 px 加安全区，间隔 8 px。e084cbb7 中文 Electron 公共事件实测普通与弹窗位置、堆叠、超额移除和关闭，青绿为静态稿。"
+      "basis": "青绿沿用墨色公共 Toast 定位和行为，见设计正文提示条。12 保存失败与 35 弹窗队列按整窗居中、底距 64 px 加安全区，间隔 8 px。e084cbb7 中文 Electron 公共事件实测普通与弹窗位置、堆叠、超额移除和关闭，青绿为静态稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:92302"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:92831"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:12676"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:12986"}
+      ]
     },
     {
       "scope": "design-system/qing-interaction-studies",
       "status": "deferred",
-      "nodeIds": ["340:5078", "340:5212", "340:5346", "340:5431", "340:5516", "340:5566", "340:5616", "340:5663", "340:5710", "340:5746", "340:5782", "340:5862", "404:4727", "404:5152"],
       "basis": "2026-12-16 基于 4acb8d564 的样式与现有 Pixso 主件，按用户确认的五项决定制作导航、转写、标注、资料、表单、反馈六组明暗专项。12 帧读回模式成对、文案一致，导出修正暗色命中、分类名称及日期错误间距后独立静态复核通过。2026-12-20 增补 37 转写编辑与保存恢复明暗对照，六种状态覆盖选中、编辑、焦点、播放、失败和重试成功。未实施桌面行为。",
       "question": "专项状态在实际桌面键盘导航、查找与保存恢复流程中能否维持相同区分？",
-      "resumeWhen": "双外观获准工程接入后验证真实操作和偏好读回。"
+      "resumeWhen": "双外观获准工程接入后验证真实操作和偏好读回。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5078"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5212"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5346"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5431"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5516"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5566"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5616"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5663"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5710"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5746"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5782"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5862"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4727"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:5152"}
+      ]
     },
     {
       "scope": "design-system/qing-state-pages",
       "status": "deferred",
-      "nodeIds": ["336:90229", "336:90480", "336:90731", "336:90861", "336:90991", "336:91091", "336:91191", "336:91307", "336:91423", "336:91603", "336:91783", "336:92312", "336:92841", "336:92956", "336:93071", "336:93475"],
       "basis": "2026-12-20 07 设置外观、10 首页窄窗、13 首次使用按墨色实测同步。07 保留双主题预览，13 复用线描主件 336:85221。08、09 沿用 15 首页网格，11 沿用 05 资料信息，三组均为 1466 × 888。12 保留失败通知并同步未保存状态，14 让出页脚和时间尺边界。",
       "question": "是否采用新设置页、特殊状态与窄窗口的具体呈现？",
-      "resumeWhen": "对照页评审后确认采用范围，真实切换、恢复、提交失败与缩放交互按工程任务另验。"
+      "resumeWhen": "对照页评审后确认采用范围，真实切换、恢复、提交失败与缩放交互按工程任务另验。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:90229"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:90480"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:90731"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:90861"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:90991"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91091"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91191"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91307"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91423"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91603"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:91783"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:92312"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:92841"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:92956"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93071"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93475"}
+      ]
     },
     {
       "scope": "design-system/qing-workspaces",
       "status": "deferred",
-      "nodeIds": ["336:83645", "336:76978", "336:77159", "336:77340", "336:77944", "336:78548", "336:79454", "336:80360", "336:80637", "336:80914", "336:81178", "336:81442", "336:82076", "398:5", "398:257", "398:2497", "398:2775", "398:3679", "398:3896", "398:4113", "398:4330", "398:4547", "398:4812", "398:5619", "398:5832", "398:6045", "398:6308", "398:6571", "398:6824", "398:7077", "398:7288", "398:7499", "398:7826", "398:8153", "398:8435", "398:8717", "398:9002", "398:9835", "398:9970", "398:10105", "398:10254", "398:10403", "398:10537", "398:10671", "398:10814", "398:10957", "398:11092", "398:11227", "398:11365", "398:11503", "398:11749", "398:11995", "398:12193"],
       "basis": "2026-12-20 按 15937d6fd 登记的墨色实测稿同步青绿。01、04–06 及 15–34 覆盖首页、项目资料、全局中心、项目信息、设置和标注等工作台，02–03 保留转写及对读专项布局，修正语段遮挡、底栏讲述人和对读页脚。与状态页 07、10、13 合计同步 27 对，54 帧共 752 个可见实例关联完整。含独立状态及通知队列共 35 对，回读 1242 个可见实例均关联主件，2026-12-20 基于 845bb5cbf 校准 02、03、12、14 共 8 帧。1466×888 和 960×800 的波形、时间尺均指向 00:01:12.400，02、12 的原文与译文边界均与选区对齐。含 36、37 的 74 帧静态回读有 1372 个可见实例，均关联主件。30 个墨色源节点、墨色变量值与默认模式未变。",
       "question": "青绿工作区明暗稿的布局和密度是否采用？",
-      "resumeWhen": "评审 01–34 后确定采用范围，产品默认值及现有用户偏好另行实施和验证。"
+      "resumeWhen": "评审 01–34 后确定采用范围，产品默认值及现有用户偏好另行实施和验证。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:83645"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:76978"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:77159"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:77340"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:77944"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:78548"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:79454"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:80360"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:80637"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:80914"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:81178"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:81442"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:82076"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:5"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:257"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:2497"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:2775"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:3679"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:3896"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:4113"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:4330"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:4547"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:4812"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:5619"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:5832"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:6045"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:6308"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:6571"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:6824"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:7077"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:7288"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:7499"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:7826"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:8153"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:8435"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:8717"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:9002"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:9835"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:9970"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10105"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10254"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10403"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10537"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10671"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10814"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:10957"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11092"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11227"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11365"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11503"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11749"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:11995"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:12193"}
+      ]
     },
     {
       "scope": "design-system/qing-component-library",
       "status": "deferred",
-      "nodeIds": ["336:75175", "336:75214", "336:76770", "336:76775", "336:85028", "336:85579", "336:94747", "336:94748", "340:5979", "340:5957", "340:5968"],
       "basis": "2026-12-16 青绿组件 37 组 268 变体含 12 色标签。精简后维持全文件 113 变量，分类使用 48 填充样式与 --category-dark。语义文字样式 7 档，另以青绿/桌面分组复用 20 种实测稿排版组合。组件页 09 保留转写稿原图，精修空项目、录音、查找、文件缺失、首次使用 5 个矢量主件。48 个按钮变体按字形校准居中。基础区 256 个变体首层引用原组件，另有 12 个分类变体。焦点改用实线，反馈区增加核实与信息提示。组件页 10 组合业务状态、反馈、导航、侧栏、工具栏和 8 类叠加状态。二级视图按用户参考使用竖向圆角槽和选中浮卡，10 处相关整页实例继承。全页使用可复用实例与局部覆盖，未发布。",
       "question": "青绿组件在六类工作区明暗稿中的表现是否满足采用要求？",
-      "resumeWhen": "结合 336:75174 六组明暗稿和组件状态对照确认采用范围。"
+      "resumeWhen": "结合 336:75174 六组明暗稿和组件状态对照确认采用范围。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:75175"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:75214"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:76770"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:76775"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:85028"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:85579"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:94747"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:94748"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5979"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5957"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:5968"}
+      ]
     },
     {
       "scope": "design-system/qing-appearance",
       "status": "current",
-      "nodeIds": ["336:72352", "336:72355", "336:72356", "336:72357", "336:72358"],
-      "basis": "2026-12-20 用户确认一级选中增强、按语义分配主色、青绿焦点、编辑优先、暗色微青暖灰。仅改 Pixso 青绿颜色集 4:3 的亮色 336:72346 共 4 项、暗色 336:72347 共 17 项。复用 113 个变量，D1 导航按明暗分别引用颜色样式。07 对照、08 调整建议和 09 规范同步。普通选中灰底，播放浅青灰底，编辑青绿实线，键盘焦点为独立外环。30 个墨色源节点及 4:1、4:2 和默认模式不变。未发布组件库或接入产品。"
+      "basis": "2026-12-20 用户确认一级选中增强、按语义分配主色、青绿焦点、编辑优先、暗色微青暖灰。仅改 Pixso 青绿颜色集 4:3 的亮色 336:72346 共 4 项、暗色 336:72347 共 17 项。复用 113 个变量，D1 导航按明暗分别引用颜色样式。07 对照、08 调整建议和 09 规范同步。普通选中灰底，播放浅青灰底，编辑青绿实线，键盘焦点为独立外环。30 个墨色源节点及 4:1、4:2 和默认模式不变。未发布组件库或接入产品。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72352"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72355"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72356"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72357"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72358"}
+      ]
     },
     {
       "scope": "components/desktop-record-forms",
       "status": "current",
-      "nodeIds": ["329:10146", "329:10147", "329:10228", "329:10231", "329:10242", "329:10249", "329:10274", "329:10291", "329:13587"],
-      "basis": "2026-12-15 用户确认桌面资料表单的响应式网格、标题、48px 分区、目录默认宽度、固定底栏和就地校验。基本信息 329:11458、正字法 329:11536、人口与使用 329:11615 和 329:13544 为静态复用检查。仅公共设计规则，未实施。"
+      "basis": "2026-12-15 用户确认桌面资料表单的响应式网格、标题、48px 分区、目录默认宽度、固定底栏和就地校验。基本信息 329:11458、正字法 329:11536、人口与使用 329:11615 和 329:13544 为静态复用检查。仅公共设计规则，未实施。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10146"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10147"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10228"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10231"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10242"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10249"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10274"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:10291"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:13587"}
+      ]
     },
     {
       "scope": "desktop/project-languages-horizontal-variety-tree",
       "status": "current",
-      "nodeIds": ["331:1", "331:1857"],
-      "basis": "2026-12-15 用户选定甲版细线谱系，仅采用方言与土语分区。331:1 展示整页与关键状态，331:1857 为尺寸稿。语言 → 方言 → 土语，禁止跨级新增。父节点悬停、选中或键盘聚焦时显示加号，沿新分支就地录入，无统计与树内下拉。标准列距 320px、节点直径 9px、线宽 1px、分叉右侧支线 104px、同级土语中心距 64px。主线起点距名称末端 8px。加号显示时，名称后留 4px 放置 24×24px 按钮，主线从按钮右缘后 4px 起，分叉和子节点位置不变。父节点居首末子节点中心，竖线含两端像素。窄窗英文 140% 按长名称扩列并横向滚动。已接入项目语言页并同步 329:3568 关联状态与 308:56320 六张编辑态。采用范围仅限此分区。"
+      "basis": "2026-12-15 用户选定甲版细线谱系，仅采用方言与土语分区。331:1 展示整页与关键状态，331:1857 为尺寸稿。语言 → 方言 → 土语，禁止跨级新增。父节点悬停、选中或键盘聚焦时显示加号，沿新分支就地录入，无统计与树内下拉。标准列距 320px、节点直径 9px、线宽 1px、分叉右侧支线 104px、同级土语中心距 64px。主线起点距名称末端 8px。加号显示时，名称后留 4px 放置 24×24px 按钮，主线从按钮右缘后 4px 起，分叉和子节点位置不变。父节点居首末子节点中心，竖线含两端像素。窄窗英文 140% 按长名称扩列并横向滚动。已接入项目语言页并同步 329:3568 关联状态与 308:56320 六张编辑态。采用范围仅限此分区。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1857"}
+      ]
     },
     {
       "scope": "desktop/project-languages-form-48",
       "status": "current",
-      "nodeIds": ["329:3568"],
-      "basis": "只保留语言增删、角色校验、引用阻断和焦点返回局部状态。整页以 351:1193 为准，谱系按 331:1。"
+      "basis": "只保留语言增删、角色校验、引用阻断和焦点返回局部状态。整页以 351:1193 为准，谱系按 331:1。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:3568"}
+      ]
     },
     {
       "scope": "desktop/fieldwork-f2b-participants-rights-terms",
       "status": "current",
-      "nodeIds": ["308:18167"],
-      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。无通用分享或批量编辑画板。详见面板 §6.16，未实施。"
+      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。无通用分享或批量编辑画板。详见面板 §6.16，未实施。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:18167"}
+      ]
     },
     {
       "scope": "components/panel-form-inline-actions",
       "status": "current",
-      "nodeIds": ["308:9465", "388:2809", "389:1", "390:177", "390:163", "390:205", "390:191"],
-      "basis": "用户正式采用 Subtle 与 Danger Subtle、13px 半粗标签、柔和底色、有限图标和 B1 左下追加。11:29237 新增两组常规与紧凑六态。宽标题更多加下箭头，窄栏和列表沿用竖向三点。删除语言与移除正字法直显于详情末尾。七页签整页及公共样例原位同步。设计采用与运行验收分开。"
+      "basis": "用户正式采用 Subtle 与 Danger Subtle、13px 半粗标签、柔和底色、有限图标和 B1 左下追加。11:29237 新增两组常规与紧凑六态。宽标题更多加下箭头，窄栏和列表沿用竖向三点。删除语言与移除正字法直显于详情末尾。七页签整页及公共样例原位同步。设计采用与运行验收分开。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:9465"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:2809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:177"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:163"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:205"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:191"}
+      ]
     },
     {
       "scope": "desktop/fieldwork-f2c-orthography-conversion-preview",
       "status": "current",
-      "nodeIds": ["308:1544"],
-      "basis": "2026-12-14 用户定稿转换设置与预览。默认预览 308:1659、308:2068 无额外字段。仅项目定义必填字段时补填，示例不作为内置字段。见面板 §6.14，未实施。"
+      "basis": "2026-12-14 用户定稿转换设置与预览。默认预览 308:1659、308:2068 无额外字段。仅项目定义必填字段时补填，示例不作为内置字段。见面板 §6.14，未实施。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:1544"}
+      ]
     },
     {
       "scope": "components/panel-form-disclosure-unmigrated",
       "status": "current",
-      "nodeIds": ["304:16545", "304:16615", "304:13780"],
-      "basis": "2026-12-14 用户采用公共折叠表单细分隔线版。2026-12-15 起仅限尚未迁移的既有实例，资料表单新稿按 329:10147。标题与正文齐左，摘要在右箭头前。限表单折叠样式，未批准其余业务流程或实施。"
+      "basis": "2026-12-14 用户采用公共折叠表单细分隔线版。2026-12-15 起仅限尚未迁移的既有实例，资料表单新稿按 329:10147。标题与正文齐左，摘要在右箭头前。限表单折叠样式，未批准其余业务流程或实施。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:16545"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:16615"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:13780"}
+      ]
     },
     {
       "scope": "desktop/fieldwork-f2a-language-orthography-tabs",
       "status": "current",
-      "nodeIds": ["304:6100", "308:61781", "308:35186", "308:55963", "308:56320", "308:60329"],
-      "basis": "整页与默认开关按 351:1193，336:83742 仅补充局部状态。下列为原采用范围，保留地图、调宽、移动、引用和域内编辑。2026-12-14 用户定稿 f2a 项目语言和正字法页签，含宽窗手动调宽、窄窗单栏、亮暗与菜单。双角色可分别或同时设默认，见面板 §6.11。f1 单项交付保留原适用范围。正字法查看与页内编辑已定稿。按 §6.17 保留语言分布，将四类多期记录及使用与研究记录并入人口与使用，六个顶部页签与五组折叠、使用与研究记录编辑态已定稿。项目语言页内查看、编辑与新建、层级移动和资料引用最后 17 组已定稿。§6.18 语言分布地图精修版 6 组亮暗共 12 帧已采用。"
+      "basis": "整页与默认开关按 351:1193，336:83742 仅补充局部状态。下列为原采用范围，保留地图、调宽、移动、引用和域内编辑。2026-12-14 用户定稿 f2a 项目语言和正字法页签，含宽窗手动调宽、窄窗单栏、亮暗与菜单。双角色可分别或同时设默认，见面板 §6.11。f1 单项交付保留原适用范围。正字法查看与页内编辑已定稿。按 §6.17 保留语言分布，将四类多期记录及使用与研究记录并入人口与使用，六个顶部页签与五组折叠、使用与研究记录编辑态已定稿。项目语言页内查看、编辑与新建、层级移动和资料引用最后 17 组已定稿。§6.18 语言分布地图精修版 6 组亮暗共 12 帧已采用。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:6100"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:61781"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:35186"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:55963"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:56320"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:60329"}
+      ]
     },
     {
       "scope": "desktop/fieldwork-single-item",
       "status": "current",
-      "nodeIds": ["302:56420", "302:56912", "302:57622", "302:57850", "302:58078", "302:58382", "302:61012", "302:61469", "302:61926", "302:62137", "302:62388", "302:62881"],
-      "basis": "1d-6a1／f1 联合审阅。新建项目弹窗、新建转写稿（见 §2.2）、只读时间与原文件属性（见 §2.4）、资料采集及范围与坐标校验、离开与保存状态的亮暗对照。按公共表单与模态规范复核关闭、间距、字段错误、保存位置、语言和受限视口，见面板规格 §4.1。2026-12-13 用户确认四组一起采用，范围限 f1 单项。"
+      "basis": "1d-6a1／f1 联合审阅。新建项目弹窗、新建转写稿（见 §2.2）、只读时间与原文件属性（见 §2.4）、资料采集及范围与坐标校验、离开与保存状态的亮暗对照。按公共表单与模态规范复核关闭、间距、字段错误、保存位置、语言和受限视口，见面板规格 §4.1。2026-12-13 用户确认四组一起采用，范围限 f1 单项。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:56420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:56912"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:57622"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:57850"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:58078"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:58382"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:61012"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:61469"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:61926"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:62137"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:62388"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:62881"}
+      ]
     },
     {
       "scope": "components/panel-heading-spacing-history-example",
       "status": "current",
-      "nodeIds": ["298:1"],
-      "basis": "操作历史面板亮暗示例，采用公共规范 289:8214 的 16px 主标题间距。"
+      "basis": "操作历史面板亮暗示例，采用公共规范 289:8214 的 16px 主标题间距。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "298:1"}
+      ]
     },
     {
       "scope": "components/dialog-top-spacing",
       "status": "current",
-      "nodeIds": ["289:8214"],
-      "basis": "2026-12-13 用户确认所有面板主标题到首块内容统一为 16px，正文区块 12px、字段内 8px 沿用。"
+      "basis": "2026-12-13 用户确认所有面板主标题到首块内容统一为 16px，正文区块 12px、字段内 8px 沿用。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "289:8214"}
+      ]
     },
     {
       "scope": "components/panel-form",
       "status": "current",
-      "nodeIds": ["289:1705", "11:29544", "11:29586", "11:29701"],
-      "basis": "用户确认采用公共表单候选稿。输入框、下拉框和单选框原位更新，保留主件引用。公共表单区包含亮暗装配及字段错误和面板保存失败样例。"
+      "basis": "用户确认采用公共表单候选稿。输入框、下拉框和单选框原位更新，保留主件引用。公共表单区包含亮暗装配及字段错误和面板保存失败样例。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "289:1705"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "11:29544"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "11:29586"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "11:29701"}
+      ]
     },
     {
       "scope": "workspace/operation-history",
       "status": "current",
-      "nodeIds": [
-        "294:475",
-        "294:487",
-        "404:2653",
-        "404:2753",
-        "404:2997",
-        "404:3487",
-        "404:3719",
-        "404:3948",
-        "404:4273",
-        "404:5278"
-      ],
-      "basis": "desktop-operation-history/design.md。保留 294:475、294:487 对应的图标入口、编辑菜单和快捷键，入口按 2026-12-13 决定放在底栏右端。2026-12-20 用户确认采用专项 04，面板以 404:2653 为准。30 个状态覆盖手测 29、52、60、跨范围、失败与恢复。同范围撤销与重做稳定布局。按当前权限显示化名、编号和合并摘要。"
+      "basis": "desktop-operation-history/design.md。保留 294:475、294:487 对应的图标入口、编辑菜单和快捷键，入口按 2026-12-13 决定放在底栏右端。2026-12-20 用户确认采用专项 04，面板以 404:2653 为准。30 个状态覆盖手测 29、52、60、跨范围、失败与恢复。同范围撤销与重做稳定布局。按当前权限显示化名、编号和合并摘要。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:475"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2653"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2753"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2997"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3719"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3948"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4273"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:5278"}
+      ]
     },
     {
       "scope": "shell/toggle",
       "status": "current",
-      "nodeIds": ["115:1778", "140:338", "140:468"],
-      "basis": "ADR-0146；DESIGN.md §10.2"
+      "basis": "ADR-0146；DESIGN.md §10.2",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "115:1778"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:338"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:468"}
+      ]
     },
     {
       "scope": "transcription/text-card",
       "status": "current",
-      "nodeIds": ["67:2790", "51:5825", "110:347", "187:9"],
-      "basis": "ADR-0139；DESIGN.md §10.2，含后续行排版局部规则"
+      "basis": "ADR-0139；DESIGN.md §10.2，含后续行排版局部规则",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "67:2790"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "51:5825"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "110:347"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "187:9"}
+      ]
     },
     {
       "scope": "transcription/point",
       "status": "current",
-      "nodeIds": ["121:608", "67:2791"],
-      "basis": "DESIGN.md §10.2 点层 A1"
+      "basis": "DESIGN.md §10.2 点层 A1",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "121:608"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "67:2791"}
+      ]
     },
     {
       "scope": "transcription/tree",
       "status": "current",
-      "nodeIds": ["81:2020", "81:4474", "88:764", "88:765", "88:766"],
-      "basis": "DESIGN.md §10.2 层树与侧栏"
+      "basis": "DESIGN.md §10.2 层树与侧栏",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "81:2020"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "81:4474"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:764"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:765"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:766"}
+      ]
     },
     {
       "scope": "transcription/oral-audio",
       "status": "current",
-      "nodeIds": ["67:2782"],
-      "basis": "DESIGN.md §10.2 口译图标采用字幕线与条目，主组件保留"
+      "basis": "DESIGN.md §10.2 口译图标采用字幕线与条目，主组件保留",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "67:2782"}
+      ]
     },
     {
       "scope": "transcription/certainty",
       "status": "current",
-      "nodeIds": ["19:6138", "162:1402"],
-      "basis": "ADR-0152 已接受，替代 ADR-0148 实底条款"
+      "basis": "ADR-0152 已接受，替代 ADR-0148 实底条款",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "19:6138"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "162:1402"}
+      ]
     },
     {
       "scope": "transcription/notes",
       "status": "current",
-      "nodeIds": ["128:8662", "128:8558", "128:8639"],
-      "basis": "DESIGN.md §10.2 备注／批量菜单"
+      "basis": "DESIGN.md §10.2 备注／批量菜单",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8662"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8558"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8639"}
+      ]
     },
     {
       "scope": "transcription/batch-menu",
       "status": "current",
-      "nodeIds": ["140:18204", "140:78082"],
-      "basis": "DESIGN.md §10.2 用户修订：无数量标题、人物进二级"
+      "basis": "DESIGN.md §10.2 用户修订：无数量标题、人物进二级",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:18204"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:78082"}
+      ]
     },
     {
       "scope": "transcription/6e",
       "status": "current",
-      "nodeIds": ["134:1", "134:474", "134:977", "134:1447"],
-      "basis": "DESIGN.md §10.2 已确认布局与状态，不等于实现"
+      "basis": "DESIGN.md §10.2 已确认布局与状态，不等于实现",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "134:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "134:474"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "134:977"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "134:1447"}
+      ]
     },
     {
       "scope": "project/recent-location",
       "status": "current",
-      "nodeIds": ["196:3649"],
-      "basis": "desktop-1d1-manual-remediation/design.md 已确认最近项目移至侧栏下半区"
+      "basis": "desktop-1d1-manual-remediation/design.md 已确认最近项目移至侧栏下半区",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:3649"}
+      ]
     },
     {
       "scope": "transcription/status-bar",
       "status": "current",
-      "nodeIds": ["175:38587", "175:38590"],
-      "basis": "Pixso R5 明确标已确认三分区；不扩大到同页其他候选"
+      "basis": "Pixso R5 明确标已确认三分区；不扩大到同页其他候选",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38587"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38590"}
+      ]
     },
     {
       "scope": "project/attachments",
       "status": "current",
-      "nodeIds": ["217:22741", "217:23246", "217:23748"],
-      "basis": "desktop-project-material-use/design.md 明确六帧已确认"
+      "basis": "desktop-project-material-use/design.md 明确六帧已确认",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:22741"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:23246"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:23748"}
+      ]
     },
     {
       "scope": "video/playback-v2",
       "status": "current",
-      "nodeIds": ["221:5617"],
-      "basis": "desktop-project-material-use/design.md；Pixso 标用户已确认"
+      "basis": "desktop-project-material-use/design.md；Pixso 标用户已确认",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "221:5617"}
+      ]
     },
     {
       "scope": "transcription/source-alignment",
       "status": "current",
-      "nodeIds": ["223:12093"],
-      "basis": "desktop-source-range-adjustment/design.md 明确用户已定稿"
+      "basis": "desktop-source-range-adjustment/design.md 明确用户已定稿",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "223:12093"}
+      ]
     },
     {
       "scope": "legacy/research-notebook",
       "status": "deferred",
-      "nodeIds": [
-        "155:2167",
-        "155:2308",
-        "155:2449",
-        "155:2615",
-        "155:2758",
-        "155:2918",
-        "155:3109",
-        "155:3284",
-        "155:3455",
-        "155:3633",
-        "155:3790",
-        "155:3971",
-        "155:4143",
-        "155:4318",
-        "155:4487",
-        "155:4656",
-        "155:4825",
-        "155:4993",
-        "155:5162",
-        "155:5330",
-        "155:5524",
-        "155:5690",
-        "155:5849",
-        "155:6026"
-      ],
       "basis": "research-notebook/tasks.md §排期明确：标注页完成后恢复，当前保留设计与验收资料；design.md 明确为候选而非已采用精稿。",
       "question": "恢复时核实运行态、完成精稿对照与试色token确认；本次不重新裁决已确认的产品语义。",
-      "resumeWhen": "标注页完成后，由研究笔记任务恢复技术定稿与精稿评审。"
+      "resumeWhen": "标注页完成后，由研究笔记任务恢复技术定稿与精稿评审。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2167"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2308"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2449"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2615"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2758"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:2918"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3109"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3284"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3455"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3633"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3790"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:3971"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4143"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4318"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4656"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4825"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:4993"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:5162"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:5330"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:5524"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:5690"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:5849"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "155:6026"}
+      ]
     },
     {
       "scope": "legacy/project-page-candidates",
       "status": "pending",
-      "nodeIds": ["193:1", "179:706", "200:2418"],
       "basis": "项目资料、Dashboard、层元数据页名仍待审；部分局部已有已确认规格，不整页推定状态",
       "question": "页内缺少明确采用依据的其余候选，保留研究还是否决？已确认局部继续有效。",
-      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "179:706"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:2418"}
+      ]
     },
     {
       "scope": "transcription/text-languages",
       "status": "current",
-      "nodeIds": [
-        "263:2",
-        "263:56",
-        "263:114",
-        "263:1249",
-        "263:168",
-        "289:7",
-        "263:219",
-        "263:248",
-        "263:274",
-        "263:300",
-        "263:317",
-        "263:1143",
-        "263:1212",
-        "263:336",
-        "263:365",
-        "264:63881",
-        "264:63949",
-        "264:64012"
-      ],
-      "basis": "2026-12-12 用户明确批准修订合同、实施计划和精稿并授权1d4实施；见 ADR-0181 及其设计历史链接。采用18张成稿。普通语言标记弹窗改用选中范围预览 289:7，替代 263:193。实现和运行验收见 ADR-0181 末节。"
+      "basis": "2026-12-12 用户明确批准修订合同、实施计划和精稿并授权1d4实施；见 ADR-0181 及其设计历史链接。采用18张成稿。普通语言标记弹窗改用选中范围预览 289:7，替代 263:193。实现和运行验收见 ADR-0181 末节。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:2"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:56"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:114"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:1249"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:168"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "289:7"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:219"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:248"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:274"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:300"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:317"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:1143"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:1212"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:336"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "263:365"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:63881"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:63949"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64012"}
+      ]
     },
     {
       "scope": "shell/subpage-navigation",
       "status": "current",
-      "nodeIds": ["184:7516"],
-      "basis": "转写采用 A 左轨子项；词典示意不表示实施。B 页内栏与 D 飞出备选清退。"
+      "basis": "转写采用 A 左轨子项；词典示意不表示实施。B 页内栏与 D 飞出备选清退。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "184:7516"}
+      ]
     },
     {
       "scope": "waveform/playback-scroll-r2",
       "status": "current",
-      "nodeIds": ["179:1", "178:1914", "178:1063", "178:1127"],
-      "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。"
+      "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "179:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:1914"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:1063"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:1127"}
+      ]
     },
     {
       "scope": "project-creation/dialect-groups-d",
       "status": "current",
-      "nodeIds": ["328:867"],
-      "basis": "2026-12-15 用户确认 D 版，语言行按正字法、添加方言、移除语言排序。添加方言使用紧凑 Ghost 11:29224，收起时直接展开录入。没有方言时隐藏展开箭头并保留对齐位置，添加首个方言后显示。仅方言内能添加土语，首项用紧凑 Ghost，追加用 24px IconButton 11:29484 与 Plus 11:29421。移除按钮保留位置，悬停当前行、键盘聚焦或无悬停设备时展示。两角色共享层级，正字法独立。含土语的方言经确认一并移除。已核对 328:869 至 328:1565 亮暗、录入、重名、移除和悬停状态，以及中英文 Electron 创建重启读回。"
+      "basis": "2026-12-15 用户确认 D 版，语言行按正字法、添加方言、移除语言排序。添加方言使用紧凑 Ghost 11:29224，收起时直接展开录入。没有方言时隐藏展开箭头并保留对齐位置，添加首个方言后显示。仅方言内能添加土语，首项用紧凑 Ghost，追加用 24px IconButton 11:29484 与 Plus 11:29421。移除按钮保留位置，悬停当前行、键盘聚焦或无悬停设备时展示。两角色共享层级，正字法独立。含土语的方言经确认一并移除。已核对 328:869 至 328:1565 亮暗、录入、重名、移除和悬停状态，以及中英文 Electron 创建重启读回。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:867"}
+      ]
     },
     {
       "scope": "project-creation/language-field-layout",
       "status": "current",
-      "nodeIds": ["326:2116"],
-      "basis": "2026-12-15 对象语言和工作语言的搜索与追加采用 B。首项直搜，已有语言时在标题右侧用常规 Ghost 11:29211 追加。候选向下展开、触底续载。无预设时仍可进入项目信息正字法页新建。语言成员行和层级操作统一见 328:867。"
+      "basis": "2026-12-15 对象语言和工作语言的搜索与追加采用 B。首项直搜，已有语言时在标题右侧用常规 Ghost 11:29211 追加。候选向下展开、触底续载。无预设时仍可进入项目信息正字法页新建。语言成员行和层级操作统一见 328:867。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:2116"}
+      ]
     },
     {
       "scope": "transcription/playback-button",
       "status": "current",
-      "nodeIds": ["409:1"],
-      "basis": "UI-09 用户确认转写工具栏播放与暂停采用透明底、实心图标。复用 11:29453 系列，亮色黑色、暗色浅色。改前栏仅作对照。其他工作区的播放入口不变。"
+      "basis": "UI-09 用户确认转写工具栏播放与暂停采用透明底、实心图标。复用 11:29453 系列，亮色黑色、暗色浅色。改前栏仅作对照。其他工作区的播放入口不变。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "409:1"}
+      ]
     },
     {
       "scope": "transcription/playback-tooltip",
       "status": "current",
-      "nodeIds": ["264:64297"],
-      "basis": "中文 Electron 实测播放和相邻回听提示及连续悬停切换；用户确认合稿。播放提示仍缺当前有效快捷键。"
+      "basis": "中文 Electron 实测播放和相邻回听提示及连续悬停切换；用户确认合稿。播放提示仍缺当前有效快捷键。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64297"}
+      ]
     },
     {
       "scope": "settings/shortcuts",
       "status": "current",
-      "nodeIds": ["175:35631", "175:35755", "175:35932", "175:35486", "175:35569"],
-      "basis": "desktop-shortcut-settings/design.md 明确采用范围；中英文亮暗布局、改键、冲突、取消、重启回读与恢复的桌面定向用例通过。辅助失败稿按规格使用。"
+      "basis": "desktop-shortcut-settings/design.md 明确采用范围；中英文亮暗布局、改键、冲突、取消、重启回读与恢复的桌面定向用例通过。辅助失败稿按规格使用。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35631"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35755"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35932"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35486"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35569"}
+      ]
     },
     {
       "scope": "transcription/playback-rate-and-range",
       "status": "current",
-      "nodeIds": ["169:1121"],
-      "basis": "1c 播放规格已确认整稿倍率与本段操作；中文 Electron 已验证循环开启时展开、收起倍率菜单均保留循环。"
+      "basis": "1c 播放规格已确认整稿倍率与本段操作；中文 Electron 已验证循环开启时展开、收起倍率菜单均保留循环。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "169:1121"}
+      ]
     },
     {
       "scope": "transcription/paired-reading",
       "status": "current",
-      "nodeIds": ["172:86", "175:38593"],
-      "basis": "1c 对读整页及后续列头局部已确认；列头以后续稿为准。中文桌面双列编辑、窄窗、暂停跟随、失败保稿与重试通过。"
+      "basis": "1c 对读整页及后续列头局部已确认；列头以后续稿为准。中文桌面双列编辑、窄窗、暂停跟随、失败保稿与重试通过。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "172:86"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38593"}
+      ]
     },
     {
       "scope": "transcription/overlap-window",
       "status": "current",
-      "nodeIds": ["164:290"],
-      "basis": "1b requirements 明确确认局部展开与手动收起。"
+      "basis": "1b requirements 明确确认局部展开与手动收起。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "164:290"}
+      ]
     },
     {
       "scope": "project/content-browsing",
       "status": "current",
-      "nodeIds": ["210:1"],
-      "basis": "desktop-project-content-browsing/design.md 与后续 QA 局部修订。"
+      "basis": "desktop-project-content-browsing/design.md 与后续 QA 局部修订。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "210:1"}
+      ]
     },
     {
       "scope": "project/material-use",
       "status": "current",
-      "nodeIds": ["216:413", "216:1020"],
-      "basis": "desktop-project-material-use/design.md 六态已确认。"
+      "basis": "desktop-project-material-use/design.md 六态已确认。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "216:413"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "216:1020"}
+      ]
     },
     {
       "scope": "project-creation/modal-states",
       "status": "current",
-      "nodeIds": ["179:926", "180:723", "180:854", "180:898", "183:16867", "183:17167", "183:19052", "183:19338", "183:19624", "183:19911", "183:21308"],
-      "basis": "2026-12-15 将 328:867 语言行和 326:2116 搜索追加并入整页。保留亮暗、窄窗滚动、完整表单、单项、无匹配、目录失败与工作语言下拉状态。关闭使用固定页脚取消。"
+      "basis": "2026-12-15 将 328:867 语言行和 326:2116 搜索追加并入整页。保留亮暗、窄窗滚动、完整表单、单项、无匹配、目录失败与工作语言下拉状态。关闭使用固定页脚取消。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "179:926"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "180:723"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "180:854"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "180:898"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:16867"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:17167"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:19052"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:19338"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:19624"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:19911"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "183:21308"}
+      ]
     },
     {
       "scope": "manuscript/creation-form",
       "status": "current",
-      "nodeIds": ["225:1"],
-      "basis": "1d1 手测整改已确认建稿选择录音和语言；起始层由用户在工作区按需创建。"
+      "basis": "1d1 手测整改已确认建稿选择录音和语言；起始层由用户在工作区按需创建。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "225:1"}
+      ]
     },
     {
       "scope": "project/assets-delete-blocked",
       "status": "current",
-      "nodeIds": ["264:64309", "264:64310"],
-      "basis": "用户确认沿用删除弹窗禁用操作并说明原因，点击使用位置查看明细。中英文 Electron 运行截图，明细见 217:23748。"
+      "basis": "用户确认沿用删除弹窗禁用操作并说明原因，点击使用位置查看明细。中英文 Electron 运行截图，明细见 217:23748。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64309"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64310"}
+      ]
     },
     {
       "scope": "project/assets-retention-reminder",
       "status": "current",
-      "nodeIds": ["264:64311", "264:64312"],
-      "basis": "已确认取消与确认已阅交互，中英文桌面实拍。取消后时间为空，确认后写入。用户确认自动清理从确认已阅起算 7 天，同时须删除满 30 天。"
+      "basis": "已确认取消与确认已阅交互，中英文桌面实拍。取消后时间为空，确认后写入。用户确认自动清理从确认已阅起算 7 天，同时须删除满 30 天。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64311"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64312"}
+      ]
     },
     {
       "scope": "project/asset-cleanup-unknown",
       "status": "current",
-      "nodeIds": ["264:64313", "264:64316"],
-      "basis": "用户确认保留异常说明、可关闭、核实前阻止再次清除或恢复。中英文回收站实测关闭提示、网格与列表禁用及重开提示，画板已更新。"
+      "basis": "用户确认保留异常说明、可关闭、核实前阻止再次清除或恢复。中英文回收站实测关闭提示、网格与列表禁用及重开提示，画板已更新。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64313"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64316"}
+      ]
     }
   ],
   "retired": [
     {
-      "nodeIds": ["386:106118", "388:13"],
-      "replacements": ["388:2809", "389:1"],
-      "basis": "用户正式采用 B1 及轻底色整合稿。位置与样式对比稿已由整合稿替代，无主件或原型入链，已保存本次评审截图。"
-    },
-    {
-      "nodeIds": ["242:1", "242:4059", "243:277", "264:64095", "264:64100", "264:64101", "264:64102", "264:64219"],
-      "replacements": ["404:4420", "404:4845", "336:72352"],
-      "basis": "2026-12-20 桌面双外观验收后按用户要求清退未采用的侧栏排布、深靛底座、Fluent、Cyan、暖黑与整体三家对照。导航由 D1 明暗稿接替，保留灰度上下文。"
-    },
-    {
-      "nodeIds": ["336:73691", "336:73750", "336:74030", "336:74313", "336:74593"],
-      "replacements": ["336:93879", "404:4420", "404:4845"],
-      "basis": "2026-12-20 清退设计系统 08 原绑定与早期建议对照。保留 07 颜色映射、09 规范、组件页 10 和 D1。三个旧页及 08 共 6877 个节点，无主组件。检查保留范围内 883 个带交互的节点，未发现指向清退范围的原型入链。原文件回读确认四处均已移除。"
-    },
-    {
-      "nodeIds": ["340:7684", "392:1"],
-      "replacements": ["392:3284"],
-      "basis": "青绿桌面运行态头部 13 已替代早期波形头、层头与对读头。移除 46 个隐藏实例后全文件复查未发现外部引用，清退两张停用板。"
-    },
-    {
-      "nodeIds": ["196:1502", "196:2240"],
-      "replacements": ["392:7218", "392:16349"],
-      "basis": "已按全局回收站与备份中心两种实测空态替代单项目空态。恢复中、拒绝、失败等独有状态保留。"
-    },
-    {
-      "nodeIds": ["175:35632", "175:35756", "238:418", "238:440", "238:441"],
-      "replacements": ["175:35631", "175:35755", "238:417"],
-      "basis": "快捷键原七项导航与备份独立窗口的标题、分隔和底部操作已由统一设置壳替代，原正文和专项状态继续保留。"
-    },
-    {
-      "nodeIds": ["349:1", "349:2", "349:196", "349:397", "349:539", "349:693", "349:866", "349:964", "349:1021", "349:1106", "349:1175", "351:827", "351:991"],
-      "replacements": ["351:1193", "364:24236", "364:24433", "364:24629"],
-      "basis": "2026-12-17 用户确认采用并移除已替换版本。六模块稿退出。已保留窄窗目录、校验、重试及多方案切换。"
-    },
-    {
-      "nodeIds": ["310:1", "310:2", "310:71", "310:138", "310:207"],
-      "replacements": ["351:1474", "364:24075"],
-      "basis": "2026-12-17 用户确认采用并移除已替换版本。反向分栏退出，保留只读位置、创建时间及内容统计。"
-    },
-    {
-      "nodeIds": ["329:1897", "329:1898", "329:2102", "329:2306", "329:2512", "329:2754", "329:2755", "329:3002", "329:3245"],
-      "replacements": ["351:1608", "331:1"],
-      "basis": "2026-12-17 用户确认采用并移除已替换版本。宽窗 A–F 比较退出，保留细线谱系和固定底栏。"
-    },
-    {
-      "nodeIds": ["302:60584", "302:60585", "302:60663", "302:60742", "302:60800", "302:60878", "302:63502", "302:63503", "302:63581", "302:63681", "302:63682", "302:63760", "302:63860", "302:63861", "302:63939", "302:64039", "302:64040", "302:64118"],
-      "replacements": ["351:1193", "364:24074"],
-      "basis": "2026-12-17 用户确认采用并移除已替换版本。三页签宽窄亮暗退出，独立页采用七页签。新建与单项面板保留。"
-    },
-    {
-      "nodeIds": ["331:1892", "331:1917", "331:1982", "331:2089", "331:1639"],
-      "replacements": ["331:1", "331:1857"],
-      "basis": "用户选定甲版并要求移除未采用设计。清除乙、丙方案及各自交互变体、收起分支旧稿，保留细线谱系及其尺寸稿。"
-    },
-    {
-      "nodeIds": ["223:27893", "326:415", "326:1", "326:853", "326:1272", "328:1", "328:322"],
-      "replacements": ["328:867"],
-      "basis": "2026-12-15 已采用 D 版语言行与方言分组，清除行内正字法探索、并列输入、标签对照、A 和 A2 方言稿。"
-    },
-    {
-      "nodeIds": ["196:1", "196:5", "196:2660", "200:508", "200:936", "200:1824", "200:2006", "200:2201", "200:2976", "200:3623", "200:3833", "326:2118", "326:3318", "326:3577", "326:3723"],
-      "replacements": ["326:2116", "328:867"],
-      "basis": "2026-12-15 清除旧紧凑行、新建项目运行态对照、常驻搜索、原生锚点候选与独立正字法弹窗。编辑项目信息 200:1373 单独保留。"
-    },
-    {
-      "nodeIds": ["308:35187", "308:35380"],
-      "replacements": ["308:61781"],
-      "basis": "2026-12-14 语言分布地图定稿，仅退出原无地图分布页亮暗两帧。人口与使用保留。"
-    },
-    {
-      "nodeIds": ["304:2080", "304:10062"],
-      "replacements": [],
-      "basis": "2026-12-14 按用户要求仅清理 1d-6 未定稿及探索稿。四组编辑表单 40 帧、其余联合审阅 70 帧退出。保留已定稿页签和公共折叠表单。"
-    },
-    {
-      "nodeIds": ["304:13971", "304:14055", "304:15361", "304:15411"],
-      "replacements": ["304:13780"],
-      "basis": "2026-12-14 用户已选带分隔线方案，移除对应的亮暗无分隔线对照。"
-    },
-    {
-      "nodeIds": ["304:3", "304:168", "304:460", "304:572", "304:737", "304:902", "304:1248", "304:1360", "304:3968", "304:3969", "304:4124", "304:5586", "304:5587", "304:5736"],
-      "replacements": ["304:6100"],
-      "basis": "2026-12-14 两页签定稿完整替代两轮布局试稿。菜单与英文、空态另迁入现行组。"
-    },
-    {
-      "nodeIds": ["140:625", "128:8523", "128:8581", "128:8604", "128:8697"],
-      "replacements": ["128:8662", "128:8558", "128:8639"],
-      "basis": "DESIGN.md §10.2 明确为已被可编辑备注／多选精稿替代的导入副本"
-    },
-    {
-      "nodeIds": ["145:1809", "145:360", "145:493"],
-      "replacements": ["19:6138", "162:1402"],
-      "basis": "ADR-0152 明确替代实底与外圈；主组件保留 ID，旧深琥珀候选已有完整替代说明"
-    },
-    {
-      "nodeIds": ["175:38596", "175:38601", "175:38606"],
-      "replacements": [],
-      "basis": "Pixso 三稿明确标记工具栏改进已取消／句段详情用户已取消（不实施）"
-    },
-    {
-      "nodeIds": ["196:1778"],
-      "replacements": ["196:3649"],
-      "basis": "desktop-1d1-manual-remediation/design.md 与画板明确最近项目主区已被侧栏下半区替代"
-    },
-    {
-      "nodeIds": [
-        "140:594",
-        "110:1",
-        "110:97",
-        "110:246",
-        "115:1013",
-        "117:7785",
-        "121:1",
-        "121:246",
-        "121:304",
-        "140:1",
-        "140:121",
-        "140:251",
-        "88:256",
-        "88:351",
-        "88:569",
-        "88:647",
-        "112:3243",
-        "112:3385",
-        "81:2013",
-        "140:78079",
-        "140:18253"
-      ],
       "replacements": [
-        "110:347",
-        "115:1778",
-        "140:338",
-        "140:468",
-        "121:608",
-        "81:2020",
-        "81:4474",
-        "88:764",
-        "88:765",
-        "88:766",
-        "67:2782",
-        "140:18204",
-        "140:78082"
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:2809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:1"}
       ],
-      "basis": "DESIGN.md §10.2 及归档说明逐项明确替代／错误稿；保留业务状态的现行入口已读取，原型与主组件无外部入链"
+      "basis": "用户正式采用 B1 及轻底色整合稿。位置与样式对比稿已由整合稿替代，无主件或原型入链，已保存本次评审截图。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "386:106118"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:13"}
+      ]
     },
     {
-      "nodeIds": [
-        "175:6310",
-        "175:33240",
-        "175:33891",
-        "175:33909",
-        "175:33927",
-        "175:33960",
-        "175:7579",
-        "175:28236",
-        "175:30529",
-        "175:31833",
-        "175:32462",
-        "175:33168",
-        "175:34588",
-        "175:35393"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4845"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72352"}
       ],
-      "replacements": [],
-      "basis": "2026-12-12 用户逐项裁决 A：清除命令面板候选，保留现有快捷键设置。混合稿只清除命令入口／专属状态，保留设置与工具提示。"
+      "basis": "2026-12-20 桌面双外观验收后按用户要求清退未采用的侧栏排布、深靛底座、Fluent、Cyan、暖黑与整体三家对照。导航由 D1 明暗稿接替，保留灰度上下文。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:4059"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "243:277"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64095"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64100"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64101"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64102"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64219"}
+      ]
     },
     {
-      "nodeIds": [
-        "175:17395",
-        "175:19619",
-        "175:28076",
-        "175:30369",
-        "175:31846",
-        "175:32475",
-        "175:33181",
-        "175:34596",
-        "175:35286",
-        "175:32492",
-        "175:34616"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93879"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4845"}
       ],
-      "replacements": [],
-      "basis": "2026-12-12 用户逐项裁决 A：否决并清除剩余句段详情／检查器候选；混合整页只移除该区域，保留已采用状态栏、时间轴与快捷键设置。"
+      "basis": "2026-12-20 清退设计系统 08 原绑定与早期建议对照。保留 07 颜色映射、09 规范、组件页 10 和 D1。三个旧页及 08 共 6877 个节点，无主组件。检查保留范围内 883 个带交互的节点，未发现指向清退范围的原型入链。原文件回读确认四处均已移除。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73691"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73750"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74030"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74313"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74593"}
+      ]
     },
     {
-      "nodeIds": ["175:6898", "175:4303", "175:4946"],
-      "replacements": [],
-      "basis": "2026-12-12 用户逐项裁决 A：清除独立快捷键速查表及专属入口／说明，保留现有设置面板和菜单、工具提示中的有效键位展示。"
-    },
-    {
-      "nodeIds": [
-        "140:622",
-        "140:591",
-        "51:5759",
-        "51:5763",
-        "51:5768",
-        "101:6430",
-        "64:3325",
-        "111:481",
-        "111:483",
-        "124:3068",
-        "124:3073",
-        "124:3078",
-        "136:70",
-        "112:2660"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3284"}
       ],
+      "basis": "青绿桌面运行态头部 13 已替代早期波形头、层头与对读头。移除 46 个隐藏实例后全文件复查未发现外部引用，清退两张停用板。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "340:7684"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:1"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:7218"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16349"}
+      ],
+      "basis": "已按全局回收站与备份中心两种实测空态替代单项目空态。恢复中、拒绝、失败等独有状态保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:1502"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:2240"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35631"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35755"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "238:417"}
+      ],
+      "basis": "快捷键原七项导航与备份独立窗口的标题、分隔和底部操作已由统一设置壳替代，原正文和专项状态继续保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35632"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35756"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "238:418"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "238:440"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "238:441"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1193"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24236"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24433"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24629"}
+      ],
+      "basis": "2026-12-17 用户确认采用并移除已替换版本。六模块稿退出。已保留窄窗目录、校验、重试及多方案切换。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:2"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:196"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:397"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:539"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:693"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:866"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:964"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:1021"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:1106"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "349:1175"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:827"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:991"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1474"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24075"}
+      ],
+      "basis": "2026-12-17 用户确认采用并移除已替换版本。反向分栏退出，保留只读位置、创建时间及内容统计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "310:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "310:2"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "310:71"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "310:138"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "310:207"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1608"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1"}
+      ],
+      "basis": "2026-12-17 用户确认采用并移除已替换版本。宽窗 A–F 比较退出，保留细线谱系和固定底栏。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:1897"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:1898"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:2102"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:2306"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:2512"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:2754"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:2755"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:3002"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "329:3245"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1193"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "364:24074"}
+      ],
+      "basis": "2026-12-17 用户确认采用并移除已替换版本。三页签宽窄亮暗退出，独立页采用七页签。新建与单项面板保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60584"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60585"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60663"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60742"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60800"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:60878"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63502"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63503"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63581"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63681"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63682"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63760"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63860"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63861"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:63939"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:64039"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:64040"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "302:64118"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1857"}
+      ],
+      "basis": "用户选定甲版并要求移除未采用设计。清除乙、丙方案及各自交互变体、收起分支旧稿，保留细线谱系及其尺寸稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1892"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1917"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1982"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:2089"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "331:1639"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:867"}
+      ],
+      "basis": "2026-12-15 已采用 D 版语言行与方言分组，清除行内正字法探索、并列输入、标签对照、A 和 A2 方言稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "223:27893"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:415"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:853"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:1272"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:322"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:2116"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:867"}
+      ],
+      "basis": "2026-12-15 清除旧紧凑行、新建项目运行态对照、常驻搜索、原生锚点候选与独立正字法弹窗。编辑项目信息 200:1373 单独保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:5"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:2660"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:508"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:936"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:1824"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:2006"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:2201"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:2976"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:3623"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "200:3833"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:2118"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:3318"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:3577"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "326:3723"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:61781"}
+      ],
+      "basis": "2026-12-14 语言分布地图定稿，仅退出原无地图分布页亮暗两帧。人口与使用保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:35187"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:35380"}
+      ]
+    },
+    {
       "replacements": [],
-      "basis": "2026-12-12 用户逐项裁决 A：清除两个零散资产区，保留正式组件库。删除前确认无主定义、无外部实例依赖和原型入链；读回确认38节点清退。"
+      "basis": "2026-12-14 按用户要求仅清理 1d-6 未定稿及探索稿。四组编辑表单 40 帧、其余联合审阅 70 帧退出。保留已定稿页签和公共折叠表单。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:2080"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:10062"}
+      ]
     },
     {
-      "nodeIds": ["140:588", "19:18590", "24:3388"],
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:13780"}
+      ],
+      "basis": "2026-12-14 用户已选带分隔线方案，移除对应的亮暗无分隔线对照。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:13971"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:14055"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:15361"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:15411"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:6100"}
+      ],
+      "basis": "2026-12-14 两页签定稿完整替代两轮布局试稿。菜单与英文、空态另迁入现行组。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:3"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:168"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:460"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:572"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:737"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:902"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:1248"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:1360"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:3968"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:3969"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:4124"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:5586"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:5587"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "304:5736"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8662"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8558"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8639"}
+      ],
+      "basis": "DESIGN.md §10.2 明确为已被可编辑备注／多选精稿替代的导入副本",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:625"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8523"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8581"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8604"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "128:8697"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "19:6138"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "162:1402"}
+      ],
+      "basis": "ADR-0152 明确替代实底与外圈；主组件保留 ID，旧深琥珀候选已有完整替代说明",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "145:1809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "145:360"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "145:493"}
+      ]
+    },
+    {
       "replacements": [],
-      "basis": "2026-12-12 用户逐项裁决 A：清除灰盒与旧流程说明，保留现行完整状态稿和业务规格。删除前核对无主定义、外部实例依赖或原型入链；读回325节点清退，140:558/140:561/140:576现行状态组仍在。"
+      "basis": "Pixso 三稿明确标记工具栏改进已取消／句段详情用户已取消（不实施）",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38596"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38601"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:38606"}
+      ]
     },
     {
-      "nodeIds": ["223:26827", "199:12", "199:302", "199:601"],
-      "replacements": ["328:867"],
-      "basis": "清退三稿对照和旧折叠布局，现行方言／土语交互统一读 D 版。"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:3649"}
+      ],
+      "basis": "desktop-1d1-manual-remediation/design.md 与画板明确最近项目主区已被侧栏下半区替代",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:1778"}
+      ]
     },
     {
-      "nodeIds": ["189:256", "189:511"],
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "110:347"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "115:1778"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:338"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:468"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "121:608"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "81:2020"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "81:4474"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:764"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:765"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:766"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "67:2782"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:18204"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:78082"}
+      ],
+      "basis": "DESIGN.md §10.2 及归档说明逐项明确替代／错误稿；保留业务状态的现行入口已读取，原型与主组件无外部入链",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:594"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "110:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "110:97"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "110:246"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "115:1013"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "117:7785"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "121:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "121:246"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "121:304"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:121"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:251"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:256"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:351"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:569"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "88:647"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "112:3243"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "112:3385"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "81:2013"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:78079"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:18253"}
+      ]
+    },
+    {
       "replacements": [],
-      "basis": "用户确认清退旧自定义字段表单及引用对象选择器。后续按 desktop-fieldwork-metadata-panels 现行字段规格出稿。"
+      "basis": "2026-12-12 用户逐项裁决 A：清除命令面板候选，保留现有快捷键设置。混合稿只清除命令入口／专属状态，保留设置与工具提示。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:6310"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33240"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33891"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33909"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33927"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33960"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:7579"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:28236"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:30529"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:31833"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:32462"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33168"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:34588"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35393"}
+      ]
     },
     {
-      "nodeIds": ["189:1"],
       "replacements": [],
-      "basis": "用户选择直接清除标准标注导入创建信息旧稿；后续调整导入界面时依据业务规格与运行态出稿。"
+      "basis": "2026-12-12 用户逐项裁决 A：否决并清除剩余句段详情／检查器候选；混合整页只移除该区域，保留已采用状态栏、时间轴与快捷键设置。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:17395"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:19619"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:28076"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:30369"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:31846"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:32475"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33181"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:34596"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35286"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:32492"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:34616"}
+      ]
     },
     {
-      "nodeIds": ["189:762"],
       "replacements": [],
-      "basis": "用户决定直接清除新建文本层旧稿，后续按现行业务规格和建层运行态出稿。"
+      "basis": "2026-12-12 用户逐项裁决 A：清除独立快捷键速查表及专属入口／说明，保留现有设置面板和菜单、工具提示中的有效键位展示。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:6898"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:4303"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:4946"}
+      ]
     },
     {
-      "nodeIds": ["175:7903", "175:33889"],
-      "replacements": ["264:64297"],
-      "basis": "两张旧工具提示候选按运行态合并，未验证示例不沿用。"
-    },
-    {
-      "nodeIds": ["175:25954", "175:25957", "175:28245", "175:28250", "175:30538"],
       "replacements": [],
-      "basis": "用户对照桌面亮暗运行态后决定清退 S4 工具栏与画布探索、说明与图例；既有外壳、时间轴和状态栏正式稿继续有效。"
+      "basis": "2026-12-12 用户逐项裁决 A：清除两个零散资产区，保留正式组件库。删除前确认无主定义、无外部实例依赖和原型入链；读回确认38节点清退。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:622"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:591"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "51:5759"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "51:5763"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "51:5768"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "101:6430"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "64:3325"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "111:481"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "111:483"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "124:3068"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "124:3073"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "124:3078"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "136:70"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "112:2660"}
+      ]
     },
     {
-      "nodeIds": ["175:32569", "175:34774"],
-      "replacements": ["175:35631", "175:35755"],
-      "basis": "正式亮暗面板保留原节点并移出旧工作区背景；清退两张待审外框。"
-    },
-    {
-      "nodeIds": ["178:496"],
-      "replacements": ["179:1", "178:1063", "178:1127"],
-      "basis": "三案对照清退，规格引用的默认图标键和向右展开两态保留原节点，移入 R2 正式稿。"
-    },
-    {
-      "nodeIds": ["169:1"],
-      "replacements": ["169:1121"],
-      "basis": "正式稿覆盖倍率菜单展开和收起、选区循环与试听；清退旧工具栏两态。"
-    },
-    {
-      "nodeIds": ["168:1"],
-      "replacements": ["169:1121", "172:86"],
-      "basis": "播放与双列对读分别归入正式稿；补入范围限制与编辑边界说明，旧 L 键和空译文占位已由后续决定替代。"
-    },
-    {
-      "nodeIds": ["175:31234", "175:31863"],
-      "replacements": ["169:1121"],
-      "basis": "后续工具栏重设计明确取消；保留正式播放稿。"
-    },
-    {
-      "nodeIds": ["188:1", "188:247"],
       "replacements": [],
-      "basis": "手测整改明确移除创建记录入口；私有创建查证与回执保留。"
+      "basis": "2026-12-12 用户逐项裁决 A：清除灰盒与旧流程说明，保留现行完整状态稿和业务规格。删除前核对无主定义、外部实例依赖或原型入链；读回325节点清退，140:558/140:561/140:576现行状态组仍在。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "140:588"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "19:18590"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "24:3388"}
+      ]
     },
     {
-      "nodeIds": ["193:24707", "193:24977", "193:25215", "193:25479", "193:25711", "193:25989"],
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:867"}
+      ],
+      "basis": "清退三稿对照和旧折叠布局，现行方言／土语交互统一读 D 版。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "223:26827"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "199:12"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "199:302"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "199:601"}
+      ]
+    },
+    {
       "replacements": [],
-      "basis": "项目通用关联、句段拆分分配与合并备注流程已按格式42退役。"
+      "basis": "用户确认清退旧自定义字段表单及引用对象选择器。后续按 desktop-fieldwork-metadata-panels 现行字段规格出稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "189:256"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "189:511"}
+      ]
     },
     {
-      "nodeIds": ["184:9234", "184:10077"],
-      "replacements": ["184:7516"],
-      "basis": "1b 已明确采用 A 左轨子项。"
-    },
-    {
-      "nodeIds": ["196:359", "196:668", "196:3", "196:4"],
-      "replacements": ["328:867"],
-      "basis": "用户确认清除语言选择 B 摘要、独立面板与对应说明。"
-    },
-    {
-      "nodeIds": ["179:1070"],
-      "replacements": ["225:1"],
-      "basis": "用户确认清除建稿内填写起始文本层的旧稿。"
-    },
-    {
-      "nodeIds": ["193:26235", "193:26513"],
-      "replacements": ["217:22741"],
-      "basis": "旧关联到文稿稿包含已退役的用途备注与追加限制。现行稿件附件与使用位置六态已确认。"
-    },
-    {
-      "nodeIds": ["193:26759", "193:27037"],
       "replacements": [],
-      "basis": "用户明确清退两张词条关联旧稿，兼容读写继续按 ADR-0169，词典阶段依运行态出稿。"
+      "basis": "用户选择直接清除标准标注导入创建信息旧稿；后续调整导入界面时依据业务规格与运行态出稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "189:1"}
+      ]
     },
     {
-      "nodeIds": ["193:15885", "193:16163", "193:31259", "193:31505", "193:16909", "193:17166"],
       "replacements": [],
-      "basis": "ADR-0169 已移除语段通用关联和解除入口，包括亮暗及窄窗变体。"
+      "basis": "用户决定直接清除新建文本层旧稿，后续按现行业务规格和建层运行态出稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "189:762"}
+      ]
     },
     {
-      "nodeIds": ["193:28267", "193:28537"],
-      "replacements": ["217:23246", "216:1020"],
-      "basis": "用户明确清退固定词条目标的旧资料选择器。附件与转写媒体分别按各自正式稿；词典阶段重新核对运行态。"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64297"}
+      ],
+      "basis": "两张旧工具提示候选按运行态合并，未验证示例不沿用。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:7903"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:33889"}
+      ]
     },
     {
-      "nodeIds": ["193:16409", "193:16675"],
-      "replacements": ["217:23748"],
-      "basis": "真实使用位置正式稿与 QA 分组规则替代通用关系清单及管理关联入口。"
+      "replacements": [],
+      "basis": "用户对照桌面亮暗运行态后决定清退 S4 工具栏与画布探索、说明与图例；既有外壳、时间轴和状态栏正式稿继续有效。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:25954"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:25957"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:28245"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:28250"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:30538"}
+      ]
     },
     {
-      "nodeIds": ["193:17391", "193:17654"],
-      "replacements": ["264:64309", "264:64310"],
-      "basis": "清退弹窗内重复列举占用位置的旧稿。"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35631"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:35755"}
+      ],
+      "basis": "正式亮暗面板保留原节点并移出旧工作区背景；清退两张待审外框。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:32569"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:34774"}
+      ]
     },
     {
-      "nodeIds": ["193:18877", "193:19135"],
-      "replacements": ["264:64311", "264:64312"],
-      "basis": "清退稍后处理和查看已删除资料的旧提醒稿。"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "179:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:1063"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:1127"}
+      ],
+      "basis": "三案对照清退，规格引用的默认图标键和向右展开两态保留原节点，移入 R2 正式稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "178:496"}
+      ]
     },
     {
-      "nodeIds": ["193:24223", "193:24481"],
-      "replacements": ["264:64313", "264:64316"],
-      "basis": "用户清退查看资料状态旧弹窗。"
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "169:1121"}
+      ],
+      "basis": "正式稿覆盖倍率菜单展开和收起、选区循环与试听；清退旧工具栏两态。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "169:1"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "169:1121"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "172:86"}
+      ],
+      "basis": "播放与双列对读分别归入正式稿；补入范围限制与编辑边界说明，旧 L 键和空译文占位已由后续决定替代。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "168:1"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "169:1121"}
+      ],
+      "basis": "后续工具栏重设计明确取消；保留正式播放稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:31234"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "175:31863"}
+      ]
+    },
+    {
+      "replacements": [],
+      "basis": "手测整改明确移除创建记录入口；私有创建查证与回执保留。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "188:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "188:247"}
+      ]
+    },
+    {
+      "replacements": [],
+      "basis": "项目通用关联、句段拆分分配与合并备注流程已按格式42退役。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:24707"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:24977"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:25215"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:25479"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:25711"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:25989"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "184:7516"}
+      ],
+      "basis": "1b 已明确采用 A 左轨子项。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "184:9234"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "184:10077"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "328:867"}
+      ],
+      "basis": "用户确认清除语言选择 B 摘要、独立面板与对应说明。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:359"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:668"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:3"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "196:4"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "225:1"}
+      ],
+      "basis": "用户确认清除建稿内填写起始文本层的旧稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "179:1070"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:22741"}
+      ],
+      "basis": "旧关联到文稿稿包含已退役的用途备注与追加限制。现行稿件附件与使用位置六态已确认。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:26235"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:26513"}
+      ]
+    },
+    {
+      "replacements": [],
+      "basis": "用户明确清退两张词条关联旧稿，兼容读写继续按 ADR-0169，词典阶段依运行态出稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:26759"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:27037"}
+      ]
+    },
+    {
+      "replacements": [],
+      "basis": "ADR-0169 已移除语段通用关联和解除入口，包括亮暗及窄窗变体。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:15885"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:16163"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:31259"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:31505"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:16909"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:17166"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:23246"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "216:1020"}
+      ],
+      "basis": "用户明确清退固定词条目标的旧资料选择器。附件与转写媒体分别按各自正式稿；词典阶段重新核对运行态。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:28267"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:28537"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "217:23748"}
+      ],
+      "basis": "真实使用位置正式稿与 QA 分组规则替代通用关系清单及管理关联入口。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:16409"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:16675"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64309"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64310"}
+      ],
+      "basis": "清退弹窗内重复列举占用位置的旧稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:17391"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:17654"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64311"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64312"}
+      ],
+      "basis": "清退稍后处理和查看已删除资料的旧提醒稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:18877"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:19135"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64313"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64316"}
+      ],
+      "basis": "用户清退查看资料状态旧弹窗。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:24223"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "193:24481"}
+      ]
     }
   ],
   "lastCleanup": {
@@ -814,7 +1671,8 @@
     "entryTextsUpdated": 0,
     "prototypeOrComponentInboundBeforeDeletion": 0,
     "command": "npm run check:ui-design-draft -- --snapshot /tmp/jyq-cleanup.json",
-    "limits": "仅清退已替代的侧栏、配色与组件探索。原文件回读覆盖台账节点及指向台账的原型交互，未更改独立实验副本。"
+    "limits": "仅清退已替代的侧栏、配色与组件探索。原文件回读覆盖台账节点及指向台账的原型交互，未更改独立实验副本。",
+    "fileKey": "va44BZLBUSYRQ7KoiO3PJw"
   },
   "cleanup20261212": {
     "date": "2026-12-12",
@@ -826,6 +1684,7 @@
     "entryTextsUpdated": 12,
     "prototypeOrComponentInboundBeforeDeletion": 0,
     "command": "npm run check:ui-design-draft -- --snapshot /tmp/jieyu-design-cleanup-after.json",
-    "limits": "本次只清退明确取消／完整替代范围；历史待决不作采用或删除授权。MCP快照留在本机临时目录，后续任务须重新读取，不能复用此记录证明实时画布状态。"
+    "limits": "本次只清退明确取消／完整替代范围；历史待决不作采用或删除授权。MCP快照留在本机临时目录，后续任务须重新读取，不能复用此记录证明实时画布状态。",
+    "fileKey": "va44BZLBUSYRQ7KoiO3PJw"
   }
 }
