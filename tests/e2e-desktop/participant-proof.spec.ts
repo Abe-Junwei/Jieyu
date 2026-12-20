@@ -307,6 +307,11 @@ if (
         );
         const next = await app.firstWindow();
         const restored = await restoreStartupSession(next);
+        // Finish loading the local renderer and its language bundle before simulating network loss.
+        await expect(next.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        await expect(
+          next.getByRole('tab', { name: zh ? '转写稿' : 'Transcripts', exact: true }),
+        ).toBeVisible();
         await next.context().setOffline(true);
         await expect(next.getByTestId('app-offline-status')).toBeVisible();
         expect(await snapshot(next, restored)).toEqual(before);
