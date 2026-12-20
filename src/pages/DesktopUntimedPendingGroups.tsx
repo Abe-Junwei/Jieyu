@@ -24,6 +24,7 @@ import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRow
 
 /** One structural queue per time owner; associated content stays with its host unit. */
 export function DesktopUntimedPendingGroups(props: {
+  navigation?: import('./useDesktopTimelineNavigation').TimelineNavigation | undefined;
   locale: Locale;
   metadata?: TranscriptionMetadata | undefined;
   speakerName?: ((id: string | null) => string) | undefined;
@@ -148,6 +149,7 @@ export function DesktopUntimedPendingGroups(props: {
     return editing ? (
       <textarea
         className="desktop-tx-alignment-editor"
+        onKeyDownCapture={props.navigation?.(card.layerId, card.unitId)?.onKeyDownCapture}
         data-layer-id={card.layerId}
         aria-label={label ?? t(props.locale, 'app.desktopTranscription.alignmentBody')}
         disabled={props.disabled === true}
@@ -258,6 +260,7 @@ export function DesktopUntimedPendingGroups(props: {
                       type="button"
                       className="desktop-tx-alignment-content"
                       data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
+                      {...props.navigation?.(props.layerId, unit.id)}
                       aria-pressed={selected}
                       title={unit.text}
                       onClick={(event) => {

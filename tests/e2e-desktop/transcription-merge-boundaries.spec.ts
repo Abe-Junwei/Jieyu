@@ -238,6 +238,8 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
         await page.keyboard.press('Escape');
         expect(await state(page, session, manuscriptId)).toEqual(before);
         if (scenario === 'child-layer-disabled') {
+          // Dismissing the context menu must preserve the full range before toggling a member.
+          for (const unit of selected) await expect(card(unit.id)).toHaveClass(/timeline-annotation-selected/);
           const chooseAll = async () => {
             await card(selected[0]!.id).click();
             await card(selected.at(-1)!.id).click({ modifiers: ['Shift'] });

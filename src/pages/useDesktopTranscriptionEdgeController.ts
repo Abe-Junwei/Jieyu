@@ -129,6 +129,7 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
 
   return {
     ...actions,
+    clearEdge: () => setUi((current) => (current.edge ? { ...current, edge: null } : current)),
     ui,
     hasMedia: input.hasMedia,
     async prepareHistory() {
