@@ -182,7 +182,7 @@ export function captureProof(prefix) {
         (c) =>
           !c.focused ||
           !c.visible ||
-          (c.expected && (c.outline !== c.expected || c.offset !== '2px')) ||
+          (c.expected && (c.outline !== c.expected || c.offset !== (c.projectTab && c.type === 'button' ? '-4px' : '2px'))) ||
           (c.outline.includes('none') && c.shadow === 'none'),
       )
     )

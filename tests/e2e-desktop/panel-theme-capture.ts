@@ -75,6 +75,7 @@ export async function capturePanelThemes(
             if (
               !node.getClientRects().length ||
               node.matches(':disabled, [inert] *') ||
+              node.closest('details:not([open]) > :not(summary)') ||
               (!activeOnly && node.tabIndex < 0)
             )
               continue;
@@ -88,6 +89,7 @@ export async function capturePanelThemes(
               visible: node.matches(':focus-visible'),
               outline: style.outline,
               offset: style.outlineOffset,
+              projectTab: node.matches('.project-info-page .desktop-tabs-underline button'),
               expected: node.matches('.panel-button, .icon-btn, input[type="checkbox"], input[type="radio"]')
                 ? expected : undefined,
               shadow: style.boxShadow,
@@ -102,7 +104,7 @@ export async function capturePanelThemes(
           (control) =>
             !control.focused ||
             !control.visible ||
-            (control.expected && (control.outline !== control.expected || control.offset !== '2px')) ||
+            (control.expected && (control.outline !== control.expected || control.offset !== (control.projectTab ? '-4px' : '2px'))) ||
             (control.outline.includes('none') && control.shadow === 'none'),
         );
         expect(missing, `${scope} (${theme}) controls without keyboard focus cues`).toEqual([]);

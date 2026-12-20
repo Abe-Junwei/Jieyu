@@ -386,7 +386,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await titleField.fill(name);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork) await details.locator('.directory summary').press('Enter');
+        if (fieldwork)
+          await details.locator('.directory summary').filter({ hasText: /项目语言角色|Project language roles/i }).press('Enter');
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
         await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
