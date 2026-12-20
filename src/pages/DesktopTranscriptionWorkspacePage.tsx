@@ -141,7 +141,6 @@ function DesktopTranscriptionWorkspace() {
     host?.desktopCall,
     (go) => filter.leaveRef.current(go),
   );
-
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const {
@@ -653,6 +652,7 @@ function DesktopTranscriptionWorkspace() {
                   else void draft.commit();
                 }}
                 onPreserveBody={draft.persistForStructure}
+                revealTime={playback.revealTime}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();
                   selectPlaybackUnit(unit, modifiers, false, seek);

@@ -80,3 +80,9 @@ DesktopWaveformSamples.tsx 在绘制时读 getComputedStyle，布局副作用未
 | src/pages/DesktopSettingsDialog.tsx、src/components/settings/SettingsAppearanceTab.tsx | 独立单选组、即时应用、错误提示与键盘导航。 |
 | src/styles/pages/app-shell-layout.css、desktop-transcription-workspace.css | D1、灰度上下文、编辑与焦点分层。避免面板双边框。 |
 | src/services/userPreferencesBackup.ts、JybService.ts | 接入既有偏好白名单和整库恢复边界，快照回滚复用现有服务。 |
+
+## 时间轴键盘导航第一批
+
+- 依据已确认的交互原型和桌面时间轴运行态。按实际展开的层树和可见单位集生成顺序，复用时间轴卡片的焦点环。单一 Tab 入口随当前选中移动，层头和已有操作按钮保留各自的顺序。空层、折叠层、点层和音频卡片跳过。
+- 左右和 Home / End 在本层移动。上下先按相同单位、父子关联，再按覆盖原时间锚点或距离最近选段。连续纵向移动保留出发段中点。选择调用现有控制器并关闭 seek，离屏时滚动层区或通过波形视口定位，长段优先显示起点。
+- 文字输入、输入法、快捷键覆盖和边界模式分开处理。F2 / Enter 经原有正文准备入口，提交走原草稿离开保护，取消沿用恢复正文逻辑。已有时间边界时方向键留给边界控制器，Esc 清除边界状态，不撤回时间变更。未改数据合同、墨色或 Pixso。

@@ -525,24 +525,39 @@
     ]
   },
   {
-    "scope": "motion-workspace",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-18T11:52:12.590Z",
+    "scope": "timeline-keyboard",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-20T07:51:57.787Z",
     "light": {
-      "image": "6ccfd86c8f1211ef",
-      "focused": 24
+      "image": "8ef34d9ce440d214",
+      "focused": 1
     },
     "dark": {
-      "image": "8a1beeffaf848e22",
-      "focused": 24
+      "image": "f66f15f8eb6f6996",
+      "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9cbf5ea1f291cc0c",
-      "src/pages/DesktopTranscriptionLane.tsx": "3cb4e7864ec321f0"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "a7479a912059310b",
+      "src/pages/DesktopTranscriptionLane.tsx": "ccd80fed36fe9e13"
     },
-    "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
-    "error": "说话人选择过期时保留中途写入，刷新后可重新打开菜单完成指派。",
+    "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
+    "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
     "related": [
+      {
+        "scope": "motion-workspace",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-18T11:52:12.590Z",
+        "light": {
+          "image": "6ccfd86c8f1211ef",
+          "focused": 24
+        },
+        "dark": {
+          "image": "8a1beeffaf848e22",
+          "focused": 24
+        },
+        "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
+        "error": "说话人选择过期时保留中途写入，刷新后可重新打开菜单完成指派。"
+      },
       {
         "scope": "playback-actions",
         "spec": "tests/e2e-desktop/layer-records.spec.ts",
@@ -5354,25 +5369,42 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "density-wave",
-    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-20T06:01:54.403Z",
+    "scope": "timeline-keyboard-scroll",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-20T07:52:00.484Z",
     "light": {
-      "image": "4a88dece44628060",
+      "image": "973f259193ebbf3b",
       "focused": 1
     },
     "dark": {
-      "image": "e8c87f55beb63b65",
+      "image": "318af4ee4e9dc7df",
       "focused": 1
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "2e1f3a1992992ff5"
+      "src/styles/pages/desktop-transcription-workspace.css": "44124352e2fff88e"
     },
-    "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
-    "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。",
+    "keyboard": "亮暗连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
+    "error": "修正最下层获得焦点却不可见的情况，验证末层与首层均能回到视口，横向移动不跳转录音。",
     "exceptions": {
       "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
-    }
+    },
+    "related": [
+      {
+        "scope": "density-wave",
+        "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+        "capturedAt": "2026-12-20T06:01:54.403Z",
+        "light": {
+          "image": "4a88dece44628060",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e8c87f55beb63b65",
+          "focused": 1
+        },
+        "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
+        "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。"
+      }
+    ]
   },
   {
     "scope": "hour-ruler",

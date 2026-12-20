@@ -1,3 +1,4 @@
+import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -180,12 +181,13 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   const groupedIds = new Set(pendingGroups.flatMap((group) => group.units.map((unit) => unit.id)));
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
-  const openEdit = (card: LayerCardRef, savedText: string) => {
+  const openEdit = (card: LayerCardRef, savedText: string, current?: () => boolean) => {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
+      if (current && !current()) return;
       setFocus(main ? null : card);
-      void onOpenBody(card.layerId, card.unitId, savedText).then((ready) => {
-        if (ready) setEditing(card);
+      void onOpenBody(card.layerId, card.unitId, savedText, current).then((ready) => {
+        if (ready && (!current || current())) setEditing(card);
       });
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
@@ -350,6 +352,20 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     featureFlags.desktopTranscriptionUntimedEnabled,
   );
   const mainId = props.layerId ?? '';
+  const navigation = useDesktopTimelineNavigation(props, tree, {
+    focus,
+    editing,
+    openEdit,
+    edge: edges.ui.edge !== null,
+    clearEdge: edges.clearEdge,
+    stop: () => setEditing(null),
+    select: ({ layerId, unitId, unit }) => {
+      edges.clearEdge();
+      setFocus(layerId === mainId ? null : { layerId, unitId });
+      setEditing(null);
+      props.onSelectUnit(unit, undefined, false);
+    },
+  });
   // A fold that hides the focused layer hands focus to its host and saves the draft first.
   const handOff = (hiddenIds: readonly string[], hostId: string | null, apply: () => void) => {
     const affects =
@@ -507,6 +523,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
                 />
               ) : null}
               <DesktopTranscriptionMainCards
+                navigation={navigation}
                 props={props}
                 textLayout={text.layout}
                 excludedIds={groupedIds}
@@ -664,6 +681,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         </div>
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
+          navigation={navigation}
           locale={props.locale}
           textLayout={text.layout}
           alignmentPreview={props.alignmentPreview}

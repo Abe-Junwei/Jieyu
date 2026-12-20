@@ -106,6 +106,7 @@ export interface LayerCardRef {
  * Click selects, a second click edits, a drag on the empty track creates there.
  */
 export function DesktopTranscriptionLayerRows(props: {
+  navigation?: import('./useDesktopTimelineNavigation').TimelineNavigation;
   locale: Locale;
   textLayout?: DesktopTextViewport | undefined;
   alignmentPreview?: AlignmentDraft | undefined;
@@ -434,6 +435,7 @@ export function DesktopTranscriptionLayerRows(props: {
                           key={unit.id}
                           editorDisabled={props.bodyDisabled === true}
                           unitId={unit.id}
+                          navigation={props.navigation?.(layer.id, unit.id)}
                           left={frame.left ?? 0}
                           width={frame.width ?? 0}
                           isSelected={selected}

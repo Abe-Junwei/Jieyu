@@ -14,7 +14,6 @@ import { usePlaybackHotkeys } from '../desktop/usePlaybackHotkeys';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
-
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   desktopPlaybackRegions,
@@ -265,6 +264,7 @@ export function useDesktopTranscriptionMediaController(input: {
       ),
     zoomToUnit: viewport.zoomToUnit,
     fitWaveUnit: (id: string) => input.onRegionDblClick?.(id),
+    revealTime: viewport.playbackScroll.revealTime,
     centerUnit: (unit: DesktopPlaybackUnit) => {
       if (unit.timed === false || !player.isReady || !(zoomPxPerSec > 0)) return;
       viewport.playbackScroll.revealTime((unit.startTime + unit.endTime) / 2);

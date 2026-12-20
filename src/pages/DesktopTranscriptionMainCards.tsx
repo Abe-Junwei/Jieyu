@@ -28,6 +28,7 @@ import { textKey } from './desktopTranscriptionTextKey';
 /** Main text cards own their draft surface, selection gestures and keyboard adaptation. */
 export function DesktopTranscriptionMainCards({
   props,
+  navigation,
   edges,
   duration,
   editing,
@@ -39,6 +40,7 @@ export function DesktopTranscriptionMainCards({
   excludedIds,
   textLayout,
 }: {
+  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
   excludedIds: ReadonlySet<string>;
   textLayout?: DesktopTextViewport | undefined;
   props: Pick<
@@ -119,6 +121,7 @@ export function DesktopTranscriptionMainCards({
                 editorDisabled={props.bodyDisabled === true}
                 key={unit.id}
                 unitId={unit.id}
+                navigation={navigation(props.layerId ?? '', unit.id)}
                 left={frame.left ?? 0}
                 width={frame.width ?? 0}
                 isSelected={shownSelected}
