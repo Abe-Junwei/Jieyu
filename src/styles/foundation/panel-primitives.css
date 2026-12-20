@@ -336,20 +336,23 @@
 }
 
 .panel-edge-nav-btn:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-4, 56%), transparent);
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 
 .panel-edge-nav-row-active {
-  background: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1, 8%), transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-1, 8%), transparent);
 }
 
 .panel-edge-nav-row-active .panel-edge-nav-btn,
 .panel-edge-nav-btn[aria-selected='true'],
 .panel-edge-nav-btn[aria-current='page'] {
-  color: var(--state-info-solid);
-  background: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2, 16%), transparent);
+  color: var(--theme-accent-text);
+  background: color-mix(
+    in srgb,
+    var(--theme-accent-solid) var(--theme-opacity-2, 16%),
+    transparent
+  );
 }
 
 .panel-edge-nav-label {

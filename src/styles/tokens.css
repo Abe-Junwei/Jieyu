@@ -75,7 +75,6 @@
   --color-white: #ffffff;
 
   /* 功能色基色 */
-  --blue-9: #1d4ed8;
   --green-9: #10b981;
   --amber-9: #f59e0b;
   --red-9: #e5484d;
@@ -109,14 +108,6 @@
   --focus-accent-hover: #000000;
   --focus-accent-active: #000000;
 
-  /* Info — 独立蓝，不绑 accent（AA >= 4.5:1 vs white and light info tints） */
-  --state-info-solid: #1d4ed8;
-  --state-info-text: #1d4ed8;
-  --state-info-bg: color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-header));
-  --state-info-bg-strong: color-mix(in srgb, var(--state-info-solid) 22%, var(--surface-header));
-  --state-info-border: color-mix(in srgb, var(--state-info-solid) 42%, transparent);
-  --state-info-border-strong: color-mix(in srgb, var(--state-info-solid) 62%, transparent);
-
   /* Success / Warning / Danger — 手册 solid + 更深 text */
   --state-success-solid: #16a34a;
   --state-success-text: #166534;
@@ -138,7 +129,6 @@
   --state-uncertainty-bg: var(--state-warning-bg);
   --state-uncertainty-border: var(--state-warning-border);
 
-  --bg-info-tint: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent);
   --bg-success-tint: color-mix(
     in srgb,
     var(--state-success-solid) var(--theme-opacity-1),
@@ -227,7 +217,7 @@
     118deg,
     color-mix(in srgb, var(--surface-panel) 96%, var(--surface-bg)) 0%,
     var(--surface-panel) 62%,
-    color-mix(in srgb, var(--state-info-bg) 48%, var(--surface-panel)) 100%
+    color-mix(in srgb, var(--gray-3) 48%, var(--surface-panel)) 100%
   );
 
   /* 字号 — 6 档，随设置里的字号缩放（ADR-0104）。最小 12px，旧 --font-size-* 指向这里。 */
@@ -481,12 +471,12 @@
 
   --ruler-top-accent-start: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-2),
+    var(--theme-accent-solid) var(--theme-opacity-2),
     transparent
   );
   --ruler-top-accent-end: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-1),
+    var(--theme-accent-solid) var(--theme-opacity-1),
     transparent
   );
 
@@ -594,25 +584,6 @@
   --shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.5);
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.6);
-
-  --state-info-solid: #60a5fa;
-  --state-info-text: #93c5fd;
-  --state-info-bg: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent);
-  --state-info-bg-strong: color-mix(
-    in srgb,
-    var(--state-info-solid) var(--theme-opacity-2),
-    transparent
-  );
-  --state-info-border: color-mix(
-    in srgb,
-    var(--state-info-solid) var(--theme-opacity-3),
-    transparent
-  );
-  --state-info-border-strong: color-mix(
-    in srgb,
-    var(--state-info-solid) var(--theme-opacity-4),
-    transparent
-  );
 
   /* 色点与文字分开：色点要在暗底上 ≥ 3:1，沿用亮色值只有 5.5:1 / 5.7:1，是碰巧够（ADR-0105） */
   --state-success-solid: #4ade80;

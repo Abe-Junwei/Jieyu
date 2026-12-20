@@ -17,6 +17,16 @@ import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 async function confirmComposition(view: Page, search: Locator, candidate: Locator) {
   await search.focus();
+  await expect.poll(() => search.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'color: var(--text-secondary); box-shadow: 0 0 0 3px var(--focus-ring-soft)';
+    el.after(probe);
+    const actual = getComputedStyle(el);
+    const expected = getComputedStyle(probe);
+    const matches = actual.borderLeftColor === expected.color && actual.boxShadow === expected.boxShadow;
+    probe.remove();
+    return matches;
+  })).toBe(true);
   const input = await view.context().newCDPSession(view);
   try {
     await input.send('Input.imeSetComposition', {

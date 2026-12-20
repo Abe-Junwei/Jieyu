@@ -92,7 +92,7 @@
     "check:css-inline-style": "node scripts/check-css-inline-style.mjs",
     "check:css-inline-style:write-baseline": "node scripts/check-css-inline-style.mjs --write-baseline",
     "check:css-inline-style:write-whitelist-review": "node scripts/write-css-inline-style-whitelist-review.mjs",
-    "check:css-token-usage": "node scripts/check-css-token-usage.mjs",
+    "check:css-token-usage": "node --test scripts/check-control-colors.test.mjs && node scripts/check-css-token-usage.mjs",
     "check:css-token-usage:write-baseline": "node scripts/check-css-token-usage.mjs --write-baseline",
     "check:css-token-governance": "npm run check:css-token-usage",
     "check:css-dup-selectors": "node scripts/check-css-dup-selectors.mjs",

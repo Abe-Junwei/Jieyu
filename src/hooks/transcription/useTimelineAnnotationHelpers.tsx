@@ -461,7 +461,7 @@ export function useTimelineAnnotationHelpers({
           title={`${formatTime(utt.startTime)} – ${formatTime(utt.endTime)}${speakerVisual ? ` | 说话人：${speakerVisual.name}` : ''}`}
           draft={draft}
           speakerLabel={speakerVisual?.name ?? ''}
-          speakerColor={speakerVisual?.color ?? 'var(--state-info-solid)'}
+          speakerColor={speakerVisual?.color ?? 'var(--speaker-track-0)'}
           {...(overlapCycleStatus ? { overlapCycleIndicator: overlapCycleStatus } : {})}
           {...('ai_metadata' in utt && utt.ai_metadata?.confidence != null
             ? { confidence: utt.ai_metadata.confidence }

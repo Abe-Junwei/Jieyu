@@ -216,7 +216,7 @@
 }
 
 .orthography-builder-context-box {
-  background: color-mix(in srgb, var(--state-info-bg) 40%, var(--surface-panel));
+  background: color-mix(in srgb, var(--gray-3) 40%, var(--surface-panel));
 }
 
 .orthography-builder-context-list,
@@ -430,9 +430,9 @@
 /* 创建模式区域视觉提权 | Create-mode section visual emphasis */
 .orthography-builder-panel-compact .orthography-builder-group-create-mode {
   padding: 8px 10px;
-  border: 1px solid var(--state-info-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
-  background: var(--state-info-bg);
+  background: var(--gray-3);
 }
 
 /* 渲染预览去边框（只读展示） | Render preview: remove border (read-only display) */
@@ -560,12 +560,12 @@
 }
 
 .orthography-builder-hint {
-  border-color: color-mix(in srgb, var(--state-info-solid) 18%, transparent);
-  background: color-mix(in srgb, var(--state-info-bg) 84%, var(--surface-panel));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 84%, var(--surface-panel));
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
   font-weight: 600;
   line-height: 1.5;
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 .orthography-builder-actions {

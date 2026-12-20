@@ -743,7 +743,7 @@
 }
 
 .ai-chat-compatibility-report__finding.is-severity-info {
-  border-color: color-mix(in srgb, var(--state-info-solid) 38%, var(--border-soft));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 38%, var(--border-soft));
 }
 
 .ai-chat-compatibility-report__finding.is-severity-warning {
@@ -816,8 +816,8 @@
   gap: 8px;
   padding: 8px;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 32%, var(--border-soft));
-  background: color-mix(in srgb, var(--state-info-solid) 9%, var(--surface-panel));
+  border: 1px solid color-mix(in srgb, var(--theme-accent-solid) 32%, var(--border-soft));
+  background: color-mix(in srgb, var(--theme-accent-solid) 9%, var(--surface-panel));
 }
 
 .ai-chat-no-evidence-fallback__hint {
@@ -838,7 +838,7 @@
   margin-top: var(--space-3, 10px);
   padding: 8px;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 30%, var(--border-soft));
+  border: 1px solid color-mix(in srgb, var(--theme-accent-solid) 30%, var(--border-soft));
   background: color-mix(in srgb, var(--surface-header) 76%, var(--surface-panel));
 }
 
@@ -1081,14 +1081,14 @@
 }
 
 .ai-chat-message-action-btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--state-info-solid) 34%, transparent);
-  outline-offset: 1px;
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 .ai-citation-marker {
   display: inline;
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
-  color: var(--state-info-solid);
+  color: var(--mark-secondary);
   cursor: pointer;
   text-decoration: none;
   font-weight: 600;
@@ -1099,14 +1099,14 @@
 }
 
 .ai-citation-marker:hover {
-  color: var(--state-info-solid);
+  color: var(--mark-secondary);
   text-decoration: underline;
-  background: color-mix(in srgb, var(--state-info-solid) 8%, transparent);
+  background: color-mix(in srgb, var(--mark-secondary) 8%, transparent);
 }
 
 .ai-citation-marker:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--state-info-solid) 34%, transparent);
-  outline-offset: 1px;
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 .ai-chat-evidence-stack {
@@ -1202,7 +1202,7 @@
 }
 
 .ai-chat-evidence-card__jump:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -1326,7 +1326,7 @@
 }
 
 .ai-chat-degradation-override__btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -1387,7 +1387,7 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .ai-chat-message-copy-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

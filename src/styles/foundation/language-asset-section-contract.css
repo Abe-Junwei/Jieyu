@@ -116,29 +116,6 @@
 /* 壳内控制件以 control-primitives（.input / .btn）为主，并与下方 panel-button 规则对齐（拍板 C1 / ADR-0023） | Shell controls: .input/.btn as primary */
 /* ── 统一按钮样式 | Shared button styles ── */
 
-.la-shell
-  :is(.panel-button--primary, .btn:not(.btn-ghost):not(.btn-danger):not(.btn-active), .btn-active) {
-  border-color: color-mix(in srgb, var(--state-info-solid) 30%, transparent);
-  background: var(--state-info-solid);
-  color: var(--surface-panel);
-}
-
-.la-shell
-  :is(
-    .panel-button--primary,
-    .btn:not(.btn-ghost):not(.btn-danger):not(.btn-active),
-    .btn-active
-  ):is(:hover, :focus-visible):not(:disabled) {
-  background: color-mix(in srgb, var(--state-info-solid) 90%, var(--shadow-color) 10%);
-  border-color: color-mix(in srgb, var(--state-info-solid) 46%, transparent);
-}
-
-.la-shell .panel-button--primary:focus-visible,
-.la-shell .btn-active:focus-visible {
-  background: color-mix(in srgb, var(--state-info-solid) 90%, var(--shadow-color) 10%);
-  border-color: color-mix(in srgb, var(--state-info-solid) 46%, transparent);
-}
-
 .la-shell :is(.panel-button--ghost, .btn-ghost) {
   border-color: var(--border-control);
   background: var(--surface-panel);
@@ -317,8 +294,8 @@
 }
 
 .la-shell :is(.ob-list-item, .om-list-item):focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring);
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 
 .la-shell :is(.ob-list-item, .om-list-item):active {
@@ -326,8 +303,8 @@
 }
 
 .la-shell :is(.ob-list-item-active, .om-list-item-active) {
-  background: color-mix(in srgb, var(--surface-panel) 92%, var(--state-info-bg));
-  border-color: color-mix(in srgb, var(--state-info-solid) 18%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-panel) 92%, var(--theme-accent-tint));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 18%, var(--border-soft));
 }
 
 .la-shell :is(.ob-list-item-active, .om-list-item-active)::before {

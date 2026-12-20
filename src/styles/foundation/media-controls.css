@@ -10,7 +10,7 @@
   width: 52px;
   height: 4px;
   cursor: pointer;
-  accent-color: var(--state-info-solid);
+  accent-color: var(--brand-solid);
   pointer-events: auto;
 }
 
@@ -27,7 +27,7 @@
 }
 
 .waveform-gain-reset:hover {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
 }
 
 .waveform-left-status-item-layout {
@@ -59,8 +59,8 @@
 }
 
 .waveform-layout-toggle-btn.active {
-  color: var(--text-primary);
-  background: var(--state-info-border);
+  color: var(--mark-secondary);
+  background: var(--brand-tint);
 }
 
 /* ── 波形悬停文本预览 | Waveform hover tooltip text preview ──────────────────── */
@@ -151,7 +151,7 @@
 }
 
 .video-player-progress-filled {
-  fill: var(--state-info-solid);
+  fill: var(--brand-solid);
 }
 
 .video-player-progress-thumb {
@@ -172,11 +172,11 @@
 
 /* Region markers */
 .video-player-region {
-  fill: color-mix(in srgb, var(--state-info-solid) 30%, transparent);
+  fill: color-mix(in srgb, var(--theme-accent-solid) 30%, transparent);
 }
 
 .video-player-region.active {
-  fill: color-mix(in srgb, var(--state-info-solid) 45%, transparent);
+  fill: color-mix(in srgb, var(--theme-accent-solid) 45%, transparent);
 }
 
 .video-player-region.primary {
@@ -208,7 +208,9 @@
   cursor: pointer;
   padding: 5px 6px;
   border-radius: var(--radius-sm);
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .video-player-btn:hover {
@@ -271,7 +273,9 @@
   border-radius: 5px;
   font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
   text-align: center;
-  transition: background 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s;
 }
 
 .video-player-rate-option:hover {
@@ -280,8 +284,8 @@
 }
 
 .video-player-rate-option.active {
-  background: var(--state-info-solid);
-  color: var(--surface-panel);
+  background: var(--theme-accent-tint);
+  color: var(--theme-accent-text);
   font-weight: 600;
 }
 
@@ -318,11 +322,11 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .video-player-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .waveform-layout-toggle-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

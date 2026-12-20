@@ -359,7 +359,7 @@
 
 .video-preview-resize-handle:hover,
 .video-preview-resize-handle.resizing {
-  background: var(--state-info-border);
+  background: var(--border-control);
 }
 
 .video-preview-resize-dots {
@@ -391,7 +391,7 @@
 .video-preview-resize-handle:hover .video-preview-resize-dots,
 .video-preview-resize-handle:hover .video-preview-resize-dots::before,
 .video-preview-resize-handle:hover .video-preview-resize-dots::after {
-  background: var(--state-info-solid);
+  background: var(--theme-accent-solid);
 }
 
 .video-preview-layout {
@@ -476,7 +476,7 @@
 
 .video-preview-right-resize-handle:hover,
 .video-preview-right-resize-handle.resizing {
-  background: var(--state-info-border);
+  background: var(--border-control);
 }
 
 .video-preview-right-resize-dots {
@@ -508,7 +508,7 @@
 .video-preview-right-resize-handle:hover .video-preview-right-resize-dots,
 .video-preview-right-resize-handle:hover .video-preview-right-resize-dots::before,
 .video-preview-right-resize-handle:hover .video-preview-right-resize-dots::after {
-  background: var(--state-info-solid);
+  background: var(--theme-accent-solid);
 }
 
 /* ── Lazy timeline CSS: Suspense fallbacks (shell loads before transcription-timeline.css) | Suspense fallbacks

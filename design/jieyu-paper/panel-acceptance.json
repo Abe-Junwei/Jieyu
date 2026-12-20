@@ -324,17 +324,17 @@
   {
     "scope": "info-basemap-menu",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T23:51:10.781Z",
+    "capturedAt": "2026-12-20T11:08:17.790Z",
     "light": {
-      "image": "addefb3ab94a54ef",
+      "image": "5af41ba7c3af6d29",
       "focused": 3
     },
     "dark": {
-      "image": "d392a797e45920c6",
+      "image": "57d720ccb51c5b0d",
       "focused": 3
     },
     "files": {
-      "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
+      "src/styles/foundation/context-menu.css": "925a4c12d713abb2"
     },
     "keyboard": "底图菜单键盘焦点及 Esc 回退，中英文语段菜单键盘选择受话人并检查勾选与冲突确认。",
     "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
@@ -382,7 +382,10 @@
         "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
         "error": "限制菜单高度并滚动 80 像素后关闭，验证退场副本未返回顶部，且退场后无残留。"
       }
-    ]
+    ],
+    "exceptions": {
+      "385e8e8843af77c7": "菜单项紧贴滚动容器边缘，按 ADR-0110 将公共石墨焦点环内缩 1.5px，避免裁切。"
+    }
   },
   {
     "scope": "settings-appearance",
@@ -743,7 +746,7 @@
       "src/components/SearchReplaceOverlay.tsx": "4704bc3e36589b0a",
       "src/components/SidePaneSidebarActions.tsx": "3e9bf6e0888669d6",
       "src/components/SidePaneSidebarSpeakerManagement.tsx": "ba60a8156c7a9bcc",
-      "src/components/VoiceAgentWidget.tsx": "813f5591f574b016",
+      "src/components/VoiceAgentWidget.tsx": "df61c807757f552a",
       "src/components/layerActionPopover/LayerActionPopoverCreateContent.tsx": "9004e341e23712e3",
       "src/components/layerActionPopover/LayerActionPopoverDeleteContent.tsx": "f1cf06bc028a73c7",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataCoreSection.tsx": "7fc5ee6d042dff82",
@@ -758,7 +761,7 @@
       "src/pages/DesktopSpeakerCatalogPanel.tsx": "0b771b1f291a0792",
       "src/styles/panels/left-rail-project-hub.css": "76fa6bc17bd50903",
       "src/styles/panels/search-replace.css": "1de34fd83a738f59",
-      "src/styles/panels/voice-agent.css": "047820c6c5d0548e"
+      "src/styles/panels/voice-agent.css": "c69aa6a654a0331e"
     },
     "exceptions": {
       "99f903947bde27a1": "未开放的语音部件保留原按住说话按钮，取消与移出事件仅由格式化工具折行调整。"
@@ -772,7 +775,6 @@
       "src/components/desktop/DesktopCreationLanguageField.tsx": "5ef2d4f08db3d85e",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "0e44f53c68d8a3d1",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "2307589d4a8e1075",
-      "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
       "src/components/desktop/CreationInputTag.tsx": "b65e6b59515fa29a"
     },
     "light": {
@@ -1126,18 +1128,18 @@
     ]
   },
   {
-    "capturedAt": "2026-12-20T01:13:09.375Z",
+    "capturedAt": "2026-12-20T11:08:00.917Z",
     "scope": "annotation-import",
     "spec": "tests/e2e-desktop/annotation-creation.spec.ts",
     "files": {
-      "src/styles/foundation/panel-primitives.css": "41971e242e05afad"
+      "src/styles/foundation/panel-primitives.css": "82fcfaecf1d20693"
     },
     "light": {
-      "image": "0ad99209bdec35fb",
+      "image": "ecdf250bc125eb09",
       "focused": 14
     },
     "dark": {
-      "image": "afed7ac29c6f02a6",
+      "image": "97d7a290a4d097fc",
       "focused": 14
     },
     "keyboard": "Tab 1→2→3→4→5→6→7→8→9→10→11→12→0，Shift+Tab 12→11→10→9→8→7→6→5→4→3→2→1→0，关闭后 BUTTON",
@@ -2247,8 +2249,7 @@
     "scope": "layer-properties-general",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/styles/foundation/panel-design-presets.css": "5ec27360b5c32ee1",
-      "src/styles/panels/action-dialogs.css": "685d3c21ea235609"
+      "src/styles/foundation/panel-design-presets.css": "5ec27360b5c32ee1"
     },
     "light": {
       "image": "84bd5227dd5598b0",
@@ -2397,18 +2398,18 @@
     "spec": "tests/e2e-desktop/playback-button.spec.ts",
     "files": {
       "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "b29d5d2c6916a848",
-      "src/styles/tokens.css": "25e5415ac16de033",
+      "src/styles/tokens.css": "ac8e94cb7a8b27bb",
       "src/styles/pages/desktop-transcription-workspace.css": "ec5a35bad9334667"
     },
     "keyboard": "跳转键 Shift+Tab 返回播放键，按主题核对 1.5px 外框及 2px 偏移。",
     "error": "沿用未就绪禁用条件，单独施加原生 disabled 验证透明度。",
-    "capturedAt": "2026-12-20T09:48:05.957Z",
+    "capturedAt": "2026-12-20T11:06:57.234Z",
     "light": {
-      "image": "c5a2bcbc2940bab8",
+      "image": "3bdbbfe62b100b8d",
       "focused": 1
     },
     "dark": {
-      "image": "881f07d83f0de220",
+      "image": "486de030e7ad8698",
       "focused": 1
     },
     "related": [
@@ -4155,7 +4156,7 @@
     ]
   },
   {
-    "capturedAt": "2026-12-15T07:39:26.149Z",
+    "capturedAt": "2026-12-20T11:08:33.787Z",
     "light": {
       "image": "7c1c3a0ae6406098",
       "focused": 3
@@ -4167,7 +4168,7 @@
     "scope": "shortcut-recorder",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
     "files": {
-      "src/styles/foundation/dialog-shell.css": "2f500e0eb23f4214"
+      "src/styles/foundation/dialog-shell.css": "377bd00c71a92bcc"
     },
     "keyboard": "打开后录制框获得焦点，标题下间距 16px，下一组 12px。",
     "error": "冲突快捷键被拒绝，正常保存后关闭重开及重启读回。"
@@ -7826,5 +7827,58 @@
     },
     "keyboard": "方向键从搜索框移至重试，回车重试后焦点返回搜索框，名单恢复后可以继续指派。",
     "error": "注入名单读取失败，隐藏旧人名并阻止指派。重试后在同一选择器恢复，另测历史回放后锁定数据读取失败。"
+  },
+  {
+    "scope": "control-colors",
+    "spec": "tests/e2e-desktop/control-colors.spec.ts",
+    "capturedAt": "2026-12-20T11:08:05.959Z",
+    "light": {
+      "image": "112fe224a375717e",
+      "focused": 7
+    },
+    "dark": {
+      "image": "e4539e17a4cad6ad",
+      "focused": 7
+    },
+    "files": {
+      "src/styles/ai-hub.css": "0416c21652ce93ad",
+      "src/styles/collaboration-sync-surface.css": "74919afbd614d87e",
+      "src/styles/components/orthography-builder.css": "52191ce893a974fd",
+      "src/styles/foundation/control-primitives.css": "3a27a3db55ac0cde",
+      "src/styles/foundation/language-asset-section-contract.css": "077f6dc0b06c3c7e",
+      "src/styles/foundation/media-controls.css": "abf647509fe0b7e0",
+      "src/styles/foundation/waveform-display.css": "1cfbcf20bb40542c",
+      "src/styles/global.css": "3cdb2552ed17257f",
+      "src/styles/pages/ai-chat-window.css": "cabf76b2db77a56c",
+      "src/styles/pages/ai-sidebar-shell.css": "965eafc23f87cb1e",
+      "src/styles/pages/annotation-workspace.css": "e297a8d8d011a41f",
+      "src/styles/pages/feature-availability.css": "cd02d508ee77669e",
+      "src/styles/pages/language-metadata-workspace.css": "77b9e2606757c8f8",
+      "src/styles/pages/lexicon-workspace.css": "036994f22b299847",
+      "src/styles/pages/orthography-bridge-workspace.css": "92aec4b668af5391",
+      "src/styles/pages/orthography-manager-panel.css": "6e3b69c4d07fc664",
+      "src/styles/pages/timeline/time-ruler.css": "17f3d02f2f71a017",
+      "src/styles/pages/timeline/timeline-annotation.css": "f97a56f33f02f7e1",
+      "src/styles/pages/timeline/timeline-axis-status.css": "6fb41439fdf49d25",
+      "src/styles/pages/timeline/timeline-lane-label.css": "87785ddbb26a1871",
+      "src/styles/pages/timeline/timeline-lane.css": "2a87ed225b181197",
+      "src/styles/pages/timeline/timeline-layout.css": "220c948595bb9316",
+      "src/styles/pages/timeline/timeline-paired-reading.css": "4decaa16598793c6",
+      "src/styles/pages/timeline/timeline-text-item.css": "8fd10a0bf9766a0b",
+      "src/styles/pages/transcription-layout.css": "fa8ef12a4bd5a46b",
+      "src/styles/pages/transcription-toolbar.css": "f7a2c05dfdba93dd",
+      "src/styles/pages/transcription-waveform.css": "5723413751fe89f1",
+      "src/styles/panels/action-dialogs.css": "58d05b48a48735c7",
+      "src/styles/panels/ai-chat-composer.css": "31c8e0871b1bfbdb",
+      "src/styles/panels/ai-chat-thread.css": "7c551b761d8f3d4b",
+      "src/styles/panels/analysis-panel.css": "73201584fb75a45c",
+      "src/styles/panels/layer-list.css": "ad5222d7e6e9483d",
+      "src/styles/panels/note-panel.css": "2f396f99e73bbd1e",
+      "src/styles/panels/note-popover.css": "5d5c9978b78dbcc4",
+      "src/styles/panels/pdf-preview-embed.css": "58d75f61e849d740",
+      "src/styles/panels/undo-history.css": "cc60cd3538e92535"
+    },
+    "keyboard": "Electron 公共控件样例中验证菜单内缩石墨环、Tab 进入搜索框及无效输入、强制颜色焦点。页面样式仅取独立声明色样，不代表各业务路线操作验收。",
+    "error": "无效输入聚焦仍保留错误边框，普通提示使用中性色，警告与错误文字分别使用对应语义色。"
   }
 ]
