@@ -1,6 +1,6 @@
 // Shared isolated experiments, not application commands.
 import type Database from 'better-sqlite3';
-import { withEditReceipt } from '../src/db/desktop/editReceipts';
+import { withEditReceipt } from '../../src/db/desktop/editReceipts';
 import { person } from './project-people.probe';
 import { checkSerials, reserveCode } from './project-people-serials.probe';
 import {

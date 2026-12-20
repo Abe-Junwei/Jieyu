@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { it, expect } from 'vitest';
-import { openProject as oldOpen } from '../src/db/desktop/openProject';
+import { openProject as oldOpen } from '../../src/db/desktop/openProject';
 import {
   assign,
   basis,

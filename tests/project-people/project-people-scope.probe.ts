@@ -1,5 +1,5 @@
 // Read only the proposed edit's dependencies. History has a separate, conservative guard.
-import { editDigest } from '../src/db/desktop/editReceipts';
+import { editDigest } from '../../src/db/desktop/editReceipts';
 import type { Command, Db } from './project-people-command.probe';
 import { selectedRoots } from './project-people-interlocutors.probe';
 import { codeKey } from './project-people.probe';

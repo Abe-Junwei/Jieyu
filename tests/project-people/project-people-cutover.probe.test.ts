@@ -3,17 +3,17 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { createDesktopClient } from '../src/db/desktop/client';
-import { callDesktopSessionWithVerifiedFiles as invoke } from '../src/db/desktop/desktopCall';
-import { fixture, tempFolder } from '../src/db/desktop/historyCoverage.fixture';
-import { speakerAssignmentBasis } from '../src/desktop/speakerAssignmentBasis';
-import { manuscriptScope } from '../src/db/desktop/sessionHistory';
-import { exportDesktopJym, importDesktopJym } from '../src/db/desktop/projectExchange';
-import { openProject } from '../src/db/desktop/openProject';
-import type { UnitRecord } from '../src/db/desktop/unitRecords';
-import { annotationFixtureFields } from '../src/test/desktopAnnotationFixture';
-import { grantExchangePath } from '../src/desktop/exchangePathGrant';
-import { transcriptionRole } from '../src/db/desktop/__tests__/historyFixtures';
+import { createDesktopClient } from '../../src/db/desktop/client';
+import { callDesktopSessionWithVerifiedFiles as invoke } from '../../src/db/desktop/desktopCall';
+import { fixture, tempFolder } from '../../src/db/desktop/historyCoverage.fixture';
+import { speakerAssignmentBasis } from '../../src/desktop/speakerAssignmentBasis';
+import { manuscriptScope } from '../../src/db/desktop/sessionHistory';
+import { exportDesktopJym, importDesktopJym } from '../../src/db/desktop/projectExchange';
+import { openProject } from '../../src/db/desktop/openProject';
+import type { UnitRecord } from '../../src/db/desktop/unitRecords';
+import { annotationFixtureFields } from '../../src/test/desktopAnnotationFixture';
+import { grantExchangePath } from '../../src/desktop/exchangePathGrant';
+import { transcriptionRole } from '../../src/db/desktop/__tests__/historyFixtures';
 
 function setup() {
   const f = fixture();

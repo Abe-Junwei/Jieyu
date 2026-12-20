@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, it, expect } from 'vitest';
-import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
-import { openProject } from '../src/db/desktop/openProject';
-import { assignSpeaker } from '../src/db/desktop/speakerAssign';
+import { openConfiguredFixture } from '../../src/test/desktopConfiguredFixture';
+import { openProject } from '../../src/db/desktop/openProject';
+import { assignSpeaker } from '../../src/db/desktop/speakerAssign';
 import { codeKey, ddl, person, roles, seed, verifyCodes } from './project-people.probe';
 
 let dir: string, p: ReturnType<typeof openConfiguredFixture>;

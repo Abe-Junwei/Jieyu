@@ -82,7 +82,7 @@ if (args[0] === '--inventory') {
     'sourceAlignmentBackup',
   ];
   const files = [
-    ...probes.map((name) => `scripts/project-people-${name}.probe.test.ts`),
+    ...probes.map((name) => `tests/project-people/project-people-${name}.probe.test.ts`),
     ...desktop.map((name) => `src/db/desktop/${name}.test.ts`),
     'scripts/check-desktop-people-fields.test.ts',
     'src/pages/desktopTranscriptionViewHost.test.ts',

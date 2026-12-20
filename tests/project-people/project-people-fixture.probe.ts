@@ -2,16 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, afterAll, afterEach, expect, vi } from 'vitest';
-import * as baseline from '../src/db/desktop/schema';
+import * as baseline from '../../src/db/desktop/schema';
 import { trialDdl, trialVersion } from './project-people-round2.schema';
 import { checkPeoplePayload, projectPeople } from './project-people-exchange.probe';
 import { checkCandidate } from './project-people-round2.probe';
 import { seedLayer, time } from './project-people.probe';
 
-let fixture: typeof import('../src/test/desktopConfiguredFixture').openConfiguredFixture;
-export let opening: typeof import('../src/db/desktop/openProject');
-export let exchange: typeof import('../src/db/desktop/projectExchange');
-export let daily: typeof import('../src/db/desktop/dailyBackup');
+let fixture: typeof import('../../src/test/desktopConfiguredFixture').openConfiguredFixture;
+export let opening: typeof import('../../src/db/desktop/openProject');
+export let exchange: typeof import('../../src/db/desktop/projectExchange');
+export let daily: typeof import('../../src/db/desktop/dailyBackup');
 let anonymous = false;
 export function anonymousJyt(db: Db, ids: readonly string[]) {
   anonymous = true;
@@ -24,14 +24,14 @@ export function anonymousJyt(db: Db, ids: readonly string[]) {
 beforeAll(async () => {
   expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(51);
   vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
+  vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: trialDdl,
     DESKTOP_PROJECT_USER_VERSION: trialVersion,
   }));
   // Exercise existing installation transactions and public reopen with candidate-only checks.
-  vi.doMock('../src/db/desktop/projectIntegrity', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/projectIntegrity')>();
+  vi.doMock('../../src/db/desktop/projectIntegrity', async (original) => {
+    const base = await original<typeof import('../../src/db/desktop/projectIntegrity')>();
     return {
       ...base,
       assertProjectBusinessIntegrity(
@@ -42,8 +42,8 @@ beforeAll(async () => {
       },
     };
   });
-  vi.doMock('../src/db/desktop/projectExchangePayload', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/projectExchangePayload')>();
+  vi.doMock('../../src/db/desktop/projectExchangePayload', async (original) => {
+    const base = await original<typeof import('../../src/db/desktop/projectExchangePayload')>();
     return {
       ...base,
       assertCurrentProjectPayload(...args: Parameters<typeof base.assertCurrentProjectPayload>) {
@@ -58,8 +58,8 @@ beforeAll(async () => {
   });
   // The anonymous non-video experiment is independent from ordinary single-manuscript
   // exchange. Finish normal scoping first, then assign fresh identities and a fresh ledger.
-  vi.doMock('../src/db/desktop/exchangePeople', async (original) => {
-    const base = await original<typeof import('../src/db/desktop/exchangePeople')>();
+  vi.doMock('../../src/db/desktop/exchangePeople', async (original) => {
+    const base = await original<typeof import('../../src/db/desktop/exchangePeople')>();
     return {
       ...base,
       finishScopedPeople(t: Parameters<typeof base.finishScopedPeople>[0]) {
@@ -68,16 +68,16 @@ beforeAll(async () => {
       },
     };
   });
-  fixture = (await import('../src/test/desktopConfiguredFixture')).openConfiguredFixture;
-  opening = await import('../src/db/desktop/openProject');
-  exchange = await import('../src/db/desktop/projectExchange');
-  daily = await import('../src/db/desktop/dailyBackup');
+  fixture = (await import('../../src/test/desktopConfiguredFixture')).openConfiguredFixture;
+  opening = await import('../../src/db/desktop/openProject');
+  exchange = await import('../../src/db/desktop/projectExchange');
+  daily = await import('../../src/db/desktop/dailyBackup');
 });
 afterAll(() => {
-  vi.doUnmock('../src/db/desktop/projectExchangePayload');
-  vi.doUnmock('../src/db/desktop/exchangePeople');
-  vi.doUnmock('../src/db/desktop/projectIntegrity');
-  vi.doUnmock('../src/db/desktop/schema');
+  vi.doUnmock('../../src/db/desktop/projectExchangePayload');
+  vi.doUnmock('../../src/db/desktop/exchangePeople');
+  vi.doUnmock('../../src/db/desktop/projectIntegrity');
+  vi.doUnmock('../../src/db/desktop/schema');
   vi.resetModules();
 });
 const roots: string[] = [];

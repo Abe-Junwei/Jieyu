@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { expect, it } from 'vitest';
 import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
-import { videoProxyPrefix, targetOf } from '../src/db/desktop/videoProxyFiles';
+import { videoProxyPrefix, targetOf } from '../../src/db/desktop/videoProxyFiles';
 import { hash, time } from './project-people.probe';
 import { create, checkCandidate } from './project-people-round2.probe';
 import { folder, sample, reopen, exchange, anonymousJyt } from './project-people-fixture.probe';

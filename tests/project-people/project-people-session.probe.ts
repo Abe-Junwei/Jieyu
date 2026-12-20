@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { editDigest, withEditReceipt, inspectEditReceipt } from '../src/db/desktop/editReceipts';
-import { withHistoryTransaction, afterHistoryCommit } from '../src/db/desktop/sessionHistory';
+import { editDigest, withEditReceipt, inspectEditReceipt } from '../../src/db/desktop/editReceipts';
+import { withHistoryTransaction, afterHistoryCommit } from '../../src/db/desktop/sessionHistory';
 import { validate, type Command, type Db, type Step } from './project-people-command.probe';
 import { applyProfile } from './project-people-profile.probe';
 import {

@@ -1,13 +1,13 @@
 // Trial begins after decoding an external annotation file. Only explicit source keys bind people.
 import { inlineReference } from './project-people-references.probe';
 import { randomUUID } from 'node:crypto';
-import { createManuscript } from '../src/db/desktop/manuscripts';
-import { insertManuscriptLanguages } from '../src/db/desktop/projectLanguages';
-import { assertProjectBusinessIntegrity } from '../src/db/desktop/projectIntegrity';
-import { createLayer } from '../src/db/desktop/layers';
-import { writeRequiredFieldValues } from '../src/db/desktop/customFields';
-import { projectColumnNames } from '../src/db/desktop/projectExchangePayload';
-import { editDigest } from '../src/db/desktop/editReceipts';
+import { createManuscript } from '../../src/db/desktop/manuscripts';
+import { insertManuscriptLanguages } from '../../src/db/desktop/projectLanguages';
+import { assertProjectBusinessIntegrity } from '../../src/db/desktop/projectIntegrity';
+import { createLayer } from '../../src/db/desktop/layers';
+import { writeRequiredFieldValues } from '../../src/db/desktop/customFields';
+import { projectColumnNames } from '../../src/db/desktop/projectExchangePayload';
+import { editDigest } from '../../src/db/desktop/editReceipts';
 import { applyProfile } from './project-people-profile.probe';
 import type { Db, Step } from './project-people-command.probe';
 

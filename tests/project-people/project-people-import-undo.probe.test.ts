@@ -7,12 +7,12 @@ import {
   setFieldValue,
   removeFieldValue,
   readFieldValue,
-} from '../src/db/desktop/customFields';
+} from '../../src/db/desktop/customFields';
 import {
   submitAnalysis,
   acceptAnalysis,
   readAnalysisState,
-} from '../src/db/desktop/analysisRestore';
+} from '../../src/db/desktop/analysisRestore';
 import { time } from './project-people.probe';
 import { create } from './project-people-round2.probe';
 import type { ImportRows } from './project-people-import.probe';

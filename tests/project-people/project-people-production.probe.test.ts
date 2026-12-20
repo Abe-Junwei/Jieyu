@@ -4,15 +4,15 @@ import { existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { expect, it } from 'vitest';
-import { fixture } from '../src/db/desktop/historyCoverage.fixture';
+import { fixture } from '../../src/db/desktop/historyCoverage.fixture';
 import {
   closeDesktopSession,
   openDesktopSession,
   requireDesktopSession,
-} from '../src/db/desktop/projectSession';
-import { callDesktopSession } from '../src/db/desktop/desktopCall';
-import { PROJECT_LOCK_NAME } from '../src/desktop/skeleton/projectLock';
-import { readSpeakerAssignmentBasis } from '../src/db/desktop/speakerAssign';
+} from '../../src/db/desktop/projectSession';
+import { callDesktopSession } from '../../src/db/desktop/desktopCall';
+import { PROJECT_LOCK_NAME } from '../../src/desktop/skeleton/projectLock';
+import { readSpeakerAssignmentBasis } from '../../src/db/desktop/speakerAssign';
 
 it('commits exactly one recipient assignment after another SQLite connection releases its write lock', () => {
   const f = fixture();

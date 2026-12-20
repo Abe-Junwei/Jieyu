@@ -1,5 +1,5 @@
 // Isolated structural operations on timed, text-free roots. Never drop annotations to fit the trial.
-import { projectColumnNames } from '../src/db/desktop/projectExchangePayload';
+import { projectColumnNames } from '../../src/db/desktop/projectExchangePayload';
 import { randomUUID } from 'node:crypto';
 import type { Db, Step, Transform } from './project-people-command.probe';
 import { selectedRoots } from './project-people-interlocutors.probe';

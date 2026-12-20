@@ -873,14 +873,14 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 
 ### 33.1 可重复证据
 
-运行 `npx vitest run scripts/project-people*.test.ts` 覆盖 16 项。连同 src/db/desktop 下 speakerAssign、speakerFields、speakerInheritance、formatFreeze、dailyBackup、projectExchange、projectExchangePayload 七组基线，共 10 个文件 66 项通过。
+运行 `npx vitest run tests/project-people` 覆盖 16 项。连同 src/db/desktop 下 speakerAssign、speakerFields、speakerInheritance、formatFreeze、dailyBackup、projectExchange、projectExchangePayload 七组基线，共 10 个文件 66 项通过。
 
-- [候选结构](../../../../scripts/project-people.probe.ts)保留 speakers.id，旧 role 和 addressee 只允许 NULL。根段特殊范围只存 everyone 或 unknown。普通范围用 unit_recipients 联合主键和人物反向索引，零行表示未标注。语段和关系两侧插入、更新均检查互斥。延迟外键先写关系再插入冲突语段时，同人冲突和特殊范围冲突都回滚。
-- [角色与引用](../../../../scripts/project-people-relations.probe.test.ts)分别保存项目、素材、文稿成员及多角色。角色必须引用角色类词项。未知值、空值、关键词和无成员的角色均拒绝。移出项目不改变材料分工。仅有项目身份和角色可删档，连带清理成员和角色，保留词典。分别只剩素材、文稿、说话人或受话人引用时均阻删。层与证明引用仍需在正式模型验收。
+- [候选结构](../../../../tests/project-people/project-people.probe.ts)保留 speakers.id，旧 role 和 addressee 只允许 NULL。根段特殊范围只存 everyone 或 unknown。普通范围用 unit_recipients 联合主键和人物反向索引，零行表示未标注。语段和关系两侧插入、更新均检查互斥。延迟外键先写关系再插入冲突语段时，同人冲突和特殊范围冲突都回滚。
+- [角色与引用](../../../../tests/project-people/project-people-relations.probe.test.ts)分别保存项目、素材、文稿成员及多角色。角色必须引用角色类词项。未知值、空值、关键词和无成员的角色均拒绝。移出项目不改变材料分工。仅有项目身份和角色可删档，连带清理成员和角色，保留词典。分别只剩素材、文稿、说话人或受话人引用时均阻删。层与证明引用仍需在正式模型验收。
 - 编号保留原文，比较键去首尾空白、做 NFKC、再去边界空白并按与区域无关的大小写规则归一。新增和改号共用唯一键。验证全角、大小写、组合重音、空编号、改号冲突及重开原样读回。数据库只保证键唯一，探针另行重算拒绝伪造键。正式接入须统一写入、打开和导入校验，并固定 Unicode 版本与大小写折叠测试向量。试验算法未做全字符一致性认证。
 - 共用一段的转写、翻译共享同一集合。独立时间子段逐级继承，只有根段存储和编辑。试验创建时间子段并构造三级链，验证父段更改、清空、重开读回、子段名单与范围写入被拒、脱离父段和循环被拒。现有 speakerAssign 负责递归改派说话人，验证冲突拒绝与无冲突级联。独立审查指出只清父段说话人再把原说话人设为受话人，会令子段身份重合。试验用包含空值标记的说话人键和延迟复合外键约束父子在提交时一致，单改父段及同事务换身份漏改后代均回滚。生产批量命令须复查根段和后代基线，拒绝直接编辑子段。筛选显示有效值，计数按根段去重，拆合、撤销、恢复后重新解析归属。
-- [写入与恢复](../../../../scripts/project-people-format.probe.test.ts)验证批量第二段冲突回滚、档案角色失败无残留、模拟丢响应后重开同号重试。同号只验证回执摘要及异载荷拒绝，未验证生产并发基线。原项目与每日 JYM 恢复目录关闭重开后核对四种范围、人物编号、三类角色和合成媒体。另起 Node 进程只读核对两个目录的受话人 ID。
-- [旧库保护](../../../../scripts/project-people-compat.probe.test.ts)验证同号异构、异号同构及新旧客户端互拒不兼容项目和 JYM。仅配置、旧受话文本、旧单角色、历史回执及其他数据五类旧库均拒开，原库 SHA-256 不变。仅配置旧包被拒，未创建目标项目库，原包哈希不变。
+- [写入与恢复](../../../../tests/project-people/project-people-format.probe.test.ts)验证批量第二段冲突回滚、档案角色失败无残留、模拟丢响应后重开同号重试。同号只验证回执摘要及异载荷拒绝，未验证生产并发基线。原项目与每日 JYM 恢复目录关闭重开后核对四种范围、人物编号、三类角色和合成媒体。另起 Node 进程只读核对两个目录的受话人 ID。
+- [旧库保护](../../../../tests/project-people/project-people-compat.probe.test.ts)验证同号异构、异号同构及新旧客户端互拒不兼容项目和 JYM。仅配置、旧受话文本、旧单角色、历史回执及其他数据五类旧库均拒开，原库 SHA-256 不变。仅配置旧包被拒，未创建目标项目库，原包哈希不变。
 
 ### 33.2 兼容方案 B
 
@@ -900,13 +900,13 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 | 损坏与恢复 | [交换测试](../../../../src/db/desktop/projectExchange.test.ts) 模拟视频原件被错摘要 WAV 替换，保留缺损原件的代理恢复能力和方案。只在疑似错绑时核对本地原件摘要，不根据损坏替代件更改档案。 |
 | 版本与历史 | formatFreeze、schema、projectIntegrity、projectExchangePayload、sessionHistory、historyJump、historyCoverage、editReceipts 等覆盖结构拒开、回执、历史及事务回滚。独立审查首次指出损坏视频和无原件重连风险，修正后复审通过，另验重连拒绝、截断、错摘要及还原后的三次重开。 |
 
-定向 Vitest 33 文件 813 项通过，包含 365 项历史覆盖检查及 16 项第 0 批隔离用例。范围为 src/db/desktop 下 formatFreeze、schema、projectIntegrity、catalog、projectMetadata、languageDistribution、speakerAssign、speakerFields、speakerInheritance、sessionHistory、historyJump、unitMerge、unitSplit、operationContract、editReceipts、projectLock.process、dailyBackup、projectExchange、projectExchangePayload、openProject、historyCoverage、projectAssetContent、projectAssetOperations、projectAssets、projectAssetLifecycle、projectAssetPurge、projectAssetFiles、projectAssetCandidates、projectAssetImport、projectAssetMediaImport 以及 scripts/project-people 三组原有测试。主工程及 Electron 类型检查通过。隔离构建补齐指南依赖与本地提交历史后，启用 Dashboard 的 Electron 定向用例 `1d2 asset library UI import duplicate edit preview and reopen` 中英文各通过一次，验证导入、重复处理、编辑及重开。异常包和错绑由上述数据库及桌面会话用例覆盖。
+定向 Vitest 33 文件 813 项通过，包含 365 项历史覆盖检查及 16 项第 0 批隔离用例。范围为 src/db/desktop 下 formatFreeze、schema、projectIntegrity、catalog、projectMetadata、languageDistribution、speakerAssign、speakerFields、speakerInheritance、sessionHistory、historyJump、unitMerge、unitSplit、operationContract、editReceipts、projectLock.process、dailyBackup、projectExchange、projectExchangePayload、openProject、historyCoverage、projectAssetContent、projectAssetOperations、projectAssets、projectAssetLifecycle、projectAssetPurge、projectAssetFiles、projectAssetCandidates、projectAssetImport、projectAssetMediaImport 以及 tests/project-people/project-people 三组原有测试。主工程及 Electron 类型检查通过。隔离构建补齐指南依赖与本地提交历史后，启用 Dashboard 的 Electron 定向用例 `1d2 asset library UI import duplicate edit preview and reopen` 中英文各通过一次，验证导入、重复处理、编辑及重开。异常包和错绑由上述数据库及桌面会话用例覆盖。
 
 M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panels/design.md#第-1-批公共布局验证)。同一干净发布候选的完整 M1、M2、M8，真实自配地名服务、限流与署名、安装包内驱动、适用平台签名和公证仍待发布专项。未启动发布，未使用真实项目，未改变布局开关或兼容策略。
 
 ## 35 候选 51 正式结构设计
 
-2026-12-18。按 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md)、[ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 和本轮 A、B、A 决定，a2b 整体设计，档案与转写分批开放。50 独立核定后才能分配下一正式版本。此处的 51 是候选称呼。只对合成新库执行 [试验 DDL](../../../../scripts/project-people-round2.schema.ts)，未登记正式版本、生产摘要或客户端写入。旧版、仅配置库、旧包及未知历史载荷均按 §33.2 拒绝，原件不变。无迁移、按名配对或降级写入。
+2026-12-18。按 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md)、[ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 和本轮 A、B、A 决定，a2b 整体设计，档案与转写分批开放。50 独立核定后才能分配下一正式版本。此处的 51 是候选称呼。只对合成新库执行 [试验 DDL](../../../../tests/project-people/project-people-round2.schema.ts)，未登记正式版本、生产摘要或客户端写入。旧版、仅配置库、旧包及未知历史载荷均按 §33.2 拒绝，原件不变。无迁移、按名配对或降级写入。
 
 ### 35.1 物理增量与宿主
 
@@ -944,15 +944,15 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 
 ## 36 人物第二轮隔离验证
 
-以 34dcb97a6 为基线，macOS arm64、Node 24.11.1、临时 SQLite 与合成媒体。执行 `npx vitest run scripts/project-people*.test.ts`，第 0 批 16 项、第二轮 10 项。连同 §34 中从 formatFreeze 至 projectExchangePayload 的 19 个桌面领域测试，共 24 文件 275 项通过。代码和证据均在本节所在提交。保留生产版本 50 与原格式记录，第二轮标记 0x50524f32 不分配发行号。
+以 34dcb97a6 为基线，macOS arm64、Node 24.11.1、临时 SQLite 与合成媒体。执行 `npx vitest run tests/project-people/project-people*.test.ts`，第 0 批 16 项、第二轮 10 项。连同 §34 中从 formatFreeze 至 projectExchangePayload 的 19 个桌面领域测试，共 24 文件 275 项通过。代码和证据均在本节所在提交。保留生产版本 50 与原格式记录，第二轮标记 0x50524f32 不分配发行号。
 
-[结构与事务](../../../../scripts/project-people-round2.probe.ts)使用真实 SQLite 外键、延迟约束及 withEditReceipt。直接关系测试向合成库传入试验 DDL。[包和重开](../../../../scripts/project-people-round2.probe.test.ts)在测试进程内替换建库常量，并给公开业务校验、单稿目录裁切注入候选规则。项目打开、JYT 打包安装、每日 JYM 保存恢复使用现有实现。旧生产客户端不能读写此格式。
+[结构与事务](../../../../tests/project-people/project-people-round2.probe.ts)使用真实 SQLite 外键、延迟约束及 withEditReceipt。直接关系测试向合成库传入试验 DDL。[包和重开](../../../../tests/project-people/project-people-round2.probe.test.ts)在测试进程内替换建库常量，并给公开业务校验、单稿目录裁切注入候选规则。项目打开、JYT 打包安装、每日 JYM 保存恢复使用现有实现。旧生产客户端不能读写此格式。
 
 | 反例与正例 | 本轮证据 |
 | --- | --- |
 | 改号、删档、自动编号与历史 | 旧单角色、语言数组和文本受话人列均不可访问。只填编号建档，闰日合法、非闰日及双精度并填拒绝。释放 P001 后手工使用全角号，旧档恢复因占用整步拒绝。释放后按原 ID 恢复两角色、两条语言及出生日期。改号释放后手工使用 p002，关闭重开自动得到 P003。另验手工全角 P005 后删除，回执晚失败未占号，重试得到 P006。权限不足与角色已消失的恢复均无部分写入。 |
 | 比较键与异常包 | 篡改显示值，使两个现用号规范化相同且旧键仍满足 SQL 唯一性。公开身份检查、JYT 安装、每日 JYM 有效性判断和恢复均拒绝，原数据库与备份字节不变，无目标数据库。 |
-| [会话人、名单及回放](../../../../scripts/project-people-round2-history.probe.test.ts) | 迟到选择、名单或后代变化均拒绝。两根段后一项冲突，前项及回执整体回滚。单段确认改派保留另一受话人，父子同步撤销重做。最初按 ID 写入导致 child 先于 root，复现 invalid inheritance，改为深度优先级后通过。旧帧拒绝。异意图及失权重投被拒，同号同意图重开重投后修订仍为 1。 |
+| [会话人、名单及回放](../../../../tests/project-people/project-people-round2-history.probe.test.ts) | 迟到选择、名单或后代变化均拒绝。两根段后一项冲突，前项及回执整体回滚。单段确认改派保留另一受话人，父子同步撤销重做。最初按 ID 写入导致 child 先于 root，复现 invalid inheritance，改为深度优先级后通过。旧帧拒绝。异意图及失权重投被拒，同号同意图重开重投后修订仍为 1。 |
 | M3、M4 子集 | 两稿带入材料角色，第二稿过期时首稿也无改动。成功后各稿保留手工角色，移除材料角色不影响稿件。错类词项与被引用词项删除拒绝。直接文本绑定来源时须同时清除用途，解绑不自行回升。受控发送替身先通过一次正例，新增未确认参与者、撤回、过期预览与同源证明均零调用。 |
 | 单稿 JYT | 真实选稿包安装至空目录重开，保留仅受话者和未发言名单成员，两者使用包内新身份。材料和稿件共享同一包内人物，排除无关项目成员、档案、私密联系方式和回执，清空用途。敏感资料和证明原件阻断该次输出。 |
 | 完整 JYM | 原件摘要不符、定位越界拒绝。合法证明阻止删档和回收。原库和新目录恢复库均关闭重开，读回档案、两种语言、材料与稿件角色。另起 Node 进程分别只读核对 P001、序号上界 1、受话人 ID、证明范围 100–4000 ms 与原件摘要。 |
@@ -976,7 +976,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 在仓库根目录用 zsh 复跑。下列 Vitest 组合通过 37 个文件、871 项。Electron 另跑 1 项，使用本机的 FFmpeg 和同目录 ffprobe。项目首页和视频同步开关均须开启，旧测试首页及关闭同步的运行分别停在打开项目和生成副本之前。
 
 ```sh
-npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{projectExchange*,projectAsset*,dailyBackup*,projectCreation*,manuscriptSource*,editReceipts*,projectMetadata,speaker*,projectIntegrity,formatFreeze,schema,unitTextLayers,textLanguages,foreignImport,historyCoverage,releaseChain,unitViewScope}.test.ts
+npx vitest run --maxWorkers=3 tests/project-people/project-people*.test.ts src/db/desktop/{projectExchange*,projectAsset*,dailyBackup*,projectCreation*,manuscriptSource*,editReceipts*,projectMetadata,speaker*,projectIntegrity,formatFreeze,schema,unitTextLayers,textLanguages,foreignImport,historyCoverage,releaseChain,unitViewScope}.test.ts
 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=true VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED=true JIEYU_VIDEO_PROXY_TEST_ENCODER=h264_videotoolbox JIEYU_DESKTOP_TEST_FFMPEG_PATH=/opt/homebrew/bin/ffmpeg JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=/opt/homebrew/bin/ffmpeg npm run test:e2e:desktop-project -- --grep 'video proxy workspace generates switches and reopens prores$'
 ```
 
@@ -999,7 +999,7 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=true VITE
 仓库根目录用 zsh 复跑。Vitest 27 个文件、664 项。Electron 启用批量编辑 6 项，含工作区和波形菜单面板检查，关闭时 3 项，包括分轨锁定重开。未跑全量桌面流程、跨平台或签名安装包。
 
 ```sh
-npx vitest run --maxWorkers=3 scripts/project-people*.test.ts src/db/desktop/{speaker*,operationContract,editReceipts,unitViewScope,unitMerge,untimedReview,historyCoverage,sessionHistory,historyJump,projectMetadata,client.requiredFields,formatFreeze,schema}.test.ts src/pages/{DesktopTranscriptionEdgeChrome,DesktopTranscriptionWaveMenu,useDesktopSpeakerLaneView,useDesktopTranscriptionLaneController,useDesktopTranscriptionSpeakerController}.test.tsx src/pages/{desktopTranscriptionViewHost,desktopSpeakerLanes}.test.ts
+npx vitest run --maxWorkers=3 tests/project-people/project-people*.test.ts src/db/desktop/{speaker*,operationContract,editReceipts,unitViewScope,unitMerge,untimedReview,historyCoverage,sessionHistory,historyJump,projectMetadata,client.requiredFields,formatFreeze,schema}.test.ts src/pages/{DesktopTranscriptionEdgeChrome,DesktopTranscriptionWaveMenu,useDesktopSpeakerLaneView,useDesktopTranscriptionLaneController,useDesktopTranscriptionSpeakerController}.test.tsx src/pages/{desktopTranscriptionViewHost,desktopSpeakerLanes}.test.ts
 JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1 JIEYU_PANEL_THEME_SCOPE=motion-workspace,edge-delete-segment,create-and-assign-speaker npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|transcription batch editing: three mixed skip states|desktop motion keeps focus|context menu waveform delete remains'
 VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=false npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|speaker lanes split an overlap and keep the lock after reopen'
 ```
@@ -1021,7 +1021,7 @@ VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=false npm run test:e2e:desktop-
 在仓库根目录用 zsh 复跑。桌面流程在单独工作副本运行，避免切换 SQLite 原生模块影响 Vitest。未跑全量 Electron、跨平台及签名安装包。
 
 ```sh
-npx vitest run --maxWorkers=3 src/db/desktop scripts/project-people*.test.ts
+npx vitest run --maxWorkers=3 src/db/desktop tests/project-people/project-people*.test.ts
 npm run check:desktop-history-coverage -- --base origin/main
 VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'speaker inheritance menu assignment filtering undo redo reopen|source alignment P3: backup complete undo restore'
 ```
@@ -1029,19 +1029,19 @@ VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- -
 
 ## 40 候选 51 第三轮隔离验证
 
-51-P2 基线 275e6c83c，沿用 §35 与 ADR-0188、0190。只对合成项目使用 [试验 DDL](../../../../scripts/project-people-round2.schema.ts) 和标记 0x50524f33。共享第二轮探针已改跑第三轮结构，§36 保留当时证据。结构总数 69，应用仍按候选 50 的 55 表运行，两个格式均未冻结。不引入迁移、旧包导入或生产写入。普通导出与匿名视频分享继续分开。
+51-P2 基线 275e6c83c，沿用 §35 与 ADR-0188、0190。只对合成项目使用 [试验 DDL](../../../../tests/project-people/project-people-round2.schema.ts) 和标记 0x50524f33。共享第二轮探针已改跑第三轮结构，§36 保留当时证据。结构总数 69，应用仍按候选 50 的 55 表运行，两个格式均未冻结。不引入迁移、旧包导入或生产写入。普通导出与匿名视频分享继续分开。
 
 ### 发号与读回
 
-[发号试验](../../../../scripts/project-people-serials.probe.ts)在建档或改号事务内校验比较键、当前规范号登记、自动序列连续性及摘要，再随档案和最小回执提交。按 serial 升序将每条十进制序号、冒号、0 或 1、单个 LF 编成 UTF-8 后依次计算 SHA-256。上界等于 automatic=1 的最大序号，没有自动发号时为 0。上界以内每个整数必须在表内，之后可稀疏登记手工号。摘要用于发现意外缺行或错值，不能抵御同时重写全部数据和摘要的行为。试验按全表核对，正式接入前需测量大名单批量写入开销。
+[发号试验](../../../../tests/project-people/project-people-serials.probe.ts)在建档或改号事务内校验比较键、当前规范号登记、自动序列连续性及摘要，再随档案和最小回执提交。按 serial 升序将每条十进制序号、冒号、0 或 1、单个 LF 编成 UTF-8 后依次计算 SHA-256。上界等于 automatic=1 的最大序号，没有自动发号时为 0。上界以内每个整数必须在表内，之后可稀疏登记手工号。摘要用于发现意外缺行或错值，不能抵御同时重写全部数据和摘要的行为。试验按全表核对，正式接入前需测量大名单批量写入开销。
 
-[写入及重开](../../../../scripts/project-people-round3.probe.test.ts)使用项目会话。手填最大安全序号及 P900000，自动首号仍为 P001。改为全角 P003 后按原号恢复，手工再次占用 P003 时重做改号整步失败。全部删档后保存每日 JYM 并恢复至新目录。原库和恢复库均关闭重开，自动得到 P002、P004，手工复用全角 P001，再次关闭重开读回三份档案及上界 4。回执落盘前注入失败，重开后旧档编号不变，下次仍能分配未提交的号。
+[写入及重开](../../../../tests/project-people/project-people-round3.probe.test.ts)使用项目会话。手填最大安全序号及 P900000，自动首号仍为 P001。改为全角 P003 后按原号恢复，手工再次占用 P003 时重做改号整步失败。全部删档后保存每日 JYM 并恢复至新目录。原库和恢复库均关闭重开，自动得到 P002、P004，手工复用全角 P001，再次关闭重开读回三份档案及上界 4。回执落盘前注入失败，重开后旧档编号不变，下次仍能分配未提交的号。
 
 ### 写入、历史与异常输入
 
-- [会话试验](../../../../scripts/project-people-round2.probe.ts)将所选人物、原说话人和指定受话人的档案与证明修订纳入选择依据。最后一个根段的受话人变化时整批回滚，所选人改名后拒绝迟到指派。已提交的同号同意图先按权限重投。删档恢复还对照原角色词项及修订。交换回放、改号和删档恢复均为试验命令，生产 SessionEdit 尚未切换。
+- [会话试验](../../../../tests/project-people/project-people-round2.probe.ts)将所选人物、原说话人和指定受话人的档案与证明修订纳入选择依据。最后一个根段的受话人变化时整批回滚，所选人改名后拒绝迟到指派。已提交的同号同意图先按权限重投。删档恢复还对照原角色词项及修订。交换回放、改号和删档恢复均为试验命令，生产 SessionEdit 尚未切换。
 - 本轮试验的年限仅允许 NULL 或非负安全整数。当前候选已按 [§46.5](#465-人物年限与习得年龄) 支持小数。字段修订仅允许 §35.1 当前档案字段对应的驼峰键，缺项视为 0，拒绝重复、旧键和非安全整数。入库前检查包内数值类型，防止 SQLite 自动转型。库打开再检查存储值。模拟受损库绕过约束写入文字、小数或负数年限，身份预检拒绝且原文件摘要不变。
-- [试验夹具](../../../../scripts/project-people-fixture.probe.ts)只在 Vitest 内替换建库常量、补充业务与包类型检查及匿名裁切。[异常包试验](../../../../scripts/project-people-round3-exchange.probe.test.ts)在 JYT、JYM 内分别改写修订、发号、年限或旧键，检查备份保留资格、安装拒绝及空目标目录。合法整项目 JYT 保留发号信息。匿名单稿试验额外核对源项目删档后保留的 P900000 不进入新包。普通单稿、外发授权和跨项目对应仍须生产专项验收。
+- [试验夹具](../../../../tests/project-people/project-people-fixture.probe.ts)只在 Vitest 内替换建库常量、补充业务与包类型检查及匿名裁切。[异常包试验](../../../../tests/project-people/project-people-round3-exchange.probe.test.ts)在 JYT、JYM 内分别改写修订、发号、年限或旧键，检查备份保留资格、安装拒绝及空目标目录。合法整项目 JYT 保留发号信息。匿名单稿试验额外核对源项目删档后保留的 P900000 不进入新包。普通单稿、外发授权和跨项目对应仍须生产专项验收。
 - [旧字段门禁](../../../../scripts/check-desktop-people-fields.mjs)接入 `npm run check:architecture-guard`。候选 50 核对 24 个既有文件的命中数，版本变化后不再容许旧命中。范围为桌面数据库、桌面共享模块、桌面命名页面和 Electron 代码，排除测试与历史覆盖夹具。区分人物单角色与消息、项目语言等其他角色。静态扫描无法证明动态 SQL、同文件等量替换或其他模块已清退，切换前仍要核对全部写者并实际打开、回放和恢复。
 
 ### 独立复审与复跑
@@ -1051,7 +1051,7 @@ VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- -
 本轮本地使用 Node 24.11.1 和 Node ABI 的 better-sqlite3。以下命令复跑仓库用例，范围含 12 项第三轮用例及 2 项旧字段门禁测试。独立追加用例与仓库用例分开计数。
 
 ```bash
-npx --no-install vitest run --no-cache --maxWorkers=3 scripts/project-people*.test.ts scripts/check-desktop-people-fields.test.ts src/db/desktop/{formatFreeze,schema,projectIntegrity,openProject,operationContract,speaker*,editReceipts,unitViewScope,unitSplit,unitMerge,sessionHistory,historyJump,historyCoverage,projectExchange,projectExchangePayload,projectMetadata,dailyBackup,projectAssetPurge,sourceAlignmentBackup}.test.ts src/pages/{desktopTranscriptionViewHost.test.ts,useDesktopTranscriptionSpeakerController.test.tsx}
+npx --no-install vitest run --no-cache --maxWorkers=3 tests/project-people/project-people*.test.ts scripts/check-desktop-people-fields.test.ts src/db/desktop/{formatFreeze,schema,projectIntegrity,openProject,operationContract,speaker*,editReceipts,unitViewScope,unitSplit,unitMerge,sessionHistory,historyJump,historyCoverage,projectExchange,projectExchangePayload,projectMetadata,dailyBackup,projectAssetPurge,sourceAlignmentBackup}.test.ts src/pages/{desktopTranscriptionViewHost.test.ts,useDesktopTranscriptionSpeakerController.test.tsx}
 npm run check:architecture-guard
 npm run check:desktop-format-freeze
 ```
@@ -1060,17 +1060,17 @@ npm run check:desktop-format-freeze
 
 ## 41 候选 51 写入与历史合同预演
 
-51-P3 基线 d4007a54f。沿用 §35、§38、§39 与 ADR-0188、0189、0190。仅 [合成会话](../../../../scripts/project-people-session.probe.ts) 使用 §40 的 69 表和隔离标记。生产入口、版本、默认开关、项目文件及包版本均不改。格式 50、51 仍为候选。
+51-P3 基线 d4007a54f。沿用 §35、§38、§39 与 ADR-0188、0189、0190。仅 [合成会话](../../../../tests/project-people/project-people-session.probe.ts) 使用 §40 的 69 表和隔离标记。生产入口、版本、默认开关、项目文件及包版本均不改。格式 50、51 仍为候选。
 
 ### 41.1 业务操作与历史
 
-[命令定义与输入检查](../../../../scripts/project-people-command.probe.ts)是候选业务操作的可执行样例。每次提交带非空操作号。预览返回绑定会话、动作、修订和适用筛选范围的选择依据及冲突根段 ID。调用方不得传入 SQL、原始表行、历史快照或预计算后的修订。服务端分配稳定人物 ID，重新计算编号键并从目录核对引用。结果只返回受影响 ID，显示资料须按当前权限重新读。
+[命令定义与输入检查](../../../../tests/project-people/project-people-command.probe.ts)是候选业务操作的可执行样例。每次提交带非空操作号。预览返回绑定会话、动作、修订和适用筛选范围的选择依据及冲突根段 ID。调用方不得传入 SQL、原始表行、历史快照或预计算后的修订。服务端分配稳定人物 ID，重新计算编号键并从目录核对引用。结果只返回受影响 ID，显示资料须按当前权限重新读。
 
 | 动作 | 输入和变更范围 | 撤销与重做 |
 | --- | --- | --- |
-| create、edit | [人物档案](../../../../scripts/project-people-profile.probe.ts)一次保存编号、姓名、化名、电话、出生年、居住及受教育年限、项目角色、目录语言。省略保留，空白可空文本归空，编号保留外观。projectRoles 为 NULL 时移出项目成员，为空数组时保留无角色成员。catalogLanguages 只调整目录关系，保留未移除行的稳定 ID、语言明细及外部描述。 | 独立创建撤销前检查所有引用。编辑仅推进变动字段的修订，整份变更推进档案修订，项目名单变化另增 roster_revision。恢复用原人物 ID 和原号，恢复或回改继续推进修订，失败不挤占别人的号。 |
+| create、edit | [人物档案](../../../../tests/project-people/project-people-profile.probe.ts)一次保存编号、姓名、化名、电话、出生年、居住及受教育年限、项目角色、目录语言。省略保留，空白可空文本归空，编号保留外观。projectRoles 为 NULL 时移出项目成员，为空数组时保留无角色成员。catalogLanguages 只调整目录关系，保留未移除行的稳定 ID、语言明细及外部描述。 | 独立创建撤销前检查所有引用。编辑仅推进变动字段的修订，整份变更推进档案修订，项目名单变化另增 roster_revision。恢复用原人物 ID 和原号，恢复或回改继续推进修订，失败不挤占别人的号。 |
 | delete | 必须持有当前选择依据。项目成员、角色和语言随档案删除。语段、受话人、层锁、材料及文稿名单、证明依外键保护。自定义字段、默认值、图和未释放的会话人历史另查。 | 私有会话保留原档案和关系。编号冲突、词项修订过期、权限变化或其他约束失败均不移动历史。 |
-| assign | [会话人](../../../../scripts/project-people-interlocutors.probe.ts)绑定文稿、同层唯一根段和整棵可见子树。speaker 设人或清空，add 补齐，remove 移除指定者，range 在全体、不明确和未指定之间切换并清空指定人。 | 只有同一根段可确认改派，确认绑定原动作和原状态。改派只清掉冲突身份，保留其他受话人。批量预览返回冲突段，提交整笔拒绝。按树深度写说话人，受话人只写根段。变更树共用严格晚于全部受影响旧值的时间。撤销和重做一次还原所有变更树。 |
+| assign | [会话人](../../../../tests/project-people/project-people-interlocutors.probe.ts)绑定文稿、同层唯一根段和整棵可见子树。speaker 设人或清空，add 补齐，remove 移除指定者，range 在全体、不明确和未指定之间切换并清空指定人。 | 只有同一根段可确认改派，确认绑定原动作和原状态。改派只清掉冲突身份，保留其他受话人。批量预览返回冲突段，提交整笔拒绝。按树深度写说话人，受话人只写根段。变更树共用严格晚于全部受影响旧值的时间。撤销和重做一次还原所有变更树。 |
 | createAndAssign | 新档案、发号、全部目标树和唯一回执同事务提交。最后一段失败时不能留下人物。 | 只撤销指派，重做使用同一人物。 |
 | undo、redo | 传当前栈顶票据，不能由调用方构造前态。回放本身也带操作号，重复成功请求不能多走一步。 | 同一事务中先校验栈顶、修订和可见范围，再执行反向变更。新编辑清除重做分支，失权立即清空敏感快照和旧选择资格。关闭后无内存撤销栈，已提交的回执仍可核验。 |
 
@@ -1088,10 +1088,10 @@ npm run check:desktop-format-freeze
 
 ### 41.3 隔离验收与独立复审
 
-Node 24.11.1，临时 SQLite 合成项目。[档案与历史用例](../../../../scripts/project-people-session.probe.test.ts)和[会话人用例](../../../../scripts/project-people-interlocutors.probe.test.ts)共 9 项。复用 §40 的定向 Vitest 命令（通配符含新增脚本），本轮 34 文件 759 项通过。单独复跑本节可用以下命令。
+Node 24.11.1，临时 SQLite 合成项目。[档案与历史用例](../../../../tests/project-people/project-people-session.probe.test.ts)和[会话人用例](../../../../tests/project-people/project-people-interlocutors.probe.test.ts)共 9 项。复用 §40 的定向 Vitest 命令（通配符含新增脚本），本轮 34 文件 759 项通过。单独复跑本节可用以下命令。
 
 ```bash
-npx --no-install vitest run --no-cache --maxWorkers=2 scripts/project-people-{session,interlocutors}.probe.test.ts
+npx --no-install vitest run --no-cache --maxWorkers=2 tests/project-people/project-people-{session,interlocutors}.probe.test.ts
 ```
 
 - 两名同名人物交错修改，连续撤销五帧后无档案，重做五帧恢复原 ID。再撤销一帧并新编，重做分支清空。关闭重开按编号读回 P001 为 A1、P002 为 B2。另验移出项目角色不影响材料角色，撤销恢复语言明细，删档恢复后原库与完整 JYM 安装库重新打开均保留角色及原语言行。
@@ -1106,25 +1106,25 @@ P4 基线 901ddf0c0。P4 至 P6 依次做并发、语段历史及交换专项，
 
 ### 42.1 并发与语段历史
 
-- [选择依据](../../../../scripts/project-people-scope.probe.ts)按文稿、选中树、现有及目标会话人、词项、目录语言和名单修订收集。手工编号检查占用者。会话和筛选仍由 §41 的随机标识约束。写入前在同一事务重新检查。历史暂保留全局修订比较，外部变化后新帧不能跨回旧代。
-- [两个 SQLite 连接](../../../../scripts/project-people-p4.probe.test.ts)分别写同一项目。无关人物改名后旧选择仍可提交，目标人物改变后拒绝。持有写锁时另一连接整笔失败，释放锁后原操作号重试，关闭重开查到唯一回执。独立副本 1 万档案上 100 次双段预览 24 ms、一次提交 81 ms，为本机观测值。提交仍全表复核发号和历史，不能据此推断生产延迟。
-- [拆合与删除](../../../../scripts/project-people-transform.probe.ts)仅限同层、无正文无标注的时间根段。已知笔记、自定义引用、历史映射、图及后代阻断。仅恢复可写列，虚拟 speaker_key 由数据库生成。拆分明确左、右或两侧，合并须同说话人且相邻，受话人集合或范围不同时明确选边。变更和回放都需未筛选的完整层。
+- [选择依据](../../../../tests/project-people/project-people-scope.probe.ts)按文稿、选中树、现有及目标会话人、词项、目录语言和名单修订收集。手工编号检查占用者。会话和筛选仍由 §41 的随机标识约束。写入前在同一事务重新检查。历史暂保留全局修订比较，外部变化后新帧不能跨回旧代。
+- [两个 SQLite 连接](../../../../tests/project-people/project-people-p4.probe.test.ts)分别写同一项目。无关人物改名后旧选择仍可提交，目标人物改变后拒绝。持有写锁时另一连接整笔失败，释放锁后原操作号重试，关闭重开查到唯一回执。独立副本 1 万档案上 100 次双段预览 24 ms、一次提交 81 ms，为本机观测值。提交仍全表复核发号和历史，不能据此推断生产延迟。
+- [拆合与删除](../../../../tests/project-people/project-people-transform.probe.ts)仅限同层、无正文无标注的时间根段。已知笔记、自定义引用、历史映射、图及后代阻断。仅恢复可写列，虚拟 speaker_key 由数据库生成。拆分明确左、右或两侧，合并须同说话人且相邻，受话人集合或范围不同时明确选边。变更和回放都需未筛选的完整层。
 - 跨帧撤销和重做以方向、栈顶票据及正整数步数定位。整条路径先核验权限、代次和可见性，反向操作在同一事务执行，提交后才移动指针。独立审查初次复现非外键笔记悬空及过滤回放改变隐藏排序，补守卫后复审通过。原库和完整 JYM 安装库关闭重开均读到还原段 u 的终点 1000 ms 和受话人 P001。末帧故障未移动数据、历史或回执，同号重试成功。
 
 ### 42.2 单稿和证明原件
 
-- [普通单稿](../../../../scripts/project-people-manuscript.probe.ts)先按所选稿件与材料取名单，补入说话人、受话人、层锁和自定义字段引用。沿人物语言、上级语言和自定义引用求闭包，裁掉无关成员、角色与历史占号。保留可见人物原编号，新副本只登记所带的规范编号，不承接源项目发号历史。清除可复用授权。完整项目交换及完整备份仍保留发号表。
-- [匿名试验](../../../../scripts/project-people-exchange.probe.ts)由夹具显式选择，重建身份和编号。不能安全处理的复杂引用或敏感原件拒绝导出。两种试验都借用单稿 JYT 容器，不能替代正式视频三种输出的授权检查或媒体脱敏。普通导出仍可能包含姓名和联系方式。
-- [证明原件试验](../../../../scripts/project-people-p4-exchange.probe.test.ts)分别写入合成媒体、附件及来源文件，阻止证明仍持有时修改摘要、改换路径、进入清理或回收。完整 JYM 安装到新目录，关闭重开核对三个证明关系和文件字节。仅验证数据库持有保护及真实文件恢复，未调用系统废纸篓或真实外发。
+- [普通单稿](../../../../tests/project-people/project-people-manuscript.probe.ts)先按所选稿件与材料取名单，补入说话人、受话人、层锁和自定义字段引用。沿人物语言、上级语言和自定义引用求闭包，裁掉无关成员、角色与历史占号。保留可见人物原编号，新副本只登记所带的规范编号，不承接源项目发号历史。清除可复用授权。完整项目交换及完整备份仍保留发号表。
+- [匿名试验](../../../../tests/project-people/project-people-exchange.probe.ts)由夹具显式选择，重建身份和编号。不能安全处理的复杂引用或敏感原件拒绝导出。两种试验都借用单稿 JYT 容器，不能替代正式视频三种输出的授权检查或媒体脱敏。普通导出仍可能包含姓名和联系方式。
+- [证明原件试验](../../../../tests/project-people/project-people-p4-exchange.probe.test.ts)分别写入合成媒体、附件及来源文件，阻止证明仍持有时修改摘要、改换路径、进入清理或回收。完整 JYM 安装到新目录，关闭重开核对三个证明关系和文件字节。仅验证数据库持有保护及真实文件恢复，未调用系统废纸篓或真实外发。
 - 交换独立审查补测四项，修正三处边界后 12 个文件 58 项通过。普通单稿保留三跳引用，匿名单稿遇内嵌人物引用拒绝。证明时间拒绝字符串及越界值，重开读回 [100, 200) ms 和原件摘要。损坏原件仅剩有效代理时仍可能生成 JYM 字节，但不能取得完整备份资格或安装为含证明的项目。无证明媒体仍可恢复代理。
 
 ## 43 候选 51 导入与恢复联验
 
-P5 基线 5d717e11。只在[合成会话](../../../../scripts/project-people-session.probe.ts)验证外部标注**解码完成后**的单一语言时间层。输入采用已有媒体资料，试验中对象语言和工作语言相同。未接真实文件解析、暂存文件、生产导入预览或桌面历史。无旧项目、旧包转换。
+P5 基线 5d717e11。只在[合成会话](../../../../tests/project-people/project-people-session.probe.ts)验证外部标注**解码完成后**的单一语言时间层。输入采用已有媒体资料，试验中对象语言和工作语言相同。未接真实文件解析、暂存文件、生产导入预览或桌面历史。无旧项目、旧包转换。
 
-- [导入命令](../../../../scripts/project-people-import.probe.ts)要求每个来源键明确指向已有 ID 或新建档案。未使用、遗漏、重复、映射后身份冲突和失效资料均拒绝。预览绑定完整行、对应决定、会话权限与视图、名单、资料、媒体、语言和选中人物修订。提交在事务内重新核对。
+- [导入命令](../../../../tests/project-people/project-people-import.probe.ts)要求每个来源键明确指向已有 ID 或新建档案。未使用、遗漏、重复、映射后身份冲突和失效资料均拒绝。预览绑定完整行、对应决定、会话权限与视图、名单、资料、媒体、语言和选中人物修订。提交在事务内重新核对。
 - 建档、登记编号、写文稿语言和层、写双向指派与正文、读回及回执同事务。只发布一帧。撤销移除此帧新建的文稿和人物，原人物与发号记录保留。重做按原 ID 恢复。项目历史不保存试验闭包。同号同请求重试只返回原结果。
-- [故障与恢复回归](../../../../scripts/project-people-p5.probe.test.ts)初测发现工作语言遗漏、撤销级联删除新增名单，补齐双角色、完整性校验与引用保护。独立审查另复现语言标记丢失、正文编码失真、正文或受话人被静默跳过、回执未插入和重做漏写。现于提交前核对正文、ID、关系和回执，重做对照原快照，保留新生成的正文修订。失败保持原票据。新增的标记、音频、名单或其他引用阻止撤销。
+- [故障与恢复回归](../../../../tests/project-people/project-people-p5.probe.test.ts)初测发现工作语言遗漏、撤销级联删除新增名单，补齐双角色、完整性校验与引用保护。独立审查另复现语言标记丢失、正文编码失真、正文或受话人被静默跳过、回执未插入和重做漏写。现于提交前核对正文、ID、关系和回执，重做对照原快照，保留新生成的正文修订。失败保持原票据。新增的标记、音频、名单或其他引用阻止撤销。
 - 独立复审通过。仓库定向 7 项及独立 10 项通过。两名同名新人物与已有档案分别对应，撤销后重做首次失败，再次重做成功。原库及完整 JYM 安装库关闭重开，读回原说话人 ID、两名受话人、联系方式和唯一回执，下号 P003。仓库另测普通单稿重开、匿名副本核对和独立 Node 进程中断未提交 SQL 后的新进程读回。按 §40 命令复验 37 文件 773 项通过。
 
 ## 44 候选 51 联合复验与生产条件
@@ -1144,8 +1144,8 @@ node scripts/check-desktop-people-candidate.mjs --check-exit
 
 | 检查 | 本次结果 | 尚需满足的生产条件 |
 |---|---|---|
-| [库与包双向拒绝](../../../../scripts/project-people-p6.probe.test.ts) | 两边均拒绝对方项目、整项目 JYT 和备份 JYM，拒绝对方备份资格。项目文件及包字节摘要不变，安装目录保持为空。原结构重开后，50 仍能读回自由文本、单角色与语言数组，隔离库能读回原受话人 ID 与 P001。 | 独立确认 50。按正式结构重核版本、DDL 摘要和拒绝矩阵。 |
-| [进程退出](../../../../scripts/project-people-p6.probe.test.ts) | 子进程运行 §43 的导入命令。回执插入后仍在事务内时退出，重开只见原文稿和 u、v 两段，人物、发号、正文、受话人和回执均为空。另起子进程用同号重新预览并提交后退出，重开重投此次完整请求，仍仅一份新文稿、一段 recovered、说话人 P001、受话人 P002、一条回执，新会话无撤销帧。 | 仍需桌面主进程、正式 RPC、生产历史栈、权限、并发写入和真实文件故障验收。 |
+| [库与包双向拒绝](../../../../tests/project-people/project-people-p6.probe.test.ts) | 两边均拒绝对方项目、整项目 JYT 和备份 JYM，拒绝对方备份资格。项目文件及包字节摘要不变，安装目录保持为空。原结构重开后，50 仍能读回自由文本、单角色与语言数组，隔离库能读回原受话人 ID 与 P001。 | 独立确认 50。按正式结构重核版本、DDL 摘要和拒绝矩阵。 |
+| [进程退出](../../../../tests/project-people/project-people-p6.probe.test.ts) | 子进程运行 §43 的导入命令。回执插入后仍在事务内时退出，重开只见原文稿和 u、v 两段，人物、发号、正文、受话人和回执均为空。另起子进程用同号重新预览并提交后退出，重开重投此次完整请求，仍仅一份新文稿、一段 recovered、说话人 P001、受话人 P002、一条回执，新会话无撤销帧。 | 仍需桌面主进程、正式 RPC、生产历史栈、权限、并发写入和真实文件故障验收。 |
 | 旧字段退出 | 当前 50 基线通过。按 51 零容许检查为 HOLD，24 个文件共 149 处静态匹配，含语言反查、菜单、读写合同、拆合与交换路径。匹配数不等于业务入口数。 | 同批清退旧读写与历史，复核静态规则覆盖不到的动态路径。 |
 | 产品及发布 | §42–43 覆盖部分合成场景。 | 复杂正文与标注拆合、真实标注文件导入、材料清理、视频授权与脱敏、开关两态、Electron 和发布矩阵仍须按 §41.2 联验。 |
 
@@ -1179,7 +1179,7 @@ node scripts/check-desktop-people-candidate.mjs
 
 ### 45.2 格式 50 对照与旧字段检查
 
-[桌面会话对照](../../../../scripts/project-people-cutover.probe.test.ts)通过 createDesktopClient、callDesktopSessionWithVerifiedFiles 和正式合同进入 SQLite。夹具只负责准备合成项目和提取历史票据。客户端与主进程业务函数在同一 Node 进程内调用，未经过真实 Electron IPC。
+[桌面会话对照](../../../../tests/project-people/project-people-cutover.probe.test.ts)通过 createDesktopClient、callDesktopSessionWithVerifiedFiles 和正式合同进入 SQLite。夹具只负责准备合成项目和提取历史票据。客户端与主进程业务函数在同一 Node 进程内调用，未经过真实 Electron IPC。
 
 - 建两名同名人物后改第一人的角色与语言。过期指派被拒。有效指派丢失响应后通过查回执交付，未再次写入。自由文本受话人经记录写入，连续撤销两步、重做两步。原会话关闭重开及完整 JYM 安装读回原说话人 ID、角色、语言和受话文本。重开重投未新增历史。角色、受话人或导入的混合新旧请求被拒。
 - 记录上述路径实际准备的 SQL，在内存试验结构重新编译。人物和语段各有 SELECT、UPDATE 两类不兼容语句。另用旧建档函数验证缺少必填编号时写入失败，无残留档案。该负对照用于发现不能只换 DDL 的依赖，正式切换时替换为新写入正例和旧请求拒绝用例。
@@ -1190,15 +1190,15 @@ node scripts/check-desktop-people-candidate.mjs
 按 [ADR-0191](../../../adr/0191-annotation-import-people-undo.md) 区分两个运行层级。
 
 - **当前 50**。带 PARTICIPANT 的合成 EAF 通过真实文件授权和解析导入。项目已有同名人物时另建不同 ID。撤销使用 manuscriptCreate 软删除，人物与语段保留。重做并重开后文稿恢复可见，原两人同名、ID 不变，正文 spoken 只有一份。保持现有 D-exchange.importFile 决定。
-- **候选 51**。[导入撤销试验](../../../../scripts/project-people-import-undo.probe.test.ts)从解码后的标注行开始。绑定一个已有和两个新建同名人物，记录本帧拥有的新建 ID。阻断材料、层锁、证明、语言、词条和义项中的外部引用。失败不改变历史、档案、语段、编号或回执。在修订未变化的夹具中解除引用并重试，既有人物和项目关系保留，两个新档案随导入撤回。重投原请求不复写，重做恢复原 ID、编号、正文和两名受话人。原库和完整 JYM 安装库关闭重开分别读回。
+- **候选 51**。[导入撤销试验](../../../../tests/project-people/project-people-import-undo.probe.test.ts)从解码后的标注行开始。绑定一个已有和两个新建同名人物，记录本帧拥有的新建 ID。阻断材料、层锁、证明、语言、词条和义项中的外部引用。失败不改变历史、档案、语段、编号或回执。在修订未变化的夹具中解除引用并重试，既有人物和项目关系保留，两个新档案随导入撤回。重投原请求不复写，重做恢复原 ID、编号、正文和两名受话人。原库和完整 JYM 安装库关闭重开分别读回。
 - **过期与失败**。实际调用 setFieldValue 再移除语言引用会推进目录修订，原票据仍过期。禁止绕过重新核验。另在撤销写回执时注入丢写，整步回滚。同号重试成功后关闭重开原库及完整 JYM 安装库，仅保留 P001 和原资料，重投不复建，下次发号 P004。
-- **分析建议**。独立审查复现了待采纳建议的悬空引用。语段当前分析图未必含有建议中的引用，必须另查 analysis_candidates.graph_json 中节点和关系的自定义字段。[引用检查](../../../../scripts/project-people-references.probe.ts)供人物删除与导入撤销共用。用 submitAnalysis 写入节点引用导入语段、关系多选引用新人物，均阻止整步撤销。只有来源残留数据含相同 ID 时允许撤销。三例在原库和完整 JYM 安装库重开后均可 acceptAnalysis。历史可以恢复建议状态，被后续建议替换的旧记录若仍持有引用，也会阻断撤销。
+- **分析建议**。独立审查复现了待采纳建议的悬空引用。语段当前分析图未必含有建议中的引用，必须另查 analysis_candidates.graph_json 中节点和关系的自定义字段。[引用检查](../../../../tests/project-people/project-people-references.probe.ts)供人物删除与导入撤销共用。用 submitAnalysis 写入节点引用导入语段、关系多选引用新人物，均阻止整步撤销。只有来源残留数据含相同 ID 时允许撤销。三例在原库和完整 JYM 安装库重开后均可 acceptAnalysis。历史可以恢复建议状态，被后续建议替换的旧记录若仍持有引用，也会阻断撤销。
 - **生产切换验收**。不能在旧软删除之后直接删人物，保留的语段仍有外键。正式历史帧需区分新建与复用 ID，记录原关系、修订、恢复所需字段和资料持有者。先在同一事务内检查整批外部引用，撤回本次关联，再撤回本次新档案。重做先核编号和权限，再恢复原人物与关系。文稿在回收站时不能留下悬空引用，也不能绕过冲突检查单独恢复。正式处理、回收站恢复、永久清理、历史清除与丢响应重试要联合验收。按 ADR-0183 同步替换 annotation 分支决定及用例，保留 sourceOnly、LIFT 和转写区新建并指派的独立策略。
 
 ### 45.4 联合复验与放行范围
 
 - Node 24.11.1 执行 §45.1 第三条命令，44 个文件 833 项通过。主工作区 npm run typecheck、check:architecture-guard、check:desktop-format-freeze 和 check:desktop-history-coverage -- --base origin/main 通过。历史检查为 257 个方法、276 个场景，零违规只表示登记与规则一致。
-- 独立副本复核生产入口、旧字段及 50 对照通过。定向 2 文件 9 项通过，额外核查匿名导出等量替换、EAF 姓名改变和重做未恢复文稿。另一份独立副本发现 §45.3 分析建议引用缺口，修复前节点和关系两例均可错误撤销，修复后 [11 项撤销回归](../../../../scripts/project-people-import-undo.probe.test.ts)通过。另由未参与实施的审查者在独立副本中交换引用方向，节点指向新人物、关系多选指向导入语段、无关残留三例复审通过。
+- 独立副本复核生产入口、旧字段及 50 对照通过。定向 2 文件 9 项通过，额外核查匿名导出等量替换、EAF 姓名改变和重做未恢复文稿。另一份独立副本发现 §45.3 分析建议引用缺口，修复前节点和关系两例均可错误撤销，修复后 [11 项撤销回归](../../../../tests/project-people/project-people-import-undo.probe.test.ts)通过。另由未参与实施的审查者在独立副本中交换引用方向，节点指向新人物、关系多选指向导入语段、无关残留三例复审通过。
 - 本轮为切换准备。旧字段退出检查预期返回 1，生产切换继续暂缓。尚未验证 51 正式文件解析与导入预览、生产写入与历史、跨进程并发、真实 Electron 及发布矩阵。两个候选格式均不冻结。
 
 ## 46 候选 51 生产联合切换
@@ -1222,7 +1222,7 @@ node scripts/check-desktop-people-candidate.mjs
 ### 46.3 复验与独立审查
 
 - 使用 Node 24.11.1，执行 `node scripts/check-desktop-people-candidate.mjs`。用 `--inventory` 查看 64 个方法、73 个登记场景，用 `--check-exit` 核对旧字段零命中。另跑 `npm run check:desktop-history-coverage -- --base origin/main`。
-- [正式入口](../../../../scripts/project-people-cutover.probe.test.ts)经真实文件授权、人物编辑、指派、历史和备份后关闭并重开会话。[进程测试](../../../../scripts/project-people-production.probe.test.ts)用第二连接持锁，失败不写入，释放后重试只产生一条回执。子进程在回执提交中退出，重开无人物和发号残留。提交后退出，重开同号重投只读到 P001。
+- [正式入口](../../../../tests/project-people/project-people-cutover.probe.test.ts)经真实文件授权、人物编辑、指派、历史和备份后关闭并重开会话。[进程测试](../../../../tests/project-people/project-people-production.probe.test.ts)用第二连接持锁，失败不写入，释放后重试只产生一条回执。子进程在回执提交中退出，重开无人物和发号残留。提交后退出，重开同号重投只读到 P001。
 - 独立审查覆盖人物与导入、转写筛选与冲突、建库与交换恢复。复核修复了筛选下跨步回放、过期改派、授权与资料修订丢写、出处丢写和共享媒体交错回放问题。导入与资料复审 7 文件 161 项通过，含 35 项独立反例。两次导入同一 EAF，中间修改媒体，连续两轮撤销均仅留 P001，重做后会话重开读回 5 人、6 段和原对应。另验完整 JYM 安装重开。
 - 桌面用例按 `npm run test:e2e:desktop-project -- --grep` 定向执行。项目信息与视频使用 Dashboard 开关，语段记录、跨视图徽标及无时间段落使用工作区入口。标注导入对话框由测试宿主驱动，正式导入经 RPC 验证。未恢复已退役菜单，未验收完整人物编辑面板、全量桌面流程或发行包。
 

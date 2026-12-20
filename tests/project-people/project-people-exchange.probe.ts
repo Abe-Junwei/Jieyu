@@ -1,5 +1,5 @@
-import type { PackageFiles } from '../src/db/desktop/assetOrthography';
-import { inlineCustomFields } from '../src/db/desktop/inlineCustomFields';
+import type { PackageFiles } from '../../src/db/desktop/assetOrthography';
+import { inlineCustomFields } from '../../src/db/desktop/inlineCustomFields';
 import { randomUUID } from 'node:crypto';
 import { codeKey, time } from './project-people.probe';
 import { issueDigest } from './project-people-serials.probe';

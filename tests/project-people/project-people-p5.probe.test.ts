@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { writeTextLanguageRanges } from '../src/db/desktop/textLanguageWrite';
+import { writeTextLanguageRanges } from '../../src/db/desktop/textLanguageWrite';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
-import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
+import { openConfiguredFixture } from '../../src/test/desktopConfiguredFixture';
 import { seedLayer, time } from './project-people.probe';
 import { trialDdl, trialVersion } from './project-people-round2.schema';
 import {

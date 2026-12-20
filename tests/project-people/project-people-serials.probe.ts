@@ -2,7 +2,7 @@
 import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { codeKey, verifyCodes } from './project-people.probe';
-import { withEditReceipt } from '../src/db/desktop/editReceipts';
+import { withEditReceipt } from '../../src/db/desktop/editReceipts';
 
 type Db = InstanceType<typeof Database>;
 type Issue = { serial: number; automatic: number };

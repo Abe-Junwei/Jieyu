@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { strFromU8, unzipSync } from 'fflate';
 import { vi } from 'vitest';
-import * as baseline from '../src/db/desktop/schema';
+import * as baseline from '../../src/db/desktop/schema';
 
 const archive = unzipSync(readFileSync(join(process.cwd(), 'scripts/fixtures/people50.zip')));
 const ddl = strFromU8(archive.ddl!);
@@ -23,17 +23,17 @@ export const packages50 = { jyt: archive.jyt!, jym: archive.jym!, daily: archive
 // Exercise both directions of the header check without teaching the application a second format.
 export async function readers50() {
   vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
+  vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: ddl,
     DESKTOP_PROJECT_USER_VERSION: 50,
   }));
   try {
-    const { openProject } = await import('../src/db/desktop/openProject');
-    const exchange = await import('../src/db/desktop/projectExchange');
+    const { openProject } = await import('../../src/db/desktop/openProject');
+    const exchange = await import('../../src/db/desktop/projectExchange');
     return { openProject, exchange };
   } finally {
-    vi.doUnmock('../src/db/desktop/schema');
+    vi.doUnmock('../../src/db/desktop/schema');
     vi.resetModules();
   }
 }

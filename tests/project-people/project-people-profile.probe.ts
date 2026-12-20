@@ -1,6 +1,6 @@
 import { inlineReference } from './project-people-references.probe';
 import { randomUUID } from 'node:crypto';
-import { writeRequiredFieldValues } from '../src/db/desktop/customFields';
+import { writeRequiredFieldValues } from '../../src/db/desktop/customFields';
 import { person, codeKey } from './project-people.probe';
 import { reserveCode } from './project-people-serials.probe';
 import type { Db, ProfileCommand, ProfileFields, Step } from './project-people-command.probe';

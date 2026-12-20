@@ -6,9 +6,9 @@ import type { ImportRows } from './project-people-import.probe';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
-import * as current from '../src/db/desktop/projectExchange';
-import { openProject } from '../src/db/desktop/openProject';
+import { openConfiguredFixture } from '../../src/test/desktopConfiguredFixture';
+import * as current from '../../src/db/desktop/projectExchange';
+import { openProject } from '../../src/db/desktop/openProject';
 import { trialVersion } from './project-people-round2.schema';
 import { hash, seed } from './project-people.probe';
 import { packages50, readers50, writeLegacy } from './project-people-legacy.probe';
@@ -133,7 +133,7 @@ registerHooks({resolve(id,context,next){
   return next(id+'.ts',context);
  }
 }});
-const {peopleSession}=await import('./scripts/project-people-session.probe.ts');
+const {peopleSession}=await import('./tests/project-people/project-people-session.probe.ts');
 const {path,command,stop}=JSON.parse(readFileSync(0,'utf8'));
 const db=new Database(path,{fileMustExist:true});
 if(db.pragma('user_version',{simple:true})!==0x50524f34)throw Error('not a trial');

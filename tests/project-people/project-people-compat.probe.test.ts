@@ -5,12 +5,12 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, expect, it } from 'vitest';
-import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
-import { openProject } from '../src/db/desktop/openProject';
+import { openConfiguredFixture } from '../../src/test/desktopConfiguredFixture';
+import { openProject } from '../../src/db/desktop/openProject';
 import { packages50, readers50, writeLegacy } from './project-people-legacy.probe';
-import { importDesktopJym } from '../src/db/desktop/projectExchange';
-import { DESKTOP_PROJECT_USER_VERSION } from '../src/db/desktop/schema';
-import { withEditReceipt } from '../src/db/desktop/editReceipts';
+import { importDesktopJym } from '../../src/db/desktop/projectExchange';
+import { DESKTOP_PROJECT_USER_VERSION } from '../../src/db/desktop/schema';
+import { withEditReceipt } from '../../src/db/desktop/editReceipts';
 import { seed, ddl, sentinel, person } from './project-people.probe';
 
 const dirs: string[] = [];
