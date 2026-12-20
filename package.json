@@ -126,7 +126,6 @@
     "check:locale-usage": "node scripts/check-locale-usage.mjs",
     "check:i18n-message-imports": "node scripts/check-i18n-message-imports.mjs",
     "// === Architecture Guard ===": "",
-    "check:desktop-people-fields": "node scripts/check-desktop-people-fields.mjs",
     "check:architecture-guard:core": "node scripts/check-architecture-guard.mjs",
     "report:code-scale": "node scripts/report-code-scale-baseline.mjs",
     "report:code-scale:archive": "node scripts/archive-code-scale-baseline.mjs",

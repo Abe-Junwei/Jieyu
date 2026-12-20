@@ -1,4 +1,3 @@
-import { assertReconnectOrthographies } from './assetOrthography';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
 import { assetContentFile } from './projectAssetContent';
@@ -35,7 +34,6 @@ export function reconnectProjectAsset(
       if (assetFileLeased(db, file.file)) throw new Error('asset file is in use');
       const candidate = requireAssetCandidate(scope, input.candidateId);
       if (candidate.digest !== file.sha256) throw new Error('asset content differs from candidate');
-      assertReconnectOrthographies(db, file, candidate.staged.readPath());
       candidate.staged.reconnect(file.relpath);
       return { assetId: input.assetId, status: 'ready' as const };
     },

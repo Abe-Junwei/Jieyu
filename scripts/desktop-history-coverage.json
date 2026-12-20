@@ -224,10 +224,7 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.metadata.update": [
-      "project.metadata.update|membership|desktop:call",
-      "project.metadata.update|detach|desktop:call"
-    ],
+    "project.metadata.update": ["project.metadata.update|membership|desktop:call", "project.metadata.update|detach|desktop:call"],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
     "recordings.attach": ["recordings.attach|append|desktop:call"],
     "recordings.createPair": ["recordings.createPair|voice|desktop:call"],
@@ -2919,10 +2916,6 @@
       "count": 1,
       "cases": ["project.metadata.update|detach|desktop:call"]
     },
-    "src/db/desktop/projectAssetPurgeReceipt.ts#assetPurgePending|domain-call:matchesStoredPurgeReceipt": {
-      "count": 1,
-      "cases": ["assets.purge|manual|desktop:call"]
-    },
     "src/db/desktop/projectAssetContent.ts#readAssetCatalog.asset|domain-call:getProjectAsset": {
       "count": 1,
       "cases": ["assets.catalog|linked|desktop:call"]
@@ -3091,38 +3084,6 @@
     "src/db/desktop/desktopCall.ts#EDIT_METHODS.speakerCreate|receipt:speakers.create": {
       "count": 1,
       "cases": ["speakers.create|directory|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.assign.run|domain-call:assertSpeakerAssignment": {
-      "count": 1,
-      "cases": ["speakers.assign|pair|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.clear.run|domain-call:assertSpeakerAssignment": {
-      "count": 1,
-      "cases": ["speakers.clear|one|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.createAndAssign.run|domain-call:assertSpeakerAssignment": {
-      "count": 1,
-      "cases": ["speakers.createAndAssign|retain|desktop:call"]
-    },
-    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis.speaker|domain-call:getSpeaker": {
-      "count": 1,
-      "cases": ["speakers.assign|pair|desktop:call"]
-    },
-    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:speakerAssignmentBasis": {
-      "count": 1,
-      "cases": [
-        "speakers.assign|pair|desktop:call",
-        "speakers.clear|one|desktop:call",
-        "speakers.createAndAssign|retain|desktop:call"
-      ]
-    },
-    "src/db/desktop/speakerAssign.ts#readSpeakerAssignmentBasis|domain-call:manuscriptIdOf": {
-      "count": 1,
-      "cases": [
-        "speakers.assign|pair|desktop:call",
-        "speakers.clear|one|desktop:call",
-        "speakers.createAndAssign|retain|desktop:call"
-      ]
     },
     "src/db/desktop/desktopCall.ts#operationHandlers.speakers.patch.run|domain-call:editDirectorySpeaker": {
       "count": 1,
@@ -5217,10 +5178,6 @@
         "analysis.apply|graph|desktop:call"
       ]
     },
-    "src/db/desktop/sourceAlignmentCompletionFlow.ts#completeSourceAlignmentWithBackup|domain-call:hasFieldDelivery": {
-      "count": 1,
-      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
-    },
     "src/db/desktop/sourceAlignmentOperations.ts#assertSourceAlignmentOperation|domain-call:clearsHistory": {
       "count": 1,
       "cases": [
@@ -5373,14 +5330,6 @@
     "src/db/desktop/projectExchangeCatalog.ts#projectManuscriptCatalog|domain-call:languageIdsOf": {
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
-    },
-    "src/db/desktop/projectExchange.ts#exchangeReceipts|domain-call:readAssetSnapshot": {
-      "count": 1,
-      "cases": [
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportJyt|project|desktop:call",
-        "exchange.exportManuscript|single|desktop:call"
-      ]
     },
     "src/db/desktop/projectExchange.ts#exportDesktopManuscriptJyt|domain-call:projectManuscriptCatalog": {
       "count": 1,
@@ -5566,61 +5515,9 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
-    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.kind|domain-call:previewFormat": {
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.format|domain-call:previewFormat": {
       "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.audioHint|domain-call:assetMime": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed|domain-call:hashAssetFileSync": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#original|domain-call:managedAssetPath": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#assertAssetOrthography.file|domain-call:assetContentFile": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#assertReconnectOrthographies.rows|sql:prepare:00eb678f806d": {
-      "count": 1,
-      "cases": ["assets.reconnect|identical|desktop:call"]
-    },
-    "src/db/desktop/assetOrthography.ts#assertReconnectOrthographies|domain-call:assetContentFile": {
-      "count": 1,
-      "cases": ["assets.reconnect|identical|desktop:call"]
-    },
-    "src/db/desktop/openProject.ts#assertExistingProject|domain-call:assertAssetOrthographies": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/openProject.ts#assertRecoverableSchema|domain-call:assertAssetOrthographies": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertAssetOrthography": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/projectAssetIntegrity.ts#assertProjectAssetIntegrity|domain-call:assertAssetOrthographies": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call", "exchange.exportJym|project|desktop:call"]
-    },
-    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:assertSchemeAllowed": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call"]
-    },
-    "src/db/desktop/projectAssetReconnect.ts#reconnectProjectAsset.result|domain-call:assertReconnectOrthographies": {
-      "count": 1,
-      "cases": ["assets.reconnect|identical|desktop:call"]
-    },
-    "src/db/desktop/projectExchange.ts#installPackage|domain-call:assertCurrentProjectPayload": {
-      "count": 1,
-      "cases": ["assets.patch|languages|desktop:call", "exchange.exportJym|project|desktop:call"]
+      "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.languagesChanged|domain-call:writeAssetLanguages": {
       "count": 1,
@@ -6347,10 +6244,10 @@
     "sources.create": "FU editProjectRecord createSource",
     "sources.patch": "FU editProjectRecord patchSource",
     "sources.redeliver": "FP redeliverSource",
-    "speakers.assign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit",
-    "speakers.clear": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit",
+    "speakers.assign": "CU withEditReceipt manuscriptIdOf assignSpeaker rememberSessionEdit",
+    "speakers.clear": "CU withEditReceipt manuscriptIdOf clearSpeaker rememberSessionEdit",
     "speakers.create": "CU createDirectorySpeaker",
-    "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit",
+    "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf createSpeaker assignSpeaker rememberSessionEdit",
     "speakers.list": "CR listSpeakers",
     "speakers.patch": "CU editDirectorySpeaker",
     "speakers.redeliver": "FP redeliverSpeaker",
@@ -6427,7 +6324,7 @@
     "desktop:restore-source-alignment-backup": "校验后恢复到独立目录，grantRestoredProject／取消",
     "desktop:restore-backup": "每日备份恢复到独立目录，授权打开／取消",
     "desktop:open-restored-backup": "消费恢复授权，打开副本并切换会话",
-    "desktop:source-alignment-complete-with-backup": "completeSourceAlignmentWithBackup：备份前检查字段投递操作号及编辑回执／无物理删除／备份发布或复用／失败后显式豁免／重验摘要与文件 → manuscripts.completeSourceAlignment",
+    "desktop:source-alignment-complete-with-backup": "completeSourceAlignmentWithBackup：回执／无物理删除／备份发布或复用／失败后显式豁免／重验摘要与文件 → manuscripts.completeSourceAlignment",
     "desktop:source-alignment-cancel-completion": "completionAborts.abort，区分提交前中止与提交后查证",
     "desktop:import-recording": "copyRecordingIntoProject：取消／复制／重用／失败残留，关联另走 media.create",
     "desktop:media-url": "媒体授权与播放 URL",

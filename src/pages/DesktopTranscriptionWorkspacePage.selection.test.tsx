@@ -11,6 +11,7 @@ import {
   forgetOpenProjectSession,
 } from '../desktop/openProjectSession';
 
+const readTextDraft = vi.fn(async () => null);
 const saveText = vi.fn(async () => true);
 const persistTextDraft = vi.fn(async () => undefined);
 const selectManuscript = vi.fn();
@@ -65,7 +66,7 @@ vi.mock('./useDesktopProjectReadController', () => ({
     persistTextDraft,
     discardTextDraft: vi.fn(async () => undefined),
     inspectTextSave: vi.fn(async () => 'saved'),
-    readTextDraft: vi.fn(async () => null),
+    readTextDraft,
     undoText: vi.fn(),
     refresh: vi.fn(async () => undefined),
     splitUnit: vi.fn(),
@@ -115,6 +116,7 @@ afterEach(() => {
   resetDesktopPageRouters();
   forgetOpenProjectSession();
   cleanup();
+  readTextDraft.mockReset();
   saveText.mockClear();
   persistTextDraft.mockClear();
   selectManuscript.mockClear();
@@ -267,6 +269,39 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
 });
 
 describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
+  it('does not report an editor failure when undo removed the preview row before refresh', async () => {
+    readTextDraft.mockRejectedValueOnce(
+      new Error("Error invoking remote method 'desktop:call': Error: unit is missing"),
+    );
+    renderWorkspace();
+    fireEvent.click(screen.getByText('alpha'));
+    expect(readTextDraft).toHaveBeenCalledWith('u-a', 'layer-1');
+    await Promise.resolve();
+    expect(screen.queryByText(/无法打开正文编辑/)).toBeNull();
+  });
+
+  it('discards a stale preview failure but reports a failed read of the current segment', async () => {
+    let fail!: (error: Error) => void;
+    readTextDraft.mockImplementationOnce(
+      () =>
+        new Promise<null>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    renderWorkspace();
+    fireEvent.click(screen.getByText('alpha'));
+    expect(readTextDraft).toHaveBeenCalledWith('u-a', 'layer-1');
+    fireEvent.click(screen.getByText('beta'));
+    fail(new Error('read failed'));
+    await Promise.resolve();
+    expect(screen.queryByText(/无法打开正文编辑/)).toBeNull();
+    expect(annotation('beta')?.classList.contains('timeline-annotation-selected')).toBe(true);
+    readTextDraft.mockRejectedValueOnce(new Error('read failed'));
+    fireEvent.click(screen.getByText('alpha'));
+    expect(await screen.findByText(/无法打开正文编辑/)).toBeTruthy();
+    expect(saveText).not.toHaveBeenCalled();
+  });
+
   it('selects a segment from the read-only timeline without opening an inspector', () => {
     renderWorkspace();
     expect(screen.queryByRole('complementary', { name: '片段检查器' })).toBeNull();

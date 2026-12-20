@@ -5,12 +5,12 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { openConfiguredFixture } from '../src/test/desktopConfiguredFixture';
-import { openProject } from '../src/db/desktop/openProject';
-import * as baseline from '../src/db/desktop/schema';
-import { saveDailyProjectBackup } from '../src/db/desktop/dailyBackup';
-import { DESKTOP_PROJECT_USER_VERSION } from '../src/db/desktop/schema';
-import { withEditReceipt } from '../src/db/desktop/editReceipts';
+import { openConfiguredFixture } from '../../src/test/desktopConfiguredFixture';
+import { openProject } from '../../src/db/desktop/openProject';
+import * as baseline from '../../src/db/desktop/schema';
+import { saveDailyProjectBackup } from '../../src/db/desktop/dailyBackup';
+import { DESKTOP_PROJECT_USER_VERSION } from '../../src/db/desktop/schema';
+import { withEditReceipt } from '../../src/db/desktop/editReceipts';
 import { seed, ddl, sentinel, person } from './project-people.probe';
 
 const dirs: string[] = [];
@@ -25,18 +25,18 @@ afterEach(() => {
 const file = (d: string) => join(d, 'project.sqlite');
 const digest = (d: string) => hashFile(file(d));
 const hashFile = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
-let candidate: typeof import('../src/db/desktop/openProject');
+let candidate: typeof import('../../src/db/desktop/openProject');
 beforeAll(async () => {
   vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
+  vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: ddl,
     DESKTOP_PROJECT_USER_VERSION: sentinel,
   }));
-  candidate = await import('../src/db/desktop/openProject');
+  candidate = await import('../../src/db/desktop/openProject');
 });
 afterAll(() => {
-  vi.doUnmock('../src/db/desktop/schema');
+  vi.doUnmock('../../src/db/desktop/schema');
   vi.resetModules();
 });
 it.each(['free text', 'legacy role', 'history', 'other data', 'configuration only'])(
@@ -120,7 +120,7 @@ it('rejects a configuration-only legacy package before creating a project', asyn
     legacy.close();
   }
   const before = hashFile(packagePath);
-  const exchange = await import('../src/db/desktop/projectExchange');
+  const exchange = await import('../../src/db/desktop/projectExchange');
   expect(() => exchange.importDesktopJym(destination, readFileSync(packagePath))).toThrow(
     /version is unsupported/,
   );

@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { matchesStoredPurgeReceipt } from './editReceipts';
+import { inspectEditReceipt } from './editReceipts';
 import type { ProjectAssetRow } from './projectAssets';
 /** Only a matching durable purge attempt can explain an unavailable retained file on reopen. */
 export function assetPurgePending(
@@ -16,7 +16,7 @@ export function assetPurgePending(
   return rows.some(
     (row) =>
       (cleanupId === undefined || cleanupId === row.operation_id) &&
-      matchesStoredPurgeReceipt(db, {
+      inspectEditReceipt(db, {
         operationId: row.operation_id,
         kind: 'assets.purge',
         payload: {
@@ -24,6 +24,6 @@ export function assetPurgePending(
           assetExpectedRevision: asset.metadata_revision,
           assetExpectedGeneration: asset.lifecycle_generation,
         },
-      }),
+      }).status === 'committed',
   );
 }

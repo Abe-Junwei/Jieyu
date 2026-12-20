@@ -1,4 +1,3 @@
-import type { PackageFiles } from './assetOrthography';
 import { readCapturePeriod } from './capturePeriod';
 import { readTextLanguageRangesBatch, languageMembers } from './textLanguageWrite';
 import { validateLanguageRanges } from './textLanguageRanges';
@@ -7,11 +6,8 @@ import type Database from 'better-sqlite3';
 import { assertFormRanges, readFormRanges } from './segmentFormRanges';
 
 /** Public open/package boundary only: private staging databases may still be incomplete. */
-export function assertProjectBusinessIntegrity(
-  db: InstanceType<typeof Database>,
-  files?: PackageFiles,
-): void {
-  assertProjectAssetIntegrity(db, files);
+export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
+  assertProjectAssetIntegrity(db);
   if (
     db
       .prepare(

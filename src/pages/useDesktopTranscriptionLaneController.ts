@@ -1,4 +1,3 @@
-import type { AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
 import { createElement, Fragment } from 'react';
@@ -13,8 +12,6 @@ import { t, tf, useLocale } from '../i18n';
 import { laneLockRow, speakerMenuOrder, type SpeakerLaneMode } from './desktopSpeakerLanes';
 
 interface LaneUnit {
-  layerId?: string;
-  parentUnitId?: string | null;
   textId?: string | null;
   selfCertainty?: UnitSelfCertainty | null;
   id: string;
@@ -40,7 +37,6 @@ interface LaneLockRow {
 
 /** Local layout plus the explicit lock writes. The page only passes this through. */
 export function useDesktopTranscriptionLaneController(input: {
-  viewScope?: string;
   sessionId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   manuscriptId: string | null;
@@ -52,16 +48,8 @@ export function useDesktopTranscriptionLaneController(input: {
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
-  const [speakers, setSpeakers] = useState<(AssignmentSpeaker & { name: string })[]>([]);
-  const [rosterRevision, refreshRoster] = useState(0);
   const speaker = useDesktopTranscriptionSpeakerController({
-    speakers,
     ...input,
-    refresh: () => {
-      // A profile-only change leaves the cached layers untouched.
-      refreshRoster((value) => value + 1);
-      return input.refresh();
-    },
     locale,
     layers: input.layers ?? [],
     selectedUnitIds: input.selectedUnitIds ?? [],
@@ -75,7 +63,7 @@ export function useDesktopTranscriptionLaneController(input: {
   });
   const { showToast } = useToast();
   const [locks, setLocks] = useState<Record<string, Record<string, number>>>({});
-
+  const [speakers, setSpeakers] = useState<{ id: string; name: string }[]>([]);
   const latest = useRef(input);
   latest.current = input;
   const toasted = useRef('');
@@ -92,7 +80,7 @@ export function useDesktopTranscriptionLaneController(input: {
     let cancelled = false;
     void Promise.all([
       call(sessionId, 'layers.listLaneLocks', { manuscriptId }) as Promise<LaneLockRow[]>,
-      call(sessionId, 'speakers.list', {}) as Promise<typeof speakers>,
+      call(sessionId, 'speakers.list', {}) as Promise<{ id: string; name: string }[]>,
     ])
       .then(([rows, listed]) => {
         if (cancelled) return;
@@ -101,9 +89,7 @@ export function useDesktopTranscriptionLaneController(input: {
           next[row.layerId] = { ...next[row.layerId], [row.speakerId]: row.laneIndex };
         }
         setLocks(next);
-        setSpeakers(
-          listed.map(({ id, name, updatedAt, revisions }) => ({ id, name, updatedAt, revisions })),
-        );
+        setSpeakers(listed.map((speaker) => ({ id: speaker.id, name: speaker.name })));
       })
       .catch(() => {
         if (!cancelled) showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
@@ -111,15 +97,7 @@ export function useDesktopTranscriptionLaneController(input: {
     return () => {
       cancelled = true;
     };
-  }, [
-    input.desktopCall,
-    input.manuscriptId,
-    input.sessionId,
-    input.layers,
-    locale,
-    showToast,
-    rosterRevision,
-  ]);
+  }, [input.desktopCall, input.manuscriptId, input.sessionId, input.layers, locale, showToast]);
 
   const menu = useMemo(
     () =>
@@ -170,10 +148,7 @@ export function useDesktopTranscriptionLaneController(input: {
         'error',
       );
     };
-    const run = async (
-      method: 'layers.replaceLaneLocks' | 'layers.clearLaneLocks',
-      args: Record<string, unknown>,
-    ) => {
+    const run = async (method: string, args: Record<string, unknown>) => {
       const current = latest.current;
       if (
         current.sessionId === null ||
@@ -182,13 +157,13 @@ export function useDesktopTranscriptionLaneController(input: {
       ) {
         return;
       }
-
-      await createDesktopClient({ desktopCall: current.desktopCall }).editLayer(
-        current.sessionId,
-        method,
-        args,
-      );
-
+      if (method === 'layers.replaceLaneLocks' || method === 'layers.clearLaneLocks') {
+        await createDesktopClient({ desktopCall: current.desktopCall }).editLayer(
+          current.sessionId,
+          method,
+          args,
+        );
+      } else await current.desktopCall(current.sessionId, method, args);
       if (
         latest.current.sessionId !== current.sessionId ||
         latest.current.manuscriptId !== current.manuscriptId
@@ -258,11 +233,13 @@ export function useDesktopTranscriptionLaneController(input: {
         if (speakerIds.length === 0) return;
         void run('layers.clearLaneLocks', { layerId, speakerIds }).catch(fail);
       },
-      assign: speaker.assign,
-      clear: speaker.clear,
-      ...(featureFlags.desktopTranscriptionBatchEditingEnabled
-        ? { newSpeaker: speaker.newSpeaker }
-        : {}),
+      assign: (unitId: string, speakerId: string) => {
+        void run('speakers.assign', { speakerId, unitIds: [unitId] }).catch(fail);
+      },
+      clear: (unitId: string) => {
+        void run('speakers.clear', { unitIds: [unitId] }).catch(fail);
+      },
+      ...(featureFlags.desktopTranscriptionBatchEditingEnabled ? speaker : {}),
       metadata: metadata.metadata,
       dialog: featureFlags.desktopTranscriptionBatchEditingEnabled
         ? createElement(Fragment, null, speaker.dialog, metadata.dialog)

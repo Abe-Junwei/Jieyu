@@ -1,5 +1,3 @@
-import { speakerAssignmentBasis } from '../../desktop/speakerAssignmentBasis';
-import { manuscriptIdOf } from './unitEdges';
 import { resolveUnitTextContext } from './unitTextLayers';
 import type Database from 'better-sqlite3';
 import { getSpeaker } from './speakers';
@@ -13,29 +11,6 @@ export interface SpeakerAssignUndo {
   manuscriptId: string;
   rootUnitIds: string[];
   units: { id: string; speakerId: string | null; parentUnitId: string | null; layerId: string }[];
-}
-
-export function readSpeakerAssignmentBasis(
-  db: SqliteDatabase,
-  input: { unitIds: readonly string[]; speakerId?: string },
-): string {
-  const speaker = input.speakerId === undefined ? undefined : getSpeaker(db, input.speakerId);
-  if (speaker === null) throw new Error('speaker is missing');
-  return speakerAssignmentBasis(
-    manuscriptIdOf(db, input.unitIds[0]!),
-    input.unitIds,
-    speakerTargets(db, input.unitIds),
-    speaker,
-  );
-}
-
-// Called inside the receipt transaction, only for an uncommitted intent.
-export function assertSpeakerAssignment(
-  db: SqliteDatabase,
-  input: { unitIds: string[]; speakerId?: string; assignmentBasis: string },
-) {
-  if (readSpeakerAssignmentBasis(db, input) !== input.assignmentBasis)
-    throw new Error('speaker assignment is stale');
 }
 
 export function assignSpeaker(
@@ -53,7 +28,7 @@ export function assignSpeaker(
     if (before.every((unit) => unit.speakerId === input.speakerId)) {
       return { units: before, undo: null };
     }
-    const now = nextAssignmentTime(before);
+    const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = ?, updated_at = ? WHERE id = ?');
     for (const unit of before) update.run(input.speakerId, now, unit.id);
     afterWrite?.();
@@ -98,7 +73,7 @@ export function clearSpeaker(
   const write = db.transaction(() => {
     const before = speakerTargets(db, input.unitIds, null);
     if (before.every((unit) => unit.speakerId === null)) return { units: before, undo: null };
-    const now = nextAssignmentTime(before);
+    const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = NULL, updated_at = ? WHERE id = ?');
     for (const unit of before) update.run(now, unit.id);
     afterWrite?.();
@@ -137,9 +112,8 @@ export function undoAssignSpeaker(
   afterWrite?: () => void,
 ): Unit[] {
   const write = db.transaction(() => {
-    const before = matchingUnits(db, undo, true);
-    if (!before) throw new Error('speaker assign undo is stale');
-    const now = nextAssignmentTime(before);
+    if (!speakerAssignmentMatches(db, undo, true)) throw new Error('speaker assign undo is stale');
+    const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = ?, updated_at = ? WHERE id = ?');
     for (const unit of undo.units) update.run(unit.speakerId, now, unit.id);
     afterWrite?.();
@@ -159,24 +133,11 @@ export function speakerAssignmentMatches(
   undo: SpeakerAssignUndo,
   after: boolean,
 ): boolean {
-  return matchingUnits(db, undo, after) !== null;
-}
-
-// A clear followed by undo can restore the same speaker in one clock tick.
-function nextAssignmentTime(units: readonly Unit[]) {
-  let time = Date.now();
-  for (const unit of units) {
-    const previous = Date.parse(unit.updatedAt);
-    if (previous >= time) time = previous + 1;
-  }
-  return new Date(time).toISOString();
-}
-
-function matchingUnits(db: SqliteDatabase, undo: SpeakerAssignUndo, after: boolean): Unit[] | null {
   try {
     const current = speakerTargets(db, undo.rootUnitIds);
     const byId = new Map(current.map((unit) => [unit.id, unit]));
-    return current.length === undo.units.length &&
+    return (
+      current.length === undo.units.length &&
       undo.units.every((unit) => {
         const now = byId.get(unit.id);
         return (
@@ -185,10 +146,9 @@ function matchingUnits(db: SqliteDatabase, undo: SpeakerAssignUndo, after: boole
           now.layerId === unit.layerId
         );
       })
-      ? current
-      : null;
+    );
   } catch {
-    return null;
+    return false;
   }
 }
 

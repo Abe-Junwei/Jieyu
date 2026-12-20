@@ -407,20 +407,6 @@
       ]
     },
     {
-      "scope": "design-system/qing-component-adaptation",
-      "status": "deferred",
-      "basis": "2026-12-16 基于 e484d8b0c 和青绿 B 画板 336:72352，在设计系统页 0:1 增加 08 组件状态适配候选。盘点组件页 11:29132 的 361 个主组件，含 38 组 243 个变体。22 组亮暗对照复用 238 个直接实例，含左轨 11:30069、表单 11:29544、上下文层行 88:765、菜单 11:29837、提示条 11:29899、语段 67:2790。候选局部覆盖，未修改共享主资产或颜色集 4:3。四种配色及默认模式读回未变。未发布、未实施。",
-      "question": "08 旧对照中未纳入 09 的局部差异是否仍有保留价值？",
-      "resumeWhen": "按 09 规范与组合组件复核剩余引用后再处理 08 退出。该板仅用于比较。",
-      "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73691"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73750"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74030"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74313"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74593"}
-      ]
-    },
-    {
       "scope": "design-system/qing-appearance",
       "status": "current",
       "basis": "2026-12-20 用户确认一级选中增强、按语义分配主色、青绿焦点、编辑优先、暗色微青暖灰。仅改 Pixso 青绿颜色集 4:3 的亮色 336:72346 共 4 项、暗色 336:72347 共 17 项。复用 113 个变量，D1 导航按明暗分别引用颜色样式。07 对照、08 调整建议和 09 规范同步。普通选中灰底，播放浅青灰底，编辑青绿实线，键盘焦点为独立外环。30 个墨色源节点及 4:1、4:2 和默认模式不变。未发布组件库或接入产品。",
@@ -757,28 +743,6 @@
       ]
     },
     {
-      "scope": "legacy/sidebar-layout",
-      "status": "deferred",
-      "basis": "2026-12-12 用户选择第4张深靛底座方向，仅左侧导航轨；配色先复用现有设计体系。MCP对照板264:64095基于当前Electron项目首页实拍，候选左轨264:64102使用既有暗色变量及RailItem实例。尚未采用成稿或授权实施。",
-      "question": "确认暖黑底＋现有品牌靛青的配色方向后，补子导航、帮助反馈及亮暗／字号状态，再确认成稿；旧探索在最终采用后清退。",
-      "resumeWhen": "用户主动重启侧栏设计并重新核对运行态后继续。",
-      "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:1"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64095"}
-      ]
-    },
-    {
-      "scope": "legacy/sidebar-color",
-      "status": "deferred",
-      "basis": "侧栏深靛／配色对照页名称不是用户采用记录",
-      "question": "侧栏深靛及整体配色对照哪些采用、哪些否决？",
-      "resumeWhen": "用户主动重启侧栏设计并重新核对运行态后继续。",
-      "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:4059"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "243:277"}
-      ]
-    },
-    {
       "scope": "transcription/text-languages",
       "status": "current",
       "basis": "2026-12-12 用户明确批准修订合同、实施计划和精稿并授权1d4实施；见 ADR-0181 及其设计历史链接。采用18张成稿。普通语言标记弹窗改用选中范围预览 289:7，替代 263:193。实现和运行验收见 ADR-0181 末节。",
@@ -955,6 +919,39 @@
     }
   ],
   "retired": [
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4845"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:72352"}
+      ],
+      "basis": "2026-12-20 桌面双外观验收后按用户要求清退未采用的侧栏排布、深靛底座、Fluent、Cyan、暖黑与整体三家对照。导航由 D1 明暗稿接替，保留灰度上下文。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "242:4059"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "243:277"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64095"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64100"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64101"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64102"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64219"}
+      ]
+    },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:93879"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4845"}
+      ],
+      "basis": "2026-12-20 清退设计系统 08 原绑定与早期建议对照。保留 07 颜色映射、09 规范、组件页 10 和 D1。三个旧页及 08 共 6877 个节点，无主组件。检查保留范围内 883 个带交互的节点，未发现指向清退范围的原型入链。原文件回读确认四处均已移除。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73691"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:73750"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74030"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74313"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "336:74593"}
+      ]
+    },
     {
       "replacements": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:3284"}
@@ -1583,6 +1580,19 @@
     }
   ],
   "lastCleanup": {
+    "date": "2026-12-20",
+    "removedRootCount": 4,
+    "removedNodeCount": 6877,
+    "scannedNodeCountBefore": 313945,
+    "scannedNodeCountAfter": 307068,
+    "canvasReadbackAt": "2026-12-20T10:16:07.447Z",
+    "entryTextsUpdated": 0,
+    "prototypeOrComponentInboundBeforeDeletion": 0,
+    "command": "npm run check:ui-design-draft -- --snapshot /tmp/jyq-cleanup.json",
+    "limits": "仅清退已替代的侧栏、配色与组件探索。原文件回读覆盖台账节点及指向台账的原型交互，未更改独立实验副本。",
+    "fileKey": "va44BZLBUSYRQ7KoiO3PJw"
+  },
+  "cleanup20261212": {
     "date": "2026-12-12",
     "removedRootCount": 8,
     "removedNodeCount": 3102,
@@ -1594,31 +1604,5 @@
     "command": "npm run check:ui-design-draft -- --snapshot /tmp/jieyu-design-cleanup-after.json",
     "limits": "本次只清退明确取消／完整替代范围；历史待决不作采用或删除授权。MCP快照留在本机临时目录，后续任务须重新读取，不能复用此记录证明实时画布状态。",
     "fileKey": "va44BZLBUSYRQ7KoiO3PJw"
-  },
-  "sidebarColorReview": {
-    "status": "deferred",
-    "scope": "仅左侧导航轨；其余区域使用同一份实际运行截图底图",
-    "revision": "13c7de4ba + 当次工作区；tokens/DesktopApp/RailSubnav无相关未提交改动",
-    "runtimeCommand": "VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep \"1d-1 Dashboard header zh-CN no-segments\"",
-    "runtimeResult": "1 passed；中文1440×900、100%；隐藏窗口；合成项目",
-    "runtimeScreenshot": "test-results/dashboard-header-1d-1-Dashboard-header-zh-CN-no-segments/no-segments-zh-CN-1440-100.png",
-    "colorBindings": [
-      "--chrome-rail-bg[dark] #0C0C09",
-      "--fg-2[dark] #C8C4BA",
-      "--brand[dark] #5B5BD6",
-      "--brand-on #FFFFFF",
-      "--focus-color[dark] #9E998F"
-    ],
-    "contrastRatios": {
-      "defaultIconToBackground": 11.25,
-      "selectedIconToFill": 5.37,
-      "selectedFillToBackground": 3.65,
-      "focusRingToBackground": 6.91
-    },
-    "limits": "运行证据验证原有界面，不代表候选配色已实现。子导航、帮助反馈、暗色整体及字号状态尚待补齐；Pixso实拍底图只作运行参考，左轨为可编辑组件实例。",
-    "boardRef": {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64095"},
-    "candidateRef": {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64101"},
-    "referenceRef": {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64100"},
-    "statesRef": {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "264:64219"}
   }
 }

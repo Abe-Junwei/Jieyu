@@ -1,3 +1,4 @@
+import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopEmptyState } from './DesktopCollectionState';
@@ -150,9 +151,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     draftSavedMessage: t(props.locale, 'app.desktopTranscription.draftSaved'),
     notify: (message, tone) => toast.showToast(message, tone ?? 'error'),
     focusUnit: (unitId) =>
-      props.tierRef.current
-        ?.querySelector<HTMLElement>(`[data-unit-id="${CSS.escape(unitId)}"]`)
-        ?.focus(),
+      restoreTimelineOpener(props.tierRootRef?.current, focus?.layerId ?? props.layerId, unitId),
     createRoute: { layers: props.allLayers ?? props.layers ?? [], links: props.links ?? [] },
     selectUnits: (unitIds) => {
       props.onSelectUnits(props.units.filter((unit) => unitIds.includes(unit.id)));
@@ -353,6 +352,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   );
   const mainId = props.layerId ?? '';
   const navigation = useDesktopTimelineNavigation(props, tree, {
+    textLayout: text.layout,
     focus,
     editing,
     openEdit,

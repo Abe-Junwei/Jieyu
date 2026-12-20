@@ -144,3 +144,42 @@ export function useDesktopWorkspaceTextDraft(
   }
   return { draft, textSave, openBody };
 }
+
+/** Selection previews are disposable. A split or undo can replace the ID before IPC returns. */
+export function useSelectedTextDraft(
+  read: ReturnType<typeof useDesktopProjectReadController>,
+  draft: ReturnType<typeof useDesktopWorkspaceTextDraft>['draft'],
+  unit: { id: string; text: string } | null,
+  locale: Locale,
+) {
+  const toast = useToast();
+  const layer = read.model?.layerId;
+  const latest = useRef({ read, draft, toast });
+  latest.current = { read, draft, toast };
+  useEffect(() => {
+    if (!unit || !layer) return;
+    const key = textKey(layer, unit.id);
+    let current = true;
+    latest.current.draft.syncSaved(key, unit.text);
+    void latest.current.read.readTextDraft(unit.id, layer).then(
+      (row) => {
+        if (current && row) latest.current.draft.restore({ ...row, unitId: key }, unit.text);
+      },
+      (error: unknown) => {
+        // An undo can remove the row before the refreshed selection reaches React.
+        // This passive read has no draft to restore. Explicit openBody still reports errors.
+        if (error instanceof Error && /(?:^|: )unit is missing$/.test(error.message)) return;
+        if (current)
+          latest.current.toast.showToast(
+            t(locale, 'app.desktopTranscription.prepareTextFailed'),
+            'error',
+            undefined,
+            'prepare-editor',
+          );
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [read.sessionId, layer, unit, locale]);
+}

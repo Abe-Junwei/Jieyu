@@ -44,11 +44,7 @@ depends_on:
 
 ## 小时级实录、键盘与恢复提示 · 2026-12-20
 
-青绿亮暗 Electron 运行态。用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'palette density qing|palette keyboard|1d-6 fieldwork save recovery'`，实录通过 `JIEYU_QA_RECORDING` 指定本机 WAV，需 ffprobe。仅在临时副本内操作，原音频、路径与截图不入库。
-
-- 实录 3:40:29.953，16 kHz 单声道。等播放按钮可用后在 3%、50%、97% 静音短播，检查时间轴、对读和窄窗。默认与 140% 下，全长时间尺保留线，按宽度减少标签，检查间距与两端边界。未测连续播放数小时。
-- 六类工作区只用键盘操作，含切换对读、空格切换并恢复吸附、稿件菜单和设置退出后的焦点归还、选段、词典输入与语料查询。系统选目录使用测试替身。未遍历所有弹窗、编辑命令或全局帮助。
-- 800×568 未确认保存时，中文默认字号和英文 140% 原先均有遮挡。青绿资料弹窗缩减滚动区，让操作按钮完整留在提示上方。Toast 仍距底部 64px。中文保留提示按 Tab、Enter 查询，英文关闭后查询，检查返回的内容和修订号。墨色维持原布局，仍可能遮挡。
+青绿亮暗实录、六类工作区键盘和小窗保存提示验收见 `8b4686242` 本文件。实录只在 3%、50%、97% 静音短播，未连续播放数小时。系统选目录使用测试替身。
 
 ## 补充键盘验收 · 2026-12-20
 
@@ -58,3 +54,5 @@ depends_on:
 - 对读菜单底色、播放时间色和多选成员底色按当前外观变量核对。未改动墨色或应用代码。另跑混合输入用例，含层记录、点层、批量编辑、无时间段、快捷键冲突与重开；这些不计入纯键盘路径。未覆盖平台原生对话框、所有条件分支或全部焦点循环。
 - 对读焦点复验：Esc 取消或 Enter 提交返回原单元格时，青绿立即显示与 Tab 相同的焦点环。墨色维持原行为，Shift+Tab 后再 Tab 可见。亮暗各验两套外观，均核对正文、焦点落点和轮廓。此前的时间轴验收通过搜索选段。新建转写稿的导入单选框按当前外观的品牌实色检查。
 - 青绿、墨色时间轴均采用 B，第一批见 `tests/e2e-desktop/timeline-navigation.spec.ts`。使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 和 grep `timeline keyboard` 复验十层、跨层、播放、原文提交与译文取消、边界、菜单、缩放和重开。两种外观均检查单一 Tab 入口。第二批见 `timeline-navigation-extended.spec.ts`，同配置用 `extended timeline keys` 检查范围、点层、待对齐段、纯文稿和焦点返回。另加 `JIEYU_NAV_HOUR=1` 和 grep `extended timeline keys` 检查合成小时音频。可同时指定 `JIEYU_QA_RECORDING` 使用超过 3650 秒的本地 WAV 副本，逐段检查焦点与视口、扩选收缩、最大倍率首尾定位和静音播放中的跳段。直接断言 Chromium 无障碍树，未人工听读。
+- 第三批复用第二批普通和小时录音入口，核对按视口翻页、反向扩选至首尾、点层单选、编辑器按键、纯文稿离屏焦点和播放连续性。第四批见 `tests/e2e-desktop/timeline-focus.spec.ts`，以 grep `timeline focus` 复验双外观明暗的菜单与删除取消、结构修改、撤销重做、折叠展开、对读往返及筛选。第五批见 `tests/e2e-desktop/timeline-playback.spec.ts`，以 grep `timeline playback` 核对播放中浏览、键盘返回、单段和连续选区试听、循环换段、空白落点和跨小时定位。
+- PR 分支在 ac5befd10 上独立复验。Dashboard 开启时跑 `palette workspace |palette density |palette keyboard |keyboard commands |fieldwork save recovery` 34 项，关闭时跑 `desktop palette ` 3 项，全部通过。覆盖两套外观六类工作区明暗、100 条词典、140% 字号、D1、重启及小窗保存反馈。未包含后续时间轴导航扩展。

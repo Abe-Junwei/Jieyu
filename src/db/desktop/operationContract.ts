@@ -2294,7 +2294,7 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
     'notes',
   ]);
   const patch: SpeakerPatch = {
-    operationId: speakerOperationId(input),
+    operationId: requiredString(input.operationId, 'operationId'),
     id: requiredString(input.id, 'id'),
   };
   const name = speakerText(input.name, 'name', false);
@@ -2442,21 +2442,29 @@ function stringIds(value: unknown, name: string): string[] {
   return value as string[];
 }
 
-type AssignmentInput = { unitIds: string[]; operationId: string; assignmentBasis: string };
-
-function speakerOperationId(input: Record<string, unknown>) {
-  const operationId = requiredString(input.operationId, 'operationId');
-  if (operationId.trim() === '') throw new Error('operationId is empty');
-  return operationId;
+function speakerAssign(input: Record<string, unknown>): {
+  speakerId: string;
+  unitIds: string[];
+  operationId?: string;
+} {
+  knownKeys(input, ['speakerId', 'unitIds', 'operationId']);
+  return {
+    ...(input.operationId === undefined
+      ? {}
+      : { operationId: requiredString(input.operationId, 'operationId') }),
+    speakerId: requiredString(input.speakerId, 'speakerId'),
+    unitIds: stringIds(input.unitIds, 'unitIds'),
+  };
 }
 
-function assignmentInput(input: Record<string, unknown>): AssignmentInput {
-  const operationId = speakerOperationId(input);
-  const assignmentBasis = requiredString(input.assignmentBasis, 'assignmentBasis');
-  const unitIds = stringIds(input.unitIds, 'unitIds');
-  if (unitIds.length === 0 || new Set(unitIds).size !== unitIds.length)
-    throw new Error('speaker targets are invalid');
-  return { operationId, assignmentBasis, unitIds };
+function speakerClear(input: Record<string, unknown>): { unitIds: string[]; operationId?: string } {
+  knownKeys(input, ['unitIds', 'operationId']);
+  return {
+    unitIds: stringIds(input.unitIds, 'unitIds'),
+    ...(input.operationId === undefined
+      ? {}
+      : { operationId: requiredString(input.operationId, 'operationId') }),
+  };
 }
 
 function laneLockList(input: Record<string, unknown>): { manuscriptId: string } {
@@ -4811,27 +4819,29 @@ export const desktopOperations = {
   ),
   'speakers.createAndAssign': spec<
     'undoable',
-    AssignmentInput & { name: string },
+    { name: string; unitIds: string[]; operationId: string },
     { speaker: Speaker; units: Unit[] }
   >('undoable', (input) => {
-    knownKeys(input, ['name', 'unitIds', 'operationId', 'assignmentBasis']);
-    return { ...assignmentInput(input), name: requiredString(input.name, 'name').trim() };
+    knownKeys(input, ['name', 'unitIds', 'operationId']);
+    return {
+      name: requiredString(input.name, 'name').trim(),
+      unitIds: stringIds(input.unitIds, 'unitIds'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
   }),
   'speakers.list': spec<'read', Record<string, never>, Speaker[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'speakers.assign': spec<'undoable', AssignmentInput & { speakerId: string }, Unit[]>(
+  'speakers.assign': spec<
     'undoable',
-    (input) => {
-      knownKeys(input, ['speakerId', 'unitIds', 'operationId', 'assignmentBasis']);
-      return { ...assignmentInput(input), speakerId: requiredString(input.speakerId, 'speakerId') };
-    },
+    { speakerId: string; unitIds: string[]; operationId?: string },
+    Unit[]
+  >('undoable', speakerAssign),
+  'speakers.clear': spec<'undoable', { unitIds: string[]; operationId?: string }, Unit[]>(
+    'undoable',
+    speakerClear,
   ),
-  'speakers.clear': spec<'undoable', AssignmentInput, Unit[]>('undoable', (input) => {
-    knownKeys(input, ['unitIds', 'operationId', 'assignmentBasis']);
-    return assignmentInput(input);
-  }),
   'layers.listLaneLocks': spec<
     'read',
     { manuscriptId: string },

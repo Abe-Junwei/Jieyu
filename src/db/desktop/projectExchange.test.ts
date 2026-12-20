@@ -73,9 +73,7 @@ function seedVideoSpeakers(
   ).run(T, T);
   db.exec(`INSERT INTO speakers (id,name,consent_status,created_at,updated_at)
     VALUES ('private-lock','private-lane','granted','${T}','${T}'), ('private-unused','private-unused',NULL,'${T}','${T}')`);
-  db.prepare(
-    "UPDATE units SET speaker_id='private-id', addressee='private-listener' WHERE id=?",
-  ).run(unitId);
+  db.prepare("UPDATE units SET speaker_id='private-id' WHERE id=?").run(unitId);
   db.prepare(
     "INSERT INTO layer_lane_locks VALUES (?, 'private-id', 0), (?, 'private-lock', 1)",
   ).run(layerId, layerId);
@@ -959,9 +957,6 @@ describe('desktop JYT exchange', () => {
         const reopened = openProject(restored);
         try {
           expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
-          expect(
-            reopened.db.prepare('SELECT addressee FROM units WHERE id=?').get(unit.id),
-          ).toEqual({ addressee: null });
           const stored = reopened.db
             .prepare('SELECT analysis_graph_json,graph_fingerprint FROM units WHERE id=?')
             .get(unit.id) as { analysis_graph_json: string; graph_fingerprint: string };
@@ -1046,16 +1041,7 @@ describe('desktop JYT exchange', () => {
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
         .run(manuscript.assetId);
-      const scheme = createOrthography(source.db, {
-        languageId,
-        name: { und: 'Video' },
-        scriptTag: 'Latn',
-        sourceType: 'user-custom',
-      });
-      source.db
-        .prepare('INSERT INTO fieldwork_asset_languages VALUES (?,?,?)')
-        .run(manuscript.assetId, languageId, scheme.id);
-      writeFileSync(join(dir, original.relpath), 'RIFF0000WAVE damaged');
+      writeFileSync(join(dir, original.relpath), 'damaged');
       expect(() => exportDesktopJym(source.db, dir)).toThrow('media hash does not match');
 
       expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy')).toThrow(
@@ -1119,16 +1105,8 @@ describe('desktop JYT exchange', () => {
       expect(existsSync(join(restored, original.relpath))).toBe(false);
       const restoredProject = openProject(restored);
       try {
-        expect(
-          restoredProject.db
-            .prepare('SELECT orthography_id FROM fieldwork_asset_languages WHERE asset_id=?')
-            .get(manuscript.assetId),
-        ).toEqual({ orthography_id: scheme.id });
         expect(listSpeakers(source.db)).toEqual(originalPeople);
         expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
-        for (const db of [source.db, restoredProject.db]) {
-          expect(readStoredUnit(db, unit.id)?.addressee).toBe('private-listener');
-        }
         expect(
           restoredProject.db
             .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')

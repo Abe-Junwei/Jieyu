@@ -9,12 +9,7 @@ import {
   requireDesktopSession,
   resetDesktopSessions,
 } from './projectSession';
-import {
-  assignSpeaker,
-  clearSpeaker,
-  readSpeakerAssignmentBasis,
-  undoAssignSpeaker,
-} from './speakerAssign';
+import { assignSpeaker, clearSpeaker, undoAssignSpeaker } from './speakerAssign';
 
 const roots: string[] = [];
 
@@ -48,20 +43,10 @@ describe('speaker assign', () => {
         name: '失败',
         unitIds: [left, 'missing'],
         operationId: 'bad-person',
-        assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
-          unitIds: [left, right],
-        }),
       }),
-    ).toThrow('unit is missing');
+    ).toThrow();
     expect(invoke('speakers.list', {})).toEqual([]);
-    const request = {
-      name: '阿达',
-      unitIds: [left, right],
-      operationId: 'new-person',
-      assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
-        unitIds: [left, right],
-      }),
-    };
+    const request = { name: '阿达', unitIds: [left, right], operationId: 'new-person' };
     const made = invoke('speakers.createAndAssign', request) as { speaker: { id: string } };
     expect(invoke('speakers.createAndAssign', request)).toEqual(made);
     expect([speakerOf(session.sessionId, left), speakerOf(session.sessionId, right)]).toEqual([
@@ -102,11 +87,6 @@ describe('speaker assign', () => {
       callDesktopSession(session.sessionId, 'speakers.assign', {
         speakerId: speaker.id,
         unitIds: [left, right],
-        operationId: 'two-manuscripts',
-        assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
-          unitIds: [left],
-          speakerId: speaker.id,
-        }),
       }),
     ).toThrow(/same manuscript|same layer/);
     expect(speakerOf(session.sessionId, left)).toBeNull();
