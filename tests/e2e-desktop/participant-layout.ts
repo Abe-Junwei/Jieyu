@@ -92,8 +92,15 @@ export async function checkDirectory(page: Page, resize: (width: number) => Prom
         await split.press(key);
         await expect(split).toHaveAttribute('aria-valuenow', (await split.getAttribute(bound))!);
         await checkSearchBounds(search);
-        if (scale === 140 && key === 'Home')
+        if (scale === 140 && key === 'Home') {
           await capturePanelThemes(search.locator('..'), 'search-min-' + width);
+          // Wider font metrics can push the filtered count beyond the narrow catalog.
+          const spacing = await page.addStyleTag({
+            content: '.participant-directory h2 { letter-spacing: 0.15em; }',
+          });
+          await checkSearchBounds(search);
+          await spacing.evaluate((style) => style.remove());
+        }
       }
       await split.dblclick();
     }

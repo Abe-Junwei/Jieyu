@@ -38,7 +38,11 @@ aside.participant-directory summary .panel-button svg {
 .participant-directory summary {
   overflow-wrap: anywhere;
 }
+.participant-directory h2 {
+  max-inline-size: 100%;
+}
 .participant-directory h2 small {
+  display: inline-block;
   margin-inline-start: 8px;
 }
 .participant-sub {

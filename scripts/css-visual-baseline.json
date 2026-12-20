@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T16:12:44.001Z",
-  "aggregate": "2aff8023a1cefa72869cb9637b553c3ef74dcfa304318e02b2f8f89df624bbf6",
+  "generatedAt": "2026-12-20T18:49:22.288Z",
+  "aggregate": "c58c67079ccd24fc5a630eb461ce31b9ec49d1f41f3fc431fb1601f45e608b70",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -60,7 +60,7 @@
     "src/styles/pages/lexicon-workspace.css": "036994f22b29984767b1f8c1cf747947fedb114526788052a8666d0c6a1c735c",
     "src/styles/pages/orthography-bridge-workspace.css": "92aec4b668af53914b946a03cd0d8105bc3306d98d06e4946620eccbab0af3d3",
     "src/styles/pages/orthography-manager-panel.css": "6e3b69c4d07fc66441734d31f749bbd77309d85dfcba8ca411a3c2019a3d0c80",
-    "src/styles/pages/participant-workspace.css": "6b129b8c4996107400f92f55164294955cdbf9ab5567fce5260284d82ea8fd4e",
+    "src/styles/pages/participant-workspace.css": "b1355dbbd16196139927a3cf995d26947eb357e2897cdbcc56f99c85a9db7c60",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
     "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0e044c430f23f2f1a645e273cd269cf3f493a69b9d27eb1f5",
     "src/styles/pages/selected-interlocutors.css": "a1d548f8602cf9b573522f8a03efb6ee5bf2afa287d74f97cb537490c54360c5",

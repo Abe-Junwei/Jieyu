@@ -9,7 +9,7 @@ import {
 } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
-import { capturePanelThemes } from './panel-theme-capture';
+import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -341,8 +341,7 @@ if (
         await method.press('Space');
         await page.keyboard.press('ArrowDown');
         const focusedOption = method.locator('option:focus-visible');
-        await expect(focusedOption).toHaveCSS('outline-offset', '-1.5px');
-        await expect(focusedOption).toHaveCSS('outline-style', 'solid');
+        await expectPanelFocus(focusedOption, true);
         await capturePanelThemes(focusedOption, 'participant-method-option', {
           target: focusedOption,
           inset: true,

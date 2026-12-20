@@ -5443,20 +5443,20 @@
   {
     "scope": "participant-profile",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T01:47:27.953Z",
+    "capturedAt": "2026-12-20T18:50:09.765Z",
     "light": {
-      "image": "29c5fc82866249fb",
-      "focused": 19
+      "image": "4402599399a42958",
+      "focused": 21
     },
     "dark": {
-      "image": "5e591858a49cfb1c",
-      "focused": 19
+      "image": "3f3c756c58a95631",
+      "focused": 21
     },
     "files": {
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
       "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
       "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536",
-      "src/styles/pages/participant-workspace.css": "6b129b8c49961074"
+      "src/styles/pages/participant-workspace.css": "b1355dbbd1619613"
     },
     "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。 逐键输入 0.5，提交错误时定位指定年龄。目录分隔栏用 Home 和 End 调整宽度。",
     "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。 单独的负号不能保存，修正后重启读回小数。授权证明时间超出原件时拦截，重新选择后敏感确认重置。",
@@ -5464,14 +5464,14 @@
       {
         "scope": "participant-profile",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:53.103Z",
+        "capturedAt": "2026-12-20T18:50:37.371Z",
         "light": {
-          "image": "cb52e8902c52ef3b",
-          "focused": 19
+          "image": "73709cd154d62ecb",
+          "focused": 21
         },
         "dark": {
-          "image": "3bce3f1e84713887",
-          "focused": 19
+          "image": "64b56f0a2d787ff2",
+          "focused": 21
         }
       },
       {
@@ -5737,78 +5737,78 @@
       {
         "scope": "search-single",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:14.070Z",
+        "capturedAt": "2026-12-20T18:49:56.193Z",
         "light": {
-          "image": "05ceac2a7afc4682",
+          "image": "f991bb8bed15a775",
           "focused": 2
         },
         "dark": {
-          "image": "1a8130644c4d2956",
+          "image": "2b2e7f1648ce9a02",
           "focused": 2
         }
       },
       {
         "scope": "search-single",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:39.555Z",
+        "capturedAt": "2026-12-20T18:50:24.027Z",
         "light": {
-          "image": "58f2c0b873005f03",
+          "image": "12c4c9ea9aa16d35",
           "focused": 2
         },
         "dark": {
-          "image": "1fd07feae44bd0e0",
+          "image": "1e4a32a8b8144885",
           "focused": 2
         }
       },
       {
         "scope": "search-min-900",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:14.672Z",
+        "capturedAt": "2026-12-20T18:49:56.558Z",
         "light": {
-          "image": "486dc78fd2f86b55",
+          "image": "e8992f7567c97588",
           "focused": 2
         },
         "dark": {
-          "image": "e3aff6e5c8dca3e0",
+          "image": "37d0289f10bf9204",
           "focused": 2
         }
       },
       {
         "scope": "search-min-900",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:40.135Z",
+        "capturedAt": "2026-12-20T18:50:24.391Z",
         "light": {
-          "image": "eb135ed29d839198",
+          "image": "16e7e00c2c518f0b",
           "focused": 2
         },
         "dark": {
-          "image": "ff8da7f165816671",
+          "image": "95b0de77553aa769",
           "focused": 2
         }
       },
       {
         "scope": "search-min-1560",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:15.202Z",
+        "capturedAt": "2026-12-20T18:49:57.191Z",
         "light": {
-          "image": "ae8c5d5a55c9ae90",
+          "image": "49de7472205489f4",
           "focused": 2
         },
         "dark": {
-          "image": "b617e6f458274e51",
+          "image": "3697ba2423f6b817",
           "focused": 2
         }
       },
       {
         "scope": "search-min-1560",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:47:40.654Z",
+        "capturedAt": "2026-12-20T18:50:25.027Z",
         "light": {
-          "image": "eb135ed29d839198",
+          "image": "a7f1fad0177673d6",
           "focused": 2
         },
         "dark": {
-          "image": "ff8da7f165816671",
+          "image": "2fa390f9156970d0",
           "focused": 2
         }
       }
