@@ -1,5 +1,6 @@
 import { PanelButton } from '../components/ui/PanelButton';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { handlePickerKey } from './interlocutorPickerKeys';
 import { CheckIcon } from '../components/SvgIcons';
 import type { AssignmentChange } from '../desktop/speakerAssignmentBasis';
 import { t, tf, type Locale } from '../i18n';
@@ -14,46 +15,6 @@ type Props = {
   recipient: boolean;
   close: () => void;
 };
-function keyDown(event: KeyboardEvent<HTMLDivElement>, close: () => void) {
-  event.stopPropagation();
-  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-  const { key, currentTarget: root, target } = event;
-  const search = target instanceof HTMLInputElement;
-  if (key === 'Escape' || key === 'Tab') {
-    event.preventDefault();
-    close();
-    return;
-  }
-  if (search && !['ArrowDown', 'ArrowUp', 'Enter'].includes(key)) return;
-  if (!search && key === 'ArrowLeft') {
-    const input = root.querySelector('input');
-    input?.focus();
-    return;
-  }
-  if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(key)) return;
-  if (key === 'Enter' && !search) return;
-  event.preventDefault();
-  const list = Array.from(root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-  const first = list.find((btn) => btn.hasAttribute('data-person-id'));
-  if (search) {
-    if (key === 'Enter') first?.click();
-    else if (first)
-      (key === 'ArrowUp'
-        ? list.filter((btn) => btn.hasAttribute('data-person-id')).at(-1)
-        : first
-      )?.focus();
-    return;
-  }
-  if (!list.length) return;
-  const index = list.indexOf(target as HTMLButtonElement);
-  list[
-    key === 'Home'
-      ? 0
-      : key === 'End'
-        ? list.length - 1
-        : (index + (key === 'ArrowUp' ? -1 : 1) + list.length) % list.length
-  ]?.focus();
-}
 const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase();
 
 export function InterlocutorPicker({ speakers, label, locale, recipient, close, initial }: Props) {
@@ -64,8 +25,14 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
   useEffect(() => {
     if (!initial) return;
     const frame = requestAnimationFrame(() => {
-      const row = [...(root.current?.querySelectorAll<HTMLElement>('[data-person-id]') ?? [])].find(
-        (el) => el.dataset.personId === initial.personId,
+      const row = [
+        ...(root.current?.querySelectorAll<HTMLElement>(
+          '[data-person-id], [data-command]:not(:disabled)',
+        ) ?? []),
+      ].find((el) =>
+        initial.command
+          ? el.dataset.command === initial.command
+          : !!initial.personId && el.dataset.personId === initial.personId,
       );
       (row ?? root.current?.querySelector('input'))?.focus();
     });
@@ -102,6 +69,9 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
               menu.resume?.({
                 recipient,
                 personId: personId ?? undefined,
+                command: personId
+                  ? undefined
+                  : (change && 'audience' in change && change.audience) || 'clear',
                 query,
                 label,
                 x: anchor.left,
@@ -115,7 +85,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
       if ((saved && !recipient) || document.querySelector('[role="dialog"][aria-modal="true"]'))
         close();
       else if (origin instanceof HTMLElement) {
-        if (root.current.contains(origin)) origin.focus();
+        if (root.current.contains(origin) && !origin.matches(':disabled')) origin.focus();
         else {
           const personId = origin.dataset.personId;
           const entry =
@@ -139,22 +109,28 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
     code?: string,
   ) {
     const partial = count > 0 && count < total;
-    const checked = recipient && partial ? 'mixed' : count === total;
+    const checkbox = recipient && id !== undefined;
+    const scope = 'audience' in change ? change.audience : null;
+    const checked = checkbox && partial ? 'mixed' : total > 0 && count === total;
     return (
       <PanelButton
         variant="ghost"
         key={id ?? name}
         type="button"
-        role={recipient ? 'menuitemcheckbox' : 'menuitemradio'}
+        role={checkbox ? 'menuitemcheckbox' : 'menuitemradio'}
         aria-checked={checked}
         aria-disabled={busy || inherited || !!menu.rosterLoading}
         title={name}
         className="context-menu-item interlocutor-choice"
         data-person-id={id}
-        onClick={() => void submit(change)}
+        data-command={scope ?? undefined}
+        onClick={() => {
+          if (scope && checked) return;
+          void submit(change);
+        }}
       >
         <span className="interlocutor-mark" aria-hidden="true">
-          {recipient && checked === true ? <CheckIcon /> : null}
+          {checkbox && checked === true ? <CheckIcon /> : null}
         </span>
         <span className="interlocutor-name">{name}</span>
         {partial && (
@@ -162,7 +138,11 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
             {tf(locale, 'app.interlocutor.covered', { count, total })}
           </span>
         )}
-        {code && code !== name && <span className="interlocutor-meta">{code}</span>}
+        {code && code !== name && (
+          <span className="interlocutor-meta interlocutor-code" title={code}>
+            {code}
+          </span>
+        )}
       </PanelButton>
     );
   }
@@ -192,16 +172,21 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
     );
   }
   const placeholder = t(locale, 'app.interlocutor.search');
+  const scopes = t(locale, 'app.interlocutor.specialScope');
   return (
     <div
       ref={root}
       className="interlocutor-picker"
       aria-busy={busy}
-      onKeyDown={(event) => keyDown(event, close)}
+      onKeyDown={(event) => handlePickerKey(event, close)}
     >
       <div className="interlocutor-heading">
         <strong>{label}</strong>
-        {busy && <span role="status">{t(locale, 'app.directory.saving')}</span>}
+        {busy && (
+          <span role="status" className="interlocutor-meta">
+            {t(locale, 'app.directory.saving')}
+          </span>
+        )}
       </div>
       {total > 1 && (
         <div className="interlocutor-meta">
@@ -214,7 +199,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
       <input
         data-menu-entry
         type="search"
-        className="panel-input context-menu-search-input"
+        className="panel-input context-menu-search-input interlocutor-search"
         placeholder={placeholder}
         aria-label={placeholder}
         value={query}
@@ -235,7 +220,8 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
         )}
       </div>
       {recipient && (
-        <div className="interlocutor-group">
+        <div className="interlocutor-group" role="group" aria-label={scopes}>
+          <div className="interlocutor-meta">{scopes}</div>
           {(['everyone', 'unknown'] as const).map((kind) =>
             choice(
               t(
@@ -245,7 +231,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
                   : 'app.desktopTranscription.recipientUnknown',
               ),
               menu.ranges?.[kind] ?? (menu.current === kind ? total : 0),
-              { recipientIds: [], audience: menu.current === kind ? null : kind },
+              { recipientIds: [], audience: kind },
             ),
           )}
         </div>
@@ -264,13 +250,22 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
         >
           {t(locale, 'app.interlocutor.manage')}
         </PanelButton>
-        {!inherited && (
+        {(!inherited || recipient) && (
           <PanelButton
             variant="ghost"
             role="menuitem"
             className="context-menu-item interlocutor-command"
             type="button"
-            disabled={busy || menu.rosterLoading || !(recipient ? menu.active : counts.size > 0)}
+            data-command="clear"
+            aria-disabled={
+              busy ||
+              inherited ||
+              !!menu.rosterLoading ||
+              !(recipient ? menu.active : counts.size > 0)
+            }
+            disabled={
+              inherited || menu.rosterLoading || !(recipient ? menu.active : counts.size > 0)
+            }
             onClick={() => void submit(recipient ? { recipientIds: [], audience: null } : null)}
           >
             {t(

@@ -139,9 +139,9 @@ export function useDesktopTranscriptionLaneController(input: {
     locale,
     layers: input.layers ?? [],
     selectedUnitIds: input.selectedUnitIds ?? [],
-    recipientName: (id) => speakers.find((person) => person.id === id)?.name ?? '',
-    showRecipients: featureFlags.desktopInterlocutorsEnabled
-      ? resume.openRecipients
+    roster: speakers,
+    showRolePicker: featureFlags.desktopInterlocutorsEnabled
+      ? resume.openRole
       : speaker.showRecipients,
     enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
   });

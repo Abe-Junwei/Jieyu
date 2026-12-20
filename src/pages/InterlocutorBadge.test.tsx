@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineSegmentPeople } from '../components/TimelineSegmentRecordMarks';
 import { ToastProvider } from '../contexts/ToastContext';
+import { segmentPeoplePaint } from './desktopSegmentPeople';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
 vi.mock('../i18n', async (o) => ({
   ...(await o<typeof import('../i18n')>()),
@@ -82,6 +83,7 @@ function setup(enabled = true, stale = false) {
         <TimelineSegmentPeople
           locale="zh-CN"
           speaker={undefined}
+          people={card.people}
           recipientLabel={card.recipientLabel}
           onOpenRecord={card.onOpenRecord}
         />
@@ -100,19 +102,23 @@ function setup(enabled = true, stale = false) {
   return writes;
 }
 const check = (name: RegExp) => screen.getByRole('menuitemcheckbox', { name });
+const everyone = () => screen.getByRole('menuitemradio', { name: /全体/ });
 it('opens the shared picker from the badge, clears an active range, keeps multiple choices and restores focus after cancelling a conflict', async () => {
   const writes = setup();
-  await waitFor(() => expect(check(/全体/).getAttribute('aria-disabled')).toBe('false'));
-  expect(check(/全体/).getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(check(/全体/));
-  await waitFor(() => expect(check(/全体/).getAttribute('aria-checked')).toBe('false'));
+  await waitFor(() => expect(everyone().getAttribute('aria-disabled')).toBe('false'));
+  expect(everyone().getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(everyone());
+  expect(everyone().getAttribute('aria-checked')).toBe('true');
+  expect(writes).toHaveLength(0);
+  fireEvent.click(screen.getByRole('menuitem', { name: /清除受话人/ }));
+  await waitFor(() => expect(everyone().getAttribute('aria-checked')).toBe('false'));
   expect(writes[0]).toMatchObject({ audience: null, recipientIds: [] });
   for (const name of [/Beth/, /Cindy/]) {
     await waitFor(() => expect(check(name).getAttribute('aria-disabled')).toBe('false'));
     fireEvent.click(check(name));
     await waitFor(() => expect(check(name).getAttribute('aria-checked')).toBe('true'));
   }
-  expect(screen.getByRole('button', { name: /Beth, Cindy/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Beth.*P002.*Cindy.*P003/ })).toBeTruthy();
   await waitFor(() => expect(check(/Ada/).getAttribute('aria-disabled')).toBe('false'));
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ada' } });
   fireEvent.click(check(/Ada/));
@@ -137,7 +143,66 @@ it('reloads the external change and only submits on explicit reselection with a 
   fireEvent.click(badge);
   expect(check(/Beth/).getAttribute('aria-checked')).toBe('true');
   fireEvent.click(check(/Cindy/));
-  await screen.findByRole('button', { name: /Beth, Cindy/ });
+  await screen.findByRole('button', { name: /Beth.*P002.*Cindy.*P003/ });
   expect(writes).toHaveLength(2);
   expect(writes[1]!.assignmentBasis).not.toEqual(writes[0]!.assignmentBasis);
+});
+
+it('projects only display names and codes, preserving order and punctuation in the list', async () => {
+  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
+  const roster = [
+    { id: 'a', name: 'River', code: 'P001', searchName: 'Private source' },
+    { id: 'b', name: 'Sky, East', code: 'P002', searchName: 'Hidden source' },
+    { id: 'c', name: 'P003', code: 'P003', searchName: 'Restricted source' },
+  ];
+  const card = segmentPeoplePaint(
+    { locale: 'en-US', roster },
+    { id: 'unit', speakerId: 'a', recipientIds: ['b', 'c'] },
+    (_ids, action) => action(),
+  );
+  const { container } = render(
+    <TimelineSegmentPeople
+      locale="en-US"
+      speaker="River"
+      people={card.people}
+      recipientLabel={card.recipientLabel}
+      onOpenRecord={card.onOpenRecord}
+    />,
+  );
+  const recipient = screen.getByRole('button', { name: /Sky, East · P002, P003$/ });
+  expect(recipient.textContent).toBe('Sky, East +1');
+  expect(screen.getByRole('button', { name: /River · P001/ })).toBeTruthy();
+  fireEvent.focus(recipient);
+  await waitFor(() => expect(document.querySelectorAll('.desktop-tx-person-row')).toHaveLength(2));
+  expect(document.body.innerHTML).not.toContain('source');
+  expect(container.querySelectorAll('[data-person-role]')).toHaveLength(2);
+});
+
+it('shows a duplicate display name with its code exactly once in the narrow preview', () => {
+  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
+  const roster = ['P001', 'P002'].map((code) => ({
+    id: code,
+    name: 'Lake · ' + code,
+    menuName: 'Lake',
+    code,
+  }));
+  const card = segmentPeoplePaint(
+    { locale: 'en-US', roster },
+    { id: 'unit', speakerId: 'P001', recipientIds: ['P002'] },
+    (_ids, action) => action(),
+  );
+  render(
+    <TimelineSegmentPeople
+      preview
+      locale="en-US"
+      speaker={roster[0]!.name}
+      people={card.people}
+      recipientLabel={card.recipientLabel}
+      onOpenRecord={card.onOpenRecord}
+    />,
+  );
+  expect(screen.getAllByRole('button').map((node) => node.textContent)).toEqual([
+    'Lake · P001',
+    'Lake · P002',
+  ]);
 });

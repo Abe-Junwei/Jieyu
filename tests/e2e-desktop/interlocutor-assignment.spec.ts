@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page, type Locator, type ElectronApplication } from '@playwright/test';
 import {
+  openWaveformZoom,
   chosenSessionId,
   clipLayer,
   desktopCall,
@@ -11,6 +12,7 @@ import {
   stubFolderDialog,
   waitForAudio,
 } from './project-flow.fixtures';
+import { setFontScale } from './participant-layout';
 import { interruptSave } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 async function confirmComposition(view: Page, search: Locator, candidate: Locator) {
@@ -104,6 +106,32 @@ if (enabled)
               operationId: crypto.randomUUID(),
             })
           ).id;
+        const {
+          metadata: { manuscriptId },
+        } = await desktopCall<{ metadata: { manuscriptId: string } }>(
+          view,
+          sessionId!,
+          'layers.metadata.get',
+          { id: layerId },
+        );
+        const childLayer = await desktopCall<{ id: string }>(view, sessionId!, 'layers.create', {
+          manuscriptId,
+          key: 'inheritance-child',
+          name: { und: 'Tree child' },
+          tierType: 'time-subdivision',
+          contentType: 'transcription',
+          hosts: [{ hostLayerId: layerId }],
+          operationId: crypto.randomUUID(),
+        });
+        const child = await desktopCall<Row>(view, sessionId!, 'units.create', {
+          layerId: childLayer.id,
+          parentUnitId: rows[2]!.id,
+          startMs: 810,
+          endMs: 1210,
+          text: 'tree child',
+          operationId: crypto.randomUUID(),
+        });
+        const inherited = () => desktopCall<Row>(page, sessionId, 'units.get', { id: child.id });
         const ada = await person('Ada');
         const lee = await person('Lee');
         await view.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
@@ -186,13 +214,33 @@ if (enabled)
         await check(0, [ada, lee]);
         await search.fill('');
         await capturePanelThemes(picker, 'interlocutor-recipients');
-        const everyone = picker.getByRole('menuitemcheckbox', {
+        await dismiss();
+        const recipients = card(0).locator('[data-person-role="addressee"]');
+        await expect(recipients).toHaveText(/^(Ada|Lee) \+1$/);
+        await recipients.hover();
+        const tip = view.locator('.desktop-tx-person-tip');
+        await expect(tip).toContainText('Ada');
+        await expect(tip).toContainText('Lee');
+        await expect(tip.locator('.desktop-tx-person-row > span')).toHaveCount(2);
+        await view.screenshot({
+          path: test.info().outputPath('roles-hover.png'),
+          animations: 'disabled',
+        });
+        await recipients.press('Space');
+        await expect(entry(lee)).toBeChecked();
+        await expect(tip).toBeHidden();
+        const everyone = picker.getByRole('menuitemradio', {
           name: /全体在场人员|Everyone present/,
         });
         await everyone.click();
         await check(0, [], null, 'everyone');
         await expect(everyone).toBeChecked();
+        const rangeHistory = await history();
         await everyone.click();
+        await expect(everyone).toBeChecked();
+        await check(0, [], null, 'everyone');
+        expect(await history()).toEqual(rangeHistory);
+        await picker.getByRole('menuitem', { name: /清除受话人|Clear addressees/ }).click();
         await check(0, []);
         await expect(everyone).not.toBeChecked();
         await entry(ada).click();
@@ -201,7 +249,7 @@ if (enabled)
         await open(0, false);
         await capturePanelThemes(picker, 'interlocutor-speaker');
         await entry(ada).click();
-        const conflict = view.locator('.interlocutor-conflict');
+        const conflict = view.locator('.interlocutor-conflict-dialog');
         const confirm = view.getByRole('button', { name: /^(确认改派|Confirm reassignment)$/ });
         await expect(confirm).toBeVisible();
         await capturePanelThemes(conflict, 'interlocutor-reassign');
@@ -212,6 +260,17 @@ if (enabled)
         await confirm.click();
         await check(0, [], ada);
         await expect(picker).toBeHidden();
+        const speaker = card(0).locator('[data-person-role="speaker"]');
+        await speaker.focus();
+        await expect(tip).toContainText('Ada');
+        await speaker.press('Enter');
+        await expect(entry(ada)).toHaveAttribute('role', 'menuitemradio');
+        await expect(entry(ada)).toBeChecked();
+        await dismiss();
+        await expect(speaker).toBeFocused();
+        await speaker.click();
+        await expect(entry(ada)).toBeChecked();
+        await dismiss();
         await open(0, true);
         await entry(ada).click();
         await confirm.click();
@@ -238,6 +297,7 @@ if (enabled)
         await card(2).click({ modifiers: ['Shift'] });
         await expect(view.locator('.selected-interlocutor-row')).toHaveCount(3);
         await capturePanelThemes(view.locator('.selected-interlocutors'), 'interlocutor-selected');
+        await setFontScale(view, 140);
         await open(1, true);
         await expect(entry(ada)).toHaveAttribute('aria-checked', 'mixed');
         await capturePanelThemes(picker, 'interlocutor-mixed');
@@ -272,16 +332,44 @@ if (enabled)
         await view.getByRole('button', { name: /^(单独改派|Reassign segment)$/ }).click();
         await confirm.click();
         await check(2, [ada, lee]);
+        await expect
+          .poll(async () => (await inherited()).recipientIds.sort())
+          .toEqual([ada, lee].sort());
         await expect(view.locator('section.interlocutor-conflict')).toContainText('1 / 1');
         await view.keyboard.press(modifier + '+z');
         await check(2, [ada], lee);
         await expect(view.locator('section.interlocutor-conflict')).toContainText('0 / 1');
         await view.getByRole('button', { name: /^(返回原选择|Return to selection)$/ }).click();
         await dismiss();
+        const pair = card(2);
+        const top = pair.locator('[data-person-role="speaker"]');
+        const bottom = pair.locator('[data-person-role="addressee"]');
+        await expect(top).toBeVisible();
+        await expect(bottom).toBeVisible();
+        const a = (await top.boundingBox())!;
+        const b = (await bottom.boundingBox())!;
+        expect(a.height).toBeGreaterThanOrEqual(24);
+        expect(b.y - a.y - a.height).toBeCloseTo(2, 0);
+        expect(a.x).toBeCloseTo(b.x, 0);
+        expect(a.width).toBeCloseTo(b.width, 0);
+        await capturePanelThemes(pair, 'interlocutor-roles');
+        await view.mouse.move(2, 2);
+        await view.screenshot({
+          path: test.info().outputPath('roles-full.png'),
+          animations: 'disabled',
+        });
+        await expect.poll(inherited).toMatchObject({ speakerId: lee, recipientIds: [ada] });
+        const sub = view.locator('.timeline-annotation[data-unit-id="' + child.id + '"]').first();
+        await sub.locator('[data-person-role="addressee"]').click();
+        await expect(entry(ada)).toHaveAttribute('aria-disabled', 'true');
+        await expect(entry(ada)).toBeChecked();
+        await dismiss();
+        await inspectTimeline(view, card(0), pair);
         await open(1, true);
         await picker.getByRole('menuitem', { name: /^(管理参与者|Manage participants)$/ }).click();
         const workspace = view.locator('.info-workspace');
         await expect(workspace.locator('.participant-content')).toBeVisible();
+        await expect(view.locator('.desktop-tx-text-tip')).toHaveCount(0);
         await capturePanelThemes(workspace, 'interlocutor-directory');
         await workspace
           .locator('.participant-directory .directory-choice')
@@ -298,7 +386,10 @@ if (enabled)
         await expect(workspace).toBeHidden();
         const back = view.getByRole('button', { name: /^(返回人物档案|Back to profile)$/ });
         await expect(back).toBeVisible();
-        await expect(view.locator('.desktop-tx-segment__item')).toHaveCount(1);
+        await expect(view.locator('.desktop-tx-segment__item')).toHaveCount(2);
+        await expect(
+          view.locator('.desktop-tx-segment__item').filter({ hasText: 'tree child' }),
+        ).toHaveCount(1);
         await capturePanelThemes(
           view.locator('.desktop-tx-context').first(),
           'interlocutor-filter',
@@ -320,7 +411,10 @@ if (enabled)
         if (!(await materials.locator('table').isVisible()))
           await materials.locator('summary').click();
         await materials.getByRole('button', { name: /受话语段|addressed segments/ }).click();
-        await expect(view.locator('.desktop-tx-segment__item')).toHaveCount(3);
+        await expect(view.locator('.desktop-tx-segment__item')).toHaveCount(4);
+        await expect(
+          view.locator('.desktop-tx-segment__item').filter({ hasText: 'tree child' }),
+        ).toHaveCount(1);
         await view.locator('.desktop-tx-segment__item .desktop-tx-context__row').first().focus();
         const preview = view.locator('.desktop-tx-segment__preview');
         await expect(preview).toContainText('Ada');
@@ -338,8 +432,139 @@ if (enabled)
         await check(0, [ada]);
         await check(1, [ada]);
         await check(2, [ada], lee);
+        expect(await inherited()).toMatchObject({ speakerId: lee, recipientIds: [ada] });
       } finally {
         await app?.close();
         rmSync(project, { recursive: true, force: true });
       }
     });
+
+const timelineExpect = expect.configure({ timeout: 4500 });
+async function inspectTimeline(page: Page, first: Locator, pair: Locator) {
+  const expect = timelineExpect;
+  const ruler = page.locator('.desktop-tx-ruler');
+  const band = page.locator('.desktop-tx-waveband');
+  const inner = ruler.locator('.time-ruler-inner');
+  const zoom = page.locator('.desktop-tx-zoom-pct');
+  const slider = page.locator('.desktop-tx-zoom-slider');
+  const check = async (height: number) => {
+    await expect(ruler.locator('.time-ruler')).toHaveCSS('height', height + 'px');
+    await expect(ruler.locator('.time-ruler-overview')).toHaveCSS('height', '4px');
+    await expect
+      .poll(() =>
+        inner.evaluate((el) => {
+          const area = el.getBoundingClientRect();
+          const wave = document
+            .querySelector('[data-testid="desktop-waveform"]')!
+            .getBoundingClientRect();
+          const head = document
+            .querySelector('.desktop-tx-wave-playhead line')!
+            .getBoundingClientRect();
+          const labels = [...el.querySelectorAll('.time-ruler-label-text')].map((label) =>
+            label.getBoundingClientRect(),
+          );
+          return (
+            labels.length > 0 &&
+            Math.abs(wave.left - area.left) < 1 &&
+            Math.abs(head.bottom - wave.bottom) < 1 &&
+            labels.every(
+              (box, i) =>
+                box.top >= area.top &&
+                box.bottom <= area.bottom - 4 &&
+                box.left >= area.left &&
+                box.right <= area.right + 0.5 &&
+                (!i || box.left >= labels[i - 1]!.right),
+            )
+          );
+        }),
+      )
+      .toBe(true);
+    const title = (await inner.boundingBox())!;
+    expect((await first.boundingBox())!.y - title.y - title.height).toBeGreaterThanOrEqual(5.5);
+  };
+  await setFontScale(page, 100);
+  await check(30);
+  await capturePanelThemes(band, 'timeline-wave');
+  await capturePanelThemes(ruler, 'timeline-ruler');
+  await page.setViewportSize({ width: 800, height: 600 });
+  await setFontScale(page, 140);
+  await check(38);
+  await page.screenshot({ path: test.info().outputPath('timeline-narrow.png') });
+  await expect(pair.locator('[data-person-role="speaker"]')).toBeHidden();
+  await pair.focus();
+  const preview = page.locator('.desktop-tx-people-preview');
+  await expect(preview).toContainText(/Lee.*Ada.*third/s);
+  await page.screenshot({
+    path: test.info().outputPath('timeline-preview.png'),
+    animations: 'disabled',
+  });
+  const who = preview.locator('[data-person-role="speaker"]');
+  const to = preview.locator('[data-person-role="addressee"]');
+  await page.keyboard.press('Tab');
+  await expect(who).toBeFocused();
+  await who.press('Enter');
+  const menu = page.locator('.context-menu:not([inert]) .interlocutor-picker');
+  await expect(menu).toBeVisible();
+  await menu.locator('input').press('Escape');
+  await expect(who).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(to).toBeFocused();
+  await to.press('Space');
+  await expect(menu).toBeVisible();
+  await menu.locator('input').press('Escape');
+  await expect(to).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await expect(pair).toBeFocused();
+  await pair.hover();
+  await to.hover();
+  await to.click();
+  await expect(menu).toBeVisible();
+  await menu.locator('input').press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await first.locator('.timeline-annotation-text').click();
+  await expect(page.locator('.selected-interlocutors')).toBeHidden();
+  await ruler.locator('.desktop-tx-header-fold').click();
+  await check(38);
+  await openWaveformZoom(page);
+  for (const target of [200, 400]) {
+    await slider.press('End');
+    await expect(zoom).not.toHaveText('100%');
+    const maximum = parseInt(await zoom.innerText(), 10);
+    const position = Math.round((1000 * Math.log(target / 100)) / Math.log(maximum / 100));
+    await slider.fill(String(position));
+    await expect
+      .poll(async () => Math.abs(parseInt(await zoom.innerText(), 10) - target))
+      .toBeLessThanOrEqual(1);
+    await slider.press('Escape');
+    await check(38);
+    const scroll = page.getByTestId('desktop-waveform').locator('[part="scroll"]');
+    await scroll.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    await expect
+      .poll(async () => Math.abs((await first.boundingBox())!.x - (await inner.boundingBox())!.x))
+      .toBeLessThan(2);
+    const box = (await first.boundingBox())!;
+    await inner.click({ position: { x: box.width / 2, y: 12 } });
+    await expect
+      .poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.currentTime))
+      .toBeCloseTo(0.2, 2);
+    await expect(ruler.locator('.time-ruler-label-text').filter({ hasText: '0:00.2' })).toBeVisible(
+      { timeout: 2500 },
+    );
+    await page.mouse.move(2, 2);
+    await expect(page.locator('.desktop-tx-text-tip')).toHaveCount(0);
+    await page.screenshot({
+      path: test.info().outputPath('timeline-' + target + '.png'),
+      animations: 'disabled',
+    });
+    await openWaveformZoom(page);
+  }
+  await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
+  await slider.press('Escape');
+  await ruler.locator('.desktop-tx-header-fold').click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setFontScale(page, 100);
+}

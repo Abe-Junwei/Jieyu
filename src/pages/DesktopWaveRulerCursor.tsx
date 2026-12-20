@@ -18,7 +18,8 @@ export function DesktopWaveRulerCursor({ wave }: { wave: RefObject<HTMLDivElemen
       const x = cursorBounds.left + cursorBounds.width / 2 - ruler.getBoundingClientRect().left;
       marker.setAttribute('x1', String(x));
       marker.setAttribute('x2', String(x));
-      marker.setAttribute('y1', String(-host.clientHeight - 2));
+      // A split view only paints the playhead in the primary waveform.
+      marker.setAttribute('y2', String(host.clientHeight));
       marker.removeAttribute('visibility');
     };
     const progress = new MutationObserver(paint);
@@ -50,5 +51,9 @@ export function DesktopWaveRulerCursor({ wave }: { wave: RefObject<HTMLDivElemen
     };
   }, [wave]);
 
-  return <line ref={line} className="time-ruler-cursor-line" y2="100%" visibility="hidden" />;
+  return (
+    <svg className="desktop-tx-wave-playhead" aria-hidden="true">
+      <line ref={line} className="time-ruler-cursor-line" y1={0} visibility="hidden" />
+    </svg>
+  );
 }

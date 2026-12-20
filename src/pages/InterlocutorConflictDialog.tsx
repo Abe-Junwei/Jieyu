@@ -67,8 +67,14 @@ export function InterlocutorConflictDialog({
       isOpen
       hideCloseButton
       compact
-      className="interlocutor-conflict"
-      title={title}
+      className="interlocutor-conflict-dialog"
+      title={
+        status === 'failed'
+          ? t(locale, 'app.interlocutor.failureTitle')
+          : status === 'unknown'
+            ? t(locale, 'app.interlocutor.checkTitle')
+            : title
+      }
       onClose={() => {
         if (!blocked) close();
       }}
@@ -129,7 +135,7 @@ export function InterlocutorConflictDialog({
                   { name, previous },
                 )}
               </p>
-              <p>
+              <p className="conflict-after">
                 {tf(locale, 'app.interlocutor.after', {
                   names:
                     after.join(locale === 'zh-CN' ? '、' : ', ') ||

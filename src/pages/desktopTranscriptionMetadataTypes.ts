@@ -1,4 +1,5 @@
 import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
+import type { SegmentPeople } from '../components/TimelineSegmentRecordMarks';
 import type { Locale } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { DisplayLanguageRange } from '../components/TimelineSegmentLanguages';
@@ -23,6 +24,7 @@ export interface TranscriptionMetadata {
     noteCount: number;
     onNoteClick: () => void;
     recipientLabel?: string;
+    people?: SegmentPeople;
     grammarMark?: 'suspect' | 'ungrammatical';
     onOpenRecord?: (anchor?: HTMLElement) => void;
     languageRanges?: DisplayLanguageRange[];
@@ -46,6 +48,8 @@ export interface TranscriptionMetadataInput {
     units: readonly {
       id: string;
       textId?: string | null;
+      parentUnitId?: string | null;
+      speakerId?: string | null;
       recipientIds?: string[];
       audience?: 'everyone' | 'unknown' | null;
       grammarMark?: 'suspect' | 'ungrammatical';
@@ -56,8 +60,13 @@ export interface TranscriptionMetadataInput {
   }[];
   refresh: () => Promise<unknown>;
   enabled: boolean;
-  recipientName?: (id: string) => string;
-  showRecipients?: (id: string, anchor?: HTMLElement) => void;
+  roster?: readonly {
+    id: string;
+    name: string;
+    menuName?: string | undefined;
+    code?: string | undefined;
+  }[];
+  showRolePicker?: (id: string, anchor?: HTMLElement, recipient?: boolean) => void;
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }
 

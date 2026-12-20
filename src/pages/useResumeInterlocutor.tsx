@@ -15,6 +15,7 @@ export type PickerLocation = {
   recipient: boolean;
   query: string;
   personId: string | undefined;
+  command?: 'everyone' | 'unknown' | 'clear' | undefined;
 };
 type Origin = PickerLocation & { id: string; ids: readonly string[]; scope: string };
 type Layers = readonly { units: readonly { id: string; speakerId: string | null }[] }[];
@@ -55,15 +56,18 @@ export function useResumeInterlocutor(
       : undefined,
   );
   return {
-    openRecipients(id: string, anchor?: HTMLElement) {
+    openRole(id: string, anchor?: HTMLElement, recipient = true) {
       const rect = anchor?.getBoundingClientRect();
       set({
         id,
         ids: [id],
         scope,
-        label: t(locale, 'workspace.annotation.addressee'),
+        label: t(
+          locale,
+          recipient ? 'workspace.annotation.addressee' : 'app.desktopTranscription.segmentSpeaker',
+        ),
         query: '',
-        recipient: true,
+        recipient,
         personId: undefined,
         x: rect?.left ?? window.innerWidth / 2,
         y: rect?.bottom ?? window.innerHeight / 2,

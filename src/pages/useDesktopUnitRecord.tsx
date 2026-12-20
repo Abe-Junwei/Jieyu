@@ -14,10 +14,10 @@ import { useToast } from '../contexts/ToastContext';
 import { t, type Locale } from '../i18n';
 import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
 import { unitRecordMarkItems } from './desktopUnitRecordMenu';
+import { segmentPeoplePaint, type SegmentIdentityUnit } from './desktopSegmentPeople';
+import type { TranscriptionMetadataInput } from './desktopTranscriptionMetadataTypes';
 
-interface Input {
-  recipientName?: (id: string) => string;
-  showRecipients?: (id: string, anchor?: HTMLElement) => void;
+interface Input extends Pick<TranscriptionMetadataInput, 'roster' | 'showRolePicker'> {
   sessionId: string | null;
   manuscriptId: string | null;
   locale: Locale;
@@ -196,14 +196,10 @@ export function useDesktopUnitRecord(input: Input) {
   return {
     paint(
       unit:
-        | {
-            id: string;
-            parentUnitId?: string | null;
-            recipientIds?: string[];
-            audience?: 'everyone' | 'unknown' | null;
+        | (SegmentIdentityUnit & {
             grammarMark?: 'suspect' | 'ungrammatical';
             formRanges?: SegmentFormRange[];
-          }
+          })
         | undefined,
       layer: { id: string; contentType?: string; modality?: string } | undefined,
       guard: (ids: readonly string[], action: () => void) => void,
@@ -211,17 +207,7 @@ export function useDesktopUnitRecord(input: Input) {
       if (!featureFlags.desktopLayerRecordsEnabled || !unit || !layer || !isTextMenuLayer(layer))
         return {};
       return {
-        recipientLabel: unit.audience
-          ? t(
-              input.locale,
-              unit.audience === 'everyone'
-                ? 'app.desktopTranscription.recipientEveryone'
-                : 'app.desktopTranscription.recipientUnknown',
-            )
-          : (unit.recipientIds ?? [])
-              .map((id) => input.recipientName?.(id))
-              .filter(Boolean)
-              .join(', '),
+        ...segmentPeoplePaint(input, unit, guard),
         ...(unit.grammarMark ? { grammarMark: unit.grammarMark } : {}),
         ...(layer.contentType === 'transcription'
           ? {
@@ -230,10 +216,6 @@ export function useDesktopUnitRecord(input: Input) {
                 guard([unit.id], () => void open(unit.id, layer.id, { rangeId })),
             }
           : {}),
-        onOpenRecord: (anchor?: HTMLElement) =>
-          featureFlags.desktopInterlocutorsEnabled && unit.parentUnitId
-            ? toast.showToast(t(input.locale, 'app.interlocutor.inherited'), 'info')
-            : guard([unit.id], () => input.showRecipients?.(unit.parentUnitId ?? unit.id, anchor)),
       };
     },
     menu(

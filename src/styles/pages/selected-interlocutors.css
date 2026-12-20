@@ -24,3 +24,110 @@
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
 }
+
+.interlocutor-conflict.selected-interlocutors {
+  container: conflicts / inline-size;
+  padding: 0;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  color: var(--text-primary);
+}
+.conflict-heading,
+.interlocutor-conflict .selected-interlocutor-row .conflict-row-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+  color: var(--text-secondary);
+}
+.conflict-heading {
+  padding: 16px 16px 0;
+}
+.conflict-heading strong {
+  color: var(--text-primary);
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.interlocutor-conflict .selected-interlocutor-actions {
+  padding: 12px 16px 16px;
+}
+.interlocutor-conflict .selected-interlocutor-actions:last-child {
+  border-top: 1px solid var(--border-soft);
+  padding-block: 14px;
+}
+.interlocutor-conflict .selected-interlocutor-actions button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.interlocutor-conflict .selected-interlocutor-row {
+  cursor: pointer;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 16px;
+  gap: 8px;
+}
+.interlocutor-conflict .selected-interlocutor-row[data-current='true'] {
+  background: color-mix(in srgb, var(--text-primary) 8%, var(--chrome-context-bg));
+  box-shadow: inset 2px 0 var(--brand-solid);
+}
+.conflict-row-heading button.panel-button {
+  padding: 4px 8px;
+  min-height: 28px;
+  border: none;
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  color: var(--text-primary);
+}
+.conflict-row-heading [data-resolved='true'] {
+  color: var(--state-success-text);
+}
+.conflict-text {
+  white-space: pre-wrap;
+}
+.conflict-empty,
+.conflict-roles dt {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+}
+.conflict-roles {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+}
+.conflict-roles,
+.conflict-roles dd {
+  margin: 0;
+}
+@container conflicts (width < 20em) {
+  .conflict-row-heading:lang(en) .conflict-time {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+@container conflicts (width < 15.75em) {
+  .conflict-time {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .conflict-heading span,
+  .interlocutor-conflict .selected-interlocutor-actions:last-child button {
+    flex-basis: 100%;
+  }
+}
+@container conflicts (width < 13em) {
+  .conflict-roles {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .conflict-roles dd + dt {
+    margin-top: 6px;
+  }
+  .conflict-row-heading:lang(en) [data-resolved],
+  .interlocutor-conflict .selected-interlocutor-actions button {
+    flex-basis: 100%;
+  }
+}

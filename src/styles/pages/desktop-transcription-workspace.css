@@ -11,6 +11,7 @@
   height: 100%;
   background: var(--surface-canvas);
   --lane-label-width: 148px;
+  --desktop-wave-height: 224px;
   transition: --lane-label-width var(--shell-motion-base) ease;
 }
 
@@ -684,10 +685,10 @@
 .desktop-tx-waveband {
   display: flex;
   flex-shrink: 0;
-  height: 224px;
+  height: var(--desktop-wave-height);
 }
 
-/* Ruler playhead is z-index sticky+6 and overflows up across this column. */
+/* Keep open controls above the clipped waveform and its playhead. */
 .desktop-tx-waveband .desktop-tx-band-label {
   position: relative;
   z-index: calc(var(--z-timeline-sticky) + 7);
@@ -769,7 +770,12 @@
   display: none;
 }
 
-.desktop-tx-wave-control:hover {
+.desktop-tx-wave-control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.desktop-tx-wave-control:hover:not(:disabled) {
   background: var(--wave-control-hover);
   color: var(--text-primary);
 }
@@ -971,11 +977,12 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  height: 224px;
+  height: var(--desktop-wave-height);
 }
 
 .desktop-tx-wave-stage {
   position: relative;
+  overflow: clip;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -985,6 +992,17 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   height: 100%;
   overflow: hidden;
   background: var(--surface-bg);
+}
+
+.desktop-tx-wave-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--text-secondary);
+  background: var(--surface-bg);
+  text-align: center;
 }
 
 .desktop-tx-wave-samples {
@@ -1178,14 +1196,46 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   display: none;
 }
 
+/* Pixso 398:22567. The first card already has a 4px inset within its row. */
 .desktop-tx-ruler {
   position: relative;
+  flex: none;
+  margin-bottom: 2px;
+  --desktop-ruler-height: calc(10px + 20px * var(--ui-font-scale, 1));
 }
 
-/* 精稿 20×22、离层名列右缘 8px；纵向中心对齐标尺刻度字。 */
+.desktop-tx-ruler .time-ruler {
+  height: var(--desktop-ruler-height);
+  border-top: 0;
+  box-shadow: inset 0 1px var(--divider-base);
+}
+
+.desktop-tx-ruler .time-ruler-overlay {
+  height: calc(100% - 4px);
+  overflow: hidden;
+}
+
+.desktop-tx-ruler .time-ruler-label-text,
+.desktop-tx-ruler .time-ruler-glyph {
+  font-family: var(--font-mono);
+  font-size: var(--type-code-time-size);
+  dominant-baseline: central;
+}
+
+.desktop-tx-wave-playhead {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: var(--desktop-wave-height);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 纵向中心对齐时间码，避开底部概览。 */
 .desktop-tx-header-fold {
   position: absolute;
-  top: 1px;
+  top: calc((var(--desktop-ruler-height) - 26px) / 2);
   left: calc(var(--lane-label-width) - 28px);
   z-index: calc(var(--z-timeline-sticky) + 8);
   display: flex;
@@ -5250,6 +5300,111 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   line-height: inherit;
   text-align: start;
   overflow: hidden;
+}
+
+/* Extra room only on automatic rows. Explicit lane heights keep their saved size. */
+.desktop-tx-lane:has(
+  .timeline-annotation:not([data-text-flow='wrap'])
+    > .timeline-annotation-people[data-interactive]
+    > button
+    + button
+) {
+  --lane-height: calc(47px + 15px * var(--ui-font-scale, 1));
+}
+
+.desktop-tx-workspace
+  .desktop-tx-lane
+  .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+  > .timeline-annotation-people[data-interactive] {
+  max-width: none;
+  max-height: none;
+}
+
+.desktop-tx-workspace .timeline-annotation-people[data-interactive] > button[data-person-role] {
+  appearance: none;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+  padding-block: 0;
+  width: 100%;
+  min-height: calc(16.5px + 7.5px * var(--ui-font-scale, 1));
+  mask-image: none;
+  animation: none;
+}
+
+.desktop-tx-workspace
+  .timeline-annotation-people[data-interactive]
+  > button[data-person-role]:hover {
+  color: var(--text-primary);
+}
+
+.desktop-tx-workspace
+  .timeline-annotation-people[data-interactive]
+  > button[data-person-role]:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
+}
+
+.desktop-tx-text-tip {
+  white-space: pre-line;
+}
+
+.desktop-tx-people-preview {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-popover);
+  font-size: calc(14px * var(--ui-font-scale, 1));
+  line-height: 1.5;
+  overscroll-behavior: contain;
+}
+
+.desktop-tx-workspace .desktop-tx-people-preview .timeline-annotation-people {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  gap: 4px;
+  white-space: normal;
+}
+
+.desktop-tx-people-preview .timeline-annotation-people .timeline-annotation-person-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.desktop-tx-people-preview .desktop-tx-preview-names {
+  color: var(--text-secondary);
+}
+
+.desktop-tx-person-tip {
+  display: grid;
+  gap: 6px;
+  min-width: min(200px, calc(100vw - 32px));
+  padding: 10px;
+  overscroll-behavior: contain;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  line-height: 1.5;
+}
+
+.desktop-tx-text-tip[data-scrollable] {
+  pointer-events: auto;
+}
+
+.desktop-tx-person-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.desktop-tx-person-row > span {
+  color: var(--text-secondary);
 }
 
 .timeline-annotation-person-name {

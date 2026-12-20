@@ -45,11 +45,10 @@ export function recipientMenu(
         audience: null,
         recipientAction: counts.get(id) === targets.length ? 'remove' : 'add',
       }),
-    scope: (audience) =>
-      apply({
-        recipientIds: [],
-        audience: rows.every((row) => row?.audience === audience) ? null : audience,
-      }),
+    scope: (audience) => {
+      if (audience && rows.every((row) => row?.audience === audience)) return;
+      apply({ recipientIds: [], audience });
+    },
   };
 }
 

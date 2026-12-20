@@ -17,7 +17,9 @@ interface TimeRulerProps {
   onViewportBrowse?: (() => void) | undefined;
   /** 省略时由 `transcriptionPlaybackClock` 驱动游标（与无 `currentTime` state 的波形栈对齐） */
   currentTime?: number;
-  cursorLine?: ReactNode;
+  /** An independent overlay clipped to the waveform above this ruler. */
+  waveformCursor?: ReactNode;
+  disabled?: boolean;
   rulerView: { start: number; end: number };
   zoomPxPerSec: number;
   documentSpanSec: number;
@@ -68,7 +70,8 @@ export function TimeRuler({
   duration,
   onViewportBrowse,
   currentTime,
-  cursorLine,
+  waveformCursor,
+  disabled = false,
   rulerView,
   zoomPxPerSec,
   isLaneHeaderCollapsed,
@@ -113,21 +116,29 @@ export function TimeRuler({
   const { start, end } = rulerView;
   const windowSec = end - start;
 
+  const hasRange = windowSec > 0;
+  const separated = Boolean(waveformCursor);
   const [viewWidthPx, setViewWidthPx] = useState(0);
+  const glyph = useRef<SVGTextElement>(null);
+  const [glyphWidth, setGlyphWidth] = useState(0);
   useLayoutEffect(() => {
     const el = waveCanvasRef.current;
     if (!el) return undefined;
     const measure = () => {
       setViewWidthPx(Math.max(0, el.clientWidth));
+      // The desktop clock uses a monospace face. Measure once per font or
+      // viewport change, never force text layout on each scroll frame.
+      if (glyph.current) setGlyphWidth(glyph.current.getBoundingClientRect().width);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if (glyph.current) ro.observe(glyph.current);
     return () => {
       ro.disconnect();
     };
-  }, [waveCanvasRef, windowSec]);
+  }, [hasRange, separated, waveCanvasRef]);
 
   const { majorStep, minorStep, fmtLabel } = useMemo(() => {
     const approxPxPerSec = resolveTimeRulerPxPerSec({
@@ -135,7 +146,12 @@ export function TimeRuler({
       windowSec,
       viewWidthPx,
     });
-    const nextMajorStep = NICE_STEPS.find((s) => s * approxPxPerSec >= 120) ?? 600;
+    const precision = timelineSpanSec >= 3600 ? 12 : 8;
+    const minSpacing = Math.max(120, glyphWidth * precision + 8);
+    // A long recording may need steps larger than ten minutes at fit-all.
+    const nextMajorStep =
+      NICE_STEPS.find((s) => s * approxPxPerSec >= minSpacing) ??
+      Math.ceil(minSpacing / approxPxPerSec / 600) * 600;
     const subDiv = SUB_DIVS.find((d) => (nextMajorStep / d) * approxPxPerSec >= 28) ?? 1;
     const nextMinorStep = nextMajorStep / subDiv;
     const showMs = nextMajorStep < 1;
@@ -145,7 +161,9 @@ export function TimeRuler({
       const m = Math.floor((t % 3600) / 60);
       const sRaw = t % 60;
       if (showMs) {
-        const sStr = sRaw.toFixed(1).padStart(4, '0');
+        const sStr = sRaw
+          .toFixed(nextMajorStep < 0.1 ? 2 : 1)
+          .padStart(nextMajorStep < 0.1 ? 5 : 4, '0');
         return showHour ? `${h}:${String(m).padStart(2, '0')}:${sStr}` : `${m}:${sStr}`;
       }
       let sInt = Math.round(sRaw);
@@ -167,7 +185,7 @@ export function TimeRuler({
       minorStep: nextMinorStep,
       fmtLabel: formatter,
     };
-  }, [timelineSpanSec, viewWidthPx, windowSec, zoomPxPerSec]);
+  }, [glyphWidth, timelineSpanSec, viewWidthPx, windowSec, zoomPxPerSec]);
 
   const ticks = useMemo(
     () =>
@@ -186,6 +204,10 @@ export function TimeRuler({
       ticks.map((tk) => {
         const leftPct = ((tk.time - start) / windowSec) * 100;
         const left = `${leftPct}%`;
+        const label = tk.kind === 'major' ? fmtLabel(tk.time) : null;
+        const x = (leftPct / 100) * viewWidthPx;
+        const fits =
+          !separated || (label && x >= 0 && x + 4 + label.length * glyphWidth + 1 <= viewWidthPx);
         return (
           <g key={`tk-${tk.time}`}>
             <line
@@ -195,15 +217,20 @@ export function TimeRuler({
               y1={0}
               y2={tk.kind === 'major' ? RULER_MAJOR_TICK_Y2_PX : RULER_MINOR_TICK_Y2_PX}
             />
-            {tk.kind === 'major' ? (
-              <text className="time-ruler-label-text" x={left} y={RULER_LABEL_Y_PX} dx={2}>
-                {fmtLabel(tk.time)}
+            {label && fits ? (
+              <text
+                className="time-ruler-label-text"
+                x={left}
+                y={separated ? '50%' : RULER_LABEL_Y_PX}
+                dx={separated ? 4 : 2}
+              >
+                {label}
               </text>
             ) : null}
           </g>
         );
       }),
-    [fmtLabel, start, ticks, windowSec],
+    [fmtLabel, glyphWidth, separated, start, ticks, viewWidthPx, windowSec],
   );
 
   if (windowSec <= 0) {
@@ -235,13 +262,16 @@ export function TimeRuler({
       </button>
       <div
         className="time-ruler-inner"
+        inert={disabled}
         onClick={(e) => {
           if (rulerDragRef.current.dragging) return;
           const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0) return;
           const ratio = (e.clientX - rect.left) / rect.width;
           seekTo(Math.max(0, Math.min(dur, start + ratio * windowSec)));
         }}
         onMouseDown={(e) => {
+          if (e.button !== 0) return;
           const el = waveCanvasRef.current;
           if (!el) return;
           const ws = instanceRef.current;
@@ -295,14 +325,21 @@ export function TimeRuler({
           window.addEventListener('mouseup', onUp);
         }}
       >
+        {!disabled && waveformCursor}
         <svg className="time-ruler-overlay" aria-hidden="true">
           {tickMarks}
-          {cursorLine ?? <TimeRulerCursorLine
-            {...(currentTime !== undefined ? { currentTime } : {})}
-            start={start}
-            windowSec={windowSec}
-            waveCanvasRef={waveCanvasRef}
-          />}
+          {waveformCursor ? (
+            <text className="time-ruler-glyph" visibility="hidden" ref={glyph}>
+              0
+            </text>
+          ) : (
+            <TimeRulerCursorLine
+              {...(currentTime !== undefined ? { currentTime } : {})}
+              start={start}
+              windowSec={windowSec}
+              waveCanvasRef={waveCanvasRef}
+            />
+          )}
         </svg>
         <TimeRulerOverview
           trackSec={timelineSpanSec}

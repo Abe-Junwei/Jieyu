@@ -91,7 +91,7 @@ it('combines current speakers and recipients, narrows by visible code and never 
   expect(document.activeElement).toBe(input);
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(apply).not.toHaveBeenCalled();
-  expect(check(/全体/)).toBeTruthy();
+  expect(screen.getByRole('menuitemradio', { name: /全体/ })).toBeTruthy();
 });
 it('adds only missing recipients, blocks repeated input while pending and advances the basis after success', async () => {
   let finish!: (saved: boolean) => void;
@@ -146,8 +146,8 @@ it('renders inherited addressees without allowing edits', () => {
   const apply = vi.fn();
   render(<Menu inherited apply={apply} />);
   show();
-  expect(screen.queryByText('清除受话人')).toBeNull();
-  fireEvent.click(check(/全体/));
+  expect(screen.getByText('清除受话人').closest('button')?.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: /全体/ }));
   fireEvent.click(check(/Ada/));
   expect(apply).not.toHaveBeenCalled();
 });

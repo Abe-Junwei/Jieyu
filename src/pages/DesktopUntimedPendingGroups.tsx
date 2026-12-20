@@ -245,6 +245,7 @@ export function DesktopUntimedPendingGroups(props: {
                   <TimelineSegmentPeople
                     locale={props.locale}
                     speaker={props.speakerName?.(unit.speakerId ?? null)}
+                    people={form?.people}
                     recipientLabel={form?.recipientLabel}
                     onOpenRecord={form?.onOpenRecord}
                   />

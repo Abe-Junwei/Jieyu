@@ -528,8 +528,7 @@
     },
     "files": {
       "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000",
-      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66",
-      "src/styles/pages/desktop-transcription-workspace.css": "235e770f3e2c3711"
+      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66"
     },
     "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
     "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
@@ -2360,40 +2359,6 @@
     }
   },
   {
-    "scope": "wave-view-menu",
-    "spec": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
-    "files": {
-      "src/pages/DesktopWaveLeftControls.tsx": "409401fcf3360d96"
-    },
-    "keyboard": "显示模式菜单逐项聚焦，核对选中标记。",
-    "error": "仅展开或切换视图，无独立提交错误。",
-    "capturedAt": "2026-12-12T13:55:22.617Z",
-    "light": {
-      "image": "da30c71d15733436",
-      "focused": 3
-    },
-    "dark": {
-      "image": "63952903d8bb3a9f",
-      "focused": 3
-    },
-    "related": [
-      {
-        "scope": "wave-gain-popover",
-        "spec": "tests/e2e-desktop/project-flow.spec.ts",
-        "capturedAt": "2026-12-12T13:55:12.380Z",
-        "light": {
-          "image": "b6a42a198cb34d83",
-          "focused": 1
-        },
-        "dark": {
-          "image": "c493f279a2ca4204",
-          "focused": 1
-        },
-        "result": "滑杆、数值、默认值下的禁用重置和 Esc 返回。"
-      }
-    ]
-  },
-  {
     "scope": "wave-scroll-menu",
     "spec": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
     "files": {
@@ -2822,53 +2787,6 @@
           "focused": 3
         },
         "result": "负数错误提示，Esc 恢复原值。"
-      }
-    ]
-  },
-  {
-    "scope": "pending-assign",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7929ab57d889a95f"
-    },
-    "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
-    "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
-    "exceptions": {
-      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
-      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
-      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
-      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
-      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
-      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
-      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
-      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
-      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
-      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
-      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
-    },
-    "capturedAt": "2026-12-19T00:00:29.360Z",
-    "light": {
-      "image": "47e2f2ede4d2c4e6",
-      "focused": 5
-    },
-    "dark": {
-      "image": "5648b6bffb3d3d45",
-      "focused": 5
-    },
-    "related": [
-      {
-        "scope": "pending-time-fields",
-        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-12T14:18:04.055Z",
-        "light": {
-          "image": "492a49150b2ac7f6",
-          "focused": 4
-        },
-        "dark": {
-          "image": "f6a6c1201cabcfea",
-          "focused": 4
-        },
-        "result": "实际测量开始、结束、取消和保存的对齐。"
       }
     ]
   },
@@ -5763,9 +5681,6 @@
       "src/components/ContextMenu.tsx": "b408c038ab9da5d5",
       "src/pages/DesktopMetadataDialog.tsx": "dfaebac6a96e3ee1",
       "src/pages/DesktopTranscriptionWorkspacePage.tsx": "fbe07c27e1abb8bf",
-      "src/pages/InterlocutorConflictDialog.tsx": "7883ec332552af4b",
-      "src/pages/InterlocutorConflictPanel.tsx": "19757cb86d3127f5",
-      "src/pages/InterlocutorPicker.tsx": "27dc7b4faa6d2c65",
       "src/pages/ParticipantMaterials.tsx": "a19811378938303a",
       "src/pages/ParticipantSegmentLink.tsx": "122d5ec3067cf7d2",
       "src/pages/ProjectInfoWorkspace.tsx": "3f226f4295e390d6",
@@ -5773,10 +5688,7 @@
       "src/pages/SelectedInterlocutors.tsx": "c32232df0cb6fc38",
       "src/pages/TranscriptionParticipants.tsx": "6686525b37cacc50",
       "src/pages/useDesktopTranscriptionSpeakerController.tsx": "bd92e34d6c4e50b5",
-      "src/pages/useDesktopUnitRecord.tsx": "1b60616abb5151bc",
-      "src/pages/useInterlocutorAssignment.tsx": "28f8b3e3fa5deeca",
-      "src/pages/useResumeInterlocutor.tsx": "999c96db263b7dc0",
-      "src/styles/pages/selected-interlocutors.css": "875078e10abf7682"
+      "src/pages/useInterlocutorAssignment.tsx": "28f8b3e3fa5deeca"
     },
     "keyboard": "方向键移动，回车选择，Esc 关闭。取消换身份后回到原人物。800×600、140% 字号检查首尾人物与底部命令焦点。",
     "error": "空搜索不写入。批量身份冲突整批保留，定位后单段改派，撤销重算进度。过期请求刷新后由用户重新选择。",
@@ -6903,6 +6815,379 @@
         "dark": {
           "image": "93b6d923feea1f63",
           "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "timeline-wave",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-20T05:30:02.291Z",
+    "light": {
+      "image": "f626bace79d2746f",
+      "focused": 5
+    },
+    "dark": {
+      "image": "87eb06ba0701bfc2",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionWaveBand.tsx": "5d2e98eea32fb11c",
+      "src/pages/DesktopWaveLeftControls.tsx": "cc59bd82b4919d41"
+    },
+    "keyboard": "键盘调整缩放，折叠层头，点击刻度到 0.2 秒。",
+    "error": "音频不可用时停用缩放，加载、失败与恢复均经组件验证。",
+    "related": [
+      {
+        "scope": "timeline-wave",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:27.491Z",
+        "light": {
+          "image": "0f3d91ea5e58292f",
+          "focused": 5
+        },
+        "dark": {
+          "image": "b2d776df851a4e67",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "timeline-ruler",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:02.469Z",
+        "light": {
+          "image": "220b5f97111580fb",
+          "focused": 1
+        },
+        "dark": {
+          "image": "de981165ef86b2cf",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "timeline-ruler",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:27.687Z",
+        "light": {
+          "image": "220b5f97111580fb",
+          "focused": 1
+        },
+        "dark": {
+          "image": "de981165ef86b2cf",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "interlocutor-roles",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-20T05:30:00.657Z",
+    "light": {
+      "image": "ebcf9b89f686e2f7",
+      "focused": 2
+    },
+    "dark": {
+      "image": "6f85816b2280dedd",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/useDesktopUnitRecord.tsx": "6d526099fe7596e4",
+      "src/pages/useResumeInterlocutor.tsx": "20fa18b14d93d8c6",
+      "src/styles/pages/desktop-transcription-workspace.css": "a28604b93d723489"
+    },
+    "keyboard": "Tab 进入窄卡预览，回车和空格分别打开上下身份菜单，Esc 逐层还焦。",
+    "error": "空间不足时预览保留操作，继承项只读。撤销与重开恢复父子身份。",
+    "exceptions": {
+      "0871efe9108a8705": "专项 02 时间轨身份按钮，上下等宽，目标高度从 24 增至 27 像素，避免正文挤压。",
+      "d9b51f4dab407cba": "身份标签悬停仅提升文字对比度，保持卡片选中态和时间边界。",
+      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。"
+    },
+    "related": [
+      {
+        "scope": "interlocutor-roles",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:25.952Z",
+        "light": {
+          "image": "ebcf9b89f686e2f7",
+          "focused": 2
+        },
+        "dark": {
+          "image": "6f85816b2280dedd",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-badge",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:29:56.671Z",
+        "light": {
+          "image": "f4763012c5373913",
+          "focused": 1
+        },
+        "dark": {
+          "image": "b9c0a9994edcb890",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "interlocutor-badge",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:22.120Z",
+        "light": {
+          "image": "b7a9c343075c6563",
+          "focused": 1
+        },
+        "dark": {
+          "image": "d7b065d9478b8258",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "timeline-ruler",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:02.469Z",
+        "light": {
+          "image": "220b5f97111580fb",
+          "focused": 1
+        },
+        "dark": {
+          "image": "de981165ef86b2cf",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "timeline-ruler",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:27.687Z",
+        "light": {
+          "image": "220b5f97111580fb",
+          "focused": 1
+        },
+        "dark": {
+          "image": "de981165ef86b2cf",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "interlocutor-recipients",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-20T05:29:51.441Z",
+    "light": {
+      "image": "b301dd94d3bfbfe9",
+      "focused": 7
+    },
+    "dark": {
+      "image": "890176cf1da46b70",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/InterlocutorPicker.tsx": "cc11b188eb1731da"
+    },
+    "keyboard": "搜索和上下键移动，空格确认，重复激活范围保持选中。",
+    "error": "保存前故障允许重试，提交后中断只查询结果，不重复追加历史。",
+    "related": [
+      {
+        "scope": "interlocutor-recipients",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:17.052Z",
+        "light": {
+          "image": "03772aaa7fd18d76",
+          "focused": 7
+        },
+        "dark": {
+          "image": "1800578cf7591384",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "interlocutor-speaker",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:29:53.837Z",
+        "light": {
+          "image": "f145d3cb488583cc",
+          "focused": 4
+        },
+        "dark": {
+          "image": "778b79866d03f951",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "interlocutor-speaker",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:19.419Z",
+        "light": {
+          "image": "fe013104fcf36536",
+          "focused": 4
+        },
+        "dark": {
+          "image": "9a36f480d9f16622",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "interlocutor-mixed",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:29:58.842Z",
+        "light": {
+          "image": "dd71d7eec5d61203",
+          "focused": 7
+        },
+        "dark": {
+          "image": "2b475956e775b232",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "interlocutor-mixed",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:24.233Z",
+        "light": {
+          "image": "c7f6c901b18cad7d",
+          "focused": 7
+        },
+        "dark": {
+          "image": "aec6b309a5251e12",
+          "focused": 7
+        }
+      }
+    ]
+  },
+  {
+    "scope": "interlocutor-locate",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-20T05:29:59.604Z",
+    "light": {
+      "image": "22afbfed7feb7f91",
+      "focused": 3
+    },
+    "dark": {
+      "image": "bda8a145cec48f8e",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/InterlocutorConflictDialog.tsx": "37a4dac72d93633a",
+      "src/pages/InterlocutorConflictPanel.tsx": "50ccc7a9b56bd579",
+      "src/styles/pages/selected-interlocutors.css": "a1d548f8602cf9b5"
+    },
+    "keyboard": "Esc 取消回到原候选，140% 下定位并改派，撤销后返回原选择。",
+    "error": "批量冲突整批不写入，定位停止播放，撤销恢复进度。",
+    "exceptions": {
+      "0469f68ba2aca700": "专项 02 段号与时间和进度共用行首，按文字宽度排布，保留公共按钮焦点环。"
+    },
+    "related": [
+      {
+        "scope": "interlocutor-locate",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:25.005Z",
+        "light": {
+          "image": "2d7a1dfdd1ffc49e",
+          "focused": 3
+        },
+        "dark": {
+          "image": "9b0633ea9b847180",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "interlocutor-reassign",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:29:54.107Z",
+        "light": {
+          "image": "f063593c8b45c23d",
+          "focused": 2
+        },
+        "dark": {
+          "image": "5432dd99e2048dd7",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "interlocutor-reassign",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-20T05:30:19.689Z",
+        "light": {
+          "image": "b7f4b94acb91251c",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9e075f33ddf3f78d",
+          "focused": 2
+        }
+      }
+    ]
+  },
+  {
+    "scope": "pending-assign",
+    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+    "capturedAt": "2026-12-20T05:26:34.673Z",
+    "light": {
+      "image": "ffe6569aacb000a2",
+      "focused": 5
+    },
+    "dark": {
+      "image": "ec7133ba22bc9b95",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopUntimedPendingGroups.tsx": "a9ce42c003700001"
+    },
+    "keyboard": "中英文检查待对齐行和录入时间焦点，身份标签与有时间语段共用入口。",
+    "error": "混排队列的待对齐项保留原分组，停用操作不可提交。",
+    "exceptions": {
+      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
+      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
+      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
+      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
+      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
+      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
+      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
+      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
+      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
+      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
+    },
+    "related": [
+      {
+        "scope": "pending-assign",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "capturedAt": "2026-12-20T05:26:27.211Z",
+        "light": {
+          "image": "47e2f2ede4d2c4e6",
+          "focused": 5
+        },
+        "dark": {
+          "image": "5648b6bffb3d3d45",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "pending-time-fields",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "capturedAt": "2026-12-20T05:26:34.955Z",
+        "light": {
+          "image": "3a56b15487ceef9e",
+          "focused": 4
+        },
+        "dark": {
+          "image": "6a9a46f22bcbd156",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "pending-time-fields",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "capturedAt": "2026-12-20T05:26:27.492Z",
+        "light": {
+          "image": "d07a2f6cc522166a",
+          "focused": 4
+        },
+        "dark": {
+          "image": "690914725571451a",
+          "focused": 4
         }
       }
     ]
