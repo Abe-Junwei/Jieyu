@@ -235,7 +235,7 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 
 ### 可重复的候选数据库实验
 
-在仓库根目录执行 `node scripts/probe-1d6a2a-language.mjs`。隔离脚本（`probe-1d6a2a-language.mjs`） 从现有完整 schema 字符串派生临时建库 SQL，仅在新建临时目录写入，关闭、重新打开后清理。未叠加未落地的 a1，也没有修改生产格式号。脚本成功表示下列正例和反例均按预期重现。
+在仓库根目录执行 `sh scripts/probe-1d6a2b-review.sh language`。隔离脚本（`probe-1d6a2a-language.mjs`） 从现有完整 schema 字符串派生临时建库 SQL，仅在新建临时目录写入，关闭、重新打开后清理。未叠加未落地的 a1，也没有修改生产格式号。脚本成功表示下列正例和反例均按预期重现。
 
 | 检查 | 观察与结论 |
 | --- | --- |
@@ -260,7 +260,7 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 
 ## 15. 四项阻断的补充合同及隔离证据
 
-用户确认跨项目合并由 [1d-6g](../desktop-fieldwork-exchange-closure/design.md#41-跨项目单稿合并)承接。§14 记录首次复现，本节记录后续补验。用 Node 24.11.1 在仓库根运行 `node scripts/probe-1d6a2a-language.mjs`，前半验证基础 DDL，后半调用合同探针（`probe-1d6a2a-contract.mjs`）。仅在自动清理的目录使用两个临时 SQLite 文件。结果为候选规则可行，未改生产读写。
+用户确认跨项目合并由 [1d-6g](../desktop-fieldwork-exchange-closure/design.md#41-跨项目单稿合并)承接。§14 记录首次复现，本节记录后续补验。用 Node 24.11.1 在仓库根运行 `sh scripts/probe-1d6a2b-review.sh language`，前半验证基础 DDL，后半调用合同探针（`probe-1d6a2a-contract.mjs`）。仅在自动清理的目录使用两个临时 SQLite 文件。结果为候选规则可行，未改生产读写。
 
 ### P0-1 身份解析
 
@@ -290,13 +290,15 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 
 ### 16.1 实验边界与复现
 
+复现历史实验需在完整克隆中运行，Git 须能读取 036569ad7 和 dba107f86。以下各节的复现命令统一使用这一历史基线。入口仅接受固定套件名，将 `tests/fieldwork-probes` 的夹具和历史源码复制到临时目录运行，退出时清理。各节原始计数对应当时的实验版本。复现结果仅说明历史候选的行为，当前生产格式及交换行为仍须使用主线测试验收。
+
 建库探针（`probe-1d6a2a-language.mjs`） 读取 [a1 附件](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md) §9.4 和 §9.5 原始 SQL，叠加当前 schema 派生的 a2a 变更。生产仓库尚无正式 a1 建库增量。用 独立 Vitest 配置（`probe-1d6a2a.vitest.mjs`） 仅在本次模块加载时替换 schema，接入 候选适配（`probe-1d6a2a-adapter.mjs`）。旧变体校验、恢复修订顺序、单稿选择、视频白名单及新历史分支有替换，其他实际打包、安装、打开、回执与栈调度沿用现有代码。默认套件不加载该配置。
 
 在仓库根执行，使用带 TypeScript 类型剥离支持的 Node 22.23 或 24 和 PATH 中的 FFmpeg。第一条包含 P04 日期时区（`probe-1d6a2a-capture.mjs`） 与数据库守卫，第二条运行 归档和历史夹具（`probe-1d6a2a-roundtrip.mjs`）。两条均需实际执行。
 
 ```sh
-node scripts/probe-1d6a2a-language.mjs
-node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2a.vitest.mjs --configLoader native --reporter=verbose
+sh scripts/probe-1d6a2b-review.sh language
+sh scripts/probe-1d6a2b-review.sh a2a
 ```
 
 第二条分别设置环境变量 JIEYU_PROBE_CONTROL=revision 和 JIEYU_PROBE_CONTROL=video 重跑，断言原恢复顺序失败及视频白名单覆盖范围。§16.5 的历史提交在视频对照组丢四表，§16.4 独立修复后的本地脚本要求保留两张语言表，仍排除两张候选田野表。对照成功表示复现缺口，不等于正常组成功。三组须分开记录。所有数据库、媒体及压缩包在临时目录内创建，结束清理。
@@ -424,7 +426,7 @@ anonymous_code 项目内非空唯一且不可改，由主进程事务内分配�
 隔离配置（`probe-1d6a2b.vitest.mjs`） 复用 a1／a2a 候选及附件集合 SQL，仅在 Vite 内存变换中注入。用途检查（`probe-1d6a2b-policy.mjs`） 和 14 项验证（`probe-1d6a2b-checks.mjs`） 使用临时项目及合成字节。仓库根目录运行
 
 ```sh
-node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2b.vitest.mjs --configLoader native
+sh scripts/probe-1d6a2b-review.sh a2b
 ```
 
 本机 macOS arm64 上 Node 24.11.1、22.23.3（SQLite 3.54.1）及已安装解语 1.1.0 的 Electron 44.10.0（以 Node 24.22.1 模式加载随包 better-sqlite3，SQLite 3.53.4）各 14/14。覆盖证明冲突与定位、篡改拒装及清理、备份恢复、三种视频包重开、同源副本与附件、纯文本换源撤销、重试撤回、编号、集合和批量历史。现有 11 个测试文件 125 项及 typecheck 仅作基线回归。
@@ -455,7 +457,7 @@ node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2b.vitest.mjs
 三条命令均拒绝额外 purpose 参数、跨会话及重复消费路径授权。相同项目的普通 JYM 能通过当前备份格式检查，每日备份也能由打开副本函数读回。真实每日恢复保留原值。错项目恢复、改后缀冒充另一格式、非空目标均被拒绝。以上为合成夹具现状对照，不把保留私密字段固化为未来分享的预期。
 
 ```sh
-node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2b-exchange.vitest.mjs --configLoader native
+sh scripts/probe-1d6a2b-review.sh a2b-exchange
 ```
 
 本机 Node 24.11.1 通过 6/6。未操作真实项目、界面或网络。没有验证尚未实现的分享投影、合并或接收策略。
@@ -533,7 +535,6 @@ sh scripts/probe-1d6a2b-review.sh
 配置（`probe-1d6a2c.vitest.mjs`） 叠加 a1、a2a、a2b 候选格式，仅在 Vite 内存中加入列、包校验和回放分支。转换探针（`probe-1d6a2c-conversion.mjs`） 与 30 项用例（`probe-1d6a2c-checks.mjs`） 使用临时 SQLite 项目。可在仓库根目录分别执行当前分支及 §20.2 的 1d-5 隔离基线。
 
 ```sh
-node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2c.vitest.mjs --configLoader native
 sh scripts/probe-1d6a2b-review.sh a2c
 ```
 
