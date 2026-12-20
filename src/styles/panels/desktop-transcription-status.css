@@ -41,8 +41,11 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow-x: auto;
-  padding-inline: 3px;
-  margin-inline: -3px;
+  /* Keep the focused time field's 3px halo inside the horizontal scrollport. */
+  scroll-padding-inline: 4px;
+  scrollbar-width: thin;
+  padding-inline: 4px;
+  margin-inline: -4px;
 }
 
 .pnl-transcription-status__controls:empty {
@@ -56,6 +59,10 @@
   padding: 0;
   border: 0;
   white-space: nowrap;
+}
+
+.pnl-transcription-status__controls > .desktop-tx-status:has(.desktop-tx-time) {
+  min-height: 30px;
 }
 
 .pnl-transcription-status__controls .desktop-tx-time {
