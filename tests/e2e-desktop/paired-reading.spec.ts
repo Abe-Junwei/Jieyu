@@ -183,6 +183,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await audio.evaluate((el) => el.setAttribute('data-paired-same-audio', 'true'));
       await pairedButton.click();
       const view = page.locator('.desktop-paired-reading');
+      // Check the initial mode on entry, before menu focus can scroll the reading pane.
+      const follow = bar.locator('.desktop-paired-follow');
+      await expect(follow).toHaveAttribute('aria-pressed', 'true');
       await view.locator('.desktop-paired-reading__source-header summary').click();
       await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
       await view.locator('.desktop-paired-reading__target-header summary').click();
@@ -202,8 +205,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         'font-size',
         '20px',
       );
-      const follow = bar.locator('.desktop-paired-follow');
-      await expect(follow).toHaveAttribute('aria-pressed', 'true');
       const sourceHeader = view.locator('.desktop-paired-reading__source-header');
       const sourceSelect = sourceHeader.locator('summary');
       const originalSourceName = (await sourceSelect.innerText()).trim();
