@@ -101,7 +101,7 @@ it('reauthorizes the original parent after restart and explicitly opens the orig
     status: 'unavailable',
   });
   expect(fs.readdirSync(f.other)).toEqual([]);
-  expect(fs.readFileSync(file)).toEqual(before);
+  expect(fs.readFileSync(file).equals(before)).toBe(true);
   f.pick(null);
   expect(await restarted.history.recover(1, view.reviewId, view.entries[0]!.key)).toEqual({
     status: 'cancelled',
@@ -112,9 +112,9 @@ it('reauthorizes the original parent after restart and explicitly opens the orig
   expect(liveDesktopSession()).toBeNull();
   if (recovered.status !== 'granted') throw new Error('not recovered');
   expect(recovered.result).toMatchObject({ state: 'committed', needsCleanup: false });
-  expect(fs.readFileSync(file)).toEqual(before);
+  expect(fs.readFileSync(file).equals(before)).toBe(true);
   expect((await restarted.creator.open(1, recovered.grantId)).status).toBe('opened');
-  expect(fs.readFileSync(file)).toEqual(before);
+  expect(fs.readFileSync(file).equals(before)).toBe(true);
   expect(fs.readdirSync(f.parent)).toEqual(['Fieldwork']);
   // Real fsync and repeated recovery checks need an integration budget on CI disks.
 }, 30_000);
@@ -134,12 +134,12 @@ it('requires every unknown acknowledgement, expires old capabilities and clears 
   expect(await f.history.change(1, view.reviewId, 'clear', unknown.slice(0, 1))).toEqual({
     status: 'unavailable',
   });
-  expect(fs.readFileSync(file)).toEqual(before);
+  expect(fs.readFileSync(file).equals(before)).toBe(true);
   expect(await f.history.change(1, view.reviewId, 'clear', unknown)).toEqual({ status: 'updated' });
   expect(await f.history.change(1, view.reviewId, 'clear', unknown)).toEqual({ status: 'stale' });
   expect(await f.creator.command(1, grant.grantId, 'resume')).toEqual({ state: 'expired' });
   expect((await f.list()).entries).toEqual([]);
-  expect(fs.readFileSync(file)).toEqual(before);
+  expect(fs.readFileSync(file).equals(before)).toBe(true);
 }, 30_000);
 it('rejects changed inventories and changed parent identity instead of claiming another directory', async () => {
   const f = fixture();

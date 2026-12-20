@@ -70,7 +70,7 @@ it('records the live business identity, persists across host recreation and remo
   await invoke('remove-recent-project', identity!.id, result.entries[0]!.absolutePath);
   expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
   expect(await registry.list()).toEqual([]);
-  expect(await fs.readFile(path.join(folder, 'project.sqlite'))).toEqual(bytes);
+  expect((await fs.readFile(path.join(folder, 'project.sqlite'))).equals(bytes)).toBe(true);
   expect(await client.getProject(sessionId)).toEqual(identity);
 });
 
@@ -226,7 +226,7 @@ it('refuses identity mismatch without touching project bytes or dropping the cur
   await expect(
     invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
   ).rejects.toThrow('identity changed');
-  expect(await fs.readFile(file)).toEqual(before);
+  expect((await fs.readFile(file)).equals(before)).toBe(true);
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
 });
 
@@ -362,7 +362,7 @@ it('relocates a moved project by identity without opening it or changing project
   expect(result.status).toBe('ok');
   if (result.status !== 'ok') throw new Error('relocation failed');
   expect(result.entries).toEqual([{ ...entry, absolutePath: await fs.realpath(moved) }]);
-  expect(await fs.readFile(path.join(moved, 'project.sqlite'))).toEqual(before);
+  expect((await fs.readFile(path.join(moved, 'project.sqlite'))).equals(before)).toBe(true);
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
   handlers.clear();
   relocationPicker(async () => null);
