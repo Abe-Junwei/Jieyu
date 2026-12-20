@@ -41,7 +41,7 @@ export function ParticipantRoles({ roles, data, onChange }: Props) {
       ...roles.map((r) => r.label),
       ...data.newRoles,
     ].some((v) => key(v) === key(label));
-  const ids = data.projectRoles ?? [];
+  const ids = data.projectRoles;
   const sorted = [...roles].sort(
     (a, b) => b.builtin - a.builtin || order.indexOf(a.id) - order.indexOf(b.id),
   );
@@ -145,18 +145,11 @@ export function ManageParticipantRoles({
       onClose={close}
       footer={
         <>
-          <PanelButton variant="ghost" onClick={close}>
-            {t(locale, 'app.dashboard.cancel')}
-          </PanelButton>
+          <PanelButton onClick={close}>{t(locale, 'app.dashboard.cancel')}</PanelButton>
           <PanelButton
             variant="primary"
             onClick={() => {
-              const empty = !draft.newRoles.length && !draft.projectRoles?.length;
-              props.onChange(
-                empty && props.data.projectRoles === null
-                  ? { ...draft, projectRoles: null }
-                  : draft,
-              );
+              props.onChange(draft);
               close();
             }}
           >

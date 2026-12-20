@@ -34,6 +34,8 @@ import {
 } from './projectSession';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import type { AssetSnapshot } from './projectAssets';
+import type { ParticipantDetail } from './participantTypes';
+import type { readAssetUses } from './projectAssetAssociations';
 import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import { assetFileLeased } from './projectAssetReferences';
@@ -222,6 +224,71 @@ it('reconnects only identical bytes, preserves corrupt bytes and all logical inf
       payload: input,
     }),
   ).toMatchObject({ status: 'committed' });
+});
+it('counts shared PNG consent once, protects bytes and retains sensitivity without disclosing people', async () => {
+  const f = await fixture();
+  const assetId = f.saved.asset.id;
+  const uses = () => f.call<ReturnType<typeof readAssetUses>>('assets.uses', { assetId });
+  const catalog = () => f.call<AssetCatalogItem[]>('assets.catalog', { assetId })[0]!;
+  const link = (id: string | null, name: string) => {
+    const { data, basis, assets } = f.call<ParticipantDetail>('participants.detail', { id });
+    const sha256 = assets.find((a) => a.id === assetId)!.sha256;
+    return f.call<{ id: string }>('participants.save', {
+      id,
+      basis,
+      operationId: randomUUID(),
+      action: 'save',
+      data: {
+        ...data,
+        fields: { ...data.fields, name, pseudonym: 'Masked' + name, code: 'Test' + name },
+        evidence: id === null ? [{ assetId, sha256, startMs: null, endMs: null }] : [],
+      },
+    }).id;
+  };
+  expect(uses()).toMatchObject({ total: 0, entries: [] });
+  expect(catalog().sensitivity).toBeUndefined();
+  const a = link(null, 'Alpha'),
+    b = link(null, 'Bravo');
+  const check = (people: number) => {
+    const data = uses();
+    expect(data).toMatchObject({
+      entries: [],
+      total: people > 0 ? 1 : 0,
+      sensitivity: { consentPeople: people },
+    });
+    expect(catalog().sensitivity).toEqual(data.sensitivity);
+    expect(f.call('assets.get', { assetId })).toMatchObject({ sensitivity: data.sensitivity });
+    const output = JSON.stringify([data, catalog()]);
+    for (const privateValue of [a, b, 'Alpha', 'Bravo']) expect(output).not.toContain(privateValue);
+    expect(f.call('assets.previewDelete', { assetId })).toMatchObject({ canDelete: people === 0 });
+  };
+  check(2);
+  link(a, 'Alpha');
+  check(1);
+  const remove = () =>
+    f.call('assets.delete', {
+      assetId,
+      operationId: randomUUID(),
+      assetExpectedRevision: f.saved.asset.metadata_revision,
+      assetExpectedGeneration: f.saved.asset.lifecycle_generation,
+    });
+  expect(remove).toThrow('still referenced');
+  expect(() =>
+    f.db
+      .prepare("UPDATE attachment_files SET relpath='new.png' WHERE id=?")
+      .run(f.saved.asset.file_id),
+  ).toThrow('proof source in use');
+  writeFileSync(f.source, 'different');
+  const different = await f.prepare();
+  expect(() => f.call('assets.reconnect', f.repair(different))).toThrow('differs');
+  expect(readFileSync(f.absolute)).toEqual(png);
+  check(1);
+  link(b, 'Bravo');
+  check(0);
+  remove();
+  expect(
+    f.call<AssetCatalogItem[]>('assets.catalog', { deleted: true })[0]?.sensitivity?.consentPeople,
+  ).toBe(0);
 });
 it('blocks reconnect while previewing or unresolved, keeps candidates retryable and never accepts different bytes', async () => {
   const f = await fixture(),

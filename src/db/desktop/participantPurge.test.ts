@@ -80,13 +80,34 @@ function setup(kind: 'media' | 'source' | 'attachment' = 'media') {
       return 'moved';
     });
   expect(share()).toBeInstanceOf(Uint8Array);
+  const usage = () =>
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: original,
+    });
+  const checkAlias = (linkedElsewhere: boolean) => {
+    const other = usage();
+    expect(other.total).toBe(other.entries.length);
+    expect(other.sensitivity).toMatchObject({ consentPeople: 0, linkedElsewhere });
+    const catalog = f.call<import('./projectAssetContent').AssetCatalogItem[]>('assets.catalog');
+    expect(catalog.find((a) => a.asset.id === original)?.sensitivity).toEqual(other.sensitivity);
+    expect(catalog.find((a) => a.asset.id === assetId)?.sensitivity).toMatchObject({
+      consentPeople: linkedElsewhere ? 1 : 0,
+      linkedElsewhere: false,
+    });
+  };
   const id = save(null);
+  checkAlias(true);
   expect(f.call('assets.previewDelete', { assetId })).toMatchObject({
     canDelete: false,
     usage: { consentAssetIds: [assetId] },
   });
   expect(() => f.call('assets.delete', edit())).toThrow('still referenced');
   save(id);
+  checkAlias(false);
+  f.call('history.undo', f.request(f.projectScope, 'undo', randomUUID()));
+  checkAlias(true);
+  f.call('history.redo', f.request(f.projectScope, 'redo', randomUUID()));
+  checkAlias(false);
   expect(f.call('assets.previewDelete', { assetId })).toMatchObject({ canDelete: true });
   f.call('assets.delete', edit());
   expect(preview()).toMatchObject({ canPurge: false, blocker: 'held' });

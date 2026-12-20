@@ -6,7 +6,7 @@ import { rememberHistoryFrame } from './sessionHistory';
 import { getProjectIdentity } from './projectIdentity';
 
 import { participantBasis, participantReferenced, participantRestricted } from './participantRead';
-import type { ParticipantData, ParticipantSave } from './participantTypes';
+import type { ParticipantSnapshot, ParticipantSave } from './participantTypes';
 import { retargetParticipant } from './participantHistory';
 import { draft, readState, storeState, type State } from './participantWriteRows';
 import {
@@ -39,18 +39,18 @@ function stale(): never {
 function checkInputs(
   db: Db,
   folder: string,
-  before: ParticipantData | null,
-  after: ParticipantData | null,
+  before: ParticipantSnapshot | null,
+  after: ParticipantSnapshot | null,
   added: ParticipantUndo['added'],
 ) {
-  const items = [before, after].filter((item): item is ParticipantData => item !== null);
+  const items = [before, after].filter((item): item is ParticipantSnapshot => item !== null);
   const proofFiles = items.flatMap((item) =>
     item.evidence.map((entry) => verifyProof(db, folder, entry)),
   );
   return { proofFiles, dependencies: dependencies(db, items, added) };
 }
 
-function checkIntent(db: Db, input: ParticipantSave, prior: ParticipantData['fields'] | null) {
+function checkIntent(db: Db, input: ParticipantSave, prior: ParticipantSnapshot['fields'] | null) {
   if (input.id === null ? input.action !== 'save' : prior === null) stale();
   if (prior && participantRestricted({ accessRights: prior.accessRights ?? null }))
     throw Error('participant is restricted');
@@ -77,22 +77,25 @@ export function saveParticipant(db: Db, sessionId: string, input: ParticipantSav
   const id = input.id ?? randomUUID();
   const before = input.id === null ? null : readState(db, id);
   checkIntent(db, input, before?.data.fields ?? null);
-  let data: ParticipantData | null = null;
+  let data: ParticipantSnapshot | null = null;
   let added: ParticipantUndo['added'] = [];
   if (input.action === 'save') {
     const provision = provisionRoles(db, input.data.projectRoles, input.data.newRoles);
     added = provision.added;
-    data = draft(db, id, before, input.data, provision.roles);
+    // Do not create a membership row when editing unrelated fields on an old profile.
+    const roles =
+      before?.data.projectRoles === null && provision.roles.length === 0 ? null : provision.roles;
+    data = draft(db, id, before, input.data, roles);
     if (
       before &&
       same(before.data.fieldValues, data.fieldValues) &&
       missingFields(db, 'speaker', id).length > 0
     )
       throw Error('speaker is missing a required field');
-  } else if (input.action === 'remove') {
-    if (!before || before.data.projectRoles === null) stale();
-    data = { ...before.data, projectRoles: null };
-  } else if (participantReferenced(db, sessionId, id)) throw Error('participant is referenced');
+  } else {
+    if (input.action !== 'delete') stale();
+    if (participantReferenced(db, sessionId, id)) throw Error('participant is referenced');
+  }
   if (same(before?.data, data)) return { id };
   const checked = checkInputs(db, folder, before?.data ?? null, data, added);
   if (before && before.data.evidence.some((e) => !isConsent(db, e.assetId))) stale();

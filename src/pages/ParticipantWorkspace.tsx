@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  participantRoles,
   createDesktopClient,
   type ParticipantDetail,
   type ParticipantRow,
@@ -15,7 +14,7 @@ import { DirectoryDisclosureState } from './DirectoryDisclosure';
 import { participantCount } from './ProjectParticipants';
 import { ProjectColumns } from './ProjectColumns';
 import { ParticipantProfile } from './ParticipantProfile';
-import { roleTitle } from './ParticipantRoles';
+import { matchesParticipantGroup, participantGroups } from './participantGroups';
 import type { ParticipantContext } from './useParticipantEditor';
 import '../styles/pages/participant-workspace.css';
 
@@ -106,20 +105,9 @@ export function ParticipantWorkspace(props: Props) {
     if (detail && content.current)
       content.current.scrollTop = memory.offset.get(detail.id ?? '') ?? 0;
   }, [detail, memory, narrow]);
-  const groups = new Map([['all', t(locale, 'app.projectInfo.all')]]);
-  const list = new Map(rows.flatMap((person) => person.roles).map((role) => [role.id, role]));
-  for (const key of [
-    ...participantRoles,
-    ...[...list.values()].sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0)).map((r) => r.id),
-  ]) {
-    const role = list.get(key);
-    if (role) groups.set('role/' + role.id, roleTitle(locale, role));
-  }
-  groups.set('unassigned', t(locale, 'app.projectInfo.unassigned'));
-  const matches = (row: ParticipantRow, group: string) =>
-    group === 'all' ||
-    (group === 'unassigned' ? !row.roles.length : row.roles.some((r) => 'role/' + r.id === group));
-  const active = current && matches(current, selection.group) ? selection.group : 'all';
+  const groups = participantGroups(locale, rows);
+  const active =
+    current && matchesParticipantGroup(current, selection.group) ? selection.group : 'all';
   function choose(group: string, person?: ParticipantRow) {
     leave.guard(() => {
       scroll.current = aside.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
@@ -208,12 +196,12 @@ export function ParticipantWorkspace(props: Props) {
         </header>
         <div className="directory-options">
           {[...groups].map(([group, label]) => {
-            const members = rows.filter((row) => matches(row, group));
+            const members = rows.filter((row) => matchesParticipantGroup(row, group));
             if (!members.length) return null;
             return (
               <details
                 key={(query ? 'filter/' : 'default/') + group}
-                open={expanded.get(group) ?? group === 'all'}
+                open={expanded.get(group) ?? !group.startsWith('role/')}
                 onToggle={(e) => expanded.set(group, e.currentTarget.open)}
               >
                 <summary>

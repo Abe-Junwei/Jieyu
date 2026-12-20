@@ -54,7 +54,7 @@ it.each(['restricted', 'confidential'])(
       definitions: [],
       assets: [],
       materials: [],
-      data: { projectRoles: null, fields: { pseudonym: 'Alias' } },
+      data: { projectRoles: [], fields: { pseudonym: 'Alias' } },
     });
     expect(JSON.stringify([directory(), detail(id)])).not.toMatch(/private-|audio\.wav/);
   },
@@ -145,6 +145,37 @@ it('counts project and material roles separately while deduplicating the directo
       { kind: 'audio', collectedOn: '2025-08', roles: [{ id: 'speaker' }, { id: 'translator' }] },
     ],
   });
+  const { basis, data } = detail(id);
+  f.call('participants.save', {
+    id,
+    operationId: 'clear-project-roles',
+    basis,
+    action: 'save',
+    data: { ...data, projectRoles: [] },
+  });
+  f.reopen();
+  expect(directory()).toMatchObject([
+    {
+      id,
+      roles: [
+        { id: 'speaker', materialOnly: true },
+        { id: 'translator', materialOnly: true },
+      ],
+    },
+  ]);
+  expect(detail(id)).toMatchObject({
+    data: { projectRoles: [] },
+    materials: [{ roles: [{ id: 'speaker' }, { id: 'translator' }] }],
+    referenced: true,
+  });
+  expect(() =>
+    f.call('participants.save', {
+      id,
+      operationId: 'guard',
+      basis: detail(id).basis,
+      action: 'delete',
+    }),
+  ).toThrow('participant is referenced');
 });
 
 it('unions overlapping spoken intervals by media identity and excludes recipient time', () => {

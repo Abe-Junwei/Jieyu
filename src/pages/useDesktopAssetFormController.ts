@@ -16,6 +16,7 @@ import {
   type AssetFormAttempt,
   type AssetFormSource,
 } from './desktopAssetFormDraft';
+type AssetDetails = Awaited<ReturnType<ReturnType<typeof createDesktopClient>['getProjectAsset']>>;
 export type { AssetFormSource } from './desktopAssetFormDraft';
 export function useDesktopAssetFormController(
   host: DesktopReadHost,
@@ -37,7 +38,7 @@ export function useDesktopAssetFormController(
   const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
-  const [snapshot, setSnapshot] = useState<AssetSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<AssetDetails | null>(null);
   const [reuse, setReuse] = useState<string | null>(
     source.kind === 'import' ? (source.candidate.duplicates[0]?.id ?? null) : null,
   );
@@ -45,7 +46,7 @@ export function useDesktopAssetFormController(
   const [failed, setFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
-  const [conflict, setConflict] = useState<AssetSnapshot | null>(null);
+  const [conflict, setConflict] = useState<AssetDetails | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [validationAttempt, setValidationAttempt] = useState(0);
   const live = useRef(false),
@@ -54,7 +55,7 @@ export function useDesktopAssetFormController(
   const attempt = useRef<AssetFormAttempt | null>(null);
   const client = createDesktopClient({ desktopCall: host.desktopCall });
   const current = () => live.current && readOpenProjectSession() === sessionId;
-  const adopt = (value: AssetSnapshot) => {
+  const adopt = (value: AssetDetails) => {
     const next = assetInformation(value.asset);
     setSnapshot(value);
     setBinding(null);

@@ -11,6 +11,7 @@ import {
   participantRoles,
   type ParticipantRow,
   type ParticipantDetail,
+  type ParticipantSnapshot,
   type ParticipantData,
   type ParticipantRole,
   type ParticipantLanguage,
@@ -43,8 +44,7 @@ export function participantDirectory(db: Db): ParticipantRow[] {
         `
  SELECT s.id,code,pseudonym,
  CASE WHEN pseudonym IS NOT NULL OR access_rights IN ('restricted','confidential') OR (consent_status IS NOT NULL AND consent_status <> 'granted') THEN NULL ELSE name END AS visible,
- CASE WHEN access_rights IN ('restricted','confidential') THEN 1 ELSE 0 END AS restricted,
- EXISTS(SELECT 1 FROM project_members WHERE person_id=s.id) AS member
+ CASE WHEN access_rights IN ('restricted','confidential') THEN 1 ELSE 0 END AS restricted
  FROM speakers s ORDER BY COALESCE(pseudonym,visible,code),code_key`,
       )
       .all() as {
@@ -53,7 +53,6 @@ export function participantDirectory(db: Db): ParticipantRow[] {
       pseudonym: string | null;
       visible: string | null;
       restricted: number;
-      member: number;
     }[];
     const grouped = new Map<string, ParticipantRole[]>();
     const links = db
@@ -63,7 +62,7 @@ export function participantDirectory(db: Db): ParticipantRow[] {
  NOT EXISTS(SELECT 1 FROM project_roles pr WHERE pr.person_id=r.person_id AND pr.role=r.role) AS material
  FROM (
  SELECT person_id,role FROM project_roles
- UNION SELECT person_id,role FROM asset_roles r JOIN project_assets a ON a.id=r.owner_id WHERE a.deleted_at IS NULL
+ UNION SELECT person_id,role FROM asset_roles r JOIN project_assets a ON a.id=r.owner_id LEFT JOIN media m ON m.id=a.media_id WHERE a.deleted_at IS NULL AND m.deleted_at IS NULL
  UNION SELECT person_id,role FROM manuscript_roles r JOIN manuscripts m ON m.id=r.owner_id WHERE m.deleted_at IS NULL
  ) r JOIN participant_terms t ON t.id=r.role AND t.kind='role' ORDER BY t.id`,
       )
@@ -73,13 +72,12 @@ export function participantDirectory(db: Db): ParticipantRow[] {
       list.push({ ...role, materialOnly: material === 1 });
       grouped.set(person_id, list);
     }
-    return rows.map(({ id, code, pseudonym, visible, restricted, member }) => ({
+    return rows.map(({ id, code, pseudonym, visible, restricted }) => ({
       id,
       code,
       pseudonym,
       name: visible,
       restricted: restricted === 1,
-      member: member === 1 && restricted === 0,
       roles: restricted === 1 ? [] : (grouped.get(id) ?? []),
     }));
   })();
@@ -98,7 +96,7 @@ function empty(): ParticipantData {
 
 // Private representation for writes and history. The RPC boundary projects
 // restricted records separately and never places this object in a receipt.
-export function participantData(db: Db, id: string): ParticipantData {
+export function participantData(db: Db, id: string): ParticipantSnapshot {
   const profile = readProfile(db, id);
   if (!profile) throw Error('speaker is missing');
   const fields = Object.fromEntries(profileFields.map((k) => [k, profile[k]]));
@@ -240,7 +238,7 @@ function describe(db: Db, sessionId: string, id: string | null): ParticipantDeta
         languages: [],
         materials: [],
         durationMs: 0,
-        data: { ...empty(), fields: { code, pseudonym, accessRights }, projectRoles: null },
+        data: { ...empty(), fields: { code, pseudonym, accessRights } },
       };
     }
   }
@@ -270,7 +268,7 @@ function describe(db: Db, sessionId: string, id: string | null): ParticipantDeta
     restricted: false,
     ...(id === null ? { nextCode: previewCode(db) } : {}),
     basis,
-    data,
+    data: { ...data, projectRoles: data.projectRoles ?? [] },
     roles,
     definitions,
     assets,

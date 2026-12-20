@@ -4,6 +4,7 @@ import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/par
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { writeSilenceWav } from './manual-support';
@@ -113,6 +114,28 @@ if (
           operationId: randomUUID(),
         });
         await call('speakers.assign', { unitIds: [unitId], speakerId, operationId: randomUUID() });
+        await call('speakers.patch', {
+          id: speakerId,
+          operationId: randomUUID(),
+          projectRoles: { value: ['translator'], expectedRevision: 0 },
+        });
+        // The material-role editor is not exposed yet. Seed only this independent
+        // manuscript assignment in the test's disposable project.
+        const fixture = new DatabaseSync(path.join(folder, 'project.sqlite'));
+        try {
+          fixture.exec('BEGIN IMMEDIATE');
+          fixture
+            .prepare('INSERT INTO manuscript_people(owner_id,person_id) VALUES(?,?)')
+            .run(manuscriptId, speakerId);
+          fixture
+            .prepare(
+              "INSERT INTO manuscript_roles(owner_id,person_id,role) VALUES(?,?,'translator')",
+            )
+            .run(manuscriptId, speakerId);
+          fixture.exec('COMMIT');
+        } finally {
+          fixture.close();
+        }
         const { id: limited } = await call<{ id: string }>('speakers.create', {
           name: 'Secret',
           operationId: randomUUID(),
@@ -158,7 +181,53 @@ if (
         await checkDirectory(page, (width) =>
           win.evaluate((w, n) => w.setContentSize(n, 960), width),
         );
-        await content.locator('.participant-materials summary').click();
+        const more = content.getByRole('button', { name: zh ? '更多操作' : 'More actions' });
+        const deleteTitle = zh ? '删除人物档案' : 'Delete profile';
+        const deleteDialog = page.getByRole('dialog', { name: deleteTitle, exact: true });
+        const only = zh ? '仅参与材料' : 'Materials only';
+        const translator = zh ? '翻译人' : 'Translator';
+        await expect(content.locator('.participant-sub')).toContainText(translator);
+        await button(zh ? '管理角色' : 'Manage roles').click();
+        const roleEditor = page.getByRole('dialog', {
+          name: zh ? '管理项目角色' : 'Manage project roles',
+        });
+        await roleEditor.getByRole('checkbox', { name: translator, exact: true }).uncheck();
+        await roleEditor
+          .getByRole('button', { name: zh ? '应用到草稿' : 'Apply to draft' })
+          .click();
+        await expect(content.locator('.participant-sub')).toContainText(translator);
+        await submit.click();
+        await expect(content.locator('.participant-sub')).toContainText(only);
+        const materialGroup = workspace.locator('.participant-directory details').filter({
+          has: page.locator('summary').filter({ hasText: only }),
+        });
+        await expect(materialGroup.locator('.directory-choice')).toHaveCount(1);
+        await expect(materialGroup.locator('.directory-choice')).toContainText('Nima');
+        await expect(workspace.locator('.info-people h2 small')).toHaveText(
+          zh ? '2 人' : '2 people',
+        );
+        expect(
+          await call<ParticipantDetail>('participants.detail', { id: speakerId }),
+        ).toMatchObject({
+          data: { projectRoles: [] },
+          materials: [{ roles: [{ id: 'translator' }] }],
+          referenced: true,
+        });
+        await capturePanelThemes(workspace, 'participant-material-only');
+        await more.click();
+        const menu = page.getByRole('menu');
+        await expect(menu.getByRole('menuitem')).toHaveText([
+          zh ? '查看参与材料' : 'View materials',
+          deleteTitle,
+        ]);
+        await capturePanelThemes(menu, 'participant-more');
+        await menu.getByRole('menuitem', { name: deleteTitle }).click();
+        await expect(deleteDialog.getByRole('button')).toHaveCount(1);
+        await expect(deleteDialog).toContainText(zh ? '无法删除档案' : 'cannot be deleted');
+        await capturePanelThemes(deleteDialog, 'participant-delete-blocked');
+        await deleteDialog.getByRole('button', { name: zh ? '关闭' : 'Close' }).click();
+        await more.click();
+        await menu.getByRole('menuitem', { name: zh ? '查看参与材料' : 'View materials' }).click();
         await expect(content.locator('.participant-materials table')).toContainText('Field notes');
         const columns = await content
           .locator('.participant-materials table')
@@ -377,7 +446,6 @@ if (
         await search.clear();
         await expect(heading).toHaveText('Lin');
         await expect(group.locator('[aria-current=true]')).toBeVisible();
-        const more = content.getByRole('button', { name: zh ? '更多操作' : 'More actions' });
         await expect(more.locator('span')).toBeVisible();
         await expect(more.locator(':scope > svg')).toBeHidden();
         const basic = content.locator('.participant-fields .form-grid').first();
@@ -398,6 +466,11 @@ if (
         await expect(more).toHaveAttribute('aria-expanded', 'true');
         await page.keyboard.press('Escape');
         await expect(more).toBeFocused();
+        await more.click();
+        await menu.getByRole('menuitem', { name: deleteTitle }).click();
+        await expect(deleteDialog.getByRole('button', { name: deleteTitle })).toBeEnabled();
+        await capturePanelThemes(deleteDialog, 'participant-delete-confirm');
+        await deleteDialog.getByRole('button', { name: zh ? '取消' : 'Cancel' }).click();
         await content.evaluate((el) => el.style.removeProperty('max-width'));
         await group.locator('summary').hover();
         await group.locator('summary button').click();
@@ -494,6 +567,20 @@ if (
         for (const w of app.windows())
           await (await app.browserWindow(w)).evaluate((w) => w.destroy());
         await app.close();
+        // An independent catalog record can share the same stored recording.
+        const aliasId = randomUUID();
+        const copyDb = new DatabaseSync(path.join(folder, 'project.sqlite'));
+        try {
+          copyDb
+            .prepare(
+              `INSERT INTO project_assets(id,media_id,display_name,created_at,updated_at)
+            SELECT ?,media_id,'Shared recording',created_at,updated_at FROM project_assets
+            WHERE id=(SELECT asset_id FROM speaker_consent_evidence WHERE speaker_id=?)`,
+            )
+            .run(aliasId, speakerId);
+        } finally {
+          copyDb.close();
+        }
         app = await launch(
           'participant-profiles-reopen',
           path.join(root, 'profile'),
@@ -530,6 +617,147 @@ if (
           name: 'Private',
         });
         expect(detail.data.projectRoles?.sort()).toEqual(['consultant', 'speaker', 'translator']);
+        const proof = first.data.evidence[0]!;
+        const { assetId } = proof;
+        const saveProof = async (id: string, linked: boolean) => {
+          const { data, basis } = await desktopCall<ParticipantDetail>(
+            reopened,
+            restored,
+            'participants.detail',
+            { id },
+          );
+          await desktopCall(reopened, restored, 'participants.save', {
+            id,
+            basis,
+            action: 'save',
+            data: { ...data, evidence: linked ? [proof] : [] },
+            operationId: randomUUID(),
+          });
+        };
+        await saveProof(person.id, true);
+        await reopened.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const card = reopened.locator(`[data-asset-id="${assetId}"]`);
+        const dialog = reopened.getByRole('dialog');
+        const openMenu = async (name: RegExp) => {
+          await card.locator('.dashboard-item-title').press('Shift+F10');
+          await reopened.getByRole('menuitem', { name }).click();
+        };
+        const consentLabel = zh ? '知情同意证明' : 'Consent evidence';
+        const linked = zh ? '已关联 2 人' : 'Linked to 2 people';
+        const uses = /^(Usage locations|使用位置)$/;
+        const info = /^(Asset information|资料信息)$/;
+        const blocked = /^(Move to deleted|移入已删除)$/;
+        const close = async () => {
+          await reopened.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        };
+        await expect(card).toContainText(consentLabel);
+        await expect(card).toContainText(zh ? '关联中' : 'Linked');
+        await capturePanelThemes(card, 'consent-card');
+        const other = reopened.locator(`[data-asset-id="${aliasId}"]`);
+        await expect(other).toContainText(/其他记录关联中|Linked on another record/);
+        await other.locator('.dashboard-item-title').press('Shift+F10');
+        await reopened.getByRole('menuitem', { name: uses }).click();
+        await expect(dialog.getByTestId('asset-use-total')).toHaveText(/· 0$/);
+        await expect(dialog).toContainText(/其他资料记录中|Another record uses/);
+        await expect(dialog).not.toContainText(/当前没有使用|not currently in use|Nima|River|R20/);
+        await capturePanelThemes(dialog, 'consent-other-record');
+        await close();
+        await openMenu(info);
+        await expect(dialog).toContainText(linked);
+        await capturePanelThemes(dialog, 'consent-info');
+        await close();
+        await setFontScale(reopened, 140);
+        const proofWindow = await app.browserWindow(reopened);
+        await proofWindow.evaluate((w) => w.setContentSize(800, 600));
+        await openMenu(blocked);
+        await expect(dialog.getByRole('alert')).toContainText(/证明|consent evidence/);
+        await expect(dialog.getByRole('button', { name: blocked })).toBeDisabled();
+        await capturePanelThemes(dialog, 'consent-blocked');
+        await dialog.getByRole('button', { name: uses }).click();
+        const checkProof = async () => {
+          await expect(dialog.getByTestId('asset-use-total')).toHaveText(/· 1$/);
+          await expect(dialog.getByRole('heading', { name: consentLabel + ' · 1' })).toBeVisible();
+          await expect(dialog).toContainText(linked);
+          await expect(dialog).not.toContainText(/Private|River|Nima|R20/);
+          await expect(dialog.getByRole('button')).toHaveCount(1);
+          await expect
+            .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
+            .toBeLessThanOrEqual(1);
+        };
+        await checkProof();
+        await capturePanelThemes(dialog, 'consent-uses');
+        await close();
+        // A failed refresh must not present the cached count as current, or as zero.
+        const failRead = (method: 'assets.catalog' | 'assets.uses') =>
+          app.evaluate((main, op) => {
+            type Handler = (...args: unknown[]) => Promise<unknown>;
+            const calls = (
+              main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }
+            ).ipcMain._invokeHandlers;
+            const original = calls.get('desktop:call')!;
+            calls.set('desktop:call', async (...args) => {
+              if (!args.includes(op)) return original(...args);
+              calls.set('desktop:call', original);
+              throw new Error('interrupted test usage read');
+            });
+          }, method);
+        await failRead('assets.uses');
+        await openMenu(uses);
+        await expect(dialog.getByRole('alert')).toBeVisible();
+        await expect(dialog.getByTestId('asset-use-total')).toHaveCount(0);
+        const retry = dialog.getByRole('button', { name: /^(Retry|重试)$/ });
+        await retry.focus();
+        await capturePanelThemes(dialog, 'consent-retry');
+        await retry.press('Enter');
+        await checkProof();
+        await expect(dialog.getByRole('button', { name: /^(Close|关闭)$/ })).toBeFocused();
+        await close();
+        await saveProof(person.id, false);
+        await openMenu(uses);
+        await expect(dialog).toContainText(zh ? '已关联 1 人' : 'Linked to 1 person');
+        await close();
+        await reopened.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).click();
+        await saveProof(speakerId, false);
+        await failRead('assets.catalog');
+        await reopened.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const refresh = reopened.locator('#dashboard-assets .desktop-collection-state');
+        await expect(refresh.getByRole('alert')).toBeVisible();
+        await expect(card).toContainText(/敏感类别待核实|Sensitivity unverified/);
+        await expect(card).not.toContainText(/关联中|Linked/);
+        await openMenu(info);
+        await expect(dialog).toContainText(/已解除全部证明关联|All consent links removed/);
+        await capturePanelThemes(dialog, 'consent-retained-info');
+        await close();
+        await refresh.getByRole('button', { name: /^(Retry|重试)$/ }).click();
+        await expect(card).toContainText(/已解除关联|Unlinked/);
+        for (const p of app.windows())
+          await (await app.browserWindow(p)).evaluate((w) => w.destroy());
+        await app.close();
+        app = await launch(
+          'participant-proof-reopen',
+          path.join(root, 'profile'),
+          undefined,
+          undefined,
+          locale,
+          entry,
+        );
+        const last = await app.firstWindow();
+        const lastSession = await restoreStartupSession(last);
+        const state = await desktopCall(last, lastSession, 'assets.uses', { assetId });
+        expect(state).toMatchObject({ total: 0, entries: [], sensitivity: { consentPeople: 0 } });
+        await last.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const historical = last.locator(`[data-asset-id="${assetId}"]`);
+        await expect(historical).toContainText(zh ? '已解除关联' : 'Unlinked');
+        await expect(historical).toContainText(consentLabel);
+        await capturePanelThemes(historical, 'consent-retained-card');
+        await historical.locator('.dashboard-item-title').press('Shift+F10');
+        await last.getByRole('menuitem', { name: uses }).click();
+        const empty = last.getByRole('dialog');
+        await expect(empty.getByTestId('asset-use-total')).toHaveText(/· 0$/);
+        await expect(empty).toContainText(/仍保留|retains/);
+        await expect(empty.getByRole('heading', { name: consentLabel + ' · 1' })).toHaveCount(0);
+        await capturePanelThemes(empty, 'consent-retained-uses');
       } finally {
         for (const p of app.windows())
           await (await app.browserWindow(p)).evaluate((w) => w.destroy());

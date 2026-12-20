@@ -1,8 +1,10 @@
+import { setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -107,10 +109,52 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           name: { und: 'Field note' },
           required: false,
         });
-        await desktopCall(page, sessionId, 'speakers.create', {
-          name: 'Nima',
-          operationId: randomUUID(),
-        });
+        const { id: personId } = await desktopCall<{ id: string }>(
+          page,
+          sessionId,
+          'speakers.create',
+          {
+            name: 'Nima',
+            operationId: randomUUID(),
+          },
+        );
+        const readOnly = !/^(1|true)$/i.test(
+          process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED?.trim() ?? '',
+        );
+        if (readOnly) {
+          const { id: manuscriptId } = await desktopCall<{ id: string }>(
+            page,
+            sessionId,
+            'manuscripts.createText',
+            {
+              title: { und: 'Field notes' },
+              operationId: randomUUID(),
+            },
+          );
+          // Seed a material role in this disposable project. No role is assigned at project level.
+          const folder = path.join(
+            parent,
+            fs.readdirSync(parent, { withFileTypes: true }).find((entry) => entry.isDirectory())!
+              .name,
+          );
+          const db = new DatabaseSync(path.join(folder, 'project.sqlite'));
+          try {
+            db.exec(`BEGIN IMMEDIATE;
+              INSERT INTO participant_terms(id,kind,label,name_key,is_builtin) VALUES('translator','role','translator','TRANSLATOR',1) ON CONFLICT(id) DO NOTHING;`);
+            db.prepare('INSERT INTO manuscript_people(owner_id,person_id) VALUES(?,?)').run(
+              manuscriptId,
+              personId,
+            );
+            db.prepare(
+              "INSERT INTO manuscript_roles(owner_id,person_id,role) VALUES(?,?,'translator')",
+            ).run(manuscriptId, personId);
+            db.exec('COMMIT');
+          } finally {
+            db.close();
+          }
+        }
+        // Pixel assertions below use the 100% design size, independent of display scaling.
+        await setFontScale(page, 100);
         await page
           .getByRole('button', {
             name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
@@ -235,6 +279,23 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect
               .soft(workspace.locator('.info-people h2 small'))
               .toHaveText(onePerson, { timeout: 3000 });
+            if (readOnly) {
+              const only = zh ? '仅参与材料' : 'Materials only';
+              const materials = workspace
+                .locator('.info-people details')
+                .filter({ has: page.locator('summary').filter({ hasText: only }) });
+              await expect(materials.locator('.directory-choice')).toHaveText(['Nima']);
+              await expect(
+                workspace
+                  .locator('.info-people summary')
+                  .filter({ hasText: zh ? '未分配角色' : 'Unassigned' }),
+              ).toHaveCount(0);
+              await expect(workspace.locator('.info-title small')).toContainText(only);
+              await expect(workspace.locator('.info-title small')).toContainText(
+                zh ? '只读' : 'Read only',
+              );
+              await expect(workspace.locator('.info-people header button')).toHaveCount(0);
+            }
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
           if (id === 'distribution' || id === 'usage') {

@@ -2361,7 +2361,7 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
     knownKeys(record, ['expectedRevision', 'value']);
     const ids = record.value;
     if (
-      ids !== null &&
+      (key === 'projectRoles' || ids !== null) &&
       (!Array.isArray(ids) ||
         ids.some((v) => typeof v !== 'string' || v.trim() === '') ||
         new Set(ids).size !== ids.length)
@@ -2990,7 +2990,11 @@ export const desktopOperations = {
     'read',
     inputChecks.checkAssetCandidate,
   ),
-  'assets.get': spec<'read', { assetId: string }, AssetSnapshot>('read', inputChecks.checkAssetId),
+  'assets.get': spec<
+    'read',
+    { assetId: string },
+    AssetSnapshot & Pick<AssetCatalogItem, 'sensitivity'>
+  >('read', inputChecks.checkAssetId),
   'assets.targets': spec<'read', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
     'read',
     inputChecks.checkAssetTargetSearch,

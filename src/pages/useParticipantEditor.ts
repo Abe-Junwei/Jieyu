@@ -20,7 +20,7 @@ export type ParticipantContext = {
 };
 function snapshot(data: ParticipantData) {
   return JSON.stringify(
-    { ...data, projectRoles: data.projectRoles?.slice().sort() ?? null },
+    { ...data, projectRoles: data.projectRoles.slice().sort() },
     (_key, value: unknown) => {
       // JSON would merge an invalid numeric draft with a saved null.
       if (typeof value === 'number' && !Number.isFinite(value)) return String(value);

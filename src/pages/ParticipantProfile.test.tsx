@@ -10,7 +10,10 @@ import { useProjectRecordLeave } from './useProjectRecordLeave';
 
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(cleanup);
-function setup(desktopCall: DesktopReadHost['desktopCall']) {
+function setup(
+  desktopCall: DesktopReadHost['desktopCall'],
+  overrides: Partial<ParticipantDetail> = {},
+) {
   const detail: ParticipantDetail = {
     id: 'a',
     basis: 'v1',
@@ -24,13 +27,14 @@ function setup(desktopCall: DesktopReadHost['desktopCall']) {
     referenced: false,
     data: {
       fields: { code: 'P001', name: 'Ann' },
-      projectRoles: null,
+      projectRoles: [],
       newRoles: [],
       languages: [],
       evidence: [],
       fieldValues: {},
     },
   };
+  Object.assign(detail, overrides);
   const finish = vi.fn(),
     navigate = vi.fn();
   function Editor() {
@@ -65,7 +69,7 @@ function setup(desktopCall: DesktopReadHost['desktopCall']) {
   return { finish, navigate };
 }
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-it('keeps a removed participant out of the project until explicitly assigned a role', async () => {
+it('keeps unassigned profiles visible and stages role changes only on explicit application', async () => {
   const saves: ParticipantSave[] = [];
   const { finish } = setup(async (_session, method, args) => {
     if (method !== 'participants.save') throw Error('unexpected request');
@@ -73,10 +77,11 @@ it('keeps a removed participant out of the project until explicitly assigned a r
     return { id: 'a' };
   });
   click('More actions');
-  expect(screen.getByRole('menuitem', { name: 'Remove from project' })).toHaveAttribute(
-    'aria-description',
-    'Removed from project',
-  );
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    'View materials',
+    'Delete profile',
+  ]);
+  expect(screen.queryByText('Removed from project')).toBeNull();
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   for (const toggle of [false, true]) {
     click('Manage roles');
@@ -91,7 +96,7 @@ it('keeps a removed participant out of the project until explicitly assigned a r
   click('Manage roles');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Speaker' }));
   click('Apply to draft');
-  expect(screen.getByText('Removed from project')).toBeVisible();
+  expect(screen.getByText('Unassigned')).toBeVisible();
   click('More actions');
   const deletion = screen.getByRole('menuitem', { name: 'Delete profile' });
   expect(deletion).toHaveAttribute('aria-disabled', 'true');
@@ -129,4 +134,32 @@ it('checks a lost save before resuming navigation without a second write', async
   await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
   expect(finish).toHaveBeenCalledWith('a');
   expect(writes).toHaveLength(1);
+});
+
+it('distinguishes material-only roles from participation without a role and protects referenced profiles', () => {
+  const call = vi.fn();
+  setup(call, {
+    referenced: true,
+    materials: [
+      {
+        id: 'm',
+        kind: 'manuscript',
+        label: 'Story',
+        roles: [{ id: 'speaker', label: 'speaker', builtin: 1 }],
+        spoken: 0,
+        addressed: 0,
+        durationMs: 0,
+      },
+    ],
+  });
+  expect(screen.getByText('Materials only')).toBeVisible();
+  click('Manage roles');
+  expect(screen.getByRole('checkbox', { name: 'Speaker' })).not.toBeChecked();
+  click('Cancel');
+  click('More actions');
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete profile' }));
+  expect(screen.getByText(/still referenced/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Delete profile' })).toBeNull();
+  click('Close');
+  expect(call).not.toHaveBeenCalled();
 });

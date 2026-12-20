@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
+import { readAssetSensitivity, type AssetSensitivity } from './projectAssetSensitivity';
 import type Database from 'better-sqlite3';
 import {
   assetFileOf,
@@ -213,7 +214,17 @@ export async function inspectAssetContent(
   }
 }
 
+// Read-only enrichment: derived sensitivity never belongs in undo or edit receipts.
+export function readProjectAssetDetails(db: Sqlite, assetId: string) {
+  return db.transaction(() => {
+    const snapshot = getProjectAsset(db, assetId);
+    const sensitivity = readAssetSensitivity(db, assetId).get(assetId);
+    return sensitivity ? { ...snapshot, sensitivity } : snapshot;
+  })();
+}
+
 export interface AssetCatalogItem {
+  sensitivity?: AssetSensitivity;
   asset: ProjectAssetRow;
   content: {
     status: 'present' | 'missing' | 'unsafe' | 'unresolved';
@@ -233,17 +244,21 @@ export function readAssetCatalog(
   folder: string,
   input: { query: string; deleted: boolean; assetId?: string },
 ): AssetCatalogItem[] {
+  const categories = readAssetSensitivity(db, input.assetId);
   if (input.assetId !== undefined) {
     if (input.query !== '' || input.deleted) throw new Error('asset lookup cannot combine filters');
     const asset = getProjectAsset(db, input.assetId).asset;
-    return asset.deleted_at === null ? [readAssetCatalogItem(db, folder, asset)] : [];
+    return asset.deleted_at === null ? [readAssetCatalogItem(db, folder, asset, categories)] : [];
   }
-  return listProjectAssets(db, input).map((asset) => readAssetCatalogItem(db, folder, asset));
+  return listProjectAssets(db, input).map((asset) =>
+    readAssetCatalogItem(db, folder, asset, categories),
+  );
 }
 function readAssetCatalogItem(
   db: Sqlite,
   folder: string,
   asset: ProjectAssetRow,
+  categories: Map<string, AssetSensitivity>,
 ): AssetCatalogItem {
   const file = assetContentFile(db, asset.id);
   const content: AssetCatalogItem['content'] = {
@@ -274,7 +289,8 @@ function readAssetCatalogItem(
       content.status = failureStatus(error);
     }
   }
-  return { asset, content };
+  const sensitivity = categories.get(asset.id);
+  return { asset, content, ...(sensitivity && { sensitivity }) };
 }
 
 export function readManuscriptAttachments(db: Sqlite, folder: string, manuscriptId: string) {
@@ -283,11 +299,12 @@ export function readManuscriptAttachments(db: Sqlite, folder: string, manuscript
   const links = db
     .prepare('SELECT * FROM project_asset_links WHERE manuscript_id=? ORDER BY created_at,id')
     .all(manuscriptId) as ProjectAssetLinkRow[];
+  const categories = readAssetSensitivity(db);
   return {
     manuscript: { id: manuscript.id, title: manuscript.title },
     entries: links.map((link) => ({
       link,
-      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset),
+      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset, categories),
     })),
   };
 }

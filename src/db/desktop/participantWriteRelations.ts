@@ -4,7 +4,7 @@ import type Database from 'better-sqlite3';
 import { roleNames } from '../../i18n/dictionaries/participantRoles';
 import {
   participantRoles,
-  type ParticipantData,
+  type ParticipantSnapshot,
   type ParticipantEvidence,
 } from './participantTypes';
 import { codeKey } from './personSerials';
@@ -35,10 +35,10 @@ function readRole(db: Db, id: string) {
 export function same(a: unknown, b: unknown) {
   return editDigest('participant', { value: a }) === editDigest('participant', { value: b });
 }
-export function provisionRoles(db: Db, items: string[] | null, labels: string[]) {
-  if (items === null && labels.length > 0) roleConflict();
+export function provisionRoles(db: Db, items: string[], labels: string[]) {
+  if (!Array.isArray(items)) roleConflict();
   const ids = new Set(items);
-  if (ids.size !== (items?.length ?? 0)) roleConflict();
+  if (ids.size !== items.length) roleConflict();
   const added: Term[] = [];
   const names = new Set(
     [...participantRoles, ...Object.values(roleNames).flatMap((r) => Object.values(r))].map(
@@ -68,7 +68,7 @@ export function provisionRoles(db: Db, items: string[] | null, labels: string[])
     ids.add(id);
     added.push({ id, label, name_key: key, is_builtin: 0, revision: 0 });
   }
-  return { roles: items ? [...ids].sort() : null, added };
+  return { roles: [...ids].sort(), added };
 }
 
 export function applyTerms(db: Db, terms: Term[], forward: boolean) {
@@ -83,7 +83,7 @@ export function applyTerms(db: Db, terms: Term[], forward: boolean) {
   }
 }
 
-export function dependencies(db: Db, items: ParticipantData[], added: Term[]) {
+export function dependencies(db: Db, items: ParticipantSnapshot[], added: Term[]) {
   const roles = new Set(items.flatMap((i) => i.projectRoles ?? []));
   for (const term of added) roles.delete(term.id);
   const definitions = new Set(items.flatMap((i) => Object.keys(i.fieldValues)));
@@ -140,8 +140,8 @@ export function applyConsent(db: Db, ids: string[], forward: boolean) {
 export function applyRelations(
   db: Db,
   id: string,
-  prior: ParticipantData | null,
-  next: ParticipantData | null,
+  prior: ParticipantSnapshot | null,
+  next: ParticipantSnapshot | null,
   restoring = false,
 ) {
   if (!same(prior?.projectRoles ?? null, next?.projectRoles ?? null))

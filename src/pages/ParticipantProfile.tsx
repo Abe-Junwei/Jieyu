@@ -31,7 +31,7 @@ export function ParticipantProfile(props: Props) {
   const locale = useLocale();
   const edit = useParticipantEditor(props, detail, initialRole, finish, reset);
   const { data, error, onChange, locked, dirty, status, unknown } = edit;
-  const [dialog, show] = useState<'roles' | 'delete' | 'remove' | 'access' | null>(null);
+  const [dialog, show] = useState<'roles' | 'delete' | 'access' | null>(null);
   const [point, open] = useState<{ x: number; y: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const finishEdit = dirty ? t(locale, 'app.participant.finishEdit') : undefined;
@@ -54,16 +54,14 @@ export function ParticipantProfile(props: Props) {
     )
     .join(' · ');
   const roleList = detail.roles
-    .filter((role) => data.projectRoles?.includes(role.id))
+    .filter((role) => data.projectRoles.includes(role.id))
     .map((role) => roleTitle(locale, role))
     .concat(data.newRoles);
   const savedRoles = detail.roles
-    .filter((role) => saved.projectRoles?.includes(role.id))
+    .filter((role) => saved.projectRoles.includes(role.id))
     .map((role) => roleTitle(locale, role));
   const added = roleList.filter((role) => !savedRoles.includes(role));
-  const membershipChanged = (data.projectRoles === null) !== (saved.projectRoles === null);
-  const roleChange =
-    !fresh && (membershipChanged || added.length > 0 || roleList.length !== savedRoles.length);
+  const roleChange = !fresh && (added.length > 0 || roleList.length !== savedRoles.length);
   const pendingRole = roleChange
     ? added.length === 1 && roleList.length === savedRoles.length + 1
       ? tf(locale, data.newRoles.length ? 'app.participant.createRole' : 'app.participant.assign', {
@@ -73,9 +71,13 @@ export function ParticipantProfile(props: Props) {
       : t(locale, 'app.participant.rolePending')
     : null;
   const roleText =
-    saved.projectRoles === null
-      ? t(locale, detail.materials.length ? 'app.participant.only' : 'app.participant.outside')
-      : savedRoles.join(' · ') || t(locale, 'app.projectInfo.unassigned');
+    savedRoles.join(' · ') ||
+    t(
+      locale,
+      detail.materials.some((item) => item.roles.length > 0)
+        ? 'app.participant.only'
+        : 'app.projectInfo.unassigned',
+    );
   const consent =
     fields.consentStatus === 'granted'
       ? t(locale, 'app.participant.consent')
@@ -126,14 +128,6 @@ export function ParticipantProfile(props: Props) {
                   }}
                   items={[
                     { label: t(locale, 'app.participant.view'), onClick: materials },
-                    {
-                      label: t(locale, 'app.participant.remove'),
-                      disabledReason:
-                        saved.projectRoles === null
-                          ? t(locale, 'app.participant.outside')
-                          : finishEdit,
-                      onClick: () => show('remove'),
-                    },
                     {
                       label: t(locale, 'app.participant.delete'),
                       danger: true,
@@ -207,43 +201,34 @@ export function ParticipantProfile(props: Props) {
           {dialog === 'roles' && (
             <ManageParticipantRoles {...roles} title={title} close={() => show(null)} />
           )}
-          {(dialog === 'delete' || dialog === 'remove') && (
+          {dialog === 'delete' && (
             <ModalPanel
               isOpen
               hideCloseButton
-              title={t(locale, `app.participant.${dialog}`)}
+              title={t(locale, 'app.participant.delete')}
               closeLabel={t(locale, 'app.dashboard.close')}
               onClose={() => show(null)}
               footer={
                 <>
                   <PanelButton onClick={() => show(null)}>
-                    {t(locale, 'app.dashboard.cancel')}
+                    {t(locale, blocked ? 'app.dashboard.close' : 'app.dashboard.cancel')}
                   </PanelButton>
                   {!blocked && (
                     <PanelButton
-                      variant={dialog === 'delete' ? 'danger-subtle' : 'subtle'}
+                      variant="danger-subtle"
                       onClick={() => {
                         show(null);
                         void edit.submit(dialog);
                       }}
                     >
-                      {t(locale, `app.participant.${dialog}`)}
+                      {t(locale, 'app.participant.delete')}
                     </PanelButton>
                   )}
                 </>
               }
             >
               <p>{title}</p>
-              <p>
-                {t(
-                  locale,
-                  blocked
-                    ? 'app.participant.blocked'
-                    : dialog === 'delete'
-                      ? 'app.participant.deleteNote'
-                      : 'app.participant.removeNote',
-                )}
-              </p>
+              <p>{t(locale, blocked ? 'app.participant.blocked' : 'app.participant.deleteNote')}</p>
             </ModalPanel>
           )}
           {status && !dirty && !unknown && (

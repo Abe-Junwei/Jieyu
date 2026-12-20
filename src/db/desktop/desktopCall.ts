@@ -1,3 +1,4 @@
+import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
 import { participantProofIds, saveParticipant } from './participantWrite';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
@@ -36,13 +37,14 @@ import {
   withVerifiedAssetContents,
   inspectAssetContent,
   readAssetCatalog,
+  readProjectAssetDetails,
   readManuscriptAttachments,
 } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
-import { getProjectAsset, listProjectAssets } from './projectAssets';
+import { listProjectAssets } from './projectAssets';
 import {
   patchProjectAsset,
   linkProjectAsset,
@@ -660,7 +662,7 @@ const operationHandlers = {
   },
   'assets.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
-      getProjectAsset(ctx.db, input.assetId),
+      readProjectAssetDetails(ctx.db, input.assetId),
   },
   'assets.targets': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.targets']['check']>) =>
@@ -1369,7 +1371,10 @@ const operationHandlers = {
             : input.kind === 'assets.unlink' && 'assetId' in input.payload
               ? 'assets.unlink'
               : EDIT_METHODS[input.kind];
-      const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
+      const check =
+        method === 'participants.save'
+          ? checkParticipantReceipt
+          : (desktopOperations[method].check as (raw: Record<string, unknown>) => object);
       const { operationId: _ignored, ...payload } = check({
         ...input.payload,
         operationId: input.operationId,

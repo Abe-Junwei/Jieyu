@@ -436,7 +436,8 @@ export const profileFields = [
 
 export { isParticipantYears };
 
-export function checkParticipantSave(raw: Record<string, unknown>): ParticipantSave {
+// Only inspection may parse retired requests to match an existing receipt.
+export function checkParticipantReceipt(raw: Record<string, unknown>) {
   function invalid(): never {
     throw Error('participant profile is invalid');
   }
@@ -532,5 +533,15 @@ export function checkParticipantSave(raw: Record<string, unknown>): ParticipantS
       number(item.endMs);
     }
   }
-  return raw as ParticipantSave;
+  return raw;
+}
+
+export function checkParticipantSave(raw: Record<string, unknown>): ParticipantSave {
+  const checked = checkParticipantReceipt(raw);
+  if (
+    checked.action === 'remove' ||
+    (checked.action === 'save' && (checked.data as Record<string, unknown>).projectRoles === null)
+  )
+    throw Error('participant profile is invalid');
+  return checked as ParticipantSave;
 }

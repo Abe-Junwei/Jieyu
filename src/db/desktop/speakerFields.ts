@@ -94,6 +94,10 @@ function applyPatch(
     // History contains the exact previously persisted scalar or multilingual map.
     // Re-normalizing it would change the next frame's expected state.
     const value = source === 'history' ? patch.value : cleanValue(key, patch.value);
+    if (source === 'edit' && key === 'projectRoles') {
+      if (value === null) throw Error('speaker roles are invalid');
+      if (current.projectRoles === null && Array.isArray(value) && value.length === 0) continue;
+    }
     if (JSON.stringify(value) === JSON.stringify(current[key])) continue;
     Object.assign(next, { [key]: value });
     if (key !== 'projectRoles' && key !== 'catalogLanguages') next.revisions[key]++;

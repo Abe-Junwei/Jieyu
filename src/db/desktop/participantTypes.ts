@@ -44,7 +44,8 @@ export type ParticipantEvidence = {
   startMs: number | null;
   endMs: number | null;
 };
-export type ParticipantData = {
+// The storage snapshot retains absence of project_members for exact history replay.
+export type ParticipantSnapshot = {
   fields: Partial<Pick<Profile, ProfileField>>;
   projectRoles: string[] | null;
   newRoles: string[];
@@ -52,8 +53,11 @@ export type ParticipantData = {
   evidence: ParticipantEvidence[];
   fieldValues: Record<string, unknown>;
 };
+export type ParticipantData = Omit<ParticipantSnapshot, 'projectRoles'> & {
+  projectRoles: string[];
+};
 export type ParticipantSave = { operationId: string; basis: string; id: string | null } & (
-  { action: 'save'; data: ParticipantData } | { action: 'delete' | 'remove' }
+  { action: 'save'; data: ParticipantData } | { action: 'delete' }
 );
 export type ParticipantRow = {
   id: string;
@@ -61,7 +65,6 @@ export type ParticipantRow = {
   name: string | null;
   pseudonym: string | null;
   roles: ParticipantRole[];
-  member: boolean;
   restricted: boolean;
 };
 export type ParticipantMaterial = {

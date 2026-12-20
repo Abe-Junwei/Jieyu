@@ -7,6 +7,7 @@ import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { ProjectColumns } from './ProjectColumns';
 import { InfoSummary } from './ProjectInfoDetails';
+import { matchesParticipantGroup, participantGroups } from './participantGroups';
 import { DirectoryReturn } from './LanguageDirectoryNavigation';
 
 export function participantCount(locale: Locale, count: number) {
@@ -17,22 +18,29 @@ export async function projectPeople(
   client: ReturnType<typeof createDesktopClient>,
   sessionId: string,
 ) {
-  const rows = await client.listSpeakers(sessionId);
-  return rows.map(
-    ({ id, directoryRoles, pseudonym, consentStatus, accessRights, name, gender, birthYear }) => {
-      const limited =
-        (accessRights != null && accessRights !== 'open') ||
-        (consentStatus != null && consentStatus !== 'granted');
-      return {
-        id,
-        roles: directoryRoles ?? [],
-        pseudonym,
-        name: limited ? null : name,
-        gender: limited ? null : gender,
-        birthYear: limited ? null : birthYear,
-      };
-    },
-  );
+  // The directory owns role origins and redaction. The legacy summary also
+  // needs gender and birth year, which are not part of the directory response.
+  const [directory, speakers] = await Promise.all([
+    client.participantDirectory(sessionId),
+    client.listSpeakers(sessionId),
+  ]);
+  const profiles = new Map(speakers.map((person) => [person.id, person]));
+  return directory.map(({ id, code, roles, pseudonym, restricted, name }) => {
+    const profile = profiles.get(id);
+    const hidden =
+      restricted || !profile || (profile.accessRights != null && profile.accessRights !== 'open');
+    const limited =
+      hidden || (profile.consentStatus != null && profile.consentStatus !== 'granted');
+    return {
+      id,
+      roles: hidden ? [] : roles,
+      restricted: hidden,
+      pseudonym,
+      name: limited ? null : (pseudonym ?? name ?? code),
+      gender: limited ? null : profile.gender,
+      birthYear: limited ? null : profile.birthYear,
+    };
+  });
 }
 type People = Awaited<ReturnType<typeof projectPeople>>;
 export function ProjectParticipants({
@@ -56,20 +64,16 @@ export function ProjectParticipants({
     [label(person), person.name].some((s) => s?.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const current = rows.find((p) => p.id === selected) ?? rows[0];
-  const activeRole = current?.id === selected ? activeGroup : 'all';
-  const roles = new Map<string, string>([['all', t(locale, 'app.projectInfo.all')]]);
-  for (const person of rows)
-    for (const item of person.roles) {
-      const key = item.id;
-      const builtin =
-        key === 'speaker' || key === 'translator' || key === 'annotator' || key === 'researcher';
-      roles.set(
-        'term/' + key,
-        item.builtin && builtin ? t(locale, `app.projectInfo.${key}`) : item.label,
-      );
-    }
-  const unassigned = t(locale, 'app.projectInfo.unassigned');
-  roles.set('unassigned', unassigned);
+  const activeRole =
+    current?.id === selected && matchesParticipantGroup(current, activeGroup) ? activeGroup : 'all';
+  const roles = participantGroups(locale, rows);
+  function summary(person: People[number]) {
+    if (person.restricted) return t(locale, 'app.projectInfo.readOnly');
+    const labels = person.roles.map((item) => roles.get('role/' + item.id));
+    if (matchesParticipantGroup(person, 'materials')) labels.unshift(roles.get('materials'));
+    if (labels.length === 0) labels.push(roles.get('unassigned'));
+    return [...labels, t(locale, 'app.projectInfo.readOnly')].join(' · ');
+  }
 
   const title = t(locale, 'app.projectInfo.participants');
   if (!people)
@@ -98,16 +102,10 @@ export function ProjectParticipants({
           />
         </header>
         {[...roles.keys()].map((role) => {
-          const group = rows.filter(
-            (p) =>
-              role === 'all' ||
-              (role === 'unassigned'
-                ? p.roles.length === 0
-                : p.roles.some((item) => 'term/' + item.id === role)),
-          );
+          const group = rows.filter((person) => matchesParticipantGroup(person, role));
           if (!group.length) return null;
           return (
-            <details key={role} open={role === 'all'}>
+            <details key={role} open={!role.startsWith('role/')}>
               <summary>
                 <JieyuIcon name="ChevronRight" />
                 {roles.get(role)}
@@ -153,11 +151,7 @@ export function ProjectParticipants({
           <div key={current.id}>
             <div className="info-title">
               <h2>{label(current)}</h2>
-              <small>
-                {current.roles.map((item) => roles.get('term/' + item.id)).join(' · ') ||
-                  unassigned}{' '}
-                · {t(locale, 'app.projectInfo.readOnly')}
-              </small>
+              <small>{summary(current)}</small>
               <InfoSummary
                 rows={[
                   [t(locale, 'app.projectInfo.gender'), current.gender ?? ''],

@@ -1,3 +1,4 @@
+import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { isQualifiedMedia } from '../desktop/mediaQualification';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopDashboardEntry } from './DesktopDashboardEntry';
@@ -19,12 +20,14 @@ export function DesktopAssetCollection({
   onOpen,
   showMenu,
   grouped = false,
+  refreshing = false,
 }: {
   items: AssetCatalogItem[];
   view: ProjectContentView;
   onOpen: (item: AssetCatalogItem) => void;
   showMenu: (item: AssetCatalogItem, target: HTMLElement, x?: number, y?: number) => void;
   grouped?: boolean;
+  refreshing?: boolean;
 }) {
   const locale = useLocale();
   const [limit, setLimit] = useState(100);
@@ -91,6 +94,11 @@ export function DesktopAssetCollection({
                         <DesktopMediaQualification status={qualification} />
                       )}
                     {summary && <p>{summary}</p>}
+                    {refreshing ? (
+                      <p>{t(locale, 'app.assets.checkSensitivity')}</p>
+                    ) : (
+                      <DesktopAssetSensitivity mode="card" value={item.sensitivity} />
+                    )}
                   </div>
                   <time className="dashboard-entry-date" dateTime={asset.updated_at}>
                     {view === 'list'

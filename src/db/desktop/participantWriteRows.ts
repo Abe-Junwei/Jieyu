@@ -4,7 +4,7 @@ import { profileColumns, profileFields } from './personFieldNames';
 import { codeKey, reserveCode } from './personSerials';
 import { readProfile, type SpeakerFieldRevisions } from './speakers';
 import { participantData } from './participantRead';
-import type { ParticipantData } from './participantTypes';
+import type { ParticipantSnapshot } from './participantTypes';
 import { same, applyRelations } from './participantWriteRelations';
 import { speakerReferenced } from './speakerHistory';
 
@@ -16,7 +16,7 @@ export type Stamp = {
   createdAt: string;
   updatedAt: string;
 };
-export type State = { data: ParticipantData; stamp: Stamp };
+export type State = { data: ParticipantSnapshot; stamp: Stamp };
 const emptyFields = Object.fromEntries(profileFields.map((key) => [key, null]));
 const emptyRevisions = Object.fromEntries(
   profileFields.map((key) => [key, 0]),
@@ -42,9 +42,9 @@ export function draft(
   db: Db,
   id: string,
   current: State | null,
-  requested: ParticipantData,
+  requested: ParticipantSnapshot,
   roles: string[] | null,
-): ParticipantData {
+): ParticipantSnapshot {
   const fields = { ...emptyFields, ...current?.data.fields, ...requested.fields };
   const code = fields.code;
   if (typeof code !== 'string' || code.trim() === '') {
@@ -87,7 +87,7 @@ export function draft(
   };
 }
 
-function revision(previous: State | null, next: ParticipantData, restore?: Stamp): Stamp {
+function revision(previous: State | null, next: ParticipantSnapshot, restore?: Stamp): Stamp {
   const base = previous?.stamp ?? restore;
   const now = new Date(
     Math.max(Date.now(), base ? Date.parse(base.updatedAt) + 1 : 0),
@@ -112,7 +112,7 @@ export function storeState(
   sessionId: string,
   id: string,
   current: State | null,
-  data: ParticipantData | null,
+  data: ParticipantSnapshot | null,
   restore?: Stamp,
 ): State | null {
   if (!data) {

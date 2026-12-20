@@ -22,8 +22,13 @@ function setup() {
   };
   const save = (id: string | null, patch: Partial<ParticipantData> = {}) =>
     f.call<{ id: string }>('participants.save', request(id, patch)).id;
-  const remove = (id: string, action: 'remove' | 'delete') =>
-    f.call('participants.save', { id, action, basis: get(id).basis, operationId: randomUUID() });
+  const remove = (id: string) =>
+    f.call('participants.save', {
+      id,
+      action: 'delete',
+      basis: get(id).basis,
+      operationId: randomUUID(),
+    });
   const step = (direction: 'undo' | 'redo') =>
     f.call('history.' + direction, f.request(f.projectScope, direction, randomUUID()));
   return { f, get, request, save, remove, undo: () => step('undo'), redo: () => step('redo') };
@@ -56,7 +61,7 @@ const languages = [
   external,
 ];
 
-it('writes a whole participant in one frame, changes membership independently and restores the same identity through reopen', () => {
+it('writes a whole participant in one frame, clears project roles independently and restores the same identity through reopen', () => {
   const { f, save, get, remove, undo, redo } = setup();
   const { id: field } = createDefinition(f.db, {
     targetType: 'speaker',
@@ -101,12 +106,12 @@ it('writes a whole participant in one frame, changes membership independently an
     fieldValues: { [field]: 'updated' },
   });
   const second = get(id).data;
-  remove(id, 'remove');
-  expect(get(id).data).toEqual({ ...second, projectRoles: null });
-  remove(id, 'delete');
+  save(id, { projectRoles: [] });
+  expect(get(id).data).toEqual({ ...second, projectRoles: [] });
+  remove(id);
   expect(readProfile(f.db, id)).toBeNull();
   undo();
-  expect(get(id).data).toEqual({ ...second, projectRoles: null });
+  expect(get(id).data).toEqual({ ...second, projectRoles: [] });
   undo();
   expect(get(id).data).toEqual(second);
   undo();
@@ -138,9 +143,21 @@ it('keeps proof bytes, consent markers and unrelated sensitive categories consis
       .prepare('SELECT category FROM asset_sensitivity WHERE asset_id=? ORDER BY category')
       .all(asset.id);
   expect(() => save(null, { evidence: [{ ...entry, endMs: 2001 }] })).toThrow();
+  const uses = () =>
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: asset.id,
+    });
+  const ordinary = uses();
+  expect(ordinary.entries.length).toBeGreaterThan(0);
+  expect(ordinary.sensitivity).toMatchObject({ identity: true, consentPeople: null });
   const id = save(null, { evidence: [entry] });
+  expect(uses()).toMatchObject({
+    entries: ordinary.entries,
+    total: ordinary.entries.length + 1,
+    sensitivity: { identity: true, consentPeople: 1 },
+  });
   expect(categories()).toEqual([{ category: 'consent' }, { category: 'identity' }]);
-  expect(() => remove(id, 'delete')).toThrow('participant is referenced');
+  expect(() => remove(id)).toThrow('participant is referenced');
   undo();
   expect(categories()).toEqual([{ category: 'identity' }]);
   writeFileSync(join(f.folder, 'audio.wav'), 'different');
@@ -150,6 +167,10 @@ it('keeps proof bytes, consent markers and unrelated sensitive categories consis
   redo();
   save(id, { evidence: [] });
   expect(categories()).toHaveLength(2);
+  expect(uses()).toMatchObject({
+    total: ordinary.entries.length,
+    sensitivity: { identity: true, consentPeople: 0 },
+  });
   undo();
   undo();
   redo();
@@ -157,6 +178,10 @@ it('keeps proof bytes, consent markers and unrelated sensitive categories consis
   undo();
   f.reopen();
   expect(get(id).data.evidence).toEqual([entry]);
+  expect(uses()).toMatchObject({
+    total: ordinary.entries.length + 1,
+    sensitivity: { identity: true, consentPeople: 1 },
+  });
 });
 
 it('rejects stale or restricted edits and mixed history replays without reusing automatic codes', () => {
@@ -206,7 +231,7 @@ it('rolls back lost relations and issued numbers, deduplicates successful receip
   const first = get(id);
   expect(first.data.fields.code).toBe('P001');
   f.db.prepare('UPDATE units SET speaker_id=? WHERE id=?').run(id, f.a.unit.id);
-  expect(() => remove(id, 'delete')).toThrow('participant is referenced');
+  expect(() => remove(id)).toThrow('participant is referenced');
   expect(undo).toThrow('participant is referenced');
   expect(get(id).data).toEqual(first.data);
   f.db.prepare('UPDATE units SET speaker_id=NULL WHERE id=?').run(f.a.unit.id);
@@ -233,15 +258,15 @@ it('keeps proof revisions replayable after restoring a person created from the t
 
 it('leaves a reused code and a later manual roster intact when deleting or restoring', () => {
   const { f, save, get, remove, undo } = setup();
-  const id = save(null, { fields: { code: 'Original' } });
+  const id = save(null, { fields: { code: 'Original' }, projectRoles: ['speaker'] });
   f.db
     .prepare('INSERT INTO asset_people(owner_id,person_id) VALUES(?,?)')
     .run(get(id).assets[0]!.id, id);
-  expect(() => remove(id, 'delete')).toThrow('participant is referenced');
-  remove(id, 'remove');
+  expect(() => remove(id)).toThrow('participant is referenced');
+  save(id, { projectRoles: [] });
   expect(f.db.prepare('SELECT 1 FROM asset_people WHERE person_id=?').get(id)).toBeDefined();
   f.db.prepare('DELETE FROM asset_people WHERE person_id=?').run(id);
-  remove(id, 'delete');
+  remove(id);
   const other = createSpeaker(f.db, { code: 'ORIGINAL', name: 'Another' });
   const stack = f.histories();
   expect(undo).toThrow();

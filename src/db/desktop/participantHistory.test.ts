@@ -1,3 +1,4 @@
+import { withEditReceipt } from './editReceipts';
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
@@ -115,7 +116,7 @@ it.each(['prior', 'later'])(
   },
 );
 
-it.each(['edit', 'delete', 'remove'])(
+it.each(['edit', 'delete'])(
   'restores an older legitimately incomplete profile on undo of %s without allowing incomplete new writes',
   (action) => {
     const { f, get, save, field, undo, redo } = setup();
@@ -150,7 +151,6 @@ it.each(['edit', 'delete', 'remove'])(
     expect(get(id).data).toEqual(initial);
     redo();
     if (action === 'delete') expect(readProfile(f.db, id)).toBeNull();
-    else if (action === 'remove') expect(get(id).data).toEqual({ ...initial, projectRoles: null });
     else expect(get(id).data.fieldValues).toEqual({ ...initial.fieldValues, [required.id]: 'one' });
     undo();
     f.reopen();
@@ -255,31 +255,73 @@ it('restores exact profile values through legacy field edits and two complete re
   expect(f.call('speakers.list')).toMatchObject([{ id, name: 'P001' }]);
 });
 
-it('keeps a removed profile outside the project until an explicit assignment survives reopen', () => {
+it('projects a legacy missing membership as no roles, preserving its storage through edits and role replay', () => {
   const { f, get, save, undo, redo } = setup();
   const id = save(null, 'Sam');
-  f.call('participants.save', {
-    id,
-    action: 'remove',
-    basis: get(id).basis,
-    operationId: randomUUID(),
-  });
+  const roleRow = () => readProfile(f.db, id)?.projectRoles;
+  const old = { id, basis: get(id).basis, operationId: 'retired', action: 'remove' };
+  withEditReceipt(
+    f.db,
+    {
+      operationId: old.operationId,
+      kind: 'participantSave',
+      payload: old,
+      manuscriptId: () => null,
+    },
+    () => {
+      f.db.prepare('DELETE FROM project_members WHERE person_id=?').run(id);
+      return { id };
+    },
+  );
   f.reopen();
-  expect(get(id).data.projectRoles).toBeNull();
+  expect(get(id).data.projectRoles).toEqual([]);
+  expect(roleRow()).toBeNull();
+  const inspect = (payload: object) =>
+    f.call('units.inspectEdit', { kind: 'participantSave', operationId: old.operationId, payload });
+  expect(inspect(old)).toEqual({ status: 'committed', result: { id } });
+  expect(inspect({ ...old, basis: 'different' })).toEqual({ status: 'conflict' });
+  const history = f.histories();
+  const { basis, data } = get(id);
+  for (const input of [
+    old,
+    { ...old, basis, operationId: 'reject-remove' },
+    {
+      id,
+      basis,
+      action: 'save',
+      operationId: 'reject-null',
+      data: { ...data, projectRoles: null },
+    },
+  ])
+    expect(() => f.call('participants.save', input)).toThrow('participant profile is invalid');
+  const patch = { id, operationId: 'patch', projectRoles: { expectedRevision: 0, value: null } };
+  expect(() => f.call('speakers.patch', patch)).toThrow(/projectRoles/);
+  f.call('participants.save', { id, basis, action: 'save', operationId: 'no-op', data });
+  f.call('speakers.patch', { ...patch, projectRoles: { ...patch.projectRoles, value: [] } });
+  expect(f.histories()).toEqual(history);
+  expect(roleRow()).toBeNull();
+  expect(
+    f.db.prepare("SELECT 1 FROM edit_receipts WHERE operation_id LIKE 'reject-%'").get(),
+  ).toBeUndefined();
   save(id, 'Sam edited');
+  undo();
+  expect(get(id).data).toEqual(data);
+  redo();
   f.reopen();
-  const { data, basis } = get(id);
-  expect(data.projectRoles).toBeNull();
+  expect(roleRow()).toBeNull();
+  const edited = get(id);
+  expect(edited.data).toMatchObject({ fields: { name: 'Sam edited' }, projectRoles: [] });
   f.call('participants.save', {
     id,
     action: 'save',
-    basis,
+    basis: edited.basis,
     operationId: randomUUID(),
-    data: { ...data, projectRoles: ['speaker'] },
+    data: { ...edited.data, projectRoles: ['speaker'] },
   });
   expect(get(id).data.projectRoles).toEqual(['speaker']);
   undo();
-  expect(get(id).data).toEqual(data);
+  expect(get(id).data).toEqual(edited.data);
+  expect(roleRow()).toBeNull();
   redo();
   f.reopen();
   expect(get(id).data.projectRoles).toEqual(['speaker']);

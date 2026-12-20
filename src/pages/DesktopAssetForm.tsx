@@ -1,3 +1,4 @@
+import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
@@ -149,6 +150,12 @@ export function DesktopAssetForm({
               </fieldset>
             )}
           </>
+        )}
+        {model.snapshot && !model.loadFailed && (
+          <DesktopAssetSensitivity
+            mode="info"
+            value={(model.conflict ?? model.snapshot).sensitivity}
+          />
         )}
         {!model.captureEnabled && item && <p>{assetMetadata(item.content, locale)}</p>}
         {!model.captureEnabled && model.snapshot && (

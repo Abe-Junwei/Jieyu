@@ -311,7 +311,7 @@
     "participants.save": [
       "participants.save|create|desktop:call",
       "participants.save|edit|desktop:call",
-      "participants.save|remove|desktop:call",
+      "participants.save|clearRoles|desktop:call",
       "participants.save|delete|desktop:call"
     ]
   },
@@ -2887,9 +2887,9 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.participants.ts"
     },
-    "participants.save|remove|desktop:call": {
+    "participants.save|clearRoles|desktop:call": {
       "method": "participants.save",
-      "branch": "remove",
+      "branch": "clearRoles",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run",
       "expectedPolicy": "undoable",
@@ -3006,6 +3006,34 @@
     "src/db/desktop/projectAssetPurgeReceipt.ts#assetPurgePending|domain-call:matchesStoredPurgeReceipt": {
       "count": 1,
       "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "src/db/desktop/projectAssetAssociations.ts#readAssetUses.sensitivity|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["assets.uses|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#readAssetCatalog.categories|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["assets.catalog|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#readManuscriptAttachments.categories|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["assets.manuscriptAttachments|linked|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.assets.get.run|domain-call:readProjectAssetDetails": {
+      "count": 1,
+      "cases": ["assets.get|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#readProjectAssetDetails|commit:transaction": {
+      "count": 1,
+      "cases": ["assets.get|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#readProjectAssetDetails.snapshot|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.get|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#readProjectAssetDetails.sensitivity|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["assets.get|linked|desktop:call"]
     },
     "src/db/desktop/projectAssetContent.ts#readAssetCatalog.asset|domain-call:getProjectAsset": {
       "count": 1,
@@ -7138,7 +7166,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7155,7 +7183,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7164,7 +7192,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7249,7 +7277,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7258,7 +7286,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7267,7 +7295,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7276,7 +7304,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7285,7 +7313,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7298,7 +7326,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7307,7 +7335,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7316,7 +7344,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7325,7 +7353,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7334,7 +7362,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7343,7 +7371,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7352,7 +7380,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7361,7 +7389,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7370,7 +7398,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7379,7 +7407,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7388,7 +7416,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7397,7 +7425,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7406,7 +7434,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7415,7 +7443,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7424,7 +7452,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7520,7 +7548,7 @@
       "count": 1,
       "cases": ["participants.save|edit|desktop:call"]
     },
-    "src/db/desktop/desktopInputChecks.ts#checkParticipantSave|domain-call:isParticipantYears": {
+    "src/db/desktop/desktopInputChecks.ts#checkParticipantReceipt|domain-call:isParticipantYears": {
       "count": 2,
       "cases": ["participants.save|edit|desktop:call"]
     },
@@ -7632,7 +7660,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7641,7 +7669,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7654,7 +7682,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7663,7 +7691,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7672,7 +7700,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7681,7 +7709,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7690,7 +7718,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call",
         "history.undo|undo|desktop:call",
         "history.redo|redo|desktop:call"
@@ -7701,7 +7729,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call",
         "history.undo|undo|desktop:call",
         "history.redo|redo|desktop:call"
@@ -7732,7 +7760,7 @@
       "cases": [
         "participants.save|create|desktop:call",
         "participants.save|edit|desktop:call",
-        "participants.save|remove|desktop:call",
+        "participants.save|clearRoles|desktop:call",
         "participants.save|delete|desktop:call"
       ]
     },
@@ -7778,6 +7806,39 @@
     }
   },
   "decisions": [
+    {
+      "id": "D-01-directory-assertion",
+      "kind": "assertion",
+      "key": "src/db/desktop/historyCoverage.participants.ts|expect(verify(readEffect(f))).toMatchObject([ { id, member: true, name: 'Lin', roles: [{ id: 'translator' }] }, ])",
+      "before": 1,
+      "after": 0,
+      "approval": "用户确认 D-01 并采用专项 01，全部人员按档案去重，不再区分项目成员状态。",
+      "reason": "保留人物身份和角色断言，改验目录不返回成员状态。",
+      "dialogueDate": "2026-12-20",
+      "evidence": "src/db/desktop/historyCoverage.participants.ts#participants.directory|roles|desktop:call"
+    },
+    {
+      "id": "D-01-directory-scenario-assertion",
+      "kind": "scenario-assertion",
+      "key": "participants.directory|roles|desktop:call|expect(verify(readEffect(f))).toMatchObject([ { id, member: true, name: 'Lin', roles: [{ id: 'translator' }] }, ])",
+      "before": 1,
+      "after": 0,
+      "approval": "用户确认 D-01 并采用专项 01，全部人员按档案去重，不再区分项目成员状态。",
+      "reason": "保留人物身份和角色断言，改验目录不返回成员状态。",
+      "dialogueDate": "2026-12-20",
+      "evidence": "src/db/desktop/historyCoverage.participants.ts#participants.directory|roles|desktop:call"
+    },
+    {
+      "id": "D-01-retire-participant-removal",
+      "kind": "remove-case",
+      "key": "participants.save|remove|desktop:call",
+      "before": "{\"method\":\"participants.save\",\"branch\":\"remove\",\"entry\":\"desktop:call\",\"writer\":\"src/db/desktop/desktopCall.ts#operationHandlers.participants.save.run\",\"expectedPolicy\":\"undoable\",\"status\":\"verified\",\"test\":\"src/db/desktop/historyCoverage.participants.ts\"}",
+      "after": null,
+      "approval": "用户确认 D-01 并采用专项 01，取消独立移出项目和已移出状态。",
+      "reason": "角色清空仍通过整档保存，保留撤销重做、材料角色及旧记录回读。旧移出请求不得写入。",
+      "dialogueDate": "2026-12-20",
+      "evidence": "src/db/desktop/historyCoverage.participants.ts#participants.save|clearRoles|desktop:call, src/db/desktop/participantHistory.test.ts"
+    },
     {
       "id": "D-xyz-basemap-device-preference",
       "kind": "device-preference",
@@ -8347,7 +8408,7 @@
     "assets.candidate": "BR describeAssetCandidate assetScope",
     "assets.catalog": "BR readAssetCatalog",
     "assets.delete": "BU changeAssetLifecycle",
-    "assets.get": "BR getProjectAsset",
+    "assets.get": "BR readProjectAssetDetails",
     "assets.import": "BU importProjectAsset assetScope",
     "assets.inspect": "BX inspectAssetContent",
     "assets.link": "BU linkProjectAsset",
@@ -8692,7 +8753,7 @@
     "storage:call/project": "开关路径 sqliteStoragePort 独立连接：removeEmptyRecording、replaceManuscriptAudio、putUnitRelation、setUnitParent、assignSpeakerToMixedSelection、commitRegexSplit、putTrackEntity、registerImportedSource、renameSourceRecord、linkSourceRecordMedia、saveMediaItem；项目库及 .jyd 各自提交，不经 SessionEdit。",
     "storage:call/ai": "sqliteAiConversations 的 patchAiConversation / clearAiConversationMessages / patchAiMessageContent、sqliteAgentArtifacts.saveAgentArtifact 写项目及适用审计；turns 和 audit 单独写 userData；查询与 notReady 分开。",
     "build/roots": "package.main → electron/dist/main.js，preload 转 IPC，projectCreationProcess / projectCreationWorker 仅创建路径，trashProbe 单列工具。无 package.bin 项目 CLI；--smoke 探针和测试夹具、离线迁移脚本不作产品通过证据。",
-    "participants.save": "新建、编辑整份档案、移出项目、删除档案均记入项目历史。角色、语言与知情同意证明随档案一起撤销重做。"
+    "participants.save": "新建、编辑整份档案、清空项目角色、删除档案均记入项目历史。角色、语言与知情同意证明随档案一起撤销重做。"
   },
   "review": {
     "units.prepareTextEdit": "空正文身份 → 延迟建行或并入首次输入",

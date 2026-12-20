@@ -27,8 +27,9 @@ export const coverageScenarios = {
     const { f, seed } = setup(),
       id = seed();
     expect(verify(readEffect(f))).toMatchObject([
-      { id, member: true, name: 'Lin', roles: [{ id: 'translator' }] },
+      { id, name: 'Lin', roles: [{ id: 'translator' }] },
     ]);
+    expect(f.call<ParticipantRow[]>('participants.directory')[0]).not.toHaveProperty('member');
     expect(f.call('participants.detail', { id })).toMatchObject({
       data: { projectRoles: ['translator'] },
     });
@@ -50,8 +51,8 @@ export const coverageScenarios = {
     const c = edit(
       f,
       { id: null, basis, action: 'save', data },
-      () => list().map((row) => [row.code, row.name, row.member]),
-      [['P001', null, true]],
+      () => list().map((row) => [row.code, row.name, row.roles]),
+      [['P001', null, []]],
       [f.projectScope],
       'participant',
     );
@@ -124,15 +125,16 @@ export const coverageScenarios = {
     c.check(() => f.call('participants.save', c.effect.input));
     expect(detail(id).referenced).toBe(true);
   },
-  'participants.save|remove|desktop:call': (verify) => {
+  'participants.save|clearRoles|desktop:call': (verify) => {
     const { f, detail, list, seed } = setup(),
       id = seed();
-    const read = () => ({ member: list()[0]!.member, roles: detail(id).data.projectRoles });
+    const { data, basis } = detail(id);
+    const read = () => ({ name: list()[0]!.name, roles: detail(id).data.projectRoles });
     const c = edit(
       f,
-      { id, basis: detail(id).basis, action: 'remove' },
+      { id, basis, action: 'save', data: { ...data, projectRoles: [] } },
       read,
-      { member: false, roles: null },
+      { name: 'Lin', roles: [] },
       [f.projectScope],
       'participant',
     );

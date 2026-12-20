@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
+import { useRef, useState } from 'react';
 import '../styles/pages/desktop-media-picker.css';
 import { ModalPanel } from '../components/ui/ModalPanel';
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
@@ -27,13 +29,14 @@ export function DesktopAssetAssociations({
   onClose: () => void;
 }) {
   const locale = useLocale();
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [limit, setLimit] = useState(100);
   const model = useDesktopAssetUsesController(host, sessionId, assetId, onClose);
   const [managing, setManaging] = useState(initialCreate || initialManage);
   const [editor, setEditor] = useState<AssociationSource | null>(
     initialCreate ? { kind: 'create' } : null,
   );
-  const data = model.uses.data;
+  const data = model.uses.isFetching || model.uses.isError ? undefined : model.uses.data;
   const groups = groupAssetUses(data?.entries ?? [], limit);
   const groupLabels = {
     recording: 'app.assets.origin.recording',
@@ -59,7 +62,9 @@ export function DesktopAssetAssociations({
         title={t(locale, 'app.assets.uses')}
         footer={
           <>
-            <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
+            <PanelButton ref={closeButton} onClick={onClose}>
+              {t(locale, 'app.dashboard.close')}
+            </PanelButton>
             {!readOnly && (
               <PanelButton
                 variant="primary"
@@ -72,21 +77,33 @@ export function DesktopAssetAssociations({
           </>
         }
       >
-        {model.uses.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
+        {model.uses.isFetching && <p role="status">{t(locale, 'app.assets.loadingUses')}</p>}
         {model.uses.isError && (
           <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.uses.refetch()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.assets.usesFailed')}
+            </PanelFeedback>
+            <div className="desktop-asset-pagination">
+              <PanelButton
+                variant="subtle"
+                onClick={() => {
+                  closeButton.current?.focus();
+                  void model.uses.refetch();
+                }}
+              >
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           </>
         )}
         {data && (
           <>
             <p className="dashboard-info-note" data-testid="asset-use-total">
-              {tf(locale, 'app.assets.usageTotal', { count: data.entries.length })}
+              {tf(locale, 'app.assets.usageTotal', { count: data.total })}
             </p>
-            {data.entries.length === 0 && <p>{t(locale, 'app.assets.noUses')}</p>}
+            {data.total === 0 && !data.sensitivity?.linkedElsewhere && (
+              <p>{t(locale, 'app.assets.noUses')}</p>
+            )}
             {groups.map(({ key, total, entries }) => (
               <section key={key} className="desktop-asset-use-group">
                 <h3 className="dashboard-info-note">
@@ -173,6 +190,7 @@ export function DesktopAssetAssociations({
                 )}
               </section>
             ))}
+            <DesktopAssetSensitivity mode="uses" value={data.sensitivity} />
             {data.entries.length > limit && (
               <PanelButton onClick={() => setLimit(limit + 100)}>
                 {t(locale, 'app.assets.showMore')}

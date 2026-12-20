@@ -276,52 +276,6 @@
     ]
   },
   {
-    "scope": "assets-refresh-error",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "capturedAt": "2026-12-15T13:26:04.371Z",
-    "light": {
-      "image": "094f0221b5fbfe85",
-      "focused": 17
-    },
-    "dark": {
-      "image": "03743959a1b2f3b2",
-      "focused": 17
-    },
-    "files": {
-      "src/pages/DesktopProjectAssets.tsx": "e87e322cf4da011d"
-    },
-    "keyboard": "资料页控件逐项聚焦，排序菜单 Esc 返回，重试后可继续浏览。",
-    "error": "首次读取失败显示重试，刷新失败保留已有列表，覆盖无匹配结果。",
-    "related": [
-      {
-        "scope": "assets-load-error",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-15T13:26:00.610Z",
-        "light": {
-          "image": "b512cc6bcdf63979",
-          "focused": 9
-        },
-        "dark": {
-          "image": "f7b2e3f7838dff15",
-          "focused": 9
-        }
-      },
-      {
-        "scope": "asset-no-results",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-15T13:26:04.643Z",
-        "light": {
-          "image": "1b3c9cc933d44c12",
-          "focused": 9
-        },
-        "dark": {
-          "image": "48ea6a439b79929d",
-          "focused": 9
-        }
-      }
-    ]
-  },
-  {
     "scope": "dashboard-tabs",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "capturedAt": "2026-12-15T13:26:00.380Z",
@@ -2196,28 +2150,9 @@
     }
   },
   {
-    "capturedAt": "2026-12-12T14:02:54.444Z",
-    "scope": "asset-information",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "files": {
-      "src/styles/pages/desktop-project-assets.css": "2de5a410c52bc301"
-    },
-    "light": {
-      "image": "b72a0dcf118c4b6b",
-      "focused": 9
-    },
-    "dark": {
-      "image": "db52b9d7b88655d8",
-      "focused": 9
-    },
-    "keyboard": "Tab 1→2→3→4→5→6→7→8→0，Shift+Tab 8→7→6→5→4→3→2→1→0，关闭后 MAIN",
-    "error": "清空资料名称在字段下提示"
-  },
-  {
     "scope": "asset-card-actions",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "files": {
-      "src/pages/DesktopAssetCollection.tsx": "43074d203fc34abe",
       "src/pages/DesktopDashboardEntry.tsx": "d90305d9ba41bd29"
     },
     "keyboard": "空白位置单击聚焦，标题 Space 不打开，Shift+F10 展开菜单，Esc 返回标题。",
@@ -2988,7 +2923,6 @@
     "scope": "fieldwork-asset",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "9d541a473a392a74",
       "src/pages/DesktopCaptureFields.tsx": "33144a7822d49279",
       "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab",
       "src/pages/DesktopAssetLanguages.tsx": "1805132dae7faef3"
@@ -4007,39 +3941,6 @@
     "error": "项目读取返回后转入转写稿表单，继续完成录音导入。"
   },
   {
-    "capturedAt": "2026-12-20T01:05:35.525Z",
-    "scope": "asset-usage-locations",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "files": {
-      "src/pages/DesktopAssetAssociations.tsx": "a3d3bc80f4588055"
-    },
-    "light": {
-      "image": "1b37bb6a217c425a",
-      "focused": 1
-    },
-    "dark": {
-      "image": "b2b2d9047206aa66",
-      "focused": 1
-    },
-    "keyboard": "检查引用位置面板在亮暗主题的键盘焦点。",
-    "error": "引用位置面板只读，从页脚退出可回到素材列表。",
-    "related": [
-      {
-        "scope": "asset-usage-locations",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-20T01:05:22.893Z",
-        "light": {
-          "image": "67b165d45c5ee814",
-          "focused": 1
-        },
-        "dark": {
-          "image": "bd425c08bedaf12c",
-          "focused": 1
-        }
-      }
-    ]
-  },
-  {
     "capturedAt": "2026-12-15T01:54:27.190Z",
     "scope": "asset-checking",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
@@ -4056,40 +3957,6 @@
     },
     "keyboard": "检查核查面板在亮暗主题的键盘焦点。",
     "error": "核查结果继续显示素材的可用性和检查结果。"
-  },
-  {
-    "capturedAt": "2026-12-15T11:54:34.438Z",
-    "scope": "asset-delete",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "files": {
-      "src/pages/DesktopAssetLifecycleDialog.tsx": "769fc7d5916c63dd"
-    },
-    "light": {
-      "image": "f65f417125a5e78a",
-      "focused": 2
-    },
-    "dark": {
-      "image": "2d1276da30248379",
-      "focused": 2
-    },
-    "keyboard": "检查删除确认的页脚按钮在亮暗主题的焦点。",
-    "error": "正式删除前仍由页脚确认，取消会退出对话框。",
-    "related": [
-      {
-        "scope": "asset-delete",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-15T11:54:34.443Z",
-        "light": {
-          "image": "1a4ab836b593fbec",
-          "focused": 2
-        },
-        "dark": {
-          "image": "61b3048d5afc0c63",
-          "focused": 2
-        },
-        "result": "英文亮暗主题和焦点复核。"
-      }
-    ]
   },
   {
     "capturedAt": "2026-12-15T01:54:26.776Z",
@@ -5127,24 +4994,6 @@
     ]
   },
   {
-    "scope": "info-workspace-people",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-18T23:51:29.100Z",
-    "light": {
-      "image": "e9aab8a6abfd88ec",
-      "focused": 5
-    },
-    "dark": {
-      "image": "3b867ea7e6d76565",
-      "focused": 5
-    },
-    "files": {
-      "src/pages/ProjectParticipants.tsx": "50efc8e28348440b"
-    },
-    "keyboard": "检查搜索框、角色与选中人物的亮暗键盘焦点，详情在页内展示。",
-    "error": "英文搜索无匹配显示 0 people，隐藏详情。清空后恢复 1 person 和原人物，中文同步核对人数。"
-  },
-  {
     "scope": "info-workspace-leave",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "capturedAt": "2026-12-18T09:08:05.250Z",
@@ -5508,8 +5357,6 @@
       "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
       "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536",
       "src/pages/ParticipantFieldsPreview.tsx": "2b7420dcdd6fa1a2",
-      "src/pages/ParticipantProfile.tsx": "3dbbb33763dd54c6",
-      "src/pages/ParticipantRoles.tsx": "317c0f2dc90a1d2d",
       "src/styles/pages/participant-workspace.css": "6b129b8c49961074",
       "src/styles/participantFields.css": "ba23ec85fc10a5b5"
     },
@@ -5925,7 +5772,6 @@
       "src/pages/InterlocutorPicker.tsx": "27dc7b4faa6d2c65",
       "src/pages/ParticipantMaterials.tsx": "a19811378938303a",
       "src/pages/ParticipantSegmentLink.tsx": "122d5ec3067cf7d2",
-      "src/pages/ParticipantWorkspace.tsx": "8eafd39c48d57ca8",
       "src/pages/ProjectInfoWorkspace.tsx": "3f226f4295e390d6",
       "src/pages/SegmentPeopleChoices.tsx": "561e79bf013f547e",
       "src/pages/SelectedInterlocutors.tsx": "c32232df0cb6fc38",
@@ -6236,6 +6082,515 @@
         "dark": {
           "image": "27278a64a336853a",
           "focused": 12
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-material-only",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T02:24:41.395Z",
+    "light": {
+      "image": "e2ccb37f9f24268e",
+      "focused": 16
+    },
+    "dark": {
+      "image": "0d88bc7198ead258",
+      "focused": 16
+    },
+    "files": {
+      "src/pages/ParticipantWorkspace.tsx": "13a01fe177464545",
+      "src/pages/ParticipantProfile.tsx": "2cdef274a61bd86a",
+      "src/pages/ParticipantRoles.tsx": "cfb652a137759be3"
+    },
+    "keyboard": "操作更多菜单、取消删除及窄栏回目录，键盘可在保存与取消之间切换，清空角色后保存。",
+    "error": "材料分工仍在时删除只允许关闭，取消未引用档案删除后档案保留。",
+    "related": [
+      {
+        "scope": "participant-material-only",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:13.078Z",
+        "light": {
+          "image": "13526b9ed4c7beda",
+          "focused": 16
+        },
+        "dark": {
+          "image": "eb550992610fb06d",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "participant-more",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:41.620Z",
+        "light": {
+          "image": "b6301042a5ae5cfb",
+          "focused": 2
+        },
+        "dark": {
+          "image": "23be3aed7d67dd76",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-more",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:13.302Z",
+        "light": {
+          "image": "9151b28f4644dde8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "d31f121f5b6404ee",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-roles",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:53.412Z",
+        "light": {
+          "image": "2259ba58e5ab9834",
+          "focused": 15
+        },
+        "dark": {
+          "image": "48c7e7dcdea35aaa",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "participant-roles",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:25.079Z",
+        "light": {
+          "image": "d063b6599e18fd82",
+          "focused": 15
+        },
+        "dark": {
+          "image": "f7cf9392ae053ded",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "participant-delete-blocked",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:41.853Z",
+        "light": {
+          "image": "08af3e58bb294061",
+          "focused": 1
+        },
+        "dark": {
+          "image": "37b71b4c9bc29309",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "participant-delete-blocked",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:13.539Z",
+        "light": {
+          "image": "808d3c6f04e8027a",
+          "focused": 1
+        },
+        "dark": {
+          "image": "7ae994f7f88347de",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "participant-delete-confirm",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:52.660Z",
+        "light": {
+          "image": "616460298790f8a9",
+          "focused": 2
+        },
+        "dark": {
+          "image": "2df64d929a783139",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-delete-confirm",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:24.321Z",
+        "light": {
+          "image": "a7ed3a8f7a06a3a2",
+          "focused": 2
+        },
+        "dark": {
+          "image": "28189d6eecaf01af",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-narrow",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:55.186Z",
+        "light": {
+          "image": "25ea7d5f563d3c9b",
+          "focused": 11
+        },
+        "dark": {
+          "image": "c450d7d3f8f158c5",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "participant-narrow",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:26.753Z",
+        "light": {
+          "image": "ffeeef0a55db467b",
+          "focused": 11
+        },
+        "dark": {
+          "image": "eef494757832518a",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "participant-long",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:55.461Z",
+        "light": {
+          "image": "81f3f7eedaabe119",
+          "focused": 13
+        },
+        "dark": {
+          "image": "5b24be8b9607f66d",
+          "focused": 13
+        }
+      },
+      {
+        "scope": "participant-long",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:26.970Z",
+        "light": {
+          "image": "c4e6d79658f1a830",
+          "focused": 13
+        },
+        "dark": {
+          "image": "ea26a2585b70c383",
+          "focused": 13
+        }
+      }
+    ]
+  },
+  {
+    "scope": "info-workspace-people",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-20T02:22:49.932Z",
+    "light": {
+      "image": "635d8e407c3174ec",
+      "focused": 6
+    },
+    "dark": {
+      "image": "3450e52b6dc6d586",
+      "focused": 6
+    },
+    "files": {
+      "src/pages/ProjectParticipants.tsx": "989de1dc0a00556e"
+    },
+    "keyboard": "只读目录搜索空结果再清空，确认人数与材料组，亮暗逐控件焦点核验。",
+    "error": "无匹配时隐藏详情。只有材料角色时不误列未分配，不提供编辑动作。",
+    "related": [
+      {
+        "scope": "info-workspace-people",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-20T02:23:21.080Z",
+        "light": {
+          "image": "61820d26a389cbb4",
+          "focused": 6
+        },
+        "dark": {
+          "image": "cac81d81af4a797f",
+          "focused": 6
+        }
+      }
+    ]
+  },
+  {
+    "scope": "consent-card",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T02:24:58.722Z",
+    "light": {
+      "image": "8ecc10f00d1c53c0",
+      "focused": 2
+    },
+    "dark": {
+      "image": "a1e29b7e40c741e5",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/DesktopAssetCollection.tsx": "46f9fe2a63381eb1",
+      "src/pages/DesktopProjectAssets.tsx": "ea3099c01d47816d",
+      "src/pages/DesktopAssetSensitivity.tsx": "930d97981efad16e",
+      "src/styles/pages/desktop-project-assets.css": "1d8cfb1796effa9a"
+    },
+    "keyboard": "Shift+F10 从资料标题打开菜单，用 Esc 关闭弹窗。",
+    "error": "目录刷新失败时类别待核实，重试后更新。同原件其他记录显示提示，不重复计数。",
+    "related": [
+      {
+        "scope": "consent-card",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:30.004Z",
+        "light": {
+          "image": "ddac59cc65bcea43",
+          "focused": 2
+        },
+        "dark": {
+          "image": "6cbea89a4b63517a",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-retained-card",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:03.672Z",
+        "light": {
+          "image": "b3cf1460225fdf80",
+          "focused": 2
+        },
+        "dark": {
+          "image": "c595a0e1db5de90d",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-retained-card",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:35.121Z",
+        "light": {
+          "image": "4636bd84e0f8f4b2",
+          "focused": 2
+        },
+        "dark": {
+          "image": "03a81505888f4747",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-other-record",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:59.187Z",
+        "light": {
+          "image": "cab15f5f12b4e2f7",
+          "focused": 1
+        },
+        "dark": {
+          "image": "9996f0eb32ea2bf5",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-other-record",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:30.486Z",
+        "light": {
+          "image": "33d8d8f541ff49f5",
+          "focused": 1
+        },
+        "dark": {
+          "image": "663aafef308b19fa",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "consent-info",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T02:24:59.646Z",
+    "light": {
+      "image": "47d11453bb1cb1df",
+      "focused": 15
+    },
+    "dark": {
+      "image": "ff12b37969107975",
+      "focused": 15
+    },
+    "files": {
+      "src/pages/DesktopAssetForm.tsx": "34543ba4d45827aa"
+    },
+    "keyboard": "核对资料信息的键盘焦点、关闭及重开后关联人数。",
+    "error": "目录刷新失败时，详情独立重读并显示已解除关联，保留敏感标识。",
+    "related": [
+      {
+        "scope": "consent-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:31.005Z",
+        "light": {
+          "image": "18de78ec7b0f76c3",
+          "focused": 15
+        },
+        "dark": {
+          "image": "b87c000212d7d796",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:02.332Z",
+        "light": {
+          "image": "b9bce88bd7de1ceb",
+          "focused": 15
+        },
+        "dark": {
+          "image": "55c2c33c4d95f595",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:33.788Z",
+        "light": {
+          "image": "3c29fed0292c9faa",
+          "focused": 15
+        },
+        "dark": {
+          "image": "29ec4457ca666a2a",
+          "focused": 15
+        }
+      }
+    ]
+  },
+  {
+    "scope": "consent-uses",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T02:25:00.907Z",
+    "light": {
+      "image": "cb9890261cf11452",
+      "focused": 1
+    },
+    "dark": {
+      "image": "d8d6d51362813a08",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopAssetAssociations.tsx": "5e58fab44c15a2ff",
+      "src/pages/DesktopAssetLifecycleDialog.tsx": "09775f01150acc3a"
+    },
+    "keyboard": "从删除阻断进入使用位置。重试按 Enter 后焦点返回关闭，Esc 退出，双语 140% 检查。",
+    "error": "引用时禁用删除，读取失败不展示缓存计数。解除后进程重开用途归零，敏感类别保留。",
+    "related": [
+      {
+        "scope": "consent-uses",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:32.332Z",
+        "light": {
+          "image": "ad0d457384ea3215",
+          "focused": 1
+        },
+        "dark": {
+          "image": "4dde07ed1297009c",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-other-record",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:24:59.187Z",
+        "light": {
+          "image": "cab15f5f12b4e2f7",
+          "focused": 1
+        },
+        "dark": {
+          "image": "9996f0eb32ea2bf5",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-other-record",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:30.486Z",
+        "light": {
+          "image": "33d8d8f541ff49f5",
+          "focused": 1
+        },
+        "dark": {
+          "image": "663aafef308b19fa",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-blocked",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:00.676Z",
+        "light": {
+          "image": "4a28de2224a3a7e3",
+          "focused": 2
+        },
+        "dark": {
+          "image": "c11c8fde91aa600c",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-blocked",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:32.039Z",
+        "light": {
+          "image": "76c81e0578f57ec2",
+          "focused": 2
+        },
+        "dark": {
+          "image": "f653c10dec13cd2e",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-retry",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:01.355Z",
+        "light": {
+          "image": "fdae78e48a2e7304",
+          "focused": 2
+        },
+        "dark": {
+          "image": "8d49785f0b4ddacf",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-retry",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:32.843Z",
+        "light": {
+          "image": "094df6164b725631",
+          "focused": 2
+        },
+        "dark": {
+          "image": "99c0963c45517daa",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-retained-uses",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:04.143Z",
+        "light": {
+          "image": "99f3f4ba201d13e6",
+          "focused": 1
+        },
+        "dark": {
+          "image": "196367a52cf0aba5",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-retained-uses",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:25:35.615Z",
+        "light": {
+          "image": "322ea76816e47ab6",
+          "focused": 1
+        },
+        "dark": {
+          "image": "1c61b6758b18327a",
+          "focused": 1
         }
       }
     ]
