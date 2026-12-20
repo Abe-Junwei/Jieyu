@@ -147,6 +147,17 @@ components:
 
 颜色与尺寸以 `src/styles/tokens.css` 为准。UI 规范描述目标表达，不声明现有组件或运行行为已全部实现。
 
+## 墨色桌面工作区实测（2026-12-20）
+
+[精稿页 01–27](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=392:4667)记录本地 d3fd35a5 的中文桌面入口。各组左亮右暗，窗口 1466 × 888，03 为 1024 × 768。仅作为这些显示状态的现行依据，错误恢复、编辑行为和已采用的专题方案继续按各自规格执行。
+
+- 01–07、26–27 覆盖首页网格、列表、窄窗、项目资料、资料信息、全局回收站和备份中心、首次使用与无备份。全局中心按项目筛选，保留返回首页入口。
+- 08–13、25 对照 351:1193。项目没有字段定义时显示六项，有定义时追加自定义字段。地图只核对未联网时的控件与布局。
+- 14–18 为 720 × 680 的设置窗口，顺序为外观、快捷键、语言、播放、备份。快捷键编辑与备份恢复专项状态沿用 175:35631、175:35755 和 238:417。
+- 19–24 覆盖标注与分析选段前后、空词典和语料库查询入口。侧栏提示按当前实现保留，后续工作台能力以专项设计为准。
+
+左轨与按钮复用 11:30036、11:30052、11:29453、11:29484、11:29133、11:29159。颜色集 4:3 使用墨色 4:1 和 4:2，含 `--surface`、`--fg`、`--brand`、`--context-pane-selected`。图标及业务内容按实测布局绘制，示例替换为虚构卡朗语。复核使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep "Ink live sync"`，专项临时用例、截图与对照留在本机本轮可视化目录 `studio/runtime/research/ink/`。仅核对显示，未测试真实项目的恢复或写入。
+
 ## 青绿外观设计合同（Pixso，2026-12-16）
 
 [规范与状态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=0:1&node-id=336:93879) · [基础组件](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=336:75175) · [组合组件](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=336:85579) · [整页候选](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174)
