@@ -16,7 +16,13 @@ import {
   previewJybRestore,
 } from './JybService';
 import { exportProjectToJym, restoreJymAsNewProject } from './JymService';
-import { applyUserPreferences, readPackagedUserPreferences } from './userPreferencesBackup';
+import { APPEARANCE_KEY } from '../utils/desktopAppearance';
+import { restoreOverwriteSnapshot } from './overwriteSnapshotRestoreService';
+import {
+  applyUserPreferences,
+  readPackagedUserPreferences,
+  restoreRecordedUserPreferences,
+} from './userPreferencesBackup';
 
 vi.mock('../collaboration/cloud/projectCollaborationHistory', () => ({
   isProjectNeverCollaborated: () => true,
@@ -349,9 +355,7 @@ describe('AI preference snapshot uses vault effective values (#437)', () => {
 
     const after = await readCurrentUserPreferences(['jieyu.aiChat.settings']);
     expect(after[0]?.value).toBe(recorded[0]?.value);
-    expect(JSON.parse(after[0]!.value!)).toEqual(
-      packAiChatSettingsForBackup(loaded),
-    );
+    expect(JSON.parse(after[0]!.value!)).toEqual(packAiChatSettingsForBackup(loaded));
   });
 });
 
@@ -386,5 +390,93 @@ describe('AI preference null restore keeps absence (#453)', () => {
     expect(localStorage.getItem('jieyu.aiChat.settings')).toBeNull();
     const after = await readCurrentUserPreferences(['jieyu.aiChat.settings']);
     expect(after).toEqual([{ key: 'jieyu.aiChat.settings', value: null }]);
+  });
+});
+
+describe('JYB desktop appearance', () => {
+  it.each(['ink', null, 'invalid'])(
+    'restores only by opt-in and reverts to %s after reopening',
+    async (before) => {
+      await seed('appearance');
+      localStorage.setItem(APPEARANCE_KEY, 'qing');
+      const archive = await exportDatabaseToJyb({ includeMedia: false });
+      expect(libraryOf(archive).settings?.entries).toContainEqual({
+        key: APPEARANCE_KEY,
+        value: 'qing',
+      });
+      if (before) localStorage.setItem(APPEARANCE_KEY, before);
+      else localStorage.removeItem(APPEARANCE_KEY);
+
+      const changes: (string | null)[] = [];
+      const onRestore = (event: Event) => {
+        if ((event as CustomEvent).detail === APPEARANCE_KEY)
+          changes.push(localStorage.getItem(APPEARANCE_KEY));
+      };
+      window.addEventListener('jieyu-preferences-restored', onRestore);
+      try {
+        await importJybProjectsAsNew(archive);
+        await disasterRestoreFromJyb(archive);
+        expect(localStorage.getItem(APPEARANCE_KEY)).toBe(before);
+        expect(changes).toEqual([]);
+        const result = await disasterRestoreFromJyb(archive, { restorePreferences: true });
+        expect(result.restoredPreferenceKeys).toContain(APPEARANCE_KEY);
+        expect(localStorage.getItem(APPEARANCE_KEY)).toBe('qing');
+        db.close();
+        await db.open();
+        const restored = await restoreOverwriteSnapshot(result.snapshotSeq);
+        expect(restored.restoredPreferenceKeys).toContain(APPEARANCE_KEY);
+        const effective = before === 'invalid' ? 'ink' : before;
+        expect(localStorage.getItem(APPEARANCE_KEY)).toBe(effective);
+        expect(changes).toEqual(['qing', effective]);
+      } finally {
+        window.removeEventListener('jieyu-preferences-restored', onRestore);
+      }
+    },
+  );
+
+  it('ignores missing and invalid appearances at export, preview, restore and undo', async () => {
+    await seed('appearance');
+    const invalid = [{ key: APPEARANCE_KEY, value: 'unknown' }];
+    localStorage.setItem(APPEARANCE_KEY, 'unknown');
+    const archive = await exportDatabaseToJyb({ includeMedia: false });
+    expect(libraryOf(archive).settings?.entries.map((e) => e.key)).not.toContain(APPEARANCE_KEY);
+    localStorage.setItem(APPEARANCE_KEY, 'ink');
+    await disasterRestoreFromJyb(archive, { restorePreferences: true });
+    expect(readPackagedUserPreferences({ entries: invalid })).toEqual({
+      entries: [],
+      ignoredKeys: [APPEARANCE_KEY],
+    });
+    expect(await applyUserPreferences(invalid)).toEqual([]);
+    expect(await restoreRecordedUserPreferences(invalid)).toEqual([]);
+    expect(localStorage.getItem(APPEARANCE_KEY)).toBe('ink');
+  });
+
+  it('keeps an accessible snapshot after an appearance write fails', async () => {
+    await seed('appearance');
+    localStorage.setItem(APPEARANCE_KEY, 'ink');
+    const archive = await exportDatabaseToJyb({ includeMedia: false });
+    localStorage.setItem(APPEARANCE_KEY, 'qing');
+    const original = Storage.prototype.setItem;
+    const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (key === APPEARANCE_KEY) throw new Error('appearance quota');
+      original.call(this, key, value);
+    });
+    try {
+      await expect(disasterRestoreFromJyb(archive, { restorePreferences: true })).rejects.toThrow(
+        'appearance quota',
+      );
+    } finally {
+      failing.mockRestore();
+    }
+    expect(localStorage.getItem(APPEARANCE_KEY)).toBe('qing');
+    const [snapshot] = await listProjectOverwriteSnapshots(LIBRARY_SNAPSHOT_KEY);
+    expect(JSON.parse(snapshot!.snapshotJson).preferences).toContainEqual({
+      key: APPEARANCE_KEY,
+      value: 'qing',
+    });
   });
 });

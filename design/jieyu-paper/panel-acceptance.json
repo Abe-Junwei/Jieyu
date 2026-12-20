@@ -368,8 +368,7 @@
       "focused": 3
     },
     "files": {
-      "src/components/ContextMenu.tsx": "047d9eb55017d7a6",
-      "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
+      "src/components/ContextMenu.tsx": "047d9eb55017d7a6"
     },
     "keyboard": "底图菜单方向键、Home、End 逐项移动，Esc 回到切换地图，再点触发器收起，选择配置后焦点进入地址框。",
     "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
@@ -432,7 +431,6 @@
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
       "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
       "src/styles/foundation/desktop-motion.css": "022de207b930ad2b"
     },
@@ -573,9 +571,7 @@
       "focused": 4
     },
     "files": {
-      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000",
-      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66",
-      "src/styles/pages/desktop-transcription-workspace.css": "235e770f3e2c3711"
+      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000"
     },
     "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
     "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
@@ -663,7 +659,6 @@
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/DesktopApp.tsx": "f70db6aea43439be",
       "src/pages/DesktopManuscriptCreationDialog.tsx": "d84868a623f27459"
     },
     "light": {
@@ -1191,8 +1186,7 @@
     "scope": "corpus-query",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopCorpusQueryPanel.tsx": "d40c749341a2c682",
-      "src/styles/pages/desktop-project-read.css": "ed929ec75a67f47a"
+      "src/pages/DesktopCorpusQueryPanel.tsx": "d40c749341a2c682"
     },
     "light": {
       "image": "9b2b9534c29d2299",
@@ -2904,18 +2898,10 @@
     "files": {
       "src/pages/DesktopAssetForm.tsx": "08c234bec0bf4d6a",
       "src/pages/DesktopCaptureFields.tsx": "33144a7822d49279",
-      "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab",
       "src/pages/DesktopAssetLanguages.tsx": "09f98f84b3fc50aa"
     },
     "keyboard": "逐项聚焦语言、采集时间地点和页脚，保存后焦点回到查看来源资料。",
     "error": "结束日期早于开始值时定位结束日期。仅填写纬度零时聚焦经度，补齐后保存并重开核对。",
-    "exceptions": {
-      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
-      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
-      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
-      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
-      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
-    },
     "related": [
       {
         "scope": "fieldwork-asset",
@@ -4104,24 +4090,6 @@
     "error": "恢复失败后原项目仍保留，关闭提示后重试成功，当前项目不变。"
   },
   {
-    "capturedAt": "2026-12-15T07:39:26.152Z",
-    "light": {
-      "image": "6eb8d295b74ff6a4",
-      "focused": 7
-    },
-    "dark": {
-      "image": "326dc67775dc061c",
-      "focused": 7
-    },
-    "scope": "settings-shortcuts",
-    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "files": {
-      "src/styles/panels/settings-modal.css": "58815c6b90d1e8f8"
-    },
-    "keyboard": "核对设置页签和搜索框焦点，800×600 下 140% 字号可关闭。",
-    "error": "此页为快捷键列表，冲突错误在录制对话框验证。"
-  },
-  {
     "scope": "creation-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -5260,5 +5228,193 @@
         }
       }
     ]
+  },
+  {
+    "scope": "palette-settings",
+    "spec": "tests/e2e-desktop/appearance.spec.ts",
+    "capturedAt": "2026-12-20T05:33:02.709Z",
+    "light": {
+      "image": "a16bf282ef482430",
+      "focused": 10
+    },
+    "dark": {
+      "image": "0a1be5243a2433ae",
+      "focused": 10
+    },
+    "files": {
+      "src/DesktopApp.tsx": "926e4860e908ba6f",
+      "src/components/settings/SettingsAppearanceTab.tsx": "8e5f9eea286e323e",
+      "src/pages/DesktopSettingsDialog.tsx": "264b5c9231c8811f",
+      "src/styles/panels/settings-modal.css": "e1ef342f4e5d6984",
+      "src/styles/tokens.css": "9ade9d92a3ec791b"
+    },
+    "keyboard": "方向键在墨色和青绿之间切换，检查亮暗单选焦点和重开选中项。",
+    "error": "写入失败保留会话选择，重试成功清除提示，见 useDesktopPalette.test.ts。",
+    "exceptions": {
+      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
+      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
+      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。"
+    }
+  },
+  {
+    "scope": "motion-context-menu",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:33:11.806Z",
+    "light": {
+      "image": "2686ead956bacfd9",
+      "focused": 10
+    },
+    "dark": {
+      "image": "307c78b14e48fa8e",
+      "focused": 10
+    },
+    "files": {
+      "src/styles/foundation/context-menu.css": "1af9be6de411dd8d"
+    },
+    "keyboard": "检查转写右键菜单亮暗焦点、开关及界面焦点归还。",
+    "error": "关闭动画的菜单副本不参与交互，保留真实菜单背景。"
+  },
+  {
+    "scope": "microphone-unavailable",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-20T05:33:18.488Z",
+    "light": {
+      "image": "1d6c2fd3664917a8",
+      "focused": 1
+    },
+    "dark": {
+      "image": "9003401e16ae5a89",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/foundation/global-toast.css": "888f18f9d28c9650"
+    },
+    "keyboard": "亮暗检查错误提示关闭按钮可见焦点。",
+    "error": "没有麦克风时准确提示，关闭后可重试录音。"
+  },
+  {
+    "scope": "motion-context",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:43:09.822Z",
+    "light": {
+      "image": "03c88b190f3bf6c6",
+      "focused": 4
+    },
+    "dark": {
+      "image": "efd2774a24c2ef53",
+      "focused": 4
+    },
+    "files": {
+      "src/styles/pages/app-shell-layout.css": "4dc31e2039bbe526"
+    },
+    "keyboard": "亮暗检查上下文栏按钮的可见焦点与折叠操作。",
+    "error": "切换时保留选中项独立灰度，未改变墨色。"
+  },
+  {
+    "scope": "density-analysis",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:51.539Z",
+    "light": {
+      "image": "7c38674b60f626a7",
+      "focused": 8
+    },
+    "dark": {
+      "image": "8c4362bbfa3fd7e6",
+      "focused": 8
+    },
+    "files": {
+      "src/pages/DesktopScopeNote.tsx": "e9e11a62fac58496",
+      "src/styles/pages/desktop-project-read.css": "1f86186ca33be046"
+    },
+    "keyboard": "140% 下检查图节点笔记框和按钮亮暗焦点。",
+    "error": "对照生成节点数检查笔记入口，暗色输入框不能出现白底。",
+    "exceptions": {
+      "fc8ea9ba88f9a309": "笔记原生字段与操作使用青绿表面、字号及边框变量，保留墨色原生外观。",
+      "4397a8e84f66bff0": "节点笔记操作在同一行与输入框区分边界，长标签换行。",
+      "98141305a40a8f6b": "青绿笔记操作悬停沿用品牌浅底色。",
+      "54ba8bb0bbf5c015": "原生笔记控件在青绿下复用公共焦点尺寸和焦点色。"
+    }
+  },
+  {
+    "scope": "density-annotation",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:52.417Z",
+    "light": {
+      "image": "a0a83611889e1ab3",
+      "focused": 2
+    },
+    "dark": {
+      "image": "72e49fbe43964a7b",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/DesktopAnchoredNoteField.tsx": "40d7685119a4b92b"
+    },
+    "keyboard": "检查标注笔记框和操作按钮的键盘焦点。",
+    "error": "140% 下检查长按钮文案和相邻操作换行。"
+  },
+  {
+    "scope": "density-wave",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:54.403Z",
+    "light": {
+      "image": "4a88dece44628060",
+      "focused": 1
+    },
+    "dark": {
+      "image": "e8c87f55beb63b65",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/desktop-transcription-workspace.css": "2e1f3a1992992ff5"
+    },
+    "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
+    "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。",
+    "exceptions": {
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+    }
+  },
+  {
+    "scope": "hour-ruler",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:22:59.351Z",
+    "light": {
+      "image": "d67e927d21a3f556",
+      "focused": 1
+    },
+    "dark": {
+      "image": "34fcf65f1029ff12",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/timeline/time-ruler.css": "a532eb9d61e655ae"
+    },
+    "keyboard": "检查时间尺层头折叠按钮的明暗键盘焦点。",
+    "error": "实录超过三小时，140% 字号与窄窗核对相邻时间码间距和右端裁切。"
+  },
+  {
+    "scope": "metadata-recovery",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-20T06:23:37.125Z",
+    "light": {
+      "image": "88a2de393bda303a",
+      "focused": 1
+    },
+    "dark": {
+      "image": "18aaf8c2462fc519",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd1"
+    },
+    "keyboard": "800×568 用 Tab 聚焦查询保存结果，提示未关闭时按 Enter，核对来源和返回后的修订。",
+    "error": "未确认提示保持底部 64px，检查中英文弹窗的查询按钮和提示无交叠。",
+    "exceptions": {
+      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
+      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
+      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
+      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
+      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
+    }
   }
 ]

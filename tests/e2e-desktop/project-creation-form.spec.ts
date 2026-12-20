@@ -1,3 +1,4 @@
+import { expectThemeColor } from './appearance-color';
 import { expectInlineChoices } from './inline-choice-layout';
 import { fieldwork, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
@@ -617,9 +618,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await importRecording.check();
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-      await expect(importRecording).toHaveCSS('background-color', 'rgb(67, 56, 202)');
+      await expectThemeColor(importRecording, 'background-color', '--brand-solid');
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-      await expect(importRecording).toHaveCSS('background-color', 'rgb(91, 91, 214)');
+      await expectThemeColor(importRecording, 'background-color', '--brand-solid');
       await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('missing recording fixture');
@@ -1619,10 +1620,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(newLanguage).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           await newLanguage.hover();
           await expect(newLanguage).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-          await expect(newLanguage).toHaveCSS(
-            'background-color',
-            theme === 'light' ? 'rgb(245, 245, 245)' : /color\(srgb/,
-          );
+          if (theme === 'light')
+            await expectThemeColor(newLanguage, 'background-color', '--chrome-context-bg');
+          else await expect(newLanguage).toHaveCSS('background-color', /color\(srgb/);
           const hover = await newLanguage.evaluate(
             (button) => getComputedStyle(button).backgroundColor,
           );

@@ -118,6 +118,16 @@ if (typeof userDataDir === 'string' && userDataDir.length > 0) {
   app.setPath('userData', userDataDir);
 }
 
+// Run before Electron and ensureUserDataLayout populate an empty profile.
+function isFreshDesktopProfile(root: string): boolean {
+  try {
+    return fs.readdirSync(root).length === 0;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
+}
+
+const freshProfile = isFreshDesktopProfile(app.getPath('userData'));
 const SMOKE = process.argv.includes('--smoke');
 // Test runs keep the window hidden and out of the Dock so they never take focus.
 const HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW === '1';
@@ -1003,6 +1013,7 @@ async function openWindow(): Promise<BrowserWindow> {
   const win = new BrowserWindow({
     show: !process.argv.includes('--smoke') && !HIDE_WINDOW,
     webPreferences: {
+      additionalArguments: freshProfile ? ['--jieyu-fresh-profile'] : [],
       backgroundThrottling: !HIDE_WINDOW,
       preload,
       contextIsolation: true,

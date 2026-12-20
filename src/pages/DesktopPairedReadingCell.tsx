@@ -104,7 +104,7 @@ export function DesktopPairedReadingCell(props: {
   const { cell, editing, locale } = props;
   const key = textKey(cell.layerId, cell.unitId);
   const editingThis = editing.activeKey === key;
-  const focusButton = useRef<FocusOptions | null>(null);
+  const returnKeyboardFocus = useRef(false);
   const label = t(
     locale,
     props.translation
@@ -143,6 +143,10 @@ export function DesktopPairedReadingCell(props: {
           onCompositionStart={() => editing.draft.setComposing(true)}
           onCompositionEnd={() => editing.draft.setComposing(false)}
           onBlur={(event) => {
+            // A failed save can leave the editor open until a later pointer blur.
+            if (event.currentTarget.ownerDocument.documentElement.dataset.appearance === 'qing') {
+              returnKeyboardFocus.current = false;
+            }
             if (event.relatedTarget?.closest('.transcription-toast')) return;
             void editing.finish(key);
           }}
@@ -151,7 +155,7 @@ export function DesktopPairedReadingCell(props: {
             if (event.key === 'Escape') {
               event.preventDefault();
               event.stopPropagation();
-              focusButton.current = { preventScroll: true, focusVisible: false };
+              returnKeyboardFocus.current = true;
               void editing.cancel(key);
             }
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -162,7 +166,7 @@ export function DesktopPairedReadingCell(props: {
                 editing.next(cell.layerId, cell.unitId, nextText, cell.text);
                 return;
               }
-              focusButton.current = { preventScroll: true, focusVisible: false };
+              returnKeyboardFocus.current = true;
               void editing.finish(key);
             }
           }}
@@ -187,10 +191,12 @@ export function DesktopPairedReadingCell(props: {
       {props.untimed ? languageReview : null}
       <button
         ref={(node) => {
-          if (!node || !focusButton.current) return;
-          const options = focusButton.current;
-          focusButton.current = null;
-          node.focus(options);
+          if (!node || !returnKeyboardFocus.current) return;
+          returnKeyboardFocus.current = false;
+          node.focus({
+            preventScroll: true,
+            focusVisible: node.ownerDocument.documentElement.dataset.appearance === 'qing',
+          });
         }}
         type="button"
         dir="auto"
