@@ -1,7 +1,6 @@
 import { test, expect as baseExpect, type Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
-import Database from 'better-sqlite3';
-import { readFileSync, writeFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { hourClip, hourNavigation, expectFocusedNode } from './timeline-navigation.fixtures';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -87,6 +86,7 @@ async function checkMixed(page: Page) {
   await expect(pending.last()).toBeFocused();
   await expect(pending.last()).toHaveAccessibleDescription(/3 个句段/);
   await expect(one).toHaveClass(/timeline-annotation-selected/);
+  await expectFocusedNode(page, 'Pending B', /未赋时.*3 个句段/);
   await shot('range');
   // A range must not arm an edge on its primary unit behind the focused endpoint.
   await press('e');
@@ -114,6 +114,7 @@ async function checkMixed(page: Page) {
   await expect(pins.last()).toBeFocused();
   await expect(pins.last()).toHaveAttribute('aria-pressed', 'true');
   await expect(pins.last()).toHaveAccessibleDescription(/Events.*00:00:00.680/);
+  await expectFocusedNode(page, 'Event 680', /Events.*00:00:00.680/);
   await shot('point');
   await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'timeline-point-keys', {
     target: pins.last(),
@@ -143,70 +144,19 @@ async function checkMixed(page: Page) {
   await expect(two).toHaveAccessibleDescription(/1 个句段/);
 }
 
-// Optional long-media audit uses silence in an isolated project, never research audio.
-function hourClip(folder: string) {
-  const path = join(folder, 'clip.wav');
-  const wav = Buffer.alloc(44 + 16000 * 3660);
-  readFileSync(path).copy(wav, 0, 0, 44);
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.writeUInt32LE(wav.length - 44, 40);
-  writeFileSync(path, wav);
-  const db = new Database(join(folder, 'project.sqlite'));
-  try {
-    db.prepare("UPDATE media SET duration=?,sha256=? WHERE relpath='clip.wav'").run(
-      3660,
-      createHash('sha256').update(wav).digest('hex'),
-    );
-  } finally {
-    db.close();
-  }
-}
-async function hourNavigation(page: Page, session: string) {
-  const { layerId } = await clipLayer(page, session);
-  for (let i = 0; i < 30; i++) {
-    const startMs = 3590000 + i * 2000;
-    await desktopCall(page, session, 'units.create', {
-      layerId,
-      startMs,
-      endMs: startMs + 1500,
-      text: 'Hour ' + i,
-    });
-  }
-  const { timeline, go, press, shot } = keys(page);
-  await timeline();
-  const cards = page.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
-  const audio = page.locator('audio').first();
-  await expect
-    .poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration), { timeout: 15000 })
-    .toBeGreaterThan(3600);
-  await keys(page).open(page.getByTestId('desktop-wave-zoom').locator('summary'));
-  await go(page.locator('.desktop-tx-zoom-slider'));
-  await press('End');
-  await press('Escape');
-  await go(cards.first());
-  await press('ArrowRight');
-  for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowRight');
-  await expect(cards.last()).toBeFocused();
-  await expect(cards.last()).toBeInViewport();
-  await expect(cards.last()).toHaveAccessibleDescription(/01:00:48/);
-  await shot('hour');
-  await press('Home');
-  await expect(cards.first()).toBeFocused();
-  await expect(cards.first()).toBeInViewport();
-  expect(await audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBe(0);
-}
 for (const theme of ['light', 'dark'] as const)
   for (const appearance of ['qing', 'ink'] as const) {
     test('extended timeline keys ' + appearance + ' ' + theme, async () => {
       test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
-      test.setTimeout(60000);
+      const hour = process.env.JIEYU_NAV_HOUR === '1';
+      const recording = hour ? process.env.JIEYU_QA_RECORDING : undefined;
+      test.setTimeout(recording ? 180000 : 60000);
       const folder = mkdtempSync(join(tmpdir(), 'jy-nav-ext-'));
       const app = await launch('nav-extended', undefined, undefined, undefined, 'zh-CN');
       try {
         cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
         rmSync(join(folder, '.jieyu.lock'), { force: true });
-        const hour = process.env.JIEYU_NAV_HOUR === '1';
-        if (hour) hourClip(folder);
+        const duration = hour ? hourClip(folder, recording) : 0;
         await stubFolderDialog(app, folder);
         await rememberChosenSession(app);
         const page = await app.firstWindow();
@@ -220,7 +170,7 @@ for (const theme of ['light', 'dark'] as const)
         await chooseAppearance(page, appearance);
         const session = await chosenSessionId(app);
         if (hour) {
-          await hourNavigation(page, session);
+          await hourNavigation(page, session, duration);
           return;
         }
         const layerId = await seed(page, session);
@@ -246,6 +196,7 @@ for (const theme of ['light', 'dark'] as const)
         await expect(last).toBeFocused();
         await expect(last).toBeInViewport();
         await expect(last).toHaveAccessibleDescription(/第 55 段.*未赋时/);
+        await expectFocusedNode(page, 'Paragraph 55', /第 55 段.*未赋时/);
         await shot('text');
         await press('Shift+ArrowLeft');
         await expect(cards.filter({ hasText: /Paragraph 54/ })).toBeFocused();
