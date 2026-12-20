@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T14:18:06.804Z",
-  "aggregate": "38786d5f671789d89834e27a6e79568c437847b9223765fcfd213db2edfab9c8",
+  "generatedAt": "2026-12-20T14:51:18.898Z",
+  "aggregate": "830ad03cce9f2830ead969c3e75bcc6f76aa18784a1a129afa58078e77e23dd1",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -90,7 +90,7 @@
     "src/styles/panels/batch-operation.css": "cf7f5fca14a31155e31ff6e0395cdddec0d7ec54b99801f24d2ecee3d3192d55",
     "src/styles/panels/collaboration-conflict-drawer.css": "66f2e2c72d8b04abe69d048b13eb4bdc757373b5328bf989fe98324a2c00530f",
     "src/styles/panels/desktop-shortcut-settings.css": "a60348178b58d54b63f3fd015f993297f72208dd7ede8e134bfb3f29db60d536",
-    "src/styles/panels/desktop-transcription-status.css": "1f0198e77b9b4a564d9762971308abe5390ac329e5ec0c8a19bd601a6d8fe1bf",
+    "src/styles/panels/desktop-transcription-status.css": "bc2cfc6912d5118b92193cf496026e021795650bff8e9287b494b865e17debf5",
     "src/styles/panels/dev-error-aggregation.css": "673baa1939dae808b740dfe6a6be90bada1f120d936d4b6a7b29c3fec130103e",
     "src/styles/panels/layer-list.css": "ad5222d7e6e9483d6dab15dba2d6e146b1a6c6380b59aa074c9dc28f39d4c395",
     "src/styles/panels/left-rail-project-hub.css": "76fa6bc17bd50903bac5b613e73096ccf22c27dc730666bf69b72d3c4ba2ba0d",

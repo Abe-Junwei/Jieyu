@@ -3420,6 +3420,14 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
     await expect(pane).toHaveAttribute('aria-expanded', 'false');
     await expect(cards[0]!).toBeVisible();
+    // The pane's aria state changes before the card and waveform finish moving.
+    let previousBox: { x: number; width: number } | null = null;
+    await expect.poll(async () => {
+      const currentBox = await cards[0]!.boundingBox();
+      const stable = currentBox && currentBox.x === previousBox?.x && currentBox.width === previousBox.width;
+      previousBox = currentBox;
+      return stable;
+    }, { intervals: [100, 150] }).toBe(true);
     const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
       const box = await cards[index]!.boundingBox();
       const wave = await page.getByTestId('desktop-waveform').boundingBox();

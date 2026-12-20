@@ -47,14 +47,11 @@
   margin-inline: -4px;
 }
 
-/* Match the timeline scrollbar. Native non-overlay bars can exceed the 40px row. */
-.pnl-transcription-status__controls::-webkit-scrollbar {
-  height: 6px;
-}
-
-.pnl-transcription-status__controls::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--text-tertiary) 36%, transparent);
-  border-radius: var(--radius-pill);
+/* The global native thin scrollbar can take 10px on Linux. Let Electron
+   use the shared 6px ::-webkit-scrollbar rules instead. */
+.pnl-transcription-status .pnl-transcription-status__controls {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 
 .pnl-transcription-status__controls:empty {
