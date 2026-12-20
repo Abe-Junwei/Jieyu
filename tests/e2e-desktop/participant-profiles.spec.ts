@@ -1,3 +1,4 @@
+import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
 import { createParticipantProject } from './participant-project';
 import { checkConsentPicker, checkDirectory, setFontScale } from './participant-layout';
@@ -131,6 +132,11 @@ if (
           accessRights: { value: 'confidential', expectedRevision: 0 },
           operationId: randomUUID(),
         });
+        const custom = await call<{ id: string }>('customFields.createDefinition', {
+          name: { und: 'Field note' },
+          targetType: 'speaker',
+          fieldType: 'text',
+        });
         await call('customFields.createDefinition', {
           name: { und: 'Related person' },
           targetType: 'speaker',
@@ -263,11 +269,42 @@ if (
           .locator('summary')
           .filter({ hasText: zh ? '自定义字段' : 'Custom fields' })
           .click();
+        const fieldNote = content.getByLabel(/^Field note/);
+        await fieldNote.fill('First');
+        // Fail only the first lookup. Retry and subsequent choices use the real project.
+        await app.evaluate((main) => {
+          const handlers = (main as unknown as IpcHost).ipcMain._invokeHandlers;
+          const original = handlers.get('desktop:call')!;
+          handlers.set('desktop:call', async (...args) => {
+            if (args[2] !== 'customFields.searchReferences') return original(...args);
+            handlers.set('desktop:call', original);
+            throw new Error('Lookup unavailable');
+          });
+        });
         await content.getByLabel(/^Related person/).click();
         const picker = page.getByRole('dialog', {
           name: /^(Choose related objects|选择关联对象)$/,
         });
-        await expect(picker.getByRole('radio', { name: /Nima/ })).toBeVisible();
+        const retryLookup = picker.getByRole('button', { name: /^(Retry|重试)$/ });
+        await expect(retryLookup).toHaveClass(/panel-button--subtle/);
+        await retryLookup.focus();
+        await retryLookup.press('Enter');
+        const relatedPerson = picker.getByRole('radio', { name: /Nima/ });
+        await expect(relatedPerson).toBeVisible();
+        await expect(picker.getByRole('alert')).toHaveCount(0);
+        const clearSelection = picker.getByRole('button', { name: /^(Clear selection|清除选择)$/ });
+        for (const action of [
+          clearSelection,
+          picker.getByRole('button', { name: /^(Previous|上一页)$/ }),
+          picker.getByRole('button', { name: /^(Next|下一页)$/ }),
+        ])
+          await expect(action).toHaveClass(/panel-button--subtle/);
+        await expect(clearSelection).toBeDisabled();
+        await relatedPerson.check();
+        await expect(relatedPerson).toBeFocused();
+        await clearSelection.click();
+        await expect(relatedPerson).not.toBeChecked();
+        await expect(clearSelection).toBeDisabled();
         await capturePanelThemes(picker, 'related-objects');
         await page.keyboard.press('Escape');
         await expect(picker).toBeHidden();
@@ -346,14 +383,24 @@ if (
         await expect(originalPicker).toHaveValue('');
         await originalPicker.selectOption({ index: 1 });
         await expect(link.getByRole('checkbox')).not.toBeChecked();
-        await link.getByLabel(zh ? '开始时间' : 'Start time').fill('00:00:00.500');
+        const start = link.getByLabel(zh ? '开始时间' : 'Start time');
         const end = link.getByLabel(zh ? '结束时间' : 'End time');
-        await end.fill('00:00:02.500');
-        await expect(end).toHaveAttribute('aria-invalid', 'true');
+        const apply = button(zh ? '应用到草稿' : 'Apply to draft');
+        await link.getByRole('checkbox').check();
+        await expect(start).toHaveValue('');
+        await expect(end).toHaveValue('');
+        await expect(apply).toBeEnabled();
+        await start.fill('00:00:00.500');
+        for (const invalid of ['', '00:00:00.250', '00:00:00.500', '00:00:02.500']) {
+          await end.fill(invalid);
+          await expect(end).toHaveAttribute('aria-invalid', 'true');
+          await expect(apply).toBeDisabled();
+        }
         await capturePanelThemes(link, 'participant-proof-range-error');
         await end.fill('00:00:01.250');
         await expect(end).toHaveAttribute('aria-invalid', 'false');
-        const apply = button(zh ? '应用到草稿' : 'Apply to draft');
+        await expect(apply).toBeEnabled();
+        await link.getByRole('checkbox').uncheck();
         await expect(apply).toBeDisabled();
         await link.getByRole('checkbox').check();
         await capturePanelThemes(link, 'participant-proof');
@@ -419,6 +466,13 @@ if (
         await expect(content.locator('.info-summary')).toHaveCount(0);
         await expect(content.getByRole('checkbox', { checked: true })).toHaveCount(0);
         await content.getByLabel(zh ? '姓名' : 'Name', { exact: true }).fill('Private');
+        if (!(await fieldNote.isVisible()))
+          await content
+            .locator('summary')
+            .filter({ hasText: /自定义字段|Custom fields/ })
+            .click();
+        await expect(fieldNote).toHaveValue('');
+        await fieldNote.fill('Second');
         await alias.fill('Lin');
         await code.fill('Ｐ００１');
         await content.getByRole('checkbox', { name: speaker, exact: true }).check();
@@ -630,6 +684,8 @@ if (
           'participants.detail',
           { id: person.id },
         );
+        expect(first.data.fieldValues[custom.id]).toEqual('First');
+        expect(detail.data.fieldValues[custom.id]).toEqual('Second');
         expect(detail.data.fields).toMatchObject({
           code: 'R20',
           pseudonym: 'River',

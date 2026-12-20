@@ -343,6 +343,9 @@ if (enabled)
         await expect(view.locator('section.interlocutor-conflict')).toContainText('0 / 1');
         await view.getByRole('button', { name: /^(返回原选择|Return to selection)$/ }).click();
         await dismiss();
+        await expect(view.locator('.selected-interlocutor-row')).toHaveCount(3);
+        for (const index of [0, 1, 2])
+          await expect(card(index)).toHaveClass(/timeline-annotation-selected/);
         const pair = card(2);
         const top = pair.locator('[data-person-role="speaker"]');
         const bottom = pair.locator('[data-person-role="addressee"]');
