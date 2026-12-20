@@ -105,7 +105,7 @@ export function DesktopMediaPicker(props: {
           role="radiogroup"
           aria-label={t(locale, 'app.material.choose')}
         >
-          {items.slice(0, limit).map((item) => (
+          {items.slice(0, limit).map((item, index) => (
             <div
               className="desktop-media-option"
               key={item.asset.id}
@@ -125,14 +125,24 @@ export function DesktopMediaPicker(props: {
                   <span>{assetListSummary(item.content, locale)}</span>
                 </span>
               </label>
-              <PanelButton variant="ghost" disabled={disabled} onClick={() => setPreview(item)}>
+              <PanelButton
+                variant="subtle"
+                size="compact"
+                aria-label={
+                  items.length > 1
+                    ? `${t(locale, 'app.material.listen')} · ${t(locale, 'app.workspace.assets')} ${index + 1}`
+                    : undefined
+                }
+                disabled={disabled}
+                onClick={() => setPreview(item)}
+              >
                 {t(locale, 'app.material.listen')}
               </PanelButton>
             </div>
           ))}
         </div>
         {items.length > limit && (
-          <PanelButton disabled={disabled} onClick={() => setLimit(limit + 100)}>
+          <PanelButton variant="subtle" disabled={disabled} onClick={() => setLimit(limit + 100)}>
             {t(locale, 'app.assets.showMore')}
           </PanelButton>
         )}
@@ -142,7 +152,11 @@ export function DesktopMediaPicker(props: {
             <PanelFeedback level="error" role="alert">
               {t(locale, 'app.workspace.loadFailed')}
             </PanelFeedback>
-            <PanelButton onClick={() => void model.catalog.refetch()}>
+            <PanelButton
+              variant="subtle"
+              icon="RotateCcw"
+              onClick={() => void model.catalog.refetch()}
+            >
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </>
@@ -154,6 +168,7 @@ export function DesktopMediaPicker(props: {
           <>
             <p className="creation-hint">{t(locale, 'app.material.importHint')}</p>
             <PanelButton
+              variant="subtle"
               disabled={disabled || !props.host.chooseProjectAsset}
               onClick={() => void model.choose()}
             >

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
   type AssetCandidateView,
@@ -13,6 +13,7 @@ export function useDesktopAssetImportPicker(
   host: DesktopReadHost,
   sessionId: string,
   onImported?: (item: AssetCatalogItem | null) => void,
+  onCandidate?: (file: AssetCandidateView) => void,
 ) {
   const [candidate, setCandidate] = useState<AssetCandidateView | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -20,15 +21,17 @@ export function useDesktopAssetImportPicker(
   const binding = useRef<string | null>(null);
   const request = useRef<string | null>(null);
   const live = useRef(false);
-  useEffect(() => {
+  const { cancelProjectAssetChoice } = host;
+  useLayoutEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
       binding.current = null;
-      if (request.current)
-        void host.cancelProjectAssetChoice?.(sessionId, request.current).catch(() => {});
+      const active = request.current;
+      request.current = null;
+      if (active) void cancelProjectAssetChoice?.(sessionId, active).catch(() => {});
     };
-  }, [host, sessionId]);
+  }, [cancelProjectAssetChoice, sessionId]);
   const choose = async () => {
     if (request.current || binding.current || !host.chooseProjectAsset) return false;
 
@@ -50,7 +53,9 @@ export function useDesktopAssetImportPicker(
         );
         return false;
       }
-      setCandidate(result);
+      // Draft owners register disposal before a close can unmount the picker.
+      if (onCandidate) onCandidate(result);
+      else setCandidate(result);
       return true;
     } catch {
       if (live.current && request.current === requestId) setChooseFailed(true);

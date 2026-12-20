@@ -1,3 +1,5 @@
+import { checkPeoplePayload } from './peopleIntegrity';
+import type { PackageFiles } from './assetOrthography';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import Database from 'better-sqlite3';
 import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
@@ -17,24 +19,32 @@ const CATALOG_NUMBERS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Retention may overwrite only a package accepted by the same SQL/business boundary as restore. */
-export function assertCurrentProjectPayload(tables: Record<string, Row[]>): void {
+export function assertCurrentProjectPayload(
+  tables: Record<string, Row[]>,
+  files?: PackageFiles,
+): void {
   const db = new Database(':memory:');
   try {
     db.exec('PRAGMA foreign_keys=ON');
     db.exec(DESKTOP_PROJECT_SCHEMA_SQL);
-    insertProjectPayload(db, tables);
+    insertProjectPayload(db, tables, files);
   } finally {
     db.close();
   }
 }
 
-export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, Row[]>): void {
+export function insertProjectPayload(
+  db: SqliteDatabase,
+  tables: Record<string, Row[]>,
+  files?: PackageFiles,
+): void {
   const known = new Set(projectTableNames(db));
   for (const name of Object.keys(tables)) {
     if (!known.has(name)) throw new Error('desktop package table is unsupported');
   }
   if (known.size !== Object.keys(tables).length)
     throw new Error('desktop package table set is incomplete');
+  checkPeoplePayload(tables, files);
   const order = insertOrder(db, Object.keys(tables));
   const project = tables.project?.[0];
   const revision = project?.form_revision;
@@ -98,6 +108,7 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
           if (existing.n !== 0) throw new Error('unit text role is duplicated');
         }
         if (name === 'manuscripts' || name === 'media' || name === 'project_assets') {
+          if (name === 'manuscripts') storing.import_retracted = 0;
           deferred.push({ table: name, row });
           for (const col of DEFERRED_COLUMNS) storing[col] = null;
         }
@@ -114,13 +125,19 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
     for (const row of tables.project_assets ?? [])
       restoreAssetRevision.run(row.metadata_revision, row.id);
     for (const item of deferred) {
+      if (item.table === 'manuscripts') {
+        db.prepare(
+          'UPDATE manuscripts SET deleted_at=?,retain_until=?,reminder_shown_at=NULL,import_retracted=? WHERE id=?',
+        ).run(item.row.deleted_at, item.row.retain_until, item.row.import_retracted, item.row.id);
+        continue;
+      }
       const statement = db.prepare(
         `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,
       );
       // The package keeps the old shown-at. Import clears it, so that showing cannot authorize a purge.
       statement.run(item.row.deleted_at, item.row.retain_until, null, item.row.id);
     }
-    assertProjectBusinessIntegrity(db);
+    assertProjectBusinessIntegrity(db, files);
     if (db.prepare('PRAGMA foreign_key_check').all().length !== 0)
       throw new Error('desktop package references are invalid');
   });

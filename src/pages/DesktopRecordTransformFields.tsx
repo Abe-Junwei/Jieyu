@@ -9,7 +9,6 @@ import type {
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 
 const fieldLabels = {
-  addressee: 'workspace.annotation.addressee',
   ungrammatical: 'app.desktopTranscription.recordGrammar',
   actualForm: 'workspace.annotation.actualForm',
   targetForm: 'workspace.annotation.targetForm',

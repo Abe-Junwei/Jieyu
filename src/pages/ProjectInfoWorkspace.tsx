@@ -1,13 +1,12 @@
+import { useContext } from 'react';
+import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
+import { featureFlags } from '../ai/config/featureFlags';
+import { participantMemory } from './participantMemory';
+import { ParticipantWorkspace } from './ParticipantWorkspace';
+import { useProjectInfoSummary } from './useProjectInfoSummary';
 import type { useProjectRecordLeave } from './useProjectRecordLeave';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
-import { createDesktopClient, type ProjectLanguage } from '../app/desktopProjectReadPageAccess';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { FormActionBar } from '../components/ui/FormLayout';
@@ -18,7 +17,7 @@ import { DirectoryDisclosureState } from './DirectoryDisclosure';
 import { DesktopLanguageDirectory, type DirectoryContext } from './DesktopLanguageDirectory';
 import { revealGrowingField, updateSummary } from './projectInfoScroll';
 import { ProjectInfoDetails } from './ProjectInfoDetails';
-import { participantCount, ProjectParticipants, projectPeople } from './ProjectParticipants';
+import { participantCount, ProjectParticipants } from './ProjectParticipants';
 import '../styles/pages/project-info-workspace.css';
 
 const keys = {
@@ -38,6 +37,8 @@ type Props = {
   model: InfoModel;
   leave: ReturnType<typeof useProjectRecordLeave>;
   root: RefObject<HTMLDivElement | null>;
+  editingParticipant: boolean;
+  onParticipantEdit: (active: boolean) => void;
   tab: InfoTab;
   navigate: (tab: InfoTab | 'close') => void;
   feedback: ReactNode;
@@ -46,39 +47,6 @@ type Props = {
   cancel: () => void;
   onLocation: () => void;
 };
-function useSummaryData(
-  host: DesktopReadHost,
-  sessionId: string,
-  nodes: ProjectLanguage[],
-  loaded: boolean,
-) {
-  const [people, setPeople] = useState<Awaited<ReturnType<typeof projectPeople>> | null>();
-  const [profiles, setProfiles] = useState(new Map<string, ProjectLanguage>());
-  const [retry, refresh] = useState(0);
-  useEffect(() => {
-    if (!loaded) return;
-    let current = true;
-    const client = createDesktopClient({ desktopCall: host.desktopCall });
-    void projectPeople(client, sessionId).then(
-      (rows) => {
-        if (current) setPeople(rows);
-      },
-      () => {
-        if (current) setPeople(null);
-      },
-    );
-    void Promise.all(
-      nodes.map(async (node) => client.getLanguage(sessionId, node.id).catch(() => null)),
-    ).then((rows) => {
-      if (current)
-        setProfiles(new Map(rows.flatMap((row) => (row ? [[row.id, row] as const] : []))));
-    });
-    return () => {
-      current = false;
-    };
-  }, [host.desktopCall, sessionId, nodes, loaded, retry]);
-  return { people, profiles, retry: () => refresh((v) => v + 1) };
-}
 export function ProjectInfoWorkspace({
   host,
   sessionId,
@@ -92,6 +60,8 @@ export function ProjectInfoWorkspace({
   save,
   cancel,
   onLocation,
+  editingParticipant,
+  onParticipantEdit,
 }: Props) {
   const locale = useLocale();
   const title = t(locale, 'app.workspace.info');
@@ -101,8 +71,10 @@ export function ProjectInfoWorkspace({
   const [compact, setCompact] = useState(false);
   const header = useRef<HTMLDivElement>(null);
   const memory = useRef(new Map<string, Map<string, boolean>>());
+  const origin = useContext(ProfileOrigin);
+  const [participantState] = useState(() => origin ?? participantMemory());
   const scroll = useRef(new Map<string, number>());
-  const { people, profiles, retry } = useSummaryData(
+  const { people, directory, profiles, retry } = useProjectInfoSummary(
     host,
     sessionId,
     model.nodes,
@@ -115,6 +87,7 @@ export function ProjectInfoWorkspace({
   const known = counts.length === model.nodes.length;
   const total = (kind: 'places' | 'observations') =>
     counts.reduce((n, l) => n + (l.profile?.[kind]?.length ?? 0), 0);
+  const roster = featureFlags.desktopParticipantsEnabled ? directory : people;
   const summaries = {
     basic: '',
     languages: tf(locale, 'app.info.roleCounts', {
@@ -124,7 +97,7 @@ export function ProjectInfoWorkspace({
     orthographies: tf(locale, 'app.info.schemes', { count: model.schemes.length }),
     distribution: known ? tf(locale, 'app.info.places', { count: total('places') }) : '—',
     usage: known ? tf(locale, 'app.info.records', { count: total('observations') }) : '—',
-    people: people ? participantCount(locale, people.length) : '—',
+    people: roster ? participantCount(locale, roster.length) : '—',
     custom: tf(locale, 'app.projectInfo.complete', {
       done: model.definitions.filter((d) => snapshot?.fieldValues[d.id] != null).length,
       total: model.definitions.length,
@@ -261,7 +234,28 @@ export function ProjectInfoWorkspace({
                     tab={active}
                   />
                 ) : active === 'people' ? (
-                  <ProjectParticipants {...{ people, retry }} />
+                  featureFlags.desktopParticipantsEnabled ? (
+                    <ProfileNavigation.Provider
+                      value={{
+                        sessionId,
+                        memory: participantState,
+                        leave: (go) =>
+                          leave.guard(() => {
+                            navigate('close');
+                            requestAnimationFrame(go);
+                          }),
+                      }}
+                    >
+                      <ParticipantWorkspace
+                        editing={editingParticipant}
+                        key={sessionId}
+                        {...{ host, sessionId, leave, retry, directory, onParticipantEdit }}
+                        memory={participantState}
+                      />
+                    </ProfileNavigation.Provider>
+                  ) : (
+                    <ProjectParticipants {...{ people, retry }} />
+                  )
                 ) : (
                   <DesktopLanguageDirectory
                     key={active}

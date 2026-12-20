@@ -102,7 +102,12 @@ function PointRow({
           {point.label || t(locale, 'app.desktopTranscription.pointUntitled')}
         </PanelButton>
       )}
-      <PanelButton type="button" onClick={() => void api.deletePoint(point.id)}>
+      <PanelButton
+        variant="danger-subtle"
+        size="compact"
+        type="button"
+        onClick={() => void api.deletePoint(point.id)}
+      >
         {t(locale, 'app.desktopTranscription.pointDelete')}
       </PanelButton>
     </li>

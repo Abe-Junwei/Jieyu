@@ -37,38 +37,12 @@ function pushSegment(
   segmentsByLayerId[layerId] = existing;
 }
 
-const CONNECTOR_COLOR_PALETTE = [
-  {
-    base: 'color-mix(in srgb, var(--state-info-solid) 62%, transparent)',
-    active: 'color-mix(in srgb, var(--state-info-solid) 88%, transparent)',
-  },
-  {
-    base: 'color-mix(in srgb, var(--state-success-solid) 62%, transparent)',
-    active: 'color-mix(in srgb, var(--state-success-solid) 88%, transparent)',
-  },
-  {
-    base: 'color-mix(in srgb, var(--state-warning-text) 62%, transparent)',
-    active: 'color-mix(in srgb, var(--state-warning-text) 88%, transparent)',
-  },
-  {
-    base: 'color-mix(in srgb, var(--state-info-solid) 52%, var(--state-danger-solid) 10%)',
-    active: 'color-mix(in srgb, var(--state-info-solid) 74%, var(--state-danger-solid) 14%)',
-  },
-  {
-    base: 'color-mix(in srgb, var(--state-danger-solid) 62%, transparent)',
-    active: 'color-mix(in srgb, var(--state-danger-solid) 88%, transparent)',
-  },
-  {
-    base: 'color-mix(in srgb, var(--text-secondary) 62%, transparent)',
-    active: 'color-mix(in srgb, var(--text-primary) 88%, transparent)',
-  },
-] as const;
-
 export function getLayerLinkConnectorColors(colorIndex: number): { base: string; active: string } {
-  return (
-    CONNECTOR_COLOR_PALETTE[colorIndex % CONNECTOR_COLOR_PALETTE.length] ??
-    CONNECTOR_COLOR_PALETTE[0]
-  );
+  const index = Number.isInteger(colorIndex) && colorIndex >= 0 ? colorIndex % 6 : 0;
+  return {
+    base: `var(--timeline-link-color-${index})`,
+    active: `var(--timeline-link-color-active-${index})`,
+  };
 }
 
 export function buildLayerLinkConnectorLayout(

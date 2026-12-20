@@ -85,7 +85,7 @@ describe('daily project backup', () => {
       existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-26.jym')),
     ).toBe(true);
     expect(readFileSync(join(backupDir, 'upgrade.jym'))).toEqual(Buffer.from('keep'));
-    expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(before);
+    expect(readFileSync(join(projectDir, 'project.sqlite')).equals(before)).toBe(true);
 
     const packed = unzipSync(readFileSync(latest));
     expect(Buffer.from(packed['media/media-gone']!)).toEqual(gone);
@@ -132,7 +132,7 @@ describe('daily project backup', () => {
     expect(
       existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
     ).toBe(false);
-    expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(before);
+    expect(readFileSync(join(projectDir, 'project.sqlite')).equals(before)).toBe(true);
     project.close();
   });
 
@@ -265,7 +265,7 @@ describe('daily project backup', () => {
     expect(playableSamples(restoredDir, restored.db, 'media-two')).toEqual(secondSamples);
     restored.close();
     expect(() => importDesktopJym(projectDir, packed)).toThrow('import destination is not empty');
-    expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(source);
+    expect(readFileSync(join(projectDir, 'project.sqlite')).equals(source)).toBe(true);
     project.close();
   });
 
@@ -343,7 +343,7 @@ describe('daily project backup', () => {
     expect(() =>
       restoreDailyBackup({ backupDir, day: '2026-10-27', destination: projectDir }),
     ).toThrow('import destination is not empty');
-    expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(source);
+    expect(readFileSync(join(projectDir, 'project.sqlite')).equals(source)).toBe(true);
     expect(
       readFileSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym'))
         .byteLength,

@@ -116,7 +116,8 @@ export function DesktopPairedReadingCell(props: {
     <TimelineSegmentPeople
       locale={locale}
       speaker={props.speaker}
-      addressee={props.metadata?.addressee}
+      people={props.metadata?.people}
+      recipientLabel={props.metadata?.recipientLabel}
       onOpenRecord={props.metadata?.onOpenRecord}
     />
   );

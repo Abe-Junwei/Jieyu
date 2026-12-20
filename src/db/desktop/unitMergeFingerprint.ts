@@ -1,3 +1,4 @@
+import { readRecipients, recipientsOf } from './unitRecipients';
 import { readTextLanguageRanges } from './textLanguageWrite';
 import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
@@ -48,7 +49,7 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
     .all(unitId);
   const graph = db
     .prepare(
-      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint, addressee,
+      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint, speaker_id,parent_unit_id,
               source_range_review_required
        FROM units WHERE id = ?`,
     )
@@ -85,6 +86,7 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
           )
           .all(...targets);
   const kept = {
+    recipients: recipientsOf(readRecipients(db, unitId)),
     descendants: descendantTimes(db, [unitId]),
     texts,
     languages: (

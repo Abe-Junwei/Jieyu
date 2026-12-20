@@ -83,7 +83,9 @@ describe('manuscript reminder and purge', () => {
       parentId: seeded.layerId,
     }) as { id: string };
     requireDesktopSession(session.sessionId)
-      .db.prepare('INSERT INTO speakers (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+      .db.prepare(
+        "INSERT INTO speakers (id, name, created_at, updated_at, code, code_key) VALUES (?, ?, ?, ?, 'sp', 'SP')",
+      )
       .run('sp', '甲', PAST, PAST);
     const unit = callDesktopSession(session.sessionId, 'units.create', {
       layerId: seeded.layerId,
@@ -345,12 +347,9 @@ describe('manuscript reminder and purge', () => {
       `INSERT INTO project_asset_links (id, asset_id, manuscript_id, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)`,
     ).run('link-1', 'asset-1', seeded.manuscriptId, PAST, PAST);
-    db.prepare(`INSERT INTO speakers (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)`).run(
-      'sp-1',
-      '说话人',
-      PAST,
-      PAST,
-    );
+    db.prepare(
+      `INSERT INTO speakers (id, name, created_at, updated_at, code, code_key) VALUES (?, ?, ?, ?, \'sp\', \'SP\')`,
+    ).run('sp-1', '说话人', PAST, PAST);
     db.prepare(
       `INSERT INTO layer_lane_locks (layer_id, speaker_id, lane_index) VALUES (?, ?, ?)`,
     ).run(seeded.layerId, 'sp-1', 0);

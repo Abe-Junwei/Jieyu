@@ -197,10 +197,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const second = manuscripts.find((row) => row.title.und === 'Selected independent')!;
       expect(second).toMatchObject({ assetId: duplicate.asset.id, mediaId: original.media_id });
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
-      await page
-        .getByRole('button', { name: zh ? '新建文稿' : 'New transcript', exact: true })
-        .click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toHaveCount(0);
+      const create = page.getByRole('button', { name: zh ? '新建文稿' : 'New transcript', exact: true });
+      await expect(create).toBeEnabled();
+      await create.press('Enter');
       form = page.getByRole('dialog', { name: zh ? '新建转写稿' : 'New transcript', exact: true });
+      await expect(form).toBeVisible();
       await form
         .getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Empty then selected');

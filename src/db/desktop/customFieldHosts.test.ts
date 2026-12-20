@@ -1,3 +1,4 @@
+import { ensureProjectIdentity } from './projectIdentity';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -313,6 +314,7 @@ describe('custom field hosts', () => {
 function speakerProject() {
   const dir = folder();
   const project = openProject(dir);
+  ensureProjectIdentity(project.db, dir);
   const speaker = project.speakers.create({ name: 'A' });
   return { project, speaker: { ...speaker, dir } };
 }

@@ -1,3 +1,8 @@
+import { checkParticipantReceipt } from './desktopInputChecks';
+import { participantDetail, participantDirectory } from './participantRead';
+import { proofReplayFiles } from './participantProofFiles';
+import { participantProofIds, saveParticipant } from './participantWrite';
+import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { readLanguageRemoval } from './languageRemoval';
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
@@ -33,13 +38,14 @@ import {
   withVerifiedAssetContents,
   inspectAssetContent,
   readAssetCatalog,
+  readProjectAssetDetails,
   readManuscriptAttachments,
 } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
-import { getProjectAsset, listProjectAssets } from './projectAssets';
+import { listProjectAssets } from './projectAssets';
 import {
   patchProjectAsset,
   linkProjectAsset,
@@ -163,7 +169,13 @@ import { migrateDefinition, previewMigration } from './customFieldMigration';
 import { readLexemeLinks } from './referenceState';
 import { patchBibliography, redeliverBibliography } from './bibliographyFields';
 import { patchConversation, redeliverConversation } from './conversationFields';
-import { assignSpeaker, clearSpeaker } from './speakerAssign';
+import {
+  assertSpeakerAssignment,
+  assignSpeaker,
+  clearSpeaker,
+  assignmentResult,
+  resolveAssignedSpeaker,
+} from './speakerAssign';
 import { clearLaneLocks, listManuscriptLaneLocks, replaceLaneLocks } from './layerLaneLocks';
 import { createDirectorySpeaker, editDirectorySpeaker } from './speakerHistory';
 import { redeliverSpeaker } from './speakerFields';
@@ -422,6 +434,7 @@ const EDIT_METHODS = {
   'analysis.restore': 'analysis.restore',
   'analysis.split': 'analysis.split',
   'analysis.merge': 'analysis.merge',
+  participantSave: 'participants.save',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -650,7 +663,7 @@ const operationHandlers = {
   },
   'assets.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
-      getProjectAsset(ctx.db, input.assetId),
+      readProjectAssetDetails(ctx.db, input.assetId),
   },
   'assets.targets': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.targets']['check']>) =>
@@ -1359,7 +1372,10 @@ const operationHandlers = {
             : input.kind === 'assets.unlink' && 'assetId' in input.payload
               ? 'assets.unlink'
               : EDIT_METHODS[input.kind];
-      const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
+      const check =
+        method === 'participants.save'
+          ? checkParticipantReceipt
+          : (desktopOperations[method].check as (raw: Record<string, unknown>) => object);
       const { operationId: _ignored, ...payload } = check({
         ...input.payload,
         operationId: input.operationId,
@@ -1981,6 +1997,24 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
       redeliverSource(ctx.db, input.operationId),
   },
+  'participants.directory': { run: (ctx: ContractCtx) => participantDirectory(ctx.db) },
+  'participants.detail': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['participants.detail']['check']>) =>
+      participantDetail(ctx.db, ctx.sessionId, input.id),
+  },
+  'participants.save': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['participants.save']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'participantSave',
+          manuscriptId: () => null,
+          payload: { ...input },
+        },
+        () => saveParticipant(ctx.db, ctx.sessionId, input, assetScope(ctx)),
+      ),
+  },
   'speakers.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.patch']['check']>) =>
       editDirectorySpeaker(ctx.db, ctx.sessionId, input),
@@ -1998,26 +2032,34 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['speakers.createAndAssign']['check']>,
     ) =>
-      withEditReceipt(
+      resolveAssignedSpeaker(
         ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'createAndAssign',
-          payload: input,
-          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
-        },
-        () => {
-          if (input.name === '') throw new Error('speaker name is empty');
-          const speaker = createSpeaker(ctx.db, { name: input.name });
-          const assigned = assignSpeaker(ctx.db, { speakerId: speaker.id, unitIds: input.unitIds });
-          if (assigned.undo)
-            rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
-          return { speaker, units: assigned.units };
-        },
+        withEditReceipt(
+          ctx.db,
+          {
+            operationId: input.operationId,
+            kind: 'createAndAssign',
+            payload: input,
+            manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+          },
+          () => {
+            assertSpeakerAssignment(ctx.db, input);
+            if (input.name === '') throw new Error('speaker name is empty');
+            const speaker = createSpeaker(ctx.db, { name: input.name });
+            const assigned = assignSpeaker(ctx.db, {
+              speakerId: speaker.id,
+              unitIds: input.unitIds,
+            });
+            if (assigned.undo)
+              rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
+            return { speakerId: speaker.id, units: assignmentResult(assigned.units) };
+          },
+        ),
       ),
   },
   'speakers.list': {
-    run: (ctx: ContractCtx) => listSpeakers(ctx.db),
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.list']['check']>) =>
+      listSpeakers(ctx.db, input.manuscriptId),
   },
   'speakers.assign': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.assign']['check']>) =>
@@ -2030,10 +2072,11 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
         },
         () => {
+          assertSpeakerAssignment(ctx.db, input);
           const changed = assignSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
-          return changed.units;
+          return assignmentResult(changed.units);
         },
       ),
   },
@@ -2048,10 +2091,11 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
         },
         () => {
+          assertSpeakerAssignment(ctx.db, input);
           const changed = clearSpeaker(ctx.db, input);
           if (changed.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
-          return changed.units;
+          return assignmentResult(changed.units);
         },
       ),
   },
@@ -2626,7 +2670,7 @@ const operationHandlers = {
         () =>
           rememberCreatedManuscript(
             ctx,
-            createManuscript(ctx.db, { title: input.title, mediaId: null }),
+            createManuscript(ctx.db, { title: input.title, mediaId: null }, 'directText'),
           ),
       );
     },
@@ -3015,7 +3059,15 @@ function runContract(
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {
-      if (!interruptsHistory(method)) return run(ctx, input);
+      if (!interruptsHistory(method)) {
+        const finish =
+          method === 'assets.import'
+            ? undefined
+            : beginSourceStep(project.db, sessionId, method, input);
+        const result = run(ctx, input);
+        finish?.();
+        return result;
+      }
       const changedScopes = prepareHistoryInterruption(project.db, sessionId, method, input);
       const result = run(ctx, input);
       interruptHistory(sessionId, changedScopes(result), method);
@@ -3039,7 +3091,45 @@ function runContract(
         if (inspection.status === 'conflict') throw new Error('operation id conflict');
         if (inspection.status === 'committed') return inspection.result;
       }
-      assertUnitViewEdit(project.db, method, input);
+      const view = input.viewScope;
+      if (
+        view &&
+        (method === 'units.undo' ||
+          method === 'units.redo' ||
+          method === 'history.undo' ||
+          method === 'history.redo' ||
+          method === 'history.jump')
+      ) {
+        const books = readHistory().books.get(sessionId);
+        const id = view.manuscriptId;
+        const scope = method.startsWith('history.')
+          ? (input.scopeId as import('./sessionHistory').HistoryScope)
+          : manuscriptScope(id);
+        if (method === 'units.undo' || method === 'units.redo') {
+          if (
+            id !==
+            sessionEditManuscript(
+              sessionId,
+              typeof input.manuscriptId === 'string' ? input.manuscriptId : undefined,
+            )
+          )
+            throw Error('view targets do not belong to manuscript');
+        }
+        if (view.kind === 'units') {
+          const visible = new Set(view.unitIds);
+          const frames =
+            method === 'history.jump'
+              ? historyPath(books, epoch, desktopOperations['history.jump'].check(raw)).frames
+              : (books?.get(scope)?.[method.endsWith('.undo') ? 'undo' : 'redo'].slice(-1) ?? []);
+          for (const { edit } of frames)
+            if (
+              edit.kind === 'assign' &&
+              edit.undo.manuscriptId === id &&
+              edit.undo.units.some((row) => !visible.has(row.id))
+            )
+              throw Error('view excludes hidden unit');
+        }
+      } else assertUnitViewEdit(project.db, method, input);
       return execute();
     })();
   } finally {
@@ -3173,6 +3263,7 @@ export async function callDesktopSessionWithVerifiedFiles(
       method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
     );
   const ids: string[] = [];
+  const proofs: import('./participantWrite').ParticipantUndo['proofFiles'] = [];
   const registrations: Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {
@@ -3181,10 +3272,14 @@ export async function callDesktopSessionWithVerifiedFiles(
       audioTargets.add(target);
     }
   };
+  const replayProofs = proofReplayFiles();
   const verifyStep = (
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
+    if (frame?.edit.kind === 'participant') {
+      proofs.push(...replayProofs(frame.edit.undo, undo));
+    }
     if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
       const target = undo ? frame.edit.undo.before : frame.edit.undo.after;
       if (
@@ -3208,7 +3303,9 @@ export async function callDesktopSessionWithVerifiedFiles(
         undo ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
       );
   };
-  if (method === 'manuscripts.beginSourceAlignment') {
+  if (method === 'participants.save') {
+    ids.push(...participantProofIds(db, desktopOperations[method].check(input)));
+  } else if (method === 'manuscripts.beginSourceAlignment') {
     const checked = desktopOperations[method].check(input);
     sourceIds(checked.manuscriptId, checked.assetId);
   } else if (
@@ -3251,7 +3348,7 @@ export async function callDesktopSessionWithVerifiedFiles(
     const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
     verifyStep(frame, method.includes('undo'));
   }
-  if (ids.length === 0 && registrations.length === 0) return invoke();
+  if (ids.length === 0 && registrations.length === 0 && proofs.length === 0) return invoke();
   const isCurrent = () => {
     if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
     try {
@@ -3291,6 +3388,7 @@ export async function callDesktopSessionWithVerifiedFiles(
         return withManuscriptAudioBounds(ends, invoke);
       },
       registrations,
+      proofs,
     );
   } finally {
     for (const release of releases.reverse()) release();

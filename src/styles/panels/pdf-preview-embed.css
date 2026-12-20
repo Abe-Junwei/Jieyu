@@ -9,7 +9,7 @@
   max-width: 92vw;
   max-height: 86vh;
   background: var(--surface-panel);
-  border: 1px solid var(--state-info-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
@@ -28,8 +28,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--state-info-border);
-  background: var(--state-info-bg);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--gray-3);
   cursor: grab;
   user-select: none;
 }
@@ -51,9 +51,9 @@
 .transcription-pdf-preview-page-tag {
   font-size: var(--panel-typography-caption-size, calc(11px * var(--ui-font-scale, 1)));
   line-height: 1;
-  color: var(--state-info-solid);
-  background: var(--state-info-bg);
-  border: 1px solid var(--state-info-border);
+  color: var(--text-primary);
+  background: var(--gray-3);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-pill);
   padding: 4px 8px;
   white-space: nowrap;
@@ -66,7 +66,7 @@
 }
 
 .transcription-pdf-preview-nav {
-  border: 1px solid var(--state-info-border);
+  border: 1px solid var(--border-control);
   background: var(--surface-panel);
   color: var(--text-primary);
   border-radius: var(--radius-pill);
@@ -78,8 +78,8 @@
 }
 
 .transcription-pdf-preview-nav:hover:not(:disabled) {
-  background: var(--state-info-bg);
-  border-color: var(--state-info-border);
+  background: var(--gray-3);
+  border-color: var(--border-control);
 }
 
 .transcription-pdf-preview-nav:disabled {
@@ -88,7 +88,7 @@
 }
 
 .transcription-pdf-preview-close {
-  border: 1px solid var(--state-info-border);
+  border: 1px solid var(--border-control);
   background: var(--surface-panel);
   color: var(--text-primary);
   border-radius: var(--radius-pill);
@@ -105,8 +105,8 @@
 }
 
 .transcription-pdf-preview-close:hover {
-  background: var(--state-info-bg);
-  border-color: var(--state-info-border);
+  background: var(--gray-3);
+  border-color: var(--border-control);
 }
 
 .transcription-pdf-preview-frame {
@@ -132,7 +132,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
-  background: linear-gradient(180deg, var(--surface-panel) 0%, var(--state-info-bg) 100%);
+  background: linear-gradient(180deg, var(--surface-panel) 0%, var(--gray-3) 100%);
 }
 
 @media (max-width: 960px) {
@@ -147,11 +147,11 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .transcription-pdf-preview-close:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-pdf-preview-nav:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

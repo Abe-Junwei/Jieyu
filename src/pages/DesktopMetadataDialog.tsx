@@ -1,3 +1,4 @@
+import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
 import { useProjectRecordLeave } from './useProjectRecordLeave';
@@ -32,10 +33,12 @@ export function DesktopMetadataDialog({
   id,
   manuscript,
   onClose,
+  closeEditor,
   leaveRef,
   onSource,
   returnToSource,
   nested,
+  initialTab,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -46,6 +49,8 @@ export function DesktopMetadataDialog({
   onSource?: (id: string) => void;
   returnToSource?: boolean;
   nested?: boolean;
+  initialTab?: InfoTab;
+  closeEditor?: Ref<import('../desktop/projectClose').CloseEditor>;
   leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
@@ -55,7 +60,7 @@ export function DesktopMetadataDialog({
   const [sourceIntent, setSourceIntent] = useState<string | null>(null);
   const sourceButton = useRef<HTMLButtonElement>(null);
   const layout = page && featureFlags.desktopProjectInfoLayoutEnabled;
-  const [module, setModule] = useState<InfoTab>('basic');
+  const [module, setModule] = useState<InfoTab>(initialTab ?? 'basic');
   const destination = useRef<InfoTab | 'close' | null>(null);
   const finish = () => {
     const target = destination.current;
@@ -81,7 +86,21 @@ export function DesktopMetadataDialog({
     layout ? finish : undefined,
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const leave = useProjectRecordLeave(formRoot, layout && model.recordOpen);
+  const [editingParticipant, setEditingParticipant] = useState(false);
+  const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
+  useProjectCloseEditor(
+    closeEditor,
+    model,
+    leave,
+    editingParticipant,
+    layout ? setModule : page ? setTab : undefined,
+    () => {
+      nextAction.current = null;
+      destination.current = null;
+      leave.clear();
+      model.guard.blockerRef.current?.reset?.();
+    },
+  );
   useImperativeHandle(leaveRef, () => (next) => {
     if (model.busy || model.unknown || (!layout && model.recordOpen)) return;
     leave.guard(() => {
@@ -154,10 +173,17 @@ export function DesktopMetadataDialog({
   });
   return (
     <>
-      {!nested && <DesktopMetadataCloseGuard {...model.guard} />}
+      {!nested && (
+        <DesktopMetadataCloseGuard
+          {...model.guard}
+          unknown={model.guard.unknown || editingParticipant}
+        />
+      )}
       {layout ? (
         <ProjectInfoWorkspace
           {...{ host, sessionId, model, feedback, custom, save, leave }}
+          editingParticipant={editingParticipant}
+          onParticipantEdit={setEditingParticipant}
           tab={module}
           onLocation={() => {
             focusRole.current = 'location';

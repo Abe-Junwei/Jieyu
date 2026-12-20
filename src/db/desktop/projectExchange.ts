@@ -3,6 +3,7 @@ import {
   type AnalysisGraphPayload,
 } from '../../annotation/analysisGraphDomain';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
+import { readAssetSnapshot } from './projectAssets';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
@@ -13,7 +14,8 @@ import {
 } from './videoProxyArchive';
 import type { VideoOriginalProblem } from './videoProxyFiles';
 import { createHash, randomUUID } from 'node:crypto';
-import { INITIAL_SPEAKER_REVISIONS_JSON } from './speakers';
+import { scopePeople, finishScopedPeople, anonymizeVideoPeople } from './exchangePeople';
+import { checkPeoplePayload, assertPeopleIntegrity } from './peopleIntegrity';
 import {
   existsSync,
   mkdirSync,
@@ -148,7 +150,7 @@ export function exportDesktopJym(
   purpose: 'exchange' | 'backup' = 'exchange',
 ): Uint8Array {
   return withAssetFileSnapshot(db, () => {
-    const tables = snapshot(db);
+    const tables = snapshot(db, purpose);
     const unavailable = purpose === 'backup' ? new Map<string, VideoOriginalProblem>() : undefined;
     const media = readMediaFiles(folder, tables.media ?? [], unavailable);
     const videoProxies =
@@ -176,14 +178,16 @@ export function exportDesktopManuscriptJyt(
 ): Uint8Array {
   const selected = [...new Set(manuscriptIds)];
   const tables = manuscriptExchangeTables(db, selected);
+  scopePeople(tables);
   projectManuscriptCatalog(tables);
+  finishScopedPeople(tables);
   return pack(tables, selected, null, null, null);
 }
 
 function manuscriptExchangeTables(
   db: SqliteDatabase,
   selected: readonly string[],
-  readTables = snapshot,
+  purpose: 'exchange' | 'video' = 'exchange',
 ) {
   if (selected.length === 0) throw new Error('manuscript export needs a selection');
   for (const id of selected) {
@@ -192,7 +196,31 @@ function manuscriptExchangeTables(
     if (!row) throw new Error('manuscript is missing');
     if (row.deleted_at !== null) throw new Error('manuscript is deleted');
   }
-  return filterManuscripts(readTables(db), selected);
+  // Include equivalent originals in all three file stores before reducing a video package.
+  const tables = snapshot(db, purpose);
+  const sensitive = new Set(tables.asset_sensitivity!.map((row) => row.asset_id));
+  const protectedHashes = new Set<unknown>();
+  for (const [table, key] of [
+    ['media', 'media_id'],
+    ['attachment_files', 'file_id'],
+    ['project_source_files', 'source_file_id'],
+  ] as const) {
+    const ids = new Set(
+      tables.project_assets!.filter((row) => sensitive.has(row.id)).map((row) => row[key]),
+    );
+    for (const file of tables[table]!) if (ids.has(file.id)) protectedHashes.add(file.sha256);
+  }
+  if (purpose === 'video')
+    for (const name of Object.keys(tables))
+      if (!VIDEO_MANUSCRIPT_TABLES.has(name)) tables[name] = [];
+  const scoped = filterManuscripts(tables, selected);
+  if (
+    [...scoped.media!, ...scoped.attachment_files!, ...scoped.project_source_files!].some((file) =>
+      protectedHashes.has(file.sha256),
+    )
+  )
+    throw Error('restricted original');
+  return scoped;
 }
 
 function referencesSpeaker(value: unknown): boolean {
@@ -211,43 +239,6 @@ function removeSpeakerFields(fields: Row): boolean {
   return changed;
 }
 
-// Keep speaker grouping and lane locks without exporting a reusable identity or profile.
-function anonymizeVideoSpeakers(tables: Record<string, Row[]>): void {
-  const known = new Set((tables.speakers ?? []).map((row) => row.id));
-  const ids = new Map<string, string>();
-  const now = new Date().toISOString();
-  tables.speakers = [];
-  for (const row of [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])]) {
-    const source = row.speaker_id;
-    if (source === null) continue;
-    if (typeof source !== 'string' || !known.has(source)) throw new Error('speaker is missing');
-    let id = ids.get(source);
-    if (id === undefined) {
-      id = randomUUID();
-      ids.set(source, id);
-      tables.speakers.push({
-        id,
-        name: 'S' + ids.size,
-        pseudonym: null,
-        gender: null,
-        birth_year: null,
-        language_ids_json: null,
-        dialect: null,
-        accent: null,
-        role: null,
-        consent_status: null,
-        access_rights: null,
-        address: null,
-        notes_json: null,
-        field_revisions_json: INITIAL_SPEAKER_REVISIONS_JSON,
-        created_at: now,
-        updated_at: now,
-      });
-    }
-    row.speaker_id = id;
-  }
-}
-
 // A video manuscript package carries its annotations and the catalog rows they need.
 const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project',
@@ -256,6 +247,16 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project_assets',
   'fieldwork_metadata',
   'speakers',
+  'asset_people',
+  'asset_roles',
+  'asset_terms',
+  'manuscript_people',
+  'manuscript_roles',
+  'manuscript_terms',
+  'participant_terms',
+  'unit_recipients',
+  'speaker_consent_evidence',
+  'asset_sensitivity',
   'languages',
   'language_display_names',
   'language_aliases',
@@ -286,13 +287,10 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
 
 function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record<string, Row[]> {
   rejectPendingSourceEdit(db, manuscriptId);
-  const tables = manuscriptExchangeTables(db, [manuscriptId], (source) => {
-    const data = snapshot(source);
-    for (const name of Object.keys(data)) if (!VIDEO_MANUSCRIPT_TABLES.has(name)) data[name] = [];
-    return data;
-  });
+  const tables = manuscriptExchangeTables(db, [manuscriptId], 'video');
   tables.project = (tables.project ?? []).map((row) => ({ ...row, settings_json: '{}' }));
-  anonymizeVideoSpeakers(tables);
+  scopePeople(tables);
+  anonymizeVideoPeople(tables);
   // Language and graph extensions live inline, outside custom_field_values.
   for (const row of tables.languages ?? []) {
     const fields = JSON.parse(String(row.custom_fields_json)) as Row;
@@ -353,6 +351,37 @@ function hasVideoExchangeAuthorization(db: SqliteDatabase, assetId: string): boo
   );
 }
 
+/** Invalidate the save dialog when a reviewed identity, source or permission changes. */
+export function videoExchangeReviewKey(db: SqliteDatabase, manuscriptId: string) {
+  const tables = manuscriptExchangeTables(db, [manuscriptId], 'video');
+  const people = new Set([...tables.units!, ...tables.layer_lane_locks!].map((r) => r.speaker_id));
+  for (const row of [
+    ...tables.unit_recipients!,
+    ...tables.asset_people!,
+    ...tables.manuscript_people!,
+  ])
+    people.add(row.person_id);
+  const profiles = tables.speakers!.filter((row) => people.has(row.id));
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        tables.manuscripts,
+        tables.project_assets,
+        tables.units,
+        tables.unit_recipients,
+        tables.layer_lane_locks,
+        tables.manuscript_people,
+        tables.asset_people,
+        tables.asset_roles,
+        tables.manuscript_roles,
+        tables.asset_terms,
+        tables.manuscript_terms,
+        profiles,
+      ]),
+    )
+    .digest('hex');
+}
+
 export function canExportVideoManuscriptMedia(db: SqliteDatabase, manuscriptId: string): boolean {
   const tables = videoManuscriptTables(db, manuscriptId);
   const asset = tables.project_assets?.[0];
@@ -398,7 +427,7 @@ export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: st
     if (parsed.kind !== 'jym') return false;
     if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
       return false;
-    assertCurrentProjectPayload(parsed.tables);
+    assertCurrentProjectPayload(parsed.tables, parsed);
     return true;
   } catch {
     return false;
@@ -438,6 +467,9 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
   if (existsSync(folder) && readdirSync(folder).length > 0) {
     throw new Error('import destination is not empty');
   }
+  // Validate track-dependent bindings before creating media directories or publishing files.
+  if (parsed.tables.fieldwork_asset_languages?.some((row) => row.orthography_id !== null) === true)
+    assertCurrentProjectPayload(parsed.tables, parsed);
   const target = path.join(folder, 'project.sqlite');
   const files =
     expected === 'jym'
@@ -463,7 +495,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
     }
     const project = openProject(folder);
     try {
-      insertProjectPayload(project.db, parsed.tables);
+      insertProjectPayload(project.db, parsed.tables, parsed);
     } catch (error) {
       try {
         project.close();
@@ -481,10 +513,71 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
   }
 }
 
-function snapshot(db: SqliteDatabase): Record<string, Row[]> {
+// Ordinary packages carry current records. Old edit results can still contain retired identities.
+// Text origin is derived from creation receipts. Asset snapshots also need scope checks in keepRow.
+const EXCHANGE_ASSET_RECEIPTS = new Set([
+  'assets.import',
+  'assets.link',
+  'assets.unlink',
+  'assets.patch',
+]);
+
+function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Row[] {
+  const manuscripts = new Set(tables.manuscripts?.map((row) => row.id));
+  const assets = new Map<string, string>();
+  const retained: Row[] = [];
+  for (const row of tables.edit_receipts ?? []) {
+    // A retained file with unresolved cleanup requires the matching purge receipt on reopen.
+    if (row.kind === 'assets.purge' && row.manuscript_id === null) {
+      const result: unknown = JSON.parse(String(row.result_json));
+      if (isRecord(result) && result.state === 'unknown') retained.push(row);
+      continue;
+    }
+    if (!manuscripts.has(row.manuscript_id)) continue;
+    if (row.kind === 'createText' || row.kind === 'createConfigured') {
+      const result: unknown = JSON.parse(String(row.result_json));
+      if (row.kind === 'createConfigured' && (!isRecord(result) || result.mode !== 'text'))
+        continue;
+      // listManuscripts needs only the origin. Never replay a redacted result as a successful edit.
+      retained.push({
+        ...row,
+        operation_id: randomUUID(),
+        digest: '0'.repeat(64),
+        result_json: row.kind === 'createText' ? 'null' : '{"mode":"text"}',
+      });
+      continue;
+    }
+    if (typeof row.kind !== 'string' || !EXCHANGE_ASSET_RECEIPTS.has(row.kind)) continue;
+    const result: unknown = JSON.parse(String(row.result_json));
+    if (!isRecord(result) || !isRecord(result.asset) || typeof result.asset.id !== 'string')
+      continue;
+    const id = result.asset.id;
+    if (!assets.has(id)) assets.set(id, JSON.stringify(readAssetSnapshot(db, id)));
+    // A scoped asset can outlive its original description, capture data or link notes.
+    if (assets.get(id) === row.result_json) retained.push(row);
+  }
+  return retained;
+}
+
+function snapshot(
+  db: SqliteDatabase,
+  purpose: 'exchange' | 'backup' | 'video' = 'exchange',
+): Record<string, Row[]> {
   assertProjectAssetIntegrity(db);
+  assertPeopleIntegrity(db);
   const tables: Record<string, Row[]> = {};
-  for (const name of projectTableNames(db)) tables[name] = selectAll(db, name);
+  for (const name of projectTableNames(db)) {
+    // Diagnostic delivery summaries can reference people outside the exported manuscript.
+    tables[name] =
+      name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
+  }
+  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(db, tables);
+  if (purpose !== 'backup') {
+    for (const row of tables.manuscripts!)
+      Object.assign(row, { direct_text: 0, cloud_processing: 'unknown' });
+    for (const row of tables.project_assets!)
+      Object.assign(row, { sharing_allowed: 0, cloud_processing: 'unknown' });
+  }
   // A promoted attachment can still be held by local undo. Packages carry the live media copy.
   const mediaHashes = new Set(tables.media?.map((row) => row.sha256));
   tables.attachment_files = (tables.attachment_files ?? []).filter(
@@ -575,7 +668,7 @@ function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
   if (name === 'edit_receipts') {
     if (row.manuscript_id == null || !scope.wanted.has(String(row.manuscript_id))) return false;
-    if (typeof row.kind !== 'string' || !row.kind.startsWith('assets.')) return true;
+    if (row.kind === 'createText' || row.kind === 'createConfigured') return true;
     const result: unknown = JSON.parse(String(row.result_json));
     return (
       isRecord(result) &&
@@ -637,6 +730,10 @@ function pack(
   videoProxies?: Map<string, Uint8Array>,
 ): Uint8Array {
   const kind = media === null ? 'jyt' : 'jym';
+  if (media && attachments && sources) {
+    const files = { kind, media, attachments, sources };
+    checkPeoplePayload(tables, files);
+  }
   const manifest = {
     package: kind,
     formatVersion: DESKTOP_JYT_FORMAT_VERSION,

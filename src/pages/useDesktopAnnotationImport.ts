@@ -36,8 +36,10 @@ export function useDesktopAnnotationImport(
     project: MetadataSnapshot;
     languages: ProjectLanguage[];
     fields: CustomFieldDefinition[];
+    preview: Awaited<ReturnType<Client['previewImport']>> | null;
   } | null>(null);
   const [draft, setDraft] = useState({
+    people: {} as Record<string, string>,
     name: picked.fileName.replace(/\.[^.]+$/, ''),
     object: '',
     working: '',
@@ -65,13 +67,15 @@ export function useDesktopAnnotationImport(
     setState((s) => ({ ...s, busy: true, failed: false }));
     try {
       const overview = await client.getProjectOverview(sessionId);
-      const [project, languages, fields] = await Promise.all([
+      const [project, languages, fields, preview] = await Promise.all([
         client.getProjectMetadata(sessionId, overview.project.id),
         client.listLanguages(sessionId),
         client.listCustomFieldDefinitions(sessionId),
+        lexicon ? null : client.previewImport(sessionId, selection),
       ]);
       if (!current()) return;
       setData({
+        preview,
         project,
         languages,
         fields: fields.filter((f) => f.targetType === 'manuscript' || f.targetType === 'layer'),
@@ -135,6 +139,7 @@ export function useDesktopAnnotationImport(
     data !== null &&
     !lexicon &&
     (!draft.name.trim() ||
+      data.preview?.sources.some(({ source }) => !draft.people[source]) ||
       !draft.object ||
       !draft.working ||
       !validDesktopFields(
@@ -156,10 +161,21 @@ export function useDesktopAnnotationImport(
       fieldValues: draft.fields,
       layerFieldValues: draft.layerFields,
     };
+    const preview = data.preview;
+    const participants = preview && {
+      basis: preview.basis,
+      choices: preview.sources.map(({ source }) => {
+        const selected = draft.people[source];
+        if (selected === 'create') return { source, create: true as const };
+        const person = preview.candidates.find((p) => 'id:' + p.id === selected)!;
+        return { source, existing: person.id, revision: person.revision };
+      }),
+    };
     const input = {
       grantId: selection.grantId,
       ...(selection.rolesGrantId === undefined ? {} : { rolesGrantId: selection.rolesGrantId }),
       ...(lexicon ? {} : { configuration }),
+      ...(participants ? { participants } : {}),
     };
     const operationId = crypto.randomUUID();
     control.current.attempt = { input, operationId };
@@ -207,12 +223,23 @@ export function useDesktopAnnotationImport(
         await client.releaseImport(sessionId, next);
         return;
       }
-      await client.releaseImport(sessionId, selection);
+      let preview;
+      try {
+        preview = /\.lift$/i.test(next.fileName)
+          ? null
+          : await client.previewImport(sessionId, next);
+        await client.releaseImport(sessionId, selection);
+      } catch (error) {
+        await client.releaseImport(sessionId, next);
+        throw error;
+      }
       if (!current()) {
         await client.releaseImport(sessionId, next);
         return;
       }
       setSelection(next);
+      setDraft((d) => ({ ...d, people: {} }));
+      setData((d) => d && { ...d, preview });
       control.current.attempt = null;
       setState((s) => ({ ...s, consumed: false, unknown: false, exchangeFailed: false }));
     } catch {

@@ -710,8 +710,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
               : 'color-mix(in srgb, var(--state-success-solid) 18%, transparent)'
           : (cbRef.current.regionColor ??
             (activeRegionIdsRef.current?.has(region.id)
-              ? 'color-mix(in srgb, var(--state-info-solid) 22%, transparent)'
-              : 'color-mix(in srgb, var(--state-info-solid) 6%, transparent)'));
+              ? 'color-mix(in srgb, var(--theme-accent-solid) 22%, transparent)'
+              : 'color-mix(in srgb, var(--theme-accent-solid) 6%, transparent)'));
       const baseColor = defaultBaseColor;
 
       // WaveSurfer region DOM lives in an isolated internal tree; paint skipped stripes inline.
@@ -772,8 +772,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
               'color-mix(in srgb, var(--state-warning-solid) 22%, transparent)')
             : (cbRef.current.regionColor ??
               (activeRegionIdsRef.current?.has(r.id)
-                ? 'color-mix(in srgb, var(--state-info-solid) 22%, transparent)'
-                : 'color-mix(in srgb, var(--state-info-solid) 6%, transparent)')),
+                ? 'color-mix(in srgb, var(--theme-accent-solid) 22%, transparent)'
+                : 'color-mix(in srgb, var(--theme-accent-solid) 6%, transparent)')),
       }) as unknown as RegionHandle;
       // Alt+pointerdown: intercept native region drag so we can do sub-range selection
       const elForAlt = (handle as unknown as { element?: HTMLElement }).element;

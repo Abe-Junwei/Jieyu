@@ -170,6 +170,36 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
     ]);
   });
 
+  it('rejects a speaker operation id before creating or rotating alignment backups', async () => {
+    const f = setupDeletableAlignment();
+    const operationId = 'speaker-edit';
+    const { id } = call<{ id: string }>(f.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'First',
+    });
+    call(f.sessionId, 'speakers.patch', {
+      id,
+      operationId,
+      name: { expectedRevision: 0, value: 'Second' },
+    });
+    await expect(
+      completeSourceAlignmentWithBackup({
+        sessionId: f.sessionId,
+        backupDir: f.backupDir,
+        operationId,
+        manuscriptId: f.manuscript.id,
+        alignmentId: f.align.id,
+        expectedRevision: 0,
+        confirmedDigest: f.preview.previewDigest,
+      }),
+    ).rejects.toThrow('operation id conflict');
+    expect(readdirSync(f.backupDir)).toEqual([]);
+    expect(call(f.sessionId, 'units.list', { layerId: f.layer.id })).toMatchObject([
+      { id: f.kept.id },
+      { id: f.removed.id },
+    ]);
+  });
+
   it('creates verified backup, commits with verified receipt, and reuses receipt on unknown-outcome retry', async () => {
     const f = setupDeletableAlignment();
     expect(f.preview.backupRequired).toBe(true);

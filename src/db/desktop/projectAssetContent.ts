@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
+import { readAssetSensitivity, type AssetSensitivity } from './projectAssetSensitivity';
 import type Database from 'better-sqlite3';
 import {
   assetFileOf,
@@ -97,19 +98,21 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
 }
 /** Only recognized raster and media signatures can receive a serving capability. */
 export function previewFormat(
-  absolute: string,
+  source: string | Uint8Array,
   hint: string,
 ): {
   previewKind: 'image' | 'audio' | 'video' | null;
   mimeType: string | null;
 } {
-  const fd = openSync(absolute, 'r'),
-    bytes = Buffer.alloc(16);
-  try {
-    readSync(fd, bytes, 0, bytes.length, 0);
-  } finally {
-    closeSync(fd);
-  }
+  const bytes = Buffer.alloc(16);
+  if (typeof source === 'string') {
+    const fd = openSync(source, 'r');
+    try {
+      readSync(fd, bytes, 0, bytes.length, 0);
+    } finally {
+      closeSync(fd);
+    }
+  } else bytes.set(source.subarray(0, bytes.length));
   const ascii = bytes.toString('ascii');
   let mimeType: string | null = null;
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
@@ -124,7 +127,7 @@ export function previewFormat(
     mimeType = 'audio/mpeg';
   else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
     mimeType = 'audio/aiff';
-  else mimeType = readAssetMediaContainer(absolute, hint)?.mimeType ?? null;
+  else mimeType = readAssetMediaContainer(source, hint)?.mimeType ?? null;
   return {
     mimeType,
     previewKind:
@@ -211,7 +214,17 @@ export async function inspectAssetContent(
   }
 }
 
+// Read-only enrichment: derived sensitivity never belongs in undo or edit receipts.
+export function readProjectAssetDetails(db: Sqlite, assetId: string) {
+  return db.transaction(() => {
+    const snapshot = getProjectAsset(db, assetId);
+    const sensitivity = readAssetSensitivity(db, assetId).get(assetId);
+    return sensitivity ? { ...snapshot, sensitivity } : snapshot;
+  })();
+}
+
 export interface AssetCatalogItem {
+  sensitivity?: AssetSensitivity;
   asset: ProjectAssetRow;
   content: {
     status: 'present' | 'missing' | 'unsafe' | 'unresolved';
@@ -231,17 +244,21 @@ export function readAssetCatalog(
   folder: string,
   input: { query: string; deleted: boolean; assetId?: string },
 ): AssetCatalogItem[] {
+  const categories = readAssetSensitivity(db, input.assetId);
   if (input.assetId !== undefined) {
     if (input.query !== '' || input.deleted) throw new Error('asset lookup cannot combine filters');
     const asset = getProjectAsset(db, input.assetId).asset;
-    return asset.deleted_at === null ? [readAssetCatalogItem(db, folder, asset)] : [];
+    return asset.deleted_at === null ? [readAssetCatalogItem(db, folder, asset, categories)] : [];
   }
-  return listProjectAssets(db, input).map((asset) => readAssetCatalogItem(db, folder, asset));
+  return listProjectAssets(db, input).map((asset) =>
+    readAssetCatalogItem(db, folder, asset, categories),
+  );
 }
 function readAssetCatalogItem(
   db: Sqlite,
   folder: string,
   asset: ProjectAssetRow,
+  categories: Map<string, AssetSensitivity>,
 ): AssetCatalogItem {
   const file = assetContentFile(db, asset.id);
   const content: AssetCatalogItem['content'] = {
@@ -263,7 +280,7 @@ function readAssetCatalogItem(
         file.mimeType.startsWith('video/') ||
         file.mimeType === 'audio/webm' ||
         file.mimeType === 'audio/mp4' ||
-        (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm)$/i.test(file.relpath))
+        (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm|weba)$/i.test(file.relpath))
       ) {
         const container = readAssetMediaContainer(absolute, file.mimeType);
         if (container) Object.assign(content, container);
@@ -272,7 +289,8 @@ function readAssetCatalogItem(
       content.status = failureStatus(error);
     }
   }
-  return { asset, content };
+  const sensitivity = categories.get(asset.id);
+  return { asset, content, ...(sensitivity && { sensitivity }) };
 }
 
 export function readManuscriptAttachments(db: Sqlite, folder: string, manuscriptId: string) {
@@ -281,11 +299,12 @@ export function readManuscriptAttachments(db: Sqlite, folder: string, manuscript
   const links = db
     .prepare('SELECT * FROM project_asset_links WHERE manuscript_id=? ORDER BY created_at,id')
     .all(manuscriptId) as ProjectAssetLinkRow[];
+  const categories = readAssetSensitivity(db);
   return {
     manuscript: { id: manuscript.id, title: manuscript.title },
     entries: links.map((link) => ({
       link,
-      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset),
+      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset, categories),
     })),
   };
 }
@@ -300,6 +319,10 @@ export async function withVerifiedAssetContents<T>(
   isCurrent: () => boolean,
   run: () => T,
   registrations: readonly Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [],
+  proofs: readonly (import('./projectAssetReferences').AssetFile & {
+    relpath: string;
+    sha256: string;
+  })[] = [],
 ): Promise<T> {
   const facts = new Map<string, { stamp: string; digest: string }>();
   const releases: (() => void)[] = [];
@@ -308,6 +331,7 @@ export async function withVerifiedAssetContents<T>(
     const files = descriptors.map(({ file }) => file);
     for (const file of [
       ...files,
+      ...proofs.map(({ kind, id, relpath, sha256 }) => ({ relpath, sha256, file: { kind, id } })),
       ...registrations.map((media) => ({
         ...media,
         file: { kind: 'media' as const, id: media.id },
@@ -337,6 +361,9 @@ export async function withVerifiedAssetContents<T>(
     for (const { id, file } of descriptors)
       if (JSON.stringify(assetContentFile(db, id)) !== JSON.stringify(file))
         throw new Error('asset content verification is stale');
+    // No awaits remain. A synchronous jump can now unregister a medium it
+    // just detached from a profile. Keep leases owned by other callers intact.
+    if (proofs.length > 0) for (const release of releases.splice(0).reverse()) release();
     return withAssetFileDigests(facts, run);
   } finally {
     for (const release of releases.reverse()) release();

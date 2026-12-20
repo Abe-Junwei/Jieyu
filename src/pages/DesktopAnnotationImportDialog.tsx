@@ -8,7 +8,7 @@ import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useDesktopAnnotationImport } from './useDesktopAnnotationImport';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { t, useLocale } from '../i18n';
+import { tf, t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
 
 type Picked = Exclude<
@@ -123,6 +123,32 @@ export function DesktopAnnotationImportDialog(props: {
                           data?.languages.find((l) => l.id === member.languageId)?.name ?? {},
                           locale,
                         )}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ))}
+              {data.preview?.sources.map(({ source, name, tier }) => (
+                <FormField
+                  key={source}
+                  label={tf(locale, 'app.annotationImport.participant', { name, tier })}
+                  htmlFor={`annotation-person-${source}`}
+                >
+                  <select
+                    id={`annotation-person-${source}`}
+                    disabled={disabled}
+                    value={draft.people[source] ?? ''}
+                    aria-invalid={state.validation > 0 && !draft.people[source]}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      model.setDraft((d) => ({ ...d, people: { ...d.people, [source]: value } }));
+                    }}
+                  >
+                    <option value="">{t(locale, 'app.annotationImport.choose')}</option>
+                    <option value="create">{t(locale, 'app.annotationImport.create')}</option>
+                    {data.preview?.candidates.map((person) => (
+                      <option key={person.id} value={'id:' + person.id}>
+                        {person.label}
                       </option>
                     ))}
                   </select>

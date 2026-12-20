@@ -15,12 +15,14 @@ export function isWaveformVisualStyle(value: string): value is WaveformVisualSty
   return WAVEFORM_VISUAL_STYLE_OPTIONS.includes(value as WaveformVisualStyle);
 }
 
-export function getWaveformVisualStylePreset(style: WaveformVisualStyle | undefined): WaveformVisualStylePreset {
+export function getWaveformVisualStylePreset(
+  style: WaveformVisualStyle | undefined,
+): WaveformVisualStylePreset {
   switch (style) {
     case 'dense':
       return {
         waveColor: 'color-mix(in srgb, var(--text-secondary) 82%, transparent)',
-        progressColor: 'color-mix(in srgb, var(--state-info-border) 72%, var(--state-info-solid))',
+        progressColor: 'var(--theme-accent-hover)',
         cursorColor: 'var(--timeline-playhead-color, var(--state-danger-solid))',
         barWidth: 1,
         barGap: 1,
@@ -38,7 +40,7 @@ export function getWaveformVisualStylePreset(style: WaveformVisualStyle | undefi
     case 'line':
       return {
         waveColor: 'color-mix(in srgb, var(--text-primary) 72%, var(--border-soft))',
-        progressColor: 'color-mix(in srgb, var(--state-info-solid) 80%, var(--text-primary))',
+        progressColor: 'var(--theme-accent-solid)',
         cursorColor: 'var(--timeline-playhead-color, var(--state-danger-solid))',
         barWidth: 0,
         barGap: 0,
@@ -48,7 +50,7 @@ export function getWaveformVisualStylePreset(style: WaveformVisualStyle | undefi
     default:
       return {
         waveColor: 'color-mix(in srgb, var(--text-secondary) 70%, transparent)',
-        progressColor: 'var(--state-info-solid)',
+        progressColor: 'var(--theme-accent-solid)',
         cursorColor: 'var(--timeline-playhead-color, var(--state-danger-solid))',
         barWidth: 2,
         barGap: 1,

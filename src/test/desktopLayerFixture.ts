@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { readSpeakerAssignmentBasis } from '../db/desktop/speakerAssign';
 import { readUnitTextDraft } from '../db/desktop/textSave';
 import { prepareUnitTextEdit } from '../db/desktop/unitTextIdentity';
 import { registerMediaAsset } from '../db/desktop/projectAssets';
@@ -25,6 +27,21 @@ const fixtureSaveBases = new Map<string, import('../db/desktop/unitTextIdentity'
 export function callDesktopFixture(...args: Parameters<typeof callDesktopSession>) {
   const [sessionId, method, original] = args;
   let input = original;
+  // Legacy fixture setup only. Replays and concurrency tests pass their original snapshot explicitly.
+  if (
+    ['speakers.assign', 'speakers.clear', 'speakers.createAndAssign'].includes(method) &&
+    typeof original === 'object' &&
+    original !== null &&
+    !('assignmentBasis' in original)
+  ) {
+    const raw = original as { unitIds: string[]; speakerId?: string };
+    input = {
+      operationId: randomUUID(),
+      ...raw,
+      assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(sessionId).db, raw),
+    };
+  }
+
   if (
     (method === 'units.updateText' || method === 'units.inspectTextSave') &&
     typeof input === 'object' &&

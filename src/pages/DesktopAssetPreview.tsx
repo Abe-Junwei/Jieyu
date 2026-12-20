@@ -78,7 +78,9 @@ export function DesktopAssetPreview({
       {model.failed && (
         <>
           <p role="alert">{t(locale, 'app.assets.previewFailed')}</p>
-          <PanelButton onClick={model.retry}>{t(locale, 'app.dashboard.retry')}</PanelButton>
+          <PanelButton variant="subtle" icon="RotateCcw" onClick={model.retry}>
+            {t(locale, 'app.dashboard.retry')}
+          </PanelButton>
         </>
       )}
       {content && content.status !== 'ready' && (

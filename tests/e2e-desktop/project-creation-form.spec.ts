@@ -1,3 +1,4 @@
+import { setFontScale } from './participant-layout';
 import { expectThemeColor } from './appearance-color';
 import { expectInlineChoices } from './inline-choice-layout';
 import { fieldwork, tabbed } from './fieldwork-flags';
@@ -9,7 +10,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { launch, stubFolderDialog, desktopCall, restoreStartupSession } from './project-flow.fixtures';
+import {
+  launch,
+  stubFolderDialog,
+  desktopCall,
+  restoreStartupSession,
+} from './project-flow.fixtures';
 import type { ProjectLanguage } from '../../src/db/desktop/catalog';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
 import { buildCreationTestApp } from './creation-test-app';
@@ -95,6 +101,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('button', { name: labels.title, exact: true })).toHaveCount(0);
         return;
       }
+      await setFontScale(page, 100);
       await page
         .locator('.desktop-recent-projects')
         .getByRole('button', { name: labels.title, exact: true })
@@ -321,7 +328,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(emptyScheme.locator('option:checked')).toHaveText('Local writing');
       const remove = customLanguage.getByRole('button', { name: /^(Remove language|移除语言)/ });
       await customLanguage.locator('.creation-language-row').hover();
-      await expect(remove).toHaveCSS('opacity','1');
+      await expect(remove).toHaveCSS('opacity', '1');
       await remove.click();
       await expect(customLanguage).toHaveCount(0);
       await expect(spelling).not.toHaveValue('');
@@ -389,7 +396,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(details.locator('.form-action-bar')).toHaveCount(0);
         await details.getByRole('tab').first().press('ArrowRight');
         await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork) await expectInlineChoices(details.locator('.language-role-checks .panel-checkbox'), 2);
+        if (fieldwork)
+          await expectInlineChoices(details.locator('.language-role-checks .panel-checkbox'), 2);
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
         await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
@@ -499,11 +507,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (await page.locator('.dashboard-pane-backdrop').count())
         await page.keyboard.press('Escape');
       if (fieldwork) {
-        const current = await page.evaluate(() => (
-          window as unknown as { jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> } }
-        ).jieyuDesktop.restoreStartupProject());
+        const current = await page.evaluate(() =>
+          (
+            window as unknown as {
+              jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> };
+            }
+          ).jieyuDesktop.restoreStartupProject(),
+        );
         await desktopCall(page, current.sessionId, 'customFields.createDefinition', {
-          targetType: 'manuscript', fieldType: 'text', name: { und: 'Closeout note' }, required: false,
+          targetType: 'manuscript',
+          fieldType: 'text',
+          name: { und: 'Closeout note' },
+          required: false,
         });
       }
       await page
@@ -516,7 +531,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
         exact: true,
       });
-      await expectInlineChoices(manuscript.locator('label:has(> input[name="manuscript-recording"])'), 3);
+      await expectInlineChoices(
+        manuscript.locator('label:has(> input[name="manuscript-recording"])'),
+        3,
+      );
       await capturePanelThemes(manuscript, 'manuscript-create');
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
@@ -940,7 +958,6 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
     test.setTimeout(90_000);
     const zh = locale === 'zh-CN';
     const varietyLabel = zh ? '方言与土语' : 'Dialects and local varieties';
-    const addDialect = zh ? '添加方言' : 'Add dialect';
     const dialectLabel = zh ? '为「英语」添加方言' : 'Add dialect to English';
     const addLocal = (name: string) =>
       zh ? '为「' + name + '」添加土语' : 'Add local variety to ' + name;
@@ -1041,8 +1058,9 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await picker.fill('xho');
       await expect(results.getByRole('option', { name: zh ? '科萨语' : 'Xhosa' })).toBeVisible();
       await expect(options).toHaveCount(1);
-      expect((await results.boundingBox())!.height).toBe(
+      expect((await results.boundingBox())!.height).toBeCloseTo(
         (await options.first().boundingBox())!.height,
+        2,
       );
       await capturePanelThemes(
         dialog.locator('.creation-language-popover'),
@@ -1068,7 +1086,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       dialog = await openDialog();
       await selectEnglish(dialog, labels.object);
       const toggleName = `${labels.english} · ${varietyLabel}`;
-      await dialog.getByRole('button', { name: addDialect, exact: true }).press('Enter');
+      await dialog.getByRole('button', { name: dialectLabel, exact: true }).press('Enter');
       const cancelled = dialog.getByRole('textbox', { name: dialectLabel, exact: true });
       await cancelled.fill('Temporary dialect');
       await cancelled.press('Enter');
@@ -1076,7 +1094,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(toggle).toBeVisible();
       await dialog.locator('.creation-dialect-row button').click();
       await expect(toggle).toHaveCount(0);
-      await dialog.getByRole('button', { name: addDialect, exact: true }).click();
+      await dialog.getByRole('button', { name: dialectLabel, exact: true }).click();
       await cancelled.fill('Cancelled variety');
       await cancelled.press('Enter');
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -1120,7 +1138,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
           .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().x));
       const before = await rowPositions();
       await expect(dialog).not.toContainText('Cancelled variety');
-      const add = objectRole.getByRole('button', { name: addDialect, exact: true });
+      const add = objectRole.getByRole('button', { name: dialectLabel, exact: true });
       await expect(objectRole.locator('select + .creation-add-dialect')).toHaveCount(1);
       await add.click();
       await expect(objectToggle).toHaveCount(0);
@@ -1161,7 +1179,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const workingToggle = workingRole.getByRole('button', { name: toggleName });
       await workingToggle.click();
       await expect(workingRole).toContainText(vernacular);
-      await workingRole.getByRole('button', { name: addDialect, exact: true }).click();
+      await workingRole.getByRole('button', { name: dialectLabel, exact: true }).click();
       const workingDialect = workingRole.getByRole('textbox', { name: dialectLabel });
       await workingDialect.fill('Discarded dialect');
       await workingDialect.press('Enter');
@@ -1391,6 +1409,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let page = await app.firstWindow();
       const window = await app.browserWindow(page);
       await window.evaluate((win) => win.setContentSize(1280, 960));
+      await setFontScale(page, 100);
       await page
         .locator('.desktop-recent-projects')
         .getByRole('button', { name: labels.newProject, exact: true })
@@ -1457,15 +1476,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         const popup = form.locator('.creation-language-popover');
         const count = role === labels.object ? 2 : 1;
-        const text = locale === 'zh-CN'
-          ? `添加 ${count} 种语言`
-          : `Add ${count} language${count === 1 ? '' : 's'}`;
+        const text =
+          locale === 'zh-CN'
+            ? `添加 ${count} 种语言`
+            : `Add ${count} language${count === 1 ? '' : 's'}`;
         const confirm = popup.getByRole('button', { name: text, exact: true });
         const lastButton = popup.getByRole('button').last();
         await expect(lastButton).toHaveText(text);
         await confirm.click();
         await expect(popup).toHaveCount(0);
-        await expect(form.getByRole('region', { name: role }).locator('.creation-add-language')).toBeFocused();
+        await expect(
+          form.getByRole('region', { name: role }).locator('.creation-add-language'),
+        ).toBeFocused();
       }
       if (fieldwork) {
         await expect(form.locator('.creation-variety-toggle')).toHaveCount(0);
@@ -1599,8 +1621,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             const box = node.getBoundingClientRect();
             if (node.tagName !== 'SUMMARY') return box.height;
             const style = getComputedStyle(node.parentElement!);
-            return box.height + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
-              + parseFloat(style.borderTopWidth);
+            return (
+              box.height +
+              parseFloat(style.paddingTop) +
+              parseFloat(style.paddingBottom) +
+              parseFloat(style.borderTopWidth)
+            );
           }),
         );
         expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
@@ -1806,10 +1832,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editName).toBeFocused();
         await editor.locator('.language-parent').press('Enter');
         await expect(action(south)).toBeFocused();
-        const localTrigger = action(zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect');
+        const localTrigger = action(
+          zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect',
+        );
         await action(south).hover();
-        await expect(localTrigger).toHaveCSS('width','24px');
-        await expect(localTrigger).toHaveCSS('height','24px');
+        await expect(localTrigger).toHaveCSS('width', '24px');
+        await expect(localTrigger).toHaveCSS('height', '24px');
         await localTrigger.click();
         const localInput = childGroup.getByRole('textbox');
         await expect(localInput).toBeFocused();
@@ -1822,13 +1850,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await saveLanguage.click();
         await expect(action(river)).toBeVisible();
         await expect(removeChild).toBeDisabled();
-        await expect(childGroup.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.')).toHaveCount(0);
+        await expect(
+          childGroup.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.'),
+        ).toHaveCount(0);
         await expect(action(west)).toBeVisible();
-        const middle = async (name: string) => action(name).evaluate((node) => {
-          const box = node.getBoundingClientRect();
-          return box.top + box.height / 2;
-        });
-        expect(Math.abs(await middle(south) - await middle(river))).toBeLessThan(1);
+        const middle = async (name: string) =>
+          action(name).evaluate((node) => {
+            const box = node.getBoundingClientRect();
+            return box.top + box.height / 2;
+          });
+        expect(Math.abs((await middle(south)) - (await middle(river)))).toBeLessThan(1);
         const fork = await childGroup.locator('.variety-tree').evaluate((tree) => {
           const labels = [...tree.querySelectorAll('.variety-label')];
           const centers = labels.map((label) => {
@@ -1855,19 +1886,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await localInput.press('Enter');
         await expect(localInput).toHaveAttribute('aria-invalid', 'true');
         await localInput.fill('Lower river');
-        const y = (locator: Locator) => locator.evaluate((el) => {
-          const rect = el.getBoundingClientRect();
-          return rect.top + rect.height / 2;
-        });
+        const y = (locator: Locator) =>
+          locator.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.top + rect.height / 2;
+          });
         const upper = await middle(river);
         const lower = await y(localInput);
-        expect(Math.abs((upper + lower) / 2 - await middle(south))).toBeLessThan(1);
+        expect(Math.abs((upper + lower) / 2 - (await middle(south)))).toBeLessThan(1);
         expect(Math.abs(lower - upper - 64)).toBeLessThan(1);
         const treeEntry = childGroup.locator('.directory-local-entry');
         const entryBox = await treeEntry.boundingBox();
         const viewport = await childGroup.locator('.variety-scroll').boundingBox();
         const treeFooter = await editor.locator('.form-action-bar').boundingBox();
-        expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(viewport!.x + viewport!.width + 1);
+        expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(
+          viewport!.x + viewport!.width + 1,
+        );
         expect(entryBox!.y + entryBox!.height).toBeLessThanOrEqual(treeFooter!.y);
         await childGroup.evaluate((node) => node.scrollIntoView({ block: 'center' }));
         await capturePanelThemes(childGroup, 'directory-tree-fork');
@@ -1875,7 +1909,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(localTrigger).toBeFocused();
         await expect(saveLanguage).toHaveCount(0);
         await removeChild.focus();
-        await expect(page.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.')).toBeVisible();
+        await expect(
+          page.getByText(zh ? '请先移除下级条目。' : 'Remove the child entries first.'),
+        ).toBeVisible();
         await action(river).click();
         await expect(editName).toHaveValue(river);
         await editor.getByRole('tab').nth(2).click();
@@ -1884,13 +1920,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(schemeTree.locator('[aria-current=true]')).toHaveText(river);
         await expect(editor.locator('.scheme-path')).toContainText(south);
         await expect(editor.locator('.scheme-path')).toContainText(river);
-        const dialectName = schemeTree.getByRole('button', { name: south, exact: true }).locator('.directory-node');
-        const varietyName = schemeTree.getByRole('button', { name: river, exact: true }).locator('.directory-node');
+        const dialectName = schemeTree
+          .getByRole('button', { name: south, exact: true })
+          .locator('.directory-node');
+        const varietyName = schemeTree
+          .getByRole('button', { name: river, exact: true })
+          .locator('.directory-node');
         await expect(dialectName).toHaveCSS('font-size', '14px');
         await expect(varietyName).toHaveCSS('font-size', '16px');
         await expect(varietyName).toHaveCSS('font-weight', '600');
-        expect((await varietyName.boundingBox())!.x - (await dialectName.boundingBox())!.x).toBe(24);
-        await expect(schemeTree.locator('.directory-tree-row[data-selected=true]')).toHaveCSS('height', '44px');
+        expect((await varietyName.boundingBox())!.x - (await dialectName.boundingBox())!.x).toBe(
+          24,
+        );
+        await expect(schemeTree.locator('.directory-tree-row[data-selected=true]')).toHaveCSS(
+          'height',
+          '44px',
+        );
         await capturePanelThemes(editor, 'directory-scheme-tree');
         const branch = schemeTree.getByRole('button', { name: south, exact: true });
         const toggle = schemeTree
@@ -1992,7 +2037,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(childGroup.locator('[data-removed=true]')).toHaveCount(1);
         await capturePanelThemes(editor, 'directory-pending');
         await saveLanguage.click();
-        await expect(childGroup.getByText(south,{exact:true})).toHaveCount(0);
+        await expect(childGroup.getByText(south, { exact: true })).toHaveCount(0);
         await editName.focus();
         await editor.locator('.project-info-scroll').evaluate((node) => node.scrollTo(0, 0));
         await capturePanelThemes(editor, 'directory-profile');
@@ -2030,6 +2075,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(variants).toBeFocused();
         await expect(variants).toHaveAttribute('aria-invalid', 'true');
+        await capturePanelThemes(editor, 'directory-variant-error');
         await variants.fill('a ɑ');
         await interruptSave(app, 'after', 'orthographies.create');
         await action(zh ? '保存正字法' : 'Save orthography').click();
@@ -2108,18 +2154,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await setDefault.click();
         await expect(defaultRoles).toHaveText(workingRole);
         await editor.getByRole('tab').nth(1).click();
-        const bindings=editor.locator('.language-bindings');
+        const bindings = editor.locator('.language-bindings');
         const schemeRow = bindings.getByRole('listitem').filter({ hasText: 'Field script' });
-        const manage = bindings.getByRole('button', { name: zh ? '管理正字法' : 'Manage orthographies' });
+        const manage = bindings.getByRole('button', {
+          name: zh ? '管理正字法' : 'Manage orthographies',
+        });
         await expect(schemeRow).toContainText(workingRole);
         await expect(bindings.locator('select')).toHaveCount(0);
-        await bindings.evaluate(el=>el.scrollIntoView({block:'center'}));
-        await capturePanelThemes(bindings,'directory-bindings');
+        await bindings.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await capturePanelThemes(bindings, 'directory-bindings');
         const bindingSections = bindings.locator('summary');
         const titleBox = (await bindingSections.last().boundingBox())!;
         const manageBox = (await manage.boundingBox())!;
         expect(manageBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
-        expect(Math.abs(manageBox.x + manageBox.width - titleBox.x - titleBox.width)).toBeLessThan(2);
+        expect(Math.abs(manageBox.x + manageBox.width - titleBox.x - titleBox.width)).toBeLessThan(
+          2,
+        );
         const listBox = (await bindings.getByRole('list').boundingBox())!;
         expect(manageBox.y).toBeGreaterThan(listBox.y + listBox.height);
         await bindingSections.first().press('Space');
@@ -2137,12 +2187,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await bindings.locator('input').first().check();
         await expect(saveLanguage).toHaveCount(0);
         await schemeRow.click();
-        await expect(editor.getByRole('tab').nth(1)).toHaveAttribute('aria-selected','true');
+        await expect(editor.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
         await manage.click();
-        await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected','true');
-        await expect(editor.getByRole('heading',{name:'Field script'})).toBeVisible();
+        await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected', 'true');
+        await expect(editor.getByRole('heading', { name: 'Field script' })).toBeVisible();
         await schemeName.fill('Impact preview');
-        await expect(editor.getByRole('note')).toContainText(zh ? '项目默认方案' : 'Project defaults');
+        await expect(editor.getByRole('note')).toContainText(
+          zh ? '项目默认方案' : 'Project defaults',
+        );
         await capturePanelThemes(editor.locator('.scheme-editor'), 'directory-scheme-impact');
         await cancel();
         const longPrefix = zh
@@ -2448,7 +2500,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(
           await editor.locator('.directory-canvas').evaluate((canvas) => {
             const frame = canvas.parentElement!;
-            return canvas.clientWidth === frame.clientWidth && canvas.clientHeight === frame.clientHeight;
+            return (
+              canvas.clientWidth === frame.clientWidth && canvas.clientHeight === frame.clientHeight
+            );
           }),
         ).toBe(true);
         const marker = editor.locator('.directory-canvas .directory-pin');
@@ -2622,26 +2676,38 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const reopened = details.locator('.scheme-title select');
         await reopened.click();
         await reopened.locator('option').filter({ hasText: 'Field script' }).click();
-        await expect(details.locator('.scheme-editor input[name=name]')).toHaveValue('Field script');
+        await expect(details.locator('.scheme-editor input[name=name]')).toHaveValue(
+          'Field script',
+        );
         await expect(details.locator('.directory-content dd').nth(1)).toHaveText(
           locale === 'zh-CN' ? '工作语言' : 'Working languages',
         );
         await details.getByRole('tab').nth(1).click();
-        const checks=details.locator('.language-role-checks input');
+        const checks = details.locator('.language-role-checks input');
         await expect(checks).toHaveCount(2);
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).toBeChecked();
         await expect(details.locator('.language-bindings select')).toHaveCount(0);
-        await expect(details.locator('.language-bindings').getByRole('listitem').filter({ hasText: 'Field script' }))
-          .toContainText(locale === 'zh-CN' ? '默认用于 工作语言' : 'Default for Working languages');
+        await expect(
+          details
+            .locator('.language-bindings')
+            .getByRole('listitem')
+            .filter({ hasText: 'Field script' }),
+        ).toContainText(locale === 'zh-CN' ? '默认用于 工作语言' : 'Default for Working languages');
         await expect(details.locator('.directory aside .directory-choice')).toHaveCount(2);
         await details.locator('.directory aside .directory-choice[aria-current=false]').click();
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).not.toBeChecked();
       } else {
         if (tabbed) await details.getByRole('tab').nth(1).click();
-        await expect(details.getByRole('region', { name: labels.object }).locator('.creation-language-member')).toHaveCount(2);
-        await expect(details.getByRole('region', { name: labels.working }).locator('.creation-language-member')).toHaveCount(1);
+        await expect(
+          details.getByRole('region', { name: labels.object }).locator('.creation-language-member'),
+        ).toHaveCount(2);
+        await expect(
+          details
+            .getByRole('region', { name: labels.working })
+            .locator('.creation-language-member'),
+        ).toHaveCount(1);
       }
       if (process.env.JIEYU_PACKAGED_APP) {
         const { DatabaseSync } = await import('node:sqlite');
@@ -2653,7 +2719,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           readOnly: true,
         });
         try {
-          expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 50 });
+          expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 51 });
           expect(db.prepare('SELECT description FROM language_distribution_places').all()).toEqual([
             { description: 'Test valley' },
           ]);

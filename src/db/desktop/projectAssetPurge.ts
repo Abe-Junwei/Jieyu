@@ -3,6 +3,7 @@ import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
+import { canPreserveSensitivity, purgeAssetRecord } from './projectAssetPurgeSensitivity';
 import { assetContentFile, assetFileStamp, type AssetContentFile } from './projectAssetContent';
 import { assetHasUsage, projectAssetUsage, type AssetLifecycleEdit } from './projectAssetLifecycle';
 import { assertAssetFileReady, assetFileHeld, assetFilePinned } from './projectAssetReferences';
@@ -55,7 +56,8 @@ function blocker(
   if (asset.deleted_at === null || asset.retain_until === null) return 'active';
   if (assetHasUsage(projectAssetUsage(db, asset.id))) return 'referenced';
   if (assetFilePinned(db, file.file)) return 'pinned';
-  if (sessionHeldAssetId(asset.id)) return 'held';
+  if (sessionHeldAssetId(asset.id) || !canPreserveSensitivity(db, asset.id, file.sha256))
+    return 'held';
   if (!ignoreUnresolved) {
     try {
       assertAssetFileReady(db, file.file, true);
@@ -169,7 +171,7 @@ export async function purgeProjectAsset(
       () => {
         const file = checked(db, input);
         if (shared(db, file, input.assetId)) {
-          db.prepare('DELETE FROM project_assets WHERE id=?').run(input.assetId);
+          purgeAssetRecord(db, input.assetId, file.sha256);
           removeFrames(sessionId, assetHistoryFrames(sessionId, input.assetId));
           return { assetId: input.assetId, state: 'purged', fileRemoved: false };
         }
@@ -257,7 +259,7 @@ export async function purgeProjectAsset(
         live.relpath !== file.relpath
       )
         return initial;
-      db.prepare('DELETE FROM project_assets WHERE id=?').run(input.assetId);
+      purgeAssetRecord(db, input.assetId, file.sha256);
       const table = {
         media: 'media',
         source: 'project_source_files',

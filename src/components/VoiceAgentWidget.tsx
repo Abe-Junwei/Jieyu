@@ -1035,10 +1035,10 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               y1="0"
                               y2="0"
                             >
-                              <stop offset="0%" stopColor="var(--state-info-solid)" />
+                              <stop offset="0%" stopColor="var(--theme-accent-solid)" />
                               <stop
                                 offset="100%"
-                                stopColor="color-mix(in srgb, var(--state-info-solid) 70%, var(--surface-panel))"
+                                stopColor="color-mix(in srgb, var(--theme-accent-solid) 70%, var(--surface-panel))"
                               />
                             </linearGradient>
                           </defs>

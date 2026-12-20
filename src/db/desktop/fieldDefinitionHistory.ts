@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { withEditReceipt } from './editReceipts';
 import { hostScopes } from './historyInvalidation';
 import { getProjectIdentity } from './projectIdentity';
-import { rememberHistoryFrame, type HistoryScope } from './sessionHistory';
+import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
 import {
   locateCustomFieldValues,
   readLocatedValue,
@@ -17,6 +17,7 @@ type Db = InstanceType<typeof Database>;
 type Row = Record<string, string | number | null>;
 type Snapshot = { definition: Row; options: Row[]; values: FieldConversion[] };
 export interface FieldDefinitionUndo {
+  sessionId: string;
   id: string;
   before: Snapshot | null;
   after: Snapshot;
@@ -88,6 +89,7 @@ export function editFieldDefinition(
         {
           kind: 'fieldDefinition',
           undo: {
+            sessionId,
             id,
             before,
             after,
@@ -106,12 +108,42 @@ function insert(db: Db, table: 'custom_field_definitions' | 'custom_field_option
     `INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`,
   ).run(...Object.values(row));
 }
+// A definition can be used by several participant frames. Walk just this
+// version interval, stopping at the next edit of the same definition.
+function advanceSpeakerDefinition(
+  db: Db,
+  undo: FieldDefinitionUndo,
+  forward: boolean,
+  from: number,
+  to: number,
+) {
+  const stack = editHistory()
+    .books.get(undo.sessionId)
+    ?.get(`project/${getProjectIdentity(db)!.id}`)?.[forward ? 'redo' : 'undo'];
+  if (!stack) throw Error('field definition is stale');
+  for (let i = stack.length - 2; i >= 0; i--) {
+    const edit = stack[i]!.edit;
+    if (edit.kind === 'fieldDefinition' && edit.undo.id === undo.id) {
+      const adjacent = forward ? edit.undo.before : edit.undo.after;
+      if (adjacent && adjacent.definition.revision === from) adjacent.definition.revision = to;
+      break;
+    }
+    if (edit.kind !== 'participant') continue;
+    for (const dependency of edit.undo.dependencies.definitions)
+      if (dependency.id === undo.id && dependency.revision === from) dependency.revision = to;
+  }
+}
+
 export function replayFieldDefinition(db: Db, undo: FieldDefinitionUndo, forward: boolean) {
   const { id } = undo,
     current = snapshot(db, id),
     expected = forward ? undo.before : undo.after,
     next = forward ? undo.after : undo.before;
-  if (!isDeepStrictEqual(content(current), content(expected)))
+  const speaker = undo.after.definition.target_type === 'speaker';
+  if (
+    (speaker && current?.definition.revision !== expected?.definition.revision) ||
+    !isDeepStrictEqual(content(current), content(expected))
+  )
     throw new Error('field definition is stale');
   if (current) db.prepare('DELETE FROM custom_field_options WHERE definition_id=?').run(id);
   if (!next) {
@@ -142,6 +174,17 @@ export function replayFieldDefinition(db: Db, undo: FieldDefinitionUndo, forward
       for (const [unitId, values] of graphs) writeGraphValues(db, id, unitId, values);
     }
   }
-  if (!isDeepStrictEqual(content(snapshot(db, id)), content(next)))
+  const saved = snapshot(db, id);
+  if (!isDeepStrictEqual(content(saved), content(next)))
     throw new Error('field definition readback failed');
+  if (speaker && next) {
+    const from = Number(next.definition.revision);
+    const to = current ? Number(current.definition.revision) + Number(undo.semantic) : from;
+    if (!Number.isSafeInteger(to) || saved?.definition.revision !== to)
+      throw Error('field definition readback failed');
+    if (from !== to) {
+      advanceSpeakerDefinition(db, undo, forward, from, to);
+      next.definition.revision = to;
+    }
+  }
 }

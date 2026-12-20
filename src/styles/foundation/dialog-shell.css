@@ -199,9 +199,9 @@
 }
 
 .panel-feedback--info {
-  border: 1px solid color-mix(in srgb, var(--state-info-border) 90%, transparent);
-  background: color-mix(in srgb, var(--state-info-bg) 74%, var(--surface-panel));
-  color: var(--state-info-text);
+  border: 1px solid var(--border-soft);
+  background: var(--gray-3);
+  color: var(--text-primary);
 }
 
 .panel-feedback--warn {
@@ -435,7 +435,7 @@
 .language-iso-input-suggestion:hover,
 .language-iso-input-suggestion:focus-visible,
 .language-iso-input-suggestion.is-active {
-  background: color-mix(in srgb, var(--accent-soft, var(--state-info-bg)) 50%, transparent);
+  background: var(--gray-3);
 }
 
 .language-iso-input-feedback-slot {
@@ -480,7 +480,7 @@
 
 .script-tag-combobox-option:hover,
 .script-tag-combobox-option.is-active {
-  background: color-mix(in srgb, var(--accent-soft, var(--state-info-bg)) 50%, transparent);
+  background: var(--gray-3);
 }
 
 .script-tag-combobox-code {
@@ -557,13 +557,13 @@
 }
 
 .dialog-segmented-tab-active {
-  color: var(--state-info-solid);
-  background: color-mix(in srgb, var(--state-info-bg) 84%, var(--surface-panel));
+  color: var(--theme-accent-text);
+  background: color-mix(in srgb, var(--theme-accent-tint) 84%, var(--surface-panel));
 }
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .dialog-header:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

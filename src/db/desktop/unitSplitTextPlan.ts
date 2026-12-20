@@ -1,3 +1,5 @@
+import { readRecipients, recipientsOf } from './unitRecipients';
+import type { RecipientSelection } from '../../desktop/speakerAssignmentBasis';
 import { readFormRanges } from './segmentFormRanges';
 import { readUnitTextDraft } from './textSave';
 import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
@@ -17,6 +19,7 @@ export interface FormalCut {
 }
 export interface SplitTextPreview {
   baseline: string;
+  recipientSelection?: RecipientSelection;
   recordFields?: SplitRecordField[];
   retainedTimes?: ReturnType<typeof unitTreeTimes>;
   children?: { id: string; layerId: string; text: string }[];
@@ -86,9 +89,7 @@ export function splitTextPreview(
     ];
     const recordFields = splitIds.flatMap((id) =>
       splitRecordFields({
-        unit: db
-          .prepare('SELECT id, addressee FROM units WHERE id = ?')
-          .get(id) as RemovedUnit['unit'],
+        unit: { id },
         texts: db
           .prepare(
             `SELECT layer_id,ungrammatical,actual_form,target_form,form_ranges_json
@@ -109,9 +110,11 @@ export function splitTextPreview(
     const children = descendants
       .filter((row) => row.parentId === unitId)
       .map(({ id, layerId, text }) => ({ id, layerId, text }));
+    const people = readRecipients(db, unitId);
     const baseline = createHash('sha256')
       .update(
         JSON.stringify([
+          people,
           material,
           layers,
           texts,
@@ -136,6 +139,10 @@ export function splitTextPreview(
       .digest('hex');
     return {
       baseline,
+      ...(people.parentUnitId === null &&
+      (people.audience !== null || people.recipientIds.length > 0)
+        ? { recipientSelection: recipientsOf(people) }
+        : {}),
       recordFields,
       retainedTimes: unitTreeTimes(db, [unitId]).filter(
         (row) => row.startMs !== null && row.endMs !== null,

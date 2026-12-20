@@ -82,9 +82,9 @@
 }
 
 .time-ruler-lane-toggle:hover {
-  border-color: color-mix(in srgb, var(--state-info-solid) 36%, transparent);
-  background: var(--state-info-bg);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--state-info-solid) 10%, transparent);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 36%, transparent);
+  background: var(--gray-3);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--theme-accent-solid) 10%, transparent);
 }
 
 .time-ruler-lane-toggle:focus-visible {
@@ -111,11 +111,11 @@
 }
 
 .time-ruler-lane-toggle:hover .time-ruler-lane-toggle-triangle-left {
-  border-right-color: var(--state-info-solid);
+  border-right-color: var(--theme-accent-solid);
 }
 
 .time-ruler-lane-toggle:hover .time-ruler-lane-toggle-triangle-right {
-  border-left-color: var(--state-info-solid);
+  border-left-color: var(--theme-accent-solid);
 }
 
 /* ── 时间尺内部偏移 | Ruler inner offset aligned with waveform ── */
@@ -152,7 +152,7 @@
   top: 0;
   height: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--header-accent) 86%, var(--state-info-solid) 14%);
+  background: color-mix(in srgb, var(--header-accent) 86%, var(--theme-accent-solid) 14%);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--header-accent) 18%, transparent);
   pointer-events: none;
 }

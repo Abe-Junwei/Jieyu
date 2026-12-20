@@ -3,6 +3,7 @@ import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
   desktopSessionFolder,
   desktopSessionEpoch,
+  lastClosedDesktopSession,
   liveDesktopSession,
   openPreparedDesktopSession,
 } from '../db/desktop/projectSession';
@@ -235,7 +236,8 @@ export function registerRecentProjectsHost(
   handle('desktop:restore-startup-project', async () => {
     if (startup === undefined) {
       startup = (async (): Promise<RecentProjectStartupResult> => {
-        if (liveDesktopSession() !== null) return { status: 'skipped' };
+        if (liveDesktopSession() !== null || lastClosedDesktopSession() !== null)
+          return { status: 'skipped' };
         const epoch = desktopSessionEpoch();
         let first: RecentProject | undefined;
         try {

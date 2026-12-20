@@ -1,3 +1,4 @@
+import { readSpeakerAssignmentBasis } from './speakerAssign';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,7 +50,10 @@ function setup() {
     endMs: 2000,
     text: 'hidden',
   }) as Unit;
-  const speaker = call('speakers.create', { name: 'Visible speaker' }) as { id: string };
+  const speaker = call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Visible speaker',
+  }) as { id: string };
   call('speakers.assign', { unitIds: [a.id], speakerId: speaker.id });
   const db = requireDesktopSession(session).db;
   const scope = {
@@ -117,7 +121,11 @@ it('rejects a hidden target without writing or consuming the preceding undo step
 });
 it('replays an assigned operation after its target leaves the filter, and rejects changed scope under the same id', () => {
   const f = setup();
-  const input = f.guard('speakers.clear', { unitIds: [f.a.id], operationId: 'clear-visible' });
+  const input = f.guard('speakers.clear', {
+    unitIds: [f.a.id],
+    operationId: 'clear-visible',
+    assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds: [f.a.id] }),
+  });
   const first = f.call('speakers.clear', input);
   expect(f.read(f.a.id).speakerId).toBeNull();
   expect(f.call('speakers.clear', input)).toEqual(first);
@@ -152,8 +160,6 @@ it('allows a visible edge that leaves hidden children unchanged, but blocks clam
     endMs: 900,
     text: 'hidden child',
   }) as Unit;
-  // Seed a legacy mismatch; new speaker edits preserve parent inheritance.
-  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(child.id);
   const before = f.read(child.id);
   const allowed = f.guard('units.moveEdge', {
     unitId: f.a.id,
@@ -370,7 +376,6 @@ it('finds hidden grandchildren when moving a whole segment', () => {
   // Existing/imported projects can contain deeper parent chains than the layer-creation UI exposes.
   // Seed that stored graph; the guarded mutation itself still uses the real registered operation.
   f.db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(child.id, leaf.id);
-  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(leaf.id);
   const guarded = f.guard('units.moveUnit', { unitId: f.a.id, delta: 10 });
   expect(guarded.expectedAffectedUnitIds).toHaveLength(3);
   expect(() => f.call('units.moveUnit', guarded)).toThrow('view excludes hidden unit');

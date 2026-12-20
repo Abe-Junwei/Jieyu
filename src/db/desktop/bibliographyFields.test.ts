@@ -145,7 +145,7 @@ describe('bibliography field revisions', () => {
     db.close();
     const before = readFileSync(file);
     expect(() => openProject(dir)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   });
 });
 

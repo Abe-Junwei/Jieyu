@@ -31,6 +31,9 @@ export function TimeRulerOverview(props: {
     <div
       className="time-ruler-overview"
       title={t(locale, 'transcription.wave.overviewTooltip')}
+      // Pointer capture does not suppress the compatibility mousedown.
+      // Scrubbing the overview must never start a pan on the ruler.
+      onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
         seekFromOverview(event.clientX, event.currentTarget);

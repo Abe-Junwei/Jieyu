@@ -53,10 +53,8 @@ export function DesktopSchemes({
           inUse ? 'app.directory.schemeInUse' : 'app.directory.removeSchemeHint',
         )}
         confirm={t(locale, 'app.directory.removeScheme')}
-        blocked={!!inUse}
-        onCancel={() =>
-          edit('', modern ? '.scheme-catalog [aria-haspopup]' : '[data-remove-scheme]')
-        }
+        blocked={inUse && modern ? 'referenced' : !!inUse}
+        onCancel={() => edit('', '[data-remove-scheme]')}
         onConfirm={() =>
           run(async (operationId) => {
             await client.updateOrthography(
@@ -258,6 +256,17 @@ export function DesktopSchemes({
       </div>
       {editor}
       {modern && example}
+      {modern && scheme && !editing && (
+        <PanelButton
+          className="detail-end-action"
+          variant="danger-subtle"
+          data-remove-scheme
+          disabled={model.recordOpen}
+          onClick={() => edit('removeScheme')}
+        >
+          {t(locale, 'app.directory.removeScheme')}
+        </PanelButton>
+      )}
     </>
   );
 }

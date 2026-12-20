@@ -114,11 +114,15 @@ export function createConfiguredManuscript(
     () => {
       if (input.assetId !== null) manuscriptSource(db, input.assetId, folder);
       const lists = prepareCreationLanguages(db, input, input.layerLanguages);
-      const manuscript = createManuscript(db, {
-        title: input.title,
-        assetId: input.assetId,
-        fieldValues: input.fieldValues,
-      });
+      const manuscript = createManuscript(
+        db,
+        {
+          title: input.title,
+          assetId: input.assetId,
+          fieldValues: input.fieldValues,
+        },
+        input.mode === 'text' ? 'directText' : undefined,
+      );
       insertManuscriptLanguages(db, manuscript.id, lists);
       const result = {
         manuscript,

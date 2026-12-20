@@ -1,3 +1,4 @@
+import type { ParticipantSave } from './participantTypes';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { LayerDefaultRestore } from './layerStructure';
 import type { LayerMetadataUpdate } from './layerMetadata';
@@ -117,6 +118,7 @@ type EditMethod =
   | 'analysis.restore'
   | 'analysis.split'
   | 'analysis.merge'
+  | 'participants.save'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -231,6 +233,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'analysis.restore': 'analysis.restore',
   'analysis.split': 'analysis.split',
   'analysis.merge': 'analysis.merge',
+  'participants.save': 'participantSave',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -289,7 +292,7 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  */
 export function createDesktopClient(
   bridge: DesktopBridge,
-  options?: { inspectRepeatedEdit?: boolean },
+  options?: { inspectRepeatedEdit?: boolean; checkOnly?: () => boolean },
 ) {
   // A directory retry retains the same client and operation ID. Require a definitive
   // negative receipt before resending. Other callers keep their existing protocol.
@@ -326,6 +329,7 @@ export function createDesktopClient(
         const prior = await inspect().catch(() => null);
         if (prior?.status === 'committed') return prior.result as DesktopOperations[K]['output'];
         if (prior?.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN);
+        if (options.checkOnly?.() === true) throw new Error('edit not submitted');
       }
       previousEdit = key;
     }
@@ -343,6 +347,12 @@ export function createDesktopClient(
       }
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
       if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      if (
+        (method === 'speakers.assign' || method === 'speakers.clear') &&
+        error instanceof Error &&
+        /speaker recipient conflict|stale|is missing/.test(error.message)
+      )
+        throw error;
       try {
         return await once(sessionId, method, args);
       } catch (retryError) {
@@ -559,9 +569,19 @@ export function createDesktopClient(
     listManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.list', {}),
     getProject: (sessionId: string) => once(sessionId, 'project.get', {}),
     getProjectOverview: (sessionId: string) => once(sessionId, 'project.overview', {}),
+    previewImport: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
+      once(sessionId, 'exchange.previewImport', {
+        grantId: input.grantId,
+        ...(input.rolesGrantId === undefined ? {} : { rolesGrantId: input.rolesGrantId }),
+      }),
     importFile: (
       sessionId: string,
-      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      input: {
+        grantId: string;
+        rolesGrantId?: string;
+        configuration?: AnnotationImportFields;
+        participants?: import('./annotationParticipants').ImportPeople;
+      },
       operationId?: string,
     ) => receipted(sessionId, 'exchange.importFile', input, operationId),
     releaseImport: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
@@ -571,7 +591,12 @@ export function createDesktopClient(
       }),
     inspectImport: (
       sessionId: string,
-      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      input: {
+        grantId: string;
+        rolesGrantId?: string;
+        configuration?: AnnotationImportFields;
+        participants?: import('./annotationParticipants').ImportPeople;
+      },
       operationId: string,
     ) =>
       once(sessionId, 'units.inspectEdit', {
@@ -878,6 +903,7 @@ export function createDesktopClient(
     splitUnit: (
       sessionId: string,
       input: {
+        recipientSide?: 'left' | 'right' | 'both';
         recordChoices?: SplitRecordChoice[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
@@ -906,6 +932,7 @@ export function createDesktopClient(
     mergeUnits: (
       sessionId: string,
       input: {
+        recipientSource?: string;
         recordChoices?: MergeRecordChoice[];
         operationId?: string;
         unitIds?: string[];
@@ -1041,17 +1068,45 @@ export function createDesktopClient(
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
       receipted(sessionId, 'bridges.update', input),
-    createSpeaker: (sessionId: string, input: { name: string }) =>
+    createSpeaker: (sessionId: string, input: { name: string | null; code?: string }) =>
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
-      input: { name: string; unitIds: string[]; operationId?: string },
+      input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
+    participantDirectory: (sessionId: string) => once(sessionId, 'participants.directory', {}),
+    participantDetail: (sessionId: string, id: string | null) =>
+      once(sessionId, 'participants.detail', { id }),
+    saveParticipant: (sessionId: string, input: ParticipantSave) =>
+      receipted(sessionId, 'participants.save', input, input.operationId),
+    inspectParticipant: (sessionId: string, input: ParticipantSave) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'participantSave',
+        operationId: input.operationId,
+        payload: input,
+      }),
     listSpeakers: (sessionId: string) => once(sessionId, 'speakers.list', {}),
-    assignSpeaker: (sessionId: string, input: { speakerId: string; unitIds: string[] }) =>
-      receipted(sessionId, 'speakers.assign', input),
-    clearSpeaker: (sessionId: string, input: { unitIds: string[] }) =>
-      receipted(sessionId, 'speakers.clear', input),
+    assignSpeaker: (
+      sessionId: string,
+      input: import('../../desktop/speakerAssignmentBasis').AssignmentChange & {
+        unitIds: string[];
+        assignmentBasis: string;
+      },
+      operationId?: string,
+    ) => receipted(sessionId, 'speakers.assign', input, operationId),
+    clearSpeaker: (
+      sessionId: string,
+      input: { unitIds: string[]; assignmentBasis: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'speakers.clear', input, operationId),
+    inspectSpeakerEdit: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assign' | 'clearSpeaker';
+        payload: { unitIds: string[]; assignmentBasis: string };
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
     listLaneLocks: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'layers.listLaneLocks', { manuscriptId }),
     replaceLaneLocks: (

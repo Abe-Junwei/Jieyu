@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useQuery } from '@tanstack/react-query';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -185,15 +186,30 @@ function EntryAttachments(props: AttachmentProps) {
         <p>{t(locale, 'workspace.lexicon.attachments.removeRemoved')}</p>
       ) : null}
       {rows.length === 0 ? <p>{t(locale, 'workspace.lexicon.attachments.empty')}</p> : null}
-      <ul>
-        {rows.map((row) => (
-          <li key={row.id}>
+      <ul className="panel-section__body">
+        {rows.map((row, index) => (
+          <li className="action-button-group" key={row.id}>
             <span>{row.displayName}</span>
-            <button type="button" onClick={() => open(row)}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              aria-label={
+                rows.length > 1
+                  ? `${t(locale, 'workspace.lexicon.attachments.open')} · ${t(locale, 'workspace.lexicon.attachments.title')} ${index + 1}`
+                  : undefined
+              }
+              onClick={() => open(row)}
+            >
               {t(locale, 'workspace.lexicon.attachments.open')}
-            </button>
-            <button
-              type="button"
+            </PanelButton>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              aria-label={
+                rows.length > 1
+                  ? `${t(locale, 'workspace.lexicon.attachments.remove')} · ${t(locale, 'workspace.lexicon.attachments.title')} ${index + 1}`
+                  : undefined
+              }
               disabled={pendingId !== null || removing}
               onClick={() => {
                 setError(false);
@@ -201,7 +217,7 @@ function EntryAttachments(props: AttachmentProps) {
               }}
             >
               {t(locale, 'workspace.lexicon.attachments.remove')}
-            </button>
+            </PanelButton>
           </li>
         ))}
       </ul>

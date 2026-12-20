@@ -1,4 +1,11 @@
 import type Database from 'better-sqlite3';
+import {
+  captureImportedPeople,
+  checkImportedReferences,
+  retractImportedPeople,
+  restoreImportedPeople,
+  markRetracted,
+} from './annotationImportHistory';
 import { editDigest } from './editReceipts';
 import { deleteManuscript, restoreManuscript } from './manuscripts';
 
@@ -8,6 +15,9 @@ export interface ManuscriptCreationUndo {
   fingerprint: string;
   lifecycleGeneration: number;
   imported?: boolean;
+  people?: { sessionId: string; entries: ReturnType<typeof captureImportedPeople> };
+  retractedFingerprint?: string;
+  mediaStamp?: { id: string; original: string; expected: string };
 }
 function material(db: SqliteDatabase, id: string, imported = false) {
   const row = db.prepare('SELECT * FROM manuscripts WHERE id=?').get(id) as
@@ -28,13 +38,18 @@ function material(db: SqliteDatabase, id: string, imported = false) {
   const units = imported
     ? db
         .prepare(
-          `SELECT id,layer_id,speaker_id,parent_unit_id,start_ms,end_ms,sort_order,skip_processing,analysis_graph_json FROM units WHERE layer_id IN (${ownedLayers}) ORDER BY id`,
+          `SELECT id,layer_id,speaker_id,audience,parent_unit_id,start_ms,end_ms,sort_order,skip_processing,analysis_graph_json FROM units WHERE layer_id IN (${ownedLayers}) ORDER BY id`,
         )
         .all(id)
     : db.prepare(`SELECT id FROM units WHERE layer_id IN (${ownedLayers}) LIMIT 1`).get(id);
   const annotation = imported
     ? {
         units,
+        recipients: db
+          .prepare(
+            `SELECT unit_id,person_id FROM unit_recipients WHERE unit_id IN (SELECT id FROM units WHERE layer_id IN (${ownedLayers})) ORDER BY unit_id,person_id`,
+          )
+          .all(id),
         texts: db
           .prepare(`SELECT * FROM unit_texts WHERE layer_id IN (${ownedLayers}) ORDER BY id`)
           .all(id)
@@ -85,8 +100,22 @@ function material(db: SqliteDatabase, id: string, imported = false) {
             'SELECT a.*,m.sha256,m.duration FROM project_assets a JOIN media m ON m.id=a.media_id WHERE a.id=?',
           )
           .get(row.asset_id);
+  // Restore the logical content independently of the counters advanced by an
+  // inverse asset edit. Only a verified replay may advance the expected stamp.
+  let stamp;
+  if (imported && media != null) {
+    const { id, metadata_revision, updated_at } = media as {
+      id: string;
+      metadata_revision: number;
+      updated_at: string;
+    };
+    const original = JSON.stringify([metadata_revision, updated_at]);
+    stamp = { id, original, expected: original };
+    Object.assign(media, { metadata_revision: null, updated_at: null });
+  }
   return {
     row,
+    stamp,
     fingerprint: editDigest('manuscriptCreation', {
       manuscript,
       annotation,
@@ -102,11 +131,21 @@ export function captureManuscriptCreation(
   db: SqliteDatabase,
   id: string,
   imported = false,
+  created?: { sessionId: string; ids: string[] },
 ): ManuscriptCreationUndo {
   const initial = material(db, id, imported);
   return {
     manuscriptId: id,
     ...(imported ? { imported } : {}),
+    ...(created && created.ids.length > 0
+      ? {
+          people: {
+            sessionId: created.sessionId,
+            entries: captureImportedPeople(db, id, created.ids),
+          },
+        }
+      : {}),
+    ...(initial.stamp ? { mediaStamp: initial.stamp } : {}),
     fingerprint: initial.fingerprint,
     lifecycleGeneration: Number(initial.row.lifecycle_generation),
   };
@@ -118,13 +157,36 @@ export function replayManuscriptCreation(
 ): void {
   const current = material(db, undo.manuscriptId, undo.imported);
   if (
-    current.fingerprint !== undo.fingerprint ||
+    current.stamp?.expected !== undo.mediaStamp?.expected ||
+    current.fingerprint !==
+      (forward && undo.people ? undo.retractedFingerprint : undo.fingerprint) ||
     current.row.lifecycle_generation !== undo.lifecycleGeneration ||
     (forward ? current.row.deleted_at === null : current.row.deleted_at !== null)
   )
     throw new Error('manuscript creation undo is stale');
+  if (undo.imported === true && !forward) checkImportedReferences(db, undo.manuscriptId);
+  if (undo.people) {
+    if (forward) markRetracted(db, undo.manuscriptId, 0);
+    else
+      undo.people.entries = retractImportedPeople(
+        db,
+        undo.manuscriptId,
+        undo.people.sessionId,
+        undo.people.entries,
+      );
+  }
   const next = forward
     ? restoreManuscript(db, undo.manuscriptId)
     : deleteManuscript(db, undo.manuscriptId);
+  if (undo.people) {
+    if (forward) {
+      restoreImportedPeople(db, undo.manuscriptId, undo.people.sessionId, undo.people.entries);
+      if (material(db, undo.manuscriptId, true).fingerprint !== undo.fingerprint)
+        throw Error('annotation import is stale');
+    } else {
+      markRetracted(db, undo.manuscriptId, 1);
+      undo.retractedFingerprint = material(db, undo.manuscriptId, true).fingerprint;
+    }
+  }
   undo.lifecycleGeneration = next.lifecycleGeneration;
 }

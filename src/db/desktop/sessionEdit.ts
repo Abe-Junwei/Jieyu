@@ -1,3 +1,4 @@
+import { replayParticipant, type ParticipantUndo } from './participantWrite';
 import { replayAnalysis, type AnalysisUndo } from './analysisHistory';
 import { replayProjectRecord, type ProjectRecordUndo } from './projectRecordHistory';
 import { replayLexicon, type LexiconUndo } from './lexiconHistory';
@@ -25,7 +26,7 @@ import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
 
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
-import { assetFileOf } from './projectAssets';
+import { historyHoldsAsset } from './projectAssetHistoryHolds';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
 import { replayMetadata, retargetMetadataHistory, type MetadataUndo } from './projectMetadata';
 import type { MetadataSnapshot } from './metadataSnapshot';
@@ -46,6 +47,7 @@ import {
 } from './sessionHistory';
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
+import { beginSourceReplay } from './manuscriptDirectTextHistory';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
 import type { SourceAlignmentCompleteUndo, SourceAlignmentUndo } from './manuscriptSourceAlignment';
 import {
@@ -67,13 +69,7 @@ import { splitTextPreview } from './unitSplitTextPlan';
 import { undoTextClear, redoTextClear, type TextClearUndo } from './unitTextClear';
 import type Database from 'better-sqlite3';
 import { undoUnitText } from './analysisRestore';
-import {
-  assignSpeaker,
-  clearSpeaker,
-  undoAssignSpeaker,
-  speakerAssignmentMatches,
-  type SpeakerAssignUndo,
-} from './speakerAssign';
+import { redoAssignSpeaker, undoAssignSpeaker, type SpeakerAssignUndo } from './speakerAssign';
 import {
   moveSharedBoundary,
   moveUnitSpan,
@@ -127,6 +123,7 @@ export type SessionEdit =
   | { kind: 'recording'; undo: RecordingUndo }
   | { kind: 'manuscriptLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
+  | { kind: 'participant'; undo: ParticipantUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'catalog'; undo: CatalogUndo }
   | { kind: 'fieldValue'; undo: FieldValueUndo }
@@ -187,39 +184,9 @@ export function sessionHeldFileIds(excludingAssetId?: string): ReadonlySet<strin
   return ids;
 }
 
-bindAssetHistoryHolds((file, excludingAssetId) => {
+bindAssetHistoryHolds((file, excludingAssetId, mode) => {
   if (file.kind === 'attachment' && sessionHeldFileIds(excludingAssetId).has(file.id)) return true;
-  for (const books of readCommittedHistory().books.values())
-    for (const book of books.values())
-      for (const frame of [...book.undo, ...book.redo]) {
-        if (file.kind === 'media') {
-          if (
-            (frame.edit.kind === 'mediaLifecycle' || frame.edit.kind === 'manuscriptLifecycle') &&
-            frame.edit.undo.before.media?.id === file.id
-          )
-            return true;
-          if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
-          if (
-            frame.edit.kind === 'attachMedia' &&
-            [frame.edit.undo.beforeMediaId, frame.edit.undo.afterMediaId].includes(file.id)
-          )
-            return true;
-        }
-        const assets =
-          frame.edit.kind === 'liftImport'
-            ? frame.edit.undo.assets.map((a) => a.after)
-            : frame.edit.kind === 'projectAsset'
-              ? frame.edit.undo.id === excludingAssetId
-                ? []
-                : [frame.edit.undo.before, frame.edit.undo.after]
-              : [];
-        for (const value of assets) {
-          if (!value) continue;
-          const held = assetFileOf(value.asset);
-          if (held.kind === file.kind && held.id === file.id) return true;
-        }
-      }
-  return false;
+  return historyHoldsAsset(file, excludingAssetId, activeSessionId, mode);
 });
 
 export function consumeRedoSweep(): boolean {
@@ -269,6 +236,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return [];
+    case 'participant':
+      return edit.undo.proofFiles.filter((f) => f.kind === 'attachment').map((f) => f.id);
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -329,6 +298,7 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.before.linked[0]?.id ?? edit.undo.id;
     case 'lexicon':
       return edit.undo.graph?.manuscriptId ?? edit.undo.id;
+    case 'participant':
     case 'speaker':
     case 'catalog':
     case 'fieldValue':
@@ -421,6 +391,7 @@ export function reviseSourceAlignmentFrame(
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of book.undo) {
       if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
+      if (frame.edit.undo.directText) undo.directText = frame.edit.undo.directText;
       frame.edit = { kind: 'sourceAlignment', undo };
       frame.operationIds.push(operationId);
       book.revision += 1;
@@ -472,8 +443,10 @@ export function undoSessionEdit(
     if (!frame || (only === 'text' && frame.edit.kind !== 'text')) {
       throw new Error('unit text undo is empty');
     }
+    const finish = beginSourceReplay(db, sessionId, frame, 'undo');
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
+    finish?.();
     if (
       frame.edit.kind === 'metadata' ||
       frame.edit.kind === 'fieldValue' ||
@@ -495,8 +468,10 @@ export function redoSessionEdit(
     const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
     const frame = book?.redo[book.redo.length - 1];
     if (!frame) throw new Error('unit text redo is empty');
+    const finish = beginSourceReplay(db, sessionId, frame, 'redo');
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
+    finish?.();
     if (
       frame.edit.kind === 'metadata' ||
       frame.edit.kind === 'fieldValue' ||
@@ -591,6 +566,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return;
+    case 'participant':
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -653,7 +629,8 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 }
 
 function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
-  if (edit.kind === 'speaker' || edit.kind === 'mediaLifecycle') return;
+  if (edit.kind === 'participant' || edit.kind === 'speaker' || edit.kind === 'mediaLifecycle')
+    return;
   const id = manuscriptOf(edit);
   rejectDisabledSourceEdit(db, id);
   if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
@@ -671,6 +648,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       replayMediaLifecycle(db, edit.undo, false, edit.kind === 'manuscriptLifecycle');
+      return [];
+    case 'participant':
+      replayParticipant(db, edit.undo, false);
       return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
@@ -802,6 +782,9 @@ export function applyRedo(
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       replayMediaLifecycle(db, edit.undo, true, edit.kind === 'manuscriptLifecycle');
+      return { value: [], edit };
+    case 'participant':
+      replayParticipant(db, edit.undo, true);
       return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);
@@ -1120,6 +1103,14 @@ function assertTransformRecords(db: SqliteDatabase, sources: RemovedUnit[]): voi
     splitRecordFields(source)
       .map((field) => JSON.stringify(field))
       .concat(
+        [
+          JSON.stringify([
+            source.unit.parent_unit_id,
+            source.unit.speaker_id,
+            source.unit.audience,
+            source.unit.recipientIds,
+          ]),
+        ],
         source.texts
           .filter((text) => text.form_ranges_json !== '[]')
           .map((text) => JSON.stringify([text.layer_id, text.form_ranges_json])),
@@ -1157,6 +1148,12 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
       cutIndex: undo.cutIndex,
       rawInput: undo.rawInput,
       presets: undo.presets,
+      ...(undo.recipientSide === undefined
+        ? {}
+        : {
+            recipientSide: undo.recipientSide,
+            baseline: splitTextPreview(db, undo.rootId, undo.time ?? undefined).baseline,
+          }),
       ...(undo.recordChoices === undefined
         ? {}
         : {
@@ -1188,6 +1185,7 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
       separator: undo.separator,
       discardAudioIds: undo.discardAudioIds,
       newId: undo.newId,
+      ...(undo.recipientSource === undefined ? {} : { recipientSource: undo.recipientSource }),
       ...(undo.textOverrides === undefined ? {} : { textOverrides: undo.textOverrides }),
       ...(undo.recordChoices === undefined ? {} : { recordChoices: undo.recordChoices }),
       ...(undo.textLayerId === undefined
@@ -1210,16 +1208,7 @@ function redoAssign(
   undo: SpeakerAssignUndo,
 ): { value: Unit[]; edit: SessionEdit } {
   try {
-    if (!speakerAssignmentMatches(db, undo, false)) throw new Error('assign redo is stale');
-    const assigned =
-      undo.speakerId === null
-        ? clearSpeaker(db, { unitIds: undo.rootUnitIds })
-        : assignSpeaker(db, {
-            speakerId: undo.speakerId,
-            unitIds: undo.rootUnitIds,
-          });
-    if (!assigned.undo) throw new Error('assign redo is stale');
-    return { value: assigned.units, edit: { kind: 'assign', undo: assigned.undo } };
+    return { value: redoAssignSpeaker(db, undo), edit: { kind: 'assign', undo } };
   } catch (error) {
     if (error instanceof Error && error.message.endsWith('redo is stale')) throw error;
     throw new Error('assign redo is stale');
@@ -1233,6 +1222,9 @@ function unitFromTree(tree: RemovedUnit): Unit {
     layerId: tree.unit.layer_id,
     textLayerId: tree.unit.layer_id,
     speakerId: tree.unit.speaker_id,
+    audience: tree.unit.audience,
+    recipientIds: tree.unit.recipientIds,
+    interlocutorRevision: tree.unit.interlocutor_revision,
     parentUnitId: tree.unit.parent_unit_id,
     startMs: tree.unit.start_ms,
     endMs: tree.unit.end_ms,

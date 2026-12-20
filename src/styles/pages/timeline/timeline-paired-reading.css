@@ -699,18 +699,18 @@
   display: block;
   width: var(--timeline-annotation-side-stack-size, 16px);
   height: var(--timeline-annotation-side-stack-size, 16px);
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   pointer-events: auto;
   cursor: pointer;
   opacity: 1;
   transition:
     color 0.15s,
     filter 0.15s;
-  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--state-info-solid) 28%, transparent));
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--theme-accent-solid) 28%, transparent));
 }
 
 .timeline-paired-reading-note-icon-active {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
 }
 
 .timeline-paired-reading-note-icon > svg {
@@ -720,7 +720,7 @@
 }
 
 .timeline-paired-reading-note-icon:hover {
-  color: color-mix(in srgb, var(--state-info-solid) 80%, white 20%);
+  color: color-mix(in srgb, var(--theme-accent-text) 80%, white 20%);
 }
 
 .timeline-paired-reading-source-card {

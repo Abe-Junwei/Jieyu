@@ -102,7 +102,7 @@ it('aggregates independent projects, retains a removed recent record, and restor
     id: b.manuscriptId,
   });
   expect(liveDesktopSession()?.sessionId).toBe(opened.sessionId);
-  expect(readFileSync(join(a.absolutePath, 'project.sqlite'))).toEqual(bytes);
+  expect(readFileSync(join(a.absolutePath, 'project.sqlite')).equals(bytes)).toBe(true);
   const result = await x.snapshot();
   expect(result.projects.find((p) => p.key === centerProjectKey(b))?.deleted).toEqual([]);
   resetDesktopSessions();
@@ -165,7 +165,7 @@ it('restores a verified B snapshot to a new directory, owner-binds opening, and 
   const otherOwner = await x.host.run(2, { action: 'list' });
   if (otherOwner.status === 'listed') expect(otherOwner.snapshot.lastRestore).toBeUndefined();
   x.entries.forEach((e, i) =>
-    expect(readFileSync(join(e.absolutePath, 'project.sqlite'))).toEqual(originals[i]),
+    expect(readFileSync(join(e.absolutePath, 'project.sqlite')).equals(originals[i]!)).toBe(true),
   );
   await expect(
     x.host.run(2, {
@@ -200,7 +200,7 @@ it('restores a verified B snapshot to a new directory, owner-binds opening, and 
   expect(
     (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))?.deleted,
   ).toHaveLength(1);
-  expect(readFileSync(join(b.absolutePath, 'project.sqlite'))).toEqual(originals[1]);
+  expect(readFileSync(join(b.absolutePath, 'project.sqlite')).equals(originals[1]!)).toBe(true);
   // Real SQLite snapshots and native file publication share the CI disk with other workers.
 }, 30_000);
 
@@ -268,7 +268,7 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
     reason: 'destination-not-empty',
     folder: occupied,
   });
-  expect(readFileSync(join(occupied, 'keep.sqlite'))).toEqual(original);
+  expect(readFileSync(join(occupied, 'keep.sqlite')).equals(original)).toBe(true);
   expect((await x.snapshot()).lastRestore).toBeUndefined();
   const empty = join(x.root, 'corrected');
   mkdirSync(empty);

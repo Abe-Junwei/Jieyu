@@ -26,6 +26,7 @@ export function DesktopAssetLifecycleDialog({
   const locale = useLocale();
   const model = useDesktopAssetLifecycleController(host, sessionId, assetId, action, onClose);
   const asset = model.preview?.snapshot.asset;
+  const proofBlocked = action === 'delete' && !!model.preview?.usage.consentAssetIds.length;
   const allowed =
     action === 'delete'
       ? model.preview?.canDelete
@@ -67,7 +68,7 @@ export function DesktopAssetLifecycleDialog({
       {asset && (
         <>
           <p>{asset.display_name}</p>
-          <p>{t(locale, `app.assets.life.${action}Hint`)}</p>
+          {!proofBlocked && <p>{t(locale, `app.assets.life.${action}Hint`)}</p>}
           {asset.retain_until && (
             <p>
               {t(locale, 'app.assets.retainUntil')} ·{' '}
@@ -76,8 +77,17 @@ export function DesktopAssetLifecycleDialog({
           )}
           {action === 'delete' && !allowed && (
             <>
-              <p role="alert">{t(locale, 'app.assets.deleteReferenced')}</p>
-              <PanelButton onClick={onUses}>{t(locale, 'app.assets.uses')}</PanelButton>
+              <p role="alert">
+                {t(
+                  locale,
+                  proofBlocked ? 'app.assets.blockedProof' : 'app.assets.deleteReferenced',
+                )}
+              </p>
+              <div className="desktop-asset-pagination">
+                <PanelButton variant="subtle" onClick={onUses}>
+                  {t(locale, 'app.assets.uses')}
+                </PanelButton>
+              </div>
             </>
           )}
           {model.purge?.blocker && (
@@ -88,7 +98,11 @@ export function DesktopAssetLifecycleDialog({
       {model.failed && (
         <>
           <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>
-          <PanelButton disabled={model.busy || model.unknown} onClick={() => void model.load()}>
+          <PanelButton
+            variant="subtle"
+            disabled={model.busy || model.unknown}
+            onClick={() => void model.load()}
+          >
             {t(locale, 'app.metadata.latest')}
           </PanelButton>
         </>

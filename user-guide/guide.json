@@ -53,7 +53,13 @@
         "creation-language-groups",
         "project-language-selection",
         "project-language-distribution",
-        "project-info-workspace"
+        "project-info-workspace",
+        "participant-profiles",
+        "participant-proof",
+        "participant-proof-png",
+        "participant-proof-playback",
+        "desktop-offline",
+        "project-close"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -289,7 +295,8 @@
         "transcription-visual-capture",
         "transcription-visual-reading",
         "untimed-alignment-queue",
-        "untimed-merge"
+        "untimed-merge",
+        "interlocutor-assignment"
       ],
       "dictKeys": [
         "app.desktopTranscription.splitSegment",
@@ -317,7 +324,9 @@
         "app.desktopTranscription.segmentSpeaker",
         "app.desktopTranscription.assignInterlocutor",
         "app.desktopTranscription.speakerClear",
-        "app.desktopTranscription.addresseeFreeText",
+        "app.desktopTranscription.recipientEveryone",
+        "app.desktopTranscription.recipientUnknown",
+        "app.desktopTranscription.recipientReassign",
         "workspace.annotation.addressee",
         "app.desktopTranscription.unitRecord",
         "app.desktopTranscription.recordWholeSegment",
@@ -1132,6 +1141,126 @@
         "src/components/desktop/useCreationVarietyInput.ts",
         "src/components/desktop/CreationInputTag.tsx",
         "src/styles/pages/desktop-project-creation.css"
+      ]
+    },
+    {
+      "id": "interlocutor-assignment",
+      "testFile": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+      "testTitle": "interlocutor assignment ${locale}",
+      "flagKeys": [
+        "desktopInterlocutorsEnabled",
+        "desktopParticipantsEnabled",
+        "desktopTranscriptionBatchEditingEnabled",
+        "desktopLayerRecordsEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/InterlocutorPicker.tsx",
+        "src/pages/SelectedInterlocutors.tsx",
+        "src/pages/InterlocutorConflictPanel.tsx",
+        "src/pages/InterlocutorConflictDialog.tsx",
+        "src/pages/TranscriptionParticipants.tsx",
+        "src/pages/ParticipantSegmentLink.tsx",
+        "src/pages/SegmentPeopleChoices.tsx"
+      ]
+    },
+    {
+      "id": "participant-profiles",
+      "testFile": "tests/e2e-desktop/participant-profiles.spec.ts",
+      "testTitle": "participant profiles ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantFields.tsx",
+        "src/pages/ParticipantFieldsBasic.tsx",
+        "src/pages/ParticipantFieldsConsent.tsx",
+        "src/pages/ParticipantFieldsControls.tsx",
+        "src/pages/ParticipantFieldsLanguages.tsx",
+        "src/pages/ParticipantFieldsPreview.tsx",
+        "src/pages/ParticipantMaterials.tsx",
+        "src/pages/ParticipantProfile.tsx",
+        "src/pages/ParticipantRoles.tsx",
+        "src/pages/ParticipantWorkspace.tsx",
+        "src/pages/useParticipantEditor.ts",
+        "src/pages/participantMemory.ts",
+        "src/pages/ParticipantFieldsModel.ts",
+        "src/styles/pages/participant-workspace.css",
+        "src/styles/participantFields.css"
+      ]
+    },
+    {
+      "id": "participant-proof",
+      "testFile": "tests/e2e-desktop/participant-proof.spec.ts",
+      "testTitle": "participant local proof ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantProofPicker.tsx",
+        "src/pages/ParticipantProofOptions.tsx",
+        "src/db/desktop/participantProofImport.ts"
+      ]
+    },
+    {
+      "id": "participant-proof-png",
+      "testFile": "tests/e2e-desktop/participant-proof-png.spec.ts",
+      "testTitle": "participant project PNG ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantProofPicker.tsx",
+        "src/pages/ParticipantProofOptions.tsx",
+        "src/pages/ParticipantProfile.tsx"
+      ]
+    },
+    {
+      "id": "participant-proof-playback",
+      "testFile": "tests/e2e-desktop/participant-proof-playback.spec.ts",
+      "testTitle": "participant proof playback ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/participantProofClip.ts",
+        "src/pages/ParticipantFieldsPreview.tsx"
+      ]
+    },
+    {
+      "id": "desktop-offline",
+      "testFile": "tests/e2e-desktop/desktop-offline.spec.ts",
+      "testTitle": "desktop offline local reads ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopInterlocutorsEnabled",
+        "desktopTranscriptionBatchEditingEnabled"
+      ],
+      "sourcePaths": [
+        "src/desktop/desktopQueryKeys.ts",
+        "src/pages/useDesktopWorkspaceSidePane.tsx",
+        "src/pages/useDesktopProjectReadQueries.ts"
+      ]
+    },
+    {
+      "id": "project-close",
+      "testFile": "tests/e2e-desktop/project-close.spec.ts",
+      "testTitle": "project close workflow ${locale}",
+      "flagKeys": [
+        "desktopProjectCloseEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/DesktopProjectClose.tsx",
+        "src/pages/DesktopProjectCloseDialog.tsx",
+        "src/pages/useProjectCloseEditor.ts",
+        "src/desktop/projectClose.ts",
+        "src/styles/pages/desktop-project-close.css",
+        "electron/projectClose.ts",
+        "electron/projectMedia.ts"
       ]
     },
     {

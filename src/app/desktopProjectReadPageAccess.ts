@@ -116,3 +116,14 @@ export { mapFormRanges } from '../db/desktop/segmentFormRanges';
 
 export { capturePeriod, type CaptureDate } from '../db/desktop/capturePeriod';
 export type { Place, Observation, Metric, ProfileChange } from '../db/desktop/languageProfile';
+export { participantRoles } from '../db/desktop/participantTypes';
+export type {
+  ParticipantData,
+  ParticipantDetail,
+  ParticipantLanguage,
+  ParticipantEvidence,
+  ParticipantSave,
+  ParticipantRow,
+  ParticipantMaterial,
+  ParticipantRole,
+} from '../db/desktop/participantTypes';

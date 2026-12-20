@@ -299,7 +299,7 @@ it('shares variety drafts across roles and submits them as catalog children', as
   const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
   const toggle = { name: /Dialects and local varieties/ };
   expect(screen.queryByRole('button', toggle)).toBeNull();
-  fireEvent.click(object.getByRole('button', { name: 'Add dialect' }));
+  fireEvent.click(object.getByRole('button', { name: 'Add dialect to English' }));
   const dialect = object.getByRole('textbox', { name: 'Add dialect to English' });
   expect(object.queryByText('Add dialect to English')).toBeNull();
   fireEvent.change(dialect, { target: { value: ' River Valley ' } });
@@ -476,7 +476,7 @@ it('opens Project details on Orthographies and returns to the working language d
   const variants = form.querySelector('textarea[name="variantGroups"]')!;
   fireEvent.change(variants, { target: { value: 'a b\nb c' } });
   fireEvent.submit(form);
-  expect(variants).toHaveFocus();
+  await waitFor(() => expect(variants).toHaveFocus());
   expect(variants).toHaveAccessibleDescription(/Each variant can appear only once/);
   fireEvent.change(variants, { target: { value: 'a b' } });
   fireEvent.submit(form);

@@ -272,11 +272,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.setViewportSize({ width: 760, height: 680 });
+      await page.context().setOffline(true);
+      await expect(page.getByTestId('app-offline-status')).toBeVisible();
       const menu = await openLayerHeaderMenu(page);
       await menu.getByRole('button', { name: /^(Layer|层)$/ }).click();
       await menu.getByRole('menuitem', { name: /^(Layer properties|层属性)$/ }).click();
       const properties = page.getByRole('dialog', { name: /^(Layer properties|层属性)$/ });
       await expect(properties).toHaveCSS('scale', 'none');
+      await expect(
+        properties.locator('.desktop-tx-language-member').filter({ hasText: 'River language' }),
+      ).toBeVisible();
       await capturePanelThemes(properties, 'layer-properties-languages');
       await expect(
         properties.getByText(/^(Layer languages and orthographies|本层语言与正字法)$/),

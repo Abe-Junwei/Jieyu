@@ -20,7 +20,11 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { segmentUnitWords } from './analysisRestore';
 import { createDefinition } from './customFields';
-import { importAnnotationFixture as importForeignFile } from '../../test/desktopAnnotationFixture';
+import { previewForeignFile } from './foreignImport';
+import {
+  annotationFixtureFields,
+  importAnnotationFixture as importForeignFile,
+} from '../../test/desktopAnnotationFixture';
 import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
 import { exportDesktopJym, importDesktopJym } from './projectExchange';
 import { listUnits } from './units';
@@ -585,7 +589,16 @@ describe('foreign file import', () => {
         <item type="txt" lang="und">hello</item>
       </phrase></phrases></paragraph></paragraphs></interlinear-text></document>`,
       );
-      const result = importForeignFile({ folder, file, db: project.db });
+      const configuration = annotationFixtureFields(project.db, 'Phrase');
+      const preview = previewForeignFile({ file, db: project.db });
+      expect(preview.sources).toMatchObject([{ source: '0', name: 'Alice' }]);
+      const result = importForeignFile({
+        folder,
+        file,
+        db: project.db,
+        configuration,
+        participants: { basis: preview.basis, choices: [{ source: '0', create: true }] },
+      });
       expect(result.written).toBe(1);
       const row = project.db
         .prepare(

@@ -1,3 +1,4 @@
+import { BackToParticipant } from './ParticipantSegmentLink';
 import { MotionFold } from '../components/ui/MotionFold';
 import {
   DesktopTranscriptionSegmentFilter,
@@ -53,6 +54,8 @@ export function DesktopTranscriptionContextColumn(props: {
   onSelectLayer: (layerId: string) => void;
   units: readonly DesktopPlaybackUnit[];
   durationLabel: string | null;
+  selectionPanel?: React.ReactNode;
+  selectionCount?: number | undefined;
   selectedUnitId: string | null;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectUnit: (unitId: string, layerId?: string) => void;
@@ -63,6 +66,10 @@ export function DesktopTranscriptionContextColumn(props: {
     layers: false,
     segments: false,
   });
+  const temporary = !!props.selectionPanel;
+  useEffect(() => {
+    if (temporary) setOpen((state) => (state.segments ? state : { ...state, segments: true }));
+  }, [temporary, props.selectionCount]);
   const aligning =
     featureFlags.desktopTranscriptionUntimedEnabled &&
     Boolean(props.durationLabel) &&
@@ -105,10 +112,19 @@ export function DesktopTranscriptionContextColumn(props: {
     {
       id: 'segments' as const,
       icon: 'Captions' as const,
-      label: t(props.locale, 'app.desktopTranscription.contextSegments'),
-      meta: props.segmentFilter?.result?.showRatio
-        ? `${props.segmentFilter.result.hitCount}/${props.segmentFilter.result.totalCount}`
-        : String(props.units.length),
+      label: t(
+        props.locale,
+        temporary
+          ? props.selectionCount
+            ? 'app.interlocutor.selected'
+            : 'app.interlocutor.conflicts'
+          : 'app.desktopTranscription.contextSegments',
+      ),
+      meta: temporary
+        ? String(props.selectionCount || '')
+        : props.segmentFilter?.result?.showRatio
+          ? `${props.segmentFilter.result.hitCount}/${props.segmentFilter.result.totalCount}`
+          : String(props.units.length),
       empty: t(props.locale, 'app.desktopTranscription.contextEmptySegments'),
       rows: segmentResult
         ? []
@@ -135,6 +151,9 @@ export function DesktopTranscriptionContextColumn(props: {
             data-section={section.id}
           >
             <div className="desktop-tx-context__head">
+              {section.id === 'segments' && featureFlags.desktopInterlocutorsEnabled && (
+                <BackToParticipant />
+              )}
               <button
                 type="button"
                 className="desktop-tx-context__toggle"
@@ -148,7 +167,9 @@ export function DesktopTranscriptionContextColumn(props: {
                   <JieyuIcon name={section.icon} />
                 </span>
                 <span className="desktop-tx-context__label">{section.label}</span>
-                {section.id === 'segments' && props.segmentFilter?.result?.showRatio ? null : (
+                {!temporary &&
+                section.id === 'segments' &&
+                props.segmentFilter?.result?.showRatio ? null : (
                   <span className="desktop-tx-context__meta">{section.meta}</span>
                 )}
               </button>
@@ -201,6 +222,8 @@ export function DesktopTranscriptionContextColumn(props: {
                         : { onClearError: props.onClearLayerError })}
                       {...(props.layerRequest === undefined ? {} : { request: props.layerRequest })}
                     />
+                  ) : temporary && section.id === 'segments' ? (
+                    props.selectionPanel
                   ) : segmentResult && section.id === 'segments' ? (
                     <DesktopTranscriptionSegmentRows
                       locale={props.locale}

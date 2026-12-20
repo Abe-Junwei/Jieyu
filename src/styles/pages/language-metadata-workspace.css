@@ -101,8 +101,8 @@
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
   line-height: 1;
   font-weight: 600;
-  color: var(--state-info-text, var(--text-primary));
-  background: var(--bg-info-tint);
+  color: var(--text-primary);
+  background: var(--gray-3);
 }
 
 .lm-chip-subtle {
@@ -190,11 +190,11 @@
 }
 
 .lm-entry-item:hover {
-  background: color-mix(in srgb, var(--accent-soft, var(--state-info-bg)) 40%, transparent);
+  background: var(--gray-3);
 }
 
 .lm-entry-item.is-selected {
-  background: var(--accent-soft, var(--state-info-bg));
+  background: var(--theme-accent-tint);
   font-weight: 600;
 }
 
@@ -694,7 +694,7 @@ details.lm-matrix-fieldset:not([open]) {
 }
 
 .lm-map-config-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -748,7 +748,7 @@ details.lm-matrix-fieldset:not([open]) {
   padding: 0;
   border: 2px solid color-mix(in srgb, var(--surface-panel) 95%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--state-info-solid);
+  background: var(--theme-accent-solid);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-color) 22%, transparent);
   cursor: pointer;
 }
@@ -792,7 +792,7 @@ details.lm-matrix-fieldset:not([open]) {
 }
 
 .lm-map-fullscreen-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

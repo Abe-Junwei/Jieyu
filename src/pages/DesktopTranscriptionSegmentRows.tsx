@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
 import { NoteDocumentIcon } from '../components/NoteDocumentIcon';
@@ -27,6 +28,7 @@ export function DesktopTranscriptionSegmentRows(props: {
                 key={row.unitId}
                 locale={props.locale}
                 row={row}
+                people={props.speakers}
                 speaker={
                   props.speakers.find((speaker) => speaker.id === row.speakerId)?.name ??
                   t(props.locale, 'app.desktopTranscription.segmentSpeakerUnassigned')
@@ -46,6 +48,7 @@ function SegmentResultRow(props: {
   locale: Locale;
   row: SegmentFilterRow;
   speaker: string;
+  people: readonly { id: string; name: string }[];
   current: boolean;
   onSelect: () => void;
 }) {
@@ -133,6 +136,7 @@ function SegmentResultRow(props: {
           anchor={anchor}
           locale={props.locale}
           row={props.row}
+          people={props.people}
           speaker={props.speaker}
         />
       ) : null}
@@ -146,6 +150,7 @@ function SegmentPreview(props: {
   locale: Locale;
   row: SegmentFilterRow;
   speaker: string;
+  people: readonly { id: string; name: string }[];
 }) {
   const popupRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -183,7 +188,29 @@ function SegmentPreview(props: {
         </dd>
         <dt>{t(props.locale, 'app.desktopTranscription.segmentSpeaker')}</dt>
         <dd>{props.speaker}</dd>
+        {featureFlags.desktopInterlocutorsEnabled && (
+          <>
+            <dt>{t(props.locale, 'workspace.annotation.addressee')}</dt>
+            <dd>
+              {props.row.audience
+                ? t(
+                    props.locale,
+                    props.row.audience === 'everyone'
+                      ? 'app.desktopTranscription.recipientEveryone'
+                      : 'app.desktopTranscription.recipientUnknown',
+                  )
+                : props.row.recipientIds
+                    ?.map((id) => props.people.find((person) => person.id === id)?.name)
+                    .filter(Boolean)
+                    .join(props.locale === 'zh-CN' ? '、' : ', ') ||
+                  t(props.locale, 'app.interlocutorFilter.blank')}
+            </dd>
+          </>
+        )}
       </dl>
+      {featureFlags.desktopInterlocutorsEnabled && props.row.parentUnitId && (
+        <p>{t(props.locale, 'app.interlocutor.inherited')}</p>
+      )}
       {props.row.preview.map((layer) => (
         <section key={layer.layerId} className="desktop-tx-segment__preview-layer">
           <p className="desktop-tx-segment__group">{layer.layerName}</p>

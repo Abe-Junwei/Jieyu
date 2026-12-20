@@ -160,7 +160,7 @@ export function DesktopAssetAssociationEditor({
           </p>
         )}
         {model.failed && !model.uses && (
-          <PanelButton onClick={() => void model.load()}>
+          <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void model.load()}>
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         )}
@@ -168,7 +168,7 @@ export function DesktopAssetAssociationEditor({
         {model.conflict && (
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>
-            <PanelButton onClick={() => void model.load()}>
+            <PanelButton variant="subtle" onClick={() => void model.load()}>
               {t(locale, 'app.metadata.latest')}
             </PanelButton>
           </div>

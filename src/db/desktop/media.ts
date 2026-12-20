@@ -102,11 +102,19 @@ export function listDeletedMedia(db: SqliteDatabase): DeletedMedia[] {
   return rows;
 }
 
+// Assets with only an explicitly failed source qualification use media.duration
+// for proof intervals. Keep them off the recording list and its whole-file URL.
+// Legacy recordings with no qualification and existing qualified aliases still work.
+export const playableRecording = `(
+ NOT EXISTS (SELECT 1 FROM project_assets a WHERE a.media_id=media.id)
+ OR EXISTS (SELECT 1 FROM project_assets a WHERE a.media_id=media.id AND (a.media_qualification_status IS NULL OR a.media_qualification_status IN ('ready','ready-video-only')))
+)`;
+
 export function listActiveMedia(db: SqliteDatabase): Media[] {
   const rows = db
     .prepare(
       `SELECT id, relpath, sha256, filename, duration, created_at
-       FROM media WHERE deleted_at IS NULL ORDER BY created_at, id`,
+       FROM media WHERE deleted_at IS NULL AND ${playableRecording} ORDER BY created_at, id`,
     )
     .all() as MediaRow[];
   return rows.map((row) => ({

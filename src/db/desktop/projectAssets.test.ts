@@ -46,8 +46,7 @@ function fixture() {
     callDesktopSession(sessionId, method, input) as T;
   const db = requireDesktopSession(sessionId).db;
   declareFixtureRoles(db);
-  for (const id of ['one', 'two'])
-    saveLexemeEntry(db, { id, entry: { headword: id, senses: [] } });
+  for (const id of ['one', 'two']) saveLexemeEntry(db, { id, entry: { headword: id, senses: [] } });
   const project = db.prepare('SELECT id FROM project').get() as { id: string };
   const scope = `project/${project.id}` as const;
   const state = () => call<ReturnType<typeof historyState>>('history.state', { scopeId: scope });
@@ -434,7 +433,7 @@ it.each([
     const file = join(f.dir, 'project.sqlite'),
       before = readFileSync(file);
     expect(() => readExistingProjectIdentity(f.dir)).toThrow(reason);
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   },
 );
 

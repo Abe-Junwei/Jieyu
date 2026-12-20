@@ -34,6 +34,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const unit = units[0]!;
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Kala',
       });
       await desktopCall(page, session, 'speakers.assign', {
@@ -66,6 +67,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         )
         .first();
       await expect(card).toBeVisible();
+      // The pixel samples below target 100%, independent of automatic locale scaling.
+      await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1'));
       const body = card.locator('.timeline-annotation-text');
       const name = card.getByTestId('speaker-name');
       const note = card.locator('.timeline-annotation-note-icon');
@@ -203,6 +206,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.screenshot({
           path: test.info().outputPath(`row-${locale}-${palette}-${theme}-compact.png`),
         });
+        // 40 ms and 10 ms at 600 px/s, matching the adjacent short-card samples.
+        for (const width of [24, 6]) {
+          await size(width, 28, true);
+          const mark = card.locator('.timeline-annotation-content-mark');
+          await expect(mark).toBeVisible();
+          await expect(mark.locator('i').first()).toHaveCSS(
+            'display',
+            width === 6 ? 'none' : 'block',
+          );
+          const slot = (await card.boundingBox())!;
+          const ink = (await mark.boundingBox())!;
+          expect(ink.x).toBeGreaterThanOrEqual(slot.x);
+          expect(ink.x + ink.width).toBeLessThanOrEqual(slot.x + slot.width);
+        }
         await size(14, 28, true);
         await expect(card.locator('.timeline-annotation-content-mark')).toBeVisible();
         await expect(card).toHaveCSS('border-top-color', selectionColor);

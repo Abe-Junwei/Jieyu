@@ -80,15 +80,14 @@
   border-radius: var(--radius-pill);
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
   font-weight: 600;
-  color: var(--state-info-text);
-  background: color-mix(in srgb, var(--state-info-solid) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--theme-accent-solid) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
 }
 
 :root[data-theme='dark'] .feature-availability-badge {
-  color: var(--state-info-border);
-  background: color-mix(in srgb, var(--state-info-solid) 16%, transparent);
-  border-color: color-mix(in srgb, var(--state-info-solid) 26%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 16%, transparent);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 26%, transparent);
 }
 
 .feature-availability-summary {
@@ -130,15 +129,15 @@
   justify-content: center;
   padding: 10px 14px;
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 22%, transparent);
-  color: var(--state-info-text);
-  background: color-mix(in srgb, var(--state-info-solid) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mark-secondary) 22%, transparent);
+  color: var(--mark-secondary);
+  background: color-mix(in srgb, var(--mark-secondary) 8%, transparent);
   text-decoration: none;
   font-weight: 600;
 }
 
 :root[data-theme='dark'] .feature-availability-link {
-  color: var(--state-info-border);
-  background: color-mix(in srgb, var(--state-info-solid) 14%, transparent);
-  border-color: color-mix(in srgb, var(--state-info-solid) 24%, transparent);
+  color: var(--mark-secondary);
+  background: color-mix(in srgb, var(--mark-secondary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--mark-secondary) 24%, transparent);
 }

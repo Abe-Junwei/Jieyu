@@ -23,6 +23,7 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
   const locale = useLocale();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [blockedProof, setBlockedProof] = useState(false);
   const [view, setView] = useState<ProjectContentView>('cards');
   const [input, setInput] = useState(() =>
     rememberedSearch.sessionId === sessionId ? rememberedSearch.value : '',
@@ -91,8 +92,10 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
             ? client.undoHistory(sessionId, request)
             : client.redoHistory(sessionId, request));
           await emitDesktopDomainEvent({ type: 'history.moved', sessionId });
-        } catch {
-          if (live.current) showToast(t(locale, 'app.metadata.failed'), 'error');
+        } catch (error) {
+          if (!live.current || !active || readOpenProjectSession() !== sessionId) return;
+          if (String(error).includes('participant proof referenced')) setBlockedProof(true);
+          else showToast(t(locale, 'app.metadata.failed'), 'error');
         } finally {
           pending = false;
         }
@@ -185,6 +188,8 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
   };
   return {
     overview,
+    blockedProof,
+    closeProofBlock: () => setBlockedProof(false),
     view,
     chooseView,
     input,

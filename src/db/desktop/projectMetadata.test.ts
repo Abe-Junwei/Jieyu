@@ -1,6 +1,9 @@
 import { ensureProjectLanguage } from './catalog';
+import { useDiagnosticStore } from './diagnosticDelivery';
+import { strFromU8, unzipSync } from 'fflate';
 import {
   exportDesktopJym,
+  exportDesktopJyt,
   exportDesktopManuscriptJyt,
   importDesktopJym,
   importDesktopJyt,
@@ -904,14 +907,14 @@ it('requires explicit record choices before splitting and merging, and restores 
     ...target,
     operationId: 'record',
     baseline: initial,
-    patch: { addressee: 'A', ungrammatical: 'suspect', actualForm: 'ta' },
+    patch: { ungrammatical: 'suspect', actualForm: 'ta' },
   };
   const record = f.call<import('./unitRecords').UnitRecord>('units.record.update', update);
   expect(f.call('units.record.update', update)).toEqual(record);
   const preview = f.call<import('./unitSplitTextPlan').SplitTextPreview>('units.splitPreview', {
     unitId: unit.id,
   });
-  expect(preview.recordFields).toHaveLength(3);
+  expect(preview.recordFields).toHaveLength(2);
   const args = { ...target, cutIndex: 2, rawInput: 'tata', baseline: preview.baseline };
   expect(() => f.call('units.split', args)).toThrow('split record choices are incomplete');
   expect(f.call('units.record.get', target)).toEqual(record);
@@ -921,17 +924,15 @@ it('requires explicit record choices before splitting and merging, and restores 
       unitId,
       layerId,
       field,
-      side: field === 'addressee' ? 'both' : 'right',
+      side: 'right',
     })),
   });
   const read = (unitId: string) => f.call('units.record.get', { unitId, textLayerId: layerId });
   expect(read(split.left.id)).toMatchObject({
-    addressee: 'A',
     actualForm: null,
     ungrammatical: false,
   });
   expect(read(split.right.id)).toMatchObject({
-    addressee: 'A',
     actualForm: 'ta',
     ungrammatical: 'suspect',
   });
@@ -950,7 +951,7 @@ it('requires explicit record choices before splitting and merging, and restores 
       value: field === 'ungrammatical' ? false : 'ta',
     })),
   });
-  expect(read(merged.id)).toMatchObject({ addressee: 'A', actualForm: 'ta', ungrammatical: false });
+  expect(read(merged.id)).toMatchObject({ actualForm: 'ta', ungrammatical: false });
   f.call('history.undo', f.request(`manuscript/${made.manuscript.id}`, 'undo', 'undo-merge'));
   expect(read(split.right.id)).toMatchObject({ actualForm: 'ta', ungrammatical: 'suspect' });
   f.call('history.redo', f.request(`manuscript/${made.manuscript.id}`, 'redo', 'redo-merge'));
@@ -1238,7 +1239,7 @@ it('round-trips layer language references and segment records through manuscript
     ...target,
     baseline: f.call('units.record.get', target),
     operationId: 'pack-record',
-    patch: { addressee: 'A', ungrammatical: true, targetForm: 'mãe' },
+    patch: { ungrammatical: true, targetForm: 'mãe' },
   });
   const getForms = { ...target, includeForms: true };
   const current = f.call<import('./unitRecords').UnitRecord>('units.record.get', getForms);
@@ -2512,13 +2513,17 @@ it.each(['speaker', 'default', 'value'])(
     const f = fixture();
     const ref = { targetType: 'language', targetId: 'lang' };
     const input = f.input(f.read('project', 'project'), 'Original', 'delete-ref');
-    if (source === 'speaker')
-      f.db
-        .prepare(
-          "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
-        )
-        .run(JSON.stringify(['lang']));
-    else {
+    if (source === 'speaker') {
+      const { id } = f.call<{ id: string }>('speakers.create', {
+        name: 'S',
+        operationId: 'create-reference',
+      });
+      f.call('speakers.patch', {
+        id,
+        operationId: 'reference',
+        catalogLanguages: { expectedRevision: 0, value: ['lang'] },
+      });
+    } else {
       const definition = createDefinition(f.db, {
         targetType: 'project',
         fieldType: 'ref',
@@ -2786,5 +2791,128 @@ it.each(['place', 'removePlace'] as const)(
     ).toMatchObject({
       profile: { places: after },
     });
+  },
+);
+
+it('rejects a stale preferred observation and retries the winner once across reopen', () => {
+  const f = fixture();
+  const read = () =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+  const expectedRevision = read().revision;
+  const write = (source: string) =>
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision,
+      operationId: source,
+      change: {
+        action: 'observation',
+        value: {
+          id: '',
+          kind: 'population',
+          year: 2025,
+          source,
+          is_preferred: 1,
+          values: { speaker_count_l1: 0 },
+        },
+      },
+    });
+  write('winner');
+  const after = read();
+  expect(() => write('stale')).toThrow('conflict');
+  write('winner');
+  expect(read()).toEqual(after);
+  expect(after.profile!.observations).toMatchObject([
+    { source: 'winner', is_preferred: 1, values: { speaker_count_l1: 0 } },
+  ]);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'lang' })).toEqual(
+    after,
+  );
+});
+
+it.each(['jyt', 'selected', 'jym', 'backup'])(
+  'keeps current people and text origin when reopening %s, with private edit results only in backups',
+  (kind) => {
+    const f = fixture();
+    const { manuscript, layer } = f.make('Retired title');
+    f.update(f.read('manuscript', manuscript.id), 'Current title', 'rename-title');
+    const { id } = f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'Hello' });
+    const { speaker } = f.call<{ speaker: { id: string } }>('speakers.createAndAssign', {
+      name: 'Retired name',
+      unitIds: [id],
+      operationId: 'assign-person',
+    });
+    useDiagnosticStore(join(f.folder, 'diagnostic.sqlite'));
+    try {
+      f.call('speakers.patch', {
+        id: speaker.id,
+        operationId: 'rename-person',
+        name: { value: 'Current name', expectedRevision: 0 },
+        pseudonym: { value: 'Alias', expectedRevision: 0 },
+      });
+    } finally {
+      useDiagnosticStore(null);
+    }
+    const target = { unitId: id, textLayerId: layer.id };
+    const listener = f.call<{ id: string }>('speakers.create', {
+      name: 'Current listener',
+      operationId: 'new-listener',
+    });
+    f.call('speakers.assign', { unitIds: [id], recipientIds: [listener.id], audience: null });
+    for (const [index, actualForm] of ['Previous form', 'Current form'].entries()) {
+      f.call('units.record.update', {
+        ...target,
+        baseline: f.call('units.record.get', target),
+        patch: { actualForm },
+        operationId: `recipient-${index}`,
+      });
+    }
+    const receipts = () => f.db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id').all();
+    const diagnostics = f.db.prepare('SELECT * FROM diagnostic_deliveries').all();
+    expect(diagnostics).toHaveLength(1);
+    const people = f.call('speakers.list');
+    expect(people).toContainEqual(
+      expect.objectContaining({ id: speaker.id, name: 'Alias', pseudonym: 'Alias' }),
+    );
+    const original = receipts();
+    const bytes =
+      kind === 'selected'
+        ? exportDesktopManuscriptJyt(f.db, [manuscript.id])
+        : kind === 'jyt'
+          ? exportDesktopJyt(f.db)
+          : exportDesktopJym(f.db, f.folder, kind === 'backup' ? 'backup' : 'exchange');
+    expect(receipts()).toEqual(original);
+    const payload = strFromU8(unzipSync(bytes)['data/project.json']!);
+    if (kind !== 'backup') expect(payload).not.toContain('Retired name');
+    for (const old of ['Previous form', 'Retired title']) {
+      expect(payload.includes(old)).toBe(kind === 'backup');
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'jieyu-people-readback-'));
+    roots.push(dir);
+    const install = kind === 'jyt' || kind === 'selected' ? importDesktopJyt : importDesktopJym;
+    install(dir, bytes);
+    const session = openDesktopSession(dir, [dir]).sessionId;
+    expect(
+      requireDesktopSession(session).db.prepare('SELECT * FROM diagnostic_deliveries').all(),
+    ).toEqual(kind === 'backup' ? diagnostics : []);
+    expect(callDesktopSession(session, 'manuscripts.list', {})).toMatchObject([
+      { id: manuscript.id, title: { und: 'Current title' }, textOrigin: true },
+    ]);
+    expect(callDesktopSession(session, 'speakers.list', {})).toEqual(people);
+    expect(callDesktopSession(session, 'units.get', { id })).toMatchObject({
+      speakerId: speaker.id,
+      recipientIds: [listener.id],
+    });
+    expect(callDesktopSession(session, 'units.record.get', target)).toMatchObject({
+      actualForm: 'Current form',
+    });
+    if (kind === 'backup') {
+      expect(
+        requireDesktopSession(session)
+          .db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id')
+          .all(),
+      ).toEqual(original);
+    }
   },
 );

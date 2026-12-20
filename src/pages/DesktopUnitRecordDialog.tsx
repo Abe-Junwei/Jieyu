@@ -1,79 +1,88 @@
-import { FormField } from '../components/ui/FormField';
-import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
-import { t, type Locale } from '../i18n';
-import type { UnitRecord, UnitRecordUpdate } from '../app/desktopProjectReadPageAccess';
+import { t, tf, type Locale } from '../i18n';
+import { recipientItems, type RecipientMenu } from './desktopTranscriptionSpeakerMenuItem';
+type Conflict = { id: string; index: number; startTime: number; endTime: number };
+export type ParticipantPrompt =
+  | { confirm: () => void; speaker: boolean }
+  | { menu: RecipientMenu }
+  | { conflicts: Conflict[]; locate: (row: Conflict) => void };
 
 export function DesktopUnitRecordDialog({
   locale,
-  baseline,
   onClose,
-  busy,
-  pending,
-  error,
-  onSubmit,
+  prompt,
+  people,
 }: {
   locale: Locale;
-  baseline: UnitRecord;
   onClose: () => void;
-  busy: boolean;
-  pending: boolean;
-  error: boolean;
-  onSubmit: (patch: UnitRecordUpdate['patch']) => void;
+  prompt: ParticipantPrompt;
+  people: readonly { id: string; name: string }[];
 }) {
-  const [draft, setDraft] = useState(baseline);
-  const empty = (text: string) => (text.trim() === '' ? null : text);
   return (
     <ModalPanel
-      hideCloseButton
       isOpen
-      title={t(locale, 'app.desktopTranscription.unitRecord')}
+      compact
+      title={t(locale, 'app.desktopTranscription.interlocutor')}
       onClose={onClose}
-      closeDisabled={busy || pending}
-      className="desktop-tx-orthography-dialog"
-      bodyClassName="desktop-tx-orthography-form desktop-tx-record-form"
+      bodyClassName="desktop-tx-orthography-form"
       footer={
         <>
-          <PanelButton onClick={onClose} disabled={busy || pending}>
+          <PanelButton type="button" onClick={onClose}>
             {t(locale, 'app.desktopTranscription.cancel')}
           </PanelButton>
-          <PanelButton
-            variant="primary"
-            onClick={() => {
-              onSubmit({ addressee: draft.addressee });
-            }}
-            disabled={busy}
-          >
-            {t(
-              locale,
-              pending
-                ? 'app.desktopTranscription.checkRecordSave'
-                : 'app.desktopTranscription.saveRecord',
-            )}
-          </PanelButton>
+          {'confirm' in prompt && (
+            <PanelButton type="button" variant="primary" onClick={prompt.confirm}>
+              {t(locale, 'app.desktopTranscription.recipientReassign')}
+            </PanelButton>
+          )}
         </>
       }
     >
-      <fieldset disabled={busy || pending}>
-        <legend>{t(locale, 'app.desktopTranscription.recordWholeSegment')}</legend>
-        <FormField label={t(locale, 'workspace.annotation.addressee')}>
-          <input
-            value={draft.addressee ?? ''}
-            onChange={(e) => setDraft({ ...draft, addressee: empty(e.target.value) })}
-          />
-        </FormField>
-      </fieldset>
-      {error || pending ? (
-        <p role="status">
+      {'conflicts' in prompt ? (
+        <>
+          <p>
+            {tf(locale, 'app.desktopTranscription.recipientBatchConflict', {
+              count: prompt.conflicts.length,
+            })}
+          </p>
+          {prompt.conflicts.map((row) => (
+            <PanelButton key={row.id} type="button" onClick={() => prompt.locate(row)}>
+              {tf(locale, 'app.desktopTranscription.recipientLocate', { index: row.index })}
+            </PanelButton>
+          ))}
+        </>
+      ) : 'confirm' in prompt ? (
+        <p>
           {t(
             locale,
-            pending
-              ? 'app.desktopTranscription.recordSaveUnknown'
-              : 'app.desktopTranscription.layerActionFailed',
+            prompt.speaker
+              ? 'app.desktopTranscription.recipientConflict'
+              : 'app.desktopTranscription.speakerToRecipient',
           )}
         </p>
-      ) : null}
+      ) : (
+        <>
+          <p>{t(locale, 'workspace.annotation.addressee')}</p>
+          {recipientItems(locale, prompt.menu, people).map((item, i) => (
+            <PanelButton
+              key={item.id ?? i}
+              type="button"
+              aria-pressed={item.selectionState === 'selected'}
+              onClick={() => item.onClick?.()}
+            >
+              {item.label}
+            </PanelButton>
+          ))}
+          <PanelButton
+            type="button"
+            disabled={!prompt.menu.active}
+            onClick={() => prompt.menu.scope(null)}
+          >
+            {t(locale, 'app.desktopTranscription.speakerClear')}
+          </PanelButton>
+        </>
+      )}
     </ModalPanel>
   );
 }

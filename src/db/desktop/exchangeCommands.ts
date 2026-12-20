@@ -1,7 +1,7 @@
 import type { DesktopOperations } from './operationContract';
 import type { requireDesktopSession } from './projectSession';
 import { withEditReceipt } from './editReceipts';
-import { importForeignFile } from './foreignImport';
+import { importForeignFile, previewForeignFile } from './foreignImport';
 import {
   assertExportTarget,
   exportDesktopJym,
@@ -9,13 +9,31 @@ import {
   exportDesktopManuscriptJyt,
   saveDesktopPackage,
 } from './projectExchange';
-import { consumeExchangePath, releaseExchangePath } from '../../desktop/exchangePathGrant';
+import {
+  consumeExchangePath,
+  previewExchangePath,
+  releaseExchangePath,
+} from '../../desktop/exchangePathGrant';
 type ContractCtx = {
   db: ReturnType<typeof requireDesktopSession>['db'];
   folder: string;
   sessionId: string;
 };
 export const desktopExchangeHandlers = {
+  'exchange.previewImport': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['exchange.previewImport']['check']>,
+    ) =>
+      previewForeignFile({
+        db: ctx.db,
+        grantId: input.grantId,
+        file: previewExchangePath(ctx.sessionId, input.grantId, 'import'),
+        ...(input.rolesGrantId === undefined
+          ? {}
+          : { roles: previewExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles') }),
+      }),
+  },
   'exchange.importFile': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['exchange.importFile']['check']>) =>
       withEditReceipt(
@@ -32,7 +50,11 @@ export const desktopExchangeHandlers = {
             input.rolesGrantId === undefined
               ? undefined
               : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
+          if (input.participants && (input.operationId?.trim() ?? '') === '')
+            throw Error('missing import operation id');
           return importForeignFile({
+            grantId: input.grantId,
+            ...(input.participants ? { participants: input.participants } : {}),
             sessionId: ctx.sessionId,
             folder: ctx.folder,
             file,

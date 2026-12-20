@@ -87,7 +87,7 @@ export function ProjectInfoDetails({
           .map((item) => (
             <PanelButton
               key={item.id}
-              variant="ghost"
+              variant="subtle"
               onClick={() => go(item.id)}
               disabled={model.busy || model.unknown}
             >
@@ -156,7 +156,7 @@ export function ProjectInfoDetails({
                   <div className="creation-location">
                     <input id="metadata-location" readOnly value={model.location} />
                     <PanelButton
-                      variant="ghost"
+                      variant="subtle"
                       data-metadata-return="location"
                       onClick={onLocation}
                     >
@@ -178,7 +178,7 @@ export function ProjectInfoDetails({
               <div className="info-working">
                 <WorkingLanguages model={model} disabled={disabled} />
                 <PanelButton
-                  variant="ghost"
+                  variant="subtle"
                   disabled={model.busy || model.unknown}
                   onClick={() => go('languages')}
                 >
@@ -205,7 +205,7 @@ export function ProjectInfoDetails({
                   <ContentRows data={overview} includeSummary={false} />
                 </section>
               ) : overview === null ? (
-                <PanelButton onClick={() => reload((i) => i + 1)}>
+                <PanelButton variant="subtle" icon="RotateCcw" onClick={() => reload((i) => i + 1)}>
                   {t(locale, 'app.directory.retry')}
                 </PanelButton>
               ) : (

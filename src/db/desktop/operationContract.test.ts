@@ -49,9 +49,15 @@ describe('desktop operation contract', () => {
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
+      "import { isParticipantYears } from '../../desktop/participantYears';",
       "import { capturePeriod } from './capturePeriod';",
       "import { parseCustomFieldReferences } from './customFieldValidation';",
     ]);
+    const years = readFileSync(
+      fileURLToPath(new URL('../../desktop/participantYears.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(years).not.toMatch(/node:|better-sqlite3|^import /m);
     expect(contractSource).not.toContain('better-sqlite3');
     expect(contractSource).not.toContain('node:fs');
     expect(clientSource).toContain("import type { DesktopOperations } from './operationContract'");
@@ -142,6 +148,7 @@ describe('desktop operation contract', () => {
       'assets.unlink',
       'customFields.searchReferences',
       'exchange.releaseImport',
+      'exchange.previewImport',
       'metadata.languageUses',
       'metadata.languageRemoval',
       'project.location',
@@ -189,6 +196,9 @@ describe('desktop operation contract', () => {
       'units.setManySkipProcessing',
       'units.setCertainty',
       'notes.editUnits',
+      'participants.directory',
+      'participants.detail',
+      'participants.save',
       'speakers.createAndAssign',
       'layers.listLanguageMembers',
       'layers.metadata.get',

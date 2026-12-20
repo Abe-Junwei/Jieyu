@@ -1,3 +1,4 @@
+import { readSpeakerAssignmentBasis } from './speakerAssign';
 import { expect, it } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { pair } from './historyCoverage.previews';
@@ -8,7 +9,9 @@ import type { VerifyCoverageEffect } from './historyCoverage.cases';
 import type { Speaker } from './speakers';
 import { patchSpeaker } from './speakerFields';
 type Fixture = ReturnType<typeof fixture>;
-const create = (f: Fixture) => f.call<Speaker>('speakers.create', { name: 'Ada' }).id;
+const create = (f: Fixture) =>
+  f.call<Speaker>('speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Ada' })
+    .id;
 const directory = (f: Fixture) => f.call<Speaker[]>('speakers.list');
 function step(f: Fixture, direction: 'redo' | 'undo', id: string) {
   return f.call('history.' + direction, f.request(f.projectScope, direction, id));
@@ -20,33 +23,42 @@ export const coverageScenarios = {
     const input = {
       id,
       dialect: { expectedRevision: 0, value: 'North' },
-      role: { expectedRevision: 0, value: 'speaker' },
+      projectRoles: { expectedRevision: 0, value: ['speaker', 'translator'] },
     };
     const c = change(
       f,
       input,
-      () => directory(f).map((s) => [s.id, s.dialect, s.role]),
-      [[id, 'North', 'speaker']],
+      () => directory(f).map((s) => [s.id, s.dialect, s.projectRoles]),
+      [[id, 'North', ['speaker', 'translator']]],
       'speaker',
     );
-    expect(verify(c.effect)).toMatchObject({ id, revisions: { dialect: 1, role: 1 } });
+    expect(verify(c.effect)).toMatchObject({ id, revisions: { dialect: 1 }, profileRevision: 1 });
     c.replay(() => f.call('speakers.patch', c.effect.input));
-    expect(directory(f)[0]!.revisions).toMatchObject({ dialect: 3, role: 3 });
+    expect(directory(f)[0]!).toMatchObject({
+      revisions: { dialect: 3 },
+      profileRevision: 3,
+      projectRoles: ['speaker', 'translator'],
+    });
   },
   'speakers.create|directory|desktop:call': (verify) => {
     const f = fixture();
     const c = change(f, { name: 'Ada' }, () => directory(f).map((s) => s.name), ['Ada'], 'speaker');
     const created = verify(c.effect) as Speaker;
     expect(created.name).toBe('Ada');
-    c.replay(() => f.call('speakers.create', c.effect.input));
     expect(directory(f)).toEqual([created]);
+    c.replay(() => f.call('speakers.create', c.effect.input));
+    const restored = directory(f)[0]!;
+    expect(Date.parse(restored.updatedAt)).toBeGreaterThan(Date.parse(created.updatedAt));
+    expect(directory(f)).toEqual([
+      { ...created, updatedAt: restored.updatedAt, profileRevision: created.profileRevision + 1 },
+    ]);
   },
   'speakers.createAndAssign|retain|desktop:call': (verify) => {
     const { f, left, right } = pair(),
       unitIds = [left.id, right.id];
     const c = change(
       f,
-      { name: 'Ada', unitIds },
+      { name: 'Ada', unitIds, assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds }) },
       () => list(f).map((u) => u.speakerId !== null),
       [true, true],
       'assign',
@@ -69,7 +81,14 @@ export const coverageScenarios = {
       speakerId = create(f);
     const c = change(
       f,
-      { unitIds: [left.id, right.id], speakerId },
+      {
+        unitIds: [left.id, right.id],
+        speakerId,
+        assignmentBasis: readSpeakerAssignmentBasis(f.db, {
+          unitIds: [left.id, right.id],
+          speakerId,
+        }),
+      },
       () => list(f).map((u) => u.speakerId),
       [speakerId, speakerId],
       'assign',
@@ -77,13 +96,38 @@ export const coverageScenarios = {
     expect(verify(c.effect)).toMatchObject([{ speakerId }, { speakerId }]);
     c.replay(() => f.call('speakers.assign', c.effect.input));
   },
+  'speakers.assign|recipients|desktop:call': (verify) => {
+    const { f, left, right } = pair();
+    const recipientIds = [create(f), create(f)].sort();
+    const targets = { unitIds: [left.id, right.id], recipientIds };
+    const input = {
+      ...targets,
+      recipientAction: 'add',
+      audience: null,
+      assignmentBasis: readSpeakerAssignmentBasis(f.db, targets),
+    };
+    const read = () => list(f).map((u) => u.recipientIds ?? []);
+    expect(read()).toEqual([[], []]);
+    const c = change(f, input, read, [recipientIds, recipientIds], 'assign');
+    expect(verify(c.effect)).toMatchObject([{ recipientIds }, { recipientIds }]);
+    const saved = f.histories();
+    expect(() => f.call('speakers.assign', { ...input, operationId: 'stale-selection' })).toThrow(
+      'stale',
+    );
+    expect(f.histories()).toEqual(saved);
+    c.replay(() => f.call('speakers.assign', c.effect.input));
+    expect(read()).toEqual([recipientIds, recipientIds]);
+  },
   'speakers.clear|one|desktop:call': (verify) => {
     const { f, left, right } = pair(),
       speakerId = create(f);
     f.call('speakers.assign', { unitIds: [left.id, right.id], speakerId });
     const c = change(
       f,
-      { unitIds: [left.id] },
+      {
+        unitIds: [left.id],
+        assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds: [left.id] }),
+      },
       () => list(f).map((u) => u.speakerId),
       [null, speakerId],
       'assign',

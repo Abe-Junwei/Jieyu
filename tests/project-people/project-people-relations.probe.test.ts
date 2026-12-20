@@ -157,7 +157,12 @@ it('reads one recipient set across descendants and blocks child overrides', () =
   }
   expect(() => attach.run(other, root)).toThrow(/child cannot/);
   expect(() => attach.run(leaf, child)).toThrow(/invalid inheritance/);
-  expect(() => assignSpeaker(db, { speakerId: 'p', unitIds: [root] })).toThrow(/identity conflict/);
+  expect(() => assignSpeaker(db, { speakerId: 'p', unitIds: [root] })).toThrow(
+    'speaker recipient conflict',
+  );
+  expect(() => db.prepare("UPDATE units SET speaker_id='p' WHERE id=?").run(root)).toThrow(
+    'identity conflict',
+  );
   expect(
     assignSpeaker(db, { speakerId: 'q', unitIds: [root] }).units.map((u) => u.speakerId),
   ).toEqual(['q', 'q', 'q']);

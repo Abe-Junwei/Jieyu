@@ -78,7 +78,7 @@ describe('openProject', () => {
     const before = readFileSync(target);
 
     expect(() => openProject(dir)).toThrow();
-    expect(readFileSync(target)).toEqual(before);
+    expect(readFileSync(target).equals(before)).toBe(true);
     expect(readdirSync(dir)).toEqual(['project.sqlite']);
   });
 
@@ -134,7 +134,7 @@ describe('openProject', () => {
     writeProbeAndReadBack(probeFile, 'skeleton');
     const before = readFileSync(probeFile);
     expect(() => openProject(probe)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(probeFile)).toEqual(before);
+    expect(readFileSync(probeFile).equals(before)).toBe(true);
     expect(readdirSync(probe).includes(PROJECT_LOCK_NAME)).toBe(false);
   }, 30_000);
 
@@ -210,7 +210,7 @@ describe('openProject', () => {
     expect(journal.subarray(0, 8).toString('hex')).toBe('d9d505f920a163d7');
 
     expect(() => openProject(dir)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
     expect(readFileSync(`${file}-journal`)).toEqual(journal);
     expect(readdirSync(dir).includes(PROJECT_LOCK_NAME)).toBe(false);
     expect(readdirSync(dir).some((name) => name.includes('recover'))).toBe(false);
@@ -232,7 +232,7 @@ describe('openProject', () => {
       } finally {
         opened?.close();
       }
-      expect(readFileSync(file)).toEqual(before);
+      expect(readFileSync(file).equals(before)).toBe(true);
       expect(readdirSync(alias).includes(PROJECT_LOCK_NAME)).toBe(false);
       expect(held.db.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({ n: 0 });
     } finally {
@@ -255,7 +255,7 @@ describe('openProject', () => {
     symlinkSync(file, join(alias, 'project.sqlite'));
 
     expect(() => openProject(alias)).toThrow('project.sqlite points outside the project folder');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
     expect(readdirSync(alias).includes(PROJECT_LOCK_NAME)).toBe(false);
     const held = openProject(source);
     expect(held.db.prepare('SELECT id FROM media WHERE id = ?').get('m1')).toEqual({ id: 'm1' });
@@ -312,7 +312,7 @@ function unchanged(dir: string, mutate: (file: string) => void): () => void {
     try {
       openProject(dir);
     } finally {
-      expect(readFileSync(file)).toEqual(before);
+      expect(readFileSync(file).equals(before)).toBe(true);
       expect(readdirSync(dir).includes(PROJECT_LOCK_NAME)).toBe(false);
     }
   };

@@ -59,7 +59,7 @@ export function DesktopAssetReconnect({
       {model.unknown && <SaveOutcomeToast />}
       {model.failed && <p role="alert">{t(locale, 'app.assets.reconnectFailed')}</p>}
       {(model.loadFailed || model.failed) && (
-        <PanelButton onClick={() => void model.load()}>
+        <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void model.load()}>
           {t(locale, 'app.dashboard.retry')}
         </PanelButton>
       )}

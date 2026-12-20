@@ -68,6 +68,20 @@
   align-items: baseline;
   gap: 8px;
 }
+.desktop-asset-labels {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--text-secondary);
+}
+.desktop-asset-labels span {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--action-subtle);
+}
 .desktop-asset-use-group {
   display: flex;
   flex-direction: column;
