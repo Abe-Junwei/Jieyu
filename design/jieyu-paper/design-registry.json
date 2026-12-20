@@ -990,6 +990,33 @@
     }
   ],
   "retired": [
+  {
+    "nodes": [
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:2"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:50"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:100"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:150"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:200"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:248"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:305"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:327"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:350"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:373"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:423"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:449"}
+    ],
+    "replacements": [
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2653"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2753"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2997"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3487"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3719"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3948"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4273"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:5278"}
+    ],
+    "basis": "2026-12-20 用户确认采用操作历史专项 04。按 desktop-operation-history/design.md 的清退与引用记录，原 294:1 下的面板示例退出现行设计，由 404:2653 的六组状态接管。294:475、294:487 的入口与回转时钟继续使用。此项只记录设计依据替换。"
+  },
     {
       "replacements": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:2809"},
