@@ -118,14 +118,16 @@ export function useDesktopTranscriptionLaneController(input: {
     rosterRevision,
   ]);
 
-  const menu = useMemo(
-    () =>
-      speakerMenuOrder(
+  const { menu, nameOf } = useMemo(() => {
+    const names = new Map(speakers.map(({ id, name }) => [id, name]));
+    return {
+      menu: speakerMenuOrder(
         speakers,
         (input.layers ?? []).flatMap((layer) => layer.units),
       ),
-    [speakers, input.layers],
-  );
+      nameOf: (id: string | null) => (id === null ? '' : (names.get(id) ?? '')),
+    };
+  }, [speakers, input.layers]);
   const resume = useResumeInterlocutor(
     JSON.stringify([input.sessionId, input.manuscriptId, input.viewScope]),
     locale,
@@ -233,10 +235,7 @@ export function useDesktopTranscriptionLaneController(input: {
           layouts.get(layerId)?.cards,
         ) !== null,
       modeOf: (layerId: string): SpeakerLaneMode => modes[layerId] ?? 'single',
-      nameOf: (speakerId: string | null) =>
-        speakerId === null
-          ? ''
-          : (speakers.find((speaker) => speaker.id === speakerId)?.name ?? ''),
+      nameOf,
       menu,
       setMode: laneView.setMode,
       cycle: laneView.cycle,
@@ -285,12 +284,12 @@ export function useDesktopTranscriptionLaneController(input: {
     };
   }, [
     menu,
+    nameOf,
     input.layers,
     layouts,
     locale,
     locks,
     modes,
-    speakers,
     showToast,
     speaker,
     resume,

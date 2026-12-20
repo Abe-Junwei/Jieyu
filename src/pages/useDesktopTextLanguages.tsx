@@ -1,3 +1,4 @@
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import type { TextLanguageControllerInput as Input } from './desktopTranscriptionMetadataTypes';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -42,7 +43,7 @@ export function useDesktopTextLanguages(input: Input) {
   } | null>(null);
   const toast = useToast();
   const catalog = useQuery({
-    queryKey: ['textLanguageNames', input.sessionId],
+    queryKey: desktopQueryKeys.languages(input.sessionId ?? ''),
     enabled: !!input.sessionId && !!input.desktopCall && input.hasRanges === true,
     queryFn: async () =>
       (await input.desktopCall!(

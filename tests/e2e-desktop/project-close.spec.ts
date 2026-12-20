@@ -108,6 +108,8 @@ if (
         await expect(recent).toBeFocused();
         await expect(recent).toContainText('Saved fieldwork');
         await expect(desktopCall(page, old, 'project.get', {})).rejects.toThrow();
+        await page.context().setOffline(true);
+        await expect(page.getByTestId('app-offline-status')).toBeVisible();
         const other = join(root, 'other');
         mkdirSync(other);
         await createParticipantProject(app, page, other, zh);
@@ -179,6 +181,8 @@ if (
           await people.click();
           await expect(alias).toHaveValue('River');
         }
+        await page.context().setOffline(false);
+        await expect(page.getByTestId('app-offline-status')).toBeHidden();
         await page.locator('#project-info-basic-tab').click();
         const finalSession = await restoreStartupSession(page);
         await desktopCall(page, finalSession, 'speakers.create', {

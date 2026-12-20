@@ -1666,19 +1666,19 @@
     "error": "取消及偏移保存失败"
   },
   {
-    "capturedAt": "2026-12-15T01:57:53.911Z",
+    "capturedAt": "2026-12-20T08:34:43.445Z",
     "scope": "text-language-mark",
     "spec": "tests/e2e-desktop/text-languages.spec.ts",
     "files": {
       "src/pages/DesktopTextLanguageDialog.tsx": "d356e7babb57a93a",
-      "src/pages/useDesktopTextLanguages.tsx": "8a638b30aabbbc01"
+      "src/pages/useDesktopTextLanguages.tsx": "5a928b4fa6654d53"
     },
     "light": {
-      "image": "606408751f4f5068",
+      "image": "7e6fcc7c11c8055a",
       "focused": 5
     },
     "dark": {
-      "image": "bb898f348403443b",
+      "image": "91162451b6f19dd9",
       "focused": 5
     },
     "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
@@ -4005,33 +4005,33 @@
   {
     "scope": "language-layer",
     "spec": "tests/e2e-desktop/language-removal.spec.ts",
-    "capturedAt": "2026-12-16T03:28:41.838Z",
+    "capturedAt": "2026-12-20T08:32:07.007Z",
     "light": {
-      "image": "7f422d4bd3a161e7",
+      "image": "98aaef4784123eb2",
       "focused": 10
     },
     "dark": {
-      "image": "1eafb3332734865b",
+      "image": "678a3d20f767a5ed",
       "focused": 10
     },
     "files": {
-      "src/pages/DesktopLayerLanguageMembers.tsx": "ba5210738b214483",
-      "src/pages/DesktopLayerMetadataDialog.tsx": "e00597aba05bf3d7",
+      "src/pages/DesktopLayerLanguageMembers.tsx": "3f1d744f844deb27",
+      "src/pages/DesktopLayerMetadataDialog.tsx": "0d2735308024f1fb",
       "src/pages/useDesktopLayerMetadata.tsx": "dab73ce351cfa8e4"
     },
     "keyboard": "核对层属性内目标层及语言成员，取消后焦点回到层的查看按钮。",
     "error": "当前默认成员不能移除。正文与旧依据阻止删除由项目元数据回归用例覆盖。",
     "related": [
       {
-        "capturedAt": "2026-12-15T01:57:55.763Z",
+        "capturedAt": "2026-12-20T08:34:46.672Z",
         "scope": "layer-properties-languages",
         "spec": "tests/e2e-desktop/text-languages.spec.ts",
         "light": {
-          "image": "d705c2207fd47181",
+          "image": "bb6de25163f7251a",
           "focused": 8
         },
         "dark": {
-          "image": "228125280f8736d8",
+          "image": "9e9ce1b3e0e8235b",
           "focused": 8
         },
         "keyboard": "常规按左键回绕至互通，Home 返回常规，焦点与选中项同步，分别打开结构和互通。",
@@ -4040,28 +4040,28 @@
       {
         "scope": "layer-properties-structure",
         "spec": "tests/e2e-desktop/text-languages.spec.ts",
-        "capturedAt": "2026-12-14T07:57:56.790Z",
+        "capturedAt": "2026-12-20T08:34:47.080Z",
         "light": {
-          "image": "a7146f8958acd0ea",
-          "focused": 5
+          "image": "d2d01803207fdd12",
+          "focused": 4
         },
         "dark": {
-          "image": "00c000a8e38272aa",
-          "focused": 5
+          "image": "cfae261c248c427a",
+          "focused": 4
         },
         "result": "类型和时间约束。"
       },
       {
         "scope": "layer-properties-interchange",
         "spec": "tests/e2e-desktop/text-languages.spec.ts",
-        "capturedAt": "2026-12-14T07:57:56.791Z",
+        "capturedAt": "2026-12-20T08:34:47.310Z",
         "light": {
-          "image": "4d1320dd361f1b8c",
-          "focused": 4
+          "image": "dea741be01ab7205",
+          "focused": 3
         },
         "dark": {
-          "image": "289c4a81169dc8c8",
-          "focused": 4
+          "image": "8977bda0a4f8b109",
+          "focused": 3
         },
         "result": "桥接选项与未修改时的禁用保存。"
       },

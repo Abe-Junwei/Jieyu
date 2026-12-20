@@ -106,19 +106,23 @@ export function useDesktopWorkspaceSidePane(input: {
   const readModel = read.model;
   const selectedUnitId = selection.selectedUnitId;
   const { clear, setCriteria, refresh, retryNotes } = filter;
-  const conflict = laneChrome.conflictPanel;
+  const { menu, nameOf, conflictPanel: conflict } = laneChrome;
   const locating = Boolean(conflict);
   const selectedIds = selection.selectedUnitIds;
+  // Only the batch controls need live assignment callbacks while a draft changes.
+  const batchChrome =
+    featureFlags.desktopInterlocutorsEnabled &&
+    featureFlags.desktopTranscriptionBatchEditingEnabled &&
+    selectedIds.length > 1
+      ? laneChrome
+      : null;
   useEffect(() => {
     if (locating) window.dispatchEvent(new Event('jieyu:show-conflicts'));
   }, [locating]);
   const manuscriptList = useMemo(() => {
-    const filterSpeakers = [
-      ...(laneChrome.menu?.recent ?? []),
-      ...(laneChrome.menu?.rest ?? []),
-    ].map((person) =>
+    const filterSpeakers = [...(menu?.recent ?? []), ...(menu?.rest ?? [])].map((person) =>
       featureFlags.desktopInterlocutorsEnabled
-        ? { ...person, name: laneChrome.nameOf(person.id) || person.name }
+        ? { ...person, name: nameOf(person.id) || person.name }
         : person,
     );
     return (
@@ -137,13 +141,10 @@ export function useDesktopWorkspaceSidePane(input: {
         })}
         selectionPanel={
           conflict ??
-          (featureFlags.desktopInterlocutorsEnabled &&
-          featureFlags.desktopTranscriptionBatchEditingEnabled &&
-          selectedIds.length > 1 &&
-          readModel ? (
+          (batchChrome && readModel ? (
             <SelectedInterlocutors
               locale={locale}
-              chrome={laneChrome}
+              chrome={batchChrome}
               ids={selectedIds}
               layers={readModel.layers}
               key={JSON.stringify(selectedIds)}
@@ -191,7 +192,9 @@ export function useDesktopWorkspaceSidePane(input: {
     playbackDuration,
     readModel,
     selectedUnitId,
-    laneChrome,
+    menu,
+    nameOf,
+    batchChrome,
     selectedIds,
     conflict,
     visible,
