@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   LOCALE_PREFERENCE_STORAGE_KEY,
   detectLocale,
@@ -19,6 +19,18 @@ export function useDesktopShellPreferences() {
   const palette = useDesktopPalette();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
+
+  // Root tokens and portaled dialogs must see the same manual scale.
+  useLayoutEffect(() => {
+    if (palette.appearanceControl.value !== 'qing' || uiFontScaleMode !== 'manual') return;
+    const style = document.documentElement.style;
+    const previous = style.getPropertyValue('--ui-font-scale');
+    style.setProperty('--ui-font-scale', String(uiFontScale));
+    return () => {
+      if (previous) style.setProperty('--ui-font-scale', previous);
+      else style.removeProperty('--ui-font-scale');
+    };
+  }, [palette.appearanceControl.value, uiFontScale, uiFontScaleMode]);
 
   useEffect(() => {
     requestAnimationFrame(() => {

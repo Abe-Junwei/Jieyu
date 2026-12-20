@@ -5319,42 +5319,67 @@
     "error": "切换时保留选中项独立灰度，未改变墨色。"
   },
   {
-    "scope": "motion-workspace",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-20T05:43:10.055Z",
+    "scope": "density-analysis",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:51.539Z",
     "light": {
-      "image": "1ab9a54e2a740df2",
-      "focused": 24
+      "image": "7c38674b60f626a7",
+      "focused": 8
     },
     "dark": {
-      "image": "486ce1935910de8e",
-      "focused": 24
+      "image": "8c4362bbfa3fd7e6",
+      "focused": 8
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "94713cf415d27cb0"
+      "src/pages/DesktopScopeNote.tsx": "e9e11a62fac58496",
+      "src/styles/pages/desktop-project-read.css": "1f86186ca33be046"
     },
-    "keyboard": "亮暗检查转写工具与语段按钮，Esc 退出编辑后进入对读。",
-    "error": "添加段落不再继承纸白导航底色，明暗两版验证图标和底色。",
+    "keyboard": "140% 下检查图节点笔记框和按钮亮暗焦点。",
+    "error": "对照生成节点数检查笔记入口，暗色输入框不能出现白底。",
     "exceptions": {
-      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+      "fc8ea9ba88f9a309": "笔记原生字段与操作使用青绿表面、字号及边框变量，保留墨色原生外观。",
+      "4397a8e84f66bff0": "节点笔记操作在同一行与输入框区分边界，长标签换行。",
+      "98141305a40a8f6b": "青绿笔记操作悬停沿用品牌浅底色。",
+      "54ba8bb0bbf5c015": "原生笔记控件在青绿下复用公共焦点尺寸和焦点色。"
     }
   },
   {
-    "scope": "workspace-query",
-    "spec": "tests/e2e-desktop/appearance-workspaces.spec.ts",
-    "capturedAt": "2026-12-20T05:42:51.865Z",
+    "scope": "density-annotation",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:52.417Z",
     "light": {
-      "image": "4485ebda37e68da1",
-      "focused": 8
+      "image": "a0a83611889e1ab3",
+      "focused": 2
     },
     "dark": {
-      "image": "a624ce77bb67f653",
-      "focused": 8
+      "image": "72e49fbe43964a7b",
+      "focused": 2
     },
     "files": {
-      "src/styles/pages/desktop-project-read.css": "700c16d4cb85fe42"
+      "src/pages/DesktopAnchoredNoteField.tsx": "40d7685119a4b92b"
     },
-    "keyboard": "亮暗检查六个输入框、查询操作和结果定位的键盘焦点。",
-    "error": "结果命中保留下划线，避免浏览器默认黄底在暗色下突出。"
+    "keyboard": "检查标注笔记框和操作按钮的键盘焦点。",
+    "error": "140% 下检查长按钮文案和相邻操作换行。"
+  },
+  {
+    "scope": "density-wave",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:54.403Z",
+    "light": {
+      "image": "4a88dece44628060",
+      "focused": 1
+    },
+    "dark": {
+      "image": "e8c87f55beb63b65",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/desktop-transcription-workspace.css": "2e1f3a1992992ff5"
+    },
+    "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
+    "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。",
+    "exceptions": {
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+    }
   }
 ]

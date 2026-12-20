@@ -64,7 +64,7 @@ export function DesktopAnchoredNoteField(props: {
   };
 
   return (
-    <span>
+    <span className="desktop-node-note">
       {saved.map((text) => (
         <span key={text}>{text}</span>
       ))}

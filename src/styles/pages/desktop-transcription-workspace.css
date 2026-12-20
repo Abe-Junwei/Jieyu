@@ -5507,8 +5507,10 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   color: var(--rail-primary-current-ink);
 }
 
+/* The progress canvas masks the original wave. Use an opaque shade to avoid applying alpha twice. */
 :root[data-appearance='qing'] .desktop-tx-wave {
-  color: color-mix(in srgb, var(--text-secondary) 42%, transparent);
+  color: color-mix(in srgb, var(--text-secondary) 70%, var(--surface-bg));
+  transition: none;
 }
 
 /* The rail's paper tile is reserved for the active destination. */

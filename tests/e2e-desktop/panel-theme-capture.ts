@@ -21,15 +21,16 @@ export async function capturePanelThemes(
       if (focused) {
         await expect(focused.target).toBeFocused();
         // Chromium snaps fractional outlines to device pixels. Compare at the actual display scale.
-        const ring = await focused.target.evaluate((el, video) => {
+        const ring = await focused.target.evaluate((_, video) => {
           const probe = document.createElement('span');
           probe.style.outline = video ? '1.5px solid var(--video-foreground)' : '1.5px solid var(--focus-color)';
           document.body.append(probe);
           const expected = getComputedStyle(probe).outline;
           probe.remove();
-          return { expected, actual: getComputedStyle(el).outline };
+          return expected;
         }, focused.video);
-        expect(ring.actual, scope + ' ' + theme).toBe(ring.expected);
+        // A theme change can leave the previous outline color on the first frame.
+        await expect(focused.target, scope + ' ' + theme).toHaveCSS('outline', ring);
         await expect(focused.target).toHaveCSS('outline-offset', focused.inset ? '-1.5px' : '2px');
       }
       await panel.screenshot({ path: `${base}.png`, animations: 'disabled', scale: 'css' });
