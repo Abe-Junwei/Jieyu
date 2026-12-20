@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { designRegistryFailures } from './check-design-registry.mjs';
+import { DESIGN_REGISTRY, designRegistryFailures } from './check-design-registry.mjs';
 
 export const UI_DRAFT_ITEMS = Object.freeze(['UI1', 'UI2', 'UI3']);
 
@@ -149,14 +149,24 @@ function main() {
   const repoRoot = process.cwd();
   const snapshotIndex = process.argv.indexOf('--snapshot');
   if (snapshotIndex !== -1 && !process.argv[snapshotIndex + 1]) throw new Error('--snapshot requires a JSON path');
-  const registryFailures = designRegistryFailures(repoRoot, snapshotIndex === -1 ? undefined : process.argv[snapshotIndex + 1]);
+  const event = readGithubEvent();
+  const eventName = process.env.GITHUB_EVENT_NAME ?? 'local';
+  const baseSha = event?.pull_request?.base?.sha;
+  if (eventName === 'pull_request' && !/^[a-f0-9]{40}$/i.test(baseSha ?? ''))
+    throw new Error('PR 缺少有效的设计台账基线 SHA');
+  const base = baseSha ?? 'HEAD';
+  const previous = runGit(repoRoot, ['show', base + ':' + DESIGN_REGISTRY]);
+  if (!previous.ok) throw new Error('无法读取设计台账基线：' + previous.stderr.trim());
+  const registryFailures = designRegistryFailures(
+    repoRoot,
+    snapshotIndex === -1 ? undefined : process.argv[snapshotIndex + 1],
+    JSON.parse(previous.stdout),
+  );
   if (registryFailures.length) {
     for (const failure of registryFailures) console.error(`[check-ui-design-draft] ${failure}`);
     process.exit(1);
   }
   console.log(`[check-ui-design-draft] registry OK (${snapshotIndex === -1 ? 'static only; canvas not checked' : 'MCP snapshot checked'})`);
-  const eventName = process.env.GITHUB_EVENT_NAME ?? 'local';
-  const event = readGithubEvent();
   const collected = collectChangedFiles(repoRoot, event);
   if (collected.error) {
     console.error(`[check-ui-design-draft] FAILED: ${collected.error}`);
