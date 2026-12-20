@@ -43,9 +43,18 @@
   overflow-x: auto;
   /* Keep the focused time field's 3px halo inside the horizontal scrollport. */
   scroll-padding-inline: 4px;
-  scrollbar-width: thin;
   padding-inline: 4px;
   margin-inline: -4px;
+}
+
+/* Match the timeline scrollbar. Native non-overlay bars can exceed the 40px row. */
+.pnl-transcription-status__controls::-webkit-scrollbar {
+  height: 6px;
+}
+
+.pnl-transcription-status__controls::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-tertiary) 36%, transparent);
+  border-radius: var(--radius-pill);
 }
 
 .pnl-transcription-status__controls:empty {
