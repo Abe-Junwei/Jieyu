@@ -4,7 +4,7 @@ import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DesktopMetadataDialog } from './DesktopMetadataDialog';
+import { DesktopTranscriptInfo } from './DesktopTranscriptInfo';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OverviewManuscript, AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -43,10 +43,6 @@ export function DesktopDashboardPage({
   const progress = dashboardProjectProgress(data?.progress, locale);
   const languageList = new Intl.ListFormat(locale, { style: 'narrow' });
   const createButton = useRef<HTMLButtonElement>(null);
-  const chooseTab = (next: typeof tab) => {
-    setTab(next);
-    requestAnimationFrame(() => document.getElementById(`dashboard-${next}-tab`)?.focus());
-  };
 
   const tabs = (
     <DesktopTabs
@@ -54,7 +50,7 @@ export function DesktopDashboardPage({
       prefix="dashboard"
       label={t(locale, 'app.workspace.projects')}
       value={tab}
-      onChange={chooseTab}
+      onChange={setTab}
       items={(['manuscripts', 'assets'] as const).map((id) => ({
         id,
         label: t(locale, `app.workspace.${id}`),
@@ -107,18 +103,16 @@ export function DesktopDashboardPage({
           </>
         )}
       </DesktopPageHeader>
+      <div className="dashboard-collection-nav">{tabs}</div>
       {tab === 'manuscripts' ? (
-        <>
-          <div className="dashboard-collection-nav">{tabs}</div>
-          <DesktopDashboardManuscripts
-            {...{ model, host, sessionId, createButton }}
-            onInfo={setInfo}
-            onCreate={() => {
-              setInitialAsset(undefined);
-              setCreating(true);
-            }}
-          />
-        </>
+        <DesktopDashboardManuscripts
+          {...{ model, host, sessionId, createButton }}
+          onInfo={setInfo}
+          onCreate={() => {
+            setInitialAsset(undefined);
+            setCreating(true);
+          }}
+        />
       ) : (
         <DesktopProjectAssets
           {...{ host, sessionId }}
@@ -130,7 +124,6 @@ export function DesktopDashboardPage({
             setInitialAsset(item);
             setCreating(true);
           }}
-          tabs={tabs}
         />
       )}
       {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
@@ -168,8 +161,8 @@ export function DesktopDashboardPage({
         />
       )}
       {info !== null && data && (
-        <DesktopMetadataDialog
-          key={info.id}
+        <DesktopTranscriptInfo
+          key={sessionId + '/' + info.id}
           host={host}
           sessionId={sessionId}
           kind="manuscript"

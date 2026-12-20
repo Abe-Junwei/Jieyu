@@ -45,7 +45,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -113,7 +113,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -228,7 +228,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -342,7 +342,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -430,7 +430,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -529,7 +529,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -631,7 +631,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -731,7 +731,7 @@ describe('DesktopAnnotationPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Manuscript' },
+      title: { und: 'Manuscript' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {

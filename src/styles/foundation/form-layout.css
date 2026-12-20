@@ -1,0 +1,226 @@
+.form-disclosure {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 5px 6px;
+}
+.form-disclosure[data-compact='true'] {
+  padding-block: 2px 3px;
+}
+.form-disclosure > summary {
+  display: flex;
+  cursor: pointer;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.form-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.form-disclosure > summary:hover,
+.form-disclosure > summary:focus-visible {
+  background: var(--gray-3);
+  box-shadow:
+    6px 0 var(--gray-3),
+    -6px 0 var(--gray-3);
+}
+.form-disclosure > summary:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 0;
+}
+.form-disclosure > summary > span:first-child {
+  margin-inline-end: auto;
+}
+.form-caption {
+  color: var(--text-secondary);
+  font-weight: 400;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.form-disclosure > summary > svg {
+  flex-shrink: 0;
+}
+.form-disclosure[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.form-disclosure:has(.form-disclosure-action) {
+  position: relative;
+}
+.form-disclosure[open]:has(.form-disclosure-action) > summary {
+  margin-inline-end: 8em;
+}
+.form-disclosure .form-disclosure-action {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 7px;
+  min-height: 32px;
+}
+.form-disclosure-body {
+  padding-block: 8px 10px;
+  display: grid;
+  gap: 12px;
+}
+.form-disclosure[data-compact='true'] > .form-disclosure-body {
+  padding-bottom: 13px;
+}
+.form-section-heading,
+.form-disclosure[data-compact='false'] > summary {
+  color: var(--text-primary);
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+  font-weight: 600;
+}
+.form-section-heading {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0 0 2px;
+}
+.form-caption,
+.form-action-bar > [role='status'] {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  color: var(--text-secondary);
+}
+.form-caption[data-error='true'] {
+  color: var(--state-danger-text);
+}
+.form-layout-container {
+  container: form-layout / inline-size;
+  --panel-typography-body-size: var(--type-body-reg-size);
+  --input-font-size: var(--type-body-reg-size);
+  font-size: var(--type-body-reg-size);
+  min-width: 0;
+}
+.form-grid,
+.form-inline-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.form-grid {
+  margin-bottom: -8px;
+}
+/* Share label, control and feedback tracks. The empty feedback gap counts toward the next row. */
+.form-layout-container > .form-grid > .dialog-field:has(.dialog-field-label) {
+  align-items: stretch;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.form-grid > .dialog-field > :is(input, select) {
+  min-height: var(--input-h-md);
+  padding-block: 4px;
+  line-height: var(--type-body-reg-line);
+  font-weight: 400;
+}
+.form-grid > .dialog-field--full {
+  grid-column: 1 / -1;
+}
+.form-grid > .dialog-field--double {
+  grid-column: span 2;
+}
+.form-inline-row {
+  min-height: 48px;
+  align-content: center;
+  line-height: var(--type-body-reg-line);
+}
+.form-inline-label {
+  font-weight: 600;
+  padding-block: 5px;
+}
+.form-inline-actions,
+.form-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.form-action-bar {
+  position: sticky;
+  bottom: calc(-1 * var(--form-action-inset, 0px));
+  z-index: 2;
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--form-action-inset, 0px));
+  padding-block: 12px calc(12px + var(--form-action-inset, 0px));
+  justify-content: flex-end;
+  background: var(--surface-panel);
+  border-top: 1px solid var(--border-subtle);
+}
+.form-action-bar > [role='status'] {
+  flex: 1 1 8em;
+  overflow-wrap: anywhere;
+}
+@container form-layout (width < 49em) {
+  .form-grid,
+  .form-inline-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-inline-label {
+    grid-column: 1 / -1;
+    padding-block: 0;
+  }
+}
+@container form-layout (width < 27em) {
+  .form-grid,
+  .form-inline-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-grid > .dialog-field--double {
+    grid-column: auto;
+  }
+}
+
+.form-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.form-list-row > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.form-list-action[aria-disabled='true'] {
+  cursor: not-allowed;
+  color: var(--text-secondary);
+}
+@media (hover: hover) {
+  .form-list-row .form-list-action[data-persistent='false'] {
+    opacity: 0;
+  }
+  .form-list-row:hover .form-list-action[data-persistent='false'],
+  .form-list-row:focus-within .form-list-action[data-persistent='false'],
+  .form-list-row .form-list-action[data-persistent='false']:focus-visible {
+    opacity: 1;
+  }
+}
+.form-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.form-pending {
+  display: block;
+  color: var(--state-danger-text);
+}

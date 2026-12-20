@@ -2,7 +2,6 @@ import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
-import { assertLayerVarietyReferences } from './projectIntegrity';
 
 type Db = InstanceType<typeof Database>;
 type Row = Record<string, string | number | null>;
@@ -245,7 +244,6 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
           AND NOT EXISTS(SELECT 1 FROM unit_text_drafts d WHERE d.unit_id=unit_texts.unit_id AND d.layer_id=@layer)`,
         ).run({ layer: link.layer_id, host: link.host_layer_id });
       }
-      assertLayerVarietyReferences(db);
     })();
   } catch (error) {
     throw new Error('layer undo is stale', { cause: error });

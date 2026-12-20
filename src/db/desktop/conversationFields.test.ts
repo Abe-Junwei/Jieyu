@@ -152,7 +152,7 @@ function seed(): { dir: string; sessionId: string; conversationId: string } {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', '{"zh":"p"}', T, T);
+    .run('p1', '{"und":"p"}', T, T);
   const conversation = createConversation(project.db, { title: '原题' });
   project.close();
   return {

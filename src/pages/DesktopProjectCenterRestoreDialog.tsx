@@ -35,6 +35,7 @@ export function DesktopProjectCenterRestoreDialog({
   };
   return (
     <ModalPanel
+      hideCloseButton
       isOpen={confirm !== null}
       onClose={() => {
         if (!busy) close();

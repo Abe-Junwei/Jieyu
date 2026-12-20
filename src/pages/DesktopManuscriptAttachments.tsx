@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { useEffect, useRef, useState } from 'react';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -45,7 +46,7 @@ export function DesktopManuscriptAttachments(props: {
   const feedback = (
     <>
       {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
-      {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+      {model.unknown && <SaveOutcomeToast />}
     </>
   );
   const confirm = (
@@ -67,6 +68,7 @@ export function DesktopManuscriptAttachments(props: {
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         className={`desktop-creation-dialog desktop-media-picker desktop-manuscript-attachments ${model.mode === 'remove' ? 'desktop-attachment-removal' : ''}`}
         isOpen={model.mode !== 'add' && !preview}

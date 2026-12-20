@@ -69,6 +69,14 @@ export interface ProjectOverview {
   };
   progress: ReturnType<typeof sumOverviewProgress>;
   attachmentCount: null;
+  contentCounts?: {
+    schemes: number;
+    places: number;
+    audio: number;
+    image: number;
+    document: number;
+    other: number;
+  };
 }
 
 function languageLists(db: SqliteDatabase): Map<string, LanguageLists> {
@@ -205,7 +213,22 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
             }),
       progress: progress.get(item.id) ?? { state: 'unknown', reason: 'no-transcription-layer' },
     }));
+    const contentCounts = db
+      .prepare(
+        `
+      SELECT (SELECT count(*) FROM orthographies) AS schemes,
+             (SELECT count(*) FROM language_distribution_places) AS places,
+             count(*) FILTER (WHERE a.media_id IS NOT NULL OR f.kind='audio') AS audio,
+             count(*) FILTER (WHERE f.kind='image') AS image,
+             count(*) FILTER (WHERE a.source_file_id IS NOT NULL OR f.kind='document') AS document,
+             count(*) FILTER (WHERE f.kind='other') AS other
+      FROM project_assets a LEFT JOIN attachment_files f ON f.id=a.file_id
+      WHERE a.deleted_at IS NULL
+    `,
+      )
+      .get() as NonNullable<ProjectOverview['contentCounts']>;
     const snapshot = {
+      contentCounts,
       project: {
         id: project.id,
         title: project.title,

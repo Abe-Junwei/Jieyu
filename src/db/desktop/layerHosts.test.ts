@@ -32,7 +32,7 @@ function openManuscript() {
   const root = folder();
   const session = openDesktopSession(root, [root]);
   const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-    title: { zh: '稿' },
+    title: { und: '稿' },
   }) as { id: string };
   return { sessionId: session.sessionId, manuscriptId: manuscript.id };
 }

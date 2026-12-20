@@ -1367,7 +1367,7 @@ function seed(
         }) as { id: string })
       : { id: mediaId };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: title },
+    title: { und: title },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

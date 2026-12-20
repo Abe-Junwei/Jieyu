@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from './SaveOutcomeToast';
 import { PanelFeedback } from '../ui/PanelFeedback';
 import type { CustomFieldDefinition } from '../../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
@@ -52,6 +53,7 @@ export function DesktopLayerCreationDialog({
   const root = useFormValidationFocus(validation);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       containerRef={root}
       onClose={onClose}
@@ -118,7 +120,7 @@ export function DesktopLayerCreationDialog({
       )}
       {unknown && (
         <>
-          <p role="status">{t(locale, 'app.metadata.unknown')}</p>
+          <SaveOutcomeToast />
           <p>{t(locale, 'app.metadata.unconfirmedHint')}</p>
         </>
       )}

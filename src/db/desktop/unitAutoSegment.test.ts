@@ -27,7 +27,7 @@ function seed() {
   const call = (method: string, input: unknown) => callDesktopSession(sessionId, method, input);
   const createId = (method: string, input: unknown) => (call(method, input) as { id: string }).id;
   const mediaId = createId('media.create', { relpath: 'test.wav', sha256: 'aa', duration: 4 });
-  const manuscriptId = createId('manuscripts.create', { title: { en: 'Clip' }, mediaId });
+  const manuscriptId = createId('manuscripts.create', { title: { und: 'Clip' }, mediaId });
   const layerId = createId('layers.create', {
     manuscriptId,
     key: 'tx',

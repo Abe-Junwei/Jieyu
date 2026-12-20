@@ -1,3 +1,12 @@
+import {
+  inlineSchemeReferences,
+  schemeFields,
+  schemeReferences,
+  writeSchemeFields,
+  type SchemeFields,
+  type SchemeUpdate,
+} from './orthographyProfile';
+import { applyProfileChange, languageProfile, type LanguageEdit } from './languageProfile';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -26,7 +35,13 @@ export interface ProjectLanguageName {
   isPreferred: boolean;
 }
 
+export type LanguageVarietyKind = 'dialect' | 'vernacular';
+
 export interface ProjectLanguage {
+  varietyKind?: LanguageVarietyKind | null;
+  parentId?: string | null;
+  revision?: number;
+  profile?: ReturnType<typeof languageProfile>;
   id: string;
   name: Record<string, string>;
   iso6393: string | null;
@@ -35,8 +50,6 @@ export interface ProjectLanguage {
   names: ProjectLanguageName[];
   aliases: ProjectLanguageAlias[];
   history: string[];
-  dialects?: string[];
-  vernaculars?: string[];
 }
 
 export interface LanguageEnsure {
@@ -51,6 +64,7 @@ export interface LanguageEnsure {
 }
 
 export interface OrthographyCreate {
+  fields?: SchemeFields;
   languageId: string;
   name: Record<string, string>;
   scriptTag: string;
@@ -59,6 +73,10 @@ export interface OrthographyCreate {
 }
 
 export interface ProjectOrthography {
+  references?: string[];
+  removed?: true;
+  revision?: number;
+  fields?: SchemeFields;
   id: string;
   languageId: string;
   name: Record<string, string>;
@@ -92,6 +110,7 @@ export function ensureProjectLanguage(
   db: SqliteDatabase,
   input: LanguageEnsure,
   onCreated?: () => void,
+  intent: 'ensure' | 'create' = 'ensure',
 ): ProjectLanguage {
   const name = requiredName(input.name);
   const sourceType = requiredSource(input.sourceType);
@@ -105,9 +124,11 @@ export function ensureProjectLanguage(
   const aliases = (input.aliases ?? []).map(normalizeAlias);
   const write = db.transaction(() => {
     const existing =
-      input.id === undefined
-        ? findLanguage(db, iso6393, glottocode)
-        : getProjectLanguage(db, input.id);
+      intent === 'create'
+        ? null
+        : input.id === undefined
+          ? findLanguage(db, iso6393, glottocode)
+          : getProjectLanguage(db, input.id);
     if (existing) {
       if (
         codeLess &&
@@ -162,20 +183,25 @@ export function ensureProjectLanguage(
   return write();
 }
 
-export function getProjectLanguage(db: SqliteDatabase, id: string): ProjectLanguage | null {
+export function getProjectLanguage(
+  db: SqliteDatabase,
+  id: string,
+  detail = true,
+): ProjectLanguage | null {
   const row = db
     .prepare(
-      'SELECT id, name_json, iso6393, glottocode, source_type, dialects_json, vernaculars_json FROM languages WHERE id = ?',
+      'SELECT id, name_json, iso6393, glottocode, source_type,parent_id,variety_kind,catalog_revision FROM languages WHERE id = ?',
     )
     .get(id) as
     | {
         id: string;
+        parent_id: string | null;
+        variety_kind: LanguageVarietyKind | null;
+        catalog_revision: number;
         name_json: string;
         iso6393: string | null;
         glottocode: string | null;
         source_type: string;
-        dialects_json: string;
-        vernaculars_json: string;
       }
     | undefined;
   if (!row) return null;
@@ -196,16 +222,12 @@ export function getProjectLanguage(db: SqliteDatabase, id: string): ProjectLangu
       'SELECT action FROM language_catalog_history WHERE language_id = ? ORDER BY created_at, id',
     )
     .all(id) as { action: string }[];
-  const dialects = (JSON.parse(row.dialects_json) as unknown[]).filter(
-    (name): name is string => typeof name === 'string',
-  );
-  const vernaculars = (JSON.parse(row.vernaculars_json) as unknown[]).filter(
-    (name): name is string => typeof name === 'string',
-  );
   return {
     id: row.id,
-    ...(dialects.length > 0 ? { dialects } : {}),
-    ...(vernaculars.length > 0 ? { vernaculars } : {}),
+    parentId: row.parent_id,
+    varietyKind: row.variety_kind,
+    revision: row.catalog_revision,
+    ...(detail ? { profile: languageProfile(db, id) } : {}),
     name: readStringMap(row.name_json),
     iso6393: row.iso6393,
     glottocode: row.glottocode,
@@ -248,6 +270,7 @@ export function createOrthography(
       now,
       now,
     );
+    if (input.fields) writeSchemeFields(db, id, input.fields);
     writeRequiredFieldValues(db, 'orthography', id, input.fieldValues);
     return readOrthography(db, id);
   });
@@ -267,6 +290,15 @@ export function createBridge(db: SqliteDatabase, input: BridgeCreate): ProjectBr
   if (typeof input.rules !== 'object' || input.rules === null || Array.isArray(input.rules)) {
     throw new Error('bridge rules must be an object');
   }
+  if (
+    input.sourceOrthographyId === input.targetOrthographyId ||
+    db
+      .prepare(
+        'SELECT 1 FROM orthographies a JOIN orthographies b ON a.language_id=b.language_id WHERE a.id=? AND b.id=?',
+      )
+      .get(input.sourceOrthographyId, input.targetOrthographyId) === undefined
+  )
+    throw Error('bridge endpoints must be distinct schemes for one language');
   const sampleCases = input.sampleCases ?? [];
   if (!Array.isArray(sampleCases)) throw new Error('bridge samples must be a list');
   const id = randomUUID();
@@ -298,7 +330,7 @@ export function createBridge(db: SqliteDatabase, input: BridgeCreate): ProjectBr
 export function listProjectLanguages(db: SqliteDatabase): ProjectLanguage[] {
   const rows = db.prepare('SELECT id FROM languages ORDER BY id').all() as { id: string }[];
   return rows.map((row) => {
-    const language = getProjectLanguage(db, row.id);
+    const language = getProjectLanguage(db, row.id, false);
     if (!language) throw new Error('language readback failed');
     return language;
   });
@@ -306,9 +338,19 @@ export function listProjectLanguages(db: SqliteDatabase): ProjectLanguage[] {
 
 export function updateProjectLanguage(
   db: SqliteDatabase,
-  input: { id: string; locale: string; value: string },
+  input: LanguageEdit | { id: string; locale: string; value: string },
   afterWrite?: () => void,
 ): ProjectLanguage {
+  if ('change' in input)
+    return db.transaction(() => {
+      applyProfileChange(db, input);
+      if (input.change.action === 'profile' && input.change.rename)
+        updateProjectLanguage(db, { id: input.id, ...input.change.rename });
+      afterWrite?.();
+      const result = getProjectLanguage(db, input.id);
+      if (!result) throw Error('language is missing');
+      return result;
+    })();
   const locale = input.locale.trim();
   const value = input.value.trim();
   if (locale.length === 0 || value.length === 0) throw new Error('language name is empty');
@@ -318,15 +360,15 @@ export function updateProjectLanguage(
   const write = db.transaction(() => {
     const name = { ...existing.name, [locale]: value };
     const now = new Date().toISOString();
-    db.prepare('UPDATE languages SET name_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(name),
-      now,
-      existing.id,
-    );
-    db.prepare('DELETE FROM language_display_names WHERE language_id = ?').run(existing.id);
+    db.prepare(
+      'UPDATE languages SET name_json = ?,catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+    ).run(JSON.stringify(name), now, existing.id);
+    db.prepare(
+      "DELETE FROM language_display_names WHERE language_id = ? AND role='preferred' AND locale=?",
+    ).run(existing.id, locale);
     const preferred = existing.names.find((item) => item.isPreferred)?.locale ?? locale;
     const preferredLocale = preferred in name ? preferred : locale;
-    for (const [itemLocale, itemValue] of Object.entries(name)) {
+    {
       db.prepare(
         `INSERT INTO language_display_names (
           id, language_id, locale, role, value, is_preferred, source_type, created_at, updated_at
@@ -334,9 +376,9 @@ export function updateProjectLanguage(
       ).run(
         randomUUID(),
         existing.id,
-        itemLocale,
-        itemValue,
-        itemLocale === preferredLocale ? 1 : 0,
+        locale,
+        value,
+        locale === preferredLocale ? 1 : 0,
         existing.sourceType,
         now,
         now,
@@ -361,12 +403,17 @@ export function listOrthographies(db: SqliteDatabase, languageId: string): Proje
   const rows = db
     .prepare('SELECT id FROM orthographies WHERE language_id = ? ORDER BY id')
     .all(languageId) as { id: string }[];
-  return rows.map((row) => readOrthography(db, row.id));
+  if (rows.length === 0) return [];
+  const inline = inlineSchemeReferences(db);
+  return rows.map((row) => {
+    const references = schemeReferences(db, row.id, inline);
+    return { ...readOrthography(db, row.id), ...(references.length > 0 ? { references } : {}) };
+  });
 }
 
 export function updateOrthography(
   db: SqliteDatabase,
-  input: { id: string; scriptTag: string },
+  input: SchemeUpdate,
   afterWrite?: () => void,
 ): ProjectOrthography {
   const scriptTag = input.scriptTag.trim();
@@ -376,19 +423,35 @@ export function updateOrthography(
       { id: string } | undefined;
     if (!existing) throw new Error('orthography is missing');
     const current = readOrthography(db, existing.id);
-    if (current.scriptTag === scriptTag) return current;
+    if (
+      (input.fields || input.name || input.expectedRevision !== undefined) &&
+      input.expectedRevision !== current.revision
+    )
+      throw Error('scheme revision conflict');
+    if (input.remove === true) {
+      if (current.revision !== input.expectedRevision || schemeReferences(db, input.id).length > 0)
+        throw Error('scheme in use or stale');
+      db.prepare(
+        "DELETE FROM custom_field_values WHERE target_type='orthography' AND target_id=?",
+      ).run(input.id);
+      db.prepare('DELETE FROM orthographies WHERE id=?').run(input.id);
+      return { ...current, removed: true as const };
+    }
+    const name = input.name ? requiredName({ ...current.name, ...input.name }) : current.name;
+    if (input.fields) writeSchemeFields(db, existing.id, input.fields);
+    if (
+      current.scriptTag === scriptTag &&
+      JSON.stringify(name) === JSON.stringify(current.name) &&
+      JSON.stringify(current.fields) === JSON.stringify(schemeFields(db, existing.id))
+    )
+      return current;
     const now = new Date().toISOString();
-    db.prepare('UPDATE orthographies SET script_tag = ?, updated_at = ? WHERE id = ?').run(
-      scriptTag,
-      now,
-      existing.id,
-    );
+    db.prepare(
+      'UPDATE orthographies SET name_json=?,revision=revision+1,script_tag = ?, updated_at = ? WHERE id = ?',
+    ).run(JSON.stringify(name), scriptTag, now, existing.id);
     afterWrite?.();
     const stored = readOrthography(db, existing.id);
-    if (
-      stored.scriptTag !== scriptTag ||
-      JSON.stringify(stored.name) !== JSON.stringify(current.name)
-    ) {
+    if (stored.scriptTag !== scriptTag || JSON.stringify(stored.name) !== JSON.stringify(name)) {
       throw new Error('orthography update readback failed');
     }
     return stored;
@@ -450,15 +513,17 @@ function languageIdBy(
   column: 'iso6393' | 'glottocode',
   value: string,
 ): string | undefined {
-  const row = db.prepare(`SELECT id FROM languages WHERE ${column} = ?`).get(value) as
-    { id: string } | undefined;
-  return row?.id;
+  const matches = db.prepare(`SELECT id FROM languages WHERE ${column} = ? LIMIT 2`).all(value) as {
+    id: string;
+  }[];
+  if (matches.length > 1) throw new Error('language identity is ambiguous');
+  return matches[0]?.id;
 }
 
 function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
   const row = db
     .prepare(
-      `SELECT id, language_id, name_json, script_tag, catalog_metadata_json
+      `SELECT id, revision, language_id, name_json, script_tag, catalog_metadata_json
        FROM orthographies WHERE id = ?`,
     )
     .get(id) as
@@ -466,6 +531,7 @@ function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
         id: string;
         language_id: string;
         name_json: string;
+        revision: number;
         script_tag: string;
         catalog_metadata_json: string;
       }
@@ -477,6 +543,8 @@ function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
     id: row.id,
     languageId: row.language_id,
     name: readStringMap(row.name_json),
+    revision: row.revision,
+    fields: schemeFields(db, id),
     scriptTag: row.script_tag,
     sourceType: metadata.catalogSource,
   };

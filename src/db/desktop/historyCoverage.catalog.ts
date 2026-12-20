@@ -82,6 +82,53 @@ export const coverageScenarios = {
     expect(verify(c.effect)).toMatchObject({ name: { und: 'Renamed' } });
     c.check(() => f.call('catalog.updateLanguage', c.effect.input));
   },
+  'catalog.updateLanguage|place|desktop:call': (verify) => {
+    const f = fixture();
+    const read = () => f.call<ProjectLanguage>('catalog.getLanguage', { id: languageId });
+    const change = {
+      action: 'place',
+      value: { id: '', description: 'Valley', country_code: null, latitude: 0, longitude: 0 },
+    };
+    const c = edit(
+      f,
+      { id: languageId, expectedRevision: read().revision, change },
+      () => read().profile!.places.map((p) => p.latitude),
+      [0],
+    );
+    expect(verify(c.effect)).toMatchObject({ id: languageId });
+    c.check(() => f.call('catalog.updateLanguage', c.effect.input));
+  },
+  'catalog.updateLanguage|observation|desktop:call': (verify) => {
+    const f = fixture();
+    const read = () => f.call<ProjectLanguage>('catalog.getLanguage', { id: languageId });
+    const params = (source: string) => ({
+      id: languageId,
+      expectedRevision: read().revision,
+      change: {
+        action: 'observation',
+        value: {
+          id: '',
+          kind: 'population',
+          year: 2025,
+          source,
+          is_preferred: 1,
+          values: { speaker_count_l1: 0 },
+        },
+      },
+    });
+    f.call('catalog.updateLanguage', { ...params('A'), operationId: 'first-source' });
+    const c = edit(
+      f,
+      params('B'),
+      () =>
+        read()
+          .profile!.observations.filter((r) => r.is_preferred === 1)
+          .map((r) => r.source),
+      ['B'],
+    );
+    expect(verify(c.effect)).toMatchObject({ id: languageId });
+    c.check(() => f.call('catalog.updateLanguage', c.effect.input));
+  },
   'orthographies.create|new|desktop:call': (verify) => {
     const f = fixture(),
       params = { languageId, name: { und: 'Latin' }, scriptTag: 'Latn', sourceType: 'user-custom' };
@@ -131,6 +178,21 @@ export const coverageScenarios = {
     c.check(() => f.call('bridges.update', c.effect.input));
   },
 
+  'catalog.getLanguage|tile|desktop:distribution-tile': (verify) => {
+    const f = fixture();
+    expect(f.call('catalog.getLanguage', { id: 'missing' })).toBeNull();
+    expect(verify(readEffect(f, { id: languageId }))).toMatchObject({ id: languageId });
+  },
+  'catalog.getLanguage|search|desktop:distribution-search': (verify) => {
+    const f = fixture();
+    expect(f.call('catalog.getLanguage', { id: languageId })).toMatchObject({ id: languageId });
+    expect(verify(readEffect(f, { id: 'missing' }))).toBeNull();
+  },
+  'catalog.getLanguage|reverse|desktop:distribution-reverse': (verify) => {
+    const f = fixture();
+    expect(f.call('catalog.getLanguage', { id: 'missing' })).toBeNull();
+    expect(verify(readEffect(f, { id: languageId }))).toMatchObject({ id: languageId });
+  },
   'catalog.getLanguage|existing|desktop:call': (verify) => {
     const f = fixture();
     expect(verify(readEffect(f, { id: languageId }))).toMatchObject({ id: languageId });

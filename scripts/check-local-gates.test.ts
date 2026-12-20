@@ -562,7 +562,26 @@ it('rejects a visible but incorrect shared control focus ring in either theme', 
     writeFileSync(prefix + '-' + theme + '.focus.json', JSON.stringify([button]));
   }
   expect(captureProof(prefix).dark.focused).toBe(1);
-  for (const change of [{ offset: '1px' }, { outline: 'black solid 2px' }]) {
+  const toggle = {
+    ...button,
+    type: 'button',
+    className: 'panel-button directory-tree-toggle',
+    offset: '-1.5px',
+  };
+  writeFileSync(prefix + '-dark.focus.json', JSON.stringify([toggle]));
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  const snapped = '1px solid rgb(92, 92, 92)';
+  const singleScale = { ...toggle, expected: snapped, outline: snapped, offset: '-1px' };
+  writeFileSync(prefix + '-dark.focus.json', JSON.stringify([singleScale]));
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  for (const change of [
+    { offset: '1px' },
+    { outline: 'black solid 2px' },
+    { ...toggle, className: 'panel-button' },
+    { ...toggle, offset: '2px' },
+    { ...toggle, offset: '-1px' },
+    { ...singleScale, offset: '-1.5px' },
+  ]) {
     writeFileSync(prefix + '-dark.focus.json', JSON.stringify([{ ...button, ...change }]));
     expect(() => captureProof(prefix)).toThrow('failed focus check');
   }
@@ -819,4 +838,27 @@ it('reports shared, removed or unresolved flag sources and keeps the old article
   expect(result.stdout).toContain('flag/old → previous (s)');
   expect(result.stdout).toContain('flag/next → UNMAPPED');
   expect(result.stdout).not.toContain('MISSING');
+});
+
+it('retains earlier update validation when a later commit records none', () => {
+  const {root,git,write}=repo();
+  write('user-guide/guide.json',JSON.stringify({articles:[{id:'page',source:'page.md',scenarios:[]}],scenarios:[]}));
+  write('user-guide/src/page.md','## Step {#step}\nOld');
+  write('docs/execution/specs/demo/requirements.md','---\nstatus: active\n---');
+  git('add','.');git('commit','-qm','baseline');
+  const base=git('rev-parse','HEAD');
+  write('user-guide/src/page.md','## Step {#step}\nNew');
+  write('docs/execution/specs/demo/tasks.md','implemented');
+  git('add','.');git('commit','-qm','implement\n\nGuide-Impact: spec/demo update page#step changed');
+  write('docs/execution/specs/demo/tasks.md','verified');
+  git('add','.');git('commit','-qm','verify\n\nGuide-Impact: spec/demo none evidence only');
+  const run=()=>spawnSync(process.execPath,[resolve('scripts/check-changed.mjs'),'--guide-impact-only','--replay','--base',base,'--head','HEAD'],{cwd:root,encoding:'utf8'});
+  expect(run().stdout).not.toContain('CONFLICT');
+  expect(run().stdout).toContain('update page#step');
+  write('user-guide/src/page.md','## Step {#step}\nOld');
+  git('add','.');git('commit','-qm','revert tutorial\n\nGuide-Impact: spec/demo none evidence only');
+  expect(run().stdout).toContain('INVALID spec/demo update');
+  git('commit','--allow-empty','-qm','contradiction\n\nGuide-Impact: spec/demo none no change\nGuide-Impact: spec/demo plan - later');
+  expect(run().stdout).toContain('CONFLICT spec/demo');
+  expect(run().status).toBe(0);
 });

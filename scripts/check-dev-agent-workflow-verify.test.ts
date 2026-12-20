@@ -5,37 +5,36 @@ import { join } from 'node:path';
 // @ts-expect-error — .mjs guard script without type declarations
 import { detectSddTriggerSignals, hasSpecDirectoryActivity, isDesktopUiChange, isDevAgentConfigOnlyChange, verifyDevAgentWorkflow } from './check-dev-agent-workflow-verify.mjs';
 
-type TriggerSignal = { kind: string; detail: string };
-
 describe('detectSddTriggerSignals', () => {
-  it('detects new page controller', () => {
-    const triggers = detectSddTriggerSignals([
-      { path: 'src/pages/useFooBarController.ts', status: 'A' },
-    ]);
-    expect(triggers.some((t: TriggerSignal) => t.kind === 'new_controller')).toBe(true);
+  it.each([
+    'src/pages/useFooBarController.ts',
+    'src/services/ProbeService.ts',
+    'src/ai/config/featureFlags.ts',
+    'src/featureFlags.ts',
+    'src/db/migrations/foo.test.ts',
+  ])('does not require a trio solely for %s', (path) => {
+    for (const status of ['A', '??', 'M']) {
+      expect(verifyDevAgentWorkflow([{ path, status }])).toEqual([]);
+    }
   });
 
-  it('detects feature flag file touches', () => {
-    const triggers = detectSddTriggerSignals([
-      { path: 'src/ai/config/featureFlags.ts', status: 'M' },
-    ]);
-    expect(triggers.some((t: TriggerSignal) => t.kind === 'feature_flag_touch')).toBe(true);
-  });
+  it.each(['src/db/migrations/addField.ts', 'src/db/schemas.ts', 'src/db/desktop/schema.ts'])(
+    'requires a ready spec for persistent format risk in %s',
+    (path) => {
+      for (const status of ['A', 'M', 'D', '??', 'R']) {
+        expect(verifyDevAgentWorkflow([{ path, status }])[0]).toContain('SDD 触发信号');
+      }
+    },
+  );
 
-  it('detects cross-controller touches (>=3)', () => {
-    const triggers = detectSddTriggerSignals([
-      { path: 'src/pages/useAController.ts', status: 'M' },
-      { path: 'src/pages/useBController.ts', status: 'M' },
-      { path: 'src/pages/useCController.ts', status: 'M' },
-    ]);
-    expect(triggers.some((t: TriggerSignal) => t.kind === 'cross_controllers')).toBe(true);
-  });
-
-  it('ignores test-only service files as new service', () => {
-    const triggers = detectSddTriggerSignals([
-      { path: 'src/services/FooService.test.ts', status: 'A' },
-    ]);
-    expect(triggers.some((t: TriggerSignal) => t.kind === 'new_service')).toBe(false);
+  it('checks cross-layer work, not the number of controllers', () => {
+    const files = ['A', 'B', 'C'].map((name) => ({
+      path: `src/pages/use${name}Controller.ts`, status: 'M',
+    }));
+    expect(detectSddTriggerSignals(files)).toEqual([]);
+    expect(detectSddTriggerSignals([...files, { path: 'src/services/Foo.test.ts', status: 'M' }])).toEqual([]);
+    const changes = [files[0], { path: 'src/services/Foo.ts', status: 'A' }];
+    expect(verifyDevAgentWorkflow(changes)[0]).toContain('cross_layer');
   });
 });
 
@@ -46,6 +45,7 @@ describe('isDevAgentConfigOnlyChange', () => {
         { path: '.cursor/hooks/stop-verify.mjs', status: 'M' },
         { path: 'scripts/check-dev-agent-workflow-verify.mjs', status: 'M' },
         { path: 'AGENTS.md', status: 'M' },
+        { path: 'ENGINEERING.md', status: 'M' },
       ]),
     ).toBe(true);
   });
@@ -81,16 +81,16 @@ describe('verifyDevAgentWorkflow', () => {
 
   it('fails when SDD signals present but no spec activity', () => {
     const failures = verifyDevAgentWorkflow([
-      { path: 'src/pages/useNewFeatureController.ts', status: '??' },
+      { path: 'src/db/desktop/schema.ts', status: '??' },
     ]);
     expect(failures.length).toBe(1);
     expect(failures[0]).toContain('SDD 触发信号');
-    expect(failures[0]).toContain('Plan 阶段 checklist');
+    expect(failures[0]).toContain('schema_touch');
   });
 
   it('does not treat a missing slug as an implement spec', () => {
     const failures = verifyDevAgentWorkflow([
-      { path: 'src/pages/useNewFeatureController.ts', status: 'A' },
+      { path: 'src/db/desktop/schema.ts', status: 'A' },
       { path: 'docs/execution/specs/my-feature/design.md', status: 'A' },
     ]);
     expect(failures.length).toBe(1);
@@ -118,7 +118,7 @@ describe('verifyDevAgentWorkflow', () => {
   it('passes when the touched slug is an existing non-draft spec', () => {
     const failures = verifyDevAgentWorkflow(
       [
-        { path: 'src/pages/useNewFeatureController.ts', status: 'A' },
+        { path: 'src/db/desktop/schema.ts', status: 'A' },
         { path: 'docs/execution/specs/my-feature/design.md', status: 'A' },
       ],
       { isImplementSpecReady: (slug: string) => slug === 'my-feature' },
@@ -126,18 +126,18 @@ describe('verifyDevAgentWorkflow', () => {
     expect(failures).toEqual([]);
   });
 
-  it('fails when a new service only edits the specs index', () => {
+  it('fails when a migration only edits the specs index', () => {
     const failures = verifyDevAgentWorkflow([
-      { path: 'src/services/ProbeService.ts', status: 'A' },
+      { path: 'src/db/migrations/addField.ts', status: 'A' },
       { path: 'docs/execution/specs/README.md', status: 'M' },
     ]);
     expect(failures.length).toBe(1);
     expect(failures[0]).toContain('SDD 触发信号');
   });
 
-  it('fails when a new service only deletes an unrelated spec', () => {
+  it('fails when a migration only deletes an unrelated spec', () => {
     const failures = verifyDevAgentWorkflow([
-      { path: 'src/services/ProbeService.ts', status: 'A' },
+      { path: 'src/db/migrations/addField.ts', status: 'A' },
       { path: 'docs/execution/specs/old-feature/design.md', status: 'D' },
     ]);
     expect(failures.length).toBe(1);
@@ -201,7 +201,7 @@ describe('specSlugReadyOnDisk', () => {
 
       const draftFailures = verifyDevAgentWorkflow(
         [
-          { path: 'src/services/ProbeService.ts', status: 'A' },
+          { path: 'src/db/migrations/addField.ts', status: 'A' },
           { path: 'docs/execution/specs/draft-feature/design.md', status: 'A' },
         ],
         { specRoot: root },
@@ -210,7 +210,7 @@ describe('specSlugReadyOnDisk', () => {
 
       const readyFailures = verifyDevAgentWorkflow(
         [
-          { path: 'src/services/ProbeService.ts', status: 'A' },
+          { path: 'src/db/migrations/addField.ts', status: 'A' },
           { path: 'docs/execution/specs/ready-feature/requirements.md', status: 'A' },
         ],
         { specRoot: root },

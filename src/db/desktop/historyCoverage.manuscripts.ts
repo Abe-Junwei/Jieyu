@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { assetBytesHash } from './projectAssetFiles';
 import { change } from './historyCoverage.layers';
 import { expect, it } from 'vitest';
-import { fixture, linkSharedAsset } from './historyCoverage.fixture';
+import { exportDesktopJym, importDesktopJym } from './projectExchange';
+import { readMetadata, type MetadataSnapshot } from './metadataSnapshot';
+import { openProject } from './openProject';
+import { fixture, linkSharedAsset, tempFolder } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import type { VerifyCoverageEffect } from './historyCoverage.cases';
 
@@ -306,4 +309,72 @@ it('keeps history on stale manual confirmation and removes the live book on succ
   expect(f.state(f.b.scope)).toEqual(before[f.b.scope]);
   f.call('history.redo', f.request(f.b.scope, 'redo', 'survives-manual'));
   expect(f.call('units.get', { id: f.b.unit.id })).toMatchObject({ skipProcessing: true });
+});
+
+it('preserves creation time and metadata history across a source replacement and its reversal', () => {
+  const f = fixture();
+  const { params } = replacement(f);
+  const { id } = params;
+  const read = () => f.call<MetadataSnapshot>('manuscripts.metadata.get', { id });
+  const initial = read();
+  const patch = {
+    title: 'Before replacement',
+    description: 'Context',
+    objectLanguages: initial.objectLanguages,
+    workingLanguages: initial.workingLanguages,
+    newLanguages: [],
+  };
+  f.call('manuscripts.metadata.update', {
+    id,
+    operationId: 'context',
+    patch,
+    expectedRevision: initial.revision,
+    expectedGeneration: initial.lifecycleGeneration,
+  });
+  const saved = read();
+  const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', params);
+  f.call('manuscripts.attachMedia', {
+    ...params,
+    baseline,
+    confirmed: true,
+    operationId: 'switch',
+  });
+  expect(read()).toMatchObject({
+    createdAt: initial.createdAt,
+    source: { assetId: params.assetId },
+  });
+  f.call('history.undo', f.request(f.a.scope, 'undo', 'undo-switch'));
+  expect(read()).toMatchObject({ createdAt: initial.createdAt, source: initial.source });
+  expect(() =>
+    f.call('manuscripts.metadata.update', {
+      id,
+      operationId: 'stale',
+      patch,
+      expectedRevision: saved.revision,
+      expectedGeneration: saved.lifecycleGeneration,
+    }),
+  ).toThrow('lifecycle');
+  f.call('history.undo', f.request(f.a.scope, 'undo', 'undo-context'));
+  expect(read()).toMatchObject({
+    title: initial.title,
+    description: null,
+    createdAt: initial.createdAt,
+  });
+  f.call('history.redo', f.request(f.a.scope, 'redo', 'redo-context'));
+  f.call('history.redo', f.request(f.a.scope, 'redo', 'redo-switch'));
+  f.reopen();
+  expect(read()).toMatchObject({
+    title: saved.title,
+    description: saved.description,
+    createdAt: initial.createdAt,
+    source: { assetId: params.assetId },
+  });
+  const backup = tempFolder('after-replacement-');
+  importDesktopJym(backup, exportDesktopJym(f.db, f.folder, 'backup'));
+  const restored = openProject(backup);
+  try {
+    expect(readMetadata(restored.db, 'manuscript', id)).toEqual(read());
+  } finally {
+    restored.close();
+  }
 });

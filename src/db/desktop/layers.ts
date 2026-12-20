@@ -19,6 +19,7 @@ export interface Layer {
   orthographyId: string | null;
   orthographyName: Record<string, string> | null;
   orthographyScriptTag: string | null;
+  orthographyFont?: string;
   parentId: string | null;
   modality: string;
   sortOrder: number;
@@ -73,6 +74,7 @@ const LAYER_COLUMNS = `layers.id, layers.manuscript_id, layers.key, layers.name_
               layers.display_font_size, layers.display_bold, layers.display_italic,
               orthographies.name_json AS orthography_name_json,
               orthographies.script_tag AS orthography_script_tag,
+              json_extract(orthographies.font_preferences_json,'$.family') AS orthography_font,
               layers.created_at, layers.updated_at, layers.is_default`;
 
 interface LayerRow {
@@ -86,6 +88,7 @@ interface LayerRow {
   orthography_id: string | null;
   orthography_name_json: string | null;
   orthography_script_tag: string | null;
+  orthography_font: unknown;
   parent_id: string | null;
   modality: string;
   sort_order: number;
@@ -223,6 +226,7 @@ function mapLayer(row: LayerRow): Layer {
     orthographyName:
       row.orthography_name_json === null ? null : readStringMap(row.orthography_name_json),
     orthographyScriptTag: row.orthography_script_tag,
+    ...(typeof row.orthography_font === 'string' ? { orthographyFont: row.orthography_font } : {}),
     parentId: row.parent_id,
     modality: row.modality,
     sortOrder: row.sort_order,

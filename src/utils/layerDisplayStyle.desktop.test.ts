@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   desktopAnnotationStyle,
+  fontPresetChoices,
+  resolveOrthographyRenderPolicy,
+  scriptLineHeightScale,
   layerStyleMenuContext,
   storedFontSizeForLaneHeight,
   storedLaneHeightForFontSize,
@@ -19,6 +22,26 @@ describe('desktop layer style', () => {
       skipExemplarCoverage: true,
     });
   });
+
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'uses unknown-script defaults for %s',
+    (scriptTag) => {
+      expect(fontPresetChoices(scriptTag)).toEqual(fontPresetChoices('Zzzz'));
+      const scale = scriptLineHeightScale(scriptTag);
+      expect(scale).toBe(1);
+      expect(storedFontSizeForLaneHeight(80, scale)).toBe(19);
+      const policy = resolveOrthographyRenderPolicy('lang', [
+        {
+          id: 'scheme',
+          languageId: 'lang',
+          name: { und: 'Scheme' },
+          scriptTag,
+          createdAt: '2026-01-01',
+        },
+      ]);
+      expect(policy).toMatchObject({ scriptTag, direction: 'ltr', lineHeightScale: 1 });
+    },
+  );
 
   it('rounds the stored size and does not paint a color', () => {
     expect(storedFontSizeForLaneHeight(80)).toBe(19);

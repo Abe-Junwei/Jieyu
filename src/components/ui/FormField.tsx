@@ -4,7 +4,7 @@ import { joinClassNames } from './classNames';
 /**
  * 表单字段容器宽度 | Form field width modifier
  */
-type FormFieldSpan = 'full' | 'half' | 'third';
+type FormFieldSpan = 'full' | 'half' | 'third' | 'double';
 
 interface FormFieldProps extends HTMLAttributes<HTMLElement> {
   /** 字段标签 | Field label text */
@@ -43,23 +43,24 @@ export function FormField({
   children,
   ...rest
 }: FormFieldProps) {
-  const cls = joinClassNames(
-    'dialog-field',
-    span && `dialog-field--${span}`,
-    className,
-  );
+  const cls = joinClassNames('dialog-field', span && `dialog-field--${span}`, className);
 
-  const tail = error != null
-    ? <span className="dialog-field-error">{error}</span>
-    : hint != null
-      ? <span className="dialog-field-hint">{hint}</span>
-      : null;
+  const tail =
+    error != null ? (
+      <span className="dialog-field-error">{error}</span>
+    ) : hint != null ? (
+      <span className="dialog-field-hint">{hint}</span>
+    ) : null;
 
   // 显式 htmlFor → div 容器 + 独立 label | explicit htmlFor → div + separate label
   if (htmlFor) {
     return (
       <div className={cls} {...rest}>
-        {label != null && <label htmlFor={htmlFor} className="dialog-field-label">{label}</label>}
+        {label != null && (
+          <label htmlFor={htmlFor} className="dialog-field-label">
+            {label}
+          </label>
+        )}
         {children}
         {tail}
       </div>

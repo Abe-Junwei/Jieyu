@@ -104,6 +104,7 @@ export function useDesktopClearAlignment(input: {
     ask,
     dialog: shown ? (
       <ModalPanel
+        hideCloseButton
         isOpen
         closeDisabled={busy || unknown}
         compact

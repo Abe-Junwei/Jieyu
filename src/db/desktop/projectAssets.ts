@@ -1,3 +1,4 @@
+import { readAssetCapture, type AssetCapture, type CapturePatch } from './assetCapture';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -34,7 +35,40 @@ export interface ProjectAssetLinkRow {
   created_at: string;
   updated_at: string;
 }
+type AssetLanguage = import('./projectLanguages').LanguageSelection;
+export function readAssetLanguages(db: Sqlite, id: string) {
+  return db
+    .prepare(
+      'SELECT language_id AS languageId,orthography_id AS orthographyId FROM fieldwork_asset_languages WHERE asset_id=? ORDER BY language_id',
+    )
+    .all(id) as AssetLanguage[];
+}
+export function writeAssetLanguages(db: Sqlite, id: string, rows: AssetLanguage[]) {
+  const previous = readAssetLanguages(db, id);
+  const next = new Map(rows.map((row) => [row.languageId, row.orthographyId]));
+  if (next.size !== rows.length) throw Error('duplicate asset language');
+  if (
+    previous.length === rows.length &&
+    previous.every((r) => next.get(r.languageId) === r.orthographyId)
+  )
+    return false;
+  for (const row of rows) {
+    if (
+      db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(row.languageId) ===
+      undefined
+    )
+      throw Error('asset language is missing');
+  }
+  db.prepare('DELETE FROM fieldwork_asset_languages WHERE asset_id=?').run(id);
+  const add = db.prepare(
+    'INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES(?,?,?)',
+  );
+  for (const row of rows) add.run(id, row.languageId, row.orthographyId);
+  return true;
+}
 export interface AssetSnapshot {
+  languages?: AssetLanguage[];
+  capture?: AssetCapture | null;
   asset: ProjectAssetRow;
   links: ProjectAssetLinkRow[];
 }
@@ -45,7 +79,7 @@ export function readAssetSnapshot(db: Sqlite, id: string): AssetSnapshot | null 
   const links = db
     .prepare('SELECT * FROM project_asset_links WHERE asset_id=? ORDER BY id')
     .all(id) as ProjectAssetLinkRow[];
-  return { asset, links };
+  return { asset, links, languages: readAssetLanguages(db, id), capture: readAssetCapture(db, id) };
 }
 export function assetFileOf(row: ProjectAssetRow): AssetFile {
   if (row.file_id !== null) return { kind: 'attachment', id: row.file_id };
@@ -122,7 +156,10 @@ export interface AssetLinkInformation {
   purposeNote: string | null;
   additionalRestriction: string | null;
 }
-export type AssetPatch = AssetEdit & { patch: Partial<AssetInformation> };
+export type AssetPatch = AssetEdit & {
+  assetExpectedGeneration: number;
+  patch: Partial<AssetInformation> & CapturePatch & { languages?: AssetLanguage[] };
+};
 export type AssetLinkCreate = AssetEdit & {
   target: AssetTarget;
   information: AssetLinkInformation;

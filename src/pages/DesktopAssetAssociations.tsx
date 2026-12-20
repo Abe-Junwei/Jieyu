@@ -45,6 +45,7 @@ export function DesktopAssetAssociations({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         {...(readOnly
           ? {

@@ -1,5 +1,6 @@
+import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
-import { assetContentFile } from './projectAssetContent';
+import { assetContentFile, previewFormat } from './projectAssetContent';
 import { managedAssetPath } from './projectAssetFiles';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -8,6 +9,7 @@ import { rememberAssetChange } from './projectAssetHistory';
 import { assertAssetFileReady } from './projectAssetReferences';
 import {
   getProjectAsset,
+  writeAssetLanguages,
   assetFileOf,
   assetReceiptManuscript,
   assertAssetTarget,
@@ -55,8 +57,15 @@ function edit(
     },
   );
 }
-export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPatch): AssetSnapshot {
+export function patchProjectAsset(
+  db: Sqlite,
+  sessionId: string,
+  folder: string,
+  input: AssetPatch,
+): AssetSnapshot {
   return edit(db, sessionId, 'assets.patch', input, (before) => {
+    if (before.asset.lifecycle_generation !== input.assetExpectedGeneration)
+      throw new Error('asset lifecycle conflict');
     assertAssetFileReady(db, assetFileOf(before.asset));
     const fields = {
       displayName: 'display_name',
@@ -66,10 +75,31 @@ export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPat
       accessText: 'access_text',
       sharingAllowed: 'sharing_allowed',
     } as const;
-    const keys = (Object.keys(input.patch) as (keyof typeof fields)[]).filter(
-      (key) => before.asset[fields[key]] !== input.patch[key],
+    const rows = input.patch.languages;
+    if (rows?.some((row) => row.orthographyId !== null) === true) {
+      const file = assetContentFile(db, input.assetId);
+      const absolute = managedAssetPath(folder, file.relpath);
+      assertAssetFileDigest(absolute, file.sha256);
+      const format = previewFormat(absolute, file.mimeType);
+      if (
+        format.previewKind === 'audio' ||
+        (format.previewKind !== 'video' &&
+          (file.kind === 'audio' || file.mimeType.startsWith('audio/')))
+      )
+        throw Error('audio does not accept orthography');
+    }
+    const languagesChanged = rows ? writeAssetLanguages(db, input.assetId, rows) : false;
+    const prior = before.capture ?? null;
+    const changed = writeAssetCapture(
+      db,
+      input.assetId,
+      prior,
+      mergeAssetCapture(prior, input.patch),
     );
-    if (keys.length === 0) return false;
+    const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter(
+      (key) => input.patch[key] !== undefined && before.asset[fields[key]] !== input.patch[key],
+    );
+    if (keys.length === 0) return changed || languagesChanged;
     db.prepare(`UPDATE project_assets SET ${keys.map((key) => `${fields[key]}=?`)} WHERE id=?`).run(
       ...keys.map((key) => input.patch[key]!),
       input.assetId,

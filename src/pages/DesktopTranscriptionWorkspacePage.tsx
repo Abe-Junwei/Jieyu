@@ -611,6 +611,7 @@ function DesktopTranscriptionWorkspace() {
               hidden={paired && Boolean(read.model?.manuscriptId)}
             >
               <DesktopTranscriptionLane
+                tierRootRef={textWheelRef}
                 sourceAlign={sourceWaveProps.sourceAlign}
                 locale={locale}
                 alignmentPreview={timing.preview}

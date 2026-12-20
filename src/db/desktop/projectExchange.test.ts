@@ -1,4 +1,6 @@
-import { createDefinition, setFieldValue, readFieldValue } from './customFields';
+import { listDefinitions, createDefinition, setFieldValue, readFieldValue } from './customFields';
+import { analysisGraphFingerprint } from '../../annotation/analysisGraphDomain';
+import { createOrthography, listOrthographies, updateOrthography } from './catalog';
 import { createPoint, listPoints } from './points';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,7 +26,9 @@ import {
   importDesktopJyt,
   importDesktopJym,
 } from './projectExchange';
-import { getUnit, readStoredUnit } from './units';
+import { readTextLanguageState, writeTextLanguageRanges } from './textLanguageWrite';
+import { listSpeakers } from './speakers';
+import { getAnalysisRoot, writeAnalysisRoot, getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
 import { assetBytesHash } from './projectAssetFiles';
 import { markerOf, targetOf, videoProxyPrefix } from './videoProxyFiles';
@@ -58,6 +62,95 @@ function wav(dir: string, name: string, body: string): { relpath: string; sha256
   return { relpath: name, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
+function seedVideoSpeakers(
+  db: ReturnType<typeof openProject>['db'],
+  layerId: string,
+  unitId: string,
+) {
+  db.prepare(
+    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_year,dialect,accent,role,access_rights,created_at,updated_at)
+    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender',1987,'private-dialect','private-accent','speaker','confidential',?,?)`,
+  ).run(T, T);
+  db.exec(`INSERT INTO speakers (id,name,consent_status,created_at,updated_at)
+    VALUES ('private-lock','private-lane','granted','${T}','${T}'), ('private-unused','private-unused',NULL,'${T}','${T}')`);
+  db.prepare("UPDATE units SET speaker_id='private-id' WHERE id=?").run(unitId);
+  db.prepare(
+    "INSERT INTO layer_lane_locks VALUES (?, 'private-id', 0), (?, 'private-lock', 1)",
+  ).run(layerId, layerId);
+  const profile = createDefinition(db, {
+    targetType: 'speaker',
+    name: { und: 'private-field' },
+    fieldType: 'select',
+    options: [{ label: { und: 'private-option' } }],
+  });
+  setFieldValue(db, {
+    definitionId: profile.id,
+    targetType: 'speaker',
+    targetId: 'private-id',
+    value: profile.options[0]!.id,
+    expectedRevision: profile.revision,
+  });
+  const ref = createDefinition(db, {
+    targetType: 'unit',
+    name: { und: 'private-link' },
+    fieldType: 'ref',
+    targetTypes: ['speaker'],
+    cardinality: 'one',
+  });
+  setFieldValue(db, {
+    definitionId: ref.id,
+    targetType: 'unit',
+    targetId: unitId,
+    value: { targetType: 'speaker', targetId: 'private-id' },
+    expectedRevision: ref.revision,
+  });
+  const safe = createDefinition(db, {
+    targetType: 'unit',
+    name: { und: 'shared-link' },
+    fieldType: 'ref',
+    targetTypes: ['speaker', 'unit'],
+    cardinality: 'one',
+  });
+  setFieldValue(db, {
+    definitionId: safe.id,
+    targetType: 'unit',
+    targetId: unitId,
+    value: { targetType: 'unit', targetId: unitId },
+    expectedRevision: safe.revision,
+  });
+  const person = { targetType: 'speaker', targetId: 'private-id' };
+  db.prepare('UPDATE languages SET custom_fields_json=?').run(
+    JSON.stringify({ owner: [person], keep: 'shared-language' }),
+  );
+  const text = 'Annotation without media';
+  const graph = {
+    payloadVersion: 1,
+    id: 'g',
+    text,
+    nodes: [
+      {
+        id: 'n',
+        type: 'token',
+        label: text,
+        domain: {
+          form: { default: text },
+          index: 0,
+          createdAt: T,
+          updatedAt: T,
+          provenance: { actorType: 'human', method: 'manual', createdAt: T },
+        },
+        customFields: { owner: person, keep: 'shared-node' },
+      },
+    ],
+    relations: [],
+  };
+  db.prepare('UPDATE units SET analysis_graph_json=?,graph_fingerprint=? WHERE id=?').run(
+    JSON.stringify(graph),
+    analysisGraphFingerprint(graph),
+    unitId,
+  );
+}
+
 describe('desktop JYT exchange', () => {
   it('round-trips ids and text, and keeps a deleted manuscript in the full package', () => {
     const sourceDir = folder();
@@ -67,9 +160,9 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
-    const removed = source.manuscripts.create({ title: { zh: '已删除' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
+    const removed = source.manuscripts.create({ title: { und: '已删除' }, mediaId: 'media-1' });
     const selectedLayer = source.layers.create({
       manuscriptId: selected.id,
       key: 'tx',
@@ -153,7 +246,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '待对齐' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '待对齐' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -212,9 +305,9 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
-    const removed = source.manuscripts.create({ title: { zh: '已删除' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
+    const removed = source.manuscripts.create({ title: { und: '已删除' }, mediaId: 'media-1' });
     for (const manuscript of [selected, other, removed]) {
       const layer = source.layers.create({
         manuscriptId: manuscript.id,
@@ -261,6 +354,274 @@ describe('desktop JYT exchange', () => {
     dest.close();
   });
 
+  it.each(['jyt', 'video'])(
+    'resolves graph and default references after %s installation',
+    (mode) => {
+      const dir = folder();
+      const source = openProject(dir);
+      try {
+        const { db } = source;
+        const video = wav(dir, 'clip.mp4', 'clip');
+        db.prepare(
+          'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,3,?)',
+        ).run('clip', video.relpath, video.sha256, video.relpath, T);
+        const manuscript = source.manuscripts.create({
+          title: { und: 'Selected' },
+          mediaId: 'clip',
+        });
+        const layer = source.layers.create({
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Text' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        });
+        const unit = source.units.create({
+          layerId: layer.id,
+          text: 'ka ta',
+          startMs: 0,
+          endMs: 100,
+        });
+        const language = readTextLanguageState(db, unit.id).defaultId;
+        const ids = new Map<string, string>();
+        for (const name of ['node', 'relation', 'default', 'unused-default', 'unused']) {
+          ids.set(
+            name,
+            createOrthography(db, {
+              languageId: language,
+              name: { und: name },
+              scriptTag: 'Latn',
+              sourceType: 'user-custom',
+            }).id,
+          );
+        }
+        const ref = (name: string) => ({ targetType: 'orthography', targetId: ids.get(name)! });
+        const node = createDefinition(db, {
+          name: { und: 'node' },
+          targetType: 'analysis-node',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'one',
+          defaultValue: ref('default'),
+        });
+        const relation = createDefinition(db, {
+          name: { und: 'link' },
+          targetType: 'analysis-relation',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'many',
+        });
+        const unused = createDefinition(db, {
+          name: { und: 'unused' },
+          targetType: 'manuscript',
+          fieldType: 'ref',
+          targetTypes: ['orthography'],
+          cardinality: 'many',
+          defaultValue: [ref('unused-default')],
+        });
+        const root = writeAnalysisRoot(db, {
+          unitId: unit.id,
+          expectedAnalysisGeneration: 0,
+          graph: {
+            payloadVersion: 1,
+            id: 'graph',
+            text: unit.text,
+            nodes: ['ka', 'ta'].map((id, index) => ({
+              id,
+              type: 'token',
+              label: id,
+              domain: {
+                form: { default: id },
+                index,
+                createdAt: T,
+                updatedAt: T,
+                provenance: { actorType: 'human', method: 'manual', createdAt: T },
+              },
+              ...(index === 0 ? { customFields: { [node.id]: ref('node') } } : {}),
+            })),
+            relations: [
+              {
+                id: 'link',
+                type: 'next',
+                sourceId: 'ka',
+                targetId: 'ta',
+                customFields: { [relation.id]: [ref('relation')] },
+              },
+            ],
+          },
+        });
+        const archive =
+          mode === 'video'
+            ? exportDesktopVideoManuscript(db, dir, manuscript.id, 'annotations')
+            : exportDesktopManuscriptJyt(db, [manuscript.id]);
+        const dest = folder();
+        importDesktopJyt(dest, archive);
+        const reopened = openProject(dest);
+        try {
+          expect(getAnalysisRoot(reopened.db, unit.id)).toEqual(root);
+          const schemes = listOrthographies(reopened.db, language);
+          expect(schemes.map((scheme) => scheme.name.und).sort()).toEqual([
+            'default',
+            'node',
+            'relation',
+            ...(mode === 'video' ? [] : ['unused-default']),
+          ]);
+          for (const scheme of schemes) {
+            expect(scheme.references).toContain('schemeReference');
+            expect(() =>
+              updateOrthography(reopened.db, {
+                id: scheme.id,
+                scriptTag: scheme.scriptTag,
+                expectedRevision: scheme.revision!,
+                remove: true,
+              }),
+            ).toThrow('scheme in use or stale');
+          }
+          const definitions = listDefinitions(reopened.db);
+          expect(definitions.find((field) => field.id === node.id)?.defaultValue).toEqual(
+            ref('default'),
+          );
+          expect(definitions.find((field) => field.id === relation.id)).toBeDefined();
+          expect(definitions.find((field) => field.id === unused.id)?.defaultValue).toEqual(
+            mode === 'video' ? undefined : [ref('unused-default')],
+          );
+        } finally {
+          reopened.close();
+        }
+      } finally {
+        source.close();
+      }
+    },
+  );
+
+  it('keeps only the single manuscript catalog and restores full backups without trimming it', () => {
+    const sourceDir = folder();
+    const source = openProject(sourceDir);
+    try {
+      const createVideo = (id: string) => {
+        const file = wav(sourceDir, id + '.mp4', id);
+        source.db
+          .prepare(
+            'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,3,?)',
+          )
+          .run(id, file.relpath, file.sha256, file.relpath, T);
+        return source.manuscripts.create({ title: { und: id }, mediaId: id });
+      };
+      const selected = createVideo('selected-video');
+      const other = createVideo('other-video');
+      source.db.exec(`
+        INSERT INTO languages(id,name_json,source_type,created_at,updated_at,iso6393) VALUES
+          ('parent','{"und":"Parent"}','user-custom','t','t','eng'),
+          ('child','{"und":"Child"}','user-custom','t','t','eng'),
+          ('other','{"und":"Other"}','user-custom','t','t','eng');
+        UPDATE languages SET parent_id='parent' WHERE id IN ('child','other');
+        INSERT INTO orthographies(id,language_id,name_json,created_at,updated_at) VALUES
+          ('used','child','{"und":"Used"}','t','t'),('unused','child','{"und":"Unused"}','t','t');
+        INSERT INTO project_languages(project_id,role,language_id,orthography_id,sort_order)
+          SELECT id,'object','parent',NULL,1 FROM project
+          UNION ALL SELECT id,'object','child','used',2 FROM project
+          UNION ALL SELECT id,'object','other',NULL,3 FROM project;
+        INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES
+          ('child-place','child',0,0,0),('other-place','other',0,20,30);
+        INSERT INTO language_observations(id,language_id,kind,year,is_preferred,literacy_rate) VALUES
+          ('parent-observation','parent','literacy',1,1,0),
+          ('child-observation','child','literacy',9999,0,100),
+          ('other-observation','other','literacy',2000,1,50);
+      `);
+      const assetLanguage = source.db.prepare(
+        'INSERT INTO fieldwork_asset_languages(asset_id,language_id) VALUES (?,?)',
+      );
+      assetLanguage.run(selected.assetId, 'child');
+      assetLanguage.run(other.assetId, 'other');
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=1 WHERE id=?')
+        .run(selected.assetId);
+      for (const [archive, install] of [
+        [exportDesktopManuscriptJyt(source.db, [selected.id]), importDesktopJyt],
+        [
+          exportDesktopVideoManuscript(source.db, sourceDir, selected.id, 'annotations'),
+          importDesktopJyt,
+        ],
+        [
+          exportDesktopVideoManuscript(source.db, sourceDir, selected.id, 'original'),
+          importDesktopJym,
+        ],
+      ] as const) {
+        const dest = folder();
+        install(dest, archive);
+        const reopened = openProject(dest);
+        try {
+          expect(
+            reopened.db
+              .prepare("SELECT id,parent_id FROM languages WHERE iso6393='eng' ORDER BY id")
+              .all(),
+          ).toEqual([
+            { id: 'child', parent_id: 'parent' },
+            { id: 'parent', parent_id: null },
+          ]);
+          expect(reopened.db.prepare('SELECT id FROM orthographies').all()).toEqual([
+            { id: 'used' },
+          ]);
+          expect(
+            reopened.db
+              .prepare('SELECT id,latitude,longitude FROM language_distribution_places')
+              .all(),
+          ).toEqual([{ id: 'child-place', latitude: 0, longitude: 0 }]);
+          expect(
+            reopened.db
+              .prepare('SELECT id,year,literacy_rate FROM language_observations ORDER BY year')
+              .all(),
+          ).toEqual([
+            { id: 'parent-observation', year: 1, literacy_rate: 0 },
+            { id: 'child-observation', year: 9999, literacy_rate: 100 },
+          ]);
+          expect(
+            reopened.db.prepare('SELECT asset_id,language_id FROM fieldwork_asset_languages').all(),
+          ).toEqual([{ asset_id: selected.assetId, language_id: 'child' }]);
+        } finally {
+          reopened.close();
+        }
+      }
+      const backup = folder();
+      importDesktopJym(backup, exportDesktopJym(source.db, sourceDir, 'backup'));
+      const restored = openProject(backup);
+      try {
+        for (const [table, count] of [
+          ['language_distribution_places', 2],
+          ['language_observations', 3],
+          ['fieldwork_asset_languages', 2],
+        ] as const) {
+          expect(restored.db.prepare('SELECT count(*) AS count FROM ' + table).get()).toEqual({
+            count,
+          });
+        }
+      } finally {
+        restored.close();
+      }
+
+      const entries = unzipSync(exportDesktopJyt(source.db));
+      const payload = JSON.parse(strFromU8(entries['data/project.json']!));
+      const original = payload.tables.language_observations[0];
+      for (const [patch, error] of [
+        [{ year: '2000' }, 'must be numbers'],
+        [{ literacy_rate: '50' }, 'must be numbers'],
+        [{ year: 0 }, 'CHECK constraint failed'],
+        [{ year: 10000 }, 'CHECK constraint failed'],
+        [{ year: 1.5 }, 'CHECK constraint failed'],
+        [{ literacy_rate: -1 }, 'CHECK constraint failed'],
+        [{ literacy_rate: 101 }, 'CHECK constraint failed'],
+      ] as const) {
+        payload.tables.language_observations[0] = { ...original, ...patch };
+        entries['data/project.json'] = strToU8(JSON.stringify(payload));
+        const dest = folder();
+        expect(() => importDesktopJyt(dest, zipSync(entries))).toThrow(error);
+        expect(existsSync(join(dest, 'project.sqlite'))).toBe(false);
+      }
+    } finally {
+      source.close();
+    }
+  });
+
   it('exports points and links that still name a selected unit', () => {
     const sourceDir = folder();
     const source = openProject(sourceDir);
@@ -269,8 +630,8 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
     const selectedLayer = source.layers.create({
       manuscriptId: selected.id,
       key: 'tx',
@@ -359,7 +720,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '文稿' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '文稿' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -392,7 +753,14 @@ describe('desktop JYT exchange', () => {
       userVersion: number;
       tables: { layers: unknown[] };
     };
-    data.userVersion = 1;
+    const previous = unzipSync(packed);
+    const key = 'META-INF/manifest.json';
+    const oldManifest = JSON.parse(strFromU8(previous[key]!));
+    previous[key] = strToU8(JSON.stringify({ ...oldManifest, formatVersion: 2 }));
+    expect(() => importDesktopJyt(folder(), zipSync(previous))).toThrow(
+      'desktop package version is unsupported',
+    );
+    data.userVersion = 48;
     files['data/project.json'] = strToU8(JSON.stringify(data));
     const stale = zipSync(files);
     const staleDest = folder();
@@ -429,8 +797,8 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-gone', goneAudio.relpath, goneAudio.sha256, 'gone.wav', 3, T);
-    const live = source.manuscripts.create({ title: { zh: '活' }, mediaId: 'media-live' });
-    const gone = source.manuscripts.create({ title: { zh: '删' }, mediaId: 'media-gone' });
+    const live = source.manuscripts.create({ title: { und: '活' }, mediaId: 'media-live' });
+    const gone = source.manuscripts.create({ title: { und: '删' }, mediaId: 'media-gone' });
     const removed = deleteManuscript(source.db, gone.id);
     const packed = exportDesktopJym(source.db, sourceDir);
     const files = unzipSync(packed);
@@ -493,7 +861,7 @@ describe('desktop JYT exchange', () => {
     missing.close();
   });
 
-  it('backs up only an indispensable verified video copy and preserves the original identity', () => {
+  it('shares video annotations with anonymous speakers and intact language evidence, preserving full backups', () => {
     const dir = folder();
     const source = openProject(dir);
     try {
@@ -503,23 +871,134 @@ describe('desktop JYT exchange', () => {
           'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         )
         .run('video-original', original.relpath, original.sha256, 'source.mp4', 3, T);
-      const manuscript = source.manuscripts.create({
-        title: { und: 'Protected' },
-        mediaId: 'video-original',
+      const annotated = (title: string, mediaId: string | null) => {
+        const manuscript = source.manuscripts.create({
+          title: { und: title },
+          mediaId,
+        });
+        const layer = source.layers.create({
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Transcript' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        });
+        const unit = source.units.create({
+          layerId: layer.id,
+          startMs: 100,
+          endMs: 250,
+          text: 'Annotation without media',
+        });
+        const { basis, defaultId } = readTextLanguageState(source.db, unit.id);
+        writeTextLanguageRanges(source.db, basis.baseTextId, layer.id, [
+          {
+            id: title + '-confirmed',
+            start: 0,
+            end: 2,
+            state: 'confirmed',
+            languageId: defaultId,
+            reason: null,
+            evidence: [],
+          },
+          {
+            id: title + '-pending',
+            start: 2,
+            end: 3,
+            state: 'pending',
+            languageId: null,
+            reason: 'boundary',
+            evidence: [
+              {
+                id: title + '-evidence',
+                languageId: defaultId,
+                sourceRangeId: title + '-previous',
+                wasExplicit: true,
+                sourceBody: title,
+                sourceStartUtf16: 0,
+                sourceEndUtf16: 2,
+              },
+            ],
+          },
+        ]);
+        return { manuscript, unit, layer };
+      };
+      const { manuscript, unit, layer } = annotated('Protected', 'video-original');
+      seedVideoSpeakers(source.db, layer.id, unit.id);
+      const languageId = readTextLanguageState(source.db, unit.id).defaultId;
+      const link = createDefinition(source.db, {
+        targetType: 'language',
+        name: { und: 'language-link' },
+        fieldType: 'ref',
+        targetTypes: ['speaker', 'unit'],
+        cardinality: 'one',
+        defaultValue: { targetType: 'speaker', targetId: 'private-id' },
       });
-      const layer = source.layers.create({
-        manuscriptId: manuscript.id,
-        key: 'tx',
-        name: { und: 'Transcript' },
-        tierType: 'time-aligned',
-        contentType: 'transcription',
+      const safeValue = { targetType: 'unit', targetId: unit.id };
+      setFieldValue(source.db, {
+        definitionId: link.id,
+        targetType: 'language',
+        targetId: languageId,
+        value: safeValue,
+        expectedRevision: link.revision,
       });
-      const unit = source.units.create({
-        layerId: layer.id,
-        startMs: 100,
-        endMs: 250,
-        text: 'Annotation without media',
-      });
+      const originalPeople = listSpeakers(source.db);
+      const packageIds = new Set<string>();
+      annotated('Unselected', null);
+      const expected = readTextLanguageState(source.db, unit.id);
+      expect(expected.ranges.map((range) => range.state)).toEqual(['confirmed', 'pending']);
+      expect(expected.ranges[1]?.evidence).toHaveLength(1);
+      const checkVideoShare = (packed: Uint8Array, restored: string) => {
+        const payload = strFromU8(unzipSync(packed)['data/project.json']!);
+        expect(payload).not.toContain('Unselected');
+        expect(payload).not.toContain('private-');
+        expect(payload).toContain('shared-link');
+        expect(payload).toContain('shared-language');
+        expect(payload).toContain('shared-node');
+        const reopened = openProject(restored);
+        try {
+          expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
+          const stored = reopened.db
+            .prepare('SELECT analysis_graph_json,graph_fingerprint FROM units WHERE id=?')
+            .get(unit.id) as { analysis_graph_json: string; graph_fingerprint: string };
+          expect(analysisGraphFingerprint(JSON.parse(stored.analysis_graph_json))).toBe(
+            stored.graph_fingerprint,
+          );
+          expect(readFieldValue(reopened.db, link.id, 'language', languageId)).toEqual(safeValue);
+          expect(
+            reopened.db
+              .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')
+              .get(link.id),
+          ).toEqual({ default_value_json: null });
+          const people = listSpeakers(reopened.db);
+          expect(people.map((p) => p.name)).toEqual(['S1', 'S2']);
+          for (const person of people) {
+            expect(packageIds.has(person.id)).toBe(false);
+            packageIds.add(person.id);
+            expect(person).toMatchObject({
+              pseudonym: null,
+              address: null,
+              notes: null,
+              birthYear: null,
+              gender: null,
+              languageIds: null,
+              dialect: null,
+              accent: null,
+              role: null,
+              consentStatus: null,
+              accessRights: null,
+            });
+            expect(Object.values(person.revisions).every((n) => n === 0)).toBe(true);
+          }
+          const lanes = reopened.db
+            .prepare('SELECT speaker_id FROM layer_lane_locks ORDER BY lane_index')
+            .all();
+          expect(lanes).toEqual(people.map((p) => ({ speaker_id: p.id })));
+          expect(getUnit(reopened.db, unit.id)?.speakerId).toBe(people[0]!.id);
+          expect(reopened.db.pragma('foreign_key_check')).toEqual([]);
+        } finally {
+          reopened.close();
+        }
+      };
       source.db
         .prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES (?,?,?,?)')
         .run('private-chat', 'Unrelated private conversation', T, T);
@@ -549,6 +1028,9 @@ describe('desktop JYT exchange', () => {
         manuscript.id,
         'original',
       );
+      const originalDest = folder();
+      importDesktopJym(originalDest, originalPackage);
+      checkVideoShare(originalPackage, originalDest);
       const originalEntries = unzipSync(originalPackage);
       expect(Buffer.from(originalEntries['media/video-original']!)).toEqual(
         Buffer.from('original bytes'),
@@ -571,6 +1053,7 @@ describe('desktop JYT exchange', () => {
       const shared = exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy');
       const sharedCopy = folder();
       importDesktopJym(sharedCopy, shared);
+      checkVideoShare(shared, sharedCopy);
       expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
       expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
       source.db
@@ -596,6 +1079,7 @@ describe('desktop JYT exchange', () => {
       );
       const annotationDest = folder();
       importDesktopJyt(annotationDest, annotationPackage);
+      checkVideoShare(annotationPackage, annotationDest);
       const annotationProject = openProject(annotationDest);
       try {
         expect(getUnit(annotationProject.db, unit.id)).toMatchObject({
@@ -621,6 +1105,22 @@ describe('desktop JYT exchange', () => {
       expect(existsSync(join(restored, original.relpath))).toBe(false);
       const restoredProject = openProject(restored);
       try {
+        expect(listSpeakers(source.db)).toEqual(originalPeople);
+        expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
+        expect(
+          restoredProject.db
+            .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')
+            .get(link.id),
+        ).toEqual({
+          default_value_json: JSON.stringify({ targetType: 'speaker', targetId: 'private-id' }),
+        });
+        expect(
+          restoredProject.db
+            .prepare('SELECT * FROM custom_field_values ORDER BY definition_id')
+            .all(),
+        ).toEqual(
+          source.db.prepare('SELECT * FROM custom_field_values ORDER BY definition_id').all(),
+        );
         expect(getManuscript(restoredProject.db, manuscript.id)?.mediaId).toBe(manuscript.mediaId);
         expect(
           restoredProject.db.prepare('SELECT sha256 FROM media WHERE id=?').get(manuscript.mediaId),
@@ -718,7 +1218,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '过期' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '过期' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',

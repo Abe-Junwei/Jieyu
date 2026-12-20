@@ -3,13 +3,17 @@ title: 1d-6a／f 精确约束与隔离事务探针方案
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-14
 source_of_truth: execution-plan
 ---
 
 # 1d-6a／f 精确约束与隔离事务探针方案
 
-**排期状态（2026-12-11 用户指示）**：留待主路线图执行到 1d-6 对应切片再续接；当前停止本批精稿制作、追加探针及实施，先处理更前置任务。以下证据／待办保留，不新增并行执行队列。
+**范围修订**　[ADR-0184](../../adr/0184-manuscript-creation-time-and-asset-capture.md) 生效后，本文采集动作、范围、地点、时区校验及历史仅适用于资料。原双宿主 SQL、触发器和探针保留作历史对照，不是新方案的实施脚本。
+
+**2026-12-13** 恢复 a1／f1 联合设计，暂不实施。下文 12 月 11 日的运行与授权记录保留为历史，三平台结果以 §13.1 为准。
+
+本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-每次冻结的退出条件)为准。
 
 本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。新增数据按主路线图 a1／a2 分别冻结，f1／f2 无 DDL 不升版本；a 本身未引入 b 的编号字段，编号完整性只在 b 对应格式实施后生效，不能把 a 的正常新项目误报为缺号旧项目。a1 技术决定现已接受为 ADR-0178；生产格式记录及完整 schema 摘要未改，a2 未冻结。用户当前授权补设计和探针方案，用户后续已批准仅 a1 隔离探针：已运行下述子集并清理临时原型，见 §9；产品代码、正式测试及精稿未改。
 
@@ -17,15 +21,15 @@ source_of_truth: execution-plan
 
 ## 已确认的两步交付边界
 
-用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、敏感类别集合、词项维护、草稿新人物／词项、批量编辑及混合撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
+用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、敏感类别集合、词项维护、草稿新人物／词项、同类批量编辑及整批撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
 
-下文集合、批量、五表全量 DDL 和新历史类型属于第二步或累计合同，不是第一步开工清单。两步 DDL 子集、接口边界及探针分配见 §3.1／§7.3.1，a1 子集证据见 §9，剩余校验与集成仍待补齐；不得将完整提案直接作为 a1 实施规格。P11 已由用户确认 A：保留已提交数据与回执，接受进程中断后该步可能无法撤销；不新增持久撤销日志。用户已批准 a1 隔离探针，执行记录见 §9；a2／UI 探针与产品实施未批准。
+下文集合、批量、五表全量 DDL 和新历史类型属于第二步或累计合同，不是第一步开工清单。两步 DDL 子集、接口边界及探针分配见 §3.1／§7.3.1，a1 子集证据见 §9，剩余校验与集成仍待补齐；不得将完整提案直接作为 a1 实施规格。P11 已由用户确认 A：保留已提交数据与回执，接受进程中断后该步可能无法撤销；不新增持久撤销日志。用户已批准 a1 隔离探针，执行记录见 §9；后续 a2a、[a2b](../specs/desktop-fieldwork-metadata-model/design.md#20-a2b-冻结前复审) 和 [a2c](../specs/desktop-fieldwork-metadata-model/design.md#22-a2c-冻结前复审) 技术设计均已接受，生产格式未冻结，未批准 UI 探针及产品实施。
 
 ## 1. 本轮源码证据与需要适配的边界
 
 - [operationContract.ts](../../../src/db/desktop/operationContract.ts)的 configuredName 当前 trim／NFC 并保留多语键；新标题不能复用它改写原文。只替换项目／文稿标题校验，语言／正字法／层名称仍按原合同。
 - 标题消费者清单：桌面 useDesktopMetadataController 的读键／保存转换、desktopDashboardDisplay.dashboardTitle、项目／稿件创建与 foreignImport、metadataSnapshot 读回／历史重放及交换完整性都须适配单文本。旧网页 pickTextTitle（homeTranscriptionRecordProgress→projectOverview／projectRoster）和 pickProjectTitle（useImportExport.archiveHandlers）属于旧路径，不全局改变其多语合同；若桌面复用它们，先在桌面适配层显式读 und 原文，不让 locale／trim 改显示。此清单是已核查入口，正式实现还须搜索所有 title_json／title 消费者防漏。
-- [metadataSnapshot.ts](../../../src/db/desktop/metadataSnapshot.ts)写标题／语言／custom values 并递增 revision；[projectMetadata.ts](../../../src/db/desktop/projectMetadata.ts)可返回多对象 undo 载荷，但公共更新仅单项。新增混合入口不能串调各自带回执和历史的 public patch。
+- [metadataSnapshot.ts](../../../src/db/desktop/metadataSnapshot.ts)写标题／语言／custom values 并递增 revision；[projectMetadata.ts](../../../src/db/desktop/projectMetadata.ts)可返回多对象 undo 载荷，但公共更新仅单项。新增批量入口不能串调各自带回执和历史的 public patch。
 - [desktopCall.ts](../../../src/db/desktop/desktopCall.ts)统一包 withHistoryTransaction；[editReceipts.ts](../../../src/db/desktop/editReceipts.ts)在同事务保存 digest／结果；[sessionHistory.ts](../../../src/db/desktop/sessionHistory.ts)在 SQL 提交后发布候选历史。
 - [sessionEdit.ts](../../../src/db/desktop/sessionEdit.ts)和 [projectAssetHistory.ts](../../../src/db/desktop/projectAssetHistory.ts)对具体 edit.kind 分派重放／retarget／file hold；新 kind 必须逐处接入，既有 metadata union 不支持直接塞入资产快照。
 - [projectExchange.ts](../../../src/db/desktop/projectExchange.ts)的 keepRow 对未识别新表默认保留全部，必须为五张新表显式过滤；installPackage 目前只装入空目录，没有“合并入活动项目”的现成入口。不能将新目录包读回当作活动项目合并验收。
@@ -42,7 +46,7 @@ source_of_truth: execution-plan
 | 主体 | kind 为 project／manuscript／asset；id、operationId、draftId 为非空白且无 NUL 的字符串，不限制为 UUID，以兼容现有受支持格式内的合法 ID；不同命名空间分别比较，ID 映射用 Map／显式 own-key，不把 __proto__ 等字符串当对象原型属性 | C/I，INVALID_TARGET／INVALID_ID |
 | 标题 | JS 字符串、无 NUL、trim 后非空，保存原字符串，不 trim／NFC 改正文；项目／稿件编码严格 `{"und":原文}` 一个键，资料沿 display_name。说明可 null；空／纯空白说明归 null，非空说明原样保留且允许换行 | C/D/I，INVALID_TITLE／INVALID_TEXT；SQL 只拦其可表达的空值／类型，Unicode 空白由 C/I 判定 |
 | 修订 | expectedRevision 为 0..MAX_SAFE_INTEGER 整数；项目 expectedGeneration 必须 null，稿件／资料为安全非负整数。选中主体任一过期整批拒绝；实际变更对象修订严格单调递增，可因多条关联变更跳号；达到上限且需递增时整批拒绝 | C/D/I，REVISION_CONFLICT／LIFECYCLE_CONFLICT／REVISION_EXHAUSTED |
-| 可写范围 | project 仅单项；混合批量只 manuscript＋asset。只允许共同自有字段；source、物理路径、编号、全局人物字段不可写；资料专有来源／许可／访问／敏感类别在混合选择中不显示也不接受 | C，FIELD_NOT_EDITABLE |
+| 可写范围 | project 仅单项。每批只含同一项目的 manuscript 或只含 asset，按该类型校验自有字段。来源投影、物理路径、编号、全局人物字段和授权不可批量写入 | C，FIELD_NOT_EDITABLE |
 | 日期 | 四位公元年 0001..9999；year YYYY、month YYYY-MM、day YYYY-MM-DD，精度必须匹配且公历有效（含闰年），不填造日月、不取 mtime／导入日期 | C/I，INVALID_CAPTURE_DATE |
 | 时刻 | null 或 HH／HH:mm／HH:mm:ss，小时 00..23、分秒 00..59，保留小时／分钟／秒精度，不补分秒；不提供闰秒／24:00 简写的时间戳解析，此处是可空民用钟表描述 | C/I，INVALID_CAPTURE_TIME |
 | 时区 | null、可识别 IANA 标识，或明确 ±HH:mm 偏移（小时 00..23，分钟 00..59）；+00:00 是已知 UTC，-00:00 不当作 UTC，界面选未知存 null。输入 IANA 以桌面可识别集合校验；跨平台读到尚不可识别但语法完整的已存 ID，保留并标不可解析，不猜测／改写／因运行时时区库漂移毁数据 | C/I，INVALID_TIME_ZONE；当前不可解析是能力状态，不是自动转换许可 |
@@ -57,7 +61,7 @@ capture_period_json 的值形状固定为 `{start:{date:null|{value,precision},t
 
 范围比较只计算临时“可能最早／最晚”公历日／时刻界，不把界限写回用户值。仅小时覆盖该小时、无秒覆盖该分钟，各自保留不确定区间；未知时刻覆盖整日，年／月覆盖其实际日数，已知 start 最早大于 end 最晚才确定倒置。没有共同日期依据时不比仅钟表时间；保留当地时间、不推算 UTC，所以夏令时重叠不会被强行解析成一个瞬间。
 
-## 3. 拟定唯一 DDL
+## 3. 原双宿主 DDL（历史对照）
 
 以下增量对隔离合成基线表达；正式生产新格式应整合到原 CREATE TABLE／trigger，不对旧用户库运行 ALTER。a1 子集已隔离执行，完整五表尚未执行，均未冻结。基础列 CHECK 保留；两个旧 project_title_nonempty 触发器由下述同名更强合同替换，不叠加两套项目标题触发器；新字段／辅助关系的更强业务校验见 §2／§4。
 
@@ -191,7 +195,7 @@ SQL 仅约束其能可靠表达的结构，不试图在 CHECK 中写子查询或
 
 ### 3.1 两步格式增量与读写入口
 
-上方 SQL 是累计提案，不直接作为 a1 执行脚本。a1 的准确子集：新增 project／manuscripts.description；创建 fieldwork_metadata 时删除 sensitive_categories_json 列及引用该列的 CHECK；保留宿主互斥、坐标成对 CHECK、owner_immutable；另将既有文稿回收保护的 UPDATE OF 列加入 description，采集表 INSERT／UPDATE 增加回收文稿守卫（§9.5），DELETE 不拦截；应用两条项目标题触发器替换及两条文稿标题触发器。不创建 terms、term_links、participants、participant_roles、反向索引、词项身份和类别触发器，不初始化角色。a2 才 ADD sensitive_categories_json（默认 [] 及原数组 CHECK），以类别触发器同时拒绝文稿非空类别，再创建其余四表、三个反向索引和对应触发器。a2 的类别 INSERT／UPDATE 触发器须额外断言 NEW.manuscript_id 非空时 json_array_length(NEW.sensitive_categories_json)=0；a1 的 owner_immutable 继续保留，不能只依赖累计建表中已不适用于 ALTER 子集的 CHECK。a2 不重复新增说明列或重复创建 metadata。两个精确脚本由探针按此子集分别生成并记录摘要，禁止先执行完整五表 SQL 再声称验证 a1。
+a1 增加项目和文稿说明，保留文稿 description 回收态守卫及标题约束。fieldwork_metadata 采集行仅以资料为宿主，修订、历史、回收和单稿包过滤随资料，不创建文稿采集行。原 §9.4／§9.5 不直接执行。a2 的文稿参与者、体裁和关键词不依赖采集值；集合关联的宿主约束另审。
 
 a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执与历史，扩展纯写助手和各自 before／after 快照，捕获采集字段；不提前开放 updateMany、newPeople、newTerms 或词项管理。旧入口与新面板都走同一主进程校验；a1 的历史 fingerprint／重放／包过滤同片识别新标量，不能因复用 kind 漏保存它们。f1 提供单项编辑及当前来源只读展示，隐藏第二步未交付控件。a2 才开放 §5 的批量协议和 fieldworkBatch；f2 接集合、管理与批量面板。新增采集行身份也进入历史快照，重建沿现有单调修订规则，不因 undo 重置 revision。
 
@@ -210,7 +214,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 宿主更新 SQL 固定按实际 FK 选择 manuscripts 或 project_assets，不接受调用方表名；不更新 metadata 自身，避免递归链。词项 label／人物化名只改变显示，不触发宿主修订。无变化 UPDATE 不递增；集合写助手先求差集，不以删除重插整组伪造变化。SQL 事务内所有前置 expectedRevision／generation 检查先于任何写入；同事务自己引发的后续增号不当成外部冲突。
 
-关键负例：绕过纯写助手直接修改每张辅助表，再用旧 expectedRevision 从真实旧单项入口提交，必须冲突且零覆盖；直接辅助变更与主字段一起回滚后 revision 恢复。清除先删关联再删 metadata 再删宿主，期间可能多次增号；上限阻断也必须原子失败。a1 三个触发器已按 §9 验证；关联表触发器尚未验证，正式生产 DDL 仍为提案。
+关键负例：绕过纯写助手直接修改每张辅助表，再用旧 expectedRevision 从真实旧单项入口提交，必须冲突且零覆盖；直接辅助变更与主字段一起回滚后 revision 恢复。清除先删关联再删 metadata 再删宿主，期间可能多次增号；上限阻断也必须原子失败。a1 三个触发器已按 §9 验证；a2b 隔离验证已覆盖词项链接、人物名单与角色的部分修订及冲突场景，完整关联表触发器矩阵仍待验证，正式生产 DDL 仍为提案。
 
 ## 4. 完整性与生命周期：入口责任矩阵
 
@@ -218,7 +222,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 | --- | --- | --- |
 | 创建项目／稿件／资料及 foreignImport | 标题单文本适配、当前宿主空元数据语义；仅项目初始化时填角色预置（在 createConfiguredProject 的新身份创建事务，不是 openProject／installPackage）。人物身份复用现有表，重名不合并 | 继续用 configuredName 改标题原文；每次 open 重置角色 |
 | 全部更新入口，含旧 metadata.update／assets.patch | 新纯写入核心统一字段校验和 revision；旧 public 操作保留原回执／历史方式，新批量不调用其 public wrapper | 只有新弹窗校验；旧 API 仍可写多键标题／坏字段 |
-| 项目／稿件语言与自定义字段保存 | 单项弹窗一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，批量核心只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
+| 项目／稿件语言与自定义字段保存 | 项目独立页／文稿弹窗各自一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，批量核心只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
 | 打开／reopen、包完整性检查、导出前 | 同一 fieldwork 验证器读五表、父标题／说明、FK、规范 JSON 与 key；检查新关联人物／词项存在，文稿敏感集为空 | 只跑 PRAGMA integrity_check 或只查 json_valid |
 | metadata 自有值变化 | 使宿主 revision／updated_at 在原事务增加，集合变化也算；metadata 行的有无本身不作用户内容差异 | 改辅助表不触碰宿主 revision，致旧面板覆盖 |
 | 原人物名／化名或词项 label 变化 | 影响显示但不写宿主采集事实；UI 按人物／term revision 刷新显示，fieldworkBatch 指纹只比身份和自有值。对新建身份的撤销另核其最新字段修订 | 把渲染后的化名／标签纳入宿主快照，或把改名当成参与者变更 |
@@ -230,11 +234,11 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 ### 5.1 读取
 
-候选 `fieldwork.readMany({targets:[{kind,id}]})` 一次短读事务返回：each target 的 `own`、`revision`、`generation`（project 为 null）、自有引用 ID、渲染用人物／词项摘要与其 revisions；文稿额外 `source:{assetId,revision,capture,...}|null` 及只读 timeZoneStatus；每次读取对选中行执行值验证，未识别已存时区不用于计算。来源是当前 assetId 的只读投影，不是 own 的默认值；页面只读刷新不能覆盖编辑草稿。
+候选 `fieldwork.readMany({kind,ids})` 每次指定一个对象类型，一次短读事务返回：each target 的 `own`、`revision`、`generation`（project 为 null）、自有引用 ID、渲染用人物／词项摘要与其 revisions；文稿额外 `source:{assetId,revision,displayName}|null` （只读名称，不包含采集事实）；每次读取对选中行执行值验证，未识别已存时区不用于计算。来源是当前 assetId 的只读投影，不是 own 的默认值；页面只读刷新不能覆盖编辑草稿。
 
 ### 5.2 保存
 
-候选 `fieldwork.updateMany({operationId,targets,patch,newTerms,newPeople,expectedTermRevisions,extensions?})`。targets 唯一且排序固定，数量至少 1；每项带 kind、id、expectedRevision、expectedGeneration。`extensions` 仅单项 project／manuscript 可用，严格复用已有语言、变体改名和 custom values 输入型（排除重复 title），仍核消费者；混合批量禁用。返回 `changedTargets`、各目标提交时 revision、`draftId→persistedId` 映射、`frameId|null` 和已提交摘要，不返回绝对磁盘路径。
+候选 `fieldwork.updateMany({operationId,kind,targets,patch,newTerms,newPeople,expectedTermRevisions,extensions?})`。kind 指定本次唯一对象类型。targets 唯一且排序固定，数量至少 1；每项带 id、expectedRevision、expectedGeneration。`extensions` 仅单项 project／manuscript 可用，严格复用已有语言、变体改名和 custom values 输入型（排除重复 title），仍核消费者；批量禁用。返回 `changedTargets`、各目标提交时 revision、`draftId→persistedId` 映射、`frameId|null` 和已提交摘要，不返回绝对磁盘路径。
 
 | 字段动作 | 值规则与结果 |
 | --- | --- |
@@ -249,7 +253,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 复合采集 API 不做一份 capture JSON 的整批覆盖。`patch.capturePeriod` 内允许 `startDate/endDate/startTime/endTime/timeZone/estimated/range`，各子项缺省 keep、可 set／clear；日期 set 是 `{value,precision}`，时刻及 zone set 用各自合法字符串，estimated set 为 boolean、clear 为 false；range 是明确 boolean，仅其 false 表示结束端不存在。清日期保留时刻／zone，清时刻保留日期；逐目标先合成最终值再作范围／格式校验，未知／空只按已选字段改变。
 
-range=false 只在结束日期／时刻本已为空或本请求显式清空时合法，不能隐式删掉仍有值的结束信息；设置非空 endDate/endTime 时必须最终 range=true（UI 在用户建立结束端时明确带该动作）。range=true 可表示结束日期／时刻都未知；整组清空由 UI 明示摘要并发送全子字段清空＋range=false，不以清某一个框代替清组。因混合对象旧值不同而有一项不合法，整批冲突／校验失败，原草稿保留。
+range=false 只在结束日期／时刻本已为空或本请求显式清空时合法，不能隐式删掉仍有值的结束信息；设置非空 endDate/endTime 时必须最终 range=true（UI 在用户建立结束端时明确带该动作）。range=true 可表示结束日期／时刻都未知；整组清空由 UI 明示摘要并发送全子字段清空＋range=false，不以清某一个框代替清组。因同批对象旧值不同而有一项不合法，整批冲突／校验失败，原草稿保留。
 
 每字段只接受一个动作；想同时追加和移除可在客户端由基线形成 replace，expectedRevision 保护，协议不引入有顺序的任意动作脚本。当前没有另立“单独批量改某人角色”的 API；单项编辑可提交完整 participants replace，已确认的批量 add 角色并集不被暗改为替换。
 
@@ -269,7 +273,7 @@ project／manuscript 的 title、description、语言／custom 及新采集字�
 
 1. 校验纯请求形状并冻结意图，进入现有 withHistoryTransaction；校验 session 的项目身份。
 2. 先按 operationId 查既有 receipt。同 digest／项目返回原结果，不能在 revision 已变化时拒绝一个已提交重试；不同 digest 报 OPERATION_ID_CONFLICT。旧 committed 结果不再执行写或生成第二个 history frame。
-3. 无回执才查全部宿主 revision／generation／活动态、字段交集、词项 revision／kind、人物存在、必要自定义定义与语言消费者；先形成 before 快照和拟定 after。任一问题抛出，不能捕获后按项继续。
+3. 无回执才查全部宿主 revision／generation／活动态、本批对象类型及可写字段、词项 revision／kind、人物存在、必要自定义定义与语言消费者；先形成 before 快照和拟定 after。任一问题抛出，不能捕获后按项继续。
 4. 解析临时身份，同一事务写词项／人物→metadata→participants／term_links→roles，保证每个真正改变宿主的 revision 严格递增（触发器可多次增号）。值相同／add 已有项／remove 不存在项不算内容变化；若无整体变化且无新身份，仍可记 no-op 回执但 frame=null，不改 updated_at／revision。
 5. 写后调用同源验证器并重新读回，形成精确 before／after／identity deltas，登记一个 fieldworkBatch 候选 frame（所有相关 project／manuscript scopes 去重），写原 operationId 的 receipt，提交 SQL；提交失败或回调抛错候选历史不发布。
 6. 提交后发布既有 candidate history；发布和 DB 提交之间没有 await。进程在该间隙退出，DB／receipt 已提交而会话历史可丢，重开查回执，不回滚既有 DB 或伪造一份持久撤销栈。
@@ -303,18 +307,18 @@ retarget 仅在成功历史重放后基于内容指纹更新，不能把任意�
 | 入口 | a1 请求／读回变更 | 保留的边界 |
 | --- | --- | --- |
 | project.metadata.get／update | 更新仍用 id／expectedRevision／operationId；patch.title 改为 string，新增 description:string或null；既有 objectLanguages／workingLanguages／newLanguages／newOrthographies／fieldValues／varietyRenames 保留各自合同 | 项目没有采集字段，传 capturePeriod 拒绝；语言／自定义字段一个外层保存 |
-| manuscripts.metadata.get／update | 同上，新增 required expectedGeneration，对比 lifecycle_generation；patch.capturePeriod 用 §5.2 子字段动作，locationText 可 string或null，coordinates 可成对坐标或null | 活动态及 revision／generation 全部复检；项目语言变体专用输入仍不对文稿开放 |
-| assets.get／patch | 沿 assetId／assetExpectedRevision／operationId，新增 required assetExpectedGeneration 对比 lifecycle_generation；patch 保留 displayName／description／sourceText／licenseText／accessText，增加 capturePeriod／locationText／coordinates | 不重命名既有五个字段；保留文件可用性保护，不公开 categories／参与者／词项 |
+| manuscripts.metadata.get／update | 标题、说明、既有语言和 custom，必传 expectedGeneration。读回只读 createdAt 和适用的来源资料标识、名称 | 拒绝写入 createdAt、capturePeriod、locationText、coordinates；复核活动态、修订及生命周期 |
+| assets.get／patch | 沿 assetId／assetExpectedRevision／operationId，新增 required assetExpectedGeneration 对比 lifecycle_generation；patch 保留 displayName／description／sourceText／licenseText／accessText，增加 capturePeriod／locationText／coordinates | 保留五个文本字段及 sharingAllowed（0／1，省略不改，禁止由许可或访问文本推断）；保留文件可用性保护，不公开 categories／参与者／词项 |
 
 上述 patch 普通标量缺省 keep、显式 null 清空可空值；title／displayName 禁 null／空白。capturePeriod 子字段显式动作仍按 §5.2；coordinates 一个原子字段。现有客户端／controller、契约校验、所有创建／导入入口和调用方测试必须同片适配，不支持旧 title map 或缺失必需 generation 的过渡请求；内部 title_json／历史 title 容器仍是单 und map，语言／层名称继续其多语合同。
 
-单项读回在现有快照中新增 description／自有 capturePeriod／locationText／coordinates、宿主 lifecycleGeneration（project 为 null）及内部 metadata 行身份；稿件另带当前 asset_id 的只读采集投影与源修订。查询完整性使用可识别能力状态，不因未知但合法已存 IANA ID 破坏读取。只读来源不进入 patch 或自有内容 fingerprint；来源换绑仍遵守已有稿件生命周期保护。
+文稿读取 manuscripts.created_at，显示当前来源资料名称，均不进入编辑 patch 或内容指纹。仅资料读取 capturePeriod、locationText、coordinates 及采集行身份。仍按宿主核对 lifecycleGeneration，项目为 null。
 
 主字段与采集字段合成最终目标→值验证／生命周期及修订复检→实质差异判定→同事务写主字段和辅助行→读回触发器全部增号后的最终快照→回执／候选历史。差异为零只允许一个幂等 no-op 回执，不建 metadata 空行、不改 updated_at、不建 frame。description 的规范空值处理在比较前完成，不把空白变体当成实质变化。实际字段变更保留行 ID，清空可保留已存在行；不存在且全空时不建行。
 
 ### 5.8 a1 既有历史载荷适配清单
 
-projectMetadata 的 metadata kind 与资产现有 kind 各自扩展，不新增 fieldworkBatch。metadataSnapshot 及 asset snapshot 纳入说明和自有采集值；before／after 另记 metadata 行有无及身份以恢复创建前状态。内容指纹不含来源渲染、人物标签或空行存在本身；修改保护仍核宿主最终 revision／lifecycle。首次创建采集行后 undo 可删该行、redo 重建原 ID；已被其他状态占用时整步拒绝，不能覆盖。
+projectMetadata 的 metadata kind 与资产现有 kind 各自扩展，不新增 fieldworkBatch。metadataSnapshot 纳入说明，仅 asset snapshot 纳入采集值；before／after 另记 metadata 行有无及身份以恢复创建前状态。内容指纹不含来源渲染、人物标签或空行存在本身；修改保护仍核宿主最终 revision／lifecycle。首次创建采集行后 undo 可删该行、redo 重建原 ID；已被其他状态占用时整步拒绝，不能覆盖。
 
 writeMetadataSnapshot、资产纯写助手和 replay 必须写新标量及辅助行；replay 校验完再写，所有触发器增号完成后重读最终 revision 写 expectedRevisions／expectedRevision，不以旧值 +1 推算。undo／redo 单调增号，不将 before 的旧计数器写回。候选载荷仅 DB 提交后发布，P11 已接受的进程中断丢失历史边界保持。
 
@@ -326,7 +330,7 @@ retargetMetadataHistory、资产指纹／retarget 与所有引用快照的摘要
 | --- | --- |
 | 当前新格式全项目 JYM／JYT | 五表和新说明列齐全，空表也必须在 table set；写后与包读入都执行 I |
 | 当前格式单稿 JYT | 显式构造 `metadataIds`（所选稿件＋既有 scope.assetIds）、termLink／participant／role 集合和 termIds；五表 keepRow 各有明确分支，无匹配返回 false；不靠默认 true |
-| 单稿 receipt | 新混合 batch 的 receipt manuscript_id=null，单稿包不携带，避免包含另一稿结果；全量备份仍保留幂等回执。单稿导入到新目录不是原会话操作重试 |
+| 单稿 receipt | 同类批量操作的 receipt manuscript_id=null，单稿包不携带，避免包含另一稿结果；全量备份仍保留幂等回执。单稿导入到新目录不是原会话操作重试 |
 | 同一字节的两个资料记录 | 分别保留 metadata、类别、词项与人物关联，不按 hash 合并；物理文件仍沿原闭包和去重 |
 | 旧 user_version／旧 schema／少表或列 | 拒绝并保护原字节，无补列／无编号／多键标题过渡模式；旧包不是 migrator |
 | 坏 FK／错 kind／非规范 JSON／name_key 不符 | I 明确拒绝，不在导入后“修正”并丢失语义；不能只验证 ZIP／DB 结构 |
@@ -348,8 +352,8 @@ retargetMetadataHistory、资产指纹／retarget 与所有引用快照的摘要
 拟在仓库内临时目录 `.fieldwork-probes/` 编写 `metadata.probe.ts` 和独立 `vitest.probe.config.mts`（执行后均删除，不纳入默认测试）；配置明确 include 该文件，且文件名不匹配默认 test／spec 收集规则，沿已有 Vitest／better-sqlite3／mkdtemp 测试方式，不加依赖。只在系统临时目录创建带本次随机前缀的合成 DB，真实项目路径不作为入参；载入锁定基线 SQL 的副本后应用本页增量，写清 base commit／base schema hash／proposal text hash，不改变生产 user_version／freeze record。路径校验和清理都只允许创建者拥有的临时根。
 
 - P0-A：DDL／C/I 原型假设。测试专用最小实现验证本提案值规则和 SQL，不接 UI／真实新 RPC，不称“功能已修好”。SQL 未执行前连语法通过也不能宣称。
-- P0-B：复用现有真实事务／receipt／候选 history 外壳。SQL 和 edit_receipts 用真实 DB；已有 project＋manuscript 的 metadata shared-frame 验证外壳，不能将未知 fieldworkBatch 强塞既有 union 来假装已接混合资产历史。
-- P0-C：新混合历史载荷的原型只能证明设计状态机，不证明 SessionEdit 的 file hold／retarget 全链；这些必须在正式实现后从真实新业务入口另验，报告分栏列“原型／既有外壳／未实现集成”。
+- P0-B：复用现有真实事务／receipt／候选 history 外壳。SQL 和 edit_receipts 用真实 DB；已有 project＋manuscript 的 metadata shared-frame 验证外壳，不能将未知 fieldworkBatch 强塞既有 union 来假装已接资料批量历史。
+- P0-C：新批量历史载荷的原型只能证明设计状态机，不证明 SessionEdit 的 file hold／retarget 全链；这些必须在正式实现后从真实新业务入口另验，报告分栏列“原型／既有外壳／未实现集成”。
 - f 的 draft 原型可验证 keep/set/clear、角色并集、迟到响应和 unknown 转移，不能以纯状态测试代替 Pixso 或 Electron。
 
 ### 7.2 最小夹具和观测
@@ -371,7 +375,7 @@ retargetMetadataHistory、资产指纹／retarget 与所有引用快照的摘要
 | P07 B | 同一冻结 update 请求发送两次；第二次在宿主已被另一次写入后发送；同号不同意图 | 仅原一次数据提交及 frame，receipt 原结果可查；不同 digest 拒绝；UI 当前 readback 不被旧 receipt 覆盖 |
 | P08 B | 两个请求均拿同旧 revision，顺序到达单写者；预检后才改变目标 revision／generation | 仅先到者提交，后到者整批冲突，不通过开第二个写连接绕锁 |
 | P09 A/B | afterNewIdentity、afterFirstHost、afterLinks、afterRevision、beforeReadback／beforeReceipt 人工抛错 | 每个点整批回 B，包括新词项／人物／修订／回执；约束 ABORT 不被误当整个事务已自动回滚 |
-| P10 B | SQL 中创建候选历史后故障／提交前故障；真实旧 shared-frame 外壳 | SQL 和候选 history 都回 B，未向 committed history 发布半步；原型不冒充新混合载荷 |
+| P10 B | SQL 中创建候选历史后故障／提交前故障；真实旧 shared-frame 外壳 | SQL 和候选 history 都回 B，未向 committed history 发布半步；原型不冒充新批量载荷 |
 | P11 B/C | afterCommitBeforeReply 丢响应；子进程在已提交、发布候选历史前被终止 | 用户已确认 A：新连接查到 committed receipt 及全部数据；进程中断后该步可能无法撤销。重试不再写、不补造历史、不以丢历史撤销已提交数据 |
 | P12 A/C | keep／set／clear，集合 add／remove／replace；同一参与者不同角色批量 add；无变化 | 未选字段不变；角色并集；仅改日期保留每个对象各自时刻和时区；range=false 不暗清 end 值；clear 不残留关联；no-op 不建 metadata／人物／frame，允许单 no-op receipt |
 | P13 C→集成后必验 | 一步批量撤销／重做；其中一对象后改；旧 metadata／asset frame 与新 kind 交错 | 全量成功或零部分恢复；shared frame 同 ID；retarget 不吞后改；新 kind 接线缺失必须列未通过 |
@@ -380,7 +384,7 @@ retargetMetadataHistory、资产指纹／retarget 与所有引用快照的摘要
 | P16 A/C | FK 禁止的宿主清除顺序、正确显式清理；回收文稿写入拒绝／允许删除、装入后补删除态；共享字节另一资料仍在用 | 只清该宿主元数据，人物／词项不级联删，共享字节不丢；现有 purge 持有识别新 kind 集成后另验 |
 | P17 A | 全量 JYT/JYM、单稿 JYT→新临时目录→关闭／重开；A1/A2 同字节不同采集值 | 五表／说明列保留；单稿仅保留既有宿主范围的新元数据，A3 的新采集信息不泄漏；不靠整包字符串搜索错误判人物池 |
 | P18 A | 少新表／少列、坏 key／规范 JSON、旧版包、旧 DB、多键标题包 | 拒绝且源库／源包字节不变，无“补编号”或 silent repair；不把旧包作为 migrator |
-| P19 f 原型 | opening 延迟切对象／换源；草稿新身份后取消；混合不同字段；saving 重复点／unknown 后改意图 | 旧响应不覆盖，取消无写入，source 不进 patch，原号冻结，错误保留草稿，无隐式独立确认 |
+| P19 f 原型 | opening 延迟切对象／换源；草稿新身份后取消；同类对象字段值不同；saving 重复点／unknown 后改意图 | 旧响应不覆盖，取消无写入，source 不进 patch，原号冻结，错误保留草稿，无隐式独立确认 |
 | P20 f 集成后 | 原弹窗摘要、保存取消固定区、键盘与窄窗／字号、人物化名显示、源跳转；词项维护独立提交／unknown、父取消和选中词项被删后返回 | 独立改名后父草稿不丢、父取消不回滚已提交改名，失效词项不偷偷重建；精稿及实际 Electron 证据，当前原型／文档不能标通过 |
 
 故障点只在将来测试专用原型／适配器或测试夹具注入，现有生产模块并没有这些 hook。本轮不加环境变量、生产故障开关或 mock 成功返回。afterCommit 的子进程用例必须以真实 DB 已提交信号为门，不用 sleep 猜时序；若无法把 helper 的提交与候选发布边界可靠隔离，报告该用例未覆盖，不能把 afterReply 崩溃冒充相同证据。
@@ -401,7 +405,7 @@ P04 在 Ubuntu／macOS／Windows 上用相同夹具执行并报告运行时 IANA
 
 批准人是本对话用户；仅明确批准本节 a1 探针范围后才编写。批准消息及范围摘要登记本节，用户本轮回复 A 已明确批准 §7.3.1 的 a1 隔离范围；不扩展到 a2、UI 或产品实施。运行结果追加本页证据小节，逐项列实际命令、基线／提案摘要、结果和未覆盖项；原始日志保存在自有临时根，报告摘录足够复核的输入／输出，避免把临时路径作为唯一证据。无需另外建立发布证据体系。
 
-约束与探针的退出顺序：静态审阅本页→用户批准隔离探针方案→编写并运行 P0-A/B 与明确标注的 C/f 原型→记录未覆盖项及真实负例→正式 ADR／精确 DDL 增量冻结→产品实现后真实入口／混合历史／交换／Electron 验证。它是本片验证门，不另排主路线图；当前没有产品实施授权。
+约束与探针的退出顺序：静态审阅本页→用户批准隔离探针方案→编写并运行 P0-A/B 与明确标注的 C/f 原型→记录未覆盖项及真实负例→正式 ADR／精确 DDL 增量冻结→产品实现后真实入口／批量历史／交换／Electron 验证。它是本片验证门，不另排主路线图；当前没有产品实施授权。
 
 ## 8. 产品确认状态与不能冒认的证据
 
@@ -609,11 +613,11 @@ assertCurrentProjectPayload 用同一 insertProjectPayload 先验证导出／日
 
 ### 11.3 第一阶段技术决策提案与门槛
 
-现已由 ADR-0178 接受的 a1 决定（回收态补充见 §12）：严格单文本内部 und／旧格式拒绝；两列说明＋单采集表；显式宿主 FK；辅助触发器单调宿主修订；已有单项回执／历史扩展而非 fieldworkBatch；上述受控新库恢复保留最终计数器。反对方案是继续只由调用方增号、整组替换 capture 或提前五表／混合历史，分别会漏冲突、丢未选值、扩大首片风险，故不选。
+现已由 ADR-0178 接受的 a1 决定（回收态补充见 §12）：严格单文本内部 und／旧格式拒绝；两列说明＋单采集表；显式宿主 FK；辅助触发器单调宿主修订；已有单项回执／历史扩展而非 fieldworkBatch；上述受控新库恢复保留最终计数器。反对方案是继续只由调用方增号、整组替换 capture 或提前五表／批量历史，分别会漏冲突、丢未选值、扩大首片风险，故不选。
 
 代价明确：真实新增 DDL 冻结一次格式版本，所有创建／导入／标题读写入口及本步 JYM／JYT 同片适配；f1 无 DDL 不消费格式号。schema 接受新合同不随 UI flag 关闭。本次按用户条件完成后创建 ADR-0178；不以 ADR 接受替代精稿或实施批准。
 
-开工前：正式技术合同／ADR、三平台 P04 证据及 f1 适用精稿／实施批准。实施后：新字段真实入口、历史、受控包链、flag 两态与 Electron 联合退出；不要求未实现的新入口在开工前先通过，也不要求 a2 的关系／混合历史先交。
+开工前：正式技术合同／ADR、三平台 P04 证据及 f1 适用精稿／实施批准。实施后：新字段真实入口、历史、受控包链、flag 两态与 Electron 联合退出；不要求未实现的新入口在开工前先通过，也不要求 a2 的关系／批量历史先交。
 
 ## 12. 2026-12-11 文稿回收态审阅修正及 ADR 接受条件
 
@@ -645,6 +649,8 @@ exit 0; Test Files 1 passed; Tests 17 passed
 用户明确给出“补 P1-1、写清 P1-2 后接受 A 形成技术 ADR”的条件路径；以上探针及 ADR 后果一节落实后，技术决定记录为 [ADR-0178](../../adr/0178-fieldwork-single-item-metadata-and-lifecycle.md)。该接受不授权产品实施，三平台 P04、f1 精稿和实施批准仍是开工条件。
 
 ## 13. P04 本机 CI 运行时对照与三平台执行准备
+
+2026-12-13 更新：后续已获授权并执行[三平台 77 项复核](../specs/desktop-fieldwork-metadata-model/design.md#165-同提交三平台复核)。下文保留首次本机对照及执行要求。
 
 现有 `.nvmrc` 为 22，electron-smoke.smoke 已有 ubuntu-latest／macos-latest／windows-latest 矩阵，但只运行既有 smoke／桌面场景，不会执行本地未提交且已清理的 P04 原型。直接 dispatch 当前远端 ref 不能取得本地新夹具，不能把既有三平台 CI 绿色算成 P04 通过。本轮未推送、未改 CI、未 dispatch。
 
@@ -701,6 +707,20 @@ const capabilities=['UTC','Asia/Shanghai','America/New_York','Pacific/Chatham'].
 console.log(JSON.stringify({runtime:{node:process.version,platform:process.platform,arch:process.arch,icu:process.versions.icu,tz:process.versions.tz,defaultZone:Intl.DateTimeFormat().resolvedOptions().timeZone},count:results.length,results,capabilities,resultsSha256:createHash('sha256').update(JSON.stringify(results)).digest('hex')},null,2));
 ```
 
+### 13.1 三平台 P04 复核通过（2026-12-13）
+
+核对 [Actions 49074195575](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575) 三份 `a2a-<SHA>-<runner>/report.log` 与[夹具源码](https://github.com/Abe-Junwei/Jieyu/blob/d4ec4e2e75a53ad7b9196bb75481c7613a85acaf/scripts/probe-1d6a2a-capture.mjs)。三份首行均指向 `d4ec4e2e75a53ad7b9196bb75481c7613a85acaf`，capture 脚本 blob 均为 `fa0d30c7d0ca920f19f0c6d5cd4b791896989e73`。
+
+| runner | 逐例记录 | 默认时区 / ICU / tz |
+| --- | --- | --- |
+| macOS ARM64 | 1–77 全通过 | UTC / 78.3 / 2026e |
+| Linux X64 (Ubuntu) | 1–77 全通过 | UTC / 78.3 / 2026e |
+| Windows X64 | 1–77 全通过 | UTC / 78.3 / 2026e |
+
+各报告提取以 `P04 pass ` 开头的行，去 CR、保留 LF 后 SHA-256 同为 `4365537d171970faac8e6eafd411d1a9393bebde7fe007a5d1f988659d99a214`。源码与逐例记录覆盖 §7.3 P04 的部分日期、闰年、无日期时刻、未知端点、倒置、偏移、DST 重叠与缺口、未知标识拒写及保留读回，并检验规范 JSON、重复键和全空单点。三次跑同一组 77 例，不与本机 39 例累加。
+
+关闭 a1 三平台隔离条件。仅取上述 workflow_dispatch 的 P04，临时 PR #777 的其他 CI 未全绿。三台共用同版时区库，未实测不同版本间漂移。生产表单、Electron 运行时、数据库写回、历史及交换仍按实施后验收，未据此批准 a2。
+
 ## 14. f1 Pixso 待审精稿制作简报（只读核查，未制作）
 
 2026-12-11 本轮 Pixso MCP 可读；当前“精稿”页 19:6184，已定向核对以下已知节点及组件，没有编辑画布：
@@ -708,7 +728,7 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 | 现有节点 | 读回证据 | f1 必补差异 |
 | --- | --- | --- |
 | 180:1608 项目信息 | 1280×800 场景；180:6541 是 480×672 Modal 实例，主组件 11:29920 | 新增说明；保留对象／工作语言及 custom；去掉新稿中的无关删除警告 |
-| 180:2316 文稿信息 | 1280×800 场景；180:6744 是 480×404 同源 Modal 实例 | 新增说明、自有采集与独立只读来源区；去掉新稿中的无关删除警告 |
+| 180:2316 文稿信息 | 1280×800 场景；180:6744 是 480×404 同源 Modal 实例 | 新增只读创建时间、说明与来源名称；去掉新稿中的无关删除警告 |
 | 193:14869 资料信息 | 1280×800；已有名称／说明／来源／许可／访问；输入实例 193:15118／15121 均 432×32，主组件 11:29516 | 说明与使用条件适配多行，新采集分组、可滚动主体与固定操作区 |
 
 两个旧项目／文稿 Modal 内仍读到“删除后无法恢复……”文字，不能带进信息编辑稿；只在新待审实例处理，不改全局 Modal 组件的默认值或历史画板。当前旧节点无新日期／时区／坐标字段，不能作为 f1 已获批证据。
@@ -717,8 +737,8 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 
 新稿应放独立“1d-6f1 · 单项信息 · 待审”区域，保留三个旧节点及所有其他组件。沿既有 Modal／Input／PanelButton／FormField 和 DESIGN／tokens；宽度候选沿 480，正文最大高度随窗口、主体纵向滚动，标题与底部操作固定。该尺寸是待审候选，窄窗／字号证据不足前不冻结硬尺寸。
 
-- 项目：名称、可选多行说明、原有语言及 custom；不出现项目采集区。
-- 文稿：名称／说明→自有采集→当前来源资料只读摘要→语言／custom。来源姓名／日期等不作为自有框默认值；来源详情跳转遵守已有未保存离开保护。
+- 项目：2026-12-13 改为独立页面，新建仅填必要信息，见 f1 design §2.1。名称、可选多行说明、保存位置、原有语言及 custom，不出现项目采集区。
+- 文稿：只读创建时间→名称／说明→来源资料名称与查看入口→语言／custom。不展示任何采集时间及地点。
 - 资料：名称／说明→自有采集→原有来源／许可／访问多行→只读技术信息。回收资料沿现有只读／禁保存状态，不暗示有数据库回收触发器。
 - 采集日期先明确年／月／日精度，再填匹配值，不默认今天、不补 01；精度切换遇不匹配值保留草稿并要求明确处理，不静默截断或补齐。时刻保留 HH／HH:mm／HH:mm:ss，时区留空代表未知，不能选中电脑时区作为默认。
 - 范围关闭遇已有结束值时显示就地错误及明确“清空结束信息并关闭范围”动作，后者才生成 endDate／endTime clear＋range=false；不增加普通保存二次确认弹窗。
@@ -736,4 +756,4 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 | conflict／unknown／leave | 保留草稿，冲突与查证动作区分；unknown 不当作失败／取消，不生成新号重复写 |
 | 长说明／窄窗／字号与亮暗 | 主体可滚动而操作区可达；不固定高度裁掉错误／来源区；en-US／zh-CN 用户原文不变 |
 
-制作后记录新区域／节点 ID、共享组件引用、截图及实际状态覆盖，再交用户审阅；草稿生成不代表精稿获批。当前只完成现有精稿只读核查与本简报，未授权产品实施，未修改 Pixso。
+制作后记录新区域／节点 ID、共享组件引用、截图及实际状态覆盖，再交用户审阅；草稿生成不代表精稿获批。12 月 11 日仅只读核查。12 月 13 日已新增[联合候选及状态对照](../specs/desktop-fieldwork-metadata-panels/design.md#41-a1f1-联合审阅稿)，尚未采用或授权产品实施。

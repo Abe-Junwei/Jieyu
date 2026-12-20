@@ -13,6 +13,7 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  freshProfile: process.argv.includes('--jieyu-fresh-profile'),
   getHelpUpdates: (): Promise<HelpUpdateSnapshot> =>
     ipcRenderer.invoke('desktop:help-updates-state'),
   onHelpUpdatesChanged: (listener: (state: HelpUpdateSnapshot) => void) => {
@@ -40,6 +41,16 @@ const desktop = {
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),
   closeDesktopSession: (sessionId: string) =>
     ipcRenderer.invoke('desktop:close-session', sessionId),
+  mapTile: (sessionId: string, id: string, path: string, connectionKey: string) =>
+    ipcRenderer.invoke('desktop:distribution-tile', sessionId, id, path, connectionKey),
+  getBasemap: () => ipcRenderer.invoke('desktop:distribution-basemap'),
+  setBasemap: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-basemap', input),
+  searchPlace: (sessionId: string, id: string, query: string, locale: string, expected: unknown) =>
+    ipcRenderer.invoke('desktop:distribution-search', sessionId, id, query, locale, expected),
+  reversePlace: (sessionId: string, id: string, latitude: number, longitude: number, locale: string, expected: unknown) =>
+    ipcRenderer.invoke('desktop:distribution-reverse', sessionId, id, latitude, longitude, locale, expected),
+  getPlaceSearchConfig: () => ipcRenderer.invoke('desktop:distribution-config'),
+  setPlaceSearchConfig: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-config', input),
   desktopCall: (sessionId: string, method: string, args: unknown) =>
     ipcRenderer.invoke('desktop:call', sessionId, method, args),
   chooseLocalWhisper: (sessionId: string) =>

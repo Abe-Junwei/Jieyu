@@ -1,0 +1,142 @@
+.creation-dialog-footer:has(.metadata-stamp) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.metadata-actions {
+  display: flex;
+  gap: inherit;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.metadata-stamp,
+.metadata-original {
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  line-height: 1.54;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.metadata-stamp {
+  margin-inline-end: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.metadata-original {
+  margin: -8px 0 0;
+}
+.metadata-source,
+.metadata-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.metadata-source {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.metadata-capture {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  container-type: inline-size;
+}
+.metadata-capture legend {
+  font-weight: 600;
+  padding: 0 0 12px;
+}
+.metadata-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 264fr) minmax(0, 156fr);
+  align-items: start;
+  gap: 12px;
+}
+.metadata-coordinates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.metadata-pair .dialog-field {
+  min-width: 0;
+}
+@container (width < 28em) {
+  .metadata-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.asset-language-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.asset-language-fields legend {
+  font-weight: 600;
+  padding: 0 0 12px;
+}
+.asset-language-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.asset-language-row .dialog-field {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.asset-language-row select {
+  width: 100%;
+  min-width: 0;
+}
+
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost {
+  border: 0;
+  background: transparent;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost.panel-button--compact {
+  min-height: 28px;
+  padding: 3px 8px;
+}
+:is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
+:is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: var(--chrome-context-bg);
+}
+[data-theme='dark']
+  :is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:hover:not(:disabled, :active),
+[data-theme='dark']
+  :is(.metadata-source, .creation-location)
+  .panel-button.panel-button--ghost:focus-visible:not(:disabled, :active) {
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
+}
+:is(.metadata-source, .creation-location) .panel-button.panel-button--ghost:active:not(:disabled) {
+  background: var(--timeline-selection-bg);
+}
+
+/* Keep the fixed toast at its shared position. Let the scrollable form give
+   the recovery footer room above the notification, including a stacked queue. */
+:root[data-appearance='qing']
+  .dialog-card.desktop-creation-dialog:has(.metadata-actions):has(
+    > .modal-toast-host .toast-error
+  ) {
+  --recovery-space: calc(64px + env(safe-area-inset-bottom, 0px) + 96px);
+  margin-block-end: var(--recovery-space);
+  max-height: min(85vh, calc(100vh - var(--recovery-space) - 32px));
+}
+
+:root[data-appearance='qing']
+  .dialog-card.desktop-creation-dialog:has(.metadata-actions):has(
+    > .modal-toast-host .toast-error
+  ):has(.transcription-toast + .transcription-toast) {
+  --recovery-space: calc(64px + env(safe-area-inset-bottom, 0px) + min(30vh, 240px));
+}

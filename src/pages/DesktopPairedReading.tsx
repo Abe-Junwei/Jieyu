@@ -66,7 +66,7 @@ function bodyStyle(layer: DesktopProjectRead['layers'][number] | undefined) {
   return (
     layer &&
     desktopAnnotationStyle({
-      displayFont: layer.displayFont,
+      displayFont: layer.displayFont ?? layer.orthographyFont ?? null,
       displayFontSize: layer.displayFontSize,
       displayBold: layer.displayBold,
       displayItalic: layer.displayItalic,

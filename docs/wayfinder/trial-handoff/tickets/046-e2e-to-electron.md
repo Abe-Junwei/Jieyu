@@ -44,7 +44,7 @@ M3 准备、M4 起随场景迁移，不等 #275 整单终验；各组多平台�
 
 - 用 Playwright 的 Electron 支持（`_electron`）把现有浏览器 E2E 逐组搬到桌面版上跑，场景不减。
 - 搬完一组就把这一组设为合并门槛，删掉对应的浏览器用例。
-- 全部搬完后，Chromium 浏览器 E2E 不再是合并门槛，同步改 `AGENTS.md`、`copilot-instructions.md`。
+- 全部搬完后，Chromium 浏览器 E2E 不再是合并门槛，同步改 `AGENTS.md`、`ENGINEERING.md`。
 
 不做：在本单里删浏览器构建或 Dexie。那一步在路线图第 7 步，不再等 #326。本单只替换已经迁完的那组门槛。
 

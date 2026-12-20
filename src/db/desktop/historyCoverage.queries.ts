@@ -4,7 +4,6 @@ import type { VerifyCoverageEffect } from './historyCoverage.cases';
 import { ensureProjectLanguage } from './catalog';
 import * as history from './sessionHistory';
 import type { readHistorySummary } from './historyJump';
-import type { MetadataSnapshot } from './metadataSnapshot';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { Unit } from './units';
 
@@ -25,8 +24,21 @@ const roles = {
 };
 
 export const coverageScenarios = {
+  'metadata.languageRemoval|references|desktop:call': (verify) => {
+    const f = fixture();
+    expect(() => f.call('metadata.languageRemoval', { ids: [languageId, languageId] })).toThrow(
+      'repeats ids',
+    );
+    expect(verify(readEffect(f, { ids: [languageId] }))).toMatchObject([
+      {
+        id: languageId,
+        uses: expect.arrayContaining([expect.objectContaining({ kind: 'layer', blocked: true })]),
+      },
+    ]);
+  },
   'metadata.languageUses|layer|desktop:call': (verify) => {
     const f = fixture();
+    expect(() => f.call('metadata.varietyUses', {})).toThrow('unknown desktop call');
     const replacement = ensureProjectLanguage(f.db, {
       id: 'replacement',
       name: { und: 'Replacement' },
@@ -51,41 +63,6 @@ export const coverageScenarios = {
     expect(
       f.call('metadata.languageUses', { ...input, kind: 'project', id: f.projectScope.slice(8) }),
     ).toMatchObject([{ role: 'object', languageId, layerName: null }]);
-  },
-  'metadata.varietyUses|rename|desktop:call': (verify) => {
-    const f = fixture();
-    const id = f.a.unit.layerId;
-    const input = {
-      ...roles,
-      objectLanguages: [{ languageId, orthographyId: null, dialects: ['Northern'] }],
-      renames: [{ role: 'object', languageId, field: 'dialect', from: 'North', to: 'Northern' }],
-    };
-    const empty = f.call<{ basis: string; uses: unknown[] }>('metadata.varietyUses', input);
-    expect(empty.uses).toEqual([]);
-    const projectId = f.projectScope.slice(8);
-    const current = f.call<MetadataSnapshot>('project.metadata.get', { id: projectId });
-    f.call('project.metadata.update', {
-      id: projectId,
-      expectedRevision: current.revision,
-      operationId: 'add-north',
-      patch: {
-        title: current.title,
-        ...roles,
-        objectLanguages: [{ languageId, orthographyId: null, dialects: ['North'] }],
-        newLanguages: [],
-      },
-    });
-    const { baseline } = f.call<{ baseline: unknown }>('layers.metadata.get', { id });
-    f.call('layers.metadata.update', {
-      id,
-      baseline,
-      operationId: 'bind',
-      patch: { dialect: 'North', varietyRole: 'object' },
-    });
-    const impact = verify(readEffect(f, input)) as { basis: string; uses: unknown[] };
-    expect(impact.uses).toMatchObject([{ id, name: 'North', replacement: 'Northern' }]);
-    expect(impact.basis).not.toBe(empty.basis);
-    expect(f.call('metadata.varietyUses', input)).toEqual(impact);
   },
   'project.metadata.get|fields|desktop:call': (verify) => {
     const f = fixture(),

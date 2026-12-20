@@ -1,4 +1,3 @@
-import { assertLayerVarietyReferences } from './projectIntegrity';
 import type Database from 'better-sqlite3';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
@@ -15,6 +14,10 @@ export interface MetadataSnapshot {
   id: string;
   title: Record<string, string>;
   revision: number;
+  lifecycleGeneration: number | null;
+  description: string | null;
+  readonly createdAt?: string;
+  readonly source?: { assetId: string; displayName: string } | null;
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
   fieldValues: Record<string, unknown>;
@@ -24,31 +27,30 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   const table = kind === 'project' ? 'project' : 'manuscripts';
   const row = db
     .prepare(
-      `SELECT title_json,metadata_revision FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
+      `SELECT title_json,description,metadata_revision,created_at,
+      ${kind === 'manuscript' ? 'asset_id,(SELECT display_name FROM project_assets WHERE id=manuscripts.asset_id) AS sourceName,' : ''}${kind === 'project' ? 'NULL' : 'lifecycle_generation'} AS lifecycleGeneration FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
     )
-    .get(id) as { title_json: string; metadata_revision: number } | undefined;
+    .get(id) as
+    | {
+        created_at: string;
+        asset_id: string | null;
+        sourceName: string;
+        title_json: string;
+        description: string | null;
+        metadata_revision: number;
+        lifecycleGeneration: number | null;
+      }
+    | undefined;
   if (!row) throw new Error('metadata object is missing');
   const members = db
     .prepare(
-      `SELECT role,language_id AS languageId,orthography_id AS orthographyId${kind === 'project' ? ',dialects_json AS dialectsJson,vernaculars_json AS vernacularsJson' : ''} FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
+      `SELECT role,language_id AS languageId,orthography_id AS orthographyId FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
     )
     .all(id) as (LanguageSelection & {
     role: string;
-    dialectsJson?: string;
-    vernacularsJson?: string;
   })[];
   const role = (name: string) =>
-    members
-      .filter((member) => member.role === name)
-      .map(({ role: _role, dialectsJson, vernacularsJson, ...member }) => {
-        const dialects = JSON.parse(dialectsJson ?? '[]') as string[];
-        const vernaculars = JSON.parse(vernacularsJson ?? '[]') as string[];
-        return {
-          ...member,
-          ...(dialects.length > 0 ? { dialects } : {}),
-          ...(vernaculars.length > 0 ? { vernaculars } : {}),
-        };
-      });
+    members.filter((member) => member.role === name).map(({ role: _role, ...member }) => member);
   const values = db
     .prepare(
       'SELECT definition_id,value_json FROM custom_field_values WHERE target_type=? AND target_id=?',
@@ -57,8 +59,17 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   return {
     kind,
     id,
+    ...(kind === 'manuscript'
+      ? {
+          createdAt: row.created_at,
+          source:
+            row.asset_id === null ? null : { assetId: row.asset_id, displayName: row.sourceName },
+        }
+      : {}),
     title: readStringMap(row.title_json),
     revision: row.metadata_revision,
+    lifecycleGeneration: row.lifecycleGeneration,
+    description: row.description,
     objectLanguages: role('object'),
     workingLanguages: role('working'),
     fieldValues: Object.fromEntries(
@@ -75,9 +86,10 @@ export interface MetadataLanguageUse {
   role: 'object' | 'working';
   languageId: string;
   manuscriptTitle: Record<string, string>;
+  manuscriptCount?: number;
   layerName: Record<string, string> | null;
 }
-/** One concrete consumer per removed role/language; the write uses the same dependency query. */
+/** Project roles report affected transcripts; manuscript roles report a blocking layer. */
 export function metadataLanguageRemovalUses(
   db: SqliteDatabase,
   before: MetadataSnapshot,
@@ -93,7 +105,7 @@ export function metadataLanguageRemovalUses(
         before.kind === 'project'
           ? db
               .prepare(
-                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
+                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName, COUNT(*) OVER () AS manuscriptCount FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
               )
               .get(role, removed.languageId)
           : db
@@ -112,12 +124,14 @@ export function metadataLanguageRemovalUses(
                  ORDER BY l.id LIMIT 1`,
               )
               .get(before.id, removed.languageId, role, role);
-      const row = used as { manuscriptTitle: string; layerName: string | null } | undefined;
+      const row = used as
+        { manuscriptTitle: string; layerName: string | null; manuscriptCount?: number } | undefined;
       if (row !== undefined)
         uses.push({
           role,
           languageId: removed.languageId,
           manuscriptTitle: readStringMap(row.manuscriptTitle),
+          ...(row.manuscriptCount !== undefined ? { manuscriptCount: row.manuscriptCount } : {}),
           layerName: row.layerName === null ? null : readStringMap(row.layerName),
         });
     }
@@ -128,7 +142,36 @@ export function assertLanguageRemoval(
   db: SqliteDatabase,
   before: MetadataSnapshot,
   after: MetadataSnapshot,
+  retiringRegistrations?: ReadonlySet<string>,
 ): void {
+  if (before.kind === 'project') {
+    const retained = new Set(
+      [...after.objectLanguages, ...after.workingLanguages].map((row) => row.languageId),
+    );
+    // A single undo can retire both a dialect and its local varieties. Any surviving child still blocks it.
+    const retiring = JSON.stringify([...(retiringRegistrations ?? [])]);
+    for (const { languageId } of [...before.objectLanguages, ...before.workingLanguages]) {
+      if (
+        !retained.has(languageId) &&
+        db
+          .prepare(
+            `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM languages WHERE (parent_id=?1 AND (?2=0 OR id NOT IN (SELECT value FROM json_each(?3)))) OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
+ OR (?2=1 AND (EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM manuscript_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)))`,
+          )
+          .get({
+            1: languageId,
+            2: retiringRegistrations?.has(languageId) === true ? 1 : 0,
+            3: retiring,
+          }) !== undefined
+      )
+        throw Error('metadata language is in use');
+    }
+    // Project defaults seed new transcripts. Existing transcripts own their roles and layers.
+    return;
+  }
   if (metadataLanguageRemovalUses(db, before, after).length > 0)
     throw new Error('metadata language is in use');
 }
@@ -136,13 +179,17 @@ export function writeMetadataSnapshot(
   db: SqliteDatabase,
   target: MetadataSnapshot,
   current: MetadataSnapshot,
+  retiringRegistrations?: ReadonlySet<string>,
 ): MetadataSnapshot {
   if (current.revision >= Number.MAX_SAFE_INTEGER)
     throw new Error('metadata revision is exhausted');
-  assertLanguageRemoval(db, current, target);
+  assertLanguageRemoval(db, current, target, retiringRegistrations);
   const table = target.kind === 'project' ? 'project' : 'manuscripts';
-  db.prepare(`UPDATE ${table} SET title_json=?,metadata_revision=?,updated_at=? WHERE id=?`).run(
+  db.prepare(
+    `UPDATE ${table} SET title_json=?,description=?,metadata_revision=?,updated_at=? WHERE id=?`,
+  ).run(
     JSON.stringify(target.title),
+    target.description,
     current.revision + 1,
     new Date().toISOString(),
     target.id,
@@ -155,7 +202,6 @@ export function writeMetadataSnapshot(
     target.id,
     target,
   );
-  if (target.kind === 'project') assertLayerVarietyReferences(db);
   db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
     target.kind,
     target.id,

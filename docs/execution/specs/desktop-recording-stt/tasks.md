@@ -3,7 +3,7 @@ title: 录音层转写模型接入 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 source_of_truth: desktop-recording-stt-spec
 depends_on:
   - ./requirements.md
@@ -12,8 +12,9 @@ depends_on:
 
 # 任务（阶段 A 范围已校正，精稿待确认，未开始实施）
 
-## P0 方案与基线
+逐项记录与原始验证命令见提交 af0e6724d 中的本文件。
 
+## P0 方案与基线
 - [x] 按2026-11-22反馈将A并入5a：本机配置记忆、两类已存录音识别/草稿确认、>30秒硬切；B/C/D归第二程#285与#303/#305一起做。默认关闭，不关#303/#305/#306，不作首发阻断。
 - [x] 明确不并入1b或5b：#603已交短录音链不重做，录音层用草稿确认，助手听写才用ToolLoopAgent。
 - [ ] 核对既有设置/凭据/IPC与权限端口，固定profile字段和任务身份；验证：代码地图与无重复存储设计。
@@ -21,7 +22,6 @@ depends_on:
 - [ ] 采集纯合成短句、35–90秒跨块、静音及两语种样本，记录已有CLI冷/热时间；验证：基线记录不作准确率承诺。
 
 ## A · 切片5a本机录音闭环
-
 - [ ] 先用 `desktopModelCandidatesEnabled` 同时控制候选面板、所有口译/语音卡片转写入口与回调；验证：false不可触发，true未配置可引导。
 
 - [ ] `transcriptionProfiles.ts`配置原子保存与重开恢复；验证：丢文件/坏哈希/旧版本配置不授予失效模型。
@@ -34,7 +34,6 @@ depends_on:
 - [ ] 可见Electron合成输入闭环；验证：准备模型→识别→编辑确认→重开，失败能回到原录音。
 
 ## B · 第二程#285普通用户本机交付
-
 - [ ] 固定Mac arm64 whisper.cpp构建/动态库清单与许可；验证：干净环境启动，不读开发机Homebrew。
 - [ ] 固定Windows x64构建/动态库清单与许可；验证：干净环境启动，不依赖终端环境变量。
 - [ ] 模型导入/下载写临时文件、校验后原子启用；验证：取消、断网、坏哈希、磁盘满均保留旧模型。
@@ -43,14 +42,12 @@ depends_on:
 - [ ] 两平台签名安装包试验；验证：麦克风、离线识别、退出/卸载边界及模型路径可恢复。
 
 ## C/D · 第二程#285（与仍打开的#303/#305一起做）
-
 - [ ] 官方whisper.cpp server固定版本适配与连接检测；验证：不是Jieyu协议也能调用，未授权不能指定任意远端。
 - [ ] 按真实需求补Speaches适配；验证：字段/语言/取消/时间戳契约，不凭兼容声明通过。
 - [ ] 外发项目授权与主进程凭据；验证：无授权零音频上传，密钥不进项目/导出/日志。
 - [ ] 单一云API按当前模型能力适配；验证：401/429、超时、空结果、语言参数和无静默回退。
 
 ## 合并与交付门禁（每片独立执行）
-
 - [ ] `npm run typecheck`；触及域 `vitest`，新增文件包含可失败的业务断言。
 - [ ] `npm run check:architecture-guard`、`npm run check:agent-evals:smoke`。
 - [ ] `npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify`。
@@ -58,7 +55,5 @@ depends_on:
 - [ ] 真CLI/真HTTP/安装包各自提供证据，不把mock通过当真实模型验收。
 - [ ] 每个commit/PR附实际验证与未验边界；本规格不自动创建issue或发PR。
 - [ ] 一周自用后明确默认值；稳定一cycle清flag，全部任务结束按ADR-0051删除本规格目录。
-
 ## 阶段 A 候选合同衔接
-
 - [ ] 阶段 A 跟随 5a 自身格式 ADR／冻结记录，复用 [统一候选合同](../desktop-save-recovery/design.md#5a5b-阶段衔接2026-12-04)，保留卡片就地草稿确认；与既有模型候选、未来助手建议共用依赖核对及原子采纳回执。验证：查询锁期间只暂存内存、解锁后保存、重开可继续审核、冲突与重复采纳不改正式正文。

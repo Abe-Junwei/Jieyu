@@ -47,7 +47,7 @@ function seed(
         }) as { id: string })
       : { id: mediaId };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: title },
+    title: { und: title },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {
@@ -200,7 +200,7 @@ describe('corpus query', () => {
     const dir = folder();
     const sessionId = openDesktopSession(dir, [dir]).sessionId;
     const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-      title: { zh: '无录音' },
+      title: { und: '无录音' },
     }) as { id: string };
     const layer = callDesktopSession(sessionId, 'layers.create', {
       manuscriptId: manuscript.id,

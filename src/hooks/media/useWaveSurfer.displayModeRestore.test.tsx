@@ -65,6 +65,45 @@ async function flushFrames() {
 }
 
 describe('useWaveSurfer display-mode rebuild (#506)', () => {
+  it('repaints paused desktop audio without reloading or seeking on palette changes', async () => {
+    const { result, unmount } = renderHook(() => useWaveSurfer({ mediaUrl: 'blob:palette' }));
+    const host = document.createElement('div');
+    host.className = 'desktop-tx-wave';
+    host.style.color = 'rgb(55, 71, 81)';
+    document.body.appendChild(host);
+    try {
+      act(() => {
+        result.current.waveformRef.current = host;
+      });
+      await flushFrames();
+      const ws = instances.at(-1)!;
+      act(() => ws.emit('ready'));
+      await flushFrames();
+      ws.load.mockClear();
+      ws.setTime.mockClear();
+      document.documentElement.dataset.appearance = 'qing';
+      await flushFrames();
+      expect(ws.setOptions).toHaveBeenLastCalledWith(
+        expect.objectContaining({ waveColor: host.style.color, progressColor: host.style.color }),
+      );
+      host.style.color = 'rgb(210, 217, 213)';
+      document.documentElement.dataset.theme = 'dark';
+      await flushFrames();
+      expect(ws.setOptions).toHaveBeenLastCalledWith(
+        expect.objectContaining({ waveColor: host.style.color, progressColor: host.style.color }),
+      );
+      expect(instances.at(-1)).toBe(ws);
+      expect(ws.load).not.toHaveBeenCalled();
+      expect(ws.setTime).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      delete document.documentElement.dataset.appearance;
+      delete document.documentElement.dataset.theme;
+      host.remove();
+      instances.length = 0;
+    }
+  });
+
   it('does not zoom a rebuilt waveform to 1px/s when the caller owns zoom', async () => {
     const { result, unmount } = renderHook(() => useWaveSurfer({ mediaUrl: 'blob:caller-zoom' }));
     const host = document.createElement('div');

@@ -15,6 +15,7 @@ function renameHistory(f: Fixture, assetId: string) {
     f.call('assets.patch', {
       assetId,
       assetExpectedRevision: get().metadata_revision,
+      assetExpectedGeneration: get().lifecycle_generation,
       operationId: displayName,
       patch: { displayName },
     });

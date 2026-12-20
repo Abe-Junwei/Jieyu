@@ -106,6 +106,7 @@ export function useDesktopShellSidePane() {
   const shellStyle = useMemo(
     () =>
       ({
+        '--pane-content-width': `${shownPaneWidth}px`,
         ['--side-pane-width' as '--side-pane-width']:
           hideSidePane || isSidePaneCollapsed ? '0px' : `${shownPaneWidth}px`,
       }) as CSSProperties,
@@ -121,6 +122,7 @@ export function useDesktopShellSidePane() {
     resizerSelector: '.app-side-pane-resizer',
     ignoreSelectors: [
       '.app-left-rail',
+      '.project-split',
       ...(desktopContextPane
         ? ['.timeline-annotation', '.desktop-tx-waveband', '[data-point-id]']
         : []),

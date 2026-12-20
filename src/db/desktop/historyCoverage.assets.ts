@@ -2,7 +2,7 @@ import { expect, vi } from 'vitest';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { fixture, linkSharedAsset } from './historyCoverage.fixture';
-import type { VerifyCoverageEffect } from './historyCoverage.cases';
+import { captureCoverage, type VerifyCoverageEffect } from './historyCoverage.cases';
 import { readEffect } from './historyCoverage.queries';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import { desktopSessionEpoch } from './projectSession';
@@ -48,6 +48,42 @@ function deleted(f: ReturnType<typeof fixture>, assetId: string) {
 }
 type Preview = { previewId: string; url: string };
 export const coverageScenarios = {
+  'assets.patch|languages|desktop:call': (verify) => {
+    const f = fixture();
+    const { assetId, get } = linkSharedAsset(f);
+    const languages = [{ languageId: 'synthetic-fixture-language', orthographyId: null }];
+    const read = () => get().languages ?? [];
+    expect(read()).toEqual([]);
+    const input = {
+      assetId,
+      operationId: 'asset-language',
+      assetExpectedRevision: get().asset.metadata_revision,
+      assetExpectedGeneration: get().asset.lifecycle_generation,
+      patch: { languages },
+    };
+    const capture = () => captureCoverage(f.db, read(), f.histories());
+    verify({
+      db: f.db,
+      sessionId: f.sessionId,
+      input,
+      capture,
+      expected: {
+        kind: 'projectAsset',
+        operationId: input.operationId,
+        scopes: [f.projectScope, f.a.scope, f.b.scope],
+        value: languages,
+      },
+    });
+    const saved = capture();
+    f.call('assets.patch', input);
+    expect(capture()).toEqual(saved);
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-asset-language'));
+    expect(read()).toEqual([]);
+    f.call('history.redo', f.request(f.a.scope, 'redo', 'redo-asset-language'));
+    expect(read()).toEqual(languages);
+    f.reopen();
+    expect(read()).toEqual(languages);
+  },
   'assets.get|linked|desktop:call': (verify) => {
     const f = fixture(),
       { assetId } = linkSharedAsset(f);
@@ -71,6 +107,7 @@ export const coverageScenarios = {
     expect(verify(readEffect(f, { query: name }))).toMatchObject([
       { asset: { id: assetId, display_name: name } },
     ]);
+    expect(f.call('assets.catalog', { assetId })).toMatchObject([{ asset: { id: assetId } }]);
     expect(f.call('assets.catalog', { query: 'absent' })).toEqual([]);
   },
   'assets.targets|manuscripts|desktop:call': (verify) => {

@@ -84,6 +84,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         const targetCount = current.links.length;
         current = await call<AssetSnapshot>('assets.patch', {
           ...base(),
+          assetExpectedGeneration: current.asset.lifecycle_generation,
           patch: {
             displayName: 'Field note / 合成',
             sourceText: 'Synthetic field visit',
@@ -606,6 +607,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await call('assets.patch', {
             assetId: asset.asset.id,
             assetExpectedRevision: asset.asset.metadata_revision,
+            assetExpectedGeneration: asset.asset.lifecycle_generation,
             operationId: crypto.randomUUID(),
             patch: { displayName: 'Invalid' },
           });

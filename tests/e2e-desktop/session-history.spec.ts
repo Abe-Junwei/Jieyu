@@ -398,6 +398,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
     await call('assets.patch', {
       assetId: clip.id,
       assetExpectedRevision: linked.asset.metadata_revision,
+      assetExpectedGeneration: linked.asset.lifecycle_generation,
       operationId: 'rename-clip',
       patch: { displayName: 'Shared clip' },
     });

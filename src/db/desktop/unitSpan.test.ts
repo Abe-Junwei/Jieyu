@@ -691,7 +691,7 @@ function seed(sessionId: string, start: number, end: number, text: string): stri
     duration: 4,
   }) as { id: string };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

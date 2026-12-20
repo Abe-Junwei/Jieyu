@@ -594,6 +594,31 @@ export function locateCustomFieldValues(
   return located;
 }
 
+export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
+  return languageReferenceDefinitions(db, id).length > 0;
+}
+
+export function languageReferenceDefinitions(db: SqliteDatabase, id: string) {
+  const matches = (value: unknown) =>
+    (Array.isArray(value) ? value : [value]).some(
+      (item: unknown) =>
+        item !== null &&
+        typeof item === 'object' &&
+        'targetType' in item &&
+        item.targetType === 'language' &&
+        'targetId' in item &&
+        item.targetId === id,
+    );
+  return listDefinitions(db).filter(
+    (definition) =>
+      definition.fieldType === 'ref' &&
+      (matches(definition.defaultValue) ||
+        locateCustomFieldValues(db, definition.id).some((location) =>
+          matches(readLocatedValue(db, definition.id, location)),
+        )),
+  );
+}
+
 export function currentDefinitionRevisions(db: SqliteDatabase): StoredDefinitionRevision[] {
   // ponytail: copies every current value onto the candidate row; drop the value copy if unit history gets its own table
   return listDefinitions(db)
@@ -994,11 +1019,9 @@ function storeLanguageValue(
 ): void {
   const map = languageMap(db, languageId);
   map[definitionId] = value;
-  db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-    JSON.stringify(map),
-    new Date().toISOString(),
-    languageId,
-  );
+  db.prepare(
+    'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+  ).run(JSON.stringify(map), new Date().toISOString(), languageId);
 }
 
 function isTableHost(value: string): boolean {
@@ -1039,11 +1062,9 @@ function clearFieldValue(
   if (targetType === 'language') {
     const map = languageMap(db, targetId);
     delete map[definitionId];
-    db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(map),
-      new Date().toISOString(),
-      targetId,
-    );
+    db.prepare(
+      'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+    ).run(JSON.stringify(map), new Date().toISOString(), targetId);
     return;
   }
   if (targetType === 'lexeme' || targetType === 'lexeme-sense') {

@@ -178,7 +178,7 @@ export function DesktopTranscriptionMergeDialog(props: {
     <ModalPanel
       isOpen
       compact
-      hideCloseButton={batch}
+      hideCloseButton
       className={`desktop-tx-merge desktop-tx-orthography-dialog${batch ? ' desktop-tx-merge--batch' : ''}`}
       bodyClassName="desktop-tx-orthography-form desktop-tx-merge__body"
       headerClassName="desktop-tx-merge__header"

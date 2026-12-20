@@ -269,7 +269,7 @@ function seed(): { dir: string; sessionId: string } {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', '{"zh":"p"}', T, T);
+    .run('p1', '{"und":"p"}', T, T);
   project.db
     .prepare(
       'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -295,7 +295,7 @@ describe('source create', () => {
     const prepared = openProject(dir);
     prepared.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"p"}', T, T);
+      .run('p1', '{"und":"p"}', T, T);
     prepared.db
       .prepare(
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -373,7 +373,7 @@ describe('source create', () => {
     const prepared = openProject(dir);
     prepared.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"p"}', T, T);
+      .run('p1', '{"und":"p"}', T, T);
     prepared.db
       .prepare(
         `INSERT INTO media (id, relpath, sha256, filename, duration, created_at, deleted_at, retain_until)

@@ -82,6 +82,7 @@ export function DesktopTextLanguageDialog(props: {
   );
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       title={label(
         props.readOnly

@@ -14,6 +14,8 @@
  * - 只在整库还原时、用户勾选后才写回。
  */
 
+import { APPEARANCE_KEY, isAppearance } from '../utils/desktopAppearance';
+import { THEME_MODE_STORAGE_KEY } from '../utils/theme';
 import {
   loadAiChatSettingsFromStorage,
   persistAiChatSettings,
@@ -24,7 +26,8 @@ import { normalizeAiChatSettings, type AiChatSettings } from '../ai/providers/pr
 /** 进 JYB 的偏好键（白名单）| Preference keys a JYB carries (allow-list) */
 export const USER_PREFERENCE_KEYS: readonly string[] = [
   'jieyu.locale',
-  'jieyu-theme',
+  THEME_MODE_STORAGE_KEY,
+  APPEARANCE_KEY,
   'jieyu-theme-accent',
   'jieyu-appearance',
   'jieyu-high-contrast',
@@ -98,6 +101,18 @@ function defaultStorage(): Storage | null {
   }
 }
 
+// Browser storage events only reach *other* windows. Notify this one after each
+// successful write so a later failure cannot leave an earlier change invisible.
+function notifyDisplayPreference(storage: StorageLike, key: string): void {
+  if (
+    (key === APPEARANCE_KEY || key === THEME_MODE_STORAGE_KEY) &&
+    typeof window !== 'undefined' &&
+    storage === defaultStorage()
+  ) {
+    window.dispatchEvent(new CustomEvent('jieyu-preferences-restored', { detail: key }));
+  }
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -167,7 +182,12 @@ export async function collectUserPreferences(
   for (const key of USER_PREFERENCE_KEYS) {
     if (key === 'jieyu.aiChat.settings') continue;
     const raw = storage.getItem(key);
-    if (raw === null || raw.length > MAX_VALUE_CHARS) continue;
+    if (
+      raw === null ||
+      raw.length > MAX_VALUE_CHARS ||
+      (key === APPEARANCE_KEY && !isAppearance(raw))
+    )
+      continue;
     entries.push({ key, value: scrubValue(raw) });
   }
   try {
@@ -204,7 +224,13 @@ export function readPackagedUserPreferences(raw: unknown): {
     const key = isPlainObject(item) && typeof item.key === 'string' ? item.key : null;
     const value = isPlainObject(item) && typeof item.value === 'string' ? item.value : null;
     if (key === null) continue;
-    if (!ALLOWED.has(key) || value === null || value.length > MAX_VALUE_CHARS || seen.has(key)) {
+    if (
+      !ALLOWED.has(key) ||
+      value === null ||
+      value.length > MAX_VALUE_CHARS ||
+      seen.has(key) ||
+      (key === APPEARANCE_KEY && !isAppearance(value))
+    ) {
       ignoredKeys.push(key);
       continue;
     }
@@ -258,7 +284,11 @@ export async function readCurrentUserPreferences(
       }
       continue;
     }
-    out.push({ key, value: storage?.getItem(key) ?? null });
+    const raw = storage?.getItem(key) ?? null;
+    // A corrupt explicit value resolves to ink even on a new Qing profile.
+    // Preserve that effective choice for undo without reintroducing invalid data.
+    const value = key === APPEARANCE_KEY && raw !== null && !isAppearance(raw) ? 'ink' : raw;
+    out.push({ key, value });
   }
   return out;
 }
@@ -275,7 +305,7 @@ export async function applyUserPreferences(
   if (!storage) return [];
   const applied: string[] = [];
   for (const { key, value } of entries) {
-    if (!ALLOWED.has(key)) continue;
+    if (!ALLOWED.has(key) || (key === APPEARANCE_KEY && !isAppearance(value))) continue;
     if (key === 'jieyu.aiChat.settings') {
       try {
         const incoming = JSON.parse(value) as unknown;
@@ -295,6 +325,7 @@ export async function applyUserPreferences(
       continue;
     }
     storage.setItem(key, value);
+    notifyDisplayPreference(storage, key);
     applied.push(key);
   }
   return applied;
@@ -312,10 +343,10 @@ export async function restoreRecordedUserPreferences(
   storage: Pick<Storage, 'setItem' | 'removeItem' | 'getItem'> | null = defaultStorage(),
 ): Promise<string[]> {
   if (!storage) return [];
-  const allowed = new Set(USER_PREFERENCE_KEYS);
   const touched: string[] = [];
   for (const { key, value } of recorded) {
-    if (!allowed.has(key)) continue;
+    if (!ALLOWED.has(key) || (key === APPEARANCE_KEY && value !== null && !isAppearance(value)))
+      continue;
     if (key === 'jieyu.aiChat.settings') {
       try {
         if (value === null) {
@@ -343,6 +374,7 @@ export async function restoreRecordedUserPreferences(
     }
     if (value === null) storage.removeItem(key);
     else storage.setItem(key, value);
+    notifyDisplayPreference(storage, key);
     touched.push(key);
   }
   return touched;

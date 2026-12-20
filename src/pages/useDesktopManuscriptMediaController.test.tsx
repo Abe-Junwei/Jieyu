@@ -43,7 +43,7 @@ it('1b7 waits for the draft guard and confirmation, preserves the link on cancel
   fireEvent.click(screen.getByRole('button', { name: 'Finish draft' }));
   await screen.findByRole('dialog');
   expect(screen.getByRole('dialog').textContent).toContain('3 segment intervals and 2 point times');
-  fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[1]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByText('Recording linked')).toBeTruthy();
 });
@@ -98,11 +98,7 @@ it('1b7 keeps the detach operation frozen through unknown outcome and scope chan
   await screen.findByRole('dialog');
   fireEvent.click(screen.getByRole('button', { name: 'Confirm unlink' }));
   await screen.findByRole('alert');
-  expect(
-    screen
-      .getAllByRole('button', { name: 'Cancel' })
-      .every((button) => button.hasAttribute('disabled')),
-  ).toBe(true);
+  expect(screen.getByRole('button', { name: 'Cancel' }).hasAttribute('disabled')).toBe(true);
   view.rerender(
     <ToastProvider>
       <Unknown scope="second" />

@@ -1,3 +1,4 @@
+import { useTabIndicator } from '../../hooks/ui/useTabIndicator';
 import '../../styles/foundation/desktop-tabs.css';
 import { PanelButton } from './PanelButton';
 
@@ -16,12 +17,14 @@ export function DesktopTabs<T extends string>({
   onChange: (id: T) => void;
   appearance: 'underline' | 'segmented';
 }) {
+  const root = useTabIndicator(value);
   const enabled = items.filter((item) => !item.disabled);
   const underline = appearance === 'underline';
   const Button = underline ? PanelButton : 'button';
   return (
     <div
       className={underline ? 'desktop-tabs-underline' : 'dashboard-tabs'}
+      ref={root}
       role="tablist"
       aria-label={label}
     >

@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
 import type Database from 'better-sqlite3';
 import {
@@ -30,6 +31,7 @@ export interface AssetContentInfo {
 }
 export interface AssetContentFile {
   file: AssetFile;
+  filename?: string;
   relpath: string;
   sha256: string;
   mimeType: string;
@@ -58,6 +60,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     return {
       file,
       relpath: row.relpath,
+      filename: basename(row.filename),
       sha256: row.sha256,
       mimeType: /\.(mov|braw|r3d)$/i.test(row.filename)
         ? assetMime(row.filename)
@@ -93,7 +96,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
   };
 }
 /** Only recognized raster and media signatures can receive a serving capability. */
-function previewFormat(
+export function previewFormat(
   absolute: string,
   hint: string,
 ): {
@@ -212,6 +215,7 @@ export interface AssetCatalogItem {
   asset: ProjectAssetRow;
   content: {
     status: 'present' | 'missing' | 'unsafe' | 'unresolved';
+    filename?: string;
     kind: AssetContentInfo['kind'];
     mimeType: string;
     byteSize: number | null;
@@ -225,8 +229,13 @@ export interface AssetCatalogItem {
 export function readAssetCatalog(
   db: Sqlite,
   folder: string,
-  input: { query: string; deleted: boolean },
+  input: { query: string; deleted: boolean; assetId?: string },
 ): AssetCatalogItem[] {
+  if (input.assetId !== undefined) {
+    if (input.query !== '' || input.deleted) throw new Error('asset lookup cannot combine filters');
+    const asset = getProjectAsset(db, input.assetId).asset;
+    return asset.deleted_at === null ? [readAssetCatalogItem(db, folder, asset)] : [];
+  }
   return listProjectAssets(db, input).map((asset) => readAssetCatalogItem(db, folder, asset));
 }
 function readAssetCatalogItem(
@@ -237,6 +246,7 @@ function readAssetCatalogItem(
   const file = assetContentFile(db, asset.id);
   const content: AssetCatalogItem['content'] = {
     status: 'unresolved',
+    ...(file.filename !== undefined ? { filename: file.filename } : {}),
     kind: file.kind,
     mimeType: file.mimeType,
     byteSize: null,

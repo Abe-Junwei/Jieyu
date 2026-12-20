@@ -33,6 +33,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         className="desktop-creation-dialog desktop-media-picker desktop-manuscript-attachments"
         isOpen={!model.candidate && !model.choosing && !props.previewing}

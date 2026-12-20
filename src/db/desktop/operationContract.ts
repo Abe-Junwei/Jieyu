@@ -1,7 +1,8 @@
+import type { LanguageRemoval } from './languageRemoval';
+import type { LanguageEdit } from './languageProfile';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
 import type { LayerDefaultRestore } from './layerStructure';
-import type { VarietyRename, layerVarietyUses } from './layerVarietyRename';
 import type {
   LayerMetadataPatch,
   LayerMetadataUpdate,
@@ -333,6 +334,16 @@ function configuredId(value: unknown, name: string): string {
   if (id.trim().length === 0) throw new Error(`${name} is empty`);
   return id;
 }
+function originalTitle(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '' || value.includes('\0'))
+    throw new Error('invalid title');
+  return value;
+}
+function creationTitle(value: unknown) {
+  const map = objectArg(value);
+  knownKeys(map, ['und']);
+  return { und: originalTitle(map.und) };
+}
 function configuredName(value: unknown, name: string): Record<string, string> {
   const entries = Object.entries(stringMap(value, name))
     .filter(([, text]) => text.trim().length > 0)
@@ -341,31 +352,16 @@ function configuredName(value: unknown, name: string): Record<string, string> {
     throw new Error(`${name} is empty`);
   return Object.fromEntries(entries.map(([key, text]) => [key, text.trim().normalize('NFC')]));
 }
-function varietyNames(value: unknown): string[] {
-  if (!Array.isArray(value)) throw new Error('language variety names must be a list');
-  const names = value.map((item) =>
-    requiredString(item, 'language variety').trim().normalize('NFC'),
-  );
-  if (names.some((name) => name.length === 0)) throw new Error('language variety name is empty');
-  return [...new Set(names)];
-}
-function configuredMembers(value: unknown, varieties = false): LanguageSelection[] {
+function configuredMembers(value: unknown): LanguageSelection[] {
   if (!Array.isArray(value)) throw new Error('languages must be a list');
   const members = value.map((item: unknown): LanguageSelection => {
     const row = objectArg(item);
-    knownKeys(
-      row,
-      varieties
-        ? ['languageId', 'orthographyId', 'dialects', 'vernaculars']
-        : ['languageId', 'orthographyId'],
-    );
+    knownKeys(row, ['languageId', 'orthographyId']);
     return {
       languageId: configuredId(row.languageId, 'languageId'),
       orthographyId:
         ('orthographyId' in row ? optionalString(row.orthographyId, 'orthographyId') : null) ??
         null,
-      ...('dialects' in row ? { dialects: varietyNames(row.dialects) } : {}),
-      ...('vernaculars' in row ? { vernaculars: varietyNames(row.vernaculars) } : {}),
     };
   });
   if (members.length === 0) throw new Error('language role must not be empty');
@@ -404,12 +400,24 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
 }
 
-function configuredLanguages(input: Record<string, unknown>, varieties = false): CreationLanguages {
+function configuredLanguages(
+  input: Record<string, unknown>,
+  { allowVarieties = false, allowSchemeFields = false } = {},
+): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
   const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
     const row = objectArg(item);
-    knownKeys(row, ['draftId', 'definition']);
+    knownKeys(row, ['draftId', 'definition', 'parentId', 'varietyKind']);
+    const varietyKind = row.varietyKind;
+    if (
+      varietyKind !== undefined &&
+      (!allowVarieties ||
+        row.parentId === undefined ||
+        (varietyKind !== 'dialect' && varietyKind !== 'vernacular'))
+    )
+      throw new Error('language variety kind is invalid');
+
     const definition = objectArg(row.definition);
     knownKeys(definition, [
       'name',
@@ -433,6 +441,8 @@ function configuredLanguages(input: Record<string, unknown>, varieties = false):
     });
     return {
       draftId: configuredId(row.draftId, 'draftId'),
+      ...(varietyKind === 'dialect' || varietyKind === 'vernacular' ? { varietyKind } : {}),
+      ...('parentId' in row ? { parentId: configuredId(row.parentId, 'parentId') } : {}),
       definition: {
         ...normalized,
         name: configuredName(definition.name, 'language name'),
@@ -450,7 +460,14 @@ function configuredLanguages(input: Record<string, unknown>, varieties = false):
     const row = objectArg(raw);
     knownKeys(row, ['draftId', 'definition']);
     const definition = objectArg(row.definition);
-    knownKeys(definition, ['languageId', 'name', 'scriptTag', 'sourceType', 'fieldValues']);
+    knownKeys(definition, [
+      'languageId',
+      'name',
+      'scriptTag',
+      'sourceType',
+      'fieldValues',
+      ...(allowSchemeFields ? ['fields'] : []),
+    ]);
     return {
       draftId: configuredId(row.draftId, 'orthography draftId'),
       definition: {
@@ -463,8 +480,8 @@ function configuredLanguages(input: Record<string, unknown>, varieties = false):
   return {
     // Empty registration lists preserve the accepted encoding-v1 receipt digest.
     ...(newOrthographies.length > 0 ? { newOrthographies } : {}),
-    objectLanguages: configuredMembers(input.objectLanguages, varieties),
-    workingLanguages: configuredMembers(input.workingLanguages, varieties),
+    objectLanguages: configuredMembers(input.objectLanguages),
+    workingLanguages: configuredMembers(input.workingLanguages),
     newLanguages,
   };
 }
@@ -492,8 +509,8 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     projectId: configuredId(input.projectId, 'projectId'),
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
-    title: configuredName(input.title, 'title'),
-    ...configuredLanguages(input, true),
+    title: creationTitle(input.title),
+    ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -525,7 +542,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     ...('operationId' in input
       ? { operationId: configuredId(input.operationId, 'operationId') }
       : {}),
-    title: configuredName(input.title, 'title'),
+    title: creationTitle(input.title),
     mode: input.mode as ConfiguredManuscriptInput['mode'],
     assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
   };
@@ -641,8 +658,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
   const textKeys = [
     'languageId',
     'orthographyId',
-    'dialect',
-    'vernacular',
     'bridgeId',
     'parentId',
     'participantLabel',
@@ -652,7 +667,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
   knownKeys(input, [
     ...textKeys,
     'name',
-    'varietyRole',
     'isDefault',
     'modality',
     'tierType',
@@ -667,13 +681,6 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
         key === 'delimiter' ? optionalString(input[key], key) : unitRecordText(input[key], key);
   }
   if (input.name !== undefined) patch.name = stringMap(input.name, 'name');
-  if (
-    input.varietyRole === null ||
-    input.varietyRole === 'object' ||
-    input.varietyRole === 'working'
-  )
-    patch.varietyRole = input.varietyRole;
-  else if (input.varietyRole !== undefined) throw new Error('layer variety role is invalid');
   if (input.modality === 'text' || input.modality === 'audio') patch.modality = input.modality;
   else if (input.modality !== undefined) throw new Error('layer modality is invalid');
   if (
@@ -913,6 +920,7 @@ function languageEnsure(input: Record<string, unknown>): LanguageEnsure {
 
 function orthographyCreate(input: Record<string, unknown>): OrthographyCreate {
   return {
+    ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
     languageId: requiredString(input.languageId, 'languageId'),
     name: stringMap(input.name, 'name'),
     scriptTag: requiredString(input.scriptTag, 'scriptTag'),
@@ -1799,53 +1807,82 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
-function varietyRenames(raw: unknown): VarietyRename[] {
-  if (!Array.isArray(raw)) throw new Error('varietyRenames must be an array');
-  return raw.map((value) => {
-    const item = objectArg(value);
-    knownKeys(item, ['role', 'languageId', 'field', 'from', 'to']);
-    if (item.role !== 'object' && item.role !== 'working')
-      throw new Error('variety rename role is invalid');
-    if (item.field !== 'dialect' && item.field !== 'vernacular')
-      throw new Error('variety rename field is invalid');
-    return {
-      role: item.role,
-      field: item.field,
-      languageId: requiredString(item.languageId, 'languageId'),
-      from: requiredString(item.from, 'old variety name').trim(),
-      to: requiredString(item.to, 'new variety name').trim(),
-    };
-  });
+function languageTarget(raw: unknown, profile = false) {
+  const value = objectArg(raw);
+  knownKeys(
+    value,
+    profile ? ['id', 'expectedRevision', 'change'] : ['id', 'expectedRevision', 'confirmation'],
+  );
+  const expectedRevision = requiredNumber(value.expectedRevision, 'expectedRevision');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+    throw Error('invalid language revision');
+  return {
+    id: configuredId(value.id, 'id'),
+    expectedRevision,
+    ...(value.confirmation === undefined
+      ? {}
+      : { confirmation: requiredString(value.confirmation, 'confirmation') }),
+  };
 }
-
-export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUpdate {
+function languageProfileEdit(raw: unknown) {
+  const target = languageTarget(raw, true);
+  const change = objectArg(objectArg(raw).change);
+  if (change.action !== 'profile') throw Error('invalid language profile');
+  objectArg(change.fields);
+  return { ...target, change: change as Extract<LanguageEdit['change'], { action: 'profile' }> };
+}
+export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpdate {
   const input = objectArg(raw);
-  knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
+  knownKeys(input, [
+    'id',
+    'expectedRevision',
+    'operationId',
+    'patch',
+    ...(project ? [] : ['expectedGeneration']),
+  ]);
+  if (
+    !project &&
+    (!Number.isSafeInteger(input.expectedGeneration) || Number(input.expectedGeneration) < 0)
+  )
+    throw new Error('invalid manuscript generation');
   const revision = requiredNumber(input.expectedRevision, 'expectedRevision');
   if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('invalid metadata revision');
   const patch = objectArg(input.patch);
+  if (
+    patch.description !== undefined &&
+    patch.description !== null &&
+    (typeof patch.description !== 'string' || patch.description.includes('\0'))
+  )
+    throw new Error('invalid metadata description');
   knownKeys(patch, [
     'title',
+    'description',
     'objectLanguages',
     'workingLanguages',
     'newLanguages',
     'newOrthographies',
     'fieldValues',
-    ...(varieties ? ['varietyRenames', 'varietyBasis'] : []),
+    ...(project ? ['languageProfile', 'removeLanguages'] : []),
   ]);
+  if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
+    throw Error('invalid language removals');
   return {
     id: configuredId(input.id, 'id'),
     expectedRevision: revision,
+    ...(project ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch, varieties),
-      ...(patch.varietyRenames === undefined
+      ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.languageProfile === undefined
         ? {}
-        : { varietyRenames: varietyRenames(patch.varietyRenames) }),
-      ...(patch.varietyBasis === undefined
+        : { languageProfile: languageProfileEdit(patch.languageProfile) }),
+      ...(patch.removeLanguages === undefined
         ? {}
-        : { varietyBasis: requiredString(patch.varietyBasis, 'varietyBasis') }),
-      title: configuredName(patch.title, 'title'),
+        : { removeLanguages: patch.removeLanguages.map((v: unknown) => languageTarget(v)) }),
+      ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
+      ...(patch.description === undefined
+        ? {}
+        : { description: patch.description?.trim() === '' ? null : patch.description }),
       ...(patch.fieldValues === undefined
         ? {}
         : { fieldValues: creationFieldValues(patch.fieldValues) }),
@@ -2858,22 +2895,6 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
-  'metadata.varietyUses': spec<
-    'read',
-    {
-      objectLanguages: LanguageSelection[];
-      workingLanguages: LanguageSelection[];
-      renames: VarietyRename[];
-    },
-    { uses: ReturnType<typeof layerVarietyUses>; basis: string }
-  >('read', (input) => {
-    knownKeys(input, ['objectLanguages', 'workingLanguages', 'renames']);
-    return {
-      objectLanguages: configuredMembers(input.objectLanguages, true),
-      workingLanguages: configuredMembers(input.workingLanguages, true),
-      renames: varietyRenames(input.renames),
-    };
-  }),
   'metadata.languageUses': spec<
     'read',
     {
@@ -2890,8 +2911,8 @@ export const desktopOperations = {
     return {
       id: configuredId(input.id, 'id'),
       kind: input.kind,
-      objectLanguages: configuredMembers(input.objectLanguages, input.kind === 'project'),
-      workingLanguages: configuredMembers(input.workingLanguages, input.kind === 'project'),
+      objectLanguages: configuredMembers(input.objectLanguages),
+      workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
   'assets.previewPurge': spec<'read', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
@@ -2966,10 +2987,14 @@ export const desktopOperations = {
     { manuscriptId: string },
     ReturnType<typeof readManuscriptAttachments>
   >('read', inputChecks.checkManuscriptAttachments),
-  'assets.catalog': spec<'read', { query: string; deleted: boolean }, AssetCatalogItem[]>(
+  'assets.catalog': spec<
     'read',
-    inputChecks.checkAssetList,
-  ),
+    { query: string; deleted: boolean; assetId?: string },
+    AssetCatalogItem[]
+  >('read', ({ assetId, ...filters }) => ({
+    ...inputChecks.checkAssetList(filters),
+    ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
+  })),
   'assets.list': spec<'read', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetList,
@@ -2989,6 +3014,15 @@ export const desktopOperations = {
   'assets.unlink': spec<'undoable', AssetLinkEdit, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetUnlink,
+  ),
+  'metadata.languageRemoval': spec<'read', { ids: string[] }, LanguageRemoval[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['ids']);
+      const ids = viewStrings(input.ids, 'ids');
+      if (ids.length === 0) throw Error('missing language ids');
+      return { ids };
+    },
   ),
   'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
@@ -3617,16 +3651,17 @@ export const desktopOperations = {
     Manuscript
   >('undoable', (input) => {
     knownKeys(input, ['title', 'operationId']);
-    return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
+    return { title: creationTitle(input.title), ...editOperationId(input) };
   }),
   'manuscripts.create': spec<'undoable', ManuscriptCreate & { operationId?: string }, Manuscript>(
     'undoable',
     (input) => {
+      knownKeys(input, ['assetId', 'mediaId', 'operationId', 'title']);
       if ('assetId' in input && 'mediaId' in input)
         throw new Error('select one transcription asset');
       return {
         ...editOperationId(input),
-        title: stringMap(input.title, 'title'),
+        title: creationTitle(input.title),
         ...('assetId' in input
           ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
           : {
@@ -3929,9 +3964,24 @@ export const desktopOperations = {
   ),
   'catalog.updateLanguage': spec<
     'undoable',
-    { operationId?: string; id: string; locale: string; value: string },
+    LanguageEdit | { operationId?: string; id: string; locale: string; value: string },
     ProjectLanguage
   >('undoable', (input) => {
+    if ('change' in input) {
+      knownKeys(input, ['operationId', 'id', 'expectedRevision', 'change']);
+      if (
+        typeof input.expectedRevision !== 'number' ||
+        !Number.isSafeInteger(input.expectedRevision) ||
+        input.expectedRevision < 0
+      )
+        throw Error('invalid catalog revision');
+      return {
+        ...editOperationId(input),
+        id: requiredString(input.id, 'id'),
+        expectedRevision: input.expectedRevision,
+        change: objectArg(input.change) as LanguageEdit['change'],
+      };
+    }
     knownKeys(input, ['operationId', 'id', 'locale', 'value']);
     return {
       ...editOperationId(input),
@@ -3957,11 +4007,30 @@ export const desktopOperations = {
   ),
   'orthographies.update': spec<
     'undoable',
-    { operationId?: string; id: string; scriptTag: string },
+    { operationId?: string } & import('./orthographyProfile').SchemeUpdate,
     ProjectOrthography
   >('undoable', (input) => {
-    knownKeys(input, ['operationId', 'id', 'scriptTag']);
+    if ('remove' in input) {
+      knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
+      if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
+        throw Error('invalid scheme removal');
+      return {
+        ...editOperationId(input),
+        id: requiredString(input.id, 'id'),
+        scriptTag: requiredString(input.scriptTag, 'scriptTag'),
+        expectedRevision: input.expectedRevision as number,
+        remove: true as const,
+      };
+    }
+    knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
+    if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
+      throw Error('invalid revision');
     return {
+      ...('expectedRevision' in input
+        ? { expectedRevision: input.expectedRevision as number }
+        : {}),
+      ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
+      ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
       ...editOperationId(input),
       id: requiredString(input.id, 'id'),
       scriptTag: requiredString(input.scriptTag, 'scriptTag'),

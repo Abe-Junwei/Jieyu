@@ -16,7 +16,55 @@ import type {
   ProjectCreationHistoryChange,
 } from './projectCreationTypes';
 import type { CreationCatalogPage } from './creationCatalogTypes';
+export interface PlaceSuggestion {
+  description: string;
+  latitude: number;
+  longitude: number;
+  country_code: string | null;
+}
+export type PlaceSearchConfig =
+  { provider: 'locationiq'; token: string } | { provider: 'nominatim'; endpoint: string };
+export type PlaceSearchSummary =
+  | { provider: 'locationiq'; sessionOnly?: true }
+  | { provider: 'nominatim'; endpoint: string; sessionOnly?: true };
+export type BasemapConnection =
+  { provider: 'osm' } | { provider: 'xyz'; template: string; attribution: string };
+export type BasemapSummary = {
+  savedXyzHost?: string;
+  provider: BasemapConnection['provider'];
+  host: string;
+  attribution?: string;
+  key: string;
+  sessionOnly?: true;
+};
 export interface DesktopReadHost {
+  getPlaceSearchConfig?(): Promise<PlaceSearchSummary | null>;
+  setPlaceSearchConfig?(config: PlaceSearchConfig | null): Promise<PlaceSearchSummary | null>;
+  getBasemap?(): Promise<BasemapSummary | null>;
+  setBasemap?(
+    connection: BasemapConnection | { provider: 'saved-xyz' } | null,
+  ): Promise<BasemapSummary | null>;
+  mapTile?(
+    sessionId: string,
+    id: string,
+    path: string,
+    connectionKey: string,
+  ): Promise<ArrayBuffer>;
+  reversePlace?(
+    sessionId: string,
+    id: string,
+    latitude: number,
+    longitude: number,
+    locale: string,
+    expected: PlaceSearchSummary,
+  ): Promise<PlaceSuggestion | null>;
+  searchPlace?(
+    sessionId: string,
+    id: string,
+    query: string,
+    locale: string,
+    expected: PlaceSearchSummary,
+  ): Promise<PlaceSuggestion[]>;
   projectCenter?(
     input: import('./projectCenterTypes').ProjectCenterRequest,
   ): Promise<import('./projectCenterTypes').ProjectCenterResult>;

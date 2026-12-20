@@ -1,3 +1,4 @@
+import { readLanguageRemoval } from './languageRemoval';
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
 import { editProjectRecord } from './projectRecordHistory';
@@ -12,8 +13,6 @@ import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
-import { editDigest } from './editReceipts';
-import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
 import {
   previewLayerMetadata,
@@ -677,7 +676,7 @@ const operationHandlers = {
   },
   'assets.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.patch']['check']>) =>
-      patchProjectAsset(ctx.db, ctx.sessionId, input),
+      patchProjectAsset(ctx.db, ctx.sessionId, ctx.folder, input),
   },
   'assets.link': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
@@ -692,20 +691,20 @@ const operationHandlers = {
       unlinkProjectAsset(ctx.db, ctx.sessionId, input),
   },
 
-  'metadata.varietyUses': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['metadata.varietyUses']['check']>,
-    ) => {
-      const uses = layerVarietyUses(ctx.db, input, input.renames);
-      return { uses, basis: editDigest('varietyUses', { uses }) };
-    },
-  },
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['metadata.languageUses']['check']>,
     ) => metadataLanguageRemovalUses(ctx.db, readMetadata(ctx.db, input.kind, input.id), input),
+  },
+  'metadata.languageRemoval': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.languageRemoval']['check']>,
+    ) => {
+      const retiring = new Set(input.ids);
+      return input.ids.map((id) => readLanguageRemoval(ctx.db, id, retiring));
+    },
   },
   'project.metadata.get': {
     run: (
@@ -2815,7 +2814,7 @@ const operationHandlers = {
         () => {
           const result = cancelSourceAlignment(ctx.db, payload);
           dropSourceAlignmentFrames(ctx.sessionId, result.alignmentId);
-          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id);
+          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id, 'sourceAlignment');
           return result.manuscript;
         },
       );

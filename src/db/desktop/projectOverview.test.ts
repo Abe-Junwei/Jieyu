@@ -97,6 +97,7 @@ it('tracks attachment membership in the snapshot and shows links whose original 
     association: { target: { kind: 'manuscript', id: manuscript.id }, information: {} },
   })) as AssetSnapshot;
   const linked = await f.read();
+  expect(linked.contentCounts?.document).toBe((before.contentCounts?.document ?? 0) + 1);
   expect(linked.revision).not.toBe(before.revision);
   expect(row(linked, manuscript.id).hasAttachments).toBe(true);
   const file = f.db

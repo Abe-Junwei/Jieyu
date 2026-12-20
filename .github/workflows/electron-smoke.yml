@@ -94,7 +94,7 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
         run: npm run test:e2e:desktop-project
-      - name: Dashboard and project assets UI (flags enabled)
+      - name: Dashboard and project assets UI (legacy metadata fallback)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
@@ -102,7 +102,19 @@ jobs:
           VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED: 'true'
           VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: 'true'
           VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: 'false'
+          VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '0'
         run: npm run test:e2e:desktop-project -- --grep '1d-1 recent projects page flow|1d-1 project creation form|desktop dashboard boundary|global project centers restore|manual purge through|recycle bin unresolved asset lock|1d-1 Dashboard browse|1d-1 Dashboard header|1d-1 annotation creation fields|1d-1 native creation process publishes|1d2 asset library UI|1d2 asset associations UI|manuscript attachments|material source change|material source picker|media picker paging|silent video transcript|video frame stepping'
+      - name: Project information workspace (default layout, simulated map services)
+        env:
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep 'project information workspace'
+      - name: Fieldwork metadata UI (previous layout, online enabled)
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+          VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '0'
+          VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork|1d-1 project creation form|project language directory and role bindings persist after reopening|1d-1 Dashboard browse'
       - name: Operation history UI (default setting)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

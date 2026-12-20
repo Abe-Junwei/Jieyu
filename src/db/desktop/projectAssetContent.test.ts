@@ -1,3 +1,4 @@
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { createMedia } from './media';
 import { registerSourceAsset } from './projectAssets';
 import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
@@ -464,5 +465,46 @@ it.each([
     ).toMatchObject({ status: 'ready', mimeType, previewKind: null });
     f.call('reopen');
     expect(read()).toEqual(before);
+  },
+);
+
+it.each([
+  ['audio', webmTracks(2)],
+  ['video', webmTracks(1, 2)],
+] as const)(
+  'checks the actual %s tracks before accepting a scheme and reopens the binding',
+  async (kind, bytes) => {
+    const f = await fixture(bytes, 'sample.webm');
+    declareFixtureRoles(f.db);
+    const languageId = 'synthetic-fixture-language';
+    const scheme = f.call<{ id: string }>('orthographies.create', {
+      languageId,
+      name: { und: 'Latin' },
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+    });
+    const assetId = f.saved.asset.id;
+    const input = {
+      assetId,
+      assetExpectedRevision: f.saved.asset.metadata_revision,
+      assetExpectedGeneration: f.saved.asset.lifecycle_generation,
+    };
+    const read = () => f.call<AssetSnapshot>('assets.get', { assetId });
+    const bind = (orthographyId: string | null) =>
+      f.call<AssetSnapshot>('assets.patch', {
+        ...input,
+        operationId: randomUUID(),
+        patch: { languages: [{ languageId, orthographyId }], capturePeriod: { startTime: '09' } },
+      });
+    if (kind === 'audio') {
+      expect(() => bind(scheme.id)).toThrow('audio');
+      expect(read()).toEqual(f.saved);
+    }
+    const expected = kind === 'video' ? scheme.id : null;
+    const saved = bind(expected);
+    expect(saved.languages).toEqual([{ languageId, orthographyId: expected }]);
+    expect(read()).toEqual(saved);
+    f.call('reopen');
+    expect(read()).toEqual(saved);
   },
 );

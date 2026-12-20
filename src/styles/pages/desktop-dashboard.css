@@ -513,7 +513,7 @@
   padding: 16px 24px 0;
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-body {
-  padding-block: var(--dialog-section-gap, 12px);
+  padding-block: 16px 12px;
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));

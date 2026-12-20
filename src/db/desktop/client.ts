@@ -287,7 +287,13 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  * One bridge call per action. A lost response is returned as a failure and is not sent again,
  * except for receipted edits (ADR-0129), which ask the library by operation id first.
  */
-export function createDesktopClient(bridge: DesktopBridge) {
+export function createDesktopClient(
+  bridge: DesktopBridge,
+  options?: { inspectRepeatedEdit?: boolean },
+) {
+  // A directory retry retains the same client and operation ID. Require a definitive
+  // negative receipt before resending. Other callers keep their existing protocol.
+  let previousEdit: string | undefined;
   async function once<K extends keyof DesktopOperations>(
     sessionId: string,
     method: K,
@@ -314,6 +320,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: EDIT_KINDS[method],
         payload,
       });
+    if (options?.inspectRepeatedEdit === true) {
+      const key = JSON.stringify([sessionId, method, operationId]);
+      if (previousEdit === key) {
+        const prior = await inspect().catch(() => null);
+        if (prior?.status === 'committed') return prior.result as DesktopOperations[K]['output'];
+        if (prior?.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN);
+      }
+      previousEdit = key;
+    }
     try {
       return await once(sessionId, method, args);
     } catch (error) {
@@ -428,8 +443,10 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'assets.get', { assetId }),
     readManuscriptAttachments: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'assets.manuscriptAttachments', { manuscriptId }),
-    readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
-      once(sessionId, 'assets.catalog', input),
+    readAssetCatalog: (
+      sessionId: string,
+      input: { query?: string; deleted?: boolean; assetId?: string } = {},
+    ) => once(sessionId, 'assets.catalog', input),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
       once(sessionId, 'assets.list', input),
     patchProjectAsset: (
@@ -453,11 +470,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
 
-    getMetadataVarietyUses: (
-      sessionId: string,
-      input: Parameters<DesktopOperations['metadata.varietyUses']['check']>[0],
-    ) => once(sessionId, 'metadata.varietyUses', input),
-
     getMetadataLanguageUses: (
       sessionId: string,
       kind: 'project' | 'manuscript',
@@ -474,6 +486,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: kind === 'project' ? 'projectMetadata' : 'manuscriptMetadata',
         payload: input,
       }),
+    getLanguageRemoval: (sessionId: string, ids: string[]) =>
+      once(sessionId, 'metadata.languageRemoval', { ids }),
     getProjectMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>
@@ -1005,18 +1019,25 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
       receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
-    createOrthography: (sessionId: string, input: OrthographyCreate) =>
-      receipted(sessionId, 'orthographies.create', { ...input }),
+    createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
+      receipted(sessionId, 'orthographies.create', { ...input }, operationId),
     createBridge: (sessionId: string, input: BridgeCreate) =>
       receipted(sessionId, 'bridges.create', { ...input }),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
-    updateLanguage: (sessionId: string, input: { id: string; locale: string; value: string }) =>
-      receipted(sessionId, 'catalog.updateLanguage', input),
+    updateLanguage: (
+      sessionId: string,
+      input:
+        import('./languageProfile').LanguageEdit | { id: string; locale: string; value: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'catalog.updateLanguage', { ...input }, operationId),
     listOrthographies: (sessionId: string, languageId: string) =>
       once(sessionId, 'orthographies.list', { languageId }),
-    updateOrthography: (sessionId: string, input: { id: string; scriptTag: string }) =>
-      receipted(sessionId, 'orthographies.update', input),
+    updateOrthography: (
+      sessionId: string,
+      input: import('./orthographyProfile').SchemeUpdate,
+      operationId?: string,
+    ) => receipted(sessionId, 'orthographies.update', { ...input }, operationId),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
       receipted(sessionId, 'bridges.update', input),

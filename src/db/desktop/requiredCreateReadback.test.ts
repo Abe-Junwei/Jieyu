@@ -81,7 +81,7 @@ function manuscript(project: DesktopProject): Parents {
   return {
     ...seeded,
     manuscriptId: project.manuscripts.create({
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: need(seeded.mediaId, 'media'),
     }).id,
   };
@@ -174,7 +174,7 @@ const cases: CreateCase[] = [
     prepare: (project) => media(project),
     create: (project, parents, fieldId) => ({
       id: project.manuscripts.create({
-        title: { zh: '新' },
+        title: { und: '新' },
         mediaId: need(parents.mediaId, 'media'),
         ...kept(fieldId),
       }).id,
