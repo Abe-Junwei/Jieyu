@@ -99,7 +99,7 @@ export async function checkDirectory(page: Page, resize: (width: number) => Prom
             content: '.participant-directory h2 { letter-spacing: 0.15em; }',
           });
           await checkSearchBounds(search);
-          await spacing.evaluate((style) => style.remove());
+          await spacing.evaluate((style) => style.parentNode?.removeChild(style));
         }
       }
       await split.dblclick();
