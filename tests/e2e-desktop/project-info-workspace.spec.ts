@@ -1,3 +1,4 @@
+import { projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -13,9 +14,9 @@ import {
 } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
-if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? '')) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
-    test('project information workspace ' + locale, async ({}, testInfo) => {
+    test(`project information workspace ${locale}`, async ({}, testInfo) => {
       const zh = locale === 'zh-CN';
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
       const output = path.resolve('tmp', 'info-' + randomUUID());
@@ -119,6 +120,10 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         const workspace = page.locator('.info-workspace');
         const name = workspace.locator('#metadata-name');
         await expect(name).toHaveValue('Fieldwork');
+        const onePerson = zh ? '1 人' : '1 person';
+        await expect
+          .soft(workspace.locator('.info-index'))
+          .toContainText(onePerson, { timeout: 3000 });
         const capture = async (id: string) =>
           workspace.screenshot({ path: testInfo.outputPath(id + '.png') });
         const working = workspace.locator('.info-working');
@@ -138,6 +143,10 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
         const bar = workspace.locator('.form-action-bar');
         await expect(bar).toBeVisible();
         await capture('basic');
+        await workspace.locator('#project-info-languages-tab').click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(name).toBeFocused();
         await name.press('Tab');
         await expect(workspace.locator('#metadata-location')).toBeFocused();
         await name.fill('');
@@ -186,6 +195,7 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             const prompt = page.getByRole('dialog');
             await capturePanelThemes(prompt, 'info-workspace-leave');
             await prompt.getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' }).click();
+            await expect(field).toBeFocused();
             await expect(field).toHaveValue('Language draft');
             await workspace.locator('.form-action-bar [data-form-command=cancel]').click();
             await expect(field).toHaveValue(saved);
@@ -214,9 +224,14 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
           if (id === 'people') {
             const search = workspace.getByRole('searchbox');
             await search.fill('absent');
-            await expect(workspace.locator('.info-people h2 small')).toContainText('0');
+            await expect(workspace.locator('.info-people h2 small')).toHaveText(
+              zh ? '0 人' : '0 people',
+            );
             await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
             await search.clear();
+            await expect
+              .soft(workspace.locator('.info-people h2 small'))
+              .toHaveText(onePerson, { timeout: 3000 });
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
           if (id === 'distribution' || id === 'usage') {
@@ -662,7 +677,37 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 els.map((el) => el.getBoundingClientRect().height),
               ),
             ).toEqual(Array(6).fill(standardHeight));
-            await note.fill('Draft\nSecond line');
+            await note.click();
+            await note.pressSequentially('Draft');
+            for (let line = 2; line <= 5; line++) {
+              await note.press('Enter');
+              await note.pressSequentially('Line ' + line);
+            }
+            const noteVisible = async () => {
+              const field = (await note.boundingBox())!;
+              const actions = (await bar.boundingBox())!;
+              return field.y + field.height <= actions.y;
+            };
+            await expect.poll(noteVisible, { timeout: 2500 }).toBe(true);
+            await note.press('Shift+ArrowLeft');
+            for (const escape of [false, true]) {
+              await workspace.locator('#project-info-languages-tab').click();
+              const dialog = page.getByRole('dialog');
+              await expect(dialog).toBeVisible();
+              if (escape) await page.keyboard.press('Escape');
+              else
+                await dialog
+                  .getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' })
+                  .click();
+              await expect(note).toBeFocused({ timeout: 2500 });
+              await expect(note).toHaveValue(/Line 5$/);
+              expect(
+                await note.evaluate((el: HTMLTextAreaElement) =>
+                  el.value.slice(el.selectionStart, el.selectionEnd),
+                ),
+              ).toBe('5');
+              await expect.poll(noteVisible, { timeout: 2500 }).toBe(true);
+            }
             expect(await note.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(
               standardHeight,
             );
@@ -673,6 +718,32 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
                 .evaluate((el) => el.getBoundingClientRect().height),
             ).toBe(standardHeight);
             await capturePanelThemes(workspace, 'info-research-form');
+            await win.evaluate((w) => w.setContentSize(800, 600));
+            const scale = await page.locator('html').evaluate((el) => {
+              const previous = el.style.getPropertyValue('--ui-font-scale');
+              el.style.setProperty('--ui-font-scale', '1.4');
+              return previous;
+            });
+            await note.fill((zh ? '田野调查备注' : 'Field notes').repeat(400));
+            await note.press('ControlOrMeta+End');
+            await note.pressSequentially(' end');
+            await expect.poll(noteVisible).toBe(true);
+            await expect
+              .poll(() =>
+                note.evaluate((el: HTMLTextAreaElement) => {
+                  const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+                  return (
+                    el.selectionEnd === el.value.length &&
+                    remaining < parseFloat(getComputedStyle(el).lineHeight) / 2
+                  );
+                }),
+              )
+              .toBe(true);
+            await capturePanelThemes(workspace, 'info-research-narrow');
+            await page
+              .locator('html')
+              .evaluate((el, previous) => el.style.setProperty('--ui-font-scale', previous), scale);
+            await win.evaluate((w) => w.setContentSize(1560, 960));
             await bar.locator('[data-form-command=cancel]').click();
             await expect(note).toHaveValue('');
             for (const select of await research.locator('select').all()) {
@@ -782,6 +853,11 @@ if (/^(true|1)$/.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED ?? ''
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await capture('scheme-narrow-dark');
+        const schemeMenu = workspace.locator('.scheme-catalog [aria-haspopup]');
+        await schemeMenu.press('Enter');
+        await expect(page.getByRole('menuitem').first()).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(schemeMenu).toBeFocused();
         await workspace.locator('.info-heading select').selectOption('distribution');
         await workspace
           .locator('.directory-choice')

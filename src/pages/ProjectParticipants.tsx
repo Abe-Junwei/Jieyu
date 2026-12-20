@@ -4,10 +4,14 @@ import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
-import { t, tf, useLocale } from '../i18n';
+import { t, tf, useLocale, type Locale } from '../i18n';
 import { ProjectColumns } from './ProjectColumns';
 import { InfoSummary } from './ProjectInfoDetails';
 import { DirectoryReturn } from './LanguageDirectoryNavigation';
+
+export function participantCount(locale: Locale, count: number) {
+  return tf(locale, count === 1 ? 'app.projectInfo.countOne' : 'app.projectInfo.count', { count });
+}
 
 export async function projectPeople(
   client: ReturnType<typeof createDesktopClient>,
@@ -69,7 +73,7 @@ export function ProjectParticipants({
       <aside className="info-people" ref={directory}>
         <header>
           <h2>
-            {title} <small>{tf(locale, 'app.projectInfo.count', { count: rows.length })}</small>
+            {title} <small>{participantCount(locale, rows.length)}</small>
           </h2>
           <input
             type="search"
