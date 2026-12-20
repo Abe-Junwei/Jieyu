@@ -287,6 +287,7 @@ export function useDesktopTranscriptionMediaController(input: {
     auditionRange: rangeMode === 'once' ? auditionRange : null,
     endRange,
     toggleRangeLoop,
+    finishLoopPass: () => setRangeMode((mode) => (mode === 'loop' ? 'once' : mode)),
     saveDefaultRate,
     playSegment,
     playRange,

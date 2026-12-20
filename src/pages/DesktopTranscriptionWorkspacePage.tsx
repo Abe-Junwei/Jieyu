@@ -1,3 +1,4 @@
+import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
@@ -206,6 +207,8 @@ function DesktopTranscriptionWorkspace() {
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
     clampToMedia: sourceAlign.pending,
   });
+  const receiver = useRef<ReturnToSentence | null>(null);
+  const timelinePlayer = timelinePlayback(playback, receiver, paired);
   const units = useMemo(
     () =>
       layerPlaybackUnits(shownUnits, viewModel?.layers, {
@@ -478,7 +481,7 @@ function DesktopTranscriptionWorkspace() {
               <DesktopTranscriptionWaveBand
                 locale={locale}
                 videoOnly={videoOnly}
-                playback={playback}
+                playback={timelinePlayer.wave}
                 headerFolded={layerView.headerFolded}
                 onToggleHeader={paired ? undefined : layerView.toggleHeader}
                 tierRef={tierRef}
@@ -635,6 +638,7 @@ function DesktopTranscriptionWorkspace() {
                   else void draft.commit();
                 }}
                 onPreserveBody={draft.persistForStructure}
+                timelineKeys={timelinePlayer.keys}
                 revealTime={playback.revealTime}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();

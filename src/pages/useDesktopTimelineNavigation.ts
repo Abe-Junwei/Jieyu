@@ -1,3 +1,4 @@
+import { playingSentence, focusAudition } from './desktopTimelinePlayback';
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { timelineDescription, timelineElement, revealTimelineTarget } from './desktopTimelineFocus';
 import { useDesktopTimelineRecovery } from './useDesktopTimelineRecovery';
@@ -66,11 +67,14 @@ export function useDesktopTimelineNavigation(
   const editRequest = useRef(0);
   const returning = useRef<TimelineTarget | null>(null);
   const previousFocus = useRef<Element | null>(null);
-  function focusTarget(card: TimelineTarget, el: HTMLElement) {
+  function focusTarget(card: TimelineTarget, el: HTMLElement, atPlayhead = false) {
     moving.current = true;
     el.focus({ preventScroll: true, focusVisible: true });
     moving.current = false;
-    revealTimelineTarget(props, el, card);
+    // Returning to a long sentence must not center its midpoint or suspend follow again.
+    if (atPlayhead)
+      el.closest('.desktop-tx-lane')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    else revealTimelineTarget(props, el, card);
   }
   useLayoutEffect(() => {
     const target = returning.current;
@@ -88,11 +92,24 @@ export function useDesktopTimelineNavigation(
     )
       focusTarget(target, el);
   });
-  function move(card: TimelineTarget, vertical: boolean, extend = false) {
+  function move(
+    card: TimelineTarget,
+    vertical: boolean,
+    extend = false,
+    intent: 'restore' | 'browse' | 'playhead' = 'restore',
+  ) {
     const el = timelineElement(props.tierRootRef?.current, card);
-    if (!el && hasAudio) return;
+    if (!el && (hasAudio || intent === 'playhead')) return false;
+    const source = document.activeElement;
     props.onLeave(() => {
       if (el && !el.isConnected) return;
+      if (
+        intent === 'playhead' &&
+        document.activeElement !== source &&
+        document.activeElement !== document.body
+      )
+        return;
+      if (intent === 'browse') props.timelineKeys?.browse();
       if (!vertical) anchor.current = midpoint(card);
       lead.current = card.unitId;
       // The no-audio layout mounts distant cards only after the selection has moved.
@@ -101,10 +118,29 @@ export function useDesktopTimelineNavigation(
         returning.current = card;
       }
       state.select(card, extend);
-      if (el) focusTarget(card, el);
+      if (el) focusTarget(card, el, intent === 'playhead');
     });
+    return true;
   }
 
+  useLayoutEffect(() => {
+    const receiver = props.timelineKeys?.receiver;
+    if (!receiver || !enabled) return;
+    receiver.current = (time) => {
+      if (
+        state.editing ||
+        props.pointsApi?.editingId ||
+        props.selectedUnitIds.length > 1 ||
+        state.edge
+      )
+        return false;
+      const card = playingSentence(rows, current?.layerId ?? layerId ?? undefined, time);
+      return !!card && move(card, false, false, 'playhead');
+    };
+    return () => {
+      receiver.current = null;
+    };
+  });
   const remember = useDesktopTimelineRecovery(
     props,
     tree,
@@ -123,6 +159,17 @@ export function useDesktopTimelineNavigation(
         )
       )
         e.stopPropagation();
+      return;
+    }
+    if (
+      e.target === e.currentTarget &&
+      props.timelineKeys?.audition &&
+      playbackKeyAction(e.nativeEvent) === 'playSegment'
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      const range = focusAudition(rows, card, props.selectedUnitIds);
+      if (range && !e.repeat) props.timelineKeys.audition(range.start, range.end);
       return;
     }
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -216,8 +263,9 @@ export function useDesktopTimelineNavigation(
     const next = paging
       ? timelinePage(rows, card, e.key, el, props.zoomPxPerSec, state.textLayout)
       : neighbor(rows, card, e.key, anchor.current ?? midpoint(card));
-    if (next && next !== card) move(next, vertical, extend && !card.point);
-    else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
+    if (next && next !== card) {
+      move(next, vertical, extend && !card.point, 'browse');
+    } else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
   }
 
   return (layer, id, entryOnly) => {
