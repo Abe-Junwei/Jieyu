@@ -66,6 +66,8 @@ it('refuses a cached A editor against B, then saves and reopens from the explici
     await expect(adapter.store.prepare!(key, 'A')).rejects.toThrow('displayed text changed');
     expect(adapter.store.committedBasis(key)).toBeUndefined();
     expect(call('units.get', { id: unit.id })).toMatchObject({ text: 'B' });
+    await adapter.store.prepare!(key, 'B', () => false);
+    expect(adapter.store.committedBasis(key)).toBeUndefined();
     await adapter.store.prepare!(key, 'B');
     await adapter.store.persist({ unitId: key, baseBody: 'B', rawInput: 'B!' });
     expect(call('units.readTextDraft', { unitId: unit.id, textLayerId: layer.id })).toMatchObject({

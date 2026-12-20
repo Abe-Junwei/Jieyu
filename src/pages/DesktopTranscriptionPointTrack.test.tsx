@@ -16,6 +16,7 @@ function api(partial: Partial<DesktopPointTrackApi>): DesktopPointTrackApi {
     menu: null,
     setDraft: vi.fn(),
     clearSelection: vi.fn(),
+    navigatePoint: vi.fn(),
     onTrackPointerDown: vi.fn(),
     onPointPointerDown: vi.fn(),
     onLabelPointerDown: vi.fn(),

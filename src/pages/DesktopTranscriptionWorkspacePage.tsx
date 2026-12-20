@@ -1,3 +1,4 @@
+import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
@@ -33,7 +34,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
 import { ToastProvider } from '../contexts/ToastContext';
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
-import { useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
+import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
@@ -141,7 +142,6 @@ function DesktopTranscriptionWorkspace() {
     host?.desktopCall,
     (go) => filter.leaveRef.current(go),
   );
-
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const {
@@ -207,6 +207,8 @@ function DesktopTranscriptionWorkspace() {
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
     clampToMedia: sourceAlign.pending,
   });
+  const receiver = useRef<ReturnToSentence | null>(null);
+  const timelinePlayer = timelinePlayback(playback, receiver, paired);
   const units = useMemo(
     () =>
       layerPlaybackUnits(shownUnits, viewModel?.layers, {
@@ -251,13 +253,6 @@ function DesktopTranscriptionWorkspace() {
   }, [waveMenu, viewScope, selection.selectedUnitIds]);
   selection.seekToRef.current = playback.seekTo;
   const selectedUnit = units.find((unit) => unit.id === selection.selectedUnitId) ?? null;
-  const textSyncNow = {
-    syncSaved: draft.syncSaved,
-    restore: draft.restore,
-    read: read.readTextDraft,
-  };
-  const textSync = useRef(textSyncNow);
-  textSync.current = textSyncNow;
   const textLayerId = read.model?.layerId ?? null;
   const merge = useDesktopTranscriptionMergeController({
     locale,
@@ -291,17 +286,7 @@ function DesktopTranscriptionWorkspace() {
     ...structureFilter(visible.applied, filter.clearForStructure),
     reload: () => read.refresh(),
   });
-  useEffect(() => {
-    const id = selection.selectedUnitId;
-    if (paired || id === null || selectedUnit === null || textLayerId === null) return;
-    const key = textKey(textLayerId, id);
-    const saved = selectedUnit.text;
-    textSync.current.syncSaved(key, saved);
-    void textSync.current.read(id, textLayerId).then((row) => {
-      if (row) textSync.current.restore({ ...row, unitId: key }, saved);
-    });
-  }, [paired, selectedUnit, selection.selectedUnitId, textLayerId]);
-
+  useSelectedTextDraft(read, draft, paired ? null : selectedUnit, locale);
   const laneChrome = useDesktopTranscriptionLaneController({
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
@@ -495,7 +480,7 @@ function DesktopTranscriptionWorkspace() {
               <DesktopTranscriptionWaveBand
                 locale={locale}
                 videoOnly={videoOnly}
-                playback={playback}
+                playback={timelinePlayer.wave}
                 headerFolded={layerView.headerFolded}
                 onToggleHeader={paired ? undefined : layerView.toggleHeader}
                 tierRef={tierRef}
@@ -652,6 +637,8 @@ function DesktopTranscriptionWorkspace() {
                   else void draft.commit();
                 }}
                 onPreserveBody={draft.persistForStructure}
+                timelineKeys={timelinePlayer.keys}
+                revealTime={playback.revealTime}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();
                   selectPlaybackUnit(unit, modifiers, false, seek);
