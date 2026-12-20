@@ -26,7 +26,7 @@ export function useResumeInterlocutor(
   layers: Layers,
   roster: Pick<TranscriptionSpeakerMenu, 'recent' | 'rest'>,
   getMenu: (id: string, ids: readonly string[]) => RecipientMenu,
-  rosterLoading = false,
+  status: Pick<RecipientMenu, 'rosterLoading' | 'retryRoster'> = {},
 ) {
   const [saved, set] = useState<Origin | null>(null);
   const origin = saved?.scope === scope ? saved : null;
@@ -34,7 +34,7 @@ export function useResumeInterlocutor(
   function recipients(id: string, ids: readonly string[]): RecipientMenu {
     return {
       ...getMenu(id, ids),
-      rosterLoading,
+      ...status,
       resume: (position) => set({ ...position, id, ids, scope }),
     };
   }

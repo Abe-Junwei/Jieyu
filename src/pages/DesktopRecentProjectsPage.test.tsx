@@ -12,6 +12,7 @@ import { RecentProjectsStore, type RecentProject } from '../desktop/skeleton/rec
 import { MemoryRouter } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
 import { subscribeProjectClose } from '../desktop/projectClose';
+import { DesktopRecentProjectsPage } from './DesktopRecentProjectsPage';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 
@@ -79,6 +80,36 @@ function show(api: DesktopReadHost, opened: (id: string) => void = () => undefin
   );
 }
 
+it('restores focus after repeated main panel retry failures and recovery', async () => {
+  let attempts = 0;
+  const api = host({
+    listRecentProjects: async () => {
+      if (++attempts < 3) throw new Error('temporary');
+      return { status: 'ok', entries: await store.list() };
+    },
+  });
+  const opened = vi.fn();
+  function Main() {
+    const actions = useDesktopRecentProjectsController(api, opened);
+    return <DesktopRecentProjectsPage actions={actions} onCreate={vi.fn()} />;
+  }
+  render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <MemoryRouter>
+          <Main />
+        </MemoryRouter>
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  const button = await screen.findByRole('button', { name: 'Retry' });
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus());
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(document.querySelector('.dashboard-open-project')).toHaveFocus());
+});
+
 it('cancels removal without changing the stored list', async () => {
   show(host());
   await screen.findByRole('button', { name: 'Field notes' });
@@ -96,7 +127,7 @@ it('confirms local removal, reads back the empty list and preserves project byte
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove recent record' }),
   );
-  await screen.findByText('No recent projects');
+  await waitFor(() => expect(screen.getByText('No recent projects')).toHaveFocus());
   expect(await new RecentProjectsStore(path.join(root, 'profile')).list()).toEqual([]);
   expect(await fs.readFile(path.join(entry.absolutePath, 'project.sqlite'), 'utf8')).toBe(
     'project bytes',
@@ -125,6 +156,7 @@ it('shows startup failure, relocates through the row action and refreshes the pe
   expect(document.querySelector('.transcription-toast')).toHaveTextContent(
     'The project location or library is missing.',
   );
+  expect(action.getAttribute('aria-description')).toContain('Field notes');
   fireEvent.click(action);
   await waitFor(() => expect(document.querySelector('.transcription-toast')).toBeNull());
   const movedPath = await fs.realpath(moved);

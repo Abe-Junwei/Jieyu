@@ -7167,7 +7167,7 @@
   {
     "scope": "interlocutor-roles",
     "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-    "capturedAt": "2026-12-20T05:30:00.657Z",
+    "capturedAt": "2026-12-20T10:25:25.650Z",
     "light": {
       "image": "ebcf9b89f686e2f7",
       "focused": 2
@@ -7178,7 +7178,7 @@
     },
     "files": {
       "src/pages/useDesktopUnitRecord.tsx": "6d526099fe7596e4",
-      "src/pages/useResumeInterlocutor.tsx": "20fa18b14d93d8c6"
+      "src/pages/useResumeInterlocutor.tsx": "433e20fe406f1904"
     },
     "keyboard": "Tab 进入窄卡预览，回车和空格分别打开上下身份菜单，Esc 逐层还焦。",
     "error": "空间不足时预览保留操作，继承项只读。撤销与重开恢复父子身份。",
@@ -7266,9 +7266,9 @@
       "image": "ac1c732053f3b53c",
       "focused": 8
     },
-    "capturedAt": "2026-12-20T10:01:39.273Z",
+    "capturedAt": "2026-12-20T10:25:18.238Z",
     "files": {
-      "src/pages/InterlocutorPicker.tsx": "1b13043bc9f69b5d"
+      "src/pages/InterlocutorPicker.tsx": "cddeaba0f8bbe13d"
     },
     "keyboard": "中英文中文组合输入不误指派，方向键进入候选和返回搜索。",
     "error": "无匹配时有状态提示，组合确认不写入历史。",
@@ -7479,7 +7479,7 @@
   {
     "scope": "project-close",
     "spec": "tests/e2e-desktop/project-close.spec.ts",
-    "capturedAt": "2026-12-20T09:12:29.475Z",
+    "capturedAt": "2026-12-20T10:24:43.435Z",
     "light": {
       "image": "8313b509f66deb55",
       "focused": 1
@@ -7490,14 +7490,14 @@
     },
     "files": {
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
-      "src/pages/DesktopProjectRow.tsx": "0b09222f5716901b",
+      "src/pages/DesktopProjectRow.tsx": "8e04a40419fa0736",
       "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
-      "src/pages/DesktopRecentProjectsPage.tsx": "f96b68c5c3e804c7",
+      "src/pages/DesktopRecentProjectsPage.tsx": "30e94c935c97f2d3",
       "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588",
       "src/pages/DesktopProjectClose.tsx": "843e5b7fe4239d64",
       "src/pages/DesktopProjectCloseDialog.tsx": "75d5da17e73ce8ad"
     },
-    "keyboard": "Shift+F10 打开行菜单，Esc 返回入口。默认取消，Tab 与 Shift+Tab 在弹窗内移动。关闭后回到最近项目，窄版侧栏收起时回到打开项目。",
+    "keyboard": "Shift+F10 打开行菜单，Esc 返回入口。默认取消，Tab 与 Shift+Tab 在弹窗内移动。关闭后回到最近项目，窄版侧栏收起时回到打开项目。 同名项目的按钮用可见路径辅助区分，主区重试失败后保留重试焦点，成功后回到打开项目。",
     "error": "项目名为空时返回编辑，模拟提交前失败、写入后回执丢失与关闭回执丢失。移除待确认时不提供保存，取消后仍读回人数 200。",
     "related": [
       {
@@ -7565,24 +7565,27 @@
           "focused": 1
         }
       }
-    ]
+    ],
+    "exceptions": {
+      "ed31c3d26f57d7b2": "项目名称与路径分行显示，保留现有导航行专用按钮及当前项目语义，以路径作为辅助说明，沿用项目列表的焦点外观。"
+    }
   },
   {
     "scope": "recent-lookup-error",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "light": {
-      "image": "dab0bb813e3cfa65",
+      "image": "d92eade799791d75",
       "focused": 1
     },
     "dark": {
-      "image": "953e226ae7f2ef88",
+      "image": "78b460f86fc9b8e2",
       "focused": 1
     },
-    "capturedAt": "2026-12-20T10:01:14.705Z",
+    "capturedAt": "2026-12-20T10:24:24.268Z",
     "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "924dc3e32fdedc05"
+      "src/pages/DesktopDashboardProjects.tsx": "f7f24c458b13d0cb"
     },
-    "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。",
+    "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。 移除最后一项后焦点回到最近项目空状态。",
     "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",
     "related": [
       {
@@ -7805,5 +7808,23 @@
     "files": {
       "src/pages/SchemeEditor.tsx": "3d18df1d517690b0"
     }
+  },
+  {
+    "scope": "interlocutor-retry",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "capturedAt": "2026-12-20T10:25:16.838Z",
+    "light": {
+      "image": "dacf66acc188bfaf",
+      "focused": 5
+    },
+    "dark": {
+      "image": "b054e011e8de0696",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/InterlocutorRosterStatus.tsx": "8735a2c480380b62"
+    },
+    "keyboard": "方向键从搜索框移至重试，回车重试后焦点返回搜索框，名单恢复后可以继续指派。",
+    "error": "注入名单读取失败，隐藏旧人名并阻止指派。重试后在同一选择器恢复，另测历史回放后锁定数据读取失败。"
   }
 ]

@@ -14,13 +14,14 @@ type Person = AssignmentSpeaker & {
 const emptyRoster: Person[] = [];
 export function useDesktopSpeakerRoster(sessionId: string | null, manuscriptId: string | null) {
   const scope = JSON.stringify([sessionId, manuscriptId]);
-  const [roster, setRoster] = useState<{ scope: string; people: Person[] } | null>(null);
+  const [roster, setRoster] = useState<{ scope: string; people: Person[] | null } | null>(null);
   const setSpeakers = useCallback(
-    (people: Person[] | null) => setRoster(people === null ? null : { scope, people }),
+    (people: Person[] | null | undefined) =>
+      setRoster(people === undefined ? null : { scope, people }),
     [scope],
   );
-  const rosterLoading = roster?.scope !== scope;
-  const speakers = rosterLoading ? emptyRoster : roster.people;
+  const result = roster?.scope === scope ? roster.people : undefined;
+  const speakers = result ?? emptyRoster;
   const [rosterRevision, refreshRoster] = useState(0);
   useEffect(() => {
     if (!featureFlags.desktopInterlocutorsEnabled || !sessionId) return;
@@ -34,7 +35,15 @@ export function useDesktopSpeakerRoster(sessionId: string | null, manuscriptId: 
       }
     });
   }, [sessionId]);
-  return { rosterLoading, speakers, setSpeakers, rosterRevision, refreshRoster };
+  const retryRoster = () => {
+    setRoster(null);
+    refreshRoster((value) => value + 1);
+  };
+  const status = {
+    rosterLoading: !result,
+    ...(result === null ? { retryRoster } : {}),
+  };
+  return { status, speakers, setSpeakers, rosterRevision, refreshRoster };
 }
 export function visibleRoster(listed: Person[]) {
   const names = new Set<string>(),
@@ -64,4 +73,17 @@ export function visibleRoster(listed: Person[]) {
       profileRevision,
     }),
   );
+}
+
+export interface LaneLockRow {
+  layerId: string;
+  speakerId: string;
+  laneIndex: number;
+}
+
+export function indexLocks(rows: LaneLockRow[]) {
+  const locks: Record<string, Record<string, number>> = {};
+  for (const row of rows)
+    locks[row.layerId] = { ...locks[row.layerId], [row.speakerId]: row.laneIndex };
+  return locks;
 }

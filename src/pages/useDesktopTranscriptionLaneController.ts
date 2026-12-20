@@ -1,12 +1,16 @@
 import { useResumeInterlocutor } from './useResumeInterlocutor';
-import { useDesktopSpeakerRoster, visibleRoster } from './useDesktopSpeakerRoster';
+import {
+  indexLocks,
+  type LaneLockRow,
+  useDesktopSpeakerRoster,
+  visibleRoster,
+} from './useDesktopSpeakerRoster';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
-import { createElement, Fragment } from 'react';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionSpeakerController } from './useDesktopTranscriptionSpeakerController';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useDesktopSpeakerLaneView } from './useDesktopSpeakerLaneView';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
@@ -33,12 +37,6 @@ interface LaneLayer {
   units: readonly LaneUnit[];
 }
 
-interface LaneLockRow {
-  layerId: string;
-  speakerId: string;
-  laneIndex: number;
-}
-
 /** Local layout plus the explicit lock writes. The page only passes this through. */
 export function useDesktopTranscriptionLaneController(input: {
   viewScope?: string;
@@ -54,8 +52,10 @@ export function useDesktopTranscriptionLaneController(input: {
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
-  const { rosterLoading, speakers, setSpeakers, rosterRevision, refreshRoster } =
-    useDesktopSpeakerRoster(input.sessionId, input.manuscriptId);
+  const { status, speakers, setSpeakers, rosterRevision, refreshRoster } = useDesktopSpeakerRoster(
+    input.sessionId,
+    input.manuscriptId,
+  );
   const speaker = useDesktopTranscriptionSpeakerController({
     speakers,
     ...input,
@@ -80,7 +80,7 @@ export function useDesktopTranscriptionLaneController(input: {
     const call = input.desktopCall;
     if (manuscriptId === null || sessionId === null || call === undefined) {
       setLocks({});
-      setSpeakers(null);
+      setSpeakers(undefined);
       return;
     }
     let cancelled = false;
@@ -94,15 +94,13 @@ export function useDesktopTranscriptionLaneController(input: {
     ])
       .then(([rows, listed]) => {
         if (cancelled) return;
-        const next: Record<string, Record<string, number>> = {};
-        for (const row of rows) {
-          next[row.layerId] = { ...next[row.layerId], [row.speakerId]: row.laneIndex };
-        }
-        setLocks(next);
+        setLocks(indexLocks(rows));
         setSpeakers(visibleRoster(listed));
       })
       .catch(() => {
-        if (!cancelled) showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
+        if (cancelled) return;
+        setSpeakers(null);
+        showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
       });
     return () => {
       cancelled = true;
@@ -134,7 +132,7 @@ export function useDesktopTranscriptionLaneController(input: {
     input.layers ?? [],
     menu,
     speaker.recipients,
-    rosterLoading,
+    status,
   );
   const metadata = useDesktopTranscriptionMetadataController({
     ...input,
@@ -214,10 +212,7 @@ export function useDesktopTranscriptionLaneController(input: {
       const rows = (await current.desktopCall(current.sessionId, 'layers.listLaneLocks', {
         manuscriptId: current.manuscriptId,
       })) as LaneLockRow[];
-      const next: Record<string, Record<string, number>> = {};
-      for (const row of rows)
-        next[row.layerId] = { ...next[row.layerId], [row.speakerId]: row.laneIndex };
-      setLocks(next);
+      setLocks(indexLocks(rows));
       await current.refresh();
       return (
         latest.current.sessionId === current.sessionId &&

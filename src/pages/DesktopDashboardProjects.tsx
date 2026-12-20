@@ -279,7 +279,7 @@ export function DesktopDashboardProjects({
                 if (!ok) return;
                 setRemove(null);
                 requestAnimationFrame(() =>
-                  root.current?.querySelector<HTMLElement>('.dashboard-project-name')?.focus(),
+                  root.current?.querySelector<HTMLElement>(recentTarget)?.focus(),
                 );
               }}
             >

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+import { featureFlags } from '../ai/config/featureFlags';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
@@ -13,7 +15,7 @@ vi.mock('../i18n', async (original) => ({
   useLocale: () => 'zh-CN',
 }));
 vi.mock('./useDesktopTranscriptionSpeakerController', () => ({
-  useDesktopTranscriptionSpeakerController: () => ({}),
+  useDesktopTranscriptionSpeakerController: () => ({ recipients: () => ({}) }),
 }));
 vi.mock('./useDesktopTranscriptionMetadataController', () => ({
   useDesktopTranscriptionMetadataController: () => ({ metadata: {} }),
@@ -24,7 +26,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function setup() {
+function setup(failFirst = false) {
   let resolveWrite!: () => void, rejectWrite!: (error: Error) => void;
   const write = new Promise<void>((resolve, reject) => {
     resolveWrite = resolve;
@@ -32,6 +34,10 @@ function setup() {
   });
   const desktopCall = vi.fn(async (_session: string, method: string) => {
     if (method === 'layers.replaceLaneLocks') return write;
+    if (method === 'speakers.list' && failFirst) {
+      failFirst = false;
+      throw new Error('temporary');
+    }
     if (method === 'speakers.list') return [{ id: 'speaker', name: '白玛' }];
     return [];
   });
@@ -106,4 +112,28 @@ it('waits for the body leave guard before cycling foreground and selection', () 
   act(() => proceed?.());
   expect(run.result.current.layoutOf('layer')?.cards.get('second')?.front).toBe(true);
   expect(run.input.selectUnit).toHaveBeenCalledWith({ id: 'second', startTime: 0.5, endTime: 1.5 });
+});
+
+it('recovers the roster in place after initial and history refresh failures', async () => {
+  const prior = featureFlags.desktopInterlocutorsEnabled;
+  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
+  try {
+    const run = setup(true);
+    const menu = () => run.result.current.recipients('unit', ['unit']);
+    async function recover() {
+      await waitFor(() => expect(menu().retryRoster).toBeTypeOf('function'));
+      expect(run.result.current.nameOf('speaker')).toBe('');
+      act(() => menu().retryRoster?.());
+      await waitFor(() => expect(run.result.current.nameOf('speaker')).toBe('白玛'));
+      expect(menu().rosterLoading).toBe(false);
+    }
+    await recover();
+    run.input.desktopCall.mockRejectedValueOnce(new Error('temporary lock lookup failure'));
+    await act(async () => {
+      await emitDesktopDomainEvent({ type: 'history.moved', sessionId: 'session' });
+    });
+    await recover();
+  } finally {
+    Object.assign(featureFlags, { desktopInterlocutorsEnabled: prior });
+  }
 });

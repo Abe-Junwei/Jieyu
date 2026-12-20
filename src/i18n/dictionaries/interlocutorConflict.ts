@@ -31,6 +31,7 @@ export const conflictZh = {
   'app.interlocutor.checkTitle': '核对保存结果',
   'app.interlocutor.failed': '未能保存这次指派，语段保持原值。',
   'app.interlocutor.refresh': '更改已保存，重新加载语段后可继续。',
+  'app.interlocutor.rosterFailed': '无法加载会话人名单。',
   'app.interlocutor.retry': '重试',
 } as const;
 export const conflictEn: Record<keyof typeof conflictZh, string> = {
@@ -69,5 +70,6 @@ export const conflictEn: Record<keyof typeof conflictZh, string> = {
   'app.interlocutor.checkTitle': 'Check save result',
   'app.interlocutor.failed': 'The assignment could not be saved. No segments changed.',
   'app.interlocutor.refresh': 'Changes saved. Reload the segments to continue.',
+  'app.interlocutor.rosterFailed': 'Could not load the list of interlocutors.',
   'app.interlocutor.retry': 'Retry',
 };

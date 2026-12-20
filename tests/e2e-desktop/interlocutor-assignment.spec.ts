@@ -13,7 +13,7 @@ import {
   waitForAudio,
 } from './project-flow.fixtures';
 import { setFontScale } from './participant-layout';
-import { interruptSave } from './fieldwork-interrupt';
+import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 async function confirmComposition(view: Page, search: Locator, candidate: Locator) {
   await search.focus();
@@ -163,11 +163,21 @@ if (enabled)
         const ada = await person('Ada');
         const lee = await person('Lee');
         const chinese = await person('阿达');
+        await app!.evaluate((main) => {
+          const handlers = (main as unknown as IpcHost).ipcMain._invokeHandlers;
+          const call = handlers.get('desktop:call')!;
+          (globalThis as { restoreList?: () => void }).restoreList = () => handlers.set('desktop:call', call);
+          handlers.set('desktop:call', async (...args) => {
+            if (args[2] === 'speakers.list') throw new Error('Temporary roster failure');
+            return call(...args);
+          });
+        });
         await view.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
         const card = (n: number) =>
           view.locator('.timeline-annotation[data-unit-id="' + rows[n]!.id + '"]').first();
         const picker = view.locator('.interlocutor-picker');
         const entry = (id: string) => picker.locator('[data-person-id="' + id + '"]');
+        let recoverRoster = true;
         const open = async (n: number, recipient: boolean) => {
           await card(n).click({ button: 'right' });
           await view.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).press('ArrowRight');
@@ -176,6 +186,22 @@ if (enabled)
               name: recipient ? /^(Addressee|受话人)$/ : /^(Speaker|说话人)$/,
             })
             .press('ArrowRight');
+          if (recoverRoster) {
+            const retry = picker.getByRole('button', { name: /^(重试|Retry)$/ });
+            await expect(retry).toBeVisible();
+            await expect(entry(ada)).toHaveCount(0);
+            await app!.evaluate(() => {
+              const host = globalThis as { restoreList?: () => void };
+              host.restoreList?.();
+              delete host.restoreList;
+            });
+            await picker.locator('input').press('ArrowDown');
+            await expect(retry).toBeFocused();
+            await capturePanelThemes(picker, 'interlocutor-retry');
+            await retry.press('Enter');
+            await expect(picker.locator('input')).toBeFocused();
+            recoverRoster = false;
+          }
           await expect(entry(ada)).toBeVisible();
         };
         const dismiss = async () => {

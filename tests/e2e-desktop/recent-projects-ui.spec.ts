@@ -171,6 +171,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await removal.getByRole('button', { name: confirm, exact: true }).click();
       await expect(recentMore).toHaveCount(0);
+      await expect(
+        page.locator('.dashboard-recent-section .dashboard-project-empty'),
+      ).toBeFocused();
       expect(readFileSync(join(folder, 'project.sqlite'))).toEqual(bytes);
       expect(
         JSON.parse(readFileSync(join(profile, 'preferences', 'recent-projects.json'), 'utf8'))

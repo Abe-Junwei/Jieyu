@@ -1,3 +1,4 @@
+import { RosterStatus } from './InterlocutorRosterStatus';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useRef, useState } from 'react';
 import { handlePickerKey } from './interlocutorPickerKeys';
@@ -223,11 +224,7 @@ export function InterlocutorPicker({ speakers, label, locale, recipient, close, 
         )}
         {group(t(locale, 'app.interlocutor.here'), recent)}
         {group(t(locale, 'app.interlocutor.others'), rest)}
-        {recent.length + rest.length === 0 && (
-          <div className="interlocutor-meta" role="status">
-            {t(locale, menu.rosterLoading ? 'app.workspace.loading' : 'app.interlocutor.noResults')}
-          </div>
-        )}
+        {recent.length + rest.length === 0 && <RosterStatus locale={locale} menu={menu} />}
       </div>
       {recipient && (
         <div className="interlocutor-group" role="group" aria-label={scopes}>

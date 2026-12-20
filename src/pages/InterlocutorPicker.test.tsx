@@ -31,11 +31,13 @@ function Menu({
   rows = units,
   inherited = false,
   loading = false,
+  retryRoster,
 }: {
   apply: NonNullable<import('./desktopTranscriptionSpeakerMenuItem').RecipientMenu['apply']>;
   rows?: typeof units;
   inherited?: boolean;
   loading?: boolean;
+  retryRoster?: () => void;
 }) {
   const menu = recipientMenu(
     rows.map((r) => r.id),
@@ -54,7 +56,7 @@ function Menu({
     ),
     values: rows.map((r) => r.speakerId),
     currentId: null,
-    recipients: { ...menu, apply, rosterLoading: loading },
+    recipients: { ...menu, apply, rosterLoading: loading, ...(retryRoster ? { retryRoster } : {}) },
     onAssign: vi.fn(),
     onClear: vi.fn(),
   });
@@ -270,9 +272,15 @@ it('uses the first ready roster for a menu opened during a delayed read and free
   const empty = vi.fn(async () => false);
   const ready = vi.fn(async () => false);
   const changed = vi.fn(async () => false);
-  const view = render(<Menu loading apply={empty} />);
+  const retry = vi.fn();
+  const view = render(<Menu loading retryRoster={retry} apply={empty} />);
   show();
   expect(screen.queryByRole('menuitemcheckbox', { name: /Ada/ })).toBeNull();
+  fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'ArrowDown' });
+  expect(document.activeElement?.textContent).toBe('重试');
+  fireEvent.click(screen.getByText('重试'));
+  expect(retry).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
   view.rerender(<Menu apply={ready} />);
   await screen.findByRole('menuitemcheckbox', { name: /Ada/ });
   view.rerender(<Menu apply={changed} />);

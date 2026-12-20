@@ -20,6 +20,7 @@ export interface TranscriptionSpeakerMenu {
 
 export interface RecipientMenu {
   rosterLoading?: boolean;
+  retryRoster?: () => void;
   inherited?: boolean;
   ranges?: Record<'everyone' | 'unknown', number>;
   apply?: (
