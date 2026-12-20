@@ -2917,6 +2917,26 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/historyJump.ts#readHistorySummary.materialFor|domain-call:historyMaterialReader": {
+      "count": 1,
+      "cases": ["history.readSummary|shared|desktop:call"]
+    },
+    "src/db/desktop/historyJump.ts#readHistorySummary.peopleFor|domain-call:historyPeopleReader": {
+      "count": 1,
+      "cases": ["history.readSummary|shared|desktop:call"]
+    },
+    "src/db/desktop/historyMaterialSummary.ts#historyMaterialReader.sensitive|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["history.readSummary|shared|desktop:call"]
+    },
+    "src/db/desktop/historyPeopleSummary.ts#assignment.ids|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": ["history.readSummary|shared|desktop:call"]
+    },
+    "src/db/desktop/historyPeopleSummary.ts#assignment.recipients|domain-call:equalRecipients": {
+      "count": 1,
+      "cases": ["history.readSummary|shared|desktop:call"]
+    },
     "src/db/desktop/participantProofFiles.ts#discardCopy.file|domain-call:managedAssetPath": {
       "count": 1,
       "cases": ["participants.save|localProof|desktop:call"]

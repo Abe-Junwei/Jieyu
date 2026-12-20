@@ -107,6 +107,11 @@ it('rolls back bytes and rows on receipt failure, retries one save, and consumes
   const { id } = await save();
   expect(await save()).toEqual({ id });
   expect(summary().rows).toHaveLength(initial.rows.length + 1);
+  expect(summary().rows.at(-1)?.people).toMatchObject({
+    action: 'create',
+    identities: [{ alias: 'Lake', code: 'P001' }],
+    proof: 'import',
+  });
   expect(files('tmp')).toEqual([]);
   const saved = detail(id).data;
   expect(saved.evidence).toHaveLength(2);

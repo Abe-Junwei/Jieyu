@@ -166,6 +166,25 @@ export const coverageScenarios = {
         [f.projectScope, f.a.scope, f.b.scope].map((scope) => [scope, f.state(scope).revision]),
       ),
     );
+    // A manuscript history reads the same current profile permissions as the project.
+    const { id } = f.call<{ id: string }>('speakers.create', {
+      name: 'Private name',
+      operationId: 'summary-person',
+    });
+    f.call('speakers.assign', {
+      unitIds: [f.a.unit.id],
+      recipientIds: [id],
+      recipientAction: 'add',
+      audience: null,
+    });
+    const manuscript = f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', {
+      scopeId: f.a.scope,
+    });
+    expect(manuscript.rows.at(-1)?.people).toMatchObject({
+      action: 'assignRecipients',
+      identities: [{ code: 'P001' }],
+    });
+    expect(JSON.stringify(manuscript)).not.toContain('Private name');
     f.reopen();
     expect(f.call('history.readSummary', { scopeId: f.projectScope })).toMatchObject({
       rows: [],

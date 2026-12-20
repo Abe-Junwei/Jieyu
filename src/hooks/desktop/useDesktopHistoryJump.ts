@@ -5,7 +5,11 @@ import {
   type HistoryTarget,
   type HistoryScope,
 } from '../../app/desktopProjectReadPageAccess';
-import { emitDesktopDomainEvent } from '../../desktop/desktopDomainEvents';
+import {
+  emitDesktopDomainEvent,
+  subscribeDesktopDomainEvents,
+} from '../../desktop/desktopDomainEvents';
+import { useLatest } from '../ui/useLatest';
 import {
   historyPlan,
   type Client,
@@ -29,6 +33,7 @@ export function useDesktopHistoryJump(
   const [state, setState] = useState<State>({ kind: 'idle' });
   const live = useRef(false);
   const lock = useRef(false);
+  const invalidated = useRef(false);
   useEffect(() => {
     live.current = true;
     return () => {
@@ -42,10 +47,19 @@ export function useDesktopHistoryJump(
     setState({ kind: 'busy' });
     try {
       const next = await task();
-      if (live.current) setState(next);
+      if (
+        live.current &&
+        invalidated.current &&
+        (next.kind === 'idle' || next.kind === 'blocked' || next.kind === 'dropped')
+      ) {
+        // A concurrent change also invalidates any confirmation or safe prefix.
+        setState({ kind: 'idle' });
+        void load();
+      } else if (live.current) setState(next);
     } catch {
       if (live.current) setState({ kind: 'failed' });
     } finally {
+      invalidated.current = false;
       lock.current = false;
     }
   };
@@ -54,7 +68,8 @@ export function useDesktopHistoryJump(
     if (!live.current) return { kind: 'idle' };
     try {
       await refresh?.();
-      if (live.current && (await load()) && ok) return { kind: dropped ? 'dropped' : 'idle' };
+      if (live.current && ok && (await load(undefined, true)))
+        return { kind: dropped ? 'dropped' : 'idle' };
     } catch {
       return { kind: 'refresh' };
     }
@@ -74,7 +89,13 @@ export function useDesktopHistoryJump(
       }
     });
   const choose = (target: HistoryTarget) => {
-    if (!book || lock.current) return;
+    if (
+      !book ||
+      lock.current ||
+      summary.error ||
+      !['idle', 'dropped', 'blocked'].includes(state.kind)
+    )
+      return;
     const plan = historyPlan(book, target);
     if (!plan) return;
     if (plan.scopes.length > 1) setState({ kind: 'confirm', plan });
@@ -123,6 +144,22 @@ export function useDesktopHistoryJump(
     setState({ kind: 'idle' });
     void load(scope);
   };
+  // A participant save elsewhere may revoke display permission while this dialog is open.
+  // Never discard an unresolved receipt or turn a failed refresh into another jump.
+  const invalidate = useLatest(() => {
+    if (lock.current) invalidated.current = true;
+    else if (state.kind !== 'unknown' && state.kind !== 'refresh' && state.kind !== 'failed')
+      change();
+  });
+  useEffect(
+    () =>
+      subscribeDesktopDomainEvents((event) => {
+        if (event.sessionId !== sessionId || event.type === 'unit.textSaved') return;
+        if (event.type === 'history.moved' && lock.current) return;
+        invalidate.current();
+      }),
+    [sessionId, invalidate],
+  );
   return {
     state,
     choose,

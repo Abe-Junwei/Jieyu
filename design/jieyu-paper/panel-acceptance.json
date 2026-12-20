@@ -2793,34 +2793,35 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-13T02:20:06.533Z",
+    "capturedAt": "2026-12-20T05:53:29.004Z",
     "light": {
-      "image": "8fd6dda2193904bf",
+      "image": "5b00b3bede9cca23",
       "focused": 3
     },
     "dark": {
-      "image": "e408f79ff2528889",
+      "image": "3049512154fae985",
       "focused": 3
     },
     "files": {
-      "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60",
+      "src/styles/pages/desktop-operation-history.css": "0996c40147c54eb4",
       "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
-      "src/pages/DesktopOperationHistoryPanel.tsx": "d8833cb6da57e700",
-      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141"
+      "src/pages/DesktopOperationHistoryPanel.tsx": "7b0cdb9e566e20cf",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141",
+      "src/pages/DesktopHistoryRows.tsx": "dbf806fd070a3be6"
     },
-    "keyboard": "从当前行按 Tab 依次到关闭按钮、范围框和当前行，Shift+Tab 回到范围框。方向键与 Enter 跳回，Esc 还焦入口。",
-    "error": "共享跳回遇后改阻断，查看关联历史定位到稿件。撤回该稿正文编辑后重做，回读正文一致。",
+    "keyboard": "中英文用方向键、Home、End 浏览，当前位置不动。Enter 和空格跳回，Esc 关闭后返回入口。大字号长列表可滚动至两端。等待更新期间禁用关闭和重复操作。",
+    "error": "跨范围确认取消后未写入，后改阻断可查看相关历史。participant-history.spec.ts 另验丢答复只核实原请求，读回失败只重新读取，权限收紧后旧行与可重做行不再显示化名。",
     "related": [
       {
         "scope": "history-confirm",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-13T02:20:05.803Z",
+        "capturedAt": "2026-12-20T05:53:28.171Z",
         "light": {
-          "image": "e47dd1250a9dc42a",
+          "image": "75a7a931bb495597",
           "focused": 3
         },
         "dark": {
-          "image": "886f98c627d9a154",
+          "image": "d16cef9bcbd9e5d6",
           "focused": 3
         },
         "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
