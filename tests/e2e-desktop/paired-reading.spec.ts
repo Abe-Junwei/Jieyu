@@ -411,6 +411,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected.click();
       const translationCell = firstRow.getByRole('button', { name: 'Translated one', exact: true });
       await translationCell.click();
+      await expect(translationCell).toHaveCSS('outline-style', 'none');
       const sharedDelete = page.getByRole('dialog', { name: deleteSegment });
       for (const key of ['Delete', 'Backspace']) {
         await page.keyboard.press(key);
@@ -439,7 +440,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toBeFocused();
       await expect(firstRow.getByRole('button', { name: 'Translated one', exact: true })).toHaveCSS(
         'outline-style',
-        'none',
+        'solid',
       );
       const translatedBody = async () =>
         (
@@ -483,7 +484,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await expect(savedTranslation).toBeFocused();
-      await expect(savedTranslation).toHaveCSS('outline-style', 'none');
+      await expect(savedTranslation).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
       await expect(savedTranslation).toBeFocused();

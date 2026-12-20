@@ -93,3 +93,55 @@ export async function confirmEdit(
   await press('ControlOrMeta+Shift+z');
   await expect(cards).toHaveCount(count, { timeout: 4000 });
 }
+
+export async function editPaired(
+  page: Page,
+  { paired, press, shot, go, inspect, close, open }: ReturnType<typeof keys>,
+  appearance: 'ink' | 'qing',
+) {
+  if (appearance === 'ink') {
+    await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
+    await go(page.locator('.desktop-palette input[value="qing"]'));
+    await press('ArrowLeft');
+    await expect(page.locator('.desktop-palette input[value="ink"]')).toBeChecked();
+    await close();
+    await expect(page.locator('html')).not.toHaveAttribute('data-appearance', 'qing');
+  }
+  const outline = appearance === 'qing' ? 'solid' : 'none';
+  const cell = await paired();
+  await press('F2');
+  const editor = page.locator('textarea:focus');
+  await expect(editor).toHaveValue('one', { timeout: 3000 });
+  await press('ControlOrMeta+a');
+  await page.keyboard.type('draft');
+  await press('Escape');
+  await expect(cell).toHaveText('one');
+  await expect(cell).toBeFocused();
+  await expect(cell).toHaveCSS('outline-style', outline, { timeout: 1500 });
+  await shot('cancel-edit');
+  await press('Enter');
+  await expect(editor).toHaveValue('one');
+  await press('ControlOrMeta+a');
+  await page.keyboard.type('revised');
+  await shot('edit');
+  await press('Enter');
+  await expect(cell).toHaveText('revised');
+  await expect(cell).toBeFocused();
+  await expect(cell).toHaveCSS('outline-style', outline, { timeout: 1500 });
+  await shot('saved');
+  await press('Shift+Tab');
+  await press('Tab');
+  await expect(cell).toBeFocused();
+  await expect(cell).toHaveCSS('outline-style', 'solid');
+  await shot('return');
+  await press('ControlOrMeta+z');
+  await expect(cell).toHaveText('one', { timeout: 4000 });
+  await press('ControlOrMeta+Shift+z');
+  await expect(cell).toHaveText('revised', { timeout: 4000 });
+  await shot('redo');
+  await go(cell);
+  await press('Delete');
+  await inspect('delete');
+  await close();
+  await expect(cell).toHaveText('revised');
+}

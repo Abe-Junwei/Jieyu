@@ -1,4 +1,4 @@
-import { keys, confirmEdit } from './appearance-commands.fixtures';
+import { keys, confirmEdit, editPaired } from './appearance-commands.fixtures';
 import { expect, test, type Page } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -104,42 +104,8 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
     await inspect('edit-history');
     await close();
   },
-  edit: async (page, { paired, press, shot, go, inspect, close }) => {
-    const cell = await paired();
-    await press('F2');
-    const editor = page.locator('textarea:focus');
-    await expect(editor).toHaveValue('one', { timeout: 3000 });
-    await press('ControlOrMeta+a');
-    await page.keyboard.type('draft');
-    await press('Escape');
-    await expect(cell).toHaveText('one');
-    await expect(cell).toBeFocused();
-    await shot('cancel-edit');
-    await press('Enter');
-    await expect(editor).toHaveValue('one');
-    await press('ControlOrMeta+a');
-    await page.keyboard.type('revised');
-    await shot('edit');
-    await press('Enter');
-    await expect(cell).toHaveText('revised');
-    await expect(cell).toBeFocused();
-    await shot('saved');
-    await press('Shift+Tab');
-    await press('Tab');
-    await expect(cell).toBeFocused();
-    await expect(cell).toHaveCSS('outline-style', 'solid');
-    await shot('return');
-    await press('ControlOrMeta+z');
-    await expect(cell).toHaveText('one', { timeout: 4000 });
-    await press('ControlOrMeta+Shift+z');
-    await expect(cell).toHaveText('revised', { timeout: 4000 });
-    await shot('redo');
-    await go(cell);
-    await press('Delete');
-    await inspect('delete');
-    await close();
-    await expect(cell).toHaveText('revised');
-  },
+  edit: (page, keyboard) => editPaired(page, keyboard, 'qing'),
+  'ink edit': (page, keyboard) => editPaired(page, keyboard, 'ink'),
   menu: async (page, { paired, menu, shot, item, inspect, close, dialog, open, go, press }) => {
     const cell = await paired();
     await menu(cell);
