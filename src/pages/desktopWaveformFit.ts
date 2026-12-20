@@ -1,5 +1,34 @@
+import { TEXT_AXIS_PX_PER_SEC } from './desktopUntimedPlacement';
 import type { RefObject } from 'react';
 import type { DesktopPlaybackUnit } from './desktopPlaybackPreferences';
+
+// The desktop renderer clipped both tracks at 16,777,216 CSS pixels.
+// Leave layout headroom and round down because the zoom slider uses whole percentages.
+const MAX_TRACK_WIDTH = 16_000_000;
+export function desktopWaveformZoom(
+  width: number,
+  mediaDuration: number | null,
+  requested: number,
+) {
+  const fitPxPerSec =
+    mediaDuration === null
+      ? TEXT_AXIS_PX_PER_SEC
+      : mediaDuration > 0 && width > 0
+        ? width / mediaDuration
+        : 0;
+  const normalMax = fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
+  const maxZoomPercent =
+    mediaDuration !== null && width > 0
+      ? Math.min(normalMax, Math.max(100, Math.floor((MAX_TRACK_WIDTH / width) * 100)))
+      : normalMax;
+  const zoomPercent = Math.min(requested, maxZoomPercent);
+  return {
+    fitPxPerSec,
+    maxZoomPercent,
+    zoomPercent,
+    zoomPxPerSec: fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0,
+  };
+}
 
 export function fitWaveformUnit(
   id: string,

@@ -106,6 +106,7 @@ export interface LayerCardRef {
  * Click selects, a second click edits, a drag on the empty track creates there.
  */
 export function DesktopTranscriptionLayerRows(props: {
+  navigation?: import('./useDesktopTimelineNavigation').TimelineNavigation;
   locale: Locale;
   textLayout?: DesktopTextViewport | undefined;
   alignmentPreview?: AlignmentDraft | undefined;
@@ -308,6 +309,7 @@ export function DesktopTranscriptionLayerRows(props: {
     if (groups.length)
       pendingBodies.push(
         <DesktopUntimedPendingGroups
+          navigation={props.navigation}
           metadata={props.lanes?.metadata}
           speakerName={props.lanes?.nameOf}
           key={layer.id}
@@ -361,6 +363,7 @@ export function DesktopTranscriptionLayerRows(props: {
           >
             {pointLane && props.pointsApi !== undefined ? (
               <DesktopTranscriptionPointTrack
+                navigation={props.navigation}
                 locale={props.locale}
                 layerId={layer.id}
                 points={layer.points ?? []}
@@ -397,7 +400,8 @@ export function DesktopTranscriptionLayerRows(props: {
                         props.textLayout.scrollLeft,
                         props.textLayout.viewportWidth,
                         sameCard(props.editing, { layerId: layer.id, unitId: rowUnit.id }) ||
-                          sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }),
+                          sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }) ||
+                          props.navigation?.(layer.id, rowUnit.id, true)?.tabIndex === 0,
                       )
                     )
                       return null;
@@ -434,6 +438,7 @@ export function DesktopTranscriptionLayerRows(props: {
                           key={unit.id}
                           editorDisabled={props.bodyDisabled === true}
                           unitId={unit.id}
+                          navigation={props.navigation?.(layer.id, unit.id)}
                           left={frame.left ?? 0}
                           width={frame.width ?? 0}
                           isSelected={selected}

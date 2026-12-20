@@ -238,6 +238,8 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
         await page.keyboard.press('Escape');
         expect(await state(page, session, manuscriptId)).toEqual(before);
         if (scenario === 'child-layer-disabled') {
+          // Dismissing the context menu must preserve the full range before toggling a member.
+          for (const unit of selected) await expect(card(unit.id)).toHaveClass(/timeline-annotation-selected/);
           const chooseAll = async () => {
             await card(selected[0]!.id).click();
             await card(selected.at(-1)!.id).click({ modifiers: ['Shift'] });
@@ -592,12 +594,15 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   // A profile-only change must reload the roster even if all layer objects are reused.
   await card(parent.id).click({button:'right'});
   await openInterlocutorAssignment(page, 'speaker');
+  const staleBeta=page.getByRole('menuitem',{name:'Tree Beta',exact:true});
+  await staleBeta.focus();
+  await expect(staleBeta).toBeFocused();
   const rename = {id:beta.id,operationId:'rename-beta',name:{expectedRevision:0,value:'Renamed Beta'}};
   await expect(call(page,session,'speakers.patch',{...rename,operationId:'create-beta'})).rejects.toThrow(/operation id conflict/);
   await call(page,session,'speakers.patch',rename);
   const duplicate = {operationId:rename.operationId,name:'Unexpected duplicate'};
   await expect(call(page,session,'speakers.create',duplicate)).rejects.toThrow(/operation id conflict/);
-  await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await staleBeta.press('Enter');
   await expect.poll(async()=> (await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);
   await expect(async()=>{
     await card(parent.id).click({button:'right'});

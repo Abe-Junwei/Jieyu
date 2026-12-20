@@ -1,3 +1,5 @@
+import { restoreTimelineOpener } from './desktopTimelineFocus';
+import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -149,9 +151,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     draftSavedMessage: t(props.locale, 'app.desktopTranscription.draftSaved'),
     notify: (message, tone) => toast.showToast(message, tone ?? 'error'),
     focusUnit: (unitId) =>
-      props.tierRef.current
-        ?.querySelector<HTMLElement>(`[data-unit-id="${CSS.escape(unitId)}"]`)
-        ?.focus(),
+      restoreTimelineOpener(props.tierRootRef?.current, focus?.layerId ?? props.layerId, unitId),
     createRoute: { layers: props.allLayers ?? props.layers ?? [], links: props.links ?? [] },
     selectUnits: (unitIds) => {
       props.onSelectUnits(props.units.filter((unit) => unitIds.includes(unit.id)));
@@ -180,12 +180,13 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   const groupedIds = new Set(pendingGroups.flatMap((group) => group.units.map((unit) => unit.id)));
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
-  const openEdit = (card: LayerCardRef, savedText: string) => {
+  const openEdit = (card: LayerCardRef, savedText: string, current?: () => boolean) => {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
+      if (current && !current()) return;
       setFocus(main ? null : card);
-      void onOpenBody(card.layerId, card.unitId, savedText).then((ready) => {
-        if (ready) setEditing(card);
+      void onOpenBody(card.layerId, card.unitId, savedText, current).then((ready) => {
+        if (ready && (!current || current())) setEditing(card);
       });
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
@@ -350,6 +351,27 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     featureFlags.desktopTranscriptionUntimedEnabled,
   );
   const mainId = props.layerId ?? '';
+  const navigation = useDesktopTimelineNavigation(props, tree, {
+    textLayout: text.layout,
+    focus,
+    editing,
+    openEdit,
+    edge: edges.ui.edge !== null,
+    clearEdge: edges.clearEdge,
+    stop: () => setEditing(null),
+    select: ({ layerId, unitId, unit, point }, extend) => {
+      edges.clearEdge();
+      setFocus(layerId === mainId ? null : { layerId, unitId });
+      setEditing(null);
+      if (point) props.pointsApi?.navigatePoint({ layerId, pointId: unitId });
+      else
+        props.onSelectUnit(
+          unit,
+          extend ? { shiftKey: true, metaKey: false, ctrlKey: false } : undefined,
+          false,
+        );
+    },
+  });
   // A fold that hides the focused layer hands focus to its host and saves the draft first.
   const handOff = (hiddenIds: readonly string[], hostId: string | null, apply: () => void) => {
     const affects =
@@ -507,6 +529,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
                 />
               ) : null}
               <DesktopTranscriptionMainCards
+                navigation={navigation}
                 props={props}
                 textLayout={text.layout}
                 excludedIds={groupedIds}
@@ -664,6 +687,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         </div>
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
+          navigation={navigation}
           locale={props.locale}
           textLayout={text.layout}
           alignmentPreview={props.alignmentPreview}
@@ -741,6 +765,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         />
       ) : null}
       <DesktopTranscriptionMainPendingGroups
+        navigation={navigation}
         source={props}
         groups={pendingGroups}
         editing={editing}

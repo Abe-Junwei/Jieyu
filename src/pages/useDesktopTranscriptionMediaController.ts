@@ -1,5 +1,6 @@
 import {
   applyWaveSurferZoomWhenDecoded,
+  desktopWaveformZoom,
   waveformRegionActions,
   waveformTimeAtClientX,
 } from './desktopWaveformFit';
@@ -14,7 +15,6 @@ import { usePlaybackHotkeys } from '../desktop/usePlaybackHotkeys';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
-
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   desktopPlaybackRegions,
@@ -70,7 +70,7 @@ export function useDesktopTranscriptionMediaController(input: {
   );
   const [volume, setVolume] = useState(1);
   const [loop, setLoop] = useState(false);
-  const [zoomPercent, setZoomPercent] = useState(100);
+  const [requestedZoom, setZoomPercent] = useState(100);
   const [, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
   const [waveWidth, setWaveWidth] = useState(0);
@@ -124,14 +124,11 @@ export function useDesktopTranscriptionMediaController(input: {
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
   const textAxis = input.mediaUrl === null;
-  const fitPxPerSec = textAxis
-    ? TEXT_AXIS_PX_PER_SEC
-    : spanSec > 0 && waveWidth > 0
-      ? waveWidth / spanSec
-      : 0;
-  const maxZoomPercent =
-    fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
-  const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
+  const { fitPxPerSec, maxZoomPercent, zoomPercent, zoomPxPerSec } = desktopWaveformZoom(
+    waveWidth,
+    textAxis ? null : spanSec,
+    requestedZoom,
+  );
   if (zoomPxPerSec > 0) waveformOptions.zoomLevel = zoomPxPerSec;
   const viewport = useTimelineViewport({
     playbackScrollEnabled: featureFlags.desktopWaveformPlaybackScrollV1Enabled,
@@ -265,6 +262,7 @@ export function useDesktopTranscriptionMediaController(input: {
       ),
     zoomToUnit: viewport.zoomToUnit,
     fitWaveUnit: (id: string) => input.onRegionDblClick?.(id),
+    revealTime: viewport.playbackScroll.revealTime,
     centerUnit: (unit: DesktopPlaybackUnit) => {
       if (unit.timed === false || !player.isReady || !(zoomPxPerSec > 0)) return;
       viewport.playbackScroll.revealTime((unit.startTime + unit.endTime) / 2);
@@ -289,6 +287,7 @@ export function useDesktopTranscriptionMediaController(input: {
     auditionRange: rangeMode === 'once' ? auditionRange : null,
     endRange,
     toggleRangeLoop,
+    finishLoopPass: () => setRangeMode((mode) => (mode === 'loop' ? 'once' : mode)),
     saveDefaultRate,
     playSegment,
     playRange,
