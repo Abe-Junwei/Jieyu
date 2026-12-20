@@ -1,6 +1,10 @@
 import { expect } from 'vitest';
 import type { VerifyCoverageEffect } from './historyCoverage.cases';
-import { fixture } from './historyCoverage.fixture';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { prepareAssetCandidate, describeAssetCandidate } from './projectAssetCandidates';
+import { desktopSessionEpoch } from './projectSession';
+import { fixture, tempFolder } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import { edit } from './historyCoverage.edit';
 import type { ParticipantDetail, ParticipantRow } from './participantTypes';
@@ -62,6 +66,66 @@ export const coverageScenarios = {
     expect(detail(created.id)).toMatchObject({
       data: { fields: { code: 'P001' }, projectRoles: [] },
     });
+  },
+  'participants.save|localProof|desktop:call': async (verify) => {
+    const { f, detail, list } = setup();
+    const scope = {
+      sessionId: f.sessionId,
+      ownerId: 0,
+      folder: f.folder,
+      epoch: desktopSessionEpoch(),
+    };
+    const source = tempFolder('jieyu-history-proof-');
+    const evidence = [];
+    for (const [file, bytes] of [
+      ['signature.txt', 'consent'],
+      ['voice.wav', 'speech'],
+      ['duplicate.wav', ''],
+    ] as const) {
+      const path = join(source, file);
+      writeFileSync(path, bytes);
+      const candidateId = await prepareAssetCandidate(
+        scope,
+        path,
+        () => true,
+        async () => ({ status: 'ready', durationSec: 2 }),
+      );
+      const { duplicates, sha256 } = describeAssetCandidate(f.db, scope, candidateId);
+      const prior = duplicates[0];
+      evidence.push({
+        assetId: prior?.id ?? candidateId,
+        sha256,
+        startMs: null,
+        endMs: null,
+        local: prior
+          ? { kind: 'reuse', candidateId, assetExpectedRevision: prior.metadata_revision }
+          : { kind: 'new', candidateId, displayName: file, sourceText: null },
+      });
+    }
+    const { basis, data } = detail(null);
+    const read = () => [
+      list().length,
+      detail(null).assets.length,
+      ...['speaker_consent_evidence', 'asset_sensitivity'].map(
+        (table) =>
+          (f.db.prepare('SELECT COUNT(*) AS count FROM ' + table).get() as { count: number }).count,
+      ),
+    ];
+    const c = edit(
+      f,
+      { id: null, basis, action: 'save', data: { ...data, evidence } },
+      read,
+      [1, 3, 3, 3],
+      [f.projectScope],
+      'participant',
+    );
+    const created = verify(c.effect) as { id: string };
+    c.check(() => f.call('participants.save', c.effect.input));
+    expect(
+      detail(created.id)
+        .data.evidence.map((e) => e.sha256)
+        .sort(),
+    ).toEqual(evidence.map((e) => e.sha256).sort());
   },
   'participants.save|edit|desktop:call': (verify) => {
     const { f, detail, list, seed } = setup(),
@@ -157,4 +221,4 @@ export const coverageScenarios = {
     c.check(() => f.call('participants.save', c.effect.input));
     expect(detail(null).nextCode).toBe('P002');
   },
-} satisfies Record<string, (verify: VerifyCoverageEffect) => void>;
+} satisfies Record<string, (verify: VerifyCoverageEffect) => void | Promise<void>>;

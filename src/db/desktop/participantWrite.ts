@@ -1,3 +1,10 @@
+import type { AssetScope } from './projectAssetCandidates';
+import {
+  type ProofImport,
+  resolveProofs,
+  restoreProofImports,
+  undoProofImports,
+} from './participantProofImport';
 import { randomUUID } from 'node:crypto';
 import { readProfile } from './speakers';
 import { missingFields } from './customFields';
@@ -28,6 +35,7 @@ export type ParticipantUndo = {
   after: State | null;
   added: ReturnType<typeof provisionRoles>['added'];
   consent: string[];
+  imports: ProofImport[];
   proofFiles: ReturnType<typeof verifyProof>[];
   dependencies: ReturnType<typeof dependencies>;
 };
@@ -60,19 +68,30 @@ function checkIntent(db: Db, input: ParticipantSave, prior: ParticipantSnapshot[
 // Only read bytes after checking access. The transaction checks the request
 // again since the project can change while the main process hashes a file.
 export function participantProofIds(db: Db, input: ParticipantSave) {
-  const ids = input.action === 'save' ? input.data.evidence.map((e) => e.assetId) : [];
+  const ids =
+    input.action === 'save'
+      ? input.data.evidence.filter((e) => e.local?.kind !== 'new').map((e) => e.assetId)
+      : [];
   if (input.id !== null) {
     const prior = db
       .prepare('SELECT asset_id FROM speaker_consent_evidence WHERE speaker_id=?')
       .all(input.id) as { asset_id: string }[];
     for (const row of prior) ids.push(row.asset_id);
   }
-  if (ids.length > 0) checkIntent(db, input, input.id === null ? null : readProfile(db, input.id));
+  if (ids.length > 0 || (input.action === 'save' && input.data.evidence.length > 0))
+    checkIntent(db, input, input.id === null ? null : readProfile(db, input.id));
   return ids;
 }
 
 // The caller owns the transaction, receipt and transaction-local history book.
-export function saveParticipant(db: Db, sessionId: string, input: ParticipantSave, folder: string) {
+export function saveParticipant(
+  db: Db,
+  sessionId: string,
+  input: ParticipantSave,
+  scope: AssetScope,
+) {
+  const { folder } = scope;
+  const imports: ProofImport[] = [];
   if (!db.inTransaction) stale();
   const id = input.id ?? randomUUID();
   const before = input.id === null ? null : readState(db, id);
@@ -85,7 +104,13 @@ export function saveParticipant(db: Db, sessionId: string, input: ParticipantSav
     // Do not create a membership row when editing unrelated fields on an old profile.
     const roles =
       before?.data.projectRoles === null && provision.roles.length === 0 ? null : provision.roles;
-    data = draft(db, id, before, input.data, roles);
+    data = draft(
+      db,
+      id,
+      before,
+      { ...input.data, evidence: resolveProofs(db, scope, input.data.evidence, imports) },
+      roles,
+    );
     if (
       before &&
       same(before.data.fieldValues, data.fieldValues) &&
@@ -113,6 +138,7 @@ export function saveParticipant(db: Db, sessionId: string, input: ParticipantSav
     after,
     added,
     consent,
+    imports,
     ...checked,
   };
   rememberHistoryFrame(sessionId, { kind: 'participant', undo: structuredClone(undo) }, [
@@ -126,6 +152,16 @@ export function replayParticipant(db: Db, undo: ParticipantUndo, redo: boolean) 
   const current = readState(db, id);
   const target = redo ? after : before;
   if (!db.inTransaction || !same(current, redo ? before : after)) stale();
+  if (redo) restoreProofImports(db, undo.folder, undo.imports);
+  else
+    for (const assetId of consent) {
+      if (
+        db
+          .prepare('SELECT 1 FROM speaker_consent_evidence WHERE asset_id=? AND speaker_id<>?')
+          .get(assetId, id) !== undefined
+      )
+        throw Error('participant proof referenced');
+    }
   const checked = checkInputs(db, undo.folder, before?.data ?? null, after?.data ?? null, added);
   if (!same(checked.dependencies, undo.dependencies) || !same(checked.proofFiles, undo.proofFiles))
     stale();
@@ -137,6 +173,7 @@ export function replayParticipant(db: Db, undo: ParticipantUndo, redo: boolean) 
   const saved = storeState(db, sessionId, id, current, target?.data ?? null, target?.stamp);
   if (!redo) {
     applyConsent(db, consent, false);
+    undoProofImports(db, undo.folder, undo.imports);
     applyTerms(db, added, false);
   }
   if (saved && target) {

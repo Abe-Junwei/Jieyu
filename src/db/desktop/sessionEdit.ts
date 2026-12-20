@@ -192,6 +192,13 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
         if (
           frame.edit.kind === 'participant' &&
           frame.edit.undo.proofFiles.some((p) => {
+            // The owning joint step is removing this registration itself.
+            if (
+              p.assetId === excludingAssetId &&
+              frame.edit.kind === 'participant' &&
+              frame.edit.undo.imports.some((item) => item.change.id === p.assetId)
+            )
+              return false;
             if (p.kind !== file.kind || p.id !== file.id) return false;
             // Only a proof already undone in this session can follow its
             // own registration onto the redo stack. Purge still checks the ID.

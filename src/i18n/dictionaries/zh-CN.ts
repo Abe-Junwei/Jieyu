@@ -960,6 +960,11 @@ export const zhCNDictionary = {
   'app.history.view': '查看关联历史',
   'app.history.safe': '跳到阻断前',
   'app.history.alignment': '请先处理文稿的来源对齐。',
+  'app.history.proofBlockTitle': '无法撤销此次保存',
+  'app.history.proofInUse': '其他对象正在使用这份授权证明原件。请先处理新增引用，再重试撤销。',
+  'app.history.proofUnchanged': '人物档案、原件、证明关联和敏感标记均未改变。',
+  'app.history.proofReferenced':
+    '其他对象正在使用这份授权证明原件。请先处理新增引用，再重试撤销。 人物档案、原件、证明关联和敏感标记均未改变。',
   'app.history.stale': '内容已变化，无法执行这一步。',
   'app.history.drop': '放弃这一步',
   'app.history.dropWarning': '放弃后无法再使用这一步，当前内容保持不变。',

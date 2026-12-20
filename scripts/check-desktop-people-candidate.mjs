@@ -61,6 +61,8 @@ if (args[0] === '--inventory') {
     'speakerFields',
     'speakerInheritance',
     'speakerReceipts',
+    'participantProofImport',
+    'participantProofRecovery',
     'editReceipts',
     'customFieldReferences',
     'recordingTarget',

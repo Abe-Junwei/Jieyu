@@ -39,6 +39,10 @@ export type ParticipantLanguage = {
   writing: string | null;
 };
 export type ParticipantEvidence = {
+  /** Draft-only input. The saved relation contains only the resolved asset ID and range. */
+  local?:
+    | { kind: 'new'; candidateId: string; displayName: string; sourceText: string | null }
+    | { kind: 'reuse'; candidateId: string; assetExpectedRevision: number };
   assetId: string;
   sha256: string;
   startMs: number | null;

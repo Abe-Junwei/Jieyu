@@ -2011,7 +2011,7 @@ const operationHandlers = {
           manuscriptId: () => null,
           payload: { ...input },
         },
-        () => saveParticipant(ctx.db, ctx.sessionId, input, ctx.folder),
+        () => saveParticipant(ctx.db, ctx.sessionId, input, assetScope(ctx)),
       ),
   },
   'speakers.patch': {
@@ -3271,6 +3271,7 @@ export async function callDesktopSessionWithVerifiedFiles(
       audioTargets.add(target);
     }
   };
+  const stagedRedo = new Map<string, string>();
   const verifyStep = (
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
@@ -3278,7 +3279,15 @@ export async function callDesktopSessionWithVerifiedFiles(
     if (frame?.edit.kind === 'participant') {
       // A jump can reinstate the asset record before replaying this profile.
       // Verify the original now and check the restored relation again in replay.
-      proofs.push(...frame.edit.undo.proofFiles);
+      if (!undo)
+        for (const item of frame.edit.undo.imports)
+          if (item.redo) stagedRedo.set(item.change.id, item.redo.relpath);
+      proofs.push(
+        ...frame.edit.undo.proofFiles.map((file) => ({
+          ...file,
+          relpath: stagedRedo.get(file.assetId) ?? file.relpath,
+        })),
+      );
     }
     if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
       const target = undo ? frame.edit.undo.before : frame.edit.undo.after;

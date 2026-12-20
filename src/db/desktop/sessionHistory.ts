@@ -1,3 +1,4 @@
+import { releaseProofRedo } from './participantProofFiles';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type { SessionEdit } from './sessionEdit';
@@ -34,6 +35,11 @@ let committed = empty();
 let candidate: HistoryState | undefined;
 let transactionDepth = 0;
 let afterCommit: Array<() => void> = [];
+let rollback: Array<() => void> = [];
+export function onHistoryRollback(action: () => void) {
+  if (!historyInTransaction()) throw Error('history transaction required');
+  rollback.push(action);
+}
 export function afterHistoryCommit(action: () => void) {
   if (historyInTransaction()) afterCommit.push(action);
   else action();
@@ -70,8 +76,23 @@ export function historyHoldsIds(
 }
 
 export function resetHistory(): void {
+  for (const session of committed.books.values())
+    for (const book of session.values())
+      for (const frame of book.redo) releaseProofRedo(frame, afterHistoryCommit);
   committed = empty();
   candidate = undefined;
+}
+
+function runHistoryActions(actions: Array<() => void>) {
+  const failures: unknown[] = [];
+  for (const action of actions) {
+    try {
+      action();
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw new AggregateError(failures, 'history cleanup incomplete');
 }
 
 /** The SQL commit happens before the candidate is published, with no await between them. */
@@ -94,14 +115,18 @@ export function withHistoryTransaction<T>(
       return result;
     })();
     if (candidate) committed = candidate;
+  } catch (error) {
+    runHistoryActions(rollback.reverse());
+    throw error;
   } finally {
+    rollback = [];
     candidate = undefined;
     afterCommit = [];
     transactionDepth = 0;
     activityDatabase = undefined;
     recordContext = {};
   }
-  for (const action of actions) action();
+  runHistoryActions(actions);
   return result;
 }
 
@@ -129,6 +154,8 @@ export function removeFrames(sessionId: string, frames: ReadonlySet<string>): vo
     const redo = book.redo.filter((frame) => !frames.has(frame.frameId));
     if (undo.length !== book.undo.length || redo.length !== book.redo.length) {
       state.redoSweepDue = true;
+      for (const frame of book.redo)
+        if (frames.has(frame.frameId)) releaseProofRedo(frame, afterHistoryCommit);
       book.undo = undo;
       book.redo = redo;
       book.revision += 1;
@@ -345,7 +372,9 @@ export function interruptHistory(
       }
     }
     for (const [scope, count] of cuts) {
-      books!.get(scope)![direction].splice(0, count);
+      const removed = books!.get(scope)![direction].splice(0, count);
+      if (direction === 'redo')
+        for (const frame of removed) releaseProofRedo(frame, afterHistoryCommit);
       affected.add(scope);
       state.redoSweepDue = true;
     }
@@ -368,6 +397,7 @@ export function clearHistory(sessionId?: string): void {
       if (book.undo.length > 0 || book.redo.length > 0) state.redoSweepDue = true;
       delete book.interruption;
       book.undo = [];
+      for (const frame of book.redo) releaseProofRedo(frame, afterHistoryCommit);
       book.redo = [];
       book.revision += 1;
     }

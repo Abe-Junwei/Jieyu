@@ -10,11 +10,13 @@ import { createMedia, mediaRelpath } from './media';
 import {
   cancelAssetCandidate,
   extensionForMediaMime,
+  qualifiedMediaPath,
   requireAssetCandidate,
   type AssetScope,
   type AssetCandidate,
 } from './projectAssetCandidates';
-import { copyManagedAsset, hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
+import { readAssetSensitivity } from './projectAssetSensitivity';
+import { stageManagedAsset, hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { rememberAssetChange } from './projectAssetHistory';
 import { insertProjectAssetLink } from './projectAssetOperations';
 import {
@@ -87,11 +89,7 @@ function importQualifiedMedia(db: Sqlite, scope: AssetScope, candidate: AssetCan
     verifyFile(db, scope.folder, { kind: 'media', id: existing.id }, candidate.digest);
     return registerProjectAsset(db, { kind: 'media', id: existing.id }, candidate.filename);
   }
-  const originalExtension = path.extname(candidate.filename).toLowerCase();
-  const extension = ['.mov', '.m4v', '.3gp'].includes(originalExtension)
-    ? extensionForMediaMime(candidate.mimeType)
-    : originalExtension;
-  const relpath = `media/${candidate.digest}${extension}`;
+  const relpath = qualifiedMediaPath(candidate);
   candidate.staged.reconnect(relpath);
   const media = createMedia(db, scope.folder, {
     relpath,
@@ -131,6 +129,7 @@ export function importProjectAsset(
           });
           let before: AssetSnapshot | null = null;
           let assetId: string;
+          let preserveProof = false;
           if (input.choice.kind === 'reuse') {
             before = getProjectAsset(db, input.choice.assetId);
             if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
@@ -138,10 +137,12 @@ export function importProjectAsset(
               throw new Error('asset revision conflict');
             verifyFile(db, scope.folder, assetFileOf(before.asset), candidate.digest);
             assetId = before.asset.id;
+            preserveProof = readAssetSensitivity(db, assetId).get(assetId)?.consentPeople != null;
             if (
               isQualifiedMedia(candidate.mediaQualification?.status) &&
               before.asset.media_id === null
             ) {
+              if (preserveProof) throw new Error('evidence in use');
               const importedId = importQualifiedMedia(db, scope, candidate);
               const imported = getProjectAsset(db, importedId).asset;
               db.prepare('DELETE FROM project_assets WHERE id=?').run(importedId);
@@ -193,9 +194,11 @@ export function importProjectAsset(
             );
           }
           const status =
-            candidate.mediaQualification?.status ??
-            before?.asset.media_qualification_status ??
-            null;
+            preserveProof && before
+              ? before.asset.media_qualification_status
+              : (candidate.mediaQualification?.status ??
+                before?.asset.media_qualification_status ??
+                null);
           db.prepare('UPDATE project_assets SET media_qualification_status=? WHERE id=?').run(
             status,
             assetId,
@@ -261,6 +264,17 @@ export async function requalifyUnavailableAssets(
     .all(assetId ?? null, assetId ?? null) as UnavailableMediaRow[];
   for (const row of rows) {
     if (!isCurrent()) return;
+    // Reading the catalog must not revise or move a consent original,
+    // including an alias, during or after its use as evidence.
+    const available = () =>
+      isCurrent() &&
+      readAssetSensitivity(db, row.id).get(row.id)?.consentPeople == null &&
+      db
+        .prepare(
+          "SELECT 1 FROM project_assets WHERE id=? AND file_id=? AND deleted_at IS NULL AND media_qualification_status='unavailable'",
+        )
+        .get(row.id, row.file_id) !== undefined;
+    if (!available()) continue;
     let absolute: string;
     try {
       absolute = managedAssetPath(folder, row.relpath);
@@ -276,11 +290,11 @@ export async function requalifyUnavailableAssets(
     } catch {
       continue;
     }
-    if (!isCurrent() || result.status === 'unavailable') continue;
+    if (!available() || result.status === 'unavailable') continue;
     if (hashAssetFileSync(absolute) !== row.sha256) continue;
     try {
       if (result.status === 'ready' && result.durationSec > 0)
-        await promoteUnavailableMedia(db, folder, row, absolute, result.durationSec);
+        await promoteUnavailableMedia(db, folder, row, absolute, result.durationSec, available);
       else
         db.prepare(
           `UPDATE project_assets SET media_qualification_status=?, metadata_revision=metadata_revision+1, updated_at=?
@@ -298,13 +312,22 @@ async function promoteUnavailableMedia(
   row: UnavailableMediaRow,
   absolute: string,
   duration: number,
+  available: () => boolean,
 ): Promise<void> {
   const relpath = `media/${row.sha256}${extensionForMediaMime(row.mime_type)}`;
   const existing = db
     .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
     .get(row.sha256) as { id: string } | undefined;
   if (existing) verifyFile(db, folder, { kind: 'media', id: existing.id }, row.sha256);
-  else await copyManagedAsset(folder, relpath, absolute, row.sha256);
+  else {
+    const staged = await stageManagedAsset(folder, relpath, absolute, row.sha256);
+    try {
+      if (!available()) return;
+      staged.publish();
+    } finally {
+      staged.discard();
+    }
+  }
   const now = new Date().toISOString();
   db.transaction(() => {
     const mediaId =

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ParticipantEvidence } from '../app/desktopProjectReadPageAccess';
+import type { AssetCandidateView, ParticipantEvidence } from '../app/desktopProjectReadPageAccess';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -82,16 +82,19 @@ function PreviewContent({
 
 export function ParticipantFieldsPreview({
   original,
+  pending,
   onClose,
   onEdit,
   ...props
 }: PreviewProps & {
+  pending: AssetCandidateView | undefined;
   original: FieldProps['detail']['assets'][number] | undefined;
   onClose: () => void;
   onEdit: () => void;
 }) {
   const locale = useLocale();
   const { entry } = props;
+  const local = entry.local?.kind === 'new' ? entry.local : null;
   const [decodeFailed, setDecodeFailed] = useState(false);
   return (
     <ModalPanel
@@ -106,7 +109,7 @@ export function ParticipantFieldsPreview({
           <PanelButton variant="subtle" onClick={onClose}>
             {t(locale, 'app.dashboard.close')}
           </PanelButton>
-          {original && (
+          {(original || (local && pending)) && (
             <PanelButton variant="subtle" onClick={onEdit}>
               {fieldLabel(locale, 'editLink')}
             </PanelButton>
@@ -115,12 +118,26 @@ export function ParticipantFieldsPreview({
       }
     >
       <p className="dashboard-info-name">
-        {original?.label ?? entry.assetId}
+        {local?.displayName ?? original?.label ?? entry.assetId}
         {entry.startMs !== null &&
           entry.endMs !== null &&
           ` · ${formatPlaybackTime(entry.startMs / 1000)} – ${formatPlaybackTime(entry.endMs / 1000)}`}
       </p>
-      {!original ? (
+      {local && pending ? (
+        <div className="participant-proof-options">
+          <strong>
+            {fieldLabel(locale, 'pendingImport')} · {pending.filename}
+          </strong>
+          {local.sourceText && (
+            <div>
+              {fieldLabel(locale, 'sourceLabel')} · {local.sourceText}
+            </div>
+          )}
+          {entry.startMs == null && <div>{fieldLabel(locale, 'whole')}</div>}
+          <div>{fieldLabel(locale, 'sensitivityConfirmed')}</div>
+          <div>{fieldLabel(locale, 'copyHint')}</div>
+        </div>
+      ) : !original ? (
         <p role="alert">{t(locale, 'app.assets.corrupt')}</p>
       ) : decodeFailed ? (
         <>

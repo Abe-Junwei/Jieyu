@@ -1,3 +1,4 @@
+import { recoverProofCopy } from './participantProofJournal';
 import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,11 @@ interface FileRow {
 
 const ESCAPE = 'attachment path escapes the project folder';
 
-export function sweepAttachmentTmp(folder: string): void {
+export function sweepAttachmentTmp(
+  folder: string,
+  db: SqliteDatabase,
+  held?: ReadonlySet<string>,
+): void {
   const root = realpathSync(folder);
   const tmp = path.join(root, 'attachments', 'tmp');
   let stat;
@@ -63,12 +68,19 @@ export function sweepAttachmentTmp(folder: string): void {
   if (!stat.isDirectory() || stat.isSymbolicLink()) return;
   const real = realpathSync(tmp);
   if (!isInside(root, real)) return;
+  const pending: string[] = [];
   for (const name of readdirSync(real)) {
+    if (held?.has('attachments/tmp/' + name) === true) continue;
     const child = path.join(real, name);
     const childStat = lstatSync(child);
     if (!childStat.isFile() || childStat.isSymbolicLink()) continue;
     if (!isInside(real, realpathSync(child))) continue;
-    rmSync(child);
+    if (/^proof-[a-f0-9-]{36}\.pending$/.test(name)) pending.push(child);
+    else rmSync(child);
+  }
+  for (const marker of pending) {
+    recoverProofCopy(db, folder, marker);
+    rmSync(marker);
   }
 }
 

@@ -254,7 +254,6 @@
       "focused": 11
     },
     "files": {
-      "src/pages/DesktopDashboardPage.tsx": "db38eea724ab3c93",
       "src/pages/DesktopDashboardManuscripts.tsx": "1808c9f4f5830753"
     },
     "keyboard": "切换资料和转写稿并检查焦点，验证标签容器持续挂载。",
@@ -5356,9 +5355,7 @@
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
       "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
       "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536",
-      "src/pages/ParticipantFieldsPreview.tsx": "2b7420dcdd6fa1a2",
-      "src/styles/pages/participant-workspace.css": "6b129b8c49961074",
-      "src/styles/participantFields.css": "ba23ec85fc10a5b5"
+      "src/styles/pages/participant-workspace.css": "6b129b8c49961074"
     },
     "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。 逐键输入 0.5，提交错误时定位指定年龄。目录分隔栏用 Home 和 End 调整宽度。",
     "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。 单独的负号不能保存，修正后重启读回小数。授权证明时间超出原件时拦截，重新选择后敏感确认重置。",
@@ -5729,7 +5726,6 @@
       "focused": 17
     },
     "files": {
-      "src/pages/ParticipantFieldsConsent.tsx": "7caa0b4981f8d48c",
       "src/pages/ParticipantFieldsLanguages.tsx": "1e8fb5bd6af16a7e",
       "src/styles/tokens.css": "3c2c49d60ecd7431"
     },
@@ -6100,7 +6096,6 @@
     },
     "files": {
       "src/pages/ParticipantWorkspace.tsx": "13a01fe177464545",
-      "src/pages/ParticipantProfile.tsx": "2cdef274a61bd86a",
       "src/pages/ParticipantRoles.tsx": "cfb652a137759be3"
     },
     "keyboard": "操作更多菜单、取消删除及窄栏回目录，键盘可在保存与取消之间切换，清空角色后保存。",
@@ -6590,6 +6585,323 @@
         },
         "dark": {
           "image": "1c61b6758b18327a",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-proof",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T02:55:58.406Z",
+    "light": {
+      "image": "c287f5eddef32515",
+      "focused": 7
+    },
+    "dark": {
+      "image": "00f218db79e01c6b",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/ParticipantFieldsConsent.tsx": "355b513300307478",
+      "src/pages/ParticipantFieldsPreview.tsx": "4fcb71a543808f7d"
+    },
+    "keyboard": "选择项目录音并勾选敏感确认，Esc 关闭片段预览后焦点返回查看按钮。",
+    "error": "结束时间超过录音时长时阻止应用，调整后实际播放 500–1250 毫秒范围。",
+    "related": [
+      {
+        "scope": "participant-proof",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:56:35.423Z",
+        "light": {
+          "image": "f499e95a257858b8",
+          "focused": 7
+        },
+        "dark": {
+          "image": "8e1f714be21d3081",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "participant-preview",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:56:01.084Z",
+        "light": {
+          "image": "6c4a47fa88700e7e",
+          "focused": 2
+        },
+        "dark": {
+          "image": "99feaa3a2122a3c4",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-preview",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:56:37.932Z",
+        "light": {
+          "image": "466d9adb2bb46740",
+          "focused": 2
+        },
+        "dark": {
+          "image": "d5141c7497f6f2a3",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-proof-range-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:55:58.060Z",
+        "light": {
+          "image": "c09250eb4ad5bc7c",
+          "focused": 6
+        },
+        "dark": {
+          "image": "7f115f12baa04dc9",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-proof-range-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:56:35.168Z",
+        "light": {
+          "image": "8b20cf89d3c4c6b0",
+          "focused": 6
+        },
+        "dark": {
+          "image": "e043ddd5cdbf2d38",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:55:57.346Z",
+        "light": {
+          "image": "dc93b830962e83f3",
+          "focused": 28
+        },
+        "dark": {
+          "image": "23099cff270f91f0",
+          "focused": 28
+        }
+      },
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T02:56:34.534Z",
+        "light": {
+          "image": "ce6ef7f70f412a69",
+          "focused": 28
+        },
+        "dark": {
+          "image": "bc3b6b30208c213c",
+          "focused": 28
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-local-new",
+    "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+    "capturedAt": "2026-12-20T02:57:01.038Z",
+    "light": {
+      "image": "2d4be2abdb48377a",
+      "focused": 6
+    },
+    "dark": {
+      "image": "db765a4bd6aa7813",
+      "focused": 6
+    },
+    "files": {
+      "src/pages/ParticipantProofPicker.tsx": "7102e6cbaa1c0144",
+      "src/pages/ParticipantProofOptions.tsx": "e7356163482e6aa4",
+      "src/styles/participantFields.css": "4cc26179ce116d60"
+    },
+    "keyboard": "双语 800×640、140% 下勾选敏感确认。取消系统重选后保留上次勾选和时间。",
+    "error": "内容变化后重选，保留同内容的名称与来源，要求重新确认后才能应用。",
+    "related": [
+      {
+        "scope": "participant-local-new",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:10.436Z",
+        "light": {
+          "image": "8e5b6d64de62db21",
+          "focused": 6
+        },
+        "dark": {
+          "image": "d714691e22427a22",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-local-confirm",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:01.273Z",
+        "light": {
+          "image": "79f15ec48bca73da",
+          "focused": 6
+        },
+        "dark": {
+          "image": "c89f5b1ed230a939",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-local-confirm",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:10.673Z",
+        "light": {
+          "image": "1c6005e5f482c1ea",
+          "focused": 6
+        },
+        "dark": {
+          "image": "f21385b24b583eca",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-local-duplicate",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:00.105Z",
+        "light": {
+          "image": "1cf88585275d8a2f",
+          "focused": 4
+        },
+        "dark": {
+          "image": "07bd6332f082e82a",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "participant-local-duplicate",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:09.555Z",
+        "light": {
+          "image": "0048bcbd3197e3c1",
+          "focused": 4
+        },
+        "dark": {
+          "image": "d5753fb4eee763e5",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "participant-local-reuse",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:00.526Z",
+        "light": {
+          "image": "012535dd7fdef215",
+          "focused": 6
+        },
+        "dark": {
+          "image": "f9b005e35b9921c0",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-local-reuse",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:09.957Z",
+        "light": {
+          "image": "fc9a304c9b815822",
+          "focused": 6
+        },
+        "dark": {
+          "image": "d851228f6852f0e3",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-local-stale",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:02.037Z",
+        "light": {
+          "image": "a5044b411801d5bc",
+          "focused": 3
+        },
+        "dark": {
+          "image": "bd04feec8a316dd6",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "participant-local-stale",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:11.415Z",
+        "light": {
+          "image": "52faf5b899ab093c",
+          "focused": 3
+        },
+        "dark": {
+          "image": "f72a7a51ba6c8df3",
+          "focused": 3
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-local-pending",
+    "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+    "capturedAt": "2026-12-20T02:57:01.687Z",
+    "light": {
+      "image": "3e1748d7068ba83e",
+      "focused": 19
+    },
+    "dark": {
+      "image": "59081c114bb8998f",
+      "focused": 19
+    },
+    "files": {
+      "src/pages/ParticipantProfile.tsx": "11603b17c75bd1ae"
+    },
+    "keyboard": "用 Esc 取消关联，取消人物草稿后清理待导入文件。",
+    "error": "本地文件变化时保存失败，保留其余草稿并提供重选操作。",
+    "related": [
+      {
+        "scope": "participant-local-pending",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:11.070Z",
+        "light": {
+          "image": "47b9f2d4a1cb6146",
+          "focused": 19
+        },
+        "dark": {
+          "image": "0141131d22eb9e37",
+          "focused": 19
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-proof-blocked",
+    "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+    "capturedAt": "2026-12-20T02:57:02.613Z",
+    "light": {
+      "image": "472c39e3fcd3285b",
+      "focused": 1
+    },
+    "dark": {
+      "image": "e496f2ba77f483dd",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopDashboardPage.tsx": "4b46dac9550774c5"
+    },
+    "keyboard": "快捷键请求撤销，关闭按钮获得焦点。按 Enter 后返回先前的页签。",
+    "error": "其他引用阻断整步撤销，四类数据保持不变。",
+    "related": [
+      {
+        "scope": "participant-proof-blocked",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:11.962Z",
+        "light": {
+          "image": "9f6da60324679c2c",
+          "focused": 1
+        },
+        "dark": {
+          "image": "93b6d923feea1f63",
           "focused": 1
         }
       }

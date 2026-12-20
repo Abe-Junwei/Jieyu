@@ -526,7 +526,21 @@ export function checkParticipantReceipt(raw: Record<string, unknown>) {
       for (const k of levels) if (item[k] !== null) text(item[k]);
     }
     for (const v of evidence) {
-      const item = record(v, ['assetId', 'sha256', 'startMs', 'endMs']);
+      const item = record(v, ['assetId', 'sha256', 'startMs', 'endMs', 'local']);
+      if ('local' in item) {
+        const local = record(item.local);
+        text(local.candidateId);
+        if (local.kind === 'new') {
+          record(local, ['kind', 'candidateId', 'displayName', 'sourceText']);
+          if (local.candidateId !== item.assetId || text(local.displayName).includes('\0'))
+            invalid();
+          if (local.sourceText !== null && text(local.sourceText).includes('\0')) invalid();
+        } else if (local.kind === 'reuse') {
+          record(local, ['kind', 'candidateId', 'assetExpectedRevision']);
+          if (local.assetExpectedRevision === null) invalid();
+          number(local.assetExpectedRevision);
+        } else invalid();
+      }
       text(item.assetId);
       text(item.sha256);
       number(item.startMs);

@@ -1,3 +1,4 @@
+import { createParticipantProject } from './participant-project';
 import { checkConsentPicker, checkDirectory, setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
@@ -9,12 +10,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { writeSilenceWav } from './manual-support';
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  launch,
-  stubFolderDialog,
-  restoreStartupSession,
-  desktopCall,
-} from './project-flow.fixtures';
+import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
 if (
@@ -43,31 +39,7 @@ if (
         const page = await app.firstWindow();
         const win = await app.browserWindow(page);
         await win.evaluate((w) => w.setContentSize(1560, 960));
-        const title = zh ? '新建项目' : 'New project';
-        await page
-          .locator('.desktop-recent-projects')
-          .getByRole('button', { name: title, exact: true })
-          .click();
-        const form = page.getByRole('dialog', { name: title });
-        await form
-          .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
-          .fill('Fieldwork');
-        await stubFolderDialog(app, parent);
-        await form.getByRole('button', { name: zh ? '选择位置…' : 'Choose location…' }).click();
-        for (const role of zh
-          ? ['对象语言（至少一种）', '工作语言（至少一种）']
-          : ['Object languages (at least one)', 'Working languages (at least one)']) {
-          const picker = form.getByRole('combobox', { name: role, exact: true });
-          const english = zh ? '英语' : 'English';
-          await picker.fill(english);
-          await form.getByRole('option', { name: english, exact: true }).click();
-
-          await form.locator('.creation-language-popover').getByRole('button').last().click();
-        }
-        await form
-          .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
-          .click();
-        await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        await createParticipantProject(app, page, parent, zh);
         await setFontScale(page, 140);
         await expect(page.locator('.desktop-dashboard h1')).toHaveCSS('font-size', '28px');
         const sessionId = await restoreStartupSession(page);

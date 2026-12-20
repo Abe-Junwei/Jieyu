@@ -173,9 +173,11 @@ it('stages evidence until application and prevents duplicate or out-of-bounds li
       evidence: [{ assetId: 'proof', sha256: 'sha', startMs: 500, endMs: 2200 }],
     }),
   );
-  expect(screen.getByText('关联证明').closest('button')?.disabled).toBe(true);
+  fireEvent.click(action);
   expect(screen.getByText('所有可用原件均已关联。')).toBeTruthy();
-  expect(screen.getByText('关联证明').closest('button')?.disabled).toBe(true);
+  expect(screen.queryByLabelText('原件')).toBeNull();
+  expect(screen.getByRole('tab', { name: '从本地添加' })).toBeEnabled();
+  fireEvent.click(screen.getByText('取消'));
   fireEvent.click(screen.getByText('查看'));
   fireEvent.click(screen.getByText('编辑关联'));
   fireEvent.click(screen.getByText('取消'));

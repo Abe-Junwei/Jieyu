@@ -51,7 +51,7 @@ export function useParticipantEditor(
   );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<
-    ReturnType<typeof message> | 'unknown' | 'checkFailed' | 'retry' | null
+    ReturnType<typeof message> | 'unknown' | 'checkFailed' | 'retry' | 'saveEvidenceFailed' | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<ParticipantSave | null>(null);
@@ -72,6 +72,10 @@ export function useParticipantEditor(
   function onChange(next: ParticipantData) {
     if (locked || pending.current) return;
     setData(next);
+    if (
+      next.evidence.some((entry) => entry.local && error === 'candidate/' + entry.local.candidateId)
+    )
+      return;
     setProblem(null);
     setError(null);
   }
@@ -125,7 +129,20 @@ export function useParticipantEditor(
         setProblem(request ? 'checkFailed' : 'unknown');
       } else {
         const issue = message(reason);
-        setProblem(issue);
+        const candidate = data.evidence.find(
+          ({ local }) =>
+            local && reason.includes('participant candidate stale ' + local.candidateId),
+        );
+        if (candidate?.local) {
+          setError('candidate/' + candidate.local.candidateId);
+          setProblem('proof');
+          return;
+        }
+        setProblem(
+          issue === 'invalid' && data.evidence.some((entry) => entry.local)
+            ? 'saveEvidenceFailed'
+            : issue,
+        );
         if (issue === 'code') setError('code');
       }
       return;
@@ -143,8 +160,22 @@ export function useParticipantEditor(
   const status =
     problem === 'code'
       ? t(locale, 'app.participantField.codeError')
-      : problem
-        ? t(locale, `app.participant.${problem}`)
-        : null;
-  return { data, busy, locked, dirty, unknown: !!request, status, error, onChange, cancel, submit };
+      : problem === 'saveEvidenceFailed'
+        ? t(locale, 'app.participantField.saveEvidenceFailed')
+        : problem
+          ? t(locale, `app.participant.${problem}`)
+          : null;
+  return {
+    data,
+    busy,
+    locked,
+    dirty,
+    retry: problem === 'saveEvidenceFailed' || problem === 'retry',
+    unknown: !!request,
+    status,
+    error,
+    onChange,
+    cancel,
+    submit,
+  };
 }

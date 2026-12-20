@@ -118,6 +118,7 @@ export function openProject(
   folder: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
   expectedProjectId?: string,
+  heldTemps?: ReadonlySet<string>,
 ): DesktopProject {
   assertNoCreationMarker(folder);
   if (expectedProjectId !== undefined && !existsSync(join(folder, 'project.sqlite'))) {
@@ -142,7 +143,7 @@ export function openProject(
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     try {
-      sweepAttachmentTmp(folder);
+      sweepAttachmentTmp(folder, db, heldTemps);
     } catch (error) {
       db.close();
       throw error;

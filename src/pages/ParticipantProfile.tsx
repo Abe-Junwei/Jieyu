@@ -241,7 +241,7 @@ export function ParticipantProfile(props: Props) {
           )}
           <FormActionBar
             dirty={dirty || locked}
-            disabled={edit.busy}
+            disabled={edit.busy || !!error?.startsWith('candidate/')}
             cancelDisabled={locked}
             cancel={edit.cancel}
             onSave={() => void edit.submit()}
@@ -249,11 +249,21 @@ export function ParticipantProfile(props: Props) {
               locale,
               unknown
                 ? 'app.metadata.check'
-                : fresh
-                  ? 'app.participant.submit'
-                  : 'app.metadata.saveChanges',
+                : edit.retry
+                  ? 'app.dashboard.retry'
+                  : fresh
+                    ? 'app.participant.submit'
+                    : 'app.metadata.saveChanges',
             )}
-            status={status ?? pendingRole}
+            status={
+              status && edit.retry ? (
+                <span className="dialog-field-error" role="alert">
+                  {status}
+                </span>
+              ) : (
+                (status ?? pendingRole)
+              )
+            }
           />
         </>
       )}

@@ -266,9 +266,11 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
       const undo =
         frame.edit.kind === 'liftImport'
           ? frame.edit.undo.assets.find((asset) => asset.id === assetId)
-          : frame.edit.kind === 'projectAsset'
-            ? frame.edit.undo
-            : undefined;
+          : frame.edit.kind === 'participant'
+            ? frame.edit.undo.imports.find((item) => item.change.id === assetId)?.change
+            : frame.edit.kind === 'projectAsset'
+              ? frame.edit.undo
+              : undefined;
       if (undo?.id !== assetId || seen.has(frame.frameId)) continue;
       seen.add(frame.frameId);
       const row = readAssetSnapshot(db, undo.id);
@@ -293,5 +295,7 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
 }
 
 export function retargetEditAssetHistory(db: Sqlite, sessionId: string, edit: SessionEdit): void {
+  if (edit.kind === 'participant')
+    for (const item of edit.undo.imports) retargetAssetHistory(db, sessionId, item.change.id);
   if (edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, edit.undo.id);
 }

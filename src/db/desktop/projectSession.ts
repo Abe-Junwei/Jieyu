@@ -1,3 +1,4 @@
+import { readCommittedHistory } from './sessionHistory';
 import { sweepExpiredProjectAssets } from './projectAssetPurge';
 import { resetAssetPreviews } from './projectAssetPreviews';
 import { randomUUID } from 'node:crypto';
@@ -173,7 +174,15 @@ export function reopenDesktopSession(sessionId: string): void {
   sessionEpoch += 1;
   current = undefined;
   try {
-    const project = openProject(folder);
+    // This refresh keeps history. Only the redo files owned by this live
+    // session may survive its normal startup sweep.
+    const held = new Set<string>();
+    for (const book of readCommittedHistory().books.get(sessionId)?.values() ?? []) {
+      for (const { edit } of book.redo)
+        if (edit.kind === 'participant')
+          for (const item of edit.undo.imports) if (item.redo) held.add(item.redo.relpath);
+    }
+    const project = openProject(folder, undefined, undefined, held);
     try {
       detachRecordingTextParents(project.db);
     } catch (error) {

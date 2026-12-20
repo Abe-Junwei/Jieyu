@@ -1035,6 +1035,13 @@ export const enUSDictionary = {
   'app.history.view': 'View related history',
   'app.history.safe': 'Jump to before the blocked step',
   'app.history.alignment': 'Resolve the pending source alignment first.',
+  'app.history.proofBlockTitle': 'Unable to undo this save',
+  'app.history.proofInUse':
+    'Another item uses the original. Resolve that reference before trying again.',
+  'app.history.proofUnchanged':
+    'The profile, original, evidence link and sensitivity label are unchanged.',
+  'app.history.proofReferenced':
+    'Another item uses the original. Resolve that reference before trying again. The profile, original, evidence link and sensitivity label are unchanged.',
   'app.history.stale': 'The content has changed. This step is unavailable.',
   'app.history.drop': 'Discard step',
   'app.history.dropWarning':
