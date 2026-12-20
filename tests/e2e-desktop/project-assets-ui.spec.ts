@@ -549,9 +549,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(projects).toHaveAttribute('aria-busy', 'false');
       const recycle = projects.getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true });
       await expect(recycle).toBeVisible();
-      await recycle.focus();
-      await expect(recycle).toBeFocused();
-      await recycle.press('Enter');
+      // The trailing actions move while the pane grows, even after aria-expanded changes.
+      await projects.evaluate(async (node) => {
+        const pane = node.closest('.app-side-pane')!;
+        await Promise.allSettled(pane.getAnimations().map((animation) => animation.finished));
+      });
+      if (locale === 'zh-CN') {
+        await recycle.focus();
+        await expect(recycle).toBeFocused();
+        await recycle.press('Enter');
+      } else {
+        await recycle.click();
+      }
       const restoreLabel = /^(Restore…|恢复…)$/;
       const center = page.locator('.desktop-project-center');
       await expect(center).toBeVisible();
