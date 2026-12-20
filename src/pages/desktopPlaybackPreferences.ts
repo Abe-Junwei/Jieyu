@@ -86,8 +86,10 @@ export function desktopSelectionRange(
   units: readonly DesktopPlaybackUnit[],
   ids: readonly string[],
 ) {
+  if (!ids.length) return null;
+  const wanted = new Set(ids);
   const selected = units
-    .filter((unit) => ids.includes(unit.id))
+    .filter((unit) => wanted.has(unit.id))
     .sort((a, b) => a.startTime - b.startTime);
   if (
     selected.length !== ids.length ||

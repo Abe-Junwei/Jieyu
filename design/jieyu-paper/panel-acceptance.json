@@ -529,24 +529,38 @@
     ]
   },
   {
-    "scope": "motion-workspace",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-15T12:14:02.767Z",
+    "scope": "timeline-keyboard",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-20T12:10:42.524Z",
     "light": {
-      "image": "e488f4d97878d185",
-      "focused": 20
+      "image": "8ef34d9ce440d214",
+      "focused": 1
     },
     "dark": {
-      "image": "9e4d288973e71b32",
-      "focused": 20
+      "image": "f66f15f8eb6f6996",
+      "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "bbf0d8619851c846",
-      "src/pages/DesktopTranscriptionLane.tsx": "3cb4e7864ec321f0"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "e43a29dfa027acf1"
     },
-    "keyboard": "工作区逐项检查焦点，播放操作菜单可用 Esc 收回。",
-    "error": "轨道位置反馈不产生独立错误，选区和保存状态另测。",
+    "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
+    "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
     "related": [
+      {
+        "scope": "motion-workspace",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-18T11:52:12.590Z",
+        "light": {
+          "image": "6ccfd86c8f1211ef",
+          "focused": 24
+        },
+        "dark": {
+          "image": "8a1beeffaf848e22",
+          "focused": 24
+        },
+        "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
+        "error": "说话人选择过期时保留中途写入，刷新后可重新打开菜单完成指派。"
+      },
       {
         "scope": "playback-actions",
         "spec": "tests/e2e-desktop/layer-records.spec.ts",
@@ -558,6 +572,21 @@
         "dark": {
           "image": "cfe3419ac5cf4c73",
           "focused": 12
+        }
+      },
+      {
+        "scope": "timeline-playback",
+        "spec": "tests/e2e-desktop/timeline-playback.spec.ts",
+        "keyboard": "播放中用键盘浏览，返回播放头后焦点恢复。单段、连续选区和跨小时试听都检查当前时间与焦点。",
+        "error": "播放头位于空白时保留原选择，焦点回到滚屏按钮。无时间和不连续选区拒绝试听。",
+        "capturedAt": "2026-12-20T12:11:29.288Z",
+        "light": {
+          "image": "e6bb55e49787181d",
+          "focused": 1
+        },
+        "dark": {
+          "image": "f0a271fbd736301a",
+          "focused": 1
         }
       }
     ]
@@ -2807,13 +2836,13 @@
     ]
   },
   {
-    "scope": "pending-assign",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+    "scope": "timeline-pending-keys",
+    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
     "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7c7638f3a6a6f0cf"
+      "src/pages/DesktopUntimedPendingGroups.tsx": "62b328a3ba6b7b8e"
     },
-    "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
-    "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
+    "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
+    "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。",
     "exceptions": {
       "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
       "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
@@ -2825,16 +2854,18 @@
       "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
       "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
       "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
-      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
+      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
+      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
     },
-    "capturedAt": "2026-12-12T14:18:03.816Z",
+    "capturedAt": "2026-12-20T08:42:18.360Z",
     "light": {
-      "image": "5ec06fe0c5299156",
-      "focused": 5
+      "image": "6eff1aff2303629f",
+      "focused": 1
     },
     "dark": {
-      "image": "4afe184c4b6ba8fe",
-      "focused": 5
+      "image": "df0e5d971c6882f4",
+      "focused": 1
     },
     "related": [
       {
@@ -2850,6 +2881,21 @@
           "focused": 4
         },
         "result": "实际测量开始、结束、取消和保存的对齐。"
+      },
+      {
+        "scope": "pending-assign",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
+        "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
+        "capturedAt": "2026-12-12T14:18:03.816Z",
+        "light": {
+          "image": "5ec06fe0c5299156",
+          "focused": 5
+        },
+        "dark": {
+          "image": "4afe184c4b6ba8fe",
+          "focused": 5
+        }
       }
     ]
   },
@@ -5369,25 +5415,42 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "density-wave",
-    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-20T06:01:54.403Z",
+    "scope": "timeline-keyboard-scroll",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-20T08:18:34.342Z",
     "light": {
-      "image": "4a88dece44628060",
+      "image": "49b35abc93221944",
       "focused": 1
     },
     "dark": {
-      "image": "e8c87f55beb63b65",
+      "image": "d9203c08ed402348",
       "focused": 1
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "2e1f3a1992992ff5"
+      "src/styles/pages/desktop-transcription-workspace.css": "059b345f5b1dd397"
     },
-    "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
-    "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。",
+    "keyboard": "墨色与青绿亮暗均连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
+    "error": "修正最下层获得焦点却不可见的情况，验证末层与首层均能回到视口，横向移动不跳转录音。",
     "exceptions": {
       "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
-    }
+    },
+    "related": [
+      {
+        "scope": "density-wave",
+        "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+        "capturedAt": "2026-12-20T06:01:54.403Z",
+        "light": {
+          "image": "4a88dece44628060",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e8c87f55beb63b65",
+          "focused": 1
+        },
+        "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
+        "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。"
+      }
+    ]
   },
   {
     "scope": "hour-ruler",
@@ -5430,6 +5493,46 @@
       "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
       "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
       "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
+    }
+  },
+  {
+    "scope": "timeline-point-keys",
+    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
+    "capturedAt": "2026-12-20T08:09:46.972Z",
+    "light": {
+      "image": "6369532ff90022e3",
+      "focused": 1
+    },
+    "dark": {
+      "image": "98e0037054cf060e",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionPointTrack.tsx": "0774edcf383a87fd"
+    },
+    "keyboard": "上下进出事件层，左右时间点间移动，Enter 编辑，Esc 返回标记，播放时间保持。",
+    "error": "点层浏览不触发写入，取消编辑复验焦点，未改变原有错误处理。",
+    "exceptions": {
+      "2669b2adc64c6004": "时间点菱形标记保留时间坐标、拖动命中区与原生按压状态。",
+      "e8cdde1c89cfd4c5": "点标签编辑器以时间点定位并自动聚焦，保留原有行内键盘提交和取消。"
+    }
+  },
+  {
+    "scope": "timeline-recovery",
+    "spec": "tests/e2e-desktop/timeline-focus.spec.ts",
+    "files": {
+      "src/pages/DesktopTranscriptionLane.tsx": "9141e566c3193a48"
+    },
+    "keyboard": "从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
+    "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。",
+    "capturedAt": "2026-12-20T09:16:40.522Z",
+    "light": {
+      "image": "828b5cf975886966",
+      "focused": 1
+    },
+    "dark": {
+      "image": "d5234628710de5dd",
+      "focused": 1
     }
   }
 ]

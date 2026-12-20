@@ -102,19 +102,26 @@ export function useDesktopWorkspaceTextDraft(
     failedKey.current = null;
     toast.showSaveState({ kind: 'idle' });
   }, [draft.draft?.unitId, toast]);
-  async function openBody(layerId: string, unitId: string, displayedBody: string) {
+  async function openBody(
+    layerId: string,
+    unitId: string,
+    displayedBody: string,
+    current?: () => boolean,
+  ) {
     const request = ++opening.current;
     const key = textKey(layerId, unitId);
     try {
-      await store.store.prepare?.(key, displayedBody);
+      const active = () => request === opening.current && (!current || current());
+      await store.store.prepare?.(key, displayedBody, current ? active : undefined);
+      if (!active()) return false;
       const row = await read.readTextDraft(unitId, layerId);
-      if (request !== opening.current) return false;
+      if (request !== opening.current || (current && !current())) return false;
       draft.syncSaved(key, displayedBody);
       if (row) draft.restore({ ...row, unitId: key }, displayedBody);
       toast.dismissToast('prepare-editor');
       return true;
     } catch (error) {
-      if (request !== opening.current) return false;
+      if (request !== opening.current || (current && !current())) return false;
       const changed = error instanceof Error && error.message === 'displayed text changed';
       toast.showToast(
         t(
@@ -136,4 +143,43 @@ export function useDesktopWorkspaceTextDraft(
     }
   }
   return { draft, textSave, openBody };
+}
+
+/** Selection previews are disposable. A split or undo can replace the ID before IPC returns. */
+export function useSelectedTextDraft(
+  read: ReturnType<typeof useDesktopProjectReadController>,
+  draft: ReturnType<typeof useDesktopWorkspaceTextDraft>['draft'],
+  unit: { id: string; text: string } | null,
+  locale: Locale,
+) {
+  const toast = useToast();
+  const layer = read.model?.layerId;
+  const latest = useRef({ read, draft, toast });
+  latest.current = { read, draft, toast };
+  useEffect(() => {
+    if (!unit || !layer) return;
+    const key = textKey(layer, unit.id);
+    let current = true;
+    latest.current.draft.syncSaved(key, unit.text);
+    void latest.current.read.readTextDraft(unit.id, layer).then(
+      (row) => {
+        if (current && row) latest.current.draft.restore({ ...row, unitId: key }, unit.text);
+      },
+      (error: unknown) => {
+        // An undo can remove the row before the refreshed selection reaches React.
+        // This passive read has no draft to restore. Explicit openBody still reports errors.
+        if (error instanceof Error && /(?:^|: )unit is missing$/.test(error.message)) return;
+        if (current)
+          latest.current.toast.showToast(
+            t(locale, 'app.desktopTranscription.prepareTextFailed'),
+            'error',
+            undefined,
+            'prepare-editor',
+          );
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [read.sessionId, layer, unit, locale]);
 }

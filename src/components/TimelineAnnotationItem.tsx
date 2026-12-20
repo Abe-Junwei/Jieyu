@@ -41,6 +41,12 @@ export interface TimelineAnnotationItemProps {
   textFlow?: 'wrap' | undefined;
   /** Marks the element with `data-unit-id` and makes it focusable from script (focus return). */
   unitId?: string;
+  navigation?:
+    | Pick<
+        React.HTMLAttributes<HTMLElement>,
+        'aria-description' | 'tabIndex' | 'onFocus' | 'onBlur' | 'onKeyDownCapture'
+      >
+    | undefined;
   left: number | string;
   width: number | string;
   isSelected: boolean;
@@ -111,6 +117,7 @@ export interface TimelineAnnotationItemProps {
 
 export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   unitId,
+  navigation,
   left,
   width,
   isSelected,
@@ -262,9 +269,16 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           ...frameStyle,
         }}
         dir={contentDirection}
-        role={speakerName ? 'group' : undefined}
-        aria-label={speakerName ? `${speakerName}\n${draft || title}` : undefined}
+        role={speakerName || navigation ? 'group' : undefined}
+        aria-label={
+          speakerName
+            ? `${speakerName}\n${draft || title}`
+            : navigation
+              ? draft || title
+              : undefined
+        }
         {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
+        {...navigation}
         onPointerDown={onAlignmentPointerDown}
         onClick={(event) => {
           if (

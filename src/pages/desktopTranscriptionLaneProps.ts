@@ -1,3 +1,4 @@
+import type { timelinePlayback } from './desktopTimelinePlayback';
 import type {
   MutableRefObject,
   PointerEvent as ReactPointerEvent,
@@ -58,6 +59,8 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   addDisabled?: boolean;
   onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onPreserveBody?: () => Promise<boolean>;
+  timelineKeys?: ReturnType<typeof timelinePlayback>['keys'];
+  revealTime?: (seconds: number) => void;
   onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers, seek?: boolean) => void;
   onSelectUnits: (units: readonly DesktopPlaybackUnit[]) => void;
   onClearSelection: () => void;
@@ -88,7 +91,12 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   /** Layer id of an open recording. Folding it away must ask first. */
   openAudioLayerId?: string | null;
   /** A body editor opened on `layerId`'s text of `unitId`: bring back its stored draft. */
-  onOpenBody: (layerId: string, unitId: string, savedText: string) => Promise<boolean>;
+  onOpenBody: (
+    layerId: string,
+    unitId: string,
+    savedText: string,
+    current?: () => boolean,
+  ) => Promise<boolean>;
   onLaneHeight?: (layerId: string, height: number) => void;
   onLayerStyle?: (layerId: string, change: LayerStyleChange) => void;
   loadOrthographies?: (

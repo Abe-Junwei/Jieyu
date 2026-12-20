@@ -28,6 +28,7 @@ import { textKey } from './desktopTranscriptionTextKey';
 /** Main text cards own their draft surface, selection gestures and keyboard adaptation. */
 export function DesktopTranscriptionMainCards({
   props,
+  navigation,
   edges,
   duration,
   editing,
@@ -39,6 +40,7 @@ export function DesktopTranscriptionMainCards({
   excludedIds,
   textLayout,
 }: {
+  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
   excludedIds: ReadonlySet<string>;
   textLayout?: DesktopTextViewport | undefined;
   props: Pick<
@@ -88,7 +90,9 @@ export function DesktopTranscriptionMainCards({
               pixelFrame,
               textLayout.scrollLeft,
               textLayout.viewportWidth,
-              sameCard(editing, mainCard(unit.id)) || unit.id === props.selectedUnitId,
+              sameCard(editing, mainCard(unit.id)) ||
+                unit.id === props.selectedUnitId ||
+                navigation(props.layerId ?? '', unit.id, true)?.tabIndex === 0,
             )
           )
             return null;
@@ -119,6 +123,7 @@ export function DesktopTranscriptionMainCards({
                 editorDisabled={props.bodyDisabled === true}
                 key={unit.id}
                 unitId={unit.id}
+                navigation={navigation(props.layerId ?? '', unit.id)}
                 left={frame.left ?? 0}
                 width={frame.width ?? 0}
                 isSelected={shownSelected}
@@ -241,6 +246,7 @@ export function DesktopTranscriptionMainCards({
 
 export function DesktopTranscriptionMainPendingGroups({
   source,
+  navigation,
   groups,
   onPick,
   onCommit,
@@ -250,6 +256,7 @@ export function DesktopTranscriptionMainPendingGroups({
   onStopEdit,
 }: {
   source: ComponentProps<typeof DesktopTranscriptionLane>;
+  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
   groups: readonly UntimedGroup[];
   editing: LayerCardRef | null;
   onStartEdit: (card: LayerCardRef, text: string) => void;
@@ -260,6 +267,7 @@ export function DesktopTranscriptionMainPendingGroups({
 }) {
   return source.layerId && groups.length ? (
     <DesktopUntimedPendingGroups
+      navigation={navigation}
       metadata={source.lanes?.metadata}
       speakerName={source.lanes?.nameOf}
       locale={source.locale}

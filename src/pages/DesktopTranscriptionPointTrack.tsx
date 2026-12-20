@@ -21,6 +21,7 @@ export function formatPointReadout(timeMs: number): string {
 }
 
 export function DesktopTranscriptionPointTrack(props: {
+  navigation?: import('./useDesktopTimelineNavigation').TimelineNavigation | undefined;
   locale: Locale;
   layerId: string;
   points: readonly PointView[];
@@ -111,6 +112,7 @@ export function DesktopTranscriptionPointTrack(props: {
               <button
                 type="button"
                 className="desktop-tx-pin__mark"
+                {...props.navigation?.(props.layerId, point.id)}
                 aria-label={
                   point.label.trim().length > 0
                     ? point.label
@@ -121,6 +123,7 @@ export function DesktopTranscriptionPointTrack(props: {
               {editing ? (
                 <input
                   className="desktop-tx-pin__input"
+                  onKeyDownCapture={props.navigation?.(props.layerId, point.id)?.onKeyDownCapture}
                   value={props.pointsApi.draft}
                   autoFocus
                   onChange={(event) => props.pointsApi.setDraft(event.target.value)}
