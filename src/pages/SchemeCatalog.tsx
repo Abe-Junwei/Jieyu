@@ -1,6 +1,4 @@
 import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { LanguageProfileMenu } from './LanguageDirectoryRowActions';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopSchemes } from './DesktopSchemes';
 import { t, useLocale } from '../i18n';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -35,21 +33,14 @@ export function SchemeCatalog({
             </h2>
             <div className="info-actions">
               <PanelButton
-                variant="ghost"
+                variant="subtle"
+                icon="Plus"
                 data-create-scheme
                 disabled={model.recordOpen}
                 onClick={() => edit('new')}
               >
                 {t(locale, 'app.directory.newScheme')}
               </PanelButton>
-              {featureFlags.desktopProjectInfoLayoutEnabled && schemes.length > 0 && (
-                <LanguageProfileMenu
-                  scheme
-                  name={context.label}
-                  disabled={model.recordOpen}
-                  onAction={() => edit('removeScheme')}
-                />
-              )}
             </div>
           </header>
           {!schemes.length && (

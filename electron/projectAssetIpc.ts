@@ -1,9 +1,10 @@
+import { projectTask } from './projectClose';
 import { randomUUID } from 'node:crypto';
 import { probeVendorRaw } from './vendorRaw';
-import { probeSilentVideo } from './silentVideoProbe';
+import { probePreviewDuration, probeSilentVideo } from './silentVideoProbe';
 import { probeDesktopMedia } from './mediaProbe';
 import { resetAssetPreviews } from '../src/db/desktop/projectAssetPreviews';
-import { dialog, ipcMain, type WebContents } from 'electron';
+import { dialog, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import {
   prepareAssetCandidate,
   describeAssetCandidate,
@@ -39,7 +40,7 @@ export function registerProjectAssetIpc(ffmpeg: string | null): void {
   );
   ipcMain.handle(
     'desktop:choose-project-asset',
-    async (event, sessionId: unknown, requestId: unknown) => {
+    projectTask(async (event: IpcMainInvokeEvent, sessionId: unknown, requestId: unknown) => {
       if (typeof sessionId !== 'string') throw new Error('project session required');
       if (requestId !== undefined && (typeof requestId !== 'string' || requestId.length > 128))
         throw new Error('asset choice required');
@@ -77,6 +78,15 @@ export function registerProjectAssetIpc(ffmpeg: string | null): void {
           },
           (file, signal) =>
             probeSilentVideo(sender, sessionId, file, AbortSignal.any([signal, controller.signal])),
+          (file, signal, video) =>
+            probePreviewDuration(
+              sender,
+              sessionId,
+              file,
+              AbortSignal.any([signal, controller.signal]),
+              video,
+              true,
+            ),
         );
         try {
           return describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);
@@ -90,6 +100,6 @@ export function registerProjectAssetIpc(ffmpeg: string | null): void {
       } finally {
         choices.delete(key);
       }
-    },
+    }),
   );
 }

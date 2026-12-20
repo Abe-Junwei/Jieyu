@@ -1,4 +1,3 @@
-import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useEffect, useRef, useState } from 'react';
 import type { Blocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -14,18 +13,19 @@ import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
 import {
   metadataUpdateInput,
+  invalidMetadataSection,
   type DirectoryData,
   readDirectory,
   mergeDirectoryLists,
   metadataLists,
   existingCreationFields,
   metadataFieldsChanged,
-  formatMetadataLanguageUses,
+  languageUseError,
 } from './desktopMetadataDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { useToast } from '../contexts/ToastContext';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 export function useDesktopMetadataController(
   host: DesktopReadHost,
   sessionId: string,
@@ -128,16 +128,17 @@ export function useDesktopMetadataController(
       name !== dashboardTitle(snapshot.title, locale) ||
       metadataFieldsChanged(snapshot, languageFields, fieldValues));
   const blocker = useRef<Blocker>(null);
-  const complete = async (saved?: MetadataSnapshot) => {
+  const complete = async (saved?: MetadataSnapshot, closing = false) => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
-    if (onSaved && !blocker.current?.proceed) {
+    if (closing || (onSaved && !blocker.current?.proceed)) {
       if (saved) adopt(saved, catalog);
       else await refresh();
       if (!current()) return;
       setUnknown(false);
       setLeaving(false);
-      onSaved();
+      if (closing) return;
+      onSaved?.();
     } else onClose();
     blocker.current?.proceed?.();
     if (openingSource && refreshed) return;
@@ -146,20 +147,19 @@ export function useDesktopMetadataController(
       refreshed ? 'success' : 'warning',
     );
   };
-  const save = async (reveal?: (section: 'basic' | 'languages' | 'custom') => void) => {
+  const save = async (
+    reveal?: (section: 'basic' | 'languages' | 'custom') => void,
+    closing = false,
+  ) => {
     if (!snapshot || pending.current || unknown || conflict) return;
     setErrorText(null);
     setValidationAttempt((value) => value + 1);
     if (!dirty) return onClose();
-    if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
+    const invalid = invalidMetadataSection(name, lists, definitions, fieldValues);
+    if (invalid) {
       setLeaving(false);
-      reveal?.(!name.trim() ? 'basic' : 'languages');
-      return;
-    }
-    if (!validDesktopFields(definitions, fieldValues)) {
-      setLeaving(false);
-      reveal?.('custom');
-      return;
+      reveal?.(invalid);
+      return 'invalid' as const;
     }
     const input = metadataUpdateInput(snapshot, languageFields, name, description, fieldValues);
     const attempt = { ...input, operationId: globalThis.crypto.randomUUID() };
@@ -170,13 +170,15 @@ export function useDesktopMetadataController(
       const saved = await (kind === 'project'
         ? client.updateProjectMetadata(sessionId, input, attempt.operationId)
         : client.updateManuscriptMetadata(sessionId, input, attempt.operationId));
-      if (current()) await complete(saved);
+      if (current()) await complete(saved, closing);
+      return 'saved' as const;
     } catch (error) {
       if (!current()) return;
       setLeaving(false);
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         setErrorText(null);
         setUnknown(true);
+        return 'saveUnknown' as const;
       } else {
         try {
           const latest = await read();
@@ -188,19 +190,11 @@ export function useDesktopMetadataController(
             setErrorText(null);
             setConflict(latest);
             await emitDesktopDomainEvent({ type: 'project.metadataObserved', sessionId });
-            return;
+            return 'conflict' as const;
           } else if (current() && kind === 'manuscript') {
-            const uses = await client.getMetadataLanguageUses(sessionId, kind, {
-              id,
-              objectLanguages: input.patch.objectLanguages,
-              workingLanguages: input.patch.workingLanguages,
-            });
-            if (current() && uses.length > 0) {
-              setErrorText(
-                tf(locale, 'app.metadata.languageInUse', {
-                  uses: formatMetadataLanguageUses(uses, catalog, locale),
-                }),
-              );
+            const message = await languageUseError(client, sessionId, input, catalog, locale);
+            if (current() && message) {
+              setErrorText(message);
               return;
             }
           }
@@ -214,7 +208,7 @@ export function useDesktopMetadataController(
       if (live.current) setBusy(false);
     }
   };
-  const check = async () => {
+  const check = async (closing = false) => {
     const attempt = request.current;
     if (!attempt || pending.current) return;
     pending.current = true;
@@ -222,10 +216,14 @@ export function useDesktopMetadataController(
     try {
       const result = await client.inspectMetadataUpdate(sessionId, kind, attempt);
       if (!current()) return;
-      if (result.status === 'committed') await complete();
-      else if (result.status === 'not-submitted') {
+      if (result.status === 'committed') {
+        await complete(undefined, closing);
+        return 'saved' as const;
+      }
+      if (result.status === 'not-submitted') {
         setUnknown(false);
         request.current = null;
+        return 'saveFailed' as const;
       }
     } catch {
       // The panel already shows the pending outcome and keeps the check action available.
@@ -233,6 +231,7 @@ export function useDesktopMetadataController(
       pending.current = false;
       if (live.current) setBusy(false);
     }
+    return 'saveUnknown' as const;
   };
   return {
     guard: { host, dirty, busy, unknown: unknown || recordOpen, setLeaving, blockerRef: blocker },

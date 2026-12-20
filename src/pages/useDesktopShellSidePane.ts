@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -57,23 +58,34 @@ export function useDesktopShellSidePane() {
     isTranscriptionRoute && featureFlags.desktopTranscriptionWorkspaceEnabled;
   const shellBodyRef = useRef<HTMLDivElement | null>(null);
   const shellDragCleanupRef = useRef<(() => void) | null>(null);
-  const [isSidePaneCollapsed, setIsSidePaneCollapsed] = useState(
+  const [dockedCollapsed, setDockedCollapsed] = useState(
     () => readLocalStorageValue(SIDE_PANE_COLLAPSED_KEY) === '1',
   );
   const [sidePaneWidth, setSidePaneWidth] = useState(readPersistedSidePaneWidth);
   const [dashboardNarrow, setDashboardNarrow] = useState(false);
-  useEffect(() => {
+  // The narrow dashboard uses a temporary overlay. Window sizing during startup
+  // and toggling that overlay must both preserve the docked pane preference.
+  const [overlayCollapsed, setOverlayCollapsed] = useState(true);
+  const overlay = dashboardContextPane && dashboardNarrow;
+  const isSidePaneCollapsed = overlay ? overlayCollapsed : dockedCollapsed;
+  const setIsSidePaneCollapsed = overlay ? setOverlayCollapsed : setDockedCollapsed;
+  useLayoutEffect(() => {
+    if (desktopContextPane && featureFlags.desktopInterlocutorsEnabled) {
+      const reveal = () => setDockedCollapsed(false);
+      window.addEventListener('jieyu:show-conflicts', reveal);
+      return () => window.removeEventListener('jieyu:show-conflicts', reveal);
+    }
     if (!dashboardContextPane) return;
     const media = window.matchMedia?.('(max-width: 1024px)');
     if (!media) return;
     const update = () => {
       setDashboardNarrow(media.matches);
-      if (media.matches) setIsSidePaneCollapsed(true);
+      if (media.matches) setOverlayCollapsed(true);
     };
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, [dashboardContextPane, session, location.search]);
+  }, [dashboardContextPane, desktopContextPane, session, location.search]);
   const shownPaneWidth = dashboardContextPane
     ? SIDE_PANE_DEFAULT_WIDTH
     : desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH
@@ -82,11 +94,11 @@ export function useDesktopShellSidePane() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(SIDE_PANE_COLLAPSED_KEY, isSidePaneCollapsed ? '1' : '0');
+      window.localStorage.setItem(SIDE_PANE_COLLAPSED_KEY, dockedCollapsed ? '1' : '0');
     } catch {
       // Ignore persistence failures and keep the in-memory panel state.
     }
-  }, [isSidePaneCollapsed]);
+  }, [dockedCollapsed]);
 
   useEffect(() => {
     try {

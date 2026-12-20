@@ -65,7 +65,7 @@ it('replaces an expired split preview and requires record assignments again', as
   const preview = {
     baseline: 'first',
     layers: [{ layerId: 'ly', name: { en: 'Text' }, body: 'abcd', draft: null, baseBody: null }],
-    recordFields: [{ unitId: 'u', layerId: null, field: 'addressee' as const, value: 'Ada' }],
+    recordFields: [{ unitId: 'u', layerId: 'ly', field: 'actualForm' as const, value: 'Ada' }],
   };
   function Harness() {
     const [offer, setOffer] = useState<SplitOffer | null>({
@@ -100,7 +100,7 @@ it('replaces an expired split preview and requires record assignments again', as
         if (write.baseline === 'first') throw new Error('split record base changed');
         expect(args).toMatchObject({
           baseline: 'fresh',
-          recordChoices: [{ unitId: 'u', layerId: null, field: 'addressee', side: 'right' }],
+          recordChoices: [{ unitId: 'u', layerId: 'ly', field: 'actualForm', side: 'right' }],
         });
         return { recordingCount: 0 };
       },

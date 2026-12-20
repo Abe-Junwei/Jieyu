@@ -14,6 +14,7 @@ export interface Manuscript {
   mediaId: string | null;
   /** Positive creation evidence carried by the project; absence means unknown. */
   textOrigin?: true;
+  importRetracted?: true;
   videoOnly?: true;
   exportTimelineMode: 'document' | 'media' | null;
   tierRoles: Record<string, string>;
@@ -38,6 +39,7 @@ interface ManuscriptRow {
   asset_id: string | null;
   media_id: string | null;
   text_origin?: 0 | 1;
+  import_retracted: 0 | 1;
   video_only?: 0 | 1;
   export_timeline_mode: string | null;
   tier_roles_json: string;
@@ -49,23 +51,35 @@ interface ManuscriptRow {
   updated_at: string;
 }
 
-const MANUSCRIPT_COLUMNS = `id, title_json, asset_id, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id,
+const MANUSCRIPT_COLUMNS = `id, import_retracted, title_json, asset_id, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id,
   (SELECT media_qualification_status IS 'ready-video-only' FROM project_assets WHERE id=manuscripts.asset_id) AS video_only,
   export_timeline_mode, tier_roles_json,
   lifecycle_generation, deleted_at, retain_until, reminder_shown_at, created_at, updated_at`;
 
-export function createManuscript(db: SqliteDatabase, input: ManuscriptCreate): Manuscript {
+export function createManuscript(
+  db: SqliteDatabase,
+  input: ManuscriptCreate,
+  origin?: 'directText',
+): Manuscript {
   const id = randomUUID();
   const now = new Date().toISOString();
   const write = db.transaction(() => {
     const assetId = resolveManuscriptSource(db, input);
     db.prepare(
-      `INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?)`,
-    ).run(id, JSON.stringify(input.title), assetId, now, now);
+      `INSERT INTO manuscripts (id, title_json, asset_id, direct_text, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(id, JSON.stringify(input.title), assetId, origin === 'directText' ? 1 : 0, now, now);
     writeRequiredFieldValues(db, 'manuscript', id, input.fieldValues);
     const manuscript = getManuscript(db, id);
-    if (!manuscript || manuscript.assetId !== assetId)
+    if (
+      !manuscript ||
+      manuscript.assetId !== assetId ||
+      db
+        .prepare(
+          "SELECT 1 FROM manuscripts WHERE id=? AND direct_text=? AND cloud_processing='unknown'",
+        )
+        .get(id, origin === 'directText' ? 1 : 0) === undefined
+    )
       throw new Error('manuscript readback failed');
     return manuscript;
   });
@@ -516,6 +530,7 @@ export function retimeManuscript(
 function mapManuscript(row: ManuscriptRow): Manuscript {
   const mode = row.export_timeline_mode;
   return {
+    ...(row.import_retracted === 1 ? { importRetracted: true as const } : {}),
     id: row.id,
     title: readStringMap(row.title_json),
     assetId: row.asset_id,

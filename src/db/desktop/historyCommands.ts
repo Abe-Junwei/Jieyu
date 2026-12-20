@@ -1,3 +1,4 @@
+import { beginSourceReplay } from './manuscriptDirectTextHistory';
 import { historyPath, type HistoryJumpRequest, type HistoryTarget } from './historyJump';
 import { retargetEditAssetHistory } from './projectAssetHistory';
 import { retargetMetadataHistory } from './projectMetadata';
@@ -62,11 +63,13 @@ function replayStep(
 ) {
   for (const scope of frame.scopeIds) assertScope(db, scope);
   try {
+    const finish = beginSourceReplay(db, sessionId, frame, direction);
     const next =
       direction === 'undo'
         ? { value: applyUndo(db, frame.edit), edit: frame.edit }
         : applyRedo(db, frame.edit);
     moveHistoryFrame(sessionId, frame, direction, next.edit);
+    finish?.();
     if (
       frame.edit.kind === 'metadata' ||
       frame.edit.kind === 'fieldValue' ||
@@ -88,7 +91,7 @@ function replayStep(
 
 export interface JumpBlocked {
   status: 'blocked';
-  reason: 'shared' | 'stale' | 'alignment';
+  reason: 'shared' | 'stale' | 'alignment' | 'proofReferenced';
   scopeId: HistoryScope;
   frameId: string;
   safeSteps: number;
@@ -159,6 +162,8 @@ export function jumpHistory(
         try {
           replayStep(db, sessionId, frame, direction);
         } catch (error) {
+          if (error instanceof Error && error.message === 'participant proof referenced')
+            throw blocked('proofReferenced', input.scopeId);
           if (error instanceof StaleEditError) throw blocked('stale', input.scopeId);
           throw error;
         }

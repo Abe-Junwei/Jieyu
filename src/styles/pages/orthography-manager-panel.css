@@ -215,7 +215,7 @@
 }
 
 .om-shell .om-list .om-list-item:hover {
-  background: color-mix(in srgb, var(--accent-soft, var(--state-info-bg)) 40%, transparent);
+  background: var(--gray-3);
 }
 
 .om-shell .om-list .om-list-item:focus-visible {
@@ -228,7 +228,7 @@
 }
 
 .om-shell .om-list .om-list-item.om-list-item-active {
-  background: var(--accent-soft, var(--state-info-bg));
+  background: var(--theme-accent-tint);
   border-color: transparent;
   font-weight: 600;
 }

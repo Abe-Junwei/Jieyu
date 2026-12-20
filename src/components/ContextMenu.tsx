@@ -24,8 +24,10 @@ export interface ContextMenuItem {
   id?: string;
   label: string;
   icon?: ReactNode;
+  content?: (close: () => void) => ReactNode;
   submenuClassName?: string;
-  selectionState?: 'selected' | 'unselected';
+  selectionState?: 'selected' | 'unselected' | 'mixed';
+  multiSelect?: boolean;
   selectionVariant?: 'dot' | 'check';
   meta?: string;
   shortcut?: string;
@@ -59,7 +61,7 @@ interface ContextMenuProps {
 }
 
 function focusSubmenuEntry(panel: HTMLDivElement | null | undefined) {
-  panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  panel?.querySelector<HTMLElement>('[data-menu-entry],button:not(:disabled)')?.focus();
 }
 
 export const ContextMenu = memo(function ContextMenu({
@@ -230,6 +232,14 @@ export const ContextMenu = memo(function ContextMenu({
     cancelSubmenuClose();
     submenuCloseTimer.current = setTimeout(() => {
       submenuCloseTimer.current = null;
+      if (
+        submenuRefs.current.some(
+          (panel) =>
+            panel?.querySelector('[data-menu-entry]') &&
+            (panel.contains(document.activeElement) || panel.querySelector('[aria-busy="true"]')),
+        )
+      )
+        return;
       setSubmenus((prev) => prev.slice(0, depth));
     }, 280);
   };
@@ -270,6 +280,14 @@ export const ContextMenu = memo(function ContextMenu({
 
   useEffect(() => {
     const handler = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent && e.isComposing) return;
+      if (
+        [ref.current, ...submenuRefs.current].some((panel) =>
+          panel?.querySelector('[data-menu-entry]'),
+        ) &&
+        document.querySelector('[role="dialog"][aria-modal="true"]')
+      )
+        return;
       if (e instanceof KeyboardEvent && e.key === 'Escape') {
         onClose();
         return;
@@ -303,6 +321,12 @@ export const ContextMenu = memo(function ContextMenu({
   ) =>
     menuItems.map((item, index) => {
       const itemPath = [...parentPath, index];
+      if (item.content)
+        return (
+          <div key={item.id ?? index} role="none">
+            {item.content(onClose)}
+          </div>
+        );
       if (item.searchField) {
         return (
           <div
@@ -363,8 +387,20 @@ export const ContextMenu = memo(function ContextMenu({
             aria-description={item.disabledReason}
             aria-label={item.label}
             {...(item.testId !== undefined ? { 'data-testid': item.testId } : {})}
-            role={item.selectionState ? 'menuitemradio' : 'menuitem'}
-            aria-checked={item.selectionState ? item.selectionState === 'selected' : undefined}
+            role={
+              item.multiSelect
+                ? 'menuitemcheckbox'
+                : item.selectionState
+                  ? 'menuitemradio'
+                  : 'menuitem'
+            }
+            aria-checked={
+              item.selectionState === 'mixed'
+                ? 'mixed'
+                : item.selectionState
+                  ? item.selectionState === 'selected'
+                  : undefined
+            }
             aria-haspopup={item.children && item.children.length > 0 ? 'menu' : undefined}
             aria-expanded={
               item.children && item.children.length > 0
@@ -409,7 +445,7 @@ export const ContextMenu = memo(function ContextMenu({
                     item.selectionVariant === 'check'
                       ? 'context-menu-item-selection-check'
                       : 'context-menu-item-selection-dot',
-                    item.selectionState === 'selected'
+                    item.selectionState !== 'unselected'
                       ? 'context-menu-item-selection-selected'
                       : '',
                   ]
@@ -417,8 +453,12 @@ export const ContextMenu = memo(function ContextMenu({
                     .join(' ')}
                   aria-hidden="true"
                 >
-                  {item.selectionVariant === 'check' && (
-                    <CheckIcon className="context-menu-item-selection-check-icon" />
+                  {item.selectionState === 'mixed' ? (
+                    <span>−</span>
+                  ) : (
+                    item.selectionVariant === 'check' && (
+                      <CheckIcon className="context-menu-item-selection-check-icon" />
+                    )
                   )}
                 </span>
               ) : item.icon ? (

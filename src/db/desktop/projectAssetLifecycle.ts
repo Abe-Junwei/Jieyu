@@ -15,6 +15,7 @@ export interface AssetLifecycleEdit extends AssetEdit {
   assetExpectedGeneration: number;
 }
 export interface AssetUsage {
+  consentAssetIds: string[];
   links: AssetSnapshot['links'];
   manuscriptIds: string[];
   sourceIds: string[];
@@ -28,6 +29,11 @@ export function projectAssetUsage(db: Sqlite, assetId: string): AssetUsage {
   const ids = (sql: string, value: string) =>
     (db.prepare(sql).all(value) as { id: string }[]).map((row) => row.id);
   const usage: AssetUsage = {
+    // Report only the requested asset, never the identities behind a consent record.
+    consentAssetIds: ids(
+      'SELECT DISTINCT asset_id AS id FROM speaker_consent_evidence WHERE asset_id=?',
+      assetId,
+    ),
     links: snapshot.links,
     manuscriptIds: [],
     sourceIds: [],

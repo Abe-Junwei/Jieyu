@@ -1,3 +1,4 @@
+import { readSpeakerAssignmentBasis } from './speakerAssign';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -180,7 +181,14 @@ describe('desktop edit receipts', () => {
         return value;
       },
     });
-    const payload = { name: '阿达', unitIds: [id], operationId: 'stable-person' };
+    const payload = {
+      name: '阿达',
+      unitIds: [id],
+      operationId: 'stable-person',
+      assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
+        unitIds: [id],
+      }),
+    };
     const made = await client.createAndAssignSpeaker(session.sessionId, payload);
     expect(await client.createAndAssignSpeaker(session.sessionId, payload)).toEqual(made);
     expect(rows(session.sessionId, 'speakers')).toBe(1);

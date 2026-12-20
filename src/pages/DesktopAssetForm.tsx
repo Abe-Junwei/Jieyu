@@ -1,3 +1,4 @@
+import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
@@ -150,6 +151,12 @@ export function DesktopAssetForm({
             )}
           </>
         )}
+        {model.snapshot && !model.loadFailed && (
+          <DesktopAssetSensitivity
+            mode="info"
+            value={(model.conflict ?? model.snapshot).sensitivity}
+          />
+        )}
         {!model.captureEnabled && item && <p>{assetMetadata(item.content, locale)}</p>}
         {!model.captureEnabled && model.snapshot && (
           <p>{assetModified(model.snapshot.asset, locale)}</p>
@@ -159,7 +166,12 @@ export function DesktopAssetForm({
           <>
             <div className="metadata-source" role="alert">
               <span>{t(locale, 'app.workspace.loadFailed')}</span>
-              <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+              <PanelButton
+                variant="subtle"
+                icon="RotateCcw"
+                size="compact"
+                onClick={() => void model.load()}
+              >
                 {t(locale, 'app.dashboard.retry')}
               </PanelButton>
             </div>
@@ -283,7 +295,9 @@ export function DesktopAssetForm({
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>
             <p>{model.conflict.asset.display_name}</p>
-            <PanelButton onClick={model.useLatest}>{t(locale, 'app.metadata.latest')}</PanelButton>
+            <PanelButton variant="subtle" onClick={model.useLatest}>
+              {t(locale, 'app.metadata.latest')}
+            </PanelButton>
           </div>
         )}
       </ModalPanel>

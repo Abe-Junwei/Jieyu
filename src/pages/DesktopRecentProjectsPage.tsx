@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -13,6 +14,14 @@ export function DesktopRecentProjectsPage({
   onCreate: () => void;
 }) {
   const locale = useLocale();
+  const retrying = useRef(false);
+  const retry = useRef<HTMLButtonElement>(null);
+  const openFolder = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!retrying.current || actions.busy) return;
+    retrying.current = false;
+    if (document.activeElement === document.body) (retry.current ?? openFolder.current)?.focus();
+  }, [actions.busy, actions.unavailable]);
   return (
     <section className="desktop-recent-projects" aria-busy={actions.busy}>
       <DesktopPageHeader title={t(locale, 'app.workspace.projects')}>
@@ -31,7 +40,15 @@ export function DesktopRecentProjectsPage({
         {actions.unavailable && !actions.busy && (
           <div className="desktop-collection-state" role="alert">
             <p>{t(locale, 'app.dashboard.unavailable')}</p>
-            <PanelButton onClick={() => void actions.reload()}>
+            <PanelButton
+              variant="subtle"
+              icon="RotateCcw"
+              ref={retry}
+              onClick={() => {
+                retrying.current = true;
+                void actions.reload();
+              }}
+            >
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </div>
@@ -40,7 +57,12 @@ export function DesktopRecentProjectsPage({
           <PanelButton variant="primary" disabled={actions.busy} onClick={onCreate}>
             {t(locale, 'app.dashboard.newProject')}
           </PanelButton>
-          <PanelButton disabled={actions.busy} onClick={() => void actions.choose()}>
+          <PanelButton
+            ref={openFolder}
+            data-open-project=""
+            disabled={actions.busy}
+            onClick={() => void actions.choose()}
+          >
             {t(locale, 'app.dashboard.openFolder')}
           </PanelButton>
           {featureFlags.desktopVideoAnnotationEnabled && actions.openExchange && (

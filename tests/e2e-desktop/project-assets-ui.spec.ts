@@ -113,7 +113,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await expect(panel.locator('.desktop-asset-item')).toHaveCount(0);
           await capturePanelThemes(page.locator('.desktop-dashboard'), 'assets-load-error');
         }
-        await state.getByRole('button', { name: /^(Retry|重试)$/ }).click();
+        const retry = state.getByRole('button', { name: /^(Retry|重试)$/ });
+        await expect(retry).toHaveClass(/panel-button--subtle/);
+        await retry.press('Enter');
         await expect(state).toHaveCount(0);
         await expect(panel.locator('.desktop-asset-item').first()).toBeVisible();
       };
@@ -278,6 +280,12 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(page.locator('.jieyu-icon-tip')).toBeVisible();
       await expect(assetCard).toHaveCSS('box-shadow', 'none');
       await capturePanelThemes(assetCard, 'asset-card-actions');
+      const entryMenu = assetCard.locator('.dashboard-entry-menu');
+      await entryMenu.press('Enter');
+      const actions = page.getByRole('menu');
+      await expect(actions.getByRole('menuitem').nth(3)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(entryMenu).toBeFocused();
       const filter = page.getByRole('combobox', { name: /^(Asset type|资料类型)$/ });
       await filter.selectOption('image');
       await expect(page.locator('.desktop-asset-item')).toHaveCount(2);
@@ -531,14 +539,32 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletion.getByRole('button', { name: /^(Move to deleted|移入已删除)$/ }).click();
       await expect(deletion).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
+      // Reopening can restore the narrow window used for the 140% layout check.
+      // Use the docked project pane for the recycle-bin round trip.
+      await page.setViewportSize({ width: 1280, height: 800 });
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
       if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
-      await page
-        .locator('.dashboard-project-actions')
-        .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
-        .click();
+      await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
+      const projects = page.locator('.dashboard-projects');
+      await expect(projects).toHaveAttribute('aria-busy', 'false');
+      const recycle = projects.getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true });
+      await expect(recycle).toBeVisible();
+      // The trailing actions move while the pane grows, even after aria-expanded changes.
+      await projects.evaluate(async (node) => {
+        const pane = node.closest('.app-side-pane')!;
+        await Promise.allSettled(pane.getAnimations().map((animation) => animation.finished));
+      });
+      if (locale === 'zh-CN') {
+        await recycle.focus();
+        await expect(recycle).toBeFocused();
+        await recycle.press('Enter');
+      } else {
+        await recycle.click();
+      }
       const restoreLabel = /^(Restore…|恢复…)$/;
-      const deletedDocument = page
+      const center = page.locator('.desktop-project-center');
+      await expect(center).toBeVisible();
+      const deletedDocument = center
         .locator('.project-center-item')
         .filter({ hasText: 'Synthetic document' });
       await deletedDocument.hover();
@@ -596,7 +622,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await expect(
           page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }),
         ).toBeFocused();
-        // This window only reads the reopened fixture. Exit explicitly so the
+        await read.locator('input[type=file]').setInputFiles({
+          name: 'lexicon-audit.txt',
+          mimeType: 'text/plain',
+          buffer: Buffer.from('Synthetic lexical attachment'),
+        });
+        const removeAttachment = read.getByRole('button', { name: /^(Remove attachment|移除附件)$/ });
+        await expect(removeAttachment).toBeVisible();
+        await capturePanelThemes(read, 'lexicon-attachment');
+        await removeAttachment.click();
+        await page.getByRole('button', { name: /^(Confirm removal|确认解除)$/ }).click();
+        await expect(removeAttachment).toHaveCount(0);
+        // Exit explicitly so the
         // audit can tear down even if a hidden native window delays app.quit().
         await app.evaluate((main) => {
           const electron = main as unknown as { app: { exit(code: number): void } };
@@ -850,3 +887,46 @@ test('silent video transcript saves and reopens from both creation entries', asy
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 asset library UI recent list recovery ${locale}`, async () => {
+    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires project home');
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('project seed missing');
+    const app = await launch('recent-retry', undefined, undefined, undefined, locale);
+    try {
+      const page = await app.firstWindow();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const open = page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ });
+      await expect(open).toBeEnabled();
+      await stubFolderDialog(app, seed);
+      await app.evaluate((main) => {
+        type Handler = (...args: unknown[]) => Promise<unknown>;
+        const { ipcMain } = main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } };
+        const handlers = ipcMain._invokeHandlers;
+        const channel = 'desktop:list-recent-projects';
+        const original = handlers.get(channel)!;
+        (globalThis as { restoreRecent?: () => void }).restoreRecent = () => handlers.set(channel, original);
+        handlers.set(channel, async () => ({ status: 'unavailable' }));
+      });
+      await open.click();
+      const section = page.locator('.dashboard-recent-section');
+      const retry = section.getByRole('button', { name: /^(Retry|重试)$/ });
+      await expect(section.getByRole('alert')).toBeVisible();
+      await expect(retry).toHaveClass(/panel-button--subtle/);
+      await page.keyboard.press('Shift');
+      await retry.focus();
+      await capturePanelThemes(section, 'recent-lookup-error', { target: retry, inset: false });
+      await app.evaluate(() => {
+        const fixture = globalThis as { restoreRecent?: () => void };
+        fixture.restoreRecent?.();
+        delete fixture.restoreRecent;
+      });
+      await retry.press('Enter');
+      await expect(section.getByRole('alert')).toHaveCount(0);
+      await expect(section.locator('.dashboard-project-name').first()).toBeFocused();
+    } finally {
+      await app.close();
+    }
+  });

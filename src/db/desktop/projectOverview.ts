@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
 import { listManuscripts } from './manuscripts';
-import { mediaRelpath } from './media';
+import { mediaRelpath, playableRecording } from './media';
 import { readStringMap } from './stringMap';
 import {
   readOverviewProgress,
@@ -163,7 +163,7 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
     const media = db
       .prepare(
         `SELECT id, filename, relpath, duration, deleted_at FROM media
-      WHERE deleted_at IS NULL OR id IN (SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts WHERE deleted_at IS NULL)
+      WHERE (deleted_at IS NULL AND ${playableRecording}) OR id IN (SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts WHERE deleted_at IS NULL)
       ORDER BY id`,
       )
       .all() as RecordingRow[];

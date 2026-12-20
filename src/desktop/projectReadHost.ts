@@ -37,7 +37,16 @@ export type BasemapSummary = {
   key: string;
   sessionOnly?: true;
 };
+export interface ProjectCloseInspection {
+  state: 'ready' | 'busy' | 'stale' | 'closed' | 'partial';
+  hasHistory: boolean;
+}
+export interface ProjectCloseResult {
+  state: 'closed' | 'busy' | 'stale' | 'failed' | 'partial';
+}
 export interface DesktopReadHost {
+  inspectProjectClose?(sessionId: string): Promise<ProjectCloseInspection>;
+  closeProjectSession?(sessionId: string, allowHistory?: boolean): Promise<ProjectCloseResult>;
   getPlaceSearchConfig?(): Promise<PlaceSearchSummary | null>;
   setPlaceSearchConfig?(config: PlaceSearchConfig | null): Promise<PlaceSearchSummary | null>;
   getBasemap?(): Promise<BasemapSummary | null>;

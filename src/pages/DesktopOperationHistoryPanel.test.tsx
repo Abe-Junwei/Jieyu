@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, it, expect } from 'vitest';
-import { cleanup, render, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, render, fireEvent, screen } from '@testing-library/react';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { DesktopOperationHistoryPanel } from './DesktopOperationHistoryPanel';
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 
 beforeAll(() => preloadLocaleDictionary('en-US'));
@@ -108,6 +109,10 @@ it('checks the original receipt on an unknown outcome and retries only reads aft
   });
   await press(/Edit project material/);
   await screen.findByText(/outcome is unknown/);
+  await act(async () => {
+    await emitDesktopDomainEvent({ type: 'project.contentsChanged', sessionId: 's' });
+  });
+  expect(screen.getByRole('button', { name: 'Check result' })).toHaveFocus();
   inspect = true;
   await press(/Check result/);
   await screen.findByText(/out of date/);
@@ -138,4 +143,186 @@ it('keeps the current step read-only and explains an interrupted empty scope wit
   expect(await screen.findByText(/A note changed/)).toHaveTextContent('Manuscript · b (deleted)');
   expect(screen.queryByText(/No edits to undo/)).toBeNull();
   expect(calls).toEqual(['history.readSummary', 'history.readSummary']);
+});
+
+it('keeps the same list mounted across a jump, masks stale identities and focuses the result', async () => {
+  let finish!: () => void;
+  let reads = 0;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const people = {
+    action: 'edit',
+    areas: ['basic', 'languages'],
+    proof: 'import',
+    identities: [{ alias: 'Brook', code: 'P03' }],
+    segments: [],
+    segmentCount: 0,
+  };
+  show(async (_session, method) => {
+    if (method === 'history.jump') return { status: 'committed' };
+    if (method !== 'history.readSummary') throw new Error(method);
+    const first = ++reads === 1;
+    if (!first) await pending;
+    return {
+      ...book,
+      current: first ? 'b' : null,
+      rows: [
+        {
+          frameId: 'b',
+          kind: 'participant',
+          scopeIds: [project],
+          people: first ? people : { ...people, identities: [{ code: 'P03' }] },
+        },
+      ],
+    };
+  });
+  const original = await screen.findByRole('button', { name: /Brook P03/ });
+  expect(original).toHaveTextContent(/basic information and language experience/i);
+  expect(original).toHaveTextContent(/original/i);
+  const start = screen.getByRole('button', { name: /Start of available/ });
+  fireEvent.click(start);
+  await screen.findByText(/Updating history/);
+  expect(start).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent('Brook');
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  finish();
+  expect(await screen.findByRole('button', { name: /Start of available.*Current/ })).toBe(start);
+  expect(start).toHaveFocus();
+  expect(original).toHaveTextContent('P03');
+  expect(original).toHaveTextContent('Can redo');
+  expect(document.body).not.toHaveTextContent('Brook');
+});
+
+it('formats one row per assignment, including batches, without changing history on navigation', async () => {
+  const base = { identities: [], areas: [], segmentCount: 1, segments: [1] };
+  show(async (_session, method) => {
+    if (method !== 'history.readSummary') throw new Error(method);
+    return {
+      ...book,
+      rows: [
+        {
+          frameId: 'a',
+          kind: 'assign',
+          scopeIds: [project],
+          people: {
+            ...base,
+            action: 'assignSpeaker',
+            identities: [{ alias: 'Li', code: 'P03' }],
+            segments: [1, 2],
+            segmentCount: 2,
+          },
+        },
+        {
+          frameId: 'b',
+          kind: 'assign',
+          scopeIds: [project],
+          people: { ...base, action: 'clearSpeaker' },
+        },
+      ],
+    };
+  });
+  const active = await screen.findByRole('button', { name: /Clear speaker · Segment 1.*Current/ });
+  const batch = screen.getByRole('button', { name: /Assign speaker · Li P03.*Segments 1 and 2/ });
+  fireEvent.keyDown(active, { key: 'ArrowDown' });
+  expect(batch).toHaveFocus();
+  expect(active).toHaveAttribute('aria-current', 'step');
+  fireEvent.keyDown(batch, { key: 'Home' });
+  expect(active).toHaveFocus();
+});
+
+it('focuses cancel on each confirmation and only offers discard for an unusable top step', async () => {
+  show(async (_s, method) => {
+    if (method === 'history.readSummary') return book;
+    if (method === 'history.jump')
+      return { status: 'blocked', reason: 'stale', frameId: 'b', safeSteps: 0, safeTarget: null };
+    throw Error(method);
+  });
+  await press(/Edit project material/);
+  const cancel = await screen.findByRole('button', { name: 'Cancel' });
+  expect(cancel).toHaveFocus();
+  const discard = screen.getByRole('button', { name: 'Discard step' });
+  discard.focus();
+  fireEvent.click(discard);
+  await screen.findByText(/permanently/);
+  expect(cancel).toHaveFocus();
+  fireEvent.keyDown(cancel, { key: 'Escape' });
+  expect(await screen.findByRole('button', { name: /Current/ })).toHaveFocus();
+});
+
+it('disables the scope until a matching summary arrives and recovers without a write', async () => {
+  const calls: string[] = [];
+  show(async (_session, method) => {
+    calls.push(method);
+    if (calls.length === 1)
+      return { ...book, sessionId: 'old', rows: [{ ...book.rows[0], material: 'Stale' }] };
+    return book;
+  });
+  expect(screen.getByRole('combobox')).toBeDisabled();
+  const reload = await screen.findByRole('button', { name: 'Reload' });
+  expect(screen.getByRole('combobox')).toBeDisabled();
+  expect(reload).toHaveFocus();
+  expect(document.body).not.toHaveTextContent('Stale');
+  fireEvent.click(reload);
+  expect(await screen.findByRole('button', { name: /Current/ })).toHaveFocus();
+  expect(screen.getByRole('combobox')).toBeEnabled();
+  expect(calls).toEqual(['history.readSummary', 'history.readSummary']);
+});
+
+it('explains why a linked proof blocks the whole save without offering discard', async () => {
+  show(async (_session, method) => {
+    if (method === 'history.readSummary') return book;
+    if (method === 'history.jump')
+      return {
+        status: 'blocked',
+        reason: 'proofReferenced',
+        frameId: 'b',
+        safeSteps: 0,
+        safeTarget: null,
+      };
+    throw Error(method);
+  });
+  await press(/Edit project material/);
+  await screen.findByText('Unable to undo this save');
+  expect(screen.getByText(/Another item uses the original/)).toHaveTextContent(/unchanged/);
+  expect(screen.queryByRole('button', { name: /Discard/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+});
+
+it('drops stale names and pending confirmations on same-session changes only', async () => {
+  let reads = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  show(async (_s, method) => {
+    if (method !== 'history.readSummary') throw Error(method);
+    const first = ++reads === 1;
+    if (!first) await gate;
+    const people = {
+      action: 'edit',
+      areas: [],
+      segments: [],
+      segmentCount: 0,
+      identities: [first ? { alias: 'Brook', code: 'P01' } : { code: 'P01' }],
+    };
+    return {
+      ...book,
+      rows: [book.rows[0], { frameId: 'b', kind: 'participant', scopeIds: [project], people }],
+    };
+  });
+  await press(/Start of available/);
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  const changed = (sessionId: string) =>
+    act(async () => {
+      await emitDesktopDomainEvent({ type: 'project.contentsChanged', sessionId });
+    });
+  await changed('other');
+  expect(document.body).toHaveTextContent('Brook');
+  await changed('s');
+  expect(document.body).not.toHaveTextContent('Brook');
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  release();
+  expect(await screen.findByRole('button', { name: /P01.*Current/ })).toHaveFocus();
+  expect(reads).toBe(2);
 });

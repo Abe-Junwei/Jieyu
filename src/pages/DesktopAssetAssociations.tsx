@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import type { AssetUseView } from '../app/desktopProjectReadPageAccess';
+import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
+import { useRef, useState } from 'react';
 import '../styles/pages/desktop-media-picker.css';
 import { ModalPanel } from '../components/ui/ModalPanel';
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
@@ -27,14 +30,24 @@ export function DesktopAssetAssociations({
   onClose: () => void;
 }) {
   const locale = useLocale();
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [limit, setLimit] = useState(100);
   const model = useDesktopAssetUsesController(host, sessionId, assetId, onClose);
   const [managing, setManaging] = useState(initialCreate || initialManage);
   const [editor, setEditor] = useState<AssociationSource | null>(
     initialCreate ? { kind: 'create' } : null,
   );
-  const data = model.uses.data;
+  const data = model.uses.isFetching || model.uses.isError ? undefined : model.uses.data;
   const groups = groupAssetUses(data?.entries ?? [], limit);
+  const openAction = (entry: AssetUseView) =>
+    t(
+      locale,
+      entry.location?.target.kind === 'manuscript'
+        ? entry.origin === 'link'
+          ? 'app.attachments.view'
+          : 'app.attachments.openManuscript'
+        : 'app.dashboard.open',
+    );
   const groupLabels = {
     recording: 'app.assets.origin.recording',
     attachment: 'app.attachments.role',
@@ -59,7 +72,9 @@ export function DesktopAssetAssociations({
         title={t(locale, 'app.assets.uses')}
         footer={
           <>
-            <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
+            <PanelButton ref={closeButton} onClick={onClose}>
+              {t(locale, 'app.dashboard.close')}
+            </PanelButton>
             {!readOnly && (
               <PanelButton
                 variant="primary"
@@ -72,21 +87,34 @@ export function DesktopAssetAssociations({
           </>
         }
       >
-        {model.uses.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
+        {model.uses.isFetching && <p role="status">{t(locale, 'app.assets.loadingUses')}</p>}
         {model.uses.isError && (
           <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.uses.refetch()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.assets.usesFailed')}
+            </PanelFeedback>
+            <div className="desktop-asset-pagination">
+              <PanelButton
+                variant="subtle"
+                icon="RotateCcw"
+                onClick={() => {
+                  closeButton.current?.focus();
+                  void model.uses.refetch();
+                }}
+              >
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           </>
         )}
         {data && (
           <>
             <p className="dashboard-info-note" data-testid="asset-use-total">
-              {tf(locale, 'app.assets.usageTotal', { count: data.entries.length })}
+              {tf(locale, 'app.assets.usageTotal', { count: data.total })}
             </p>
-            {data.entries.length === 0 && <p>{t(locale, 'app.assets.noUses')}</p>}
+            {data.total === 0 && !data.sensitivity?.linkedElsewhere && (
+              <p>{t(locale, 'app.assets.noUses')}</p>
+            )}
             {groups.map(({ key, total, entries }) => (
               <section key={key} className="desktop-asset-use-group">
                 <h3 className="dashboard-info-note">
@@ -94,7 +122,7 @@ export function DesktopAssetAssociations({
                 </h3>
                 {entries.length > 0 && (
                   <ul className="desktop-asset-use-list">
-                    {entries.map((entry) => (
+                    {entries.map((entry, index) => (
                       <li key={`${entry.origin}/${entry.id}`}>
                         <div className="desktop-asset-use-heading">
                           {!readOnly && entry.location?.available ? (
@@ -132,15 +160,17 @@ export function DesktopAssetAssociations({
                           </p>
                         )}
                         {readOnly && entry.location?.available && (
-                          <PanelButton variant="ghost" onClick={() => void model.open(entry)}>
-                            {t(
-                              locale,
-                              entry.origin === 'link' && entry.location.target.kind === 'manuscript'
-                                ? 'app.attachments.view'
-                                : entry.location.target.kind === 'manuscript'
-                                  ? 'app.attachments.openManuscript'
-                                  : 'app.dashboard.open',
-                            )}
+                          <PanelButton
+                            variant="subtle"
+                            size="compact"
+                            aria-label={
+                              groups.length > 1 || entries.length > 1
+                                ? `${openAction(entry)} · ${t(locale, groupLabels[key])} ${index + 1}`
+                                : undefined
+                            }
+                            onClick={() => void model.open(entry)}
+                          >
+                            {openAction(entry)}
                           </PanelButton>
                         )}
                         {!readOnly && managing && entry.link?.purpose_note && (
@@ -173,8 +203,9 @@ export function DesktopAssetAssociations({
                 )}
               </section>
             ))}
+            <DesktopAssetSensitivity mode="uses" value={data.sensitivity} />
             {data.entries.length > limit && (
-              <PanelButton onClick={() => setLimit(limit + 100)}>
+              <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
                 {t(locale, 'app.assets.showMore')}
               </PanelButton>
             )}

@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
@@ -10,6 +10,9 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenedProjects, trackOpenedProjectSession } from '../desktop/openProjectSession';
 import { RecentProjectsStore, type RecentProject } from '../desktop/skeleton/recentProjects';
 import { MemoryRouter } from 'react-router-dom';
+import { featureFlags } from '../ai/config/featureFlags';
+import { subscribeProjectClose } from '../desktop/projectClose';
+import { DesktopRecentProjectsPage } from './DesktopRecentProjectsPage';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 
@@ -77,6 +80,36 @@ function show(api: DesktopReadHost, opened: (id: string) => void = () => undefin
   );
 }
 
+it('restores focus after repeated main panel retry failures and recovery', async () => {
+  let attempts = 0;
+  const api = host({
+    listRecentProjects: async () => {
+      if (++attempts < 3) throw new Error('temporary');
+      return { status: 'ok', entries: await store.list() };
+    },
+  });
+  const opened = vi.fn();
+  function Main() {
+    const actions = useDesktopRecentProjectsController(api, opened);
+    return <DesktopRecentProjectsPage actions={actions} onCreate={vi.fn()} />;
+  }
+  render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <MemoryRouter>
+          <Main />
+        </MemoryRouter>
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  const button = await screen.findByRole('button', { name: 'Retry' });
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus());
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(document.querySelector('[data-open-project]')).toHaveFocus());
+});
+
 it('cancels removal without changing the stored list', async () => {
   show(host());
   await screen.findByRole('button', { name: 'Field notes' });
@@ -94,7 +127,7 @@ it('confirms local removal, reads back the empty list and preserves project byte
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove recent record' }),
   );
-  await screen.findByText('No recent projects');
+  await waitFor(() => expect(screen.getByText('No recent projects')).toHaveFocus());
   expect(await new RecentProjectsStore(path.join(root, 'profile')).list()).toEqual([]);
   expect(await fs.readFile(path.join(entry.absolutePath, 'project.sqlite'), 'utf8')).toBe(
     'project bytes',
@@ -123,6 +156,7 @@ it('shows startup failure, relocates through the row action and refreshes the pe
   expect(document.querySelector('.transcription-toast')).toHaveTextContent(
     'The project location or library is missing.',
   );
+  expect(action.getAttribute('aria-description')).toContain('Field notes');
   fireEvent.click(action);
   await waitFor(() => expect(document.querySelector('.transcription-toast')).toBeNull());
   const movedPath = await fs.realpath(moved);
@@ -179,47 +213,83 @@ it('adopts the existing host session on renderer reload', async () => {
   await waitFor(() => expect(adopted).toEqual(['live']));
 });
 
-it('edits a project from its row and leaves only record management in recent menus', async () => {
-  const other = {
-    ...entry,
-    absolutePath: path.join(root, 'other'),
-    displayTitle: { und: 'Other project' },
-  };
-  const api = host();
-  const onEdit = vi.fn();
-  const opened = () => undefined;
-  function OpenedProjects() {
-    const actions = useDesktopRecentProjectsController(api, opened, false);
-    return (
-      <DesktopDashboardProjects
-        actions={actions}
-        projectId={entry.projectId}
-        currentPath={entry.absolutePath}
-        openedProjects={[entry, other]}
-        title="Field notes"
-        onCreate={() => undefined}
-        onInfo={onEdit}
-      />
+it.each([false, true])(
+  'keeps project editing and recent actions separate with close enabled=%s',
+  async (enabled) => {
+    const previous = featureFlags.desktopProjectCloseEnabled;
+    Object.assign(featureFlags, { desktopProjectCloseEnabled: enabled });
+    const close = vi.fn();
+    const detach = subscribeProjectClose(close);
+    onTestFinished(() => {
+      detach();
+      Object.assign(featureFlags, { desktopProjectCloseEnabled: previous });
+    });
+    const other = {
+      ...entry,
+      absolutePath: path.join(root, 'other'),
+      displayTitle: { und: 'Other project' },
+    };
+    const api = host();
+    const onEdit = vi.fn();
+    const opened = () => undefined;
+    function OpenedProjects() {
+      const actions = useDesktopRecentProjectsController(api, opened, false);
+      return (
+        <DesktopDashboardProjects
+          actions={actions}
+          projectId={entry.projectId}
+          currentPath={entry.absolutePath}
+          openedProjects={[entry, other]}
+          title="Field notes"
+          onCreate={() => undefined}
+          onInfo={onEdit}
+        />
+      );
+    }
+    render(
+      <LocaleProvider locale="en-US">
+        <ToastProvider>
+          <MemoryRouter>
+            <OpenedProjects />
+          </MemoryRouter>
+        </ToastProvider>
+      </LocaleProvider>,
     );
-  }
-  render(
-    <LocaleProvider locale="en-US">
-      <ToastProvider>
-        <MemoryRouter>
-          <OpenedProjects />
-        </MemoryRouter>
-      </ToastProvider>
-    </LocaleProvider>,
-  );
-  const edit = await screen.findByRole('button', { name: 'Edit project Other project' });
-  await waitFor(() => expect(edit).toBeEnabled());
-  fireEvent.click(edit);
-  expect(onEdit).toHaveBeenCalledWith(other);
-  expect(screen.queryByRole('button', { name: 'Current project actions Field notes' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Recent projects actions' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
-  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-    'Relocate…',
-    'Remove from recent projects…',
-  ]);
-});
+    const edit = await screen.findByRole('button', { name: 'Edit project Other project' });
+    await waitFor(() => expect(edit).toBeEnabled());
+    fireEvent.click(edit);
+    expect(onEdit).toHaveBeenCalledWith(other);
+    const current = screen.queryByRole('button', { name: 'Current project actions Field notes' });
+    if (!enabled) {
+      expect(current).toBeNull();
+    } else {
+      const otherMore = screen.getByRole('button', {
+        name: 'Opened project actions Other project',
+      });
+      fireEvent.keyDown(edit, { key: 'F10', shiftKey: true });
+      const item = screen.getByRole('menuitem', { name: 'Close project' });
+      expect(item).toHaveFocus();
+      expect(otherMore).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.keyDown(item, { key: 'Escape' });
+      expect(otherMore).toHaveFocus();
+      expect(otherMore).toHaveAttribute('aria-expanded', 'false');
+      expect(close).not.toHaveBeenCalled();
+      fireEvent.contextMenu(edit, { clientX: 18, clientY: 32 });
+      expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Close project' }));
+      expect(close).toHaveBeenCalledWith(
+        expect.objectContaining({ entry: other, trigger: otherMore }),
+      );
+      fireEvent.click(current!);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Close project' }));
+      expect(close).toHaveBeenLastCalledWith(expect.objectContaining({ entry, trigger: current }));
+      expect(onEdit).toHaveBeenCalledTimes(1);
+    }
+    expect(screen.queryByRole('button', { name: 'Recent projects actions' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Relocate…',
+      'Remove from recent projects…',
+    ]);
+  },
+);

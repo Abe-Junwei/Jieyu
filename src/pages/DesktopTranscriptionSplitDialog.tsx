@@ -25,12 +25,16 @@ export function DesktopTranscriptionSplitDialog(props: {
     cuts: FormalCut[],
     childSplitIndex?: number,
     recordChoices?: SplitRecordChoice[],
+    recipientSide?: SplitRecordChoice['side'],
   ) => void;
 }) {
+  const [recipientSide, chooseRecipient] = useState<SplitRecordChoice['side']>();
   const records = props.preview.recordFields ?? [];
   const [recordSides, setRecordSides] = useState<SplitRecordChoice['side'][]>([]);
   const [childBoundary, setChildBoundary] = useState<string>('');
-  const missingRecordSide = records.some((_, index) => !recordSides[index]);
+  const missingRecordSide =
+    (!!props.preview.recipientSelection && !recipientSide) ||
+    records.some((_, index) => !recordSides[index]);
   const children = props.untimed ? (props.preview.children ?? []) : [];
   const [cuts, setCuts] = useState<Record<string, string>>({
     [props.activeLayerId]: String(props.cutIndex),
@@ -80,14 +84,13 @@ export function DesktopTranscriptionSplitDialog(props: {
                   cutIndex: cuts[row.layerId] ? Number(cuts[row.layerId]) : row.body.length,
                 })),
                 children.length ? Number(childBoundary) : undefined,
-                ...(records.length === 0
-                  ? []
-                  : [
-                      records.flatMap(({ unitId, layerId, field }, index) => {
-                        const side = recordSides[index];
-                        return side ? [{ unitId, layerId, field, side }] : [];
-                      }),
-                    ]),
+                records.length === 0
+                  ? undefined
+                  : records.flatMap(({ unitId, layerId, field }, index) => {
+                      const side = recordSides[index];
+                      return side ? [{ unitId, layerId, field, side }] : [];
+                    }),
+                recipientSide,
               )
             }
           >
@@ -103,6 +106,31 @@ export function DesktopTranscriptionSplitDialog(props: {
     >
       {missingRecordSide && (
         <p role="status">{t(props.locale, 'app.desktopTranscription.splitChooseRecordSide')}</p>
+      )}
+      {props.preview.recipientSelection && (
+        <FormField label={t(props.locale, 'workspace.annotation.addressee')}>
+          <select
+            disabled={props.disabled}
+            value={recipientSide ?? ''}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === 'left' || value === 'right' || value === 'both') chooseRecipient(value);
+            }}
+          >
+            <option value="" disabled>
+              {t(props.locale, 'app.desktopTranscription.recordChoose')}
+            </option>
+            <option value="left">
+              {t(props.locale, 'app.desktopTranscription.splitChildLeft')}
+            </option>
+            <option value="right">
+              {t(props.locale, 'app.desktopTranscription.splitChildRight')}
+            </option>
+            <option value="both">
+              {t(props.locale, 'app.desktopTranscription.splitRecordBoth')}
+            </option>
+          </select>
+        </FormField>
       )}
       <SplitRecordFields
         locale={props.locale}

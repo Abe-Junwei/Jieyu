@@ -68,6 +68,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'recording':
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
+    case 'participant':
     case 'speaker':
     case 'catalog':
     case 'fieldValue':

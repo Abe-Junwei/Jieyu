@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 
 const checks = [
+  { label: 'desktop-people-fields', script: 'check:desktop-people-fields' },
   { label: 'architecture-guard:core', script: 'check:architecture-guard:core' },
   { label: 'doc-code-symbol-parity', script: 'check:doc-code-symbol-parity' },
   { label: 'timeline-single-host-entry', script: 'check:timeline-single-host-entry' },

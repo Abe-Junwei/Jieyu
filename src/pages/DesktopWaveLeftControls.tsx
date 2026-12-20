@@ -103,6 +103,8 @@ export function DesktopWaveLeftControls({
   folded,
   mode,
   onChangeMode,
+  ready,
+  zoomPercent,
   zoom,
   scroll,
 }: {
@@ -110,6 +112,8 @@ export function DesktopWaveLeftControls({
   folded: boolean;
   mode: WaveformDisplayMode;
   onChangeMode: (mode: WaveformDisplayMode) => void;
+  ready: boolean;
+  zoomPercent: number;
   zoom?: ReactNode;
   scroll?: ReactNode;
 }) {
@@ -117,10 +121,11 @@ export function DesktopWaveLeftControls({
   const showGain = mode !== 'spectrogram';
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  useDismissDetails(details, showGain);
+  useDismissDetails(details, showGain && ready);
   const minGain = 0.25;
   const maxGain = 4;
   const gainLabel = t(locale, 'transcription.statusStrip.gain');
+  const zoomLabel = t(locale, 'transcription.statusStrip.zoom');
   const gainValue = `${Number(gain.toFixed(2))}×`;
   const snapLabel = t(locale, 'transcription.statusStrip.snap');
   return (
@@ -129,7 +134,17 @@ export function DesktopWaveLeftControls({
       data-testid="desktop-wave-left-controls"
     >
       <DesktopViewControls locale={locale} folded={folded} mode={mode} onChange={onChangeMode} />
-      {showGain ? (
+      {showGain && !ready && (
+        <IconTipButton disabled label={gainLabel} className="desktop-tx-wave-control">
+          <DesktopWaveControlFace
+            icon="MoveVertical"
+            label={gainLabel}
+            value={gainValue}
+            folded={folded}
+          />
+        </IconTipButton>
+      )}
+      {showGain && ready ? (
         <details
           ref={details}
           data-testid="desktop-wave-gain"
@@ -176,7 +191,18 @@ export function DesktopWaveLeftControls({
           </div>
         </details>
       ) : null}
-      {zoom}
+      {ready ? (
+        zoom
+      ) : (
+        <IconTipButton disabled label={zoomLabel} className="desktop-tx-wave-control">
+          <DesktopWaveControlFace
+            icon="ZoomIn"
+            label={zoomLabel}
+            value={Math.round(zoomPercent) + '%'}
+            folded={folded}
+          />
+        </IconTipButton>
+      )}
       {scroll}
       <IconTipButton
         label={t(

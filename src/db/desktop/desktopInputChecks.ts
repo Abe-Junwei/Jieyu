@@ -1,3 +1,5 @@
+import { isParticipantYears } from '../../desktop/participantYears';
+import type { ParticipantSave } from './participantTypes';
 import { capturePeriod } from './capturePeriod';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -393,4 +395,167 @@ export function checkAssetTargetSearch(
 export function checkManuscriptAttachments(raw: Record<string, unknown>) {
   assetKeys(raw, ['manuscriptId']);
   return { manuscriptId: assetString(raw.manuscriptId) };
+}
+
+export const profileFields = [
+  'code',
+  'name',
+  'pseudonym',
+  'gender',
+  'birthYear',
+  'birthDate',
+  'dialect',
+  'accent',
+  'origin',
+  'birthplace',
+  'raisedIn',
+  'residence',
+  'residenceYears',
+  'ethnicity',
+  'occupation',
+  'education',
+  'educationOther',
+  'schoolYears',
+  'communityRole',
+  'backgroundNote',
+  'institution',
+  'department',
+  'position',
+  'phone',
+  'email',
+  'otherContact',
+  'address',
+  'consentStatus',
+  'consentDate',
+  'consentMethod',
+  'consentNote',
+  'consentConditions',
+  'accessRights',
+  'notes',
+] as const;
+
+export { isParticipantYears };
+
+// Only inspection may parse retired requests to match an existing receipt.
+export function checkParticipantReceipt(raw: Record<string, unknown>) {
+  function invalid(): never {
+    throw Error('participant profile is invalid');
+  }
+  function record(v: unknown, keys?: readonly string[]) {
+    if (
+      v === null ||
+      typeof v !== 'object' ||
+      Array.isArray(v) ||
+      (keys && Object.keys(v).some((k) => !keys.includes(k)))
+    )
+      invalid();
+    return v as Record<string, unknown>;
+  }
+  function text(v: unknown) {
+    if (typeof v !== 'string' || v.trim() === '') invalid();
+    return v;
+  }
+  function strings(v: unknown) {
+    if (!Array.isArray(v)) invalid();
+    v.forEach(text);
+    if (new Set(v).size !== v.length) invalid();
+  }
+  function number(v: unknown) {
+    if (v !== null && (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)) invalid();
+  }
+  const levels = [
+    'externalLabel',
+    'languageId',
+    'relationship',
+    'proficiency',
+    'frequency',
+    'contexts',
+    'listening',
+    'speaking',
+    'reading',
+    'writing',
+  ];
+
+  const { operationId, basis, id, action } = raw;
+  text(operationId);
+  text(basis);
+  if (id !== null) text(id);
+  const keys = ['operationId', 'basis', 'action', 'id'];
+  if (action === 'delete' || action === 'remove') {
+    record(raw, keys);
+    if (id === null) invalid();
+  } else {
+    if (action !== 'save') invalid();
+    record(raw, [...keys, 'data']);
+    const { fields, projectRoles, newRoles, languages, evidence, fieldValues } = record(raw.data, [
+      'fields',
+      'projectRoles',
+      'newRoles',
+      'languages',
+      'evidence',
+      'fieldValues',
+    ]);
+    if (projectRoles !== null) strings(projectRoles);
+    strings(newRoles);
+    record(fieldValues);
+    for (const [k, v] of Object.entries(record(fields, profileFields))) {
+      if (v === null) {
+        if (k === 'code') invalid();
+        continue;
+      }
+      if (k === 'notes') {
+        for (const [key, n] of Object.entries(record(v))) {
+          text(key);
+          text(n);
+        }
+      } else if (k === 'birthYear') number(v);
+      else if (k === 'residenceYears' || k === 'schoolYears') {
+        if (!isParticipantYears(v)) invalid();
+      } else if (k !== 'code' || id !== null || v !== '') text(v);
+    }
+    if (!Array.isArray(languages) || !Array.isArray(evidence)) invalid();
+    for (const v of languages) {
+      const item = record(v, ['id', 'fromChildhood', 'acquiredAge', ...levels]);
+      text(item.id);
+      if (typeof item.fromChildhood !== 'boolean') invalid();
+      if (
+        item.acquiredAge !== null &&
+        (!isParticipantYears(item.acquiredAge) || item.fromChildhood)
+      )
+        invalid();
+      for (const k of levels) if (item[k] !== null) text(item[k]);
+    }
+    for (const v of evidence) {
+      const item = record(v, ['assetId', 'sha256', 'startMs', 'endMs', 'local']);
+      if ('local' in item) {
+        const local = record(item.local);
+        text(local.candidateId);
+        if (local.kind === 'new') {
+          record(local, ['kind', 'candidateId', 'displayName', 'sourceText']);
+          if (local.candidateId !== item.assetId || text(local.displayName).includes('\0'))
+            invalid();
+          if (local.sourceText !== null && text(local.sourceText).includes('\0')) invalid();
+        } else if (local.kind === 'reuse') {
+          record(local, ['kind', 'candidateId', 'assetExpectedRevision']);
+          if (local.assetExpectedRevision === null) invalid();
+          number(local.assetExpectedRevision);
+        } else invalid();
+      }
+      text(item.assetId);
+      text(item.sha256);
+      number(item.startMs);
+      number(item.endMs);
+    }
+  }
+  return raw;
+}
+
+export function checkParticipantSave(raw: Record<string, unknown>): ParticipantSave {
+  const checked = checkParticipantReceipt(raw);
+  if (
+    checked.action === 'remove' ||
+    (checked.action === 'save' && (checked.data as Record<string, unknown>).projectRoles === null)
+  )
+    throw Error('participant profile is invalid');
+  return checked as ParticipantSave;
 }

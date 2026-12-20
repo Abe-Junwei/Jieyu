@@ -756,7 +756,10 @@ it('1b7 assignment accepts cross-speaker overlap in structural order, rejects sa
     f.call('units.assignTime', { unitId: pending.id, startMs: 2500, endMs: 2600 }),
   ).toThrow('out of sort order');
   expect(f.call('units.list', { layerId: f.layer.id })).toEqual(before);
-  const speaker = f.call('speakers.create', { name: 'Other' }) as { id: string };
+  const speaker = f.call('speakers.create', {
+    operationId: globalThis.crypto.randomUUID(),
+    name: 'Other',
+  }) as { id: string };
   f.call('speakers.assign', { unitIds: [pending.id], speakerId: speaker.id });
   expect(f.call('units.assignTime', { unitId: pending.id, startMs: 0, endMs: 1500 })).toMatchObject(
     { startMs: 0, endMs: 1500 },

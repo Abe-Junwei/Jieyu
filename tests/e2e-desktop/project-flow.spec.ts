@@ -147,9 +147,11 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     const target = units.find((unit) => unit.text === 'two') ?? units[0];
     if (target?.startMs == null || target.endMs == null) throw new Error('clip unit missing');
     const ada = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
       name: 'Ada',
     });
     const bai = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
       name: 'Bai',
     });
     await desktopCall(page, sessionId, 'speakers.assign', {
@@ -3418,6 +3420,14 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
     await expect(pane).toHaveAttribute('aria-expanded', 'false');
     await expect(cards[0]!).toBeVisible();
+    // The pane's aria state changes before the card and waveform finish moving.
+    let previousBox: { x: number; width: number } | null = null;
+    await expect.poll(async () => {
+      const currentBox = await cards[0]!.boundingBox();
+      const stable = currentBox && currentBox.x === previousBox?.x && currentBox.width === previousBox.width;
+      previousBox = currentBox;
+      return stable;
+    }, { intervals: [100, 150] }).toBe(true);
     const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
       const box = await cards[index]!.boundingBox();
       const wave = await page.getByTestId('desktop-waveform').boundingBox();
@@ -3975,12 +3985,19 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect(emptyOwner).toHaveClass(/timeline-annotation-empty/);
     expect(await emptyOwner.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     await waitForAudio(page);
+    // A drag on the empty track auto-collapses the pane. Finish that layout
+    // change first so the gesture stays inside the same gap for both surfaces.
+    const pane = page.locator('.app-left-rail-pane-toggle');
+    if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
+    await expect(pane).toHaveAttribute('aria-expanded', 'false');
     for (const surface of ['spelling', 'waveform']) {
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       await page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-layer-name`).click();
       const target = surface === 'spelling'
         ? page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-lane__track`)
         : page.getByTestId('desktop-waveform');
+      await target.waitFor({ state: 'visible' });
+      await target.scrollIntoViewIfNeeded();
       const box = await target.boundingBox();
       if (!box) throw new Error(`${surface} missing`);
       // Center Y + Alt: zh-CN lane chrome can make y+10 miss the track; Alt disables snap.
@@ -4417,7 +4434,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await open1b4(page);
     await page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"] .timeline-annotation-note-icon`).first().click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ })).toHaveCount(12);
+    await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作) · \d+$/ })).toHaveCount(12);
     await capturePanelThemes(dialog, 'long-notes');
     const prose = dialog.locator('.desktop-tx-notes__copy p').first();
     await expect(prose).toHaveCSS('font-size', '14px');
@@ -4433,7 +4450,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await expectThemeColor(prose, 'color', '--text-reading');
     await page.screenshot({ path: test.info().outputPath('notes-reading-dark.png') });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-    await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
+    await dialog.getByRole('button', { name: /^(Note actions|备注操作) · 12$/ }).click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     const box = await menu.boundingBox();
@@ -4467,7 +4484,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
   await run1b4Window('speaker-identity-strip', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
     const speakerName = 'Alexandra Richardson';
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: speakerName });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: speakerName });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: speaker.id });
     await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { en: 'Identity strip note' } });
     await open1b4(page);
@@ -4713,7 +4730,7 @@ test('context menu unassigned merge stops at an assigned segment', async () => {
   await run1b4Window('context-unassigned-stop', async ({ page, session, layerId }) => {
     const ids: string[] = [];
     for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 200, endMs: 1200 + index * 200, text: '' })).id);
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Middle speaker' });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Middle speaker' });
     await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [ids[1]] });
     const before = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
     await open1b4(page); await waitForAudio(page);
@@ -4729,7 +4746,7 @@ test('context menu unassigned merge stops at an assigned segment', async () => {
 test('recording controls reserve the speaker identity strip', async () => {
   await run1b4Window('recording-speaker-strip', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(row => row.text === 'two')!;
-    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Aikhenvald 11' });
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Aikhenvald 11' });
     await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [unit.id] });
     const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'voice', audioName: { und: 'Recording' }, textName: { und: 'Interpretation' } });
     await open1b4(page);
@@ -4942,8 +4959,8 @@ test('segment widgets scale with typography and preserve text and drag cancellat
 test('segment widgets keep narrow overlap cycling above lane clipping', async () => {
   await run1b4Window('widget-cycle', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
-    const a = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Ada' });
-    const b = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Bai' });
+    const a = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Ada' });
+    const b = await desktopCall<{ id: string }>(page, session, 'speakers.create', { operationId: globalThis.crypto.randomUUID(), name: 'Bai' });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: a.id });
     const overlap = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: unit.startMs, endMs: unit.endMs, text: 'overlap' });
     await desktopCall(page, session, 'speakers.assign', { unitIds: [overlap.id], speakerId: b.id });
@@ -5240,7 +5257,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         );
       await page.getByRole('button', { name: openFolder }).click();
       const session = await chosenSessionId(app);
+      await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expandContextPane(page);
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Take\b/ }).click();

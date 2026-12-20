@@ -54,7 +54,7 @@ export function DesktopCollectionState({
             total === undefined ? 'app.workspace.firstLoadFailed' : 'app.workspace.loadFailed',
           )}
         </PanelFeedback>
-        <PanelButton onClick={() => void query.refetch()}>
+        <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void query.refetch()}>
           {t(locale, 'app.dashboard.retry')}
         </PanelButton>
       </div>

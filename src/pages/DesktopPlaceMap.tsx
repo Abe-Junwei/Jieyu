@@ -122,8 +122,8 @@ export function DesktopPlaceMap(props: MapProps) {
                 {connection && <p>{connection.host}</p>}
                 {connection?.sessionOnly && <p>{t(locale, 'app.directory.basemapSessionOnly')}</p>}
                 <PanelButton
+                  variant="subtle"
                   ref={loadButton}
-                  variant="ghost"
                   size={state === 'failed' ? 'compact' : 'default'}
                   disabled={!setBasemap || connection === undefined}
                   onClick={() => (connection ? setState('online') : configure(true))}
@@ -151,7 +151,7 @@ export function DesktopPlaceMap(props: MapProps) {
                 </small>
               )}
               <PanelButton
-                variant="ghost"
+                variant="subtle"
                 size="compact"
                 onClick={() => {
                   setState('idle');
@@ -171,7 +171,7 @@ export function DesktopPlaceMap(props: MapProps) {
         ) : (
           <div className="directory-row">
             {state === 'online' && t(locale, 'app.directory.hint')}
-            <PanelButton variant="ghost" onClick={() => setSearch(true)}>
+            <PanelButton variant="subtle" size="compact" onClick={() => setSearch(true)}>
               {t(locale, 'app.directory.online')}
             </PanelButton>
           </div>

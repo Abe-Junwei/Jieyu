@@ -16,7 +16,7 @@ it('refuses a controlled format-36 project before creation or migration and pres
     db.close();
     const before = readFileSync(file);
     expect(() => openProject(folder)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

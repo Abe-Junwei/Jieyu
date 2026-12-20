@@ -103,6 +103,10 @@ export function isBackupReadLeased(poolDir: string, operationId: string): boolea
   return (readLeases.get(resolve(poolDir, operationId)) ?? 0) > 0;
 }
 
+export function projectWriteBarrierActive(sessionId: string) {
+  return barrierTails.has(sessionId);
+}
+
 /** Acquires the project write barrier for one session. Release MUST be called in finally. */
 export async function acquireProjectWriteBarrier(sessionId: string): Promise<() => void> {
   const prev = barrierTails.get(sessionId) ?? Promise.resolve();

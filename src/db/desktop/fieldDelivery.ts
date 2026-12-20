@@ -55,6 +55,7 @@ export function recordPendingDelivery(
   db: SqliteDatabase,
   input: { operationId: string; fingerprint: string; summary: unknown },
 ): DiagnosticReceipt {
+  assertFieldOperationId(db, input.operationId);
   const hash = payloadHash(input.summary);
   const origin = originProjectId(db);
   db.prepare(
@@ -118,7 +119,15 @@ function originProjectId(db: SqliteDatabase): string {
   return only.id;
 }
 
+function assertFieldOperationId(db: SqliteDatabase, operationId: string) {
+  if (
+    db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id = ?').get(operationId) !== undefined
+  )
+    throw new Error('operation id conflict');
+}
+
 function findDelivery(db: SqliteDatabase, operationId: string): DeliveryRow | null {
+  assertFieldOperationId(db, operationId);
   const rows = db
     .prepare(
       `SELECT origin_project_id, operation_id, event_seq, payload_hash, input_fingerprint, summary_json, status

@@ -1,3 +1,5 @@
+import { readRecipients, recipientsOf, equalRecipients, writeRecipients } from './unitRecipients';
+import type { RecipientSelection } from '../../desktop/speakerAssignmentBasis';
 import { combineFormRanges, readFormRanges } from './segmentFormRanges';
 import { combineTextLanguages } from './textLanguageTransforms';
 import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
@@ -50,6 +52,7 @@ import { readStoredUnit, type Unit } from './units';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface UnitMergeInput {
+  recipientSource?: string;
   recordChoices?: MergeRecordChoice[];
   unitIds?: string[];
   textOverrides?: { layerId: string; text: string }[];
@@ -77,6 +80,7 @@ interface ChildUnit {
 }
 
 export interface UnitMergeUndo {
+  recipientSource?: string;
   recordChoices?: MergeRecordChoice[];
   sources: RemovedUnit[];
   textOverrides?: { layerId: string; text: string }[];
@@ -130,6 +134,7 @@ export interface MergeTextPreview {
 }
 
 export interface MergePreview {
+  recipientConflict?: (RecipientSelection & { unitId: string })[];
   recordConflicts?: MergeRecordConflict[];
   recordCount?: number;
   unitIds: string[];
@@ -153,6 +158,14 @@ export interface MergePreview {
   later: MergeClip[];
 }
 
+function recipientConflict(sources: Side[]) {
+  const first = sources[0]!.unit;
+  if (sources.every(({ unit }) => equalRecipients(unit, first))) return {};
+  return {
+    recipientConflict: sources.map(({ unit }) => ({ unitId: unit.id, ...recipientsOf(unit) })),
+  };
+}
+
 export function mergePreview(
   db: SqliteDatabase,
   input: { keepId: string; removeId: string; unitIds?: string[]; discardAudioIds?: string[] },
@@ -165,6 +178,7 @@ export function mergePreview(
   return {
     unitIds: ids,
     ...describeMergeRecords(sources),
+    ...recipientConflict(sources),
     keepId: earlier.unit.id,
     removeId: later.unit.id,
     gapMs: timed
@@ -269,7 +283,7 @@ export function mergeBaseline(
     units: sources
       .map((side) => side.unit)
       .map((unit) => ({
-        addressee: unit.addressee,
+        people: readRecipients(db, unit.id),
         speaker: unit.speaker_id,
         start: unit.start_ms,
         end: unit.end_ms,
@@ -334,7 +348,7 @@ export function mergeUnits(
     }
     const sources = orderedSources(db, input);
     if (
-      (input.recordChoices?.length ?? 0) > 0 &&
+      ((input.recordChoices?.length ?? 0) > 0 || input.recipientSource !== undefined) &&
       input.baseline === undefined &&
       input.newId === undefined
     )
@@ -343,6 +357,11 @@ export function mergeUnits(
     const later = sources.at(-1)!;
     const ids = sources.map((side) => side.unit.id);
 
+    const conflict = recipientConflict(sources).recipientConflict;
+    const choice = conflict?.find((row) => row.unitId === input.recipientSource);
+    if (conflict ? !choice : input.recipientSource !== undefined)
+      throw Error('merge recipient choice required');
+    const selection = choice ?? earlier.unit;
     const children = childrenOf(db, ...ids);
     const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
     const start = timed ? earlier.unit.start_ms : null;
@@ -411,6 +430,7 @@ export function mergeUnits(
       `UPDATE units SET parent_unit_id = ? WHERE parent_unit_id IN (${ids.map(() => '?').join(',')})`,
     ).run(newId, ...ids);
     writeTexts(db, newId, plan, now);
+    if (earlier.unit.parent_unit_id === null) writeRecipients(db, newId, selection);
     writeMergeRecords(db, newId, sources, input.recordChoices ?? []);
     writeTextRowMaps(db, operationId, plan, now);
     const spanMap = db.prepare(
@@ -461,6 +481,7 @@ export function mergeUnits(
       readStoredUnit(db, later.unit.id) !== null ||
       unit.startMs !== start ||
       unit.endMs !== end ||
+      (earlier.unit.parent_unit_id === null && !equalRecipients(unit, selection)) ||
       unit.text !== body
     ) {
       throw new Error('unit merge readback failed');
@@ -470,6 +491,7 @@ export function mergeUnits(
       undo: {
         operationId,
         ...(input.textOverrides === undefined ? {} : { textOverrides: input.textOverrides }),
+        ...(input.recipientSource === undefined ? {} : { recipientSource: input.recipientSource }),
         ...(input.recordChoices === undefined ? {} : { recordChoices: input.recordChoices }),
         ...(editor === undefined
           ? {}
@@ -504,9 +526,8 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
       throw new Error('unit merge undo is stale');
     }
     const layerId = undo.earlier.unit.layer_id;
-    // Keep surviving children outside the removed root while restoring it in this transaction.
-    for (const child of undo.children)
-      db.prepare('UPDATE units SET parent_unit_id=NULL WHERE id=?').run(child.id);
+    // The deferred parent key permits replacement in one transaction. A subdivision
+    // must never be promoted to an independent root, even during history replay.
     deleteUnitTree(db, undo.newId);
     for (const side of undo.sources.slice(1))
       shiftSortOrders(db, layerId, side.unit.sort_order, 'up', [], 'gte');

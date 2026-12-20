@@ -88,7 +88,10 @@ function locked() {
   const f = fixture(),
     layerId = f.a.unit.layerId;
   const locks = ['Ada', 'Bo'].map((name, laneIndex) => ({
-    speakerId: f.call<{ id: string }>('speakers.create', { name }).id,
+    speakerId: f.call<{ id: string }>('speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name,
+    }).id,
     laneIndex,
   }));
   const read = () => f.call('layers.listLaneLocks', { manuscriptId: f.a.scope.slice(11) });

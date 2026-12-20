@@ -219,7 +219,7 @@ describe('source alignment P0 frozen format contract', () => {
     writeFileSync(file, stamped);
     const before = readFileSync(file);
     expect(() => openProject(root)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   });
 
   it('probes the installed asynchronous SQLite backup with the candidate state', async () => {

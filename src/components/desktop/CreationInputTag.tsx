@@ -24,8 +24,8 @@ export function CreationInputTag({
 }) {
   const button = undo ? (
     <PanelButton
+      variant="subtle"
       size="compact"
-      variant="ghost"
       aria-label={removeLabel}
       disabled={disabled}
       onClick={onRemove}

@@ -87,7 +87,10 @@ export const coverageScenarios = {
   'layers.listLaneLocks|speaker|desktop:call': (verify) => {
     const f = fixture(),
       layerId = f.a.unit.layerId;
-    const speakerId = f.call<{ id: string }>('speakers.create', { name: 'Ada' }).id;
+    const speakerId = f.call<{ id: string }>('speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'Ada',
+    }).id;
     const locks = [{ speakerId, laneIndex: 0 }];
     f.call('layers.replaceLaneLocks', { layerId, locks });
     expect(verify(readEffect(f, { manuscriptId: f.a.scope.slice(11) }))).toEqual([

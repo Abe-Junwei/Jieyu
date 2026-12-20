@@ -49,6 +49,22 @@ const annotation = `<?xml version="1.0" encoding="UTF-8"?>
   <LINGUISTIC_TYPE LINGUISTIC_TYPE_ID="default-lt" TIME_ALIGNABLE="true" />
 </ANNOTATION_DOCUMENT>`;
 export const coverageScenarios = {
+  'exchange.previewImport|participants|desktop:call': (verify) => {
+    const f = fixture(),
+      dir = tempFolder('participants-'),
+      file = join(dir, 'one.eaf');
+    writeFileSync(file, annotation.replace('<TIER TIER_ID', '<TIER PARTICIPANT="Alex" TIER_ID'));
+    writeFileSync(join(dir, 'test.wav'), 'media');
+    const input = { grantId: grantExchangePath(f.sessionId, file, 'import') };
+    const preview = verify(readEffect(f, input));
+    expect(preview).toMatchObject({
+      basis: expect.any(String),
+      sources: [{ name: 'Alex', tier: 'transcription', source: '0' }],
+    });
+    expect(f.call('exchange.previewImport', input)).toEqual(preview);
+    f.call('exchange.releaseImport', input);
+    expect(() => f.call('exchange.previewImport', input)).toThrow('not granted');
+  },
   'exchange.importFile|sourceOnly|desktop:call': (verify) => {
     const f = fixture(),
       dir = tempFolder('excluded-'),

@@ -162,8 +162,10 @@ export function mergeWriteInput(
   discard: string[],
   textOverrides: { layerId: string; text: string }[],
   recordChoices?: MergeRecordChoice[],
+  recipientSource?: string,
 ) {
   return {
+    ...(recipientSource ? { recipientSource } : {}),
     ...(recordChoices?.length ? { recordChoices } : {}),
     keepId: open.preview.keepId,
     removeId: open.preview.removeId,

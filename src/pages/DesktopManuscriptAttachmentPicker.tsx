@@ -62,7 +62,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
           role="radiogroup"
           aria-label={t(locale, 'app.attachments.addTitle')}
         >
-          {model.items.slice(0, limit).map((item) => {
+          {model.items.slice(0, limit).map((item, index) => {
             const attached = props.attachedIds.includes(item.asset.id);
             return (
               <div
@@ -89,7 +89,13 @@ export function DesktopManuscriptAttachmentPicker(props: {
                   </span>
                 </label>
                 <PanelButton
-                  variant="ghost"
+                  variant="subtle"
+                  size="compact"
+                  aria-label={
+                    model.items.length > 1
+                      ? `${t(locale, 'app.assets.preview')} · ${t(locale, 'app.workspace.assets')} ${index + 1}`
+                      : undefined
+                  }
                   disabled={props.disabled}
                   onClick={() => props.onPreview(item)}
                 >
@@ -100,7 +106,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
           })}
         </div>
         {model.items.length > limit && (
-          <PanelButton onClick={() => setLimit(limit + 100)}>
+          <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
             {t(locale, 'app.assets.showMore')}
           </PanelButton>
         )}
@@ -110,7 +116,11 @@ export function DesktopManuscriptAttachmentPicker(props: {
             <PanelFeedback level="error" role="alert">
               {t(locale, 'app.workspace.loadFailed')}
             </PanelFeedback>
-            <PanelButton onClick={() => void model.catalog.refetch()}>
+            <PanelButton
+              variant="subtle"
+              icon="RotateCcw"
+              onClick={() => void model.catalog.refetch()}
+            >
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </>
@@ -121,6 +131,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
           </p>
         )}
         <PanelButton
+          variant="subtle"
           disabled={props.disabled || model.choosing || !props.host.chooseProjectAsset}
           onClick={() => void model.choose()}
         >

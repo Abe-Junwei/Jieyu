@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import type { ContentNote, DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 
 /** Segment search and filtering. Match ranges are original-text offsets, never normalized indexes. */
@@ -10,6 +11,7 @@ export interface SegmentFilterCriteria {
   layers: readonly string[] | null;
   query: string;
   speakers: readonly (string | null)[] | null;
+  recipients?: readonly (string | null)[] | null;
   certainty: readonly SegmentCertainty[] | null;
   notes: readonly SegmentNoteChoice[] | null;
 }
@@ -27,6 +29,9 @@ export interface SegmentFilterUnit {
   ownerLayerId: string;
   textLayerId: string;
   speakerId: string | null;
+  recipientIds?: readonly string[] | undefined;
+  audience?: 'everyone' | 'unknown' | null | undefined;
+  parentUnitId?: string | null | undefined;
   text: string;
   textId: string | null;
   selfCertainty: Exclude<SegmentCertainty, 'unmarked'> | null;
@@ -77,6 +82,9 @@ export interface SegmentFilterRow {
   startMs: number | null;
   endMs: number | null;
   speakerId: string | null;
+  recipientIds?: readonly string[] | undefined;
+  audience?: 'everyone' | 'unknown' | null | undefined;
+  parentUnitId?: string | null | undefined;
   bodyLayerId: string;
   body: string;
   bodyRanges: readonly [number, number][];
@@ -128,6 +136,9 @@ interface Segment {
   startMs: number | null;
   endMs: number | null;
   speakerId: string | null;
+  recipientIds?: readonly string[] | undefined;
+  audience?: 'everyone' | 'unknown' | null | undefined;
+  parentUnitId?: string | null | undefined;
   texts: Map<string, LayerText>;
 }
 
@@ -138,6 +149,7 @@ export function segmentCriteriaActive(criteria: SegmentFilterCriteria): boolean 
     criteria.layers !== null ||
     criteria.query.trim() !== '' ||
     chosen(criteria.speakers) ||
+    chosen(criteria.recipients) ||
     chosen(criteria.certainty) ||
     chosen(criteria.notes)
   );
@@ -261,6 +273,9 @@ function segmentsOf(
       startMs: unit.startMs,
       endMs: unit.endMs,
       speakerId: unit.speakerId,
+      recipientIds: unit.recipientIds,
+      audience: unit.audience,
+      parentUnitId: unit.parentUnitId,
       texts: new Map(),
     };
     segment.texts.set(unit.textLayerId, {
@@ -294,6 +309,13 @@ function hasNote(
   );
 }
 
+function recipientKeys(
+  unit: Pick<SegmentFilterUnit, 'recipientIds' | 'audience'>,
+): readonly (string | null)[] {
+  if (unit.audience) return ['@' + unit.audience];
+  return unit.recipientIds?.length ? unit.recipientIds : [null];
+}
+
 function matches(segment: Segment, input: SegmentFilterInput, texts: ReadonlySet<string>): boolean {
   const { criteria } = input;
   const query = criteria.query.trim();
@@ -303,6 +325,9 @@ function matches(segment: Segment, input: SegmentFilterInput, texts: ReadonlySet
       (text) => texts.has(text.layerId) && textMatchRanges(text.text, query).length > 0,
     );
   const speakerOk = !chosen(criteria.speakers) || criteria.speakers!.includes(segment.speakerId);
+  const recipientOk =
+    !criteria.recipients?.length ||
+    recipientKeys(segment).some((id) => criteria.recipients?.includes(id));
   const certaintyOk =
     !chosen(criteria.certainty) ||
     [...segment.texts.values()].some(
@@ -314,7 +339,7 @@ function matches(segment: Segment, input: SegmentFilterInput, texts: ReadonlySet
     !chosen(criteria.notes) ||
     (criteria.notes!.includes('present') && noted) ||
     (criteria.notes!.includes('absent') && !noted);
-  return textOk && speakerOk && certaintyOk && noteOk;
+  return textOk && speakerOk && recipientOk && certaintyOk && noteOk;
 }
 
 function rowOf(
@@ -343,6 +368,9 @@ function rowOf(
     startMs: segment.startMs,
     endMs: segment.endMs,
     speakerId: segment.speakerId,
+    recipientIds: segment.recipientIds,
+    audience: segment.audience,
+    parentUnitId: segment.parentUnitId,
     bodyLayerId: body?.layerId ?? segment.rootLayerId,
     body: body?.text ?? '',
     bodyRanges,
@@ -393,10 +421,31 @@ function noteTexts(
   });
 }
 
+// Resolve before filtering so a descendant still counts toward its root when the parent is hidden.
+function countingIdentity(units: readonly CountUnit[], people: boolean) {
+  if (!people || !featureFlags.desktopInterlocutorsEnabled) return (id: string) => id;
+  const parents = new Map(units.map((unit) => [unit.id, unit.parentUnitId]));
+  const roots = new Map<string, string>();
+  return (id: string) => {
+    let current = id;
+    const path = new Set<string>();
+    while (!roots.has(current) && !path.has(current)) {
+      path.add(current);
+      const parent = parents.get(current);
+      if (parent == null) break;
+      current = parent;
+    }
+    const root = roots.get(current) ?? current;
+    for (const member of path) roots.set(member, root);
+    return root;
+  };
+}
+
 function grouped(
   rows: readonly SegmentFilterRow[],
   input: SegmentFilterInput,
   mainOnly: boolean,
+  count: (rows: readonly SegmentFilterRow[]) => number,
 ): SegmentFilterGroup[] {
   const order = [...input.layers].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
@@ -416,7 +465,7 @@ function grouped(
             rootLayerId: root.id,
             name: root.name,
             showHeader: false,
-            count: members.filter((row) => !row.stale).length,
+            count: count(members.filter((row) => !row.stale)),
             rows: members,
           },
         ];
@@ -452,14 +501,19 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
     ),
   );
   const hits = listed.filter((segment) => matchedIds.has(segment.unitId));
+  const byPerson = chosen(input.criteria.speakers) || chosen(input.criteria.recipients);
+  const identity = countingIdentity(input.units, byPerson);
+  const count = (items: readonly { unitId: string }[]) =>
+    byPerson ? new Set(items.map((item) => identity(item.unitId))).size : items.length;
   const mainCount = all.filter((segment) => segment.trackLayerId === input.mainLayerId).length;
+  const hitCount = active ? count(hits) : mainCount;
   const ids = (source: Iterable<string>) => [...new Set(source)].sort();
   return {
     active,
-    groups: grouped(rows, input, !active),
-    hitCount: active ? hits.length : mainCount,
-    totalCount: active ? all.length : mainCount,
-    titleCount: active ? hits.length : mainCount,
+    groups: grouped(rows, input, !active, count),
+    hitCount,
+    totalCount: active ? count(all) : mainCount,
+    titleCount: hitCount,
     showRatio: active,
     matchedUnitIds: ids(hits.map((segment) => segment.unitId)),
     shownUnitIds: active ? ids(listed.map((segment) => segment.unitId)) : null,
@@ -485,12 +539,29 @@ export function visibleSegmentLayerIds(input: {
 }
 
 /** One segment identity, even when the same unit is repeated on a dependent layer. */
-export function speakerSegmentCounts(input: {
+type CountUnit = Pick<
+  SegmentFilterUnit,
+  'id' | 'ownerLayerId' | 'textLayerId' | 'speakerId' | 'recipientIds' | 'audience' | 'parentUnitId'
+>;
+interface CountInput {
   layers: readonly SegmentFilterLayer[];
-  units: readonly Pick<SegmentFilterUnit, 'id' | 'ownerLayerId' | 'textLayerId' | 'speakerId'>[];
-}): ReadonlyMap<string | null, number> {
+  units: readonly CountUnit[];
+}
+
+export function speakerSegmentCounts(input: CountInput) {
+  return countSegments(input, (unit) => [unit.speakerId]);
+}
+
+export function recipientSegmentCounts(input: CountInput) {
+  return countSegments(input, recipientKeys);
+}
+
+function countSegments(
+  input: CountInput,
+  keys: (unit: CountUnit) => readonly (string | null)[],
+): ReadonlyMap<string | null, number> {
   const layers = new Map(input.layers.map((layer) => [layer.id, layer]));
-  const seen = new Map<string, string | null>();
+  const seen = new Map<string, CountUnit>();
   for (const unit of input.units) {
     if (
       layers.get(unit.ownerLayerId)?.contentType === 'point' ||
@@ -498,11 +569,19 @@ export function speakerSegmentCounts(input: {
     )
       continue;
     if (unit.textLayerId !== unit.ownerLayerId && seen.has(unit.id)) continue;
-    seen.set(unit.id, unit.speakerId);
+    seen.set(unit.id, unit);
   }
-  const counts = new Map<string | null, number>();
-  for (const speakerId of seen.values()) counts.set(speakerId, (counts.get(speakerId) ?? 0) + 1);
-  return counts;
+  const identity = countingIdentity(input.units, true);
+  const rootsByKey = new Map<string | null, Set<string>>();
+  for (const unit of seen.values()) {
+    const root = identity(unit.id);
+    for (const key of keys(unit)) {
+      const roots = rootsByKey.get(key) ?? new Set<string>();
+      roots.add(root);
+      rootsByKey.set(key, roots);
+    }
+  }
+  return new Map([...rootsByKey].map(([key, roots]) => [key, roots.size]));
 }
 
 /** Keep the same unit id on every associated layer. `visibleLayerIds` drops every other track. */
@@ -569,6 +648,9 @@ export function segmentFilterModel(source: DesktopProjectRead, notes: readonly C
         ownerLayerId: unit.layerId,
         textLayerId: unit.textLayerId,
         speakerId: unit.speakerId,
+        recipientIds: unit.recipientIds,
+        audience: unit.audience,
+        parentUnitId: unit.parentUnitId,
         text: unit.text,
         textId: unit.textId,
         selfCertainty: unit.selfCertainty ?? null,

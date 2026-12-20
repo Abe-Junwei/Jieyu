@@ -5,7 +5,7 @@ import {
   createTranscriptionViewHost,
   type TranscriptionViewContext,
 } from './desktopTranscriptionViewHost';
-function fixture() {
+function fixture(beforeInspect?: () => Promise<void>, loseRetryReply = false) {
   let context: TranscriptionViewContext = {
     key: 's/m',
     revision: 1,
@@ -17,6 +17,7 @@ function fixture() {
   let affected = ['u'];
   let previewFailure: string | null = null;
   let onLost = () => {};
+  const speakerWrites: unknown[] = [];
   const receipts = new Map<string, { payload: string; result: unknown }>();
   let beforePreview = async () => {};
   const host: DesktopReadHost = {
@@ -31,6 +32,7 @@ function fixture() {
         return { viewScope: input.scope, expectedAffectedUnitIds: affected, viewBasis: 'basis' };
       }
       if (method === 'units.inspectEdit') {
+        await beforeInspect?.();
         const receipt = receipts.get(input.operationId as string);
         return receipt
           ? {
@@ -38,6 +40,22 @@ function fixture() {
               result: receipt.result,
             }
           : { status: 'not-submitted' };
+      }
+      if (method.startsWith('speakers.')) {
+        speakerWrites.push(raw);
+        if (loseReply) {
+          loseReply = false;
+          onLost();
+          throw new Error('write not delivered');
+        }
+        if (loseRetryReply) {
+          const { operationId, ...payload } = input;
+          receipts.set(operationId as string, {
+            payload: JSON.stringify(payload),
+            result: [{ id: 'u', speakerId: null }],
+          });
+          throw new Error('lost reply');
+        }
       }
       if (method === 'units.setSkipProcessing') {
         const { operationId, ...payload } = input;
@@ -71,6 +89,7 @@ function fixture() {
       previewFailure = message;
     },
     client: createDesktopClient(view),
+    speakerWrites: () => speakerWrites,
     skipped: () => skipped,
     affects: (ids: string[]) => {
       affected = ids;
@@ -235,4 +254,87 @@ it('does not automatically resubmit a cancelled preparation under the new filter
   release();
   await expect(edit).rejects.toThrow(/filter changed/i);
   expect(f.skipped()).toBe(false);
+});
+
+for (const failure of ['preview', 'write'] as const) {
+  it.each(['assign', 'clear', 'createAndAssign'] as const)(
+    `keeps speakers.%s in the original filter after a lost ${failure}`,
+    async (method) => {
+      const f = fixture();
+      f.context({ visibleUnitIds: new Set(['u']) });
+      if (failure === 'preview') {
+        f.affects(['u', 'hidden']);
+        f.delay(async () => {
+          f.change();
+          throw new Error('lost preview');
+        });
+      } else f.lose(f.change);
+      const edit = { unitIds: ['u'], assignmentBasis: 'original' };
+      const result =
+        method === 'assign'
+          ? f.client.assignSpeaker('s', { ...edit, speakerId: 'ada' })
+          : method === 'clear'
+            ? f.client.clearSpeaker('s', edit)
+            : f.client.createAndAssignSpeaker('s', { ...edit, name: 'Ada' });
+      await expect(result).rejects.toThrow(/filter changed/i);
+      expect(f.speakerWrites()).toEqual(
+        failure === 'preview'
+          ? []
+          : [
+              expect.objectContaining({
+                viewScope: { kind: 'units', manuscriptId: 'm', unitIds: ['u'] },
+              }),
+            ],
+      );
+    },
+  );
+}
+
+it.each([
+  ['view targets do not belong to manuscript', /speaker assignment is stale/],
+  ['view edit basis is stale', /speaker assignment is stale/],
+  ['view excludes hidden unit', /hidden segments/],
+] as const)(
+  'distinguishes changed speaker targets from hidden descendants: %s',
+  async (message, expected) => {
+    const f = fixture();
+    f.previewError(message);
+    await expect(
+      f.client.clearSpeaker('s', { unitIds: ['u'], assignmentBasis: 'original' }),
+    ).rejects.toThrow(expected);
+    expect(f.speakerWrites()).toEqual([]);
+  },
+);
+
+it('keeps a late negative speaker receipt bound after 128 newer edits complete', async () => {
+  const f = fixture(async () => {
+    if (f.skipped()) return;
+    for (let i = 0; i < 128; i++) {
+      await f.client.setUnitSkipProcessing('s', { unitId: 'u', skip: true });
+    }
+    f.change();
+  });
+  f.lose();
+  await expect(
+    f.client.clearSpeaker('s', { unitIds: ['u'], assignmentBasis: 'original' }),
+  ).rejects.toThrow(/filter changed/i);
+  expect(f.speakerWrites()).toHaveLength(1);
+});
+
+it('inspects the original scoped payload after a queued retry loses its reply', async () => {
+  let queued: Promise<unknown[]> | undefined;
+  const f = fixture(async () => {
+    queued ??= Promise.all(
+      Array.from({ length: 128 }, () =>
+        f.client.setUnitSkipProcessing('s', { unitId: 'q', skip: true }),
+      ),
+    );
+  }, true);
+  f.lose();
+  await expect(
+    f.client.clearSpeaker('s', { unitIds: ['u'], assignmentBasis: 'original' }),
+  ).resolves.toEqual([{ id: 'u', speakerId: null }]);
+  await queued;
+  expect(f.speakerWrites()).toHaveLength(2);
+  expect(f.speakerWrites()[0]).toEqual(f.speakerWrites()[1]);
 });

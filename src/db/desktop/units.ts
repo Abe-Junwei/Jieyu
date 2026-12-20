@@ -1,3 +1,5 @@
+import { recipientProjection, readRecipients } from './unitRecipients';
+import type { RecipientSelection } from '../../desktop/speakerAssignmentBasis';
 import {
   readTextLanguageRanges,
   readTextLanguageRangesBatch,
@@ -63,7 +65,9 @@ export interface Unit {
   id: string;
   layerId: string;
   speakerId: string | null;
-  addressee?: string;
+  audience?: RecipientSelection['audience'];
+  recipientIds?: string[];
+  interlocutorRevision?: number;
   grammarMark?: 'suspect' | 'ungrammatical';
   formRanges?: SegmentFormRange[];
   parentUnitId: string | null;
@@ -99,7 +103,8 @@ interface UnitRow {
   id: string;
   layer_id: string;
   speaker_id: string | null;
-  addressee: string | null;
+  selection: string;
+  interlocutor_revision: number;
   ungrammatical: 1 | 2 | null;
   form_ranges_json: string | null;
   parent_unit_id: string | null;
@@ -194,7 +199,13 @@ function subdivisionSpeaker(db: SqliteDatabase, input: UnitCreate): string | nul
   const layer = db
     .prepare('SELECT tier_type AS tierType FROM layers WHERE id = ?')
     .get(input.layerId) as { tierType: string } | undefined;
-  if (layer?.tierType !== 'time-subdivision') return input.speakerId;
+  if (layer?.tierType !== 'time-subdivision') {
+    if (input.parentUnitId == null) return input.speakerId;
+    const owner = readRecipients(db, input.parentUnitId);
+    if (input.speakerId !== undefined && input.speakerId !== owner.speakerId)
+      throw Error('speaker differs from its parent');
+    return owner.speakerId;
+  }
   const parentId = input.parentUnitId;
   const parent =
     parentId != null && parentId.length > 0
@@ -314,7 +325,7 @@ function readUnitRow(
 ): UnitRow | undefined {
   return db
     .prepare(
-      `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
+      `SELECT units.id, units.layer_id, units.speaker_id, ${recipientProjection}, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.source_range_review_required,
               units.created_at, units.updated_at,
@@ -361,7 +372,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
   if (sourceIds.length === 0) return [];
   const rows = db
     .prepare(
-      `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
+      `SELECT units.id, units.layer_id, units.speaker_id, ${recipientProjection}, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.source_range_review_required,
               units.created_at, units.updated_at,
@@ -811,7 +822,8 @@ function mapUnit(row: UnitRow): Unit {
     id: row.id,
     layerId: row.layer_id,
     speakerId: row.speaker_id,
-    ...(row.addressee == null ? {} : { addressee: row.addressee }),
+    ...(JSON.parse(row.selection) as RecipientSelection),
+    interlocutorRevision: row.interlocutor_revision,
     ...(row.form_ranges_json !== null && row.form_ranges_json !== '[]'
       ? { formRanges: readFormRanges(row.form_ranges_json) }
       : {}),

@@ -82,9 +82,9 @@
 }
 
 .note-popover-tag-comment {
-  background: color-mix(in srgb, var(--state-info-bg) 84%, var(--surface-panel));
-  color: var(--state-info-solid);
-  border-color: color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 84%, var(--surface-panel));
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
 }
 
 .note-popover-tag-question {
@@ -152,8 +152,8 @@
 }
 
 .note-popover-edit-trigger:hover {
-  color: var(--state-info-solid);
-  background: var(--state-info-bg);
+  color: var(--theme-accent-text);
+  background: var(--gray-3);
 }
 
 .note-popover-delete:hover {
@@ -269,7 +269,7 @@
   display: block;
   width: var(--timeline-annotation-side-stack-size, 16px);
   height: var(--timeline-annotation-side-stack-size, 16px);
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   cursor: pointer;
   z-index: var(--z-timeline-seg-note);
   opacity: 1;
@@ -278,27 +278,27 @@
     filter 0.15s;
   flex-shrink: 0;
   pointer-events: auto;
-  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--state-info-solid) 28%, transparent));
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--theme-accent-solid) 28%, transparent));
 }
 
 .timeline-annotation-note-icon-active {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   opacity: 1;
 }
 
 .timeline-annotation-note-icon:hover {
-  color: color-mix(in srgb, var(--state-info-solid) 80%, white 20%);
+  color: color-mix(in srgb, var(--theme-accent-text) 80%, white 20%);
   opacity: 1;
 }
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .note-popover-delete:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .note-popover-item:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

@@ -1,3 +1,4 @@
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopLayerLanguageMembers } from './DesktopLayerLanguageMembers';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -61,17 +62,17 @@ export function DesktopLayerMetadataDialog(props: {
   const languageLabel = (id: string) =>
     layerLabel(catalog.data?.find((row) => row.id === id)?.name ?? {}, locale, id);
   const catalog = useQuery({
-    queryKey: ['layerMetadataCatalog', sessionId],
+    queryKey: desktopQueryKeys.languages(sessionId),
     queryFn: async () => (await call(sessionId, 'catalog.listLanguages', {})) as ProjectLanguage[],
   });
   const orthographies = useQuery({
-    queryKey: ['layerMetadataOrthographies', sessionId, languageId],
+    queryKey: [...desktopQueryKeys.session(sessionId), 'orthographies', languageId],
     enabled: languageId !== null,
     queryFn: async () =>
       (await call(sessionId, 'orthographies.list', { languageId })) as ProjectOrthography[],
   });
   const bridges = useQuery({
-    queryKey: ['layerMetadataBridges', sessionId],
+    queryKey: [...desktopQueryKeys.session(sessionId), 'bridges'],
     enabled: tab === 'layerInterop',
     queryFn: async () => (await call(sessionId, 'bridges.list', {})) as ProjectBridge[],
   });

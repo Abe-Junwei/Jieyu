@@ -59,6 +59,7 @@ export function readProjectCenter(entry: RecentProject): {
       ...listDeletedManuscripts(db).map((row) => ({
         id: row.id,
         kind: 'manuscript' as const,
+        ...(row.importRetracted ? { importRetracted: true as const } : {}),
         version: { generation: row.lifecycleGeneration, revision: null },
         title: row.title,
         retainUntil: row.retainUntil,

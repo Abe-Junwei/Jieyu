@@ -19,10 +19,10 @@
   height: 3px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent),
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-6), transparent) 16%,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-6), transparent) 84%,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent)
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent),
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-6), transparent) 16%,
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-6), transparent) 84%,
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent)
   );
   opacity: 0.85;
   pointer-events: none;
@@ -40,11 +40,11 @@
 .transcription-side-pane-item-row-bundle-target {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent),
-    color-mix(in srgb, var(--state-info-border) var(--theme-opacity-1), transparent)
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-1), transparent),
+    color-mix(in srgb, var(--border-control) var(--theme-opacity-1), transparent)
   );
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--state-info-border) var(--theme-opacity-1), transparent);
+    color-mix(in srgb, var(--border-control) var(--theme-opacity-1), transparent);
 }
 /* ── 层列表行 | Layer list rows ── */
 
@@ -91,9 +91,8 @@
 }
 
 .transcription-side-pane-item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 1.5px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-4), transparent);
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 
 /* — 依赖层缩进（翻译层 + 有parent的转写层）| Dependent row indent — */
@@ -166,11 +165,11 @@
 
 /* — 选中态：整行高亮 | Active row highlight — */
 .transcription-side-pane-item-row-active {
-  background: var(--state-info-bg);
+  background: var(--theme-accent-tint);
 }
 
 .transcription-side-pane-item-row-active .transcription-side-pane-item-label strong {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
 }
 
 .transcription-side-pane-item-row-active .transcription-side-pane-item:hover {
@@ -217,7 +216,7 @@
   left: 4px;
   right: 4px;
   height: 3px;
-  background: var(--color-primary, var(--state-info-solid));
+  background: var(--theme-accent-solid);
   border-radius: 3px;
   z-index: var(--z-raised);
   pointer-events: none;
@@ -231,7 +230,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--color-primary, var(--state-info-solid));
+  background: var(--theme-accent-solid);
   transform: translateY(-50%);
 }
 
@@ -244,8 +243,8 @@
 }
 
 .transcription-side-pane-item-flash {
-  background: var(--state-info-bg);
-  box-shadow: inset 3px 0 0 var(--state-info-solid);
+  background: var(--theme-accent-tint);
+  box-shadow: inset 3px 0 0 var(--theme-accent-solid);
 }
 
 /* — 空状态引导卡片 | Empty state guide card — */
@@ -299,13 +298,13 @@
 }
 
 .transcription-side-pane-speaker-chip:hover {
-  border-color: color-mix(in srgb, var(--speaker-color) 55%, var(--state-info-border));
+  border-color: color-mix(in srgb, var(--speaker-color) 55%, var(--border-control));
   color: var(--text-primary);
 }
 
 .transcription-side-pane-speaker-chip-active {
-  border-color: color-mix(in srgb, var(--speaker-color) 65%, var(--state-info-solid));
-  background: color-mix(in srgb, var(--speaker-color) 16%, var(--state-info-bg));
+  border-color: color-mix(in srgb, var(--speaker-color) 65%, var(--theme-accent-solid));
+  background: color-mix(in srgb, var(--speaker-color) 16%, var(--theme-accent-tint));
   color: var(--text-primary);
 }
 
@@ -385,8 +384,8 @@
 .transcription-side-pane-speaker-mini-btn:hover {
   border-color: color-mix(
     in srgb,
-    var(--speaker-color, var(--state-info-solid)) 55%,
-    var(--state-info-border)
+    var(--speaker-color, var(--theme-accent-solid)) 55%,
+    var(--border-control)
   );
   color: var(--text-primary);
 }
@@ -394,13 +393,13 @@
 .transcription-side-pane-speaker-mini-btn-active {
   border-color: color-mix(
     in srgb,
-    var(--speaker-color, var(--state-info-solid)) 65%,
-    var(--state-info-solid)
+    var(--speaker-color, var(--theme-accent-solid)) 65%,
+    var(--theme-accent-solid)
   );
   background: color-mix(
     in srgb,
-    var(--speaker-color, var(--state-info-solid)) 15%,
-    var(--state-info-bg)
+    var(--speaker-color, var(--theme-accent-solid)) 15%,
+    var(--theme-accent-tint)
   );
   color: var(--text-primary);
 }
@@ -557,7 +556,7 @@
 
 .transcription-side-pane-portaled-stack
   .transcription-side-pane-item-row:hover:not(.transcription-side-pane-item-row-active) {
-  background: color-mix(in srgb, var(--state-info-solid) 6%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 6%, transparent);
 }
 
 .transcription-side-pane-portaled-stack
@@ -567,7 +566,7 @@
 }
 
 .transcription-side-pane-portaled-stack .transcription-side-pane-item-row-active {
-  background: color-mix(in srgb, var(--state-info-solid) 10%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 10%, transparent);
 }
 
 .transcription-side-pane-portaled-stack
@@ -586,13 +585,13 @@
 :root[data-theme='dark']
   .transcription-side-pane-portaled-stack
   .transcription-side-pane-item-row:hover:not(.transcription-side-pane-item-row-active) {
-  background: color-mix(in srgb, var(--state-info-solid) 12%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 12%, transparent);
 }
 
 :root[data-theme='dark']
   .transcription-side-pane-portaled-stack
   .transcription-side-pane-item-row-active {
-  background: color-mix(in srgb, var(--state-info-solid) 16%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 16%, transparent);
 }
 
 .transcription-side-pane-portaled-stack .transcription-side-pane-actions-portaled {
@@ -906,12 +905,12 @@
 }
 
 .transcription-side-pane-quick-action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--state-info-bg) 85%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 85%, transparent);
 }
 
 .transcription-side-pane-quick-action:hover:not(:disabled)
   .transcription-side-pane-quick-action-label {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
 }
 
 .transcription-side-pane-quick-action:disabled {
@@ -963,32 +962,32 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .transcription-side-pane-portaled-stack:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .app-side-pane-group-toggle-static:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-side-pane-actions-portaled:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-side-pane-quick-action:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-side-pane-quick-action-label:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-side-pane-speaker-mini-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -1123,7 +1122,7 @@
 }
 
 .app-side-pane-segment-list-search-tag:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -1181,7 +1180,7 @@
 }
 
 .app-side-pane-segment-list-filter-trigger:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -1576,7 +1575,7 @@
 }
 
 .app-side-pane-segment-list-item-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: -2px;
 }
 
@@ -1622,8 +1621,8 @@
 }
 
 .app-side-pane-segment-list-chip-certainty {
-  background: color-mix(in srgb, var(--state-info-bg) 88%, transparent);
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--gray-3) 88%, transparent);
+  color: var(--text-primary);
 }
 
 .app-side-pane-segment-list-chip-note {

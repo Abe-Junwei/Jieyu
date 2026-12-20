@@ -91,7 +91,7 @@
 /* 有说话人标识时加粗，提供更多视觉权重 */
 .timeline-text-item-has-speaker {
   --timeline-item-divider-width: 3px;
-  --timeline-item-divider-color: var(--speaker-color, var(--state-info-solid));
+  --timeline-item-divider-color: var(--speaker-color, var(--speaker-track-0));
 }
 
 .timeline-text-item-has-speaker::before {
@@ -150,7 +150,7 @@
 .timeline-lane:has(.timeline-text-item.timeline-text-item-active) .timeline-text-item:focus-within,
 .timeline-lane:has(.timeline-text-item:focus-within) .timeline-text-item:focus-within {
   background: var(--timeline-neutral-empty-bg);
-  --timeline-item-divider-color: color-mix(in srgb, var(--state-info-solid) 62%, transparent);
+  --timeline-item-divider-color: color-mix(in srgb, var(--theme-accent-solid) 62%, transparent);
 }
 
 .timeline-lane-focused .timeline-text-item.timeline-text-item-editing,
@@ -178,10 +178,10 @@
 /* ── Focus within (input focused) ── */
 .timeline-text-item:focus-within {
   background: var(--timeline-neutral-empty-bg);
-  border: 1px solid var(--state-info-solid);
+  border: 1px solid var(--theme-accent-solid);
   border-bottom-width: 1.5px;
-  --timeline-item-divider-color: color-mix(in srgb, var(--state-info-solid) 62%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  --timeline-item-divider-color: color-mix(in srgb, var(--theme-accent-solid) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
 }
 
 /* ═══════════════════════════════════════
@@ -191,7 +191,7 @@
 .timeline-text-item.timeline-text-item-editing {
   opacity: 1;
   background: var(--timeline-neutral-empty-bg);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 48%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-accent-solid) 48%, transparent);
   --timeline-item-divider-color: var(--header-accent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--surface-elevated) 72%, transparent),
@@ -200,11 +200,11 @@
 }
 
 .timeline-text-item.timeline-text-item-editing:focus-within {
-  border-color: color-mix(in srgb, var(--state-info-solid) 56%, transparent);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 56%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--surface-elevated) 72%, transparent),
     0 1px 2px color-mix(in srgb, var(--shadow-color) 10%, transparent),
-    0 0 0 2px color-mix(in srgb, var(--state-info-solid) 20%, transparent);
+    0 0 0 2px color-mix(in srgb, var(--theme-accent-solid) 20%, transparent);
 }
 
 /* 编辑态隐藏 ::before 分隔线，避免与左边框冲突 */
@@ -304,7 +304,7 @@
 .timeline-draft-editor-surface-resizable:hover .timeline-draft-editor-resize-handle::after,
 .timeline-draft-editor-surface-resizable:focus-within .timeline-draft-editor-resize-handle::after,
 .timeline-paired-reading-view-resizing .timeline-draft-editor-resize-handle::after {
-  background: color-mix(in srgb, var(--state-info-solid) 65%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 65%, transparent);
 }
 
 .timeline-draft-editor-surface-overlay {
@@ -376,7 +376,7 @@
 
 .timeline-text-item-saving .timeline-text-item-status-dot {
   animation: timeline-status-pulse 1.2s ease-in-out infinite;
-  background: var(--state-info-solid);
+  background: var(--theme-accent-solid);
 }
 
 .timeline-text-item-dirty .timeline-text-item-status-dot {

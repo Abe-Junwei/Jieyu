@@ -4,11 +4,10 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { FormField } from '../components/ui/FormField';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { DesktopHistoryRows } from './DesktopHistoryRows';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { useDesktopHistorySummary, type Summary } from '../hooks/desktop/useDesktopHistorySummary';
+import { useDesktopHistorySummary } from '../hooks/desktop/useDesktopHistorySummary';
 import { useDesktopHistoryJump } from '../hooks/desktop/useDesktopHistoryJump';
 import '../styles/pages/desktop-operation-history.css';
 
@@ -17,83 +16,6 @@ export interface HistoryProps {
   sessionId: string;
   scopeId: HistoryScope;
   refresh?: () => Promise<unknown>;
-}
-
-function HistoryRows({
-  book,
-  jump,
-}: {
-  book: Summary;
-  jump: ReturnType<typeof useDesktopHistoryJump>;
-}) {
-  const locale = useLocale();
-  // Only the presentation is newest-first. Jump planning uses the writer's original order.
-  const rows = [null, ...book.rows].reverse();
-  const current = rows.findIndex((row) => (row?.frameId ?? null) === book.current);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const active = list.current?.querySelector<HTMLButtonElement>('[aria-current="step"]');
-    active?.focus();
-    active?.scrollIntoView?.({ block: 'nearest' });
-  }, [book, jump.state.kind]);
-  return (
-    <div
-      className="desktop-history-list"
-      ref={list}
-      onKeyDown={(e) => {
-        if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
-        const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
-        const i = buttons.indexOf(e.target as HTMLButtonElement);
-        if (i < 0) return;
-        e.preventDefault();
-        buttons[
-          e.key === 'Home'
-            ? 0
-            : e.key === 'End'
-              ? buttons.length - 1
-              : i + (e.key === 'ArrowUp' ? -1 : 1)
-        ]?.focus();
-      }}
-    >
-      {rows.map((row, i) => {
-        const active = i === current,
-          future = i < current;
-        return (
-          <PanelButton
-            variant="choice"
-            key={row?.frameId ?? 'initial'}
-            aria-current={active ? 'step' : undefined}
-            className="desktop-history-row"
-            tabIndex={active ? 0 : -1}
-            onClick={() =>
-              jump.choose(row ? { kind: 'after', frameId: row.frameId } : { kind: 'initial' })
-            }
-          >
-            <JieyuIcon
-              name={active ? 'Check' : future ? 'Redo2' : 'Undo2'}
-              aria-hidden
-              className={JIEYU_ICON_INLINE}
-            />
-            <span>
-              {row
-                ? t(locale, row.renamed ? 'app.history.rename' : `app.history.kind.${row.kind}`)
-                : t(locale, 'app.history.initial')}
-              {row?.material && ' · ' + row.material}
-              {row?.segment && ' · ' + tf(locale, 'app.history.segment', { number: row.segment })}
-            </span>
-            {row && row.scopeIds.length > 1 && (
-              <small className="desktop-history-shared">
-                {tf(locale, 'app.history.shared', { count: row.scopeIds.length })}
-              </small>
-            )}
-            {active || future ? (
-              <small>{t(locale, active ? 'app.history.current' : 'app.history.redoable')}</small>
-            ) : null}
-          </PanelButton>
-        );
-      })}
-    </div>
-  );
 }
 
 export function DesktopOperationHistoryPanel({
@@ -126,11 +48,17 @@ export function DesktopOperationHistoryPanel({
     if (state.kind === 'confirm' || (state.kind === 'blocked' && state.drop)) jump.cancel();
     else onClose();
   };
-  const usable = state.kind === 'idle' || state.kind === 'dropped';
+  const usable = !summary.error && (state.kind === 'idle' || state.kind === 'dropped');
+  const pending = locked || summary.error || state.kind === 'refresh' || state.kind === 'failed';
+  const hint = usable || state.kind === 'busy';
+  const scope = useRef<HTMLSelectElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!usable || summary.error) feedback.current?.querySelector('button')?.focus();
-  }, [usable, state, summary.error]);
+    if (!usable) {
+      const element = feedback.current;
+      (element?.querySelector('button') ?? element)?.focus({ preventScroll: true });
+    } else if (book && !book.rows.length) scope.current?.focus();
+  }, [usable, state, book]);
   const action = (direction: 'undo' | 'redo', count: number) =>
     count === 1
       ? t(locale, `app.history.${direction}One`)
@@ -148,22 +76,24 @@ export function DesktopOperationHistoryPanel({
       closeLabel={t(locale, 'app.history.close')}
       onClose={close}
     >
+      <FormField className="desktop-history-scope" label={t(locale, 'app.history.scope')}>
+        <select
+          ref={scope}
+          className="input select-caret"
+          value={book?.scopeId ?? ''}
+          disabled={!book || !usable}
+          onChange={(e) => jump.change(e.target.value as HistoryScope)}
+        >
+          {!book && <option value="">—</option>}
+          {book?.scopes.map((scope) => (
+            <option key={scope.scopeId} value={scope.scopeId}>
+              {name(scope.scopeId)}
+            </option>
+          ))}
+        </select>
+      </FormField>
       {book && (
         <>
-          <FormField className="desktop-history-scope" label={t(locale, 'app.history.scope')}>
-            <select
-              className="input select-caret"
-              value={book.scopeId}
-              disabled={!usable}
-              onChange={(e) => jump.change(e.target.value as HistoryScope)}
-            >
-              {book.scopes.map((scope) => (
-                <option key={scope.scopeId} value={scope.scopeId}>
-                  {name(scope.scopeId)}
-                </option>
-              ))}
-            </select>
-          </FormField>
           {book.interruption && (
             <p>
               {t(
@@ -178,32 +108,44 @@ export function DesktopOperationHistoryPanel({
             </p>
           )}
           {book.rows.length > 0 && (
-            <div inert={!usable}>
-              <HistoryRows book={book} jump={jump} />
-            </div>
+            <DesktopHistoryRows
+              key={book.scopeId}
+              book={book}
+              jump={jump}
+              usable={usable}
+              pending={pending}
+            />
           )}
         </>
       )}
       <div
         ref={feedback}
+        tabIndex={-1}
         aria-live="polite"
-        className={usable ? 'desktop-history-hint' : 'desktop-history-feedback'}
+        aria-atomic="true"
+        data-hint={hint && book?.rows.length ? t(locale, 'app.history.hint') : undefined}
+        data-busy={hint && book?.rows.length ? t(locale, 'app.history.busy') : undefined}
+        className={hint ? 'desktop-history-hint' : 'desktop-history-feedback'}
       >
-        {state.kind === 'idle' &&
-          !summary.error &&
-          (!book
-            ? t(locale, 'app.history.loading')
-            : book.rows.length
-              ? t(locale, 'app.history.hint')
-              : !book.interruption
-                ? t(locale, 'app.history.empty')
-                : null)}
-        {state.kind === 'busy' && t(locale, 'app.history.busy')}
-        {state.kind === 'dropped' && t(locale, 'app.history.dropped')}
+        {hint && (
+          <span>
+            {state.kind === 'idle' &&
+              !summary.error &&
+              (!book
+                ? t(locale, 'app.history.loading')
+                : book.rows.length
+                  ? t(locale, 'app.history.hint')
+                  : !book.interruption
+                    ? t(locale, 'app.history.empty')
+                    : null)}
+            {state.kind === 'busy' && t(locale, 'app.history.busy')}
+            {state.kind === 'dropped' && t(locale, 'app.history.dropped')}
+          </span>
+        )}
         {state.kind === 'unknown' && (
           <>
             {t(locale, 'app.history.unknown')}
-            <PanelButton onClick={() => void jump.check()}>
+            <PanelButton variant="primary" onClick={() => void jump.check()}>
               {t(locale, 'app.history.check')}
             </PanelButton>
           </>
@@ -216,9 +158,9 @@ export function DesktopOperationHistoryPanel({
             </PanelButton>
           </>
         ) : (
-          (summary.error || state.kind === 'failed') && (
+          ((summary.error && state.kind === 'idle') || state.kind === 'failed') && (
             <>
-              {t(locale, 'app.history.failed')}
+              {t(locale, book ? 'app.history.failed' : 'app.history.loadFailed')}
               <PanelButton onClick={() => jump.change()}>
                 {t(locale, 'app.history.reload')}
               </PanelButton>
@@ -227,16 +169,16 @@ export function DesktopOperationHistoryPanel({
         )}
         {state.kind === 'confirm' && (
           <>
-            <strong>{action(state.plan.direction, state.plan.count)}</strong>
-            <p>
-              {tf(locale, 'app.history.confirm', {
-                names: new Intl.ListFormat(locale).format(state.plan.scopes.map(name)),
-              })}
-            </p>
+            <div className="desktop-history-message">
+              <strong>{action(state.plan.direction, state.plan.count)}</strong>
+              <p>
+                {tf(locale, 'app.history.confirm', {
+                  names: new Intl.ListFormat(locale).format(state.plan.scopes.map(name)),
+                })}
+              </p>
+            </div>
             <div className="desktop-history-actions">
-              <PanelButton variant="choice" onClick={jump.cancel}>
-                {t(locale, 'app.history.cancel')}
-              </PanelButton>
+              <PanelButton onClick={jump.cancel}>{t(locale, 'app.history.cancel')}</PanelButton>
               <PanelButton variant="primary" onClick={() => void jump.confirm()}>
                 {action(state.plan.direction, state.plan.count)}
               </PanelButton>
@@ -245,19 +187,24 @@ export function DesktopOperationHistoryPanel({
         )}
         {state.kind === 'blocked' && (
           <>
-            <strong>
-              {state.block.reason === 'shared'
-                ? tf(locale, 'app.history.blocked', { name: name(state.block.scopeId) })
-                : t(locale, `app.history.${state.block.reason}`)}
-            </strong>
-            {state.block.safeSteps > 0 && (
-              <p>{action(state.plan.direction, state.block.safeSteps)}</p>
-            )}
-            {state.drop && <p>{t(locale, 'app.history.dropWarning')}</p>}
+            <div className="desktop-history-message">
+              <strong className="desktop-history-warning">
+                {state.block.reason === 'proofReferenced'
+                  ? t(locale, 'app.history.proofBlockTitle')
+                  : state.block.reason === 'shared'
+                    ? tf(locale, 'app.history.blocked', { name: name(state.block.scopeId) })
+                    : t(locale, `app.history.${state.block.reason}`)}
+              </strong>
+              {state.block.reason === 'proofReferenced' && (
+                <p>{t(locale, 'app.history.proofReferenced')}</p>
+              )}
+              {state.block.safeSteps > 0 && (
+                <p>{action(state.plan.direction, state.block.safeSteps)}</p>
+              )}
+              {state.drop && <p>{t(locale, 'app.history.dropWarning')}</p>}
+            </div>
             <div className="desktop-history-actions">
-              <PanelButton variant="choice" onClick={jump.cancel}>
-                {t(locale, 'app.history.cancel')}
-              </PanelButton>
+              <PanelButton onClick={jump.cancel}>{t(locale, 'app.history.cancel')}</PanelButton>
               {state.block.reason === 'shared' && (
                 <PanelButton onClick={() => jump.change(state.block.scopeId)}>
                   {t(locale, 'app.history.view')}
@@ -269,7 +216,7 @@ export function DesktopOperationHistoryPanel({
                 </PanelButton>
               )}
               {state.block.reason === 'stale' && !state.block.safeSteps && (
-                <PanelButton variant="danger" onClick={jump.drop}>
+                <PanelButton variant={state.drop ? 'danger' : 'danger-subtle'} onClick={jump.drop}>
                   {t(locale, 'app.history.drop')}
                 </PanelButton>
               )}

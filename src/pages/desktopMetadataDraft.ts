@@ -1,4 +1,6 @@
+import { validDesktopFields } from './desktopCustomFieldDraft';
 import type {
+  CustomFieldDefinition,
   ProjectLanguage,
   ProjectOrthography,
   MetadataSnapshot,
@@ -255,4 +257,35 @@ export function registerMetadataLanguage(
       ? previous[registration]
       : [...previous[registration], { language: known, orthographyId: null }],
   }));
+}
+
+export function invalidMetadataSection(
+  name: string,
+  lists: CreationLanguageLists,
+  definitions: CustomFieldDefinition[],
+  fields: Record<string, unknown>,
+) {
+  if (!name.trim()) return 'basic';
+  if (!lists.object.length || !lists.working.length) return 'languages';
+  if (!validDesktopFields(definitions, fields)) return 'custom';
+  return undefined;
+}
+
+export async function languageUseError(
+  client: ReturnType<typeof import('../app/desktopProjectReadPageAccess').createDesktopClient>,
+  sessionId: string,
+  { id, patch }: ReturnType<typeof metadataUpdateInput>,
+  catalog: CreationCatalogLanguage[],
+  locale: Locale,
+) {
+  const uses = await client.getMetadataLanguageUses(sessionId, 'manuscript', {
+    id,
+    objectLanguages: patch.objectLanguages,
+    workingLanguages: patch.workingLanguages,
+  });
+  return uses.length
+    ? tf(locale, 'app.metadata.languageInUse', {
+        uses: formatMetadataLanguageUses(uses, catalog, locale),
+      })
+    : null;
 }

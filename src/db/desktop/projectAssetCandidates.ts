@@ -3,8 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { hashAssetFile, stageManagedAsset, type StagedAssetFile } from './projectAssetFiles';
-import { readAssetMediaContainer } from './projectAssetVideoFormat';
+import {
+  hashAssetFileSync,
+  managedAssetPath,
+  hashAssetFile,
+  stageManagedAsset,
+  type StagedAssetFile,
+} from './projectAssetFiles';
+import { probeAssetMedia, timingForImport } from './projectAssetProbe';
+import type { AssetProbe, WebmPreviewProbe } from './projectAssetProbe';
 import type { ProjectAssetRow } from './projectAssets';
 export interface AssetScope {
   sessionId: string;
@@ -20,7 +27,10 @@ export interface AssetCandidateView {
   kind: 'image' | 'audio' | 'document' | 'other';
   mimeType: string;
   duplicates: ProjectAssetRow[];
+  unavailableProofIds?: string[];
+  unavailableOriginal?: boolean;
   mediaQualification: DesktopMediaProbe | null;
+  previewDurationSec?: number;
 }
 const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.png': 'image/png',
@@ -67,6 +77,13 @@ export function extensionForMediaMime(mimeType: string): string {
   if (mimeType === 'video/quicktime' || mimeType === 'video/3gpp') return '.mp4';
   return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
 }
+export function qualifiedMediaPath(candidate: AssetCandidate) {
+  const original = path.extname(candidate.filename).toLowerCase();
+  const extension = ['.mov', '.m4v', '.3gp'].includes(original)
+    ? extensionForMediaMime(candidate.mimeType)
+    : original;
+  return `media/${candidate.digest}${extension}`;
+}
 export function assetMime(filename: string): string {
   return (
     ASSET_MIME_BY_EXTENSION[path.extname(filename).toLowerCase()] ?? 'application/octet-stream'
@@ -82,6 +99,7 @@ function assetKind(mime: string): AssetCandidateView['kind'] {
         : 'other';
 }
 export interface AssetCandidate {
+  verifyOriginal(): void;
   scope: AssetScope;
   id: string;
   filename: string;
@@ -90,10 +108,14 @@ export interface AssetCandidate {
   kind: AssetCandidateView['kind'];
   staged: StagedAssetFile;
   mediaQualification: DesktopMediaProbe | null;
+  previewDurationSec?: number;
 }
 const pending = new Map<string, { ownerId: number; controller: AbortController }>();
 const candidates = new Map<string, AssetCandidate>();
-function assetDuplicates(db: InstanceType<typeof Database>, digest: string): ProjectAssetRow[] {
+export function assetDuplicates(
+  db: InstanceType<typeof Database>,
+  digest: string,
+): ProjectAssetRow[] {
   return db
     .prepare(
       `SELECT a.* FROM project_assets a LEFT JOIN media m ON m.id=a.media_id
@@ -106,13 +128,28 @@ export async function prepareAssetCandidate(
   scope: AssetScope,
   source: string,
   isCurrent: () => boolean,
-  probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe> = async () => ({
+  probe: AssetProbe = async () => ({
     status: 'unavailable',
   }),
-  probeSilentVideo?: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
+  probeSilentVideo?: AssetProbe,
+  probeWebm?: WebmPreviewProbe,
 ): Promise<string> {
   const info = lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('asset source is invalid');
+  // Keep the source identity in the main process only. A proof requires fresh
+  // confirmation if the selected local file changes before profile save.
+  const verifyOriginal = () => {
+    const now = lstatSync(source);
+    if (
+      !now.isFile() ||
+      now.dev !== info.dev ||
+      now.ino !== info.ino ||
+      now.ctimeMs !== info.ctimeMs ||
+      now.mtimeMs !== info.mtimeMs ||
+      now.size !== info.size
+    )
+      throw Error('selected file changed');
+  };
   const filename = path.basename(source),
     digest = await hashAssetFile(source);
   if (!isCurrent()) throw new Error('asset session expired');
@@ -128,21 +165,22 @@ export async function prepareAssetCandidate(
   try {
     if (!isCurrent()) throw new Error('asset session expired');
     const mimeType = assetMime(filename);
-    let mediaQualification: DesktopMediaProbe | null = null;
-    if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
-      const file = staged.readPath();
-      const container = readAssetMediaContainer(file, mimeType);
-      mediaQualification =
-        container?.hasAudioTrack === false
-          ? container.mimeType.startsWith('video/') && probeSilentVideo
-            ? await probeSilentVideo(file, controller.signal)
-            : { status: 'no-audio' }
-          : await probe(file, controller.signal);
-    }
+    const timing =
+      mimeType.startsWith('audio/') || mimeType.startsWith('video/')
+        ? await probeAssetMedia(
+            staged.readPath(),
+            mimeType,
+            controller.signal,
+            probe,
+            probeSilentVideo,
+            probeWebm,
+          )
+        : { mediaQualification: null };
     controller.signal.throwIfAborted();
     if (!isCurrent()) throw new Error('asset session expired');
     staged.verify();
     candidates.set(id, {
+      verifyOriginal,
       scope: { ...scope },
       id,
       filename,
@@ -150,7 +188,7 @@ export async function prepareAssetCandidate(
       mimeType,
       kind: assetKind(mimeType),
       staged,
-      mediaQualification,
+      ...timing,
     });
     return id;
   } catch (error) {
@@ -172,6 +210,51 @@ export function requireAssetCandidate(scope: AssetScope, id: string): AssetCandi
     throw new Error('asset candidate expired');
   return value;
 }
+export function existingOriginal(db: InstanceType<typeof Database>, sha256: string) {
+  return (
+    db
+      .prepare(
+        `SELECT 1 FROM attachment_files WHERE sha256=@sha256
+ UNION ALL SELECT 1 FROM media WHERE sha256=@sha256
+ UNION ALL SELECT 1 FROM project_source_files WHERE sha256=@sha256 LIMIT 1`,
+      )
+      .get({ sha256 }) !== undefined
+  );
+}
+
+// A deleted or unresolved copy can be handled from project assets, but it
+// cannot be silently revived, replaced or imported again from a profile.
+function unavailableForProof(
+  db: InstanceType<typeof Database>,
+  scope: AssetScope,
+  digest: string,
+  duplicates: ProjectAssetRow[],
+) {
+  const paths = new Map<string, boolean>();
+  const read = db.prepare(`SELECT COALESCE(m.relpath,f.relpath,s.relpath) AS path
+ FROM project_assets a LEFT JOIN media m ON a.media_id=m.id LEFT JOIN attachment_files f ON a.file_id=f.id
+ LEFT JOIN project_source_files s ON a.source_file_id=s.id
+ WHERE a.id=? AND m.deleted_at IS NULL AND (m.id IS NOT NULL OR f.state='ready' OR s.state='ready')
+ AND NOT EXISTS (SELECT 1 FROM media_cleanups WHERE media_id=m.id AND state IN ('intent','unknown'))`);
+  return duplicates
+    .filter(({ id }) => {
+      const file = read.get(id) as { path: string } | undefined;
+      if (!file) return true;
+      if (!paths.has(file.path)) {
+        try {
+          paths.set(
+            file.path,
+            hashAssetFileSync(managedAssetPath(scope.folder, file.path)) === digest,
+          );
+        } catch {
+          paths.set(file.path, false);
+        }
+      }
+      return paths.get(file.path) !== true;
+    })
+    .map((a) => a.id);
+}
+
 export function describeAssetCandidate(
   db: InstanceType<typeof Database>,
   scope: AssetScope,
@@ -179,6 +262,10 @@ export function describeAssetCandidate(
 ): AssetCandidateView {
   const value = requireAssetCandidate(scope, id);
   value.staged.verify();
+  const duplicates = assetDuplicates(db, value.digest);
+  const unavailableProofIds = unavailableForProof(db, scope, value.digest, duplicates);
+  const unavailableOriginal =
+    duplicates.length === unavailableProofIds.length && existingOriginal(db, value.digest);
   return {
     candidateId: id,
     filename: value.filename,
@@ -186,8 +273,10 @@ export function describeAssetCandidate(
     byteSize: value.staged.byteSize,
     kind: value.kind,
     mimeType: value.mimeType,
-    duplicates: assetDuplicates(db, value.digest),
-    mediaQualification: value.mediaQualification,
+    duplicates,
+    ...(unavailableOriginal ? { unavailableOriginal } : {}),
+    ...(unavailableProofIds.length > 0 ? { unavailableProofIds } : {}),
+    ...timingForImport(db, value),
   };
 }
 export function cancelAssetCandidate(scope: AssetScope, id: string): { cancelled: true } {

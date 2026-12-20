@@ -10,9 +10,9 @@
   white-space: nowrap;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--state-info-border) 55%, transparent);
-  background: var(--state-info-bg);
-  color: var(--state-info-text);
+  border: 1px solid color-mix(in srgb, var(--border-control) 55%, transparent);
+  background: var(--theme-accent-tint);
+  color: var(--theme-accent-text);
   font-size: var(--panel-typography-caption-size, calc(11px * var(--ui-font-scale, 1)));
   font-weight: 700;
   cursor: pointer;
@@ -65,8 +65,8 @@
 }
 
 .transcription-undo-history-item:hover {
-  background: color-mix(in srgb, var(--surface-header) 66%, var(--state-info-bg));
-  border-color: color-mix(in srgb, var(--state-info-solid) 36%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-header) 66%, var(--gray-3));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 36%, var(--border-soft));
 }
 
 .transcription-undo-history-redo {

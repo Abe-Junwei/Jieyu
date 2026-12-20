@@ -72,6 +72,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.later.length ||
         preview.droppedTimes?.length ||
         preview.noteCount ||
+        preview.recipientConflict ||
         (preview.recordCount ?? preview.recordConflicts?.length ?? 0) > 0
       )
         setOffer(open);
@@ -99,6 +100,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     textOverrides: { layerId: string; text: string }[],
     open = offer,
     recordChoices?: MergeRecordChoice[],
+    recipientSource?: string,
   ) {
     const current = live.current;
     const desktopCall = current.desktopCall;
@@ -210,6 +212,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         discard,
         textOverrides,
         recordChoices,
+        recipientSource,
       );
       setBusy(true);
       await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
@@ -274,8 +277,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
           flight.current += 1;
           setOffer(null);
         }}
-        onConfirm={(discardAudioIds, textOverrides, records) => {
-          void confirm(discardAudioIds, textOverrides, offer, records);
+        onConfirm={(discardAudioIds, textOverrides, records, source) => {
+          void confirm(discardAudioIds, textOverrides, offer, records, source);
         }}
       />
     );

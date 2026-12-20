@@ -1,3 +1,11 @@
+import {
+  directTextState,
+  checkDirectText,
+  afterBinding,
+  suspendDirectText,
+  restoreDirectText,
+  type DirectTextChange,
+} from './manuscriptDirectText';
 import { manuscriptSource } from './manuscriptSource';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { manuscriptSourceTimes } from './manuscriptSourceTimes';
@@ -140,6 +148,7 @@ export function manuscriptAudioDuration(assetId: string, fallback: number): numb
 }
 export type MediaAttachIntent = 'ordinary' | 'sameRecordingVersion';
 export interface AttachMediaUndo {
+  directText?: DirectTextChange;
   intent?: MediaAttachIntent;
   manuscriptId: string;
   beforeAssetId: string | null;
@@ -229,6 +238,7 @@ export function previewAttachMedia(
           current.assetId,
           current.mediaId,
           current.lifecycleGeneration,
+          directTextState(db, id),
           before,
           source,
           intent,
@@ -262,15 +272,18 @@ export function attachManuscriptMedia(
     const before = getManuscript(db, id)!;
     const mediaId = preview.mediaId;
     if (before.assetId === assetId) return { manuscript: before, undo: null };
+    const directText = suspendDirectText(db, id, assetId);
     db.prepare(
       'UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
     ).run(assetId, new Date().toISOString(), id);
     const manuscript = getManuscript(db, id);
     if (!manuscript || manuscript.assetId !== assetId || manuscript.mediaId !== mediaId)
       throw new Error('manuscript attach readback failed');
+    afterBinding(db, directText);
     return {
       manuscript,
       undo: {
+        ...(directText ? { directText } : {}),
         intent,
         manuscriptId: id,
         beforeAssetId: before.assetId,
@@ -284,16 +297,23 @@ export function attachManuscriptMedia(
 export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean): Manuscript {
   return db.transaction(() => {
     const current = getManuscript(db, undo.manuscriptId);
+    checkDirectText(db, undo.directText);
     const expected = redo ? undo.beforeAssetId : undo.afterAssetId;
     if (!current || current.assetId !== expected)
       throw new Error('manuscript attach undo is stale');
     const target = redo ? undo.afterAssetId : undo.beforeAssetId;
-    if (target === null) return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
+    if (target === null) {
+      detachManuscriptMedia(db, undo.manuscriptId);
+      restoreDirectText(db, undo.directText);
+      return getManuscript(db, undo.manuscriptId)!;
+    }
+    if (!undo.directText && directTextState(db, undo.manuscriptId).direct !== 0)
+      throw Error('manuscript attach undo is stale');
     const intent = undo.intent ?? 'ordinary';
     const file = (db.prepare('PRAGMA database_list').get() as { file: string }).file;
     const folder = file.length > 0 ? dirname(file) : undefined;
     const preview = previewAttachMedia(db, undo.manuscriptId, target, intent, folder);
-    return attachManuscriptMedia(
+    const result = attachManuscriptMedia(
       db,
       undo.manuscriptId,
       target,
@@ -302,5 +322,7 @@ export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean):
       true,
       folder,
     ).manuscript;
+    afterBinding(db, undo.directText);
+    return result;
   })();
 }

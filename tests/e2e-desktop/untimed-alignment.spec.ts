@@ -1632,6 +1632,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const layerId = layer!.id;
       const [unit] = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: '张三',
       });
       await desktopCall(page, session, 'speakers.assign', {
@@ -1720,6 +1721,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         second = before[1]!;
       for (const [index, unit] of [first, second].entries()) {
         const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+          operationId: globalThis.crypto.randomUUID(),
           name: index ? 'A long speaker name with several words' : '张三',
         });
         await desktopCall(page, session, 'speakers.assign', {
@@ -2118,6 +2120,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       }
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: '阿岚',
       });
       await desktopCall(page, session, 'speakers.assign', {

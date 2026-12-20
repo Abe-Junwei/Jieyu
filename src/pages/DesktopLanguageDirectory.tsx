@@ -5,7 +5,7 @@ import { useDirectoryDetail } from './useDirectoryDetail';
 import { languageDirectoryOptions } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
-import { useRef, useState } from 'react';
+import { useRef, useState, useImperativeHandle } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 
 import { PanelButton } from '../components/ui/PanelButton';
@@ -37,9 +37,10 @@ export function DesktopLanguageDirectory({
   layout,
 }: Props) {
   const locale = useLocale();
+  const verifying = useRef(false);
   const client = createDesktopClient(
     { desktopCall: host.desktopCall },
-    { inspectRepeatedEdit: !!layout },
+    { inspectRepeatedEdit: !!layout, checkOnly: () => verifying.current },
   );
   const [width, setWidth] = useLocalStorage<number | null>(`jieyu.projectInfo.width.${tab}`, null);
   const [showDetail, setShowDetail] = useState(openDetail);
@@ -95,13 +96,17 @@ export function DesktopLanguageDirectory({
   const edit = (key: string, restore?: string, saved = false) => {
     if (!key && tab === 'languages') {
       resetProfile((value) => value + 1);
-      if (deleting || (!saved && editing === 'register')) {
+      if ((deleting && (saved || !layout)) || (!saved && editing === 'register')) {
         const target = deleting ? (saved ? neighbor : deleting) : root;
         setShowDetail(false);
         focus(directoryRef, `[data-node="${CSS.escape(target ?? root)}"]`, '.directory-choice');
       } else {
         setShowDetail(true);
-        focus(detailRef, restore ?? nameSelector, nameSelector);
+        focus(
+          detailRef,
+          deleting ? '[data-delete-language]' : (restore ?? nameSelector),
+          nameSelector,
+        );
       }
     }
     if (tab === 'orthographies') {
@@ -128,7 +133,7 @@ export function DesktopLanguageDirectory({
     setEditing(key);
     setFailure('');
   };
-  const { busy, retrySave, failure, setFailure, run } = useDirectorySave(
+  const { busy, retrySave, failure, setFailure, run, submitForClose } = useDirectorySave(
     model,
     editing,
     focus,
@@ -144,6 +149,57 @@ export function DesktopLanguageDirectory({
       layout?.leave.resume();
     },
   );
+  const identity = useRef<{ snapshot: string; version: object }>(null);
+  useImperativeHandle(layout?.leave.closeRecord, () => ({
+    get busy() {
+      return busy || !!detailRef.current?.querySelector('form[aria-busy=true]');
+    },
+    get pendingAction() {
+      return model.recordOpen && !this.drafts.length;
+    },
+    get drafts(): import('../desktop/projectClose').CloseDraft[] {
+      if (!model.recordOpen) return [];
+      // Only a form explicitly opted into draft saving may participate. Never submit
+      // a removal confirmation, grant, default change or a secondary action.
+      const buttons = detailRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button[data-form-command=submit]',
+      );
+      const submitter = Array.from(buttons ?? []).find(
+        (button) => button.type === 'submit' && button.form?.dataset.projectCloseDraft === 'true',
+      );
+      if (!submitter?.form) return [];
+      const snapshot = JSON.stringify([
+        id,
+        editing,
+        ...Array.from(submitter.form.elements, (el) =>
+          el instanceof HTMLInputElement
+            ? [el.value, el.checked]
+            : el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+              ? el.value
+              : null,
+        ),
+      ]);
+      if (identity.current?.snapshot !== snapshot) identity.current = { snapshot, version: {} };
+      return [
+        {
+          area: t(
+            locale,
+            tab === 'languages' ? 'app.metadata.projectLanguages' : `app.directory.${tab}`,
+          ),
+          version: identity.current.version,
+          unknown: !!retrySave,
+          save: async () => {
+            verifying.current = !!retrySave;
+            try {
+              return await submitForClose(submitter);
+            } finally {
+              verifying.current = false;
+            }
+          },
+        },
+      ];
+    },
+  }));
   const context: DirectoryContext | null =
     detail?.id === id
       ? {
@@ -260,8 +316,9 @@ export function DesktopLanguageDirectory({
               {failed ? t(locale, 'app.directory.error') : failure}
               {failed && (
                 <PanelButton
-                  variant="ghost"
+                  variant="subtle"
                   size="compact"
+                  icon="RotateCcw"
                   onClick={() => {
                     setShowDetail(true);
                     focus(detailRef, nameSelector, '[data-create-scheme]');

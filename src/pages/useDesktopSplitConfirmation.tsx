@@ -43,6 +43,7 @@ export function useDesktopSplitConfirmation(input: {
     cuts: FormalCut[],
     childSplitIndex?: number,
     recordChoices?: SplitRecordChoice[],
+    recipientSide?: SplitRecordChoice['side'],
   ) {
     const seen = live.current,
       offer = seen.offer;
@@ -56,6 +57,7 @@ export function useDesktopSplitConfirmation(input: {
         const id = crypto.randomUUID();
         const payload = {
           unitId: offer.unitId,
+          ...(recipientSide ? { recipientSide } : {}),
           ...(recordChoices?.length ? { recordChoices } : {}),
           ...(offer.clearAlignment ? { clearAlignment: true } : {}),
           ...(offer.time === null ? {} : { time: offer.time }),
@@ -151,7 +153,7 @@ export function useDesktopSplitConfirmation(input: {
               input.dismiss();
             }
           }}
-          onConfirm={(cuts, boundary, records) => void confirm(cuts, boundary, records)}
+          onConfirm={(cuts, boundary, records, side) => void confirm(cuts, boundary, records, side)}
         />
       ) : error ? (
         <p role="alert">

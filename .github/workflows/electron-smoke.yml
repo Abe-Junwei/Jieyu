@@ -59,8 +59,9 @@ jobs:
 
   desktop-flow:
     runs-on: ubuntu-latest
-    # Full native suite plus the enabled Dashboard pass exceeded the old job budget.
-    timeout-minutes: 45
+    # The native suite and Dashboard alone take 44 minutes on slower runners.
+    # Leave room for project information, offline, fieldwork and history passes.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
         with:
@@ -108,6 +109,16 @@ jobs:
         env:
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
         run: npm run test:e2e:desktop-project -- --grep 'project information workspace'
+      - name: Offline desktop, participant profiles and evidence, interlocutors and project close
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+          VITE_DESKTOP_PARTICIPANTS_ENABLED: '1'
+          VITE_DESKTOP_INTERLOCUTORS_ENABLED: '1'
+          VITE_DESKTOP_PROJECT_CLOSE_ENABLED: '1'
+          VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '1'
+          VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep 'transcription playback button|participant reference paging|participant profiles|participant local proof|participant project PNG|participant proof playback|shared control colors|interlocutor assignment|desktop offline local reads|project close workflow|text languages (zh-CN|en-US)'
       - name: Fieldwork metadata UI (previous layout, online enabled)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

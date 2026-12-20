@@ -56,7 +56,7 @@ export function PlaceNote({
         <div role="alert">
           {t(locale, 'app.directory.pickFailed')}
           {retry && (
-            <PanelButton variant="ghost" size="compact" onClick={retry}>
+            <PanelButton variant="subtle" size="compact" icon="RotateCcw" onClick={retry}>
               {t(locale, 'app.directory.retry')}
             </PanelButton>
           )}

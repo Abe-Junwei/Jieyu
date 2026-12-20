@@ -86,9 +86,9 @@
 }
 
 .voice-agent-state-badge-executing {
-  background: color-mix(in srgb, var(--state-info-solid) 14%, transparent);
-  color: var(--state-info-solid);
-  border-color: color-mix(in srgb, var(--state-info-solid) 20%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 14%, transparent);
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 20%, transparent);
 }
 
 .voice-agent-environment-line {
@@ -315,7 +315,7 @@
   border: 1.5px solid var(--border-soft);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface-panel) 94%, var(--state-info-bg) 6%),
+    color-mix(in srgb, var(--surface-panel) 94%, var(--gray-3) 6%),
     var(--surface-panel)
   );
 }
@@ -323,7 +323,7 @@
 .voice-agent-session-card-command {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface-panel) 92%, var(--state-info-bg) 8%),
+    color-mix(in srgb, var(--surface-panel) 92%, var(--gray-3) 8%),
     var(--surface-panel)
   );
 }
@@ -339,7 +339,7 @@
 .voice-agent-session-card-analysis {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface-panel) 92%, var(--state-info-bg) 8%),
+    color-mix(in srgb, var(--surface-panel) 92%, var(--gray-3) 8%),
     var(--surface-panel)
   );
 }
@@ -365,7 +365,7 @@
   margin: -12px -12px 0;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--state-info-solid) 65%, transparent),
+    color-mix(in srgb, var(--theme-accent-solid) 65%, transparent),
     color-mix(in srgb, var(--state-success-solid) 65%, transparent)
   );
 }
@@ -381,8 +381,8 @@
 .voice-agent-session-card-analysis.is-live::before {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--state-info-solid) 78%, transparent),
-    color-mix(in srgb, var(--state-info-solid) 58%, transparent)
+    color-mix(in srgb, var(--theme-accent-solid) 78%, transparent),
+    color-mix(in srgb, var(--theme-accent-solid) 58%, transparent)
   );
 }
 
@@ -428,8 +428,8 @@
 }
 
 .voice-agent-session-badge-command {
-  background: color-mix(in srgb, var(--state-info-solid) 12%, transparent);
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--theme-accent-solid) 12%, transparent);
+  color: var(--text-primary);
 }
 
 .voice-agent-session-badge-dictation {
@@ -438,8 +438,8 @@
 }
 
 .voice-agent-session-badge-analysis {
-  background: color-mix(in srgb, var(--state-info-solid) 12%, transparent);
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--theme-accent-solid) 12%, transparent);
+  color: var(--text-primary);
 }
 
 .voice-agent-session-chip {
@@ -643,7 +643,7 @@
 .voice-agent-disclosure {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-panel) 96%, var(--state-info-bg) 4%);
+  background: color-mix(in srgb, var(--surface-panel) 96%, var(--gray-3) 4%);
   overflow: hidden;
 }
 
@@ -706,7 +706,7 @@
   padding: 7px 8px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-panel) 94%, var(--state-info-bg) 6%);
+  background: color-mix(in srgb, var(--surface-panel) 94%, var(--gray-3) 6%);
 }
 
 .voice-agent-provider-status-dot {
@@ -849,12 +849,6 @@
   user-select: none;
 }
 
-.voice-agent-safe-toggle input[type='checkbox'] {
-  width: calc(16px * var(--ui-font-scale, 1));
-  height: 16px;
-  accent-color: var(--state-info-solid);
-}
-
 .voice-agent-safe-label {
   white-space: nowrap;
 }
@@ -867,12 +861,6 @@
   color: var(--text-secondary);
   cursor: pointer;
   user-select: none;
-}
-
-.voice-agent-wakeword-toggle input[type='checkbox'] {
-  width: calc(16px * var(--ui-font-scale, 1));
-  height: 16px;
-  accent-color: var(--state-info-solid);
 }
 
 .voice-agent-wakeword-label {
@@ -1128,12 +1116,12 @@
   color: var(--state-success-text);
 }
 .voice-agent-history-type-chat {
-  background: color-mix(in srgb, var(--state-info-solid) 15%, transparent);
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--theme-accent-solid) 15%, transparent);
+  color: var(--text-primary);
 }
 .voice-agent-history-type-dictation {
-  background: color-mix(in srgb, var(--state-info-solid) 15%, transparent);
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--theme-accent-solid) 15%, transparent);
+  color: var(--text-primary);
 }
 .voice-agent-history-type-tool {
   background: color-mix(in srgb, var(--state-warning-solid) 15%, transparent);
@@ -1156,26 +1144,26 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .voice-agent-disclosure-header:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .voice-agent-disclosure-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .voice-agent-learning-clear-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .voice-agent-mic-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .voice-agent-mode-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

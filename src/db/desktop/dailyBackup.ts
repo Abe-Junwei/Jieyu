@@ -54,6 +54,7 @@ export function saveDailyProjectBackup(input: {
     if (Buffer.compare(stored, Buffer.from(bytes)) !== 0) {
       throw new Error('backup readback failed');
     }
+    if (!isCurrentDesktopBackup(stored)) throw new Error('backup is not restorable');
     renameSync(temporary, target);
   } catch (error) {
     rmSync(temporary, { force: true });

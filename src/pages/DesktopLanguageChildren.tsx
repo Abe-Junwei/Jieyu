@@ -150,10 +150,20 @@ export function DesktopLanguageChildren({
         label={
           <div className="directory-local-entry">
             <div>{input}</div>
-            <PanelButton variant="ghost" aria-label={removeLabel} onClick={() => discard(draft)}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              aria-label={removeLabel}
+              onClick={() => discard(draft)}
+            >
               {t(locale, 'app.dashboard.cancel')}
             </PanelButton>
-            <PanelButton disabled={!draft.name.trim()} onClick={accept}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              disabled={!draft.name.trim()}
+              onClick={accept}
+            >
               {t(locale, 'app.directory.addVariety')}
             </PanelButton>
           </div>
@@ -208,7 +218,8 @@ export function DesktopLanguageChildren({
                 !open &&
                 (pending ? (
                   <PanelButton
-                    variant="ghost"
+                    variant="subtle"
+                    icon="Undo2"
                     size="compact"
                     aria-label={actionLabel(n)}
                     onClick={() => toggle(n.id)}

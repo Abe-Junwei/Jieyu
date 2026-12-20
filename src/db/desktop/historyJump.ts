@@ -6,6 +6,8 @@ import {
   type HistoryBook,
   type HistoryScope,
 } from './sessionHistory';
+import { historyMaterialReader } from './historyMaterialSummary';
+import { historyPeopleReader } from './historyPeopleSummary';
 import { readStringMap } from './stringMap';
 
 export type HistoryTarget = { kind: 'initial' } | { kind: 'after'; frameId: string };
@@ -44,20 +46,27 @@ export function readHistorySummary(
   const book = books?.get(scopeId);
   const revisions: Record<string, number> = { [scopeId]: book?.revision ?? 0 };
   const frames = [...(book?.undo ?? []), ...(book?.redo ?? []).slice().reverse()];
+  const peopleFor = historyPeopleReader(db);
+  const materialFor = frames.some(({ edit }) => edit.kind === 'projectAsset')
+    ? historyMaterialReader(db, books?.get(`project/${project.id}`))
+    : undefined;
   const rows = frames.map((frame) => {
     for (const key of frame.scopeIds) revisions[key] = books?.get(key)?.revision ?? 0;
     const asset = frame.edit.kind === 'projectAsset' ? frame.edit.undo : null;
     const before = asset?.before?.asset.display_name,
       after = asset?.after?.asset.display_name;
     const segment = frame.segment;
+    const people = peopleFor(frame.edit);
+    const material = asset && materialFor?.(asset.id);
     return {
       frameId: frame.frameId,
       kind: frame.edit.kind,
       scopeIds: [...frame.scopeIds],
+      ...(people ? { people } : {}),
       ...(segment !== undefined ? { segment } : {}),
       ...(asset
         ? {
-            material: after ?? before,
+            ...(material != null ? { material } : {}),
             renamed: before != null && after != null && before !== after,
           }
         : {}),

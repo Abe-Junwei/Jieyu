@@ -1,4 +1,4 @@
-import { capturePanelThemes } from './panel-theme-capture';
+import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -99,6 +99,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           includeForms: true,
         });
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Long speaker name',
       });
       await desktopCall(page, session, 'speakers.assign', { unitIds: [id], speakerId: speaker.id });
@@ -114,13 +115,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         textLayerId: layerId,
         value: 'certain',
       });
+      const listener = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        name: 'Ada',
+        operationId: crypto.randomUUID(),
+      });
+      await desktopCall(page, session, 'speakers.assign', {
+        unitIds: [id],
+        recipientIds: [listener.id],
+        audience: null,
+      });
+      const identities = () => desktopCall(page, session, 'units.get', { id });
       const baseline = await read();
       if (!baseline.forms?.textId) throw new Error('transcription form carrier is missing');
       await desktopCall(page, session, 'units.record.update', {
         ...target,
         baseline,
         operationId: crypto.randomUUID(),
-        patch: { addressee: 'Ada', ungrammatical: 'suspect' },
+        patch: { ungrammatical: 'suspect' },
         formEdit: {
           type: 'save',
           id: crypto.randomUUID(),
@@ -151,7 +162,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(line).toHaveCSS('font-size', '12px');
         await expect(line).toHaveCSS('line-height', '18px');
       }
-      await expect(notes.locator('.desktop-tx-notes__copy p').first()).toHaveCSS('line-height', '24px');
+      await expect(notes.locator('.desktop-tx-notes__copy p').first()).toHaveCSS(
+        'line-height',
+        '24px',
+      );
       await capturePanelThemes(notes, 'segment-notes');
       const noteActions = notes.locator('.desktop-tx-notes__more').first();
       await noteActions.click();
@@ -161,18 +175,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(lastAction).toHaveCSS('outline-style', 'none');
       await page.keyboard.press('End');
       await expect(lastAction).toBeFocused();
-      // Chromium snaps both dimensions to device pixels at the current display scale.
-      const ring = await lastAction.evaluate((item) => {
-        const probe = document.createElement('span');
-        probe.style.outline = '1.5px solid var(--text-secondary)';
-        probe.style.outlineOffset = '-1.5px';
-        item.parentElement!.append(probe);
-        const { outline, outlineOffset } = getComputedStyle(probe);
-        probe.remove();
-        return { outline, outlineOffset };
-      });
-      await expect(lastAction).toHaveCSS('outline', ring.outline);
-      await expect(lastAction).toHaveCSS('outline-offset', ring.outlineOffset);
+      await expectPanelFocus(lastAction, true);
       await capturePanelThemes(noteMenu, 'note-actions');
       await page.keyboard.press('Escape');
       await expect(noteActions).toBeFocused();
@@ -219,14 +222,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'addressee');
-      await menuItem(page, /^Long speaker name$/).press('Enter');
-      await expect.poll(read).toMatchObject({ addressee: 'Long speaker name' });
-      await expect(card.locator('.timeline-annotation-addressee')).toHaveText('Long speaker name');
-
+      await expect(page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true })).toBeChecked();
+      await page
+        .getByRole('menuitemcheckbox', { name: 'Long speaker name', exact: true })
+        .press('Enter');
+      const conflict = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
+      await expect(conflict).toBeVisible();
+      expect(await identities()).toMatchObject({
+        speakerId: speaker.id,
+        recipientIds: [listener.id],
+      });
+      await conflict.getByRole('button', { name: /^(Reassign|改派)$/ }).click();
+      // Park the pointer outside the next keyboard menu after dismissing the dialog.
+      await page.mouse.move(2, 2);
+      const both = [speaker.id, listener.id].sort();
+      await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
+      await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
+        both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+      );
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'addressee');
       await menuItem(page, /^(Clear|清除)$/).press('Enter');
-      await expect.poll(read).toMatchObject({ addressee: null });
+      await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: [] });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveCount(0);
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'addressee');
@@ -235,9 +252,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
       await page.keyboard.press(undo);
-      await expect.poll(read).toMatchObject({ addressee: 'Long speaker name' });
+      await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
+      await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
+        both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+      );
       await page.keyboard.press(undo);
-      await expect.poll(read).toMatchObject({ addressee: 'Ada' });
+      await expect
+        .poll(identities)
+        .toMatchObject({ speakerId: speaker.id, recipientIds: [listener.id] });
+      await expect(card.locator('[data-person-role="speaker"]')).toHaveText('Long speaker name');
+      await expect(card.locator('.timeline-annotation-addressee')).toHaveText('Ada');
 
       await (await openSegmentMenu(card, /^(Acceptability|合法性)$/)).press('ArrowRight');
       await expect(
@@ -248,13 +272,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'addressee');
-      await menuItem(page, /^(Enter text…|自由输入…)$/).press('Enter');
-      const record = page.getByRole('dialog', { name: /^(Segment record|语段记录)$/ });
-      const addressee = record.getByLabel(/^(Addressee|受话人)$/);
-      await expect(addressee).toHaveValue('Ada');
-      await expect(addressee).toBeFocused();
-      await page.keyboard.press('Escape');
-      await expect(record).toBeHidden();
+      await expect(menuItem(page, /^(Enter text…|自由输入…)$/)).toHaveCount(0);
+      const selected = page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true });
+      await expect(selected).toBeChecked();
+      await selected.focus();
+      await expect(selected).toBeFocused();
+      for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
+      await expect(selected).toBeHidden();
       await openForm(card, 'te');
       await page.keyboard.press('Escape');
       await expect(card).toBeFocused({ timeout: 4_000 });

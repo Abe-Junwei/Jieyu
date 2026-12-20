@@ -166,6 +166,7 @@ export function DesktopProjectAssets({
         />
         {model.catalog.data && (
           <DesktopAssetCollection
+            refreshing={model.catalog.isFetching || model.catalog.isError}
             key={JSON.stringify([kind, model.query])}
             items={items}
             grouped={kind === ''}

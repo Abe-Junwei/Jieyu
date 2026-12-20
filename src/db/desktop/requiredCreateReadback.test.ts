@@ -196,7 +196,10 @@ const cases: CreateCase[] = [
   {
     targetType: 'speaker',
     table: 'speakers',
-    prepare: () => ({}),
+    prepare: (project, dir) => {
+      ensureProjectIdentity(project.db, dir);
+      return {};
+    },
     create: (project, _parents, fieldId) => ({
       id: project.speakers.create({ name: '甲', ...kept(fieldId) }).id,
     }),

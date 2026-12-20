@@ -126,6 +126,7 @@ export function SchemeEditor({
   };
   return (
     <form
+      data-project-close-draft={true}
       ref={form}
       className="scheme-editor"
       onKeyDownCapture={protectCompositionEnter}
@@ -152,8 +153,12 @@ export function SchemeEditor({
             const target = event.currentTarget.querySelector<HTMLTextAreaElement>(
               'textarea[name=variantGroups]',
             )!;
-            target.closest('details')!.open = true;
-            target.focus();
+            const section = target.closest('details')!;
+            section.open = true;
+            // A closing disclosure can still hide its fields until the next layout.
+            requestAnimationFrame(() => {
+              if (section.open && target.isConnected) target.focus();
+            });
             return;
           }
         }

@@ -46,16 +46,23 @@ export function assetFileStamp(absolute: string): string {
   return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
 }
 type FileDigest = { stamp: string; digest: string };
-let verifiedDigests: ReadonlyMap<string, FileDigest> | undefined;
+let verifiedDigests: Map<string, FileDigest> | undefined;
 /** Scoped to a synchronous call only; no verification survives into another operation. */
 export function withAssetFileDigests<T>(facts: ReadonlyMap<string, FileDigest>, run: () => T): T {
   const previous = verifiedDigests;
-  verifiedDigests = facts;
+  verifiedDigests = new Map(facts);
   try {
     return run();
   } finally {
     verifiedDigests = previous;
   }
+}
+// Only an exact, newly published copy may extend the synchronous verification set.
+export function verifyPublishedCopy(absolute: string, digest: string) {
+  const stamp = assetFileStamp(absolute);
+  if (hashAssetFileSync(absolute) !== digest || assetFileStamp(absolute) !== stamp)
+    throw Error('asset copy changed');
+  verifiedDigests?.set(absolute, { stamp, digest });
 }
 export function assertAssetFileDigest(absolute: string, expected: string): void {
   const stamp = assetFileStamp(absolute),
@@ -115,7 +122,7 @@ function prepare(folder: string, relpath: string) {
   };
 }
 
-function syncStagedCopy(file: string): void {
+export function syncStagedCopy(file: string): void {
   // Copies inherit the original mode. Only the private staging path is writable here.
   fs.chmodSync(file, 0o600);
   const fd = fs.openSync(file, 'r+');

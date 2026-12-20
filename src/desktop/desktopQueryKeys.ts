@@ -4,6 +4,7 @@ import { subscribeDesktopDomainEvents, type DesktopDomainEvent } from './desktop
 /** Every desktop key starts with the session, so switching projects can drop a whole session at once. */
 export const desktopQueryKeys = {
   session: (sessionId: string) => ['desktop', sessionId] as const,
+  languages: (sessionId: string) => ['desktop', sessionId, 'languages'] as const,
   projectReads: (sessionId: string) => ['desktop', sessionId, 'projectRead'] as const,
   project: (sessionId: string) => ['desktop', sessionId, 'project'] as const,
   location: (sessionId: string) => ['desktop', sessionId, 'location'] as const,
@@ -49,6 +50,9 @@ export function desktopInvalidationsFor(event: DesktopDomainEvent): QueryKey[] {
 }
 
 export function connectDesktopInvalidation(queryClient: QueryClient): () => void {
+  // These reads use the local desktop host. Pausing on disconnect would let
+  // refetchQueries resolve with stale revision data after a successful edit.
+  queryClient.setQueryDefaults(['desktop'], { networkMode: 'always' });
   return subscribeDesktopDomainEvents((event) =>
     Promise.all(
       desktopInvalidationsFor(event).map((queryKey) => queryClient.invalidateQueries({ queryKey })),

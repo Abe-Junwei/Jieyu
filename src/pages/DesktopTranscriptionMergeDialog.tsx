@@ -45,6 +45,11 @@ export function keptOnFullestRow(
 }
 
 export interface MergePreviewView {
+  recipientConflict?: {
+    unitId: string;
+    recipientIds: string[];
+    audience: 'everyone' | 'unknown' | null;
+  }[];
   recordConflicts?: MergeRecordConflict[];
   recordCount?: number;
   unitIds?: string[];
@@ -93,9 +98,11 @@ export function DesktopTranscriptionMergeDialog(props: {
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     recordChoices?: MergeRecordChoice[],
+    recipientSource?: string,
   ) => void;
 }) {
   const { locale, preview } = props;
+  const [recipientSource, setRecipientSource] = useState('');
   const records = preview.recordConflicts ?? [];
   const [recordSelections, setRecordSelections] = useState<MergeRecordSelection[]>([]);
   const recordChoices = records.flatMap((item, index) => {
@@ -113,7 +120,10 @@ export function DesktopTranscriptionMergeDialog(props: {
   const blocked =
     props.busy ||
     preview.texts?.some((row) => row.draftNeedsReview) ||
-    (!props.unknown && (props.stale || recordChoices.length !== records.length)) ||
+    (!props.unknown &&
+      (props.stale ||
+        (!!preview.recipientConflict && !recipientSource) ||
+        recordChoices.length !== records.length)) ||
     keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
@@ -208,13 +218,13 @@ export function DesktopTranscriptionMergeDialog(props: {
             type="button"
             variant="primary"
             disabled={blocked}
-            onClick={() =>
-              props.onConfirm(
-                discard,
-                Object.entries(texts).map(([layerId, text]) => ({ layerId, text })),
-                ...(records.length === 0 ? [] : [recordChoices]),
-              )
-            }
+            onClick={() => {
+              const overrides = Object.entries(texts).map(([layerId, text]) => ({ layerId, text }));
+              if (recipientSource)
+                props.onConfirm(discard, overrides, recordChoices, recipientSource);
+              else if (records.length) props.onConfirm(discard, overrides, recordChoices);
+              else props.onConfirm(discard, overrides);
+            }}
           >
             {t(
               locale,
@@ -238,6 +248,37 @@ export function DesktopTranscriptionMergeDialog(props: {
       ) : null}
       {recordChoices.length !== records.length && (
         <p role="status">{t(locale, 'app.desktopTranscription.mergeResolveRecords')}</p>
+      )}
+      {preview.recipientConflict && (
+        <FormField label={t(locale, 'workspace.annotation.addressee')}>
+          <select
+            disabled={props.busy || props.unknown}
+            value={recipientSource}
+            onChange={(e) => setRecipientSource(e.target.value)}
+          >
+            <option value="" disabled>
+              {t(locale, 'app.desktopTranscription.recordChoose')}
+            </option>
+            {preview.recipientConflict.map((source, index) => (
+              <option key={source.unitId} value={source.unitId}>
+                {tf(locale, 'app.desktopTranscription.recordSourceValue', {
+                  index: index + 1,
+                  value: source.audience
+                    ? t(
+                        locale,
+                        source.audience === 'everyone'
+                          ? 'app.desktopTranscription.recipientEveryone'
+                          : 'app.desktopTranscription.recipientUnknown',
+                      )
+                    : t(locale, 'workspace.annotation.addressee') +
+                      ' (' +
+                      source.recipientIds.length +
+                      ')',
+                })}
+              </option>
+            ))}
+          </select>
+        </FormField>
       )}
       <MergeRecordFields
         locale={locale}

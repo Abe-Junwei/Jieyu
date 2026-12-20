@@ -92,7 +92,7 @@
 }
 
 .transcription-analysis-stats-row-accent .transcription-analysis-stats-value {
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 .transcription-analysis-acoustic-section {
@@ -132,7 +132,7 @@
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--border-soft) 88%, transparent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-panel) 88%, var(--state-info-bg));
+  background: color-mix(in srgb, var(--surface-panel) 88%, var(--gray-3));
 }
 
 .transcription-analysis-acoustic-hero-label {
@@ -199,7 +199,7 @@
 }
 
 .transcription-analysis-acoustic-tone-legend-item-f0 {
-  color: color-mix(in srgb, var(--state-info-solid) 88%, var(--state-info-border));
+  color: var(--series-ink-0);
 }
 
 .transcription-analysis-acoustic-tone-legend-item-intensity {
@@ -213,7 +213,7 @@
   border-radius: var(--radius-lg);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface-panel) 92%, var(--state-info-bg)) 0%,
+    color-mix(in srgb, var(--surface-panel) 92%, var(--gray-3)) 0%,
     color-mix(in srgb, var(--surface-header) 78%, transparent) 100%
   );
 }
@@ -239,7 +239,7 @@
 }
 
 .transcription-analysis-acoustic-tone-line-f0 {
-  stroke: color-mix(in srgb, var(--state-info-solid) 88%, var(--state-info-border));
+  stroke: var(--series-ink-0);
 }
 
 .transcription-analysis-acoustic-tone-line-intensity {
@@ -270,7 +270,7 @@
   width: 100%;
   border: 1px solid color-mix(in srgb, var(--border-soft) 88%, transparent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-panel) 92%, var(--state-info-bg));
+  background: color-mix(in srgb, var(--surface-panel) 92%, var(--theme-accent-tint));
   padding: 8px 10px;
   color: var(--text-primary);
   text-align: left;
@@ -282,15 +282,15 @@
 }
 
 .transcription-analysis-acoustic-hotspot:hover {
-  border-color: color-mix(in srgb, var(--state-info-solid) 34%, var(--border-soft));
-  background: color-mix(in srgb, var(--surface-panel) 78%, var(--state-info-bg));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 34%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-panel) 78%, var(--gray-3));
   transform: translateY(-1px);
 }
 
 .transcription-analysis-acoustic-hotspot.is-selected {
-  border-color: color-mix(in srgb, var(--state-info-solid) 40%, var(--border-soft));
-  background: color-mix(in srgb, var(--surface-panel) 74%, var(--state-info-bg));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-info-solid) 28%, transparent) inset;
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 40%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-panel) 74%, var(--theme-accent-tint));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent-solid) 28%, transparent) inset;
 }
 
 .transcription-analysis-acoustic-hotspot:disabled {
@@ -314,7 +314,7 @@
 }
 
 .transcription-analysis-acoustic-hotspot-time {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
   font-weight: 600;
   line-height: 1.4;
@@ -374,8 +374,8 @@
 }
 
 .transcription-analysis-acoustic-nav-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--state-info-solid) 26%, var(--border-soft));
-  background: color-mix(in srgb, var(--surface-panel) 72%, var(--state-info-bg));
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 26%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-panel) 72%, var(--gray-3));
 }
 
 .transcription-analysis-acoustic-nav-btn:disabled {
@@ -384,9 +384,9 @@
 }
 
 .transcription-analysis-acoustic-nav-btn.is-active {
-  border-color: color-mix(in srgb, var(--state-info-solid) 36%, var(--border-soft));
-  background: color-mix(in srgb, var(--state-info-bg) 82%, var(--surface-panel));
-  color: var(--state-info-solid);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 36%, var(--border-soft));
+  background: color-mix(in srgb, var(--theme-accent-tint) 82%, var(--surface-panel));
+  color: var(--theme-accent-text);
 }
 
 @media (max-width: 960px) {
@@ -433,8 +433,8 @@
 
 .transcription-analysis-panel-footer .transcription-assistant-hub-tab-active {
   border-color: color-mix(in srgb, var(--header-accent) 28%, var(--border-soft));
-  background: color-mix(in srgb, var(--state-info-bg) 82%, var(--surface-panel));
-  color: var(--state-info-solid);
+  background: color-mix(in srgb, var(--theme-accent-tint) 82%, var(--surface-panel));
+  color: var(--theme-accent-text);
 }
 
 /* ── Wave A: pinned inspector & dual-point comparison ── */
@@ -443,7 +443,7 @@
   margin-top: var(--space-row-gap, 8px);
   padding: var(--space-row-gap, 8px);
   border-radius: var(--radius-sm, 4px);
-  background: color-mix(in srgb, var(--surface-panel) 90%, var(--state-info-bg));
+  background: color-mix(in srgb, var(--surface-panel) 90%, var(--gray-3));
   font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
 }
 
@@ -544,21 +544,21 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .transcription-analysis-acoustic-nav-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-analysis-panel-footer:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-assistant-hub-tab:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-assistant-hub-tab-active:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

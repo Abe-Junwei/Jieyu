@@ -1,3 +1,4 @@
+import { laneDuration } from './desktopTranscriptionEdgeView';
 import { DesktopWaveLeftControls } from './DesktopWaveLeftControls';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopWaveRulerCursor } from './DesktopWaveRulerCursor';
@@ -117,6 +118,7 @@ export function DesktopTranscriptionWaveBand({
     }
     return peak || 1;
   }, [waveformData]);
+  const rulerDuration = playback.duration > 0 ? playback.duration : laneDuration(0, units);
   const waveHeights = getWaveformDisplayHeights(224, displayMode);
   return (
     <>
@@ -126,6 +128,8 @@ export function DesktopTranscriptionWaveBand({
           folded={headerFolded}
           mode={playback.waveformDisplayMode}
           onChangeMode={playback.setWaveformDisplayMode}
+          ready={playback.isReady}
+          zoomPercent={playback.zoomPercent}
           zoom={
             <DesktopWorkspaceZoom
               locale={locale}
@@ -315,6 +319,14 @@ export function DesktopTranscriptionWaveBand({
                 />
               )}
           </div>
+          {!playback.isReady && !videoOnly && (
+            <div className="desktop-tx-wave-status">
+              {t(
+                locale,
+                playback.loadError ? 'app.waveformScroll.failed' : 'app.waveformScroll.loading',
+              )}
+            </div>
+          )}
           {playback.scopedControls && playback.isReady && selectedUnit && (
             <DesktopRangeControls locale={locale} playback={playback} />
           )}
@@ -325,47 +337,48 @@ export function DesktopTranscriptionWaveBand({
           />
         </div>
       </div>
-      {playback.duration > 0 ? (
-        <div className="desktop-tx-ruler">
-          {onToggleHeader ? (
-            <IconTipButton
-              className="desktop-tx-header-fold"
-              label={t(
-                locale,
-                headerFolded
-                  ? 'app.desktopTranscription.layerHeaderExpand'
-                  : 'app.desktopTranscription.layerHeaderCollapse',
-              )}
-              aria-expanded={!headerFolded}
-              onClick={onToggleHeader}
-            >
-              <JieyuIcon
-                name={headerFolded ? 'PanelLeftOpen' : 'PanelLeftClose'}
-                aria-hidden
-                className={JIEYU_ICON_INLINE}
-              />
-            </IconTipButton>
-          ) : null}
-          <TimeRuler
-            duration={playback.duration}
-            cursorLine={<DesktopWaveRulerCursor wave={playback.waveformRef} />}
-            rulerView={
-              playback.rulerView && playback.rulerView.end > playback.rulerView.start
-                ? playback.rulerView
-                : { start: 0, end: playback.duration }
-            }
-            zoomPxPerSec={playback.zoomPxPerSec}
-            documentSpanSec={playback.duration}
-            isLaneHeaderCollapsed={false}
-            onToggleLaneHeader={() => undefined}
-            onViewportBrowse={playback.playbackScroll?.suspend}
-            seekTo={playback.seekTo}
-            instanceRef={playback.instanceRef}
-            waveCanvasRef={playback.waveformRef}
-            tierContainerRef={tierRef}
-          />
-        </div>
-      ) : null}
+      <div className="desktop-tx-ruler">
+        {onToggleHeader ? (
+          <IconTipButton
+            className="desktop-tx-header-fold"
+            label={t(
+              locale,
+              headerFolded
+                ? 'app.desktopTranscription.layerHeaderExpand'
+                : 'app.desktopTranscription.layerHeaderCollapse',
+            )}
+            aria-expanded={!headerFolded}
+            onClick={onToggleHeader}
+          >
+            <JieyuIcon
+              name={headerFolded ? 'PanelLeftOpen' : 'PanelLeftClose'}
+              aria-hidden
+              className={JIEYU_ICON_INLINE}
+            />
+          </IconTipButton>
+        ) : null}
+        <TimeRuler
+          duration={rulerDuration}
+          disabled={!playback.isReady}
+          waveformCursor={<DesktopWaveRulerCursor wave={playback.waveformRef} />}
+          rulerView={
+            playback.duration > 0 &&
+            playback.rulerView &&
+            playback.rulerView.end > playback.rulerView.start
+              ? playback.rulerView
+              : { start: 0, end: rulerDuration }
+          }
+          zoomPxPerSec={playback.zoomPxPerSec}
+          documentSpanSec={rulerDuration}
+          isLaneHeaderCollapsed={false}
+          onToggleLaneHeader={() => undefined}
+          onViewportBrowse={playback.playbackScroll?.suspend}
+          seekTo={playback.seekTo}
+          instanceRef={playback.instanceRef}
+          waveCanvasRef={playback.waveformRef}
+          tierContainerRef={tierRef}
+        />
+      </div>
     </>
   );
 }

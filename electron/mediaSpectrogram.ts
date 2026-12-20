@@ -1,6 +1,7 @@
 import { desktopAudioTimelineFilter, isDesktopVideoContainer } from './mediaAudioDecode';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { watchMediaCommand } from './projectMedia';
 
 const run = promisify(execFile);
 
@@ -28,30 +29,32 @@ export async function decodeWaveformSamples(
   seconds: number,
   signal: AbortSignal,
 ) {
-  const { stdout } = await run(
-    ffmpeg,
-    [
-      ...segmentInput(file, start, seconds),
-      '-map',
-      '0:a:0',
-      '-vn',
-      ...(isDesktopVideoContainer(file)
-        ? [
-            '-af',
-            `${desktopAudioTimelineFilter(file, start + seconds)},atrim=start=${start}:end=${start + seconds},asetpts=PTS-STARTPTS`,
-            '-t',
-            seconds.toFixed(6),
-          ]
-        : []),
-      '-ac',
-      '1',
-      '-ar',
-      '48000',
-      '-f',
-      's16le',
-      'pipe:1',
-    ],
-    { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024, timeout: 10000, windowsHide: true, signal },
+  const { stdout } = await watchMediaCommand(
+    run(
+      ffmpeg,
+      [
+        ...segmentInput(file, start, seconds),
+        '-map',
+        '0:a:0',
+        '-vn',
+        ...(isDesktopVideoContainer(file)
+          ? [
+              '-af',
+              `${desktopAudioTimelineFilter(file, start + seconds)},atrim=start=${start}:end=${start + seconds},asetpts=PTS-STARTPTS`,
+              '-t',
+              seconds.toFixed(6),
+            ]
+          : []),
+        '-ac',
+        '1',
+        '-ar',
+        '48000',
+        '-f',
+        's16le',
+        'pipe:1',
+      ],
+      { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024, timeout: 10000, windowsHide: true, signal },
+    ),
   );
   if (stdout.length === 0 || stdout.length % 2 !== 0)
     throw new Error('Waveform sample decoder returned invalid PCM');
@@ -85,25 +88,27 @@ export async function decodeSpectrogramTile(
     `showspectrumpic=s=${fftWidth}x256:legend=0:color=moreland:scale=log:drange=78:stop=8000`,
     `crop=w=${columns}:h=256:x=${left}:y=0:exact=1[spec]`,
   ].join(',');
-  const { stdout } = await run(
-    ffmpeg,
-    [
-      ...segmentInput(file, decodeStart, decodeSeconds),
-      '-filter_complex',
-      filter,
-      '-map',
-      '[spec]',
-      '-frames:v',
-      '1',
-      '-c:v',
-      'png',
-      '-threads',
-      '1',
-      '-f',
-      'image2pipe',
-      'pipe:1',
-    ],
-    { encoding: 'buffer', maxBuffer: 5 * 1024 * 1024, timeout: 15000, windowsHide: true, signal },
+  const { stdout } = await watchMediaCommand(
+    run(
+      ffmpeg,
+      [
+        ...segmentInput(file, decodeStart, decodeSeconds),
+        '-filter_complex',
+        filter,
+        '-map',
+        '[spec]',
+        '-frames:v',
+        '1',
+        '-c:v',
+        'png',
+        '-threads',
+        '1',
+        '-f',
+        'image2pipe',
+        'pipe:1',
+      ],
+      { encoding: 'buffer', maxBuffer: 5 * 1024 * 1024, timeout: 15000, windowsHide: true, signal },
+    ),
   );
   if (stdout.length === 0) throw new Error('Spectrogram decoder returned no image');
   return new Uint8Array(stdout);

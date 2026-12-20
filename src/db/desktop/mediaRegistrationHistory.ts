@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { getMedia, type Media } from './media';
 import { writeRequiredFieldValues } from './customFields';
-import { assetFileHeld, assertAssetFileReady } from './projectAssetReferences';
+import { registrationHeld, assertAssetFileReady } from './projectAssetReferences';
 import { assertAssetFileDigest, managedAssetPath } from './projectAssetFiles';
 import { projectFolder } from './manuscriptSourceAlignment';
 
@@ -36,7 +36,7 @@ export function removeRegistration(db: Db, saved: Registration, assetId: string)
   const file = { kind: 'media', id } as const;
   assertAssetFileReady(db, file);
   if (
-    assetFileHeld(db, file, assetId) ||
+    registrationHeld(db, file, assetId) ||
     JSON.stringify(registration(db, id)) !== JSON.stringify(saved) ||
     db
       .prepare(

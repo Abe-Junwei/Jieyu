@@ -91,7 +91,7 @@ it('places retained timing between the speaker and text, keeping its slot while 
     ...props,
     locale: 'en-US' as const,
     speakerName: '阿岚',
-    addressee: '阿林',
+    recipientLabel: '阿林',
     grammarMark: 'suspect' as const,
     retainedTime: '00:00:01.000–00:00:02.000',
     selfCertainty: 'certain' as const,

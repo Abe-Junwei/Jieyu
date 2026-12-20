@@ -57,7 +57,7 @@
     {
       "scope": "desktop/project-info-seven-tabs-people",
       "status": "current",
-      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作 11:29211／11:29224、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选，名单下方的「全体在场人员」和「不明确」各占一行，沿用受话人行的灰底与复选框，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。",
+      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作现按 388:2809 的 390:177／390:163、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情操作收纳按 389:1，文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选。专项 02 采用后，名单下方的「全体在场人员」和「不明确」各占一行，使用单选按钮，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。2026-12-20 用户采用专项 01 人物档案与授权证明。392:16738 接管档案角色、证明、资料敏感性和引用保护，351:9171、351:13998、351:14865、351:15263 及 388、389 对应菜单原位同步。使用位置按 217:23748 保持只读，E7 补同内容其他记录。采用不代表本地添加及联合事务已实施。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1193"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1194"},
@@ -198,7 +198,68 @@
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3367"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3585"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:3803"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:4021"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "373:4021"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:4556"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:4575"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:91"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:196"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:375"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:480"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16738"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:16754"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17264"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17538"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:17757"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18058"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18368"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "392:18516"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:15141"}
+      ]
+    },
+    {
+      "scope": "desktop/interlocutor-picker-segment-labels-02",
+      "status": "current",
+      "basis": "2026-12-20 用户确认采用专项 02。351:1193 下 20 个受话人菜单原位改为具体人物复选、特殊范围单选，4 个冲突侧栏及 43 帧语段身份标签已同步。用户确认语段左侧说话人在上、受话人在下，正文在右。只有一个角色时不留空行。上下布局已原位同步到 C1–C6 及 351:1193。保留原型连线，产品实施另计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13292"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13299"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:13753"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:14164"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:14621"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:15204"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:20886"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:20956"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:21042"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:21112"}
+      ]
+    },
+    {
+      "scope": "desktop/transcription-timeline-03",
+      "status": "current",
+      "basis": "2026-12-20 用户确认采用专项 03，18 帧覆盖手测 42、43、47、窄窗、短段、标记与恢复。波形下缘截止播放头，独立时间尺与首轨留白。语段和整卡预览沿用专项 02 上说话人、下受话人，空间不足保留正文。播放与编辑语义沿用现行稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:22567"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:22571"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:23003"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:23581"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24043"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24494"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "398:24885"}
+      ]
+    },
+    {
+      "scope": "desktop/project-close-05",
+      "status": "current",
+      "basis": "2026-12-20 用户确认采用专项 05，基于 392:4667、392:16006 及已打开项目行 Electron 亮暗运行截图。24 帧涵盖当前与非当前、草稿、任务、关闭失败及重开。保留最近项目和应用进程。复核后统一菜单展开与键盘焦点、20 个自适应弹窗及历史遮罩。B4、C5 对照 140% 长文本，B5 展示纵排按钮。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:202"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:206"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:776"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:847"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:912"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:964"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:1019"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "406:1484"}
       ]
     },
     {
@@ -462,9 +523,15 @@
     {
       "scope": "components/panel-form-inline-actions",
       "status": "current",
-      "basis": "2026-12-14 用户通过公共表单行内操作样例。沿用 Ghost 常规和紧凑尺寸，深色行内悬停按六态样例 308:9894。范围不含返回导航、页脚和全局主件变更。",
+      "basis": "用户正式采用 Subtle 与 Danger Subtle、13px 半粗标签、柔和底色、有限图标和 B1 左下追加。11:29237 新增两组常规与紧凑六态。宽标题更多加下箭头，窄栏和列表沿用竖向三点。删除语言与移除正字法直显于详情末尾。七页签整页及公共样例原位同步。设计采用与运行验收分开。",
       "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:9465"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:9465"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:2809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:177"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:163"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:205"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "390:191"}
       ]
     },
     {
@@ -547,22 +614,18 @@
     {
       "scope": "workspace/operation-history",
       "status": "current",
-      "basis": "desktop-operation-history/design.md，2026-12-12 用户确认图标双入口、编辑菜单、快捷键和模态面板。2026-12-13 用户指定入口改到底栏右下角，294:475 的旧位置说明不再适用。列表按用户新决定从新到旧展示，画板原位更新并退出旧规格，公共弹窗间距 12px，范围标签 13/20、500，标签到下拉框 8px。",
+      "basis": "desktop-operation-history/design.md。保留 294:475、294:487 对应的图标入口、编辑菜单和快捷键，入口按 2026-12-13 决定放在底栏右端。2026-12-20 用户确认采用专项 04，面板以 404:2653 为准。30 个状态覆盖手测 29、52、60、跨范围、失败与恢复。同范围撤销与重做稳定布局。按当前权限显示化名、编号和合并摘要。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:475"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:2"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:50"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:100"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:150"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:200"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:248"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:305"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:327"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:350"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:373"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:423"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:449"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:487"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2653"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2753"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2997"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3719"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3948"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4273"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:5278"}
       ]
     },
     {
@@ -803,6 +866,14 @@
       ]
     },
     {
+      "scope": "transcription/playback-button",
+      "status": "current",
+      "basis": "UI-09 用户确认转写工具栏播放与暂停采用透明底、实心图标。复用 11:29453 系列，亮色黑色、暗色浅色。改前栏仅作对照。其他工作区的播放入口不变。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "409:1"}
+      ]
+    },
+    {
       "scope": "transcription/playback-tooltip",
       "status": "current",
       "basis": "中文 Electron 实测播放和相邻回听提示及连续悬停切换；用户确认合稿。播放提示仍缺当前有效快捷键。",
@@ -919,6 +990,44 @@
     }
   ],
   "retired": [
+  {
+    "nodes": [
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:2"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:50"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:100"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:150"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:200"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:248"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:305"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:327"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:350"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:373"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:423"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:449"}
+    ],
+    "replacements": [
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2653"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2753"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:2997"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3487"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3719"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:3948"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4273"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:5278"}
+    ],
+    "basis": "2026-12-20 用户确认采用操作历史专项 04。按 desktop-operation-history/design.md 的清退与引用记录，原 294:1 下的面板示例退出现行设计，由 404:2653 的六组状态接管。294:475、294:487 的入口与回转时钟继续使用。此项只记录设计依据替换。"
+  },
+    {
+      "replacements": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:2809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "389:1"}
+      ],
+      "basis": "用户正式采用 B1 及轻底色整合稿。位置与样式对比稿已由整合稿替代，无主件或原型入链，已保存本次评审截图。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "386:106118"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "388:13"}
+      ]
+    },
     {
       "replacements": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "404:4420"},

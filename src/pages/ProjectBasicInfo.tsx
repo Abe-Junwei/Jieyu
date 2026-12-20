@@ -134,7 +134,7 @@ export function ProjectBasicInfo({
         {failed ? (
           <div role="alert">
             {t(locale, 'app.workspace.firstLoadFailed')}{' '}
-            <PanelButton onClick={() => setRetry((i) => i + 1)}>
+            <PanelButton variant="subtle" icon="RotateCcw" onClick={() => setRetry((i) => i + 1)}>
               {t(locale, 'app.directory.retry')}
             </PanelButton>
           </div>

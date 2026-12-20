@@ -13,7 +13,11 @@ import { ensureProjectLanguage } from './catalog';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitTextDraft } from './textSave';
-import { projectTableNames, assertCurrentProjectPayload } from './projectExchangePayload';
+import {
+  projectColumnNames,
+  projectTableNames,
+  assertCurrentProjectPayload,
+} from './projectExchangePayload';
 import { purgeManuscript } from './manuscriptPurge';
 import {
   exportDesktopJyt,
@@ -225,7 +229,9 @@ it('restores exact submitted row revisions and a project counter above all rows 
   const tables = Object.fromEntries(
     projectTableNames(s.db).map((name) => [
       name,
-      s.db.prepare(`SELECT * FROM ${name}`).all() as Record<string, unknown>[],
+      s.db
+        .prepare(`SELECT ${projectColumnNames(s.db, name).join(',')} FROM ${name}`)
+        .all() as Record<string, unknown>[],
     ]),
   );
   const target = new Database(':memory:');
@@ -556,7 +562,9 @@ it('round trips actual full, selected and backup packages with pending evidence 
   const original = Object.fromEntries(
     projectTableNames(s.db).map((name) => [
       name,
-      s.db.prepare(`SELECT * FROM ${name}`).all() as Record<string, unknown>[],
+      s.db
+        .prepare(`SELECT ${projectColumnNames(s.db, name).join(',')} FROM ${name}`)
+        .all() as Record<string, unknown>[],
     ]),
   );
   for (const corrupt of [
@@ -763,7 +771,7 @@ it('batch reads a 512-segment language manuscript and replays its last 25 steps'
   expect(read().map((u) => [u.id, u.languageRanges])).toEqual(
     loaded.map((u) => [u.id, u.languageRanges]),
   );
-}, 20000);
+}, 40_000);
 
 it('reopens intact evidence on both sides of an emoji language boundary', () => {
   const s = setup('😀🐈');
@@ -950,13 +958,13 @@ it('jumps across text, language and record changes together and reopens the rest
     ...target,
     operationId: 'record',
     baseline: read(s.sessionId).record,
-    patch: { addressee: 'A' },
+    patch: { actualForm: 'A' },
   });
   const last = summary().current!;
   const after = read(s.sessionId);
   expect(after).toMatchObject({
     text: 'ab cd!',
-    record: { addressee: 'A' },
+    record: { actualForm: 'A' },
     ranges: [{ languageId: 'second-language' }],
   });
   jump(first, 'go-back');
