@@ -144,7 +144,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByTestId('source-alignment-delete-count')).toBeVisible();
       await shot(page, 'confirm');
 
-      await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-confirm-back')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-confirm-close')).toHaveCount(0);
 
       // Narrow window at 140% zoom and the dark theme must keep the layer readable.
       const setView = (width: number, zoom: number) =>

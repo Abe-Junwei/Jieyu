@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
 import { DesktopCaptureFields } from './DesktopCaptureFields';
@@ -65,6 +66,7 @@ export function DesktopAssetForm({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         containerRef={formRoot}
         isOpen={!model.leaving}
@@ -155,10 +157,12 @@ export function DesktopAssetForm({
         {model.busy && !ready && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {model.loadFailed && (
           <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.load()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <div className="metadata-source" role="alert">
+              <span>{t(locale, 'app.workspace.loadFailed')}</span>
+              <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           </>
         )}
         {ready &&
@@ -274,7 +278,7 @@ export function DesktopAssetForm({
             </FormField>
           ))}
         {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
-        {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+        {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>
@@ -285,6 +289,7 @@ export function DesktopAssetForm({
       </ModalPanel>
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...assetDialogClasses}
           isOpen
           onClose={model.stay}

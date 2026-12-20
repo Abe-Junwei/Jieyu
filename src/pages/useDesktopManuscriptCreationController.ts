@@ -153,15 +153,10 @@ export function useDesktopManuscriptCreationController(
       !name.trim() ||
       !lists.object.length ||
       !lists.working.length ||
-      (mode !== 'none' && !source)
-    ) {
-      setErrorText(t(locale, 'app.manuscript.required'));
+      (mode !== 'none' && !source) ||
+      !validDesktopFields(definitions, fieldValues)
+    )
       return;
-    }
-    if (!validDesktopFields(definitions, fieldValues)) {
-      setErrorText(t(locale, 'app.customFields.invalid'));
-      return;
-    }
     const input = manuscriptCreationInput(
       name,
       lists,

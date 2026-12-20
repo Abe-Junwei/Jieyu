@@ -4,6 +4,12 @@ import {
   type AssetSnapshot,
 } from '../app/desktopProjectReadPageAccess';
 
+// The editor accepts decimal notation only. Preserve round-trip precision even below 1e-6.
+const coordinateFormat = new Intl.NumberFormat('en-US', {
+  useGrouping: false,
+  maximumSignificantDigits: 17,
+});
+
 export function captureDraft(value: AssetSnapshot['capture']) {
   const period = value?.capturePeriod;
   return {
@@ -13,8 +19,8 @@ export function captureDraft(value: AssetSnapshot['capture']) {
     endTime: period?.end?.time ?? '',
     range: period?.end != null,
     locationText: value?.locationText ?? '',
-    latitude: value?.coordinates?.latitude.toString() ?? '',
-    longitude: value?.coordinates?.longitude.toString() ?? '',
+    latitude: value?.coordinates ? coordinateFormat.format(value.coordinates.latitude) : '',
+    longitude: value?.coordinates ? coordinateFormat.format(value.coordinates.longitude) : '',
   };
 }
 export type CaptureDraft = ReturnType<typeof captureDraft>;

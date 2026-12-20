@@ -31,7 +31,7 @@ test('settings shortcuts save, reopen, restart and reset the effective binding',
       const current = dialog.querySelector('.pnl-shortcut-recorder-dialog__current')!.getBoundingClientRect();
       const next = dialog.querySelector('.pnl-shortcut-recorder-dialog__input')!.getBoundingClientRect();
       return [current.top - title.bottom, next.top - current.bottom].map(value => Math.round(value));
-    })).toEqual([12, 12]);
+    })).toEqual([16, 12]);
     await editor.getByLabel('New shortcut', { exact: true }).press('p');
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(editor).toBeHidden();
@@ -175,6 +175,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByRole('tab', { name: /^(Language|语言)$/ }).click();
         await capturePanelThemes(settings, 'settings-language');
       }
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(800, 600));
+      await page.locator('html').evaluate((el) => el.style.setProperty('--ui-font-scale', '1.4'));
+      await expect(settings).toBeVisible();
+      expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`settings-${locale}-800-140.png`) });
+      await settings.getByRole('button', { name: /^(Close|关闭)$/, exact: true }).click();
+      await expect(settings).toBeHidden();
     } finally {
       await app.close();
     }

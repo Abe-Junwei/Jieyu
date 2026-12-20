@@ -121,6 +121,7 @@ export function useDesktopManuscriptMediaController(input: Input) {
         ) : null
       ) : (
         <ModalPanel
+          hideCloseButton
           isOpen
           compact
           className="desktop-tx-orthography-dialog"

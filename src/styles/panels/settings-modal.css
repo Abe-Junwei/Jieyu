@@ -32,8 +32,8 @@
 
 .settings-modal-header {
   flex-shrink: 0;
-  min-height: 42px;
-  padding: 8px 12px;
+  min-height: 0;
+  padding: 8px 12px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 90%, transparent);
   background: color-mix(in srgb, var(--surface-header) 82%, var(--surface-panel));
 }

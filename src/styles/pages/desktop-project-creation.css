@@ -18,7 +18,7 @@
   font-weight: 600;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-body {
-  padding: var(--dialog-section-gap) 24px 12px;
+  padding: 16px 24px 12px;
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   overflow-y: auto;
@@ -128,7 +128,8 @@
   gap: 8px;
   min-width: 0;
 }
-.creation-language-description small {
+.creation-language-description small,
+.creation-language-summary {
   color: var(--text-muted);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
@@ -218,37 +219,6 @@
   }
 }
 
-.creation-pending-language {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  min-height: 24px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control);
-  color: var(--text-primary);
-  background: var(--theme-accent-tint);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.creation-pending-language:hover {
-  background: color-mix(in srgb, var(--text-primary) 12%, var(--surface-panel));
-}
-
-.creation-pending-language > span {
-  min-width: 0;
-}
-
-.creation-pending-language > svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
 .creation-language-popover {
   position: relative;
   margin-top: 4px;
@@ -263,6 +233,7 @@
   position-anchor: --creation-language-anchor;
   position-area: block-end;
   position-try-fallbacks: flip-block;
+  position-try-order: most-height;
   inset: auto;
   width: anchor-size(width);
   max-height: calc(100dvh - 32px);
@@ -272,8 +243,8 @@
   color: var(--text-primary);
 }
 .creation-language-options {
-  min-height: 192px;
-  max-height: 192px;
+  --language-list-limit: 192px;
+  max-height: var(--language-list-limit);
   overflow-y: auto;
 }
 .creation-language-option {
@@ -414,7 +385,7 @@
 .manuscript-recording label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 .manuscript-recording input[type='radio'],
 .manuscript-recording input[type='checkbox'] {
@@ -435,7 +406,6 @@
   min-height: 22px;
 }
 .manuscript-language-choice label {
-  gap: 8px;
   min-width: 0;
 }
 .manuscript-language-choice label span {
@@ -498,9 +468,303 @@
   align-items: center;
   user-select: text;
 }
-.creation-language-minimal {
-  grid-template-columns: minmax(0, 1fr) 24px;
-}
 .creation-language-member {
   min-width: 0;
+}
+
+.creation-language-group {
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
+}
+
+.creation-language-card {
+  container-type: inline-size;
+  padding: var(--space-2);
+}
+.creation-language-card + .creation-language-card {
+  border-top: 1px solid var(--border-soft);
+}
+.creation-language-card .creation-language-row {
+  display: flex;
+  min-height: 32px;
+  gap: var(--space-2);
+}
+
+.creation-toggle-space {
+  flex: 0 0 24px;
+}
+.creation-language-card .creation-language-description {
+  flex: 1;
+  min-width: 6.5em;
+}
+.creation-language-summary {
+  display: block;
+  margin-inline-start: calc(24px + var(--space-2));
+  overflow-wrap: anywhere;
+}
+
+.desktop-creation-dialog .creation-language-card .creation-language-row select {
+  width: fit-content;
+  max-width: 38%;
+  padding-inline-end: 28px;
+  border-color: transparent;
+  background: transparent var(--select-caret-icon) no-repeat right 10px center / 10px 10px;
+}
+.desktop-creation-dialog .creation-language-card .creation-language-row select:focus {
+  border-color: var(--text-secondary);
+}
+.desktop-creation-dialog .creation-language-card select:has(option[value='']:checked) {
+  color: var(--text-muted);
+}
+
+.creation-add-dialect + .jieyu-icon-tip-host {
+  margin-inline-start: var(--space-2);
+}
+.creation-language-row .creation-row-remove {
+  position: relative;
+}
+.creation-language-row .creation-row-remove::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-2));
+  width: 1px;
+  height: var(--space-4);
+  background: var(--border-soft);
+}
+.creation-language-card .creation-row-remove {
+  opacity: 0;
+}
+:is(.creation-language-row, .creation-dialect-row):hover .creation-row-remove,
+.creation-language-card .creation-row-remove:focus-visible {
+  opacity: 1;
+}
+.desktop-creation-dialog .creation-language-card .creation-language-row select:enabled:hover,
+.desktop-creation-dialog
+  .creation-language-card
+  .creation-language-row
+  select:enabled:focus-visible {
+  background-color: var(--overlay-hover-soft);
+  color: var(--text-primary);
+}
+.creation-language-card .creation-row-remove:enabled:hover {
+  color: var(--state-danger-text);
+  background: var(--state-danger-bg);
+}
+
+@container (width < 27em) {
+  .creation-language-card .creation-language-row:has(select) {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  }
+  .creation-language-row:has(select) .creation-language-description {
+    grid-column: 2 / -1;
+  }
+  .desktop-creation-dialog .creation-language-card .creation-language-row select {
+    grid-column: 1 / 3;
+    justify-self: end;
+    max-width: 100%;
+  }
+}
+
+.creation-language-card .creation-language-name {
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  row-gap: 0;
+  font-weight: 600;
+}
+
+.creation-language-card .creation-hint {
+  display: block;
+  padding-top: var(--space-2);
+}
+.creation-variety-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.creation-dialect,
+.creation-dialect-input {
+  margin-inline-start: 24px;
+}
+.creation-dialect,
+.creation-dialect-input {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+}
+.creation-dialect-row,
+.creation-child-list,
+.creation-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.creation-dialect-row strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.creation-dialect-row > .jieyu-icon-tip-host {
+  flex: none;
+}
+.creation-child-list,
+.creation-entry {
+  flex-wrap: wrap;
+}
+.creation-child-list:not(:empty) {
+  margin-block-start: var(--space-2);
+}
+.creation-kind {
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+}
+.creation-variety-edit {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.creation-entry {
+  justify-content: flex-end;
+}
+.desktop-creation-dialog .creation-entry input {
+  flex: 1 1 8em;
+  min-width: 0;
+  width: auto;
+}
+.creation-language-card .icon-btn {
+  --icon-btn-height: 24px;
+  --icon-btn-min-width: 24px;
+  --icon-btn-padding: var(--space-1);
+  --icon-btn-border-radius: var(--radius-sm);
+  --icon-btn-background: transparent;
+  --icon-btn-border: 0;
+}
+@container (width < 21em) {
+  .creation-dialect,
+  .creation-dialect-input {
+    margin-inline-start: 0;
+  }
+  .desktop-creation-dialog .creation-entry input {
+    flex-basis: 100%;
+  }
+}
+
+.creation-languages:has(.creation-language-heading) {
+  gap: var(--space-1);
+}
+.creation-language-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.creation-language-heading small {
+  font-size: var(--type-meta-tool-size);
+  color: var(--text-muted);
+}
+.creation-add-language {
+  margin-inline-start: auto;
+}
+.creation-language-check svg {
+  width: 16px;
+  height: 16px;
+}
+.creation-language-option:has(.creation-language-check) {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.creation-pending-language,
+.creation-variety-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding-inline-start: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--theme-accent-tint);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.creation-pending-language > span,
+.creation-variety-tag > span {
+  min-width: 0;
+}
+.creation-pending-language .icon-btn,
+.creation-variety-tag .icon-btn {
+  flex: none;
+  --icon-btn-border: 0;
+  --icon-btn-background: transparent;
+  --icon-btn-min-width: 24px;
+  --icon-btn-height: 24px;
+  --icon-btn-border-radius: var(--radius-sm);
+  --icon-btn-padding: var(--space-1);
+}
+.creation-pending-language svg,
+.creation-variety-tag svg {
+  width: 16px;
+  height: 16px;
+}
+.creation-variety-tag svg {
+  opacity: 0;
+}
+.creation-variety-tag:hover svg,
+.creation-variety-tag:focus-within svg {
+  opacity: 1;
+}
+@media (hover: none), (forced-colors: active) {
+  .creation-language-card .creation-row-remove,
+  .creation-variety-tag svg {
+    opacity: 1;
+  }
+}
+
+.desktop-creation-dialog .creation-languages .panel-button--ghost {
+  border: 0;
+  background: transparent;
+  font-size: var(--type-meta-tool-size);
+  color: var(--text-secondary);
+}
+.desktop-creation-dialog .creation-languages .panel-button--ghost:hover:not(:disabled),
+.desktop-creation-dialog .creation-languages .panel-button--ghost:focus-visible:not(:disabled) {
+  background-color: var(--overlay-hover-soft);
+  color: var(--text-primary);
+}
+.desktop-creation-dialog .creation-candidate-actions .panel-button--compact {
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Measure the longest downward menu once before the first paint. */
+.creation-language-popover[data-measure-language-menu] .creation-language-options {
+  height: var(--language-list-limit);
+}
+.creation-language-popover[data-measure-language-menu] > p {
+  display: none;
+}
+.creation-language-popover:not([popover]):has(> p[role='status']) {
+  display: flex;
+  flex-direction: column;
+}
+.creation-language-popover > p[role='status'] {
+  flex: 1;
+}
+
+/* Keep the footer stable when the pending selection gains or loses its action. */
+.creation-languages:has(.creation-language-heading) .creation-candidate-actions {
+  min-height: calc(var(--input-min-height) + 2 * var(--space-2) + 1px);
+}
+
+.creation-variety-fields:empty {
+  display: none;
+}
+.creation-language-row .creation-add-dialect {
+  flex: none;
+}
+
+.creation-language-row .icon-btn[aria-expanded='true'] svg {
+  rotate: 90deg;
 }

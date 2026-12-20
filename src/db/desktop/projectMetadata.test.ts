@@ -1,3 +1,4 @@
+import { ensureProjectLanguage } from './catalog';
 import {
   exportDesktopJym,
   exportDesktopManuscriptJyt,
@@ -217,40 +218,141 @@ it('keeps manuscript scopes independent and replays successive metadata edits wi
   expect(f.read('manuscript', a)).toMatchObject({ title: { und: 'A2' }, revision: 6 });
 });
 
-it('rejects removal of a language consumed by a manuscript or layer without leaking its inline registration', () => {
+it('keeps layer protection when removing a manuscript role and rolls back inline registration', () => {
   const f = fixture();
   const made = f.make('A');
-  for (const current of [f.read('project', 'project'), f.read('manuscript', made.manuscript.id)]) {
-    const input = f.input(current, 'Rejected', `remove-${current.kind}`);
-    input.patch.objectLanguages = [{ languageId: 'replacement', orthographyId: null }];
-    input.patch.newLanguages = [
-      {
-        draftId: 'replacement',
-        definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
-      },
-    ];
-    const before = f.state(metadataScope(current));
-    expect(() =>
-      f.call(`${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`, input),
-    ).toThrow('language is in use');
+  const current = f.read('manuscript', made.manuscript.id);
+  const input = f.input(current, 'Rejected', `remove-${current.kind}`);
+  input.patch.objectLanguages = [{ languageId: 'replacement', orthographyId: null }];
+  input.patch.newLanguages = [
+    {
+      draftId: 'replacement',
+      definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+    },
+  ];
+  const before = f.state(metadataScope(current));
+  expect(() => f.call('manuscripts.metadata.update', input)).toThrow('language is in use');
+  expect(
+    f.call('metadata.languageUses', {
+      id: current.id,
+      kind: current.kind,
+      objectLanguages: input.patch.objectLanguages,
+      workingLanguages: input.patch.workingLanguages,
+    }),
+  ).toEqual([
+    {
+      role: 'object',
+      languageId: 'lang',
+      manuscriptTitle: { und: 'A' },
+      layerName: { und: 'Text' },
+    },
+  ]);
+  expect(f.read(current.kind, current.id)).toEqual(current);
+  expect(f.state(metadataScope(current))).toEqual(before);
+  expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+});
+
+it('removes both project roles without touching existing transcripts, layers or their history', () => {
+  const f = fixture();
+  const a = f.make('A');
+  const b = f.make('B');
+  const { id: orthographyId } = f.call<{ id: string }>('orthographies.create', {
+    languageId: 'lang',
+    name: { en: 'Practical' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const bind = f.input(f.read('manuscript', a.manuscript.id), 'A', 'bind-scheme');
+  bind.patch.workingLanguages = [{ languageId: 'lang', orthographyId }];
+  f.call('manuscripts.metadata.update', bind);
+  expect(f.read('manuscript', a.manuscript.id).workingLanguages).toEqual(
+    bind.patch.workingLanguages,
+  );
+  const project = () => f.read('project', 'project');
+  // The concurrency token includes the project revision even when layer data is unchanged.
+  const layerData = ({
+    baseline: _baseline,
+    ...data
+  }: import('./layerMetadata').LayerMetadataView) => data;
+  const readConsumers = () =>
+    [a, b].map(({ manuscript, layer }) => ({
+      metadata: f.read('manuscript', manuscript.id),
+      layerId: layer.id,
+      layer: layerData(f.call('layers.metadata.get', { id: layer.id })),
+      history: f.state('manuscript/' + manuscript.id),
+    }));
+  const before = project();
+  const consumers = readConsumers();
+  const change = f.input(before, 'Original', 'remove-project-roles');
+  change.patch.newLanguages = [
+    {
+      draftId: 'replacement',
+      definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+    },
+  ];
+  const members = [{ languageId: 'replacement', orthographyId: null }];
+  change.patch.objectLanguages = change.patch.workingLanguages = members;
+  expect(
+    f.call('metadata.languageUses', {
+      id: 'project',
+      kind: 'project',
+      objectLanguages: members,
+      workingLanguages: members,
+    }),
+  ).toMatchObject([
+    { role: 'object', languageId: 'lang', manuscriptCount: 2 },
+    { role: 'working', languageId: 'lang', manuscriptCount: 2 },
+  ]);
+  const write = () => f.call('project.metadata.update', change);
+  const saved = write();
+  expect(write()).toEqual(saved);
+  expect(project()).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  expect(readConsumers()).toEqual(consumers);
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-roles'));
+  expect(project()).toMatchObject({
+    objectLanguages: before.objectLanguages,
+    workingLanguages: before.workingLanguages,
+  });
+  expect(readConsumers()).toEqual(consumers);
+  f.call('history.redo', f.request('project/project', 'redo', 'redo-roles'));
+  expect(project()).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  expect(readConsumers()).toEqual(consumers);
+  const folder = f.folder;
+  resetDesktopSessions();
+  const reopened = openDesktopSession(folder, [folder]);
+  const defaults = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+    id: 'project',
+  }) as MetadataSnapshot;
+  expect(defaults).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  const created = callDesktopSession(reopened.sessionId, 'manuscripts.createConfigured', {
+    title: { und: 'New transcript' },
+    mode: 'text',
+    assetId: null,
+    layerName: { und: 'Text' },
+    defaultLanguageId: defaults.objectLanguages[0]!.languageId,
+    objectLanguages: defaults.objectLanguages,
+    workingLanguages: defaults.workingLanguages,
+    newLanguages: [],
+    fieldValues: {},
+    layerFieldValues: {},
+    operationId: 'new-transcript',
+  }) as ConfiguredManuscriptResult;
+  expect(
+    callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', {
+      id: created.manuscript.id,
+    }),
+  ).toMatchObject({ objectLanguages: members, workingLanguages: members });
+  for (const { metadata, layer, layerId } of consumers) {
     expect(
-      f.call('metadata.languageUses', {
-        id: current.id,
-        kind: current.kind,
-        objectLanguages: input.patch.objectLanguages,
-        workingLanguages: input.patch.workingLanguages,
-      }),
-    ).toEqual([
-      {
-        role: 'object',
-        languageId: 'lang',
-        manuscriptTitle: { und: 'A' },
-        layerName: current.kind === 'project' ? null : { und: 'Text' },
-      },
-    ]);
-    expect(f.read(current.kind, current.id)).toEqual(current);
-    expect(f.state(metadataScope(current))).toEqual(before);
-    expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+      callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', { id: metadata.id }),
+    ).toEqual(metadata);
+    expect(
+      layerData(
+        callDesktopSession(reopened.sessionId, 'layers.metadata.get', {
+          id: layerId,
+        }) as import('./layerMetadata').LayerMetadataView,
+      ),
+    ).toEqual(layer);
   }
 });
 
@@ -1962,7 +2064,64 @@ it('rejects malformed observation years, preserves unknown years and boundary pe
     [null, 0],
   ]);
 });
-it('moves a child by id, guards the parent revision and retains short aliases and family on reopen', () => {
+it('registers dialects and allows local varieties only below dialects on reopen', () => {
+  const f = fixture();
+  const before = f.read('project', 'project');
+  const input = f.input(f.read('project', 'project'), 'Original', 'register-varieties');
+  const scope = 'project/project';
+  const kinds = ['dialect'] as const;
+  for (const kind of kinds) {
+    input.patch.newLanguages.push({
+      draftId: kind,
+      parentId: 'lang',
+      varietyKind: kind,
+      definition: { name: { und: kind }, sourceType: 'user-custom' },
+    });
+    input.patch.objectLanguages.push({ languageId: kind, orthographyId: null });
+  }
+  expect(() => f.call('project.metadata.update', input)).toThrow('must inherit its parent roles');
+  expect(f.call('catalog.getLanguage', { id: 'dialect' })).toBeNull();
+  expect(f.read('project', 'project')).toEqual(before);
+  for (const kind of kinds)
+    input.patch.workingLanguages.push({ languageId: kind, orthographyId: null });
+  const saved = f.call('project.metadata.update', input);
+  expect(f.call('project.metadata.update', input)).toEqual(saved);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-varieties'));
+  for (const kind of kinds) expect(f.call('catalog.getLanguage', { id: kind })).toBeNull();
+  f.call('history.redo', f.request(scope, 'redo', 'redo-varieties'));
+  const registerUnder = (parentId: string, varietyKind: 'dialect' | 'vernacular') => {
+    const input = f.input(f.read('project', 'project'), 'Original', 'nested-variety');
+    const entry = { languageId: 'nested', orthographyId: null };
+    input.patch.objectLanguages.push(entry);
+    input.patch.workingLanguages.push(entry);
+    input.patch.newLanguages.push({
+      draftId: entry.languageId,
+      parentId,
+      varietyKind,
+      definition: { name: { und: 'Nested' }, sourceType: 'user-custom' },
+    });
+    return f.call('project.metadata.update', input);
+  };
+  expect(() => registerUnder('dialect', 'dialect')).toThrow('hierarchy is invalid');
+  expect(() => registerUnder('lang', 'vernacular')).toThrow('hierarchy is invalid');
+  expect(f.call('catalog.getLanguage', { id: 'nested' })).toBeNull();
+  registerUnder('dialect', 'vernacular');
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  for (const kind of kinds)
+    expect(
+      callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: kind }),
+    ).toMatchObject({
+      parentId: 'lang',
+      varietyKind: kind,
+      iso6393: null,
+    });
+  expect(
+    callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'nested' }),
+  ).toMatchObject({ parentId: 'dialect', varietyKind: 'vernacular' });
+});
+
+it('rejects legacy moves and preserves unclassified children, short aliases and family on reopen', () => {
   const f = fixture();
   const before = f.read('project', 'project');
   const input = f.input(before, 'Original', 'register-child');
@@ -1992,8 +2151,14 @@ it('moves a child by id, guards the parent revision and retains short aliases an
     });
   expect(read('child').parentId).toBe('lang');
   expect(() =>
-    write('lang', { action: 'move', parentId: 'child', parentRevision: 0 }, 'cycle'),
-  ).toThrow();
+    f.call('catalog.updateLanguage', {
+      id: 'child',
+      change: { action: 'move', parentId: null },
+      expectedRevision: read('child').revision,
+      operationId: 'retired-move',
+    }),
+  ).toThrow('invalid language operation');
+  expect(read('child').parentId).toBe('lang');
   write(
     'child',
     {
@@ -2083,21 +2248,14 @@ it('moves a child by id, guards the parent revision and retains short aliases an
     }),
   ).toThrow('conflict');
   expect(read('child').profile!.observations).toEqual(observations);
-  write('child', { action: 'move', parentId: null }, 'detach');
-  expect(() =>
-    write('child', { action: 'move', parentId: 'lang', parentRevision: 99 }, 'stale-parent'),
-  ).toThrow();
-  f.call('history.undo', f.request('project/project', 'undo', 'undo-detach'));
-  expect(read('child').parentId).toBe('lang');
-  expect(read('child').profile!.observations).toEqual(observations);
   expect(read('lang').profile!.observations).toEqual([]);
-  f.call('history.redo', f.request('project/project', 'redo', 'redo-detach'));
   resetDesktopSessions();
   const opened = openDesktopSession(f.folder, [f.folder]);
   expect(
     callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'child' }),
   ).toMatchObject({
-    parentId: null,
+    parentId: 'lang',
+    varietyKind: null,
     name: { und: 'Named child' },
     profile: { abbreviation: 'Ch', fields: { family: 'Test family' }, observations },
   });
@@ -2236,3 +2394,397 @@ it('keeps role-specific defaults independent through stale edits, undo, redo and
     callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
   ).toMatchObject({ objectLanguages, workingLanguages });
 });
+
+it('commits profile, default, role changes and child replacement once, rolls back late failure and reopens', () => {
+  const f = fixture(),
+    scope = 'project/project';
+  const read = () => f.read('project', 'project');
+  const language = (id: string) =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id });
+  const member = (languageId: string) => ({ languageId, orthographyId: null });
+  const child = (draftId: string) => ({
+    draftId,
+    parentId: 'lang',
+    varietyKind: 'dialect' as const,
+    definition: { name: { und: draftId }, sourceType: 'user-custom' },
+  });
+  const seed = f.input(read(), 'Original', 'seed');
+  seed.patch.newLanguages = [
+    child('old'),
+    { draftId: 'other', definition: { name: { und: 'Other' }, sourceType: 'user-custom' } },
+  ];
+  seed.patch.objectLanguages.push(member('old'));
+  seed.patch.workingLanguages.push(member('old'), member('other'));
+  f.call('project.metadata.update', seed);
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    name: { und: 'Latin' },
+    languageId: 'lang',
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const initial = read(),
+    before = language('lang'),
+    old = language('old'),
+    frames = f.state(scope).undo.length;
+  const input = f.input(read(), 'Original', 'combined');
+  input.patch.languageProfile = {
+    id: 'lang',
+    expectedRevision: before.revision!,
+    change: {
+      action: 'profile',
+      rename: { locale: 'und', value: 'Renamed' },
+      fields: { family: 'Family' },
+      abbreviation: 'RN',
+    },
+  };
+  input.patch.objectLanguages = [{ languageId: 'lang', orthographyId: scheme.id }, member('new')];
+  input.patch.workingLanguages = [member('other')];
+  input.patch.newLanguages = [child('new')];
+  input.patch.removeLanguages = [{ id: 'old', expectedRevision: old.revision! }];
+  const write = () => f.call('project.metadata.update', input);
+  f.db.exec(
+    "CREATE TRIGGER fail_delete BEFORE DELETE ON languages WHEN OLD.id='old' BEGIN SELECT RAISE(ABORT,'late failure'); END",
+  );
+  expect(write).toThrow('late failure');
+  expect(read()).toEqual(initial);
+  expect(language('lang')).toEqual(before);
+  expect(language('old')).toEqual(old);
+  expect(language('new')).toBeNull();
+  expect(f.state(scope).undo).toHaveLength(frames);
+  f.db.exec('DROP TRIGGER fail_delete');
+  const saved = write();
+  expect(write()).toEqual(saved);
+  expect(f.state(scope).undo).toHaveLength(frames + 1);
+  expect(language('old')).toBeNull();
+  expect(language('new')).toMatchObject({ parentId: 'lang' });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-all'));
+  expect(language('old')).toEqual(old);
+  expect(language('new')).toBeNull();
+  expect(language('lang').name).toEqual(before.name);
+  expect(read()).toMatchObject({
+    objectLanguages: initial.objectLanguages,
+    workingLanguages: initial.workingLanguages,
+  });
+  f.call('history.redo', f.request(scope, 'redo', 'redo-all'));
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  const get = (id: string) => callDesktopSession(sessionId, 'catalog.getLanguage', { id });
+  expect(get('lang')).toMatchObject({
+    name: { und: 'Renamed' },
+    profile: { abbreviation: 'RN', fields: { family: 'Family' } },
+  });
+  expect(get('old')).toBeNull();
+  expect(get('new')).toMatchObject({ parentId: 'lang', varietyKind: 'dialect' });
+  expect(callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' })).toMatchObject({
+    objectLanguages: input.patch.objectLanguages,
+    workingLanguages: input.patch.workingLanguages,
+  });
+});
+
+it('rejects a stale or referenced language deletion even after role removal', () => {
+  const f = fixture();
+  const change = f.input(f.read('project', 'project'), 'Original', 'remove');
+  const target = { id: 'lang', expectedRevision: 99 };
+  change.patch.removeLanguages = [target];
+  change.patch.newLanguages = [
+    { draftId: 'next', definition: { name: { und: 'Next' }, sourceType: 'user-custom' } },
+  ];
+  change.patch.objectLanguages = change.patch.workingLanguages = [
+    { languageId: 'next', orthographyId: null },
+  ];
+  const write = () => f.call('project.metadata.update', change);
+  expect(write).toThrow('revision');
+  target.expectedRevision = 0;
+  f.call('orthographies.create', {
+    name: { und: 'Latin' },
+    languageId: 'lang',
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  expect(write).toThrow('in use');
+  expect(f.call('catalog.getLanguage', { id: 'next' })).toBeNull();
+  expect(f.read('project', 'project').revision).toBe(0);
+});
+
+it.each(['speaker', 'default', 'value'])(
+  'guards %s language references during physical removal',
+  (source) => {
+    const f = fixture();
+    const ref = { targetType: 'language', targetId: 'lang' };
+    const input = f.input(f.read('project', 'project'), 'Original', 'delete-ref');
+    if (source === 'speaker')
+      f.db
+        .prepare(
+          "INSERT INTO speakers(id,name,language_ids_json,created_at,updated_at) VALUES('speaker','S',?,'now','now')",
+        )
+        .run(JSON.stringify(['lang']));
+    else {
+      const definition = createDefinition(f.db, {
+        targetType: 'project',
+        fieldType: 'ref',
+        targetTypes: ['language'],
+        cardinality: 'one',
+        name: { und: 'Language' },
+        ...(source === 'default' ? { defaultValue: ref } : {}),
+      });
+      if (source === 'value') input.patch.fieldValues = { [definition.id]: ref };
+    }
+    input.patch.removeLanguages = [{ id: 'lang', expectedRevision: 0 }];
+    input.patch.newLanguages = [
+      { draftId: 'next', definition: { name: { und: 'Next' }, sourceType: 'user-custom' } },
+    ];
+    input.patch.objectLanguages = input.patch.workingLanguages = [
+      { languageId: 'next', orthographyId: null },
+    ];
+    expect(() => f.call('project.metadata.update', input)).toThrow('in use');
+    expect(f.call('catalog.getLanguage', { id: 'lang' })).not.toBeNull();
+    expect(f.call('catalog.getLanguage', { id: 'next' })).toBeNull();
+  },
+);
+
+function referencedVariety() {
+  const f = fixture();
+  const member = { languageId: 'dialect', orthographyId: null };
+  const project = () => f.read('project', 'project');
+  const seed = f.input(project(), 'Original', 'add-dialect');
+  seed.patch.newLanguages = [
+    {
+      draftId: 'dialect',
+      parentId: 'lang',
+      varietyKind: 'dialect',
+      definition: { name: { und: 'West' }, sourceType: 'user-custom' },
+    },
+  ];
+  seed.patch.objectLanguages.push(member);
+  seed.patch.workingLanguages.push(member);
+  f.call('project.metadata.update', seed);
+  const made = f.make('Transcript');
+  const manuscriptId = made.manuscript.id,
+    layerId = made.layer.id;
+  const manuscript = () => f.read('manuscript', manuscriptId);
+  const bind = f.input(manuscript(), 'Transcript', 'bind-transcript');
+  bind.patch.objectLanguages.push(member);
+  f.call('manuscripts.metadata.update', bind);
+  const layer = () =>
+    f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id: layerId });
+  f.call('layers.metadata.update', {
+    id: layerId,
+    baseline: layer().baseline,
+    patch: { languages: [...layer().members, member] },
+    operationId: 'bind-layer',
+  });
+  const preview = () =>
+    f.call<import('./languageRemoval').LanguageRemoval[]>('metadata.languageRemoval', {
+      ids: ['dialect'],
+    })[0]!;
+  const original = project();
+  const remove = (confirmation?: string) => {
+    const change = f.input(original, 'Original', 'remove-dialect');
+    change.patch.objectLanguages = change.patch.workingLanguages = [
+      { languageId: 'lang', orthographyId: null },
+    ];
+    change.patch.removeLanguages = [
+      {
+        id: 'dialect',
+        expectedRevision: 0,
+        ...(confirmation !== undefined ? { confirmation } : {}),
+      },
+    ];
+    return f.call<MetadataSnapshot>('project.metadata.update', change);
+  };
+  return { f, member, manuscriptId, layerId, manuscript, layer, project, preview, remove };
+}
+
+it('confirms exact language uses, detaches atomically and restores all scopes in one undo before redo and reopen', () => {
+  const { f, member, manuscriptId, layerId, manuscript, layer, project, preview, remove } =
+    referencedVariety();
+  f.call('units.create', { layerId, text: 'preserved' });
+  const initial = preview();
+  expect(initial.uses).toEqual([
+    { kind: 'manuscript', name: 'Transcript', manuscriptId, role: 'object', blocked: false },
+    { kind: 'layer', name: 'Transcript', manuscriptId, layerId, layerName: 'Text', blocked: false },
+  ]);
+  expect(() => remove()).toThrow('in use');
+  f.update(manuscript(), 'Changed', 'rename-transcript');
+  expect(() => remove(initial.token)).toThrow('in use');
+  const { token } = preview();
+  const scope = 'project/project';
+  const intact = () => {
+    expect(project().objectLanguages).toContainEqual(member);
+    expect(manuscript().objectLanguages).toContainEqual(member);
+    expect(layer().members).toContainEqual(member);
+  };
+  f.db.exec(
+    "CREATE TRIGGER fail_remove BEFORE DELETE ON languages WHEN OLD.id='dialect' BEGIN SELECT RAISE(ABORT,'late failure'); END",
+  );
+  expect(() => remove(token)).toThrow('late failure');
+  intact();
+  f.db.exec('DROP TRIGGER fail_remove');
+  const saved = remove(token);
+  expect(remove(token)).toEqual(saved);
+  expect(saved.objectLanguages).not.toContainEqual(member);
+  expect(manuscript().objectLanguages).not.toContainEqual(member);
+  expect(layer().members).not.toContainEqual(member);
+  expect(f.state(scope).undo.at(-1)?.scopeIds).toContain(manuscriptScope(manuscriptId));
+  f.call('history.undo', f.request(scope, 'undo', 'restore-dialect'));
+  intact();
+  f.call('history.redo', f.request(scope, 'redo', 'retire-dialect'));
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'dialect' })).toBeNull();
+  const expected = [{ languageId: 'lang', orthographyId: null }];
+  expect(
+    callDesktopSession(sessionId, 'manuscripts.metadata.get', { id: manuscriptId }),
+  ).toMatchObject({ objectLanguages: expected });
+  expect(callDesktopSession(sessionId, 'layers.metadata.get', { id: layerId })).toMatchObject({
+    members: expected,
+  });
+  expect(
+    requireDesktopSession(sessionId)
+      .db.prepare('SELECT body FROM unit_texts WHERE layer_id=?')
+      .get(layerId),
+  ).toEqual({ body: 'preserved' });
+});
+
+it('protects implicit default language use and explicit marks or pending evidence despite confirmation', () => {
+  const { f, layerId, layer, preview, remove } = referencedVariety();
+  const setDefault = (languageId: string) =>
+    f.call('layers.metadata.update', {
+      id: layerId,
+      baseline: layer().baseline,
+      patch: { languageId },
+      operationId: 'set-' + languageId,
+    });
+  setDefault('dialect');
+  expect(preview().uses).toContainEqual(
+    expect.objectContaining({ kind: 'layer', replacement: 'Language without ISO' }),
+  );
+  f.call('units.create', { layerId, text: 'marked' });
+  expect(preview().uses).toContainEqual(
+    expect.objectContaining({ kind: 'text', reason: 'implicit', blocked: true }),
+  );
+  expect(() => remove(preview().token)).toThrow('in use');
+  setDefault('lang');
+  f.db
+    .prepare(
+      "INSERT INTO unit_text_language_ranges SELECT 'range',id,layer_id,0,6,'confirmed','dialect',NULL FROM unit_texts WHERE layer_id=?",
+    )
+    .run(layerId);
+  expect(preview().uses).toContainEqual(expect.objectContaining({ kind: 'text', blocked: true }));
+  expect(() => remove(preview().token)).toThrow('in use');
+  f.db.exec(
+    "UPDATE unit_text_language_ranges SET language_id=NULL,state='pending',reason='merge' WHERE id='range'",
+  );
+  f.db
+    .prepare(
+      "INSERT INTO unit_text_language_evidence VALUES('old','range',?,'dialect','old-range',1,'marked',0,6)",
+    )
+    .run(layerId);
+  expect(preview().uses).toContainEqual(
+    expect.objectContaining({ kind: 'evidence', blocked: true }),
+  );
+  expect(() => remove(preview().token)).toThrow('in use');
+});
+
+it('previews all removals together and replaces a default only when no text inherits it', () => {
+  const { f, layerId, layer, preview, remove } = referencedVariety();
+  const both = f.call<import('./languageRemoval').LanguageRemoval[]>('metadata.languageRemoval', {
+    ids: ['lang', 'dialect'],
+  });
+  expect(both.find((item) => item.id === 'dialect')?.uses).toEqual([
+    expect.objectContaining({ kind: 'manuscript', reason: 'required', blocked: true }),
+    expect.objectContaining({ kind: 'layer', reason: 'required', blocked: true }),
+  ]);
+  f.call('layers.metadata.update', {
+    id: layerId,
+    baseline: layer().baseline,
+    patch: { languageId: 'dialect' },
+    operationId: 'change-default',
+  });
+  f.call('units.create', { layerId, text: 'a🙂' });
+  f.db
+    .prepare(
+      "INSERT INTO unit_text_language_ranges SELECT 'range',id,layer_id,0,3,'confirmed','lang',NULL FROM unit_texts WHERE layer_id=?",
+    )
+    .run(layerId);
+  expect(preview().uses.some((use) => use.blocked)).toBe(false);
+  remove(preview().token);
+  expect(layer().metadata.languageId).toBe('lang');
+  f.call(
+    'history.undo',
+    f.request(manuscriptScope(layer().metadata.manuscriptId), 'undo', 'undo-at-transcript'),
+  );
+  expect(layer().metadata.languageId).toBe('dialect');
+  expect(
+    f.db.prepare("SELECT language_id FROM unit_text_language_ranges WHERE id='range'").get(),
+  ).toEqual({ language_id: 'lang' });
+});
+
+it('sorts an inline dialect before its child and refuses undo with another surviving child', () => {
+  const f = fixture();
+  const input = f.input(f.read('project', 'project'), 'Original', 'register-tree');
+  for (const [draftId, parentId, varietyKind] of [
+    ['river', 'south', 'vernacular'],
+    ['south', 'lang', 'dialect'],
+  ] as const) {
+    input.patch.newLanguages.push({
+      draftId,
+      parentId,
+      varietyKind,
+      definition: { name: { und: draftId }, sourceType: 'user-custom' },
+    });
+    input.patch.objectLanguages.push({ languageId: draftId, orthographyId: null });
+    input.patch.workingLanguages.push({ languageId: draftId, orthographyId: null });
+  }
+  const saved = f.call('project.metadata.update', input);
+  expect(f.call('project.metadata.update', input)).toEqual(saved);
+  const request = f.request('project/project', 'undo', 'undo-with-other-child');
+  // Simulate another writer registering a catalog child outside this undo frame.
+  ensureProjectLanguage(f.db, { id: 'hill', name: { und: 'Hill' }, sourceType: 'user-custom' });
+  f.db
+    .prepare("UPDATE languages SET parent_id='south',variety_kind='vernacular' WHERE id='hill'")
+    .run();
+  expect(() => f.call('history.undo', request)).toThrow('metadata undo is stale');
+  expect(f.read('project', 'project')).toEqual(saved);
+  for (const id of ['river', 'hill'])
+    expect(f.call('catalog.getLanguage', { id })).toMatchObject({
+      parentId: 'south',
+      varietyKind: 'vernacular',
+    });
+  expect(f.call('catalog.getLanguage', { id: 'south' })).toMatchObject({
+    parentId: 'lang',
+    varietyKind: 'dialect',
+  });
+});
+
+it.each(['place', 'removePlace'] as const)(
+  'matches an imported place id byte for byte on %s',
+  (action) => {
+    const f = fixture();
+    f.db.exec(`INSERT INTO language_distribution_places(id,language_id,description,sort_order)
+            VALUES ('p','lang','Valley',0), (' p ','lang','Harbor',1)`);
+    const read = () =>
+      f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+    const before = read().profile!.places;
+    const changed = { ...before[1]!, description: 'Port' };
+    const after = action === 'place' ? [before[0], changed] : [before[0]];
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision: read().revision,
+      operationId: crypto.randomUUID(),
+      change: action === 'place' ? { action, value: changed } : { action, recordId: changed.id },
+    });
+    expect(read().profile!.places).toEqual(after);
+    for (const direction of ['undo', 'redo'] as const) {
+      f.call('history.' + direction, f.request('project/project', direction, direction + '-place'));
+      expect(read().profile!.places).toEqual(direction === 'undo' ? before : after);
+    }
+    resetDesktopSessions();
+    const opened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'lang' }),
+    ).toMatchObject({
+      profile: { places: after },
+    });
+  },
+);

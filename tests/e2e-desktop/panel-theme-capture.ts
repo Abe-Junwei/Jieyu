@@ -1,6 +1,23 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
+/** Chromium snaps both outline width and inset to device pixels. */
+export async function expectPanelFocus(target: Locator, inset: boolean, video = false) {
+  const ring = await target.evaluate((el, options) => {
+    const probe = document.createElement('span');
+    probe.style.outline = options.video
+      ? '1.5px solid var(--video-foreground)'
+      : '1.5px solid var(--focus-color)';
+    probe.style.outlineOffset = options.inset ? '-1.5px' : '2px';
+    el.ownerDocument.body.append(probe);
+    const { outline, outlineOffset } = getComputedStyle(probe);
+    probe.remove();
+    return { outline, outlineOffset };
+  }, { inset, video });
+  await expect(target).toHaveCSS('outline', ring.outline);
+  await expect(target).toHaveCSS('outline-offset', ring.outlineOffset);
+}
+
 /** Capture a live panel at a stable point in an existing desktop interaction. */
 export async function capturePanelThemes(
   panel: Locator,
@@ -8,6 +25,8 @@ export async function capturePanelThemes(
   focused?: { target: Locator; inset: boolean; video?: boolean },
 ) {
   if (process.env.JIEYU_PANEL_THEME_AUDIT !== '1') return;
+  const auditScopes = process.env.JIEYU_PANEL_THEME_SCOPE?.split(',');
+  if (auditScopes && !auditScopes.includes(scope)) return;
   await expect(panel).toBeVisible();
   const page = panel.page();
   const root = page.locator('html');
@@ -18,17 +37,7 @@ export async function capturePanelThemes(
       const base = test.info().outputPath(`panel-${scope}-${theme}`);
       if (focused) {
         await expect(focused.target).toBeFocused();
-        // Chromium snaps fractional outlines to device pixels. Compare at the actual display scale.
-        const ring = await focused.target.evaluate((el, video) => {
-          const probe = document.createElement('span');
-          probe.style.outline = video ? '1.5px solid var(--video-foreground)' : '1.5px solid var(--focus-color)';
-          document.body.append(probe);
-          const expected = getComputedStyle(probe).outline;
-          probe.remove();
-          return { expected, actual: getComputedStyle(el).outline };
-        }, focused.video);
-        expect(ring.actual, scope + ' ' + theme).toBe(ring.expected);
-        await expect(focused.target).toHaveCSS('outline-offset', focused.inset ? '-1.5px' : '2px');
+        await expectPanelFocus(focused.target, focused.inset, focused.video);
       }
       await panel.screenshot({ path: `${base}.png`, animations: 'disabled', scale: 'css' });
       const geometry = await panel.evaluate((el) => {
@@ -67,14 +76,16 @@ export async function capturePanelThemes(
           );
           const probe = document.createElement('span');
           probe.style.outline = '1.5px solid var(--focus-color)';
+          probe.style.outlineOffset = '-1.5px';
           document.body.append(probe);
-          const expected = getComputedStyle(probe).outline;
+          const { outline: expected, outlineOffset: inset } = getComputedStyle(probe);
           probe.remove();
           const results = [];
           for (const node of controls) {
             if (
               !node.getClientRects().length ||
               node.matches(':disabled, [inert] *') ||
+              node.closest('details:not([open]) > :not(summary)') ||
               (!activeOnly && node.tabIndex < 0)
             )
               continue;
@@ -90,6 +101,10 @@ export async function capturePanelThemes(
               offset: style.outlineOffset,
               expected: node.matches('.panel-button, .icon-btn, input[type="checkbox"], input[type="radio"]')
                 ? expected : undefined,
+              expectedOffset: node.matches('button.directory-tree-toggle')
+                ? inset
+                : node.matches('.project-info-page .desktop-tabs-underline button')
+                  ? '-4px' : '2px',
               shadow: style.boxShadow,
               invalid: node.getAttribute('aria-invalid'),
             });
@@ -102,7 +117,7 @@ export async function capturePanelThemes(
           (control) =>
             !control.focused ||
             !control.visible ||
-            (control.expected && (control.outline !== control.expected || control.offset !== '2px')) ||
+            (control.expected && (control.outline !== control.expected || control.offset !== control.expectedOffset)) ||
             (control.outline.includes('none') && control.shadow === 'none'),
         );
         expect(missing, `${scope} (${theme}) controls without keyboard focus cues`).toEqual([]);

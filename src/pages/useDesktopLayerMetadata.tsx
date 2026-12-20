@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import {
   createDesktopClient,
@@ -15,6 +15,7 @@ interface Input {
   sessionId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   manuscriptId: string | null;
+  onDismiss?: () => void;
   beforeMetadata?: (open: () => void) => void;
   refresh: () => Promise<unknown>;
 }
@@ -27,6 +28,12 @@ export function useDesktopLayerMetadata(input: Input, locale: Locale) {
     null,
   );
   const flight = useRef(0);
+  useEffect(
+    () => () => {
+      ++flight.current;
+    },
+    [],
+  );
   const pending = useRef<LayerMetadataUpdate | null>(null);
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -56,12 +63,15 @@ export function useDesktopLayerMetadata(input: Input, locale: Locale) {
         live.current.sessionId === sessionId &&
         live.current.manuscriptId === manuscriptId
       ) {
+        if (view.metadata.manuscriptId !== manuscriptId) throw Error('layer manuscript changed');
         resetPreview();
         setRequest({ sessionId, view });
       }
     } catch {
-      if (token === flight.current)
+      if (token === flight.current) {
         toast.showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
+        live.current.onDismiss?.();
+      }
     }
   }
   async function submit(patch: LayerMetadataPatch, structural: boolean) {
@@ -158,7 +168,12 @@ export function useDesktopLayerMetadata(input: Input, locale: Locale) {
           call={input.desktopCall}
           locale={locale}
           view={request.view}
-          onClose={() => setRequest(null)}
+          nested={!!input.onDismiss}
+          onClose={() => {
+            if (writing.current || pending.current) return;
+            setRequest(null);
+            input.onDismiss?.();
+          }}
           preview={preview}
           pending={pending.current !== null}
           busy={busy}

@@ -44,6 +44,7 @@ export function DesktopTranscriptionSplitDialog(props: {
   );
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       compact
       className="desktop-tx-orthography-dialog"

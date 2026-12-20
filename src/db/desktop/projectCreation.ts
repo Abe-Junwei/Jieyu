@@ -80,7 +80,7 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
         if (project === null || project.id !== input.projectId)
           throw new Error('project readback failed');
         writeRequiredFieldValues(db, 'project', project.id, input.fieldValues);
-        const lists = prepareCreationLanguages(db, input);
+        const lists = prepareCreationLanguages(db, input, [], true);
         insertProjectLanguages(db, project.id, lists);
         return {
           project,

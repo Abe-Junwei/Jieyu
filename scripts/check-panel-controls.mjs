@@ -167,6 +167,17 @@ export function inspect(file, before, after) {
   return { hash: digest(after), issues };
 }
 
+function focusOffset(control) {
+  if (control.type === 'button' && control.className?.split(/\s+/).includes('directory-tree-toggle')) {
+    // The inset must equal the width of the reference ring at the captured scale.
+    const width = /(?:^|\s)(\d+(?:\.\d+)?px)(?:\s|$)/.exec(control.expected)?.[1];
+    if (!width || !control.expected.includes('solid') || parseFloat(width) <= 0)
+      throw new Error('Invalid reference outline in focus check');
+    return '-' + width;
+  }
+  return control.expectedOffset === '-4px' && control.type === 'button' ? '-4px' : '2px';
+}
+
 // Keep screenshots in Playwright output. Commit only their fingerprints and measured focus counts.
 export function captureProof(prefix) {
   const proof = { capturedAt: statSync(prefix + '-dark.focus.json').mtime.toISOString() };
@@ -182,7 +193,7 @@ export function captureProof(prefix) {
         (c) =>
           !c.focused ||
           !c.visible ||
-          (c.expected && (c.outline !== c.expected || c.offset !== '2px')) ||
+          (c.expected && (c.outline !== c.expected || c.offset !== focusOffset(c))) ||
           (c.outline.includes('none') && c.shadow === 'none'),
       )
     )

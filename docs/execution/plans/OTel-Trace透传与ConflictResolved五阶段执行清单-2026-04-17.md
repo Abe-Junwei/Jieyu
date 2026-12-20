@@ -172,16 +172,16 @@ source_of_truth: execution-plan
 
 ### 4.1 目标
 
-1. 在 `applyMultiLayerBatchEdits` 的非 manual-review 冲突应用路径补写 `conflict_resolved`。
+1. 恢复 C4 时复核非 manual-review 冲突应用路径，确认每次解决冲突只产生一条 `conflict_resolved`。原 `applyMultiLayerBatchEdits` 所属模拟实现已随 `20ab0ac79` 移除。
 2. 明确 operationLogs 由谁持久化到审计存储。
 
-### 4.2 主要改动
+### 4.2 复核入口与待验证边界
 
-1. `src/collaboration/collaborationBetaRuntime.ts`
+1. `src/collaboration/cloud/collaborationInboundChangeApplier.ts`
 2. `src/collaboration/collaborationConflictRuntime.ts`
-3. 调用批处理的上游服务或 runtime（负责落盘）
+3. 沿 `src/hooks/transcription/useCollaborationConflictReview.ts` 的 `appendConflictLogs` 追到 `src/collaboration/collaborationOpLog.ts` 的 `persistCollaborationOperationLogs`，复核失败处理与重开读回。
 4. 测试：
-   - `src/collaboration/collaborationBetaRuntime.test.ts`
+   - `src/collaboration/cloud/collaborationInboundChangeApplier.test.ts`
    - `src/collaboration/collaborationConflictRuntime.test.ts`
    - `src/collaboration/collaborationRulesRuntime.test.ts`
 
@@ -192,7 +192,7 @@ source_of_truth: execution-plan
 
 ### 4.4 验收命令
 
-1. `npx vitest run src/collaboration/collaborationBetaRuntime.test.ts src/collaboration/collaborationConflictRuntime.test.ts src/collaboration/collaborationRulesRuntime.test.ts`
+1. `npx vitest run src/collaboration/cloud/collaborationInboundChangeApplier.test.ts src/collaboration/collaborationConflictRuntime.test.ts src/collaboration/collaborationRulesRuntime.test.ts`
 2. `npm run typecheck`
 
 ### 4.5 回滚点
@@ -215,7 +215,7 @@ source_of_truth: execution-plan
 ### 4.7 单一持久化 writer
 
 1. 明确只由一个模块（如 `CollaborationSyncService` 或上游调用方）在事务边界内 append audit log。
-2. 禁止 `collaborationBetaRuntime` 和调用方各写一半。
+2. 冲突处理与调用方共用一个持久化入口，避免重复写入。
 3. 验收：在测试中断言同一冲突事件仅产生一条 `conflict_resolved` 日志。
 
 ## 5. 阶段五：CI 门禁、灰度与回滚手册

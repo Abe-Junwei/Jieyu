@@ -79,6 +79,7 @@ export function DesktopSettingsDialog(props: {
           label={msg.title}
         />
         <div
+          key={activeTab}
           className="settings-tab-content"
           role="tabpanel"
           id={`${tabId}-panel`}

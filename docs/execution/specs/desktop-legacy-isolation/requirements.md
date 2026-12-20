@@ -46,7 +46,7 @@ source_of_truth: desktop-legacy-isolation-spec
 | E2E 接线 | `playwright.config.ts`、`playwright.session-sidecar.config.ts`、`.github/workflows/e2e-pr.yml`、`electron-smoke.yml` | 改用旧网页构建 / 加断言 |
 | 门禁 | `scripts/check-desktop-boundary.mjs`、`scripts/legacy-zone.json`、`scripts/check-legacy-html-csp.mjs`、`scripts/vite-plugin-desktop-bundle-guard.ts` | 新增 |
 | 台账 | `scripts/old-path-exit.record.json`、`scripts/check-old-path-exit.mjs` | 扩展 |
-| 文档 | `AI_QUICKSTART.md`、`copilot-instructions.md`、`AGENTS.md`、主路线图、单库计划、试用地图、`docs/architecture/offline-pwa-first-visit-expectations.md` | 按 S0b / S5 / S7 / S8 分次改 |
+| 文档 | `AI_QUICKSTART.md`、`ENGINEERING.md`、`AGENTS.md`、主路线图、单库计划、试用地图、`docs/architecture/offline-pwa-first-visit-expectations.md` | 按 S0b / S5 / S7 / S8 分次改 |
 
 ## 5. 已知风险与依赖
 

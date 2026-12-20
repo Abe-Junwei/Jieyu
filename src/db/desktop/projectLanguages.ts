@@ -3,6 +3,7 @@ import {
   createOrthography,
   ensureProjectLanguage,
   type LanguageEnsure,
+  type LanguageVarietyKind,
   type OrthographyCreate,
 } from './catalog';
 
@@ -12,6 +13,7 @@ export interface LanguageSelection {
   orthographyId: string | null;
 }
 export interface InlineLanguage {
+  varietyKind?: LanguageVarietyKind;
   parentId?: string;
   draftId: string;
   definition: Omit<LanguageEnsure, 'id'>;
@@ -36,19 +38,47 @@ export class FreshCreationLanguageError extends Error {
 }
 
 export function assertFreshCreationLanguages(input: CreationLanguages): void {
-  const drafts = new Set<string>();
-  for (const registration of input.newLanguages) {
-    if (drafts.has(registration.draftId))
-      throw new FreshCreationLanguageError('language draft identity is duplicated');
-    drafts.add(registration.draftId);
-  }
-  const used = new Set(
-    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
+  const drafts = new Map(input.newLanguages.map((entry) => [entry.draftId, entry]));
+  if (drafts.size !== input.newLanguages.length)
+    throw new FreshCreationLanguageError('language draft identity is duplicated');
+  const roles = [input.objectLanguages, input.workingLanguages].map(
+    (members) => new Set(members.map((member) => member.languageId)),
   );
-  for (const draftId of drafts)
+  const used = new Set(roles.flatMap((members) => [...members]));
+  const siblingNames = new Map<string, Set<string>>();
+  for (const { draftId, parentId, varietyKind, definition } of drafts.values()) {
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
+    if (parentId === undefined && varietyKind === undefined) continue;
+    const parent = parentId === undefined ? undefined : drafts.get(parentId);
+    if (
+      !parent ||
+      parentId === undefined ||
+      varietyKind === undefined ||
+      (varietyKind === 'dialect' ? parent.parentId !== undefined : parent.varietyKind !== 'dialect')
+    )
+      throw new FreshCreationLanguageError('language variety hierarchy is invalid');
+    const names = siblingNames.get(parentId) ?? new Set<string>();
+    const name = definition.name.und ?? Object.values(definition.name)[0];
+    if (name === undefined)
+      throw new FreshCreationLanguageError('language variety name is missing');
+    if (names.has(name)) throw new FreshCreationLanguageError('duplicate language variety name');
+    names.add(name);
+    siblingNames.set(parentId, names);
+    if (roles.some((members) => members.has(parentId) !== members.has(draftId)))
+      throw new FreshCreationLanguageError('language variety must inherit its parent roles');
+  }
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
+}
+
+function assertInheritedVarietyRoles(parentId: string, draftId: string, lists: CreationLanguages) {
+  for (const members of [lists.objectLanguages, lists.workingLanguages]) {
+    if (
+      members.some((row) => row.languageId === parentId) !==
+      members.some((row) => row.languageId === draftId)
+    )
+      throw new Error('language variety must inherit its parent roles');
+  }
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */
@@ -56,12 +86,18 @@ export function prepareCreationLanguages(
   db: SqliteDatabase,
   input: CreationLanguages,
   additional: LanguageSelection[] = [],
+  freshProject = false,
 ) {
+  if (freshProject) assertFreshCreationLanguages(input);
   const used = new Set(
     [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
   );
+  // Install parents before children even if a caller sends the local variety first.
+  const registrations = [...input.newLanguages].sort(
+    (a, b) => Number(a.varietyKind === 'vernacular') - Number(b.varietyKind === 'vernacular'),
+  );
   const identities = new Map<string, string>();
-  for (const registration of input.newLanguages) {
+  for (const registration of registrations) {
     if (!used.has(registration.draftId)) throw new Error('unused language registration');
     if (identities.has(registration.draftId))
       throw new Error('language draft identity is duplicated');
@@ -82,20 +118,40 @@ export function prepareCreationLanguages(
       db.prepare('SELECT id FROM languages WHERE id=?').get(registration.draftId) !== undefined
     )
       throw new Error('language draft identity conflicts');
-    if (registration.parentId !== undefined) {
+    identities.set(registration.draftId, language.id);
+  }
+  for (const { draftId, parentId, varietyKind } of registrations) {
+    if (parentId === undefined) continue;
+    if (!freshProject) {
+      const parent = db
+        .prepare('SELECT variety_kind,parent_id FROM languages WHERE id=?')
+        .get(parentId) as
+        { variety_kind: LanguageVarietyKind | null; parent_id: string | null } | undefined;
+      const pendingParent = identities.get(parentId);
       if (
-        !used.has(registration.parentId) ||
-        db
-          .prepare('SELECT 1 FROM project_languages WHERE language_id=?')
-          .get(registration.parentId) === undefined
+        !used.has(parentId) ||
+        !parent ||
+        (pendingParent !== undefined &&
+          (pendingParent !== parentId ||
+            varietyKind !== 'vernacular' ||
+            parent.variety_kind !== 'dialect' ||
+            parent.parent_id === null))
       )
         throw Error('project parent is missing');
-      db.prepare('UPDATE languages SET parent_id=? WHERE id=?').run(
-        registration.parentId,
-        language.id,
-      );
+      if (
+        (varietyKind === 'vernacular' && parent.variety_kind !== 'dialect') ||
+        (varietyKind === 'dialect' && parent.parent_id !== null) ||
+        parent.variety_kind === 'vernacular' ||
+        (parent.variety_kind === 'dialect' && varietyKind !== 'vernacular')
+      )
+        throw Error('language variety hierarchy is invalid');
+      if (varietyKind !== undefined) assertInheritedVarietyRoles(parentId, draftId, input);
     }
-    identities.set(registration.draftId, language.id);
+    db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
+      freshProject ? identities.get(parentId)! : parentId,
+      varietyKind ?? null,
+      identities.get(draftId)!,
+    );
   }
   const orthographies = new Map<string, string>();
   const usedOrthographies = new Set(

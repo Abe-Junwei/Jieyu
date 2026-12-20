@@ -9,6 +9,7 @@ import { LanguageIsoInput, type LanguageIsoInputValue } from '../components/Lang
 import { ScriptTagCombobox } from '../components/ScriptTagCombobox';
 import { EmbeddedPanelShell } from '../components/ui/EmbeddedPanelShell';
 import { FormField } from '../components/ui/FormField';
+import { FormActionButtons } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { PanelChip } from '../components/ui/PanelChip';
 import { PanelNote } from '../components/ui/PanelNote';
@@ -166,25 +167,17 @@ export function OrthographyManagerPanel({
       titleHeadingLevel={2}
       actions={panelActions}
       footer={
-        selectedOrthography ? (
-          <>
-            <PanelButton
-              variant="ghost"
-              onClick={onResetDraft}
-              disabled={!draft || saving || !isDirty}
-            >
-              {t(locale, 'workspace.orthography.resetButton')}
-            </PanelButton>
-            <PanelButton
-              variant="primary"
-              onClick={onSaveDraft}
-              disabled={!draft || saving || !isDirty}
-            >
-              {saving
-                ? t(locale, 'workspace.orthography.saving')
-                : t(locale, 'workspace.orthography.saveButton')}
-            </PanelButton>
-          </>
+        selectedOrthography && (isDirty || saving) ? (
+          <FormActionButtons
+            cancel={onResetDraft}
+            cancelTitle={t(locale, 'workspace.orthography.resetButton')}
+            disabled={!draft || saving}
+            onSave={onSaveDraft}
+            title={t(
+              locale,
+              saving ? 'workspace.orthography.saving' : 'workspace.orthography.saveButton',
+            )}
+          />
         ) : null
       }
     >

@@ -63,14 +63,19 @@ async function fill() {
     expect(
       within(input.closest('section')!).queryByRole('button', { name: 'Remove language English' }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 language' }));
     fireEvent.blur(input);
   }
 }
-it('requires the minimum fields and keeps validation in toast without submitting', async () => {
+it('shows required fields inline without submitting', async () => {
   const app = show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await screen.findByText('Enter a project name that can be used as a folder name.');
+  expect(screen.getByRole('button', { name: 'Choose location…' })).toHaveAccessibleDescription(
+    'Choose a save location.',
+  );
+  expect(screen.getByText('Select at least one working language.')).toBeVisible();
+  expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
   expect(app.submitted()).toBe(null);
   expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy();
 });
@@ -140,6 +145,7 @@ it('preserves selected languages when the catalog fails and only offers an expli
   });
   await fill();
   fails = true;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add language' })[0]!);
   const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: 'other' } });
@@ -286,16 +292,64 @@ it('finishes a recovered committed result before Done can close it', async () =>
   expect(onClose).not.toHaveBeenCalled();
 });
 
-it('does not offer retired variety arrays during creation', async () => {
-  show();
+it('shares variety drafts across roles and submits them as catalog children', async () => {
+  const app = show();
   await fill();
-  expect(screen.queryByRole('button', { name: /Dialects and vernaculars/ })).toBeNull();
+  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+  const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
+  const toggle = { name: /Dialects and local varieties/ };
+  expect(screen.queryByRole('button', toggle)).toBeNull();
+  fireEvent.click(object.getByRole('button', { name: 'Add dialect' }));
+  const dialect = object.getByRole('textbox', { name: 'Add dialect to English' });
+  expect(object.queryByText('Add dialect to English')).toBeNull();
+  fireEvent.change(dialect, { target: { value: ' River Valley ' } });
+  fireEvent.keyDown(dialect, { key: 'Enter', isComposing: true });
+  expect(dialect).toHaveValue(' River Valley ');
+  fireEvent.keyDown(dialect, { key: 'Enter' });
+  expect(object.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'true');
+  expect(working.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  const local = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
+  fireEvent.change(local, { target: { value: 'Stone Bridge' } });
+  fireEvent.click(object.getByRole('button', { name: 'Add' }));
+  expect(local).not.toBeInTheDocument();
+  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  const retry = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
+  fireEvent.change(retry, { target: { value: 'Stone Bridge' } });
+  fireEvent.keyDown(retry, { key: 'Enter' });
+  expect(retry).toHaveValue('Stone Bridge');
+  expect(object.getByRole('alert')).toHaveTextContent('Stone Bridge');
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  expect(app.submitted()).toBeNull();
+  fireEvent.keyDown(retry, { key: 'Escape' });
+  expect(working.getByText(/1 dialect · 1 local variety/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await waitFor(() => expect(app.submitted()).not.toBeNull());
+  const fields = app.submitted()!;
+  expect(fields.newLanguages).toHaveLength(3);
+  const child = fields.newLanguages.find((entry) => entry.varietyKind === 'dialect')!;
+  expect(child).toMatchObject({
+    parentId: english.draftId,
+    definition: { name: { und: 'River Valley' } },
+  });
+  expect(fields.newLanguages.find((entry) => entry.varietyKind === 'vernacular')).toMatchObject({
+    parentId: child.draftId,
+    definition: { name: { und: 'Stone Bridge' } },
+  });
+  const membership = { languageId: child.draftId, orthographyId: null };
+  expect(fields.objectLanguages).toContainEqual(membership);
+  expect(fields.workingLanguages).toContainEqual(membership);
 });
 
 it('removes the name validation toast when its field is corrected', async () => {
   show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await screen.findByText('Enter a project name that can be used as a folder name.');
+  expect(screen.getByRole('button', { name: 'Choose location…' })).toHaveAccessibleDescription(
+    'Choose a save location.',
+  );
+  expect(screen.getByText('Select at least one working language.')).toBeVisible();
+  expect(document.querySelector('.panel-form-error, .transcription-toast')).toBeNull();
   fireEvent.change(screen.getByLabelText('Project name (required)'), {
     target: { value: 'Corrected project' },
   });
@@ -316,4 +370,118 @@ it('keeps an occupied target in the editable creation form with a specific corre
   expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
   expect(screen.getByDisplayValue('/fieldwork')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Check creation result' })).toBeNull();
+});
+
+it('cancels pending additions independently and returns to direct search after the last removal', async () => {
+  const french: CreationCatalogLanguage = {
+    ...english,
+    draftId: 'catalog:fra',
+    label: 'French',
+    english: 'French',
+    iso6393: 'fra',
+    definition: { ...english.definition, name: { und: 'French' }, iso6393: 'fra' },
+  };
+  show({
+    searchCreationLanguages: async () => ({ entries: [english, french], total: 2, next: null }),
+  });
+  await fill();
+  for (const name of ['Object languages (at least one)', 'Working languages (at least one)']) {
+    const group = within(screen.getByRole('region', { name }));
+    const append = group.getByRole('button', { name: 'Add language' });
+    expect(group.queryByRole('combobox', { name })).toBeNull();
+    fireEvent.click(append);
+    const input = group.getByRole('combobox', { name });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'fra' } });
+    fireEvent.click(await group.findByRole('option', { name: 'French' }));
+    expect(group.getByRole('button', { name: 'Deselect French' })).toBeVisible();
+    fireEvent.click(group.getByRole('button', { name: 'Cancel search' }));
+    expect(append).toHaveFocus();
+    expect(group.queryByText('French')).toBeNull();
+    fireEvent.click(append);
+    expect(group.getByRole('combobox', { name })).toHaveValue('');
+    expect(group.queryByRole('button', { name: 'Deselect French' })).toBeNull();
+    fireEvent.keyDown(group.getByRole('combobox', { name }), { key: 'Escape' });
+    fireEvent.click(group.getByRole('button', { name: 'Remove language English' }));
+    expect(group.getByRole('combobox', { name })).toBeVisible();
+    expect(group.queryByRole('button', { name: 'Add language' })).toBeNull();
+  }
+});
+
+it('retains the first page on a failed append, retries once and ignores late pages after filtering', async () => {
+  const next = { ...english, draftId: 'catalog:fra', label: 'French' };
+  let attempts = 0;
+  let resolvePage!: (value: {
+    entries: CreationCatalogLanguage[];
+    next: null;
+    total: number;
+  }) => void;
+  show({
+    searchCreationLanguages: async ({ query, offset }) => {
+      if (query)
+        return {
+          entries: [{ ...english, draftId: 'catalog:deu', label: 'German' }],
+          next: null,
+          total: 1,
+        };
+      if (!offset) return { entries: [english], next: 1, total: 3 };
+      attempts++;
+      if (attempts === 1) throw new Error('offline');
+      if (offset === 1) return { entries: [next], next: 2, total: 3 };
+      return new Promise((resolve) => {
+        resolvePage = resolve;
+      });
+    },
+  });
+  const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
+  fireEvent.focus(input);
+  const list = await screen.findByRole('listbox');
+  await screen.findByRole('option', { name: 'English' });
+  Object.defineProperties(list, { scrollHeight: { value: 500 }, clientHeight: { value: 100 } });
+  fireEvent.scroll(list, { target: { scrollTop: 400 } });
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(screen.getByRole('option', { name: 'English' })).toBeVisible();
+  fireEvent.click(retry);
+  await screen.findByRole('option', { name: 'French' });
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  fireEvent.scroll(list);
+  fireEvent.scroll(list);
+  expect(attempts).toBe(3);
+  fireEvent.change(input, { target: { value: 'ger' } });
+  await screen.findByRole('option', { name: 'German' });
+  resolvePage({ entries: [english], total: 3, next: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  expect(screen.getByRole('option', { name: 'German' })).toBeVisible();
+});
+
+it('opens Project details on Orthographies and returns to the working language draft', async () => {
+  const app = show();
+  await fill();
+  const selects = () => document.querySelectorAll('select[data-language-id]');
+  fireEvent.change(selects()[1]!, { target: { value: 'new-scheme' } });
+  const info = screen.getByRole('region', { name: 'Project details' });
+  expect(info.querySelector('#project-info-orthographies-tab')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const form = info.querySelector('form')!;
+  for (const [name, value] of Object.entries({
+    name: 'Local',
+    script: 'Latn',
+    notes: 'Field notes',
+  })) {
+    fireEvent.change(form.querySelector('[name="' + name + '"]')!, { target: { value } });
+  }
+  const variants = form.querySelector('textarea[name="variantGroups"]')!;
+  fireEvent.change(variants, { target: { value: 'a b\nb c' } });
+  fireEvent.submit(form);
+  expect(variants).toHaveFocus();
+  expect(variants).toHaveAccessibleDescription(/Each variant can appear only once/);
+  fireEvent.change(variants, { target: { value: 'a b' } });
+  fireEvent.submit(form);
+  expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
+  expect(selects()[0]).toHaveValue('');
+  expect(selects()[1]).not.toHaveValue('');
+  expect(app.submitted()).toBeNull();
 });

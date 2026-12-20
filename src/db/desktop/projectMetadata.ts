@@ -1,3 +1,6 @@
+import { detachLanguageUses, replayLayerDetach, type LayerDetach } from './languageDetach';
+import { updateProjectLanguage } from './catalog';
+import type { LanguageEdit } from './languageProfile';
 import { registrationSnapshot, replayCatalog, type CatalogUndo } from './catalogHistory';
 import type Database from 'better-sqlite3';
 import { checkMetadataUpdate } from './operationContract';
@@ -18,12 +21,19 @@ export interface MetadataUpdate {
   expectedGeneration?: number;
   operationId: string;
   patch: CreationLanguages & {
+    languageProfile?: Pick<LanguageEdit, 'id' | 'expectedRevision'> & {
+      change: Extract<LanguageEdit['change'], { action: 'profile' }>;
+    };
+    removeLanguages?: (Pick<LanguageEdit, 'id' | 'expectedRevision'> & { confirmation?: string })[];
     title?: string;
     description?: string | null;
     fieldValues?: Record<string, unknown>;
   };
 }
 export interface MetadataUndo {
+  detached?: LayerDetach[];
+  profiles?: CatalogUndo[];
+  removals?: CatalogUndo[];
   registrations?: CatalogUndo[];
   before: MetadataSnapshot[];
   after: MetadataSnapshot[];
@@ -46,6 +56,9 @@ export function editMetadataBatch(
   return db.transaction(() => {
     const before: MetadataSnapshot[] = [];
     const after: MetadataSnapshot[] = [];
+    const detached: LayerDetach[] = [];
+    const profiles: CatalogUndo[] = [];
+    const removals: CatalogUndo[] = [];
     const registrations: CatalogUndo[] = [];
     const unique = new Set<string>();
     for (const change of changes) {
@@ -58,11 +71,38 @@ export function editMetadataBatch(
         throw new Error('manuscript lifecycle conflict');
       if (current.revision !== input.expectedRevision)
         throw new Error('metadata revision conflict');
+      const { languageProfile, removeLanguages = [] } = input.patch;
+      const retiring = new Set(removeLanguages.map((row) => row.id));
+      if (
+        retiring.size !== removeLanguages.length ||
+        (languageProfile && retiring.has(languageProfile.id))
+      )
+        throw Error('duplicate language target');
+      if (languageProfile) {
+        const { id } = languageProfile;
+        const before = registrationSnapshot(db, 'language', id).after;
+        updateProjectLanguage(db, languageProfile);
+        profiles.push({ ...registrationSnapshot(db, 'language', id), before });
+      }
       const prepared = prepareCreationLanguages(db, input.patch);
       for (const id of prepared.identities.values())
         registrations.push(registrationSnapshot(db, 'language', id));
       for (const id of prepared.orthographies.values())
         registrations.push(registrationSnapshot(db, 'orthography', id));
+      const retained = [...prepared.objectLanguages, ...prepared.workingLanguages];
+      for (const { id, expectedRevision } of removeLanguages) {
+        const entry = registrationSnapshot(db, 'language', id);
+        if (
+          entry.after?.row.catalog_revision !== expectedRevision ||
+          [...prepared.identities.values()].includes(id)
+        )
+          throw Error('language revision conflict');
+        if (retained.some((row) => row.languageId === id))
+          throw Error('metadata language is in use: ' + id);
+        removals.push(entry);
+      }
+      const changeset = detachLanguageUses(db, removeLanguages);
+      detached.push(...changeset.detached);
       const fields = { ...current.fieldValues, ...input.patch.fieldValues };
       for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
       const target = {
@@ -76,15 +116,28 @@ export function editMetadataBatch(
       };
       // Registration identity maps are private preparation data, never part of a snapshot.
       const saved =
+        !languageProfile &&
+        retiring.size === 0 &&
         editDigest('metadata', content(current)) === editDigest('metadata', content(target))
           ? current
-          : writeMetadataSnapshot(db, target, current);
+          : writeMetadataSnapshot(db, target, current, retiring);
+      for (const entry of removals) if (retiring.has(entry.id)) replayCatalog(db, entry, false);
       before.push(current);
       after.push(saved);
+      for (const item of changeset.metadata) {
+        const key = metadataScope(item.after);
+        if (unique.has(key)) throw Error('metadata target is duplicated');
+        unique.add(key);
+        before.push(item.before);
+        after.push(item.after);
+      }
     }
     return {
       before,
       after,
+      ...(detached.length > 0 ? { detached } : {}),
+      ...(profiles.length > 0 ? { profiles } : {}),
+      ...(removals.length > 0 ? { removals } : {}),
       ...(registrations.length > 0 ? { registrations } : {}),
       expectedRevisions: after.map((item) => item.revision),
     } satisfies MetadataUndo;
@@ -133,11 +186,27 @@ export function replayMetadata(
     return actual;
   });
   try {
-    if (forward) for (const entry of undo.registrations ?? []) replayCatalog(db, entry, true);
-    const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
-    if (!forward)
-      for (const entry of [...(undo.registrations ?? [])].reverse())
-        replayCatalog(db, entry, false);
+    const restore = forward ? undo.registrations : undo.removals;
+    const retire = forward ? undo.removals : undo.registrations;
+    for (const entry of undo.profiles ?? []) replayCatalog(db, entry, forward);
+    for (const entry of restore ?? []) replayCatalog(db, entry, true);
+    const retiringRegistrations = new Set(
+      retire?.filter((entry) => entry.target === 'language').map((entry) => entry.id),
+    );
+    // Remove layer memberships before manuscript roles and project roles. Undo in reverse.
+    if (forward) replayLayerDetach(db, undo.detached ?? [], true);
+    const saved: MetadataSnapshot[] = [];
+    const order = [...target.keys()];
+    if (forward && undo.removals !== undefined) order.reverse();
+    for (const index of order)
+      saved[index] = writeMetadataSnapshot(
+        db,
+        target[index]!,
+        current[index]!,
+        retiringRegistrations,
+      );
+    if (!forward) replayLayerDetach(db, undo.detached ?? [], false);
+    for (const entry of [...(retire ?? [])].reverse()) replayCatalog(db, entry, false);
     undo.expectedRevisions = saved.map((item) => item.revision);
     return saved;
   } catch (error) {

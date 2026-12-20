@@ -68,6 +68,112 @@ function edit<T>(
 }
 
 export const coverageScenarios = {
+  'project.metadata.update|detach|desktop:call': (verify, endpoint: Endpoint = 'redo') => {
+    const f = fixture();
+    const id = f.projectScope.slice(8),
+      manuscriptId = f.a.scope.slice(11),
+      layerId = f.a.unit.layerId;
+    const project = () => f.call<MetadataSnapshot>('project.metadata.get', { id });
+    const manuscript = () =>
+      f.call<MetadataSnapshot>('manuscripts.metadata.get', { id: manuscriptId });
+    const layer = () =>
+      f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id: layerId });
+    const { objectLanguages, workingLanguages, revision } = project();
+    const languageId = 'dialect';
+    const members = [...objectLanguages, { languageId, orthographyId: null }];
+    f.call('project.metadata.update', {
+      id,
+      operationId: 'add-language',
+      expectedRevision: revision,
+      patch: {
+        objectLanguages: members,
+        workingLanguages,
+        newLanguages: [
+          {
+            draftId: languageId,
+            definition: { name: { und: 'Dialect' }, sourceType: 'user-custom' },
+          },
+        ],
+      },
+    });
+    f.call('manuscripts.metadata.update', {
+      id: manuscriptId,
+      expectedRevision: manuscript().revision,
+      expectedGeneration: manuscript().lifecycleGeneration,
+      operationId: 'include-language',
+      patch: { objectLanguages: members, workingLanguages, newLanguages: [] },
+    });
+    f.call('layers.metadata.update', {
+      id: layerId,
+      baseline: layer().baseline,
+      operationId: 'add-member',
+      patch: { languages: members },
+    });
+    const preview = f.call<import('./languageRemoval').LanguageRemoval[]>(
+      'metadata.languageRemoval',
+      { ids: [languageId] },
+    )[0]!;
+    expect(preview.uses.map((use) => use.kind)).toEqual(['manuscript', 'layer']);
+    const input = {
+      id,
+      operationId: 'detach-language',
+      expectedRevision: project().revision,
+      patch: {
+        objectLanguages,
+        workingLanguages,
+        newLanguages: [],
+        removeLanguages: [{ id: languageId, expectedRevision: 0, confirmation: preview.token }],
+      },
+    };
+    const read = () => ({
+      present: f.call('catalog.getLanguage', { id: languageId }) !== null,
+      project: project().objectLanguages,
+      manuscript: manuscript().objectLanguages,
+      layer: layer().members,
+      text: f.call<Unit>('units.get', { id: f.a.unit.id }).text,
+    });
+    const capture = () => captureCoverage(f.db, read(), f.histories());
+    const before = read();
+    expect(before).toEqual({
+      present: true,
+      project: members,
+      manuscript: members,
+      layer: members,
+      text: 'A',
+    });
+    const value = {
+      present: false,
+      project: objectLanguages,
+      manuscript: objectLanguages,
+      layer: objectLanguages,
+      text: 'A',
+    };
+    const result = verify({
+      input,
+      db: f.db,
+      sessionId: f.sessionId,
+      capture,
+      expected: {
+        value,
+        kind: 'metadata',
+        operationId: input.operationId,
+        scopes: [f.projectScope, f.a.scope],
+      },
+    });
+    const after = capture();
+    expect(f.call('project.metadata.update', input)).toEqual(result);
+    expect(capture()).toEqual(after);
+    if (endpoint !== 'edit') {
+      f.call('history.undo', f.request(f.projectScope, 'undo', 'restore'));
+      expect(read()).toEqual(before);
+      if (endpoint !== 'undo') {
+        f.call('history.redo', f.request(f.a.scope, 'redo', 'detach-again'));
+        expect(read()).toEqual(value);
+      }
+    }
+    f.reopen();
+    expect(read()).toEqual(endpoint === 'undo' ? before : value);
+  },
   'manuscripts.metadata.update|title|desktop:call': (verify, endpoint: Endpoint = 'jump') => {
     const f = fixture(),
       id = f.a.scope.slice(11);
@@ -119,6 +225,13 @@ export const coverageScenarios = {
       name: { und: 'North' },
       sourceType: 'user-custom',
     });
+    const retired = f.call<{ id: string }>('catalog.ensureProjectDefinition', {
+      id: 'retired',
+      name: { und: 'Retired' },
+      sourceType: 'user-custom',
+    });
+    const language = (id: string) =>
+      f.call<import('./catalog').ProjectLanguage | null>('catalog.getLanguage', { id });
     const next = {
       objectLanguages: [...objectLanguages, { languageId: member.id, orthographyId: null }],
       workingLanguages,
@@ -136,11 +249,19 @@ export const coverageScenarios = {
       expectedRevision: get().revision,
       patch: {
         ...next,
+        languageProfile: {
+          id: member.id,
+          expectedRevision: language(member.id)!.revision,
+          change: { action: 'profile', fields: { family: 'Family' } },
+        },
+        removeLanguages: [{ id: retired.id, expectedRevision: language(retired.id)!.revision }],
         title: 'Updated',
         description: ' Project notes ',
       },
     };
     const read = () => ({
+      family: language(member.id)?.profile?.fields.family,
+      retired: language(retired.id)?.id ?? null,
       title: get().title,
       description: get().description,
       objectLanguages: get().objectLanguages,
@@ -149,6 +270,8 @@ export const coverageScenarios = {
     const before = capture(),
       scopes = [f.projectScope];
     const value = {
+      family: 'Family',
+      retired: null,
       title: { und: input.patch.title },
       description: input.patch.description,
       objectLanguages: next.objectLanguages,

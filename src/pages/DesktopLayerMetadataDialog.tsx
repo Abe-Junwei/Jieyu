@@ -43,6 +43,7 @@ export function DesktopLayerMetadataDialog(props: {
   locale: Locale;
   sessionId: string;
   view: LayerMetadataView;
+  nested?: boolean;
   call: NonNullable<DesktopReadHost['desktopCall']>;
   onClose: () => void;
   preview: ReturnType<typeof previewLayerMetadata> | null;
@@ -159,6 +160,7 @@ export function DesktopLayerMetadataDialog(props: {
       : layerLabel(view.availableLayers.find((item) => item.id === id)?.name ?? {}, locale, id);
   return (
     <ModalPanel
+      hideCloseButton={!preview}
       isOpen
       title={label('layerProperties')}
       onClose={props.onClose}
@@ -232,6 +234,7 @@ export function DesktopLayerMetadataDialog(props: {
               }))}
             />
             <div
+              key={tab}
               className="desktop-tx-record-fields"
               role="tabpanel"
               id={`layer-properties-${tab}`}
@@ -270,7 +273,7 @@ export function DesktopLayerMetadataDialog(props: {
                       locations={view.languageUseLocations}
                       manuscriptId={original.manuscriptId}
                       layerId={original.id}
-                      onLocate={props.onClose}
+                      onLocate={props.nested ? undefined : props.onClose}
                       defaultId={languageId}
                       allowAdd={featureFlags.desktopTextLanguagesEnabled}
                       onChange={(languages) => update({ languages, bridgeId: null })}

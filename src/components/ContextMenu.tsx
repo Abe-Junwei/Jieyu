@@ -1,3 +1,4 @@
+import { clearExit, dismissVisual } from '../hooks/ui/motionExit';
 import { IconTipTrigger } from './ui/IconTip';
 import { contextMenuViewport } from '../utils/contextMenuViewport';
 import {
@@ -47,6 +48,7 @@ export interface ContextMenuItem {
 }
 
 interface ContextMenuProps {
+  className?: string;
   testId?: string;
   appearance?: 'default' | 'desktop-transcription';
   x: number;
@@ -61,6 +63,7 @@ function focusSubmenuEntry(panel: HTMLDivElement | null | undefined) {
 }
 
 export const ContextMenu = memo(function ContextMenu({
+  className,
   testId,
   appearance = 'default',
   x,
@@ -70,6 +73,11 @@ export const ContextMenu = memo(function ContextMenu({
   anchorOrigin = 'top-left',
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    clearExit('menu');
+    const menu = ref.current;
+    return menu ? () => dismissVisual(menu, 'menu') : undefined;
+  }, []);
   const submenuRefs = useRef<Array<HTMLDivElement | null>>([]);
   const submenuToFocus = useRef<number | null>(null);
   useEffect(() => {
@@ -485,7 +493,14 @@ export const ContextMenu = memo(function ContextMenu({
     <>
       <div
         ref={ref}
-        className={`context-menu${appearance === 'desktop-transcription' ? ' desktop-tx-context-menu' : ''}`}
+        data-above={position.top < y}
+        className={[
+          'context-menu',
+          appearance === 'desktop-transcription' && 'desktop-tx-context-menu',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         data-testid={testId}
         {...(style !== undefined ? { style } : {})}
         role="menu"
@@ -503,6 +518,7 @@ export const ContextMenu = memo(function ContextMenu({
         if (submenuItems.length === 0) return null;
         return (
           <div
+            data-left={submenu.left < position.left}
             key={`submenu-${submenu.path.join('-')}`}
             ref={(node) => {
               submenuRefs.current[index] = node;

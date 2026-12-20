@@ -147,8 +147,7 @@ describe('OrthographyManagerPage', () => {
         : {}),
       bidiPolicy: input.bidiPolicy as OrthographyDocType['bidiPolicy'],
       catalogMetadata: (input.catalogMetadata as
-        | OrthographyDocType['catalogMetadata']
-        | undefined) ?? {
+        OrthographyDocType['catalogMetadata'] | undefined) ?? {
         catalogSource: 'built-in-reviewed',
         reviewStatus: 'verified-primary',
         priority: 'primary',
@@ -278,6 +277,8 @@ describe('OrthographyManagerPage', () => {
     const languageNameInput = await screen.findByRole('combobox', { name: '语言' });
     const languageCodeInput = screen.getByRole('textbox', { name: '来源语言代码' });
 
+    expect(screen.queryByRole('button', { name: '保存元数据' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '重置修改' })).toBeNull();
     fireEvent.change(languageCodeInput, { target: { value: 'zho' } });
     fireEvent.blur(languageCodeInput);
 
@@ -292,6 +293,8 @@ describe('OrthographyManagerPage', () => {
       expect((languageNameInput as HTMLInputElement).value).toBe('英语 · English');
       expect((languageCodeInput as HTMLInputElement).value).toBe('eng');
     });
+    expect(screen.queryByRole('button', { name: '保存元数据' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '重置修改' })).toBeNull();
   });
 
   it('does not auto-infer a language from a two-character code while the user is still typing', async () => {

@@ -31,3 +31,17 @@ it('keeps partial precision and zero coordinates without submitting hidden field
     error: 'invalidTime',
   });
 });
+
+it('keeps tiny coordinates editable when only the place changes after reopening', () => {
+  const coordinates = { latitude: 1e-7, longitude: -5.123456789123456e-7 };
+  const draft = captureDraft({ id: 'a', capturePeriod: null, locationText: 'A', coordinates });
+  expect(draft.latitude).toBe('0.0000001');
+  expect(draft.longitude).toBe('-0.0000005123456789123456');
+  expect(parseCapture({ ...draft, locationText: 'B' })).toMatchObject({
+    patch: { locationText: 'B', coordinates },
+  });
+  expect(parseCapture({ ...draft, latitude: '1e-7' })).toEqual({
+    field: 'latitude',
+    error: 'invalidPair',
+  });
+});

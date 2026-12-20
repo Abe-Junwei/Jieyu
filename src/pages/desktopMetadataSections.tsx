@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { FormField } from '../components/ui/FormField';
@@ -30,12 +31,22 @@ export function desktopMetadataSections({
   onRegister: (role: CreationRole) => void;
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
+  const missingName = model.validationAttempt > 0 && !model.name.trim();
   const basic = (
     <>
-      <FormField label={t(locale, 'app.metadata.name')} htmlFor="metadata-name">
+      <FormField
+        label={t(locale, 'app.metadata.name')}
+        htmlFor="metadata-name"
+        error={
+          missingName ? (
+            <span id="metadata-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
+          ) : undefined
+        }
+      >
         <input
           autoFocus
-          aria-invalid={model.validationAttempt > 0 && !model.name.trim()}
+          aria-invalid={missingName}
+          aria-describedby={missingName ? 'metadata-name-error' : undefined}
           id="metadata-name"
           value={model.name}
           disabled={disabled}
@@ -57,7 +68,12 @@ export function desktopMetadataSections({
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
           <div className="creation-location">
             <input id="metadata-location" readOnly value={model.location} />
-            <PanelButton data-metadata-return="location" onClick={onLocation}>
+            <PanelButton
+              variant="ghost"
+              size="compact"
+              data-metadata-return="location"
+              onClick={onLocation}
+            >
               {t(locale, 'app.dashboard.path')}
             </PanelButton>
           </div>
@@ -72,7 +88,11 @@ export function desktopMetadataSections({
           <DesktopCreationLanguageField
             multipleSelection={kind === 'project'}
             host={host}
-            invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+            error={
+              model.validationAttempt > 0 && !model.lists[role].length
+                ? t(locale, `app.metadata.${role}Required`)
+                : undefined
+            }
             label={t(locale, `app.creation.${role}`)}
             selected={model.lists[role]}
             local={model.catalog}
@@ -86,6 +106,7 @@ export function desktopMetadataSections({
   );
   const custom = (
     <DesktopCustomFields
+      inlineErrors
       host={host}
       sessionId={sessionId}
       definitions={model.definitions}
@@ -102,15 +123,17 @@ export function desktopMetadataSections({
       )}
       {model.failed && (
         <>
-          <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-          <PanelButton onClick={() => void model.load()}>
-            {t(locale, 'app.dashboard.retry')}
-          </PanelButton>
+          <div className="metadata-source" role="alert">
+            <span>{t(locale, 'app.workspace.loadFailed')}</span>
+            <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          </div>
         </>
       )}
       {model.snapshot && (
         <>
-          {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
+          {model.unknown && <SaveOutcomeToast />}
           {model.conflict && (
             <div className="creation-languages" role="alert">
               <p>{t(locale, 'app.metadata.conflict')}</p>
@@ -170,6 +193,7 @@ export function TranscriptSource({
           <div className="metadata-source">
             <span>{model.snapshot.source.displayName}</span>
             <PanelButton
+              variant="ghost"
               ref={sourceButton}
               disabled={model.busy || model.unknown}
               onClick={() => {

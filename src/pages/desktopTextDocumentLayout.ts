@@ -10,6 +10,8 @@ import {
 } from '../utils/timelineTextFlowLayout';
 import { TIMELINE_SEGMENT_TEXT_CHROME_PX } from '../utils/timelineContentFitZoom';
 
+const columnGap = 40;
+
 export interface DesktopTextLayout {
   frames: ReadonlyMap<string, TextFlowBox>;
   contentWidthPx: number;
@@ -153,15 +155,20 @@ export function layoutDesktopTextDocument(
     if (cell.end - cell.first === 1) widths[cell.first] = Math.max(widths[cell.first]!, width);
     return { key: cell.key, first: cell.first, end: cell.end, width };
   });
-  // A parent spans its child columns; only its last column grows if more room is needed.
+  // Match textFlowOffsets: folded columns occupy neither width nor a gap.
   for (const cell of cells) {
     if (cell.end - cell.first === 1) continue;
-    const available =
-      widths.slice(cell.first, cell.end).reduce((a, b) => a + b, 0) +
-      Math.max(0, cell.end - cell.first - 1) * 40;
-    if (cell.width > available) widths[cell.end - 1]! += cell.width - available;
+    let available = 0;
+    let last = cell.end - 1;
+    for (let i = cell.first; i < cell.end; i++) {
+      const width = widths[i]!;
+      if (width <= 0) continue;
+      available += (available > 0 ? columnGap : 0) + width;
+      last = i;
+    }
+    if (cell.width > available) widths[last]! += cell.width - available;
   }
-  const offsets = textFlowOffsets(widths, 40);
+  const offsets = textFlowOffsets(widths, columnGap);
   return {
     contentWidthPx: offsets.at(-1)!,
     frames: new Map(
@@ -169,7 +176,7 @@ export function layoutDesktopTextDocument(
         cell.key,
         {
           left: offsets[cell.first]!,
-          width: offsets[cell.end]! - offsets[cell.first]! - 40,
+          width: offsets[cell.end]! - offsets[cell.first]! - columnGap,
         },
       ]),
     ),

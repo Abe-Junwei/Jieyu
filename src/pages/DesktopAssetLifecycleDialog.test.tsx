@@ -1,3 +1,4 @@
+import { ToastProvider } from '../contexts/ToastContext';
 // @vitest-environment jsdom
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,16 +82,18 @@ function fixture() {
         path: '/',
         element: (
           <LocaleProvider locale="en-US">
-            <DesktopAssetLifecycleDialog
-              host={host}
-              sessionId={sessionId}
-              assetId={asset.id}
-              action={action}
-              onClose={() => {
-                closed = true;
-              }}
-              onUses={() => {}}
-            />
+            <ToastProvider>
+              <DesktopAssetLifecycleDialog
+                host={host}
+                sessionId={sessionId}
+                assetId={asset.id}
+                action={action}
+                onClose={() => {
+                  closed = true;
+                }}
+                onUses={() => {}}
+              />
+            </ToastProvider>
           </LocaleProvider>
         ),
       },
@@ -142,6 +145,9 @@ it('locks an unknown deletion and checks only its original receipt', async () =>
   const app = f.show('delete');
   await screen.findByText('Kept asset');
   fireEvent.click(screen.getByRole('button', { name: 'Move to deleted' }));
+  expect(await screen.findByText(/The save result is unconfirmed/)).toHaveClass(
+    'transcription-toast-text',
+  );
   const check = await screen.findByRole('button', { name: 'Check save result' });
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   f.setDrop(false);

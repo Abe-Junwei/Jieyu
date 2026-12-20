@@ -3,7 +3,7 @@ title: execution/specs 文档索引
 doc_type: execution-specs-index
 status: active
 owner: repo
-last_reviewed: 2026-05-13
+last_reviewed: 2026-12-15
 source_of_truth: execution-specs-index
 ---
 
@@ -23,18 +23,9 @@ docs/execution/specs/
     └── tasks.md
 ```
 
-## 触发条件（与 [copilot-instructions.md](../../../copilot-instructions.md) §5.2.1 一致）
+## 触发条件（与 [ENGINEERING.md](../../../ENGINEERING.md) §5.2.1 一致）
 
-满足任一即触发：
-
-- ≥ 1 新 controller hook
-- ≥ 1 新 service 模块
-- 跨 ≥ 3 个 controller 的改动
-- 触及 ReadyWorkspace 装配 / 时间轴单 host 入口
-- 触及持久化 schema / 迁移
-- 新增 feature flag
-
-未触发的中等改动允许直接以 Plan 文本说明（不强制建 specs/ 目录）。
+跨模块新功能、重大架构调整、持久化格式或迁移、复杂交互使用三件套。单一文件类型和数量不决定立项。按上方 §5.2.1 判断，桌面 UI 仍需相应设计证据。
 
 ## 与 [docs/execution/plans/](../plans/) 的关系
 

@@ -1,4 +1,6 @@
-import { featureFlags } from '../../ai/config/featureFlags';
+import { useCreationVarietyInput } from './useCreationVarietyInput';
+import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
+import { CreationSchemeDialog } from './CreationSchemeDialog';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes';
@@ -26,7 +28,18 @@ export function DesktopProjectCreationDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopProjectCreationController(host, onOpened, onClose, recovery);
+  const input = useCreationVarietyInput();
+  const submit = () => {
+    if (input.finish()) model.submit();
+  };
+  const missingLocation = model.validationAttempt > 0 && !model.location;
+  const missingName = model.invalidName || (model.validationAttempt > 0 && !model.name.trim());
   const formRoot = useFormValidationFocus(model.validationAttempt);
+  const [scheme, setScheme] = useState<{
+    role: CreationRole;
+    language: CreationCatalogLanguage;
+  } | null>(null);
+  const schemeFocus = useRef<string | null>(null);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const composing = useRef(false);
@@ -35,15 +48,21 @@ export function DesktopProjectCreationDialog({
     if (!registration && focusRole.current) {
       const role = focusRole.current;
       focusRole.current = null;
+      const target = schemeFocus.current;
+      schemeFocus.current = null;
       const frame = requestAnimationFrame(() =>
         document
-          .querySelector<HTMLInputElement>(`[data-creation-role="${role}"] input[role="combobox"]`)
+          .querySelector<HTMLElement>(
+            target
+              ? `[data-creation-role="${role}"] select[data-language-id="${CSS.escape(target)}"]`
+              : `[data-creation-role="${role}"] :is(.creation-add-language, input[role="combobox"])`,
+          )
           ?.focus(),
       );
       return () => cancelAnimationFrame(frame);
     }
     return undefined;
-  }, [registration]);
+  }, [registration, scheme]);
   const result = model.result;
   const form = result === null;
   const unsupported =
@@ -69,7 +88,7 @@ export function DesktopProjectCreationDialog({
       <PanelButton variant="ghost" disabled={model.busy} onClick={model.close}>
         {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
-      <PanelButton variant="primary" disabled={model.busy} onClick={model.submit}>
+      <PanelButton variant="primary" disabled={model.busy} onClick={submit}>
         {t(locale, 'app.creation.create')}
       </PanelButton>
     </>
@@ -122,8 +141,9 @@ export function DesktopProjectCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={registration === null && !confirmAbandon}
-        onClose={model.close}
+        isOpen={!scheme && registration === null && !confirmAbandon}
+        onClose={input.entry ? input.close : model.close}
+        hideCloseButton={form}
         closeDisabled={model.busy || (!form && !dismissible)}
         closeLabel={t(locale, 'app.dashboard.close')}
         title={t(
@@ -152,14 +172,14 @@ export function DesktopProjectCreationDialog({
             }}
             onSubmit={(event) => {
               event.preventDefault();
-              if (!composing.current) model.submit();
+              if (!composing.current) submit();
             }}
           >
             <FormField
               label={t(locale, 'app.creation.name')}
               htmlFor="creation-project-name"
               error={
-                model.invalidName ? (
+                missingName ? (
                   <span id="creation-project-name-error" role="alert">
                     {t(locale, 'app.creation.nameInvalid')}
                   </span>
@@ -167,10 +187,8 @@ export function DesktopProjectCreationDialog({
               }
             >
               <input
-                aria-invalid={
-                  model.validationAttempt > 0 && (model.invalidName || !model.name.trim())
-                }
-                aria-describedby={model.invalidName ? 'creation-project-name-error' : undefined}
+                aria-invalid={missingName}
+                aria-describedby={missingName ? 'creation-project-name-error' : undefined}
                 id="creation-project-name"
                 autoFocus
                 value={model.name}
@@ -181,6 +199,13 @@ export function DesktopProjectCreationDialog({
             <FormField
               label={t(locale, 'app.creation.location')}
               htmlFor="creation-project-location"
+              error={
+                missingLocation ? (
+                  <span id="project-location-error">
+                    {t(locale, 'app.creation.locationRequired')}
+                  </span>
+                ) : undefined
+              }
             >
               <div className="creation-location creation-location--chooser">
                 <input
@@ -192,8 +217,10 @@ export function DesktopProjectCreationDialog({
                   value={model.location?.parentPath ?? t(locale, 'app.creation.locationEmpty')}
                 />
                 <PanelButton
-                  aria-describedby="creation-project-location"
-                  aria-invalid={model.validationAttempt > 0 && model.location === null}
+                  aria-describedby={
+                    missingLocation ? 'project-location-error' : 'creation-project-location'
+                  }
+                  aria-invalid={missingLocation}
                   disabled={model.busy}
                   onClick={() => void model.choose()}
                 >
@@ -213,22 +240,41 @@ export function DesktopProjectCreationDialog({
             {(['object', 'working'] as const).map((role) => (
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
-                  compact={featureFlags.desktopFieldworkPanelsEnabled}
-                  multipleSelection={!featureFlags.desktopFieldworkPanelsEnabled}
+                  groupTitle={t(
+                    locale,
+                    role === 'object' ? 'app.creation.objectTitle' : 'app.creation.workingTitle',
+                  )}
+                  multipleSelection
+                  inlineOptions
+                  varieties={{
+                    newScheme: (language) => {
+                      if (input.finish()) setScheme({ role, language });
+                    },
+                    input,
+                    role,
+                    other: model.lists[role === 'object' ? 'working' : 'object'],
+                    entries: model.varieties,
+                    add: model.addVariety,
+                    remove: model.removeVariety,
+                  }}
                   host={host}
-                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+                  error={
+                    model.validationAttempt > 0 && !model.lists[role].length
+                      ? t(locale, `app.metadata.${role}Required`)
+                      : undefined
+                  }
                   label={t(locale, `app.creation.${role}`)}
                   selected={model.lists[role]}
                   local={model.localLanguages}
                   disabled={model.busy}
-                  onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
-                  onRegister={() => setRegistration(role)}
+                  onChange={(next) => model.setRole(role, next)}
+                  onRegister={() => {
+                    if (input.finish()) setRegistration(role);
+                  }}
                 />
               </div>
             ))}
-            {!featureFlags.desktopFieldworkPanelsEnabled && (
-              <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
-            )}
+            <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
           </form>
         ) : (
           <>
@@ -282,6 +328,18 @@ export function DesktopProjectCreationDialog({
         >
           <p>{t(locale, 'app.creationHistory.abandonHint')}</p>
         </ModalPanel>
+      )}
+      {scheme && (
+        <CreationSchemeDialog
+          lists={model.lists}
+          language={scheme.language}
+          onClose={() => {
+            focusRole.current = scheme.role;
+            schemeFocus.current = scheme.language.draftId;
+            setScheme(null);
+          }}
+          onSave={(input) => model.addScheme(scheme.role, scheme.language, input)}
+        />
       )}
       {registration && (
         <DesktopCreationLanguageRegistration

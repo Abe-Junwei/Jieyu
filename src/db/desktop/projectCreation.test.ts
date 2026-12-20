@@ -72,6 +72,89 @@ function count(db: ReturnType<typeof openProject>['db'], table: string): number 
   return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 }
 
+it('creates nested local varieties and rejects invalid parent chains without writing', () => {
+  const { folder, db } = empty();
+  const req = projectRequest(folder);
+  const child = (draftId: string, parentId: string, varietyKind: string) => ({
+    draftId,
+    parentId,
+    varietyKind,
+    definition: { name: { und: draftId }, sourceType: 'user-custom' },
+  });
+  const dialect = child('valley', 'english-draft', 'dialect');
+  const leaf = child('village', 'valley', 'vernacular');
+  const both = [{ languageId: 'valley' }, { languageId: 'village' }];
+  const input = {
+    ...req,
+    objectLanguages: [...req.objectLanguages, ...both],
+    workingLanguages: [...req.workingLanguages, ...both],
+  };
+  for (const pair of [
+    [dialect, { ...leaf, parentId: 'english-draft' }],
+    [dialect, { ...leaf, varietyKind: 'dialect' }],
+    [{ ...dialect, parentId: 'village' }, leaf],
+    [{ ...dialect, varietyKind: 'vernacular' }, leaf],
+    [dialect, { ...leaf, parentId: 'missing' }],
+  ]) {
+    expect(() =>
+      createConfiguredProject(db, { ...input, newLanguages: [...req.newLanguages, ...pair] }),
+    ).toThrow();
+    expect(count(db, 'languages')).toBe(0);
+  }
+  const valid = { ...input, newLanguages: [...req.newLanguages, leaf, dialect] };
+  for (const sibling of [dialect, leaf]) {
+    const copy = child('copy', sibling.parentId, sibling.varietyKind);
+    copy.definition.name.und = ' ' + sibling.definition.name.und + ' ';
+    expect(() =>
+      createConfiguredProject(db, {
+        ...valid,
+        objectLanguages: [...valid.objectLanguages, { languageId: copy.draftId }],
+        workingLanguages: [...valid.workingLanguages, { languageId: copy.draftId }],
+        newLanguages: [...valid.newLanguages, copy],
+      }),
+    ).toThrow('duplicate language variety name');
+    expect(count(db, 'languages')).toBe(0);
+  }
+  expect(() =>
+    createConfiguredProject(db, {
+      ...valid,
+      workingLanguages: input.workingLanguages.slice(0, -1),
+    }),
+  ).toThrow('inherit');
+  const result = createConfiguredProject(db, valid);
+  expect(createConfiguredProject(db, valid)).toEqual(result);
+  expect(
+    db
+      .prepare(
+        'SELECT c.variety_kind child,p.variety_kind parent,l.iso6393 root FROM languages c JOIN languages p ON p.id=c.parent_id JOIN languages l ON l.id=p.parent_id',
+      )
+      .all(),
+  ).toEqual([{ child: 'vernacular', parent: 'dialect', root: 'eng' }]);
+});
+
+it('rejects a fresh project variety with roles that differ from its parent', () => {
+  const { folder, db } = empty();
+  const request = projectRequest(folder);
+  const draftId = 'dialect-draft';
+  expect(() =>
+    createConfiguredProject(db, {
+      ...request,
+      objectLanguages: [...request.objectLanguages, { languageId: draftId }],
+      newLanguages: [
+        ...request.newLanguages,
+        {
+          draftId,
+          parentId: 'english-draft',
+          varietyKind: 'dialect',
+          definition: { name: { und: 'River Valley' }, sourceType: 'user-custom' },
+        },
+      ],
+    }),
+  ).toThrow('language variety must inherit its parent roles');
+  expect(getProjectIdentity(db)).toBeNull();
+  expect(count(db, 'languages')).toBe(0);
+});
+
 it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
   const item = openConfigured();
   const client = createDesktopClient({
@@ -546,13 +629,24 @@ it('registers selected orthography drafts atomically and preserves empty-list en
       },
     ],
   };
-  const result = createConfiguredProject(item.db, configured);
+  const withFields = {
+    ...configured,
+    newOrthographies: configured.newOrthographies.map((row) => ({
+      ...row,
+      definition: { ...row.definition, fields: { direction: 'rtl', notes: 'Field notes' } },
+    })),
+  };
+  expect(configuredProjectDigest(withFields)).not.toBe(configuredProjectDigest(configured));
+  const result = createConfiguredProject(item.db, withFields);
   const id = result.objectLanguages[0]!.orthographyId;
   expect(id).not.toBe('spelling');
   expect(
     item.db.prepare('SELECT language_id,name_json FROM orthographies WHERE id=?').get(id),
   ).toEqual({ language_id: 'karang', name_json: JSON.stringify({ und: 'Karang spelling' }) });
-  expect(createConfiguredProject(item.db, configured)).toEqual(result);
+  expect(
+    item.db.prepare('SELECT direction,notes_json FROM orthographies WHERE id=?').get(id),
+  ).toEqual({ direction: 'rtl', notes_json: JSON.stringify({ und: 'Field notes' }) });
+  expect(createConfiguredProject(item.db, withFields)).toEqual(result);
   expect(item.db.prepare('SELECT COUNT(*) AS n FROM orthographies').get()).toEqual({ n: 1 });
 });
 it('rolls back all creation rows when a new orthography belongs to another selected language', () => {

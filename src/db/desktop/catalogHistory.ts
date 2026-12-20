@@ -1,3 +1,5 @@
+import { schemeReferences } from './orthographyProfile';
+import { hasLanguageReference } from './customFields';
 import type Database from 'better-sqlite3';
 import { editDigest, withEditReceipt } from './editReceipts';
 import { editHistory, historyHoldsIds, rememberHistoryFrame } from './sessionHistory';
@@ -119,6 +121,19 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
     next = forward ? undo.after : undo.before;
   if (fingerprint(snapshot(db, target, id)) !== fingerprint(expected))
     throw new Error('catalog history is stale');
+  if (
+    target === 'language' &&
+    !next &&
+    (db
+      .prepare(
+        'SELECT 1 FROM speakers, json_each(speakers.language_ids_json) AS ids WHERE ids.value=? LIMIT 1',
+      )
+      .get(id) !== undefined ||
+      hasLanguageReference(db, id))
+  )
+    throw Error('metadata language is in use: ' + id);
+  if (target === 'orthography' && !next && schemeReferences(db, id).length > 0)
+    throw Error('scheme in use or stale');
   // Remove changed rows first so a preferred-record switch never hits a transient duplicate.
   const changed = details.map((_, i) => {
     const old = new Map(expected?.details[i]?.map((row) => [row.id, JSON.stringify(row)]));

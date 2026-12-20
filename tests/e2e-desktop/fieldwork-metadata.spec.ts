@@ -1,3 +1,4 @@
+import { fieldwork } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +34,8 @@ async function holdSourceReply(app: ElectronApplication) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork save recovery, conflict and source replacement ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED !== '1', 'Fieldwork UI is off');
+    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires the dashboard harness');
+    test.skip(!fieldwork, 'Fieldwork UI is off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-fieldwork-'));
     const folder = join(root, 'project');
@@ -101,6 +103,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           },
         });
       const newer = await change(saved, 'Second');
+      // The error notification persists until dismissed. Recovery must remain available afterwards.
+      const warning = dialog.locator('.transcription-toast').filter({
+        hasText: /The save result is unconfirmed|保存结果尚未确认/,
+      });
+      await warning.locator('.transcription-toast-close').click();
+      await expect(warning).toHaveCount(0);
+      await expect(check).toBeEnabled();
       await check.click();
       const asset = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
       await asset.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
@@ -155,12 +164,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await expect(view).toBeFocused();
       await expect(dialog.locator('.metadata-source')).toContainText(other.source!.displayName);
+      const changedSource = dialog.locator('.toast-warning').filter({
+        hasText: /The source has changed|来源已变化/,
+      });
+      await changedSource.locator('.transcription-toast-close').click();
+      await expect(changedSource).toHaveCount(0);
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
       await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await asset.locator('#capture-startDate').fill('1996-02-29');
       await asset.locator('#capture-locationText').fill('合成地点 / Field A');
+      await asset.locator('#capture-latitude').fill('0.0000001');
+      await asset.locator('#capture-longitude').fill('-0.0000005');
       await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
       await expect(view).toBeFocused();
       await page.keyboard.press('Escape');
@@ -186,7 +202,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await expect(reopened.locator('#capture-startDate')).toHaveValue('1996-02-29');
-      await expect(reopened.locator('#capture-locationText')).toHaveValue('合成地点 / Field A');
+      const place = reopened.locator('#capture-locationText');
+      await expect(place).toHaveValue('合成地点 / Field A');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
+      await place.fill('Field B');
+      await reopened.getByRole('dialog', { name: /^(Asset information|资料信息)$/ })
+        .getByRole('button', { name: /^(Save|保存)$/ }).click();
+      const sourceButton = restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ });
+      await expect(sourceButton).toBeFocused();
+      await sourceButton.click();
+      await expect(place).toHaveValue('Field B');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
     } finally {
       for (const page of app.windows()) {
         const window = await app.browserWindow(page);

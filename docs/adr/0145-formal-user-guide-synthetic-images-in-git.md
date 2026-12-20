@@ -14,7 +14,7 @@ depends_on:
 
 ## 背景
 
-内置说明需要少量插图帮助读者辨认界面位置。现有规则要求**实运行截图**（Electron / Chromium 验收证据）只留在 CI artifact 或对话，不进 Git（见 `copilot-instructions.md` UI 条款与 PR 模板 UI3）。候选教学图也已约定只进 `test-results` / CI，不入仓库。
+内置说明需要少量插图帮助读者辨认界面位置。现有规则要求**实运行截图**（Electron / Chromium 验收证据）只留在 CI artifact 或对话，不进 Git（见 `ENGINEERING.md` UI 条款与 PR 模板 UI3）。候选教学图也已约定只进 `test-results` / CI，不入仓库。
 
 若正式手册图也一律不进 Git，则只能依赖有保留期限的 Actions artifact，或另维护图床与锁定哈希；单人少量插图时克隆即离线构建更合适。业内常见做法（如 GitLab 文档）是把审过的 PNG 与正文同仓、控制尺寸，并强调图只补充文字、不能替代步骤说明。
 
@@ -29,7 +29,7 @@ depends_on:
 5. **提升流程。** 候选图仍由定向 Electron 用例写到 `test-results`；维护者目检后，仅从干净工作树 / 固定 revision 提升到 `public/images/` 并更新清单与正文引用。dirty 工作区拍摄不得标为正式图。`captureRevision` 与发行 `releaseRevision` 分开记录，避免「先提交 PNG 再要求 SHA 等于该提交」的自引用。
 6. **图不代替正文。** 教程步骤、结果与限制仍以文字为准；图须有可读 alt，复杂信息在正文说明（与 W3C 图像指引一致）。
 7. **本例外不改 Pixso 精稿规则。** 产品 UI 精稿仍按 [ADR-0118](./0118-pixso-is-the-design-draft-workspace.md)；教学图不是精稿真源，也不替代 DESIGN.md / 组件页对照。
-8. **规则同步。** 本决定生效后，`copilot-instructions.md`、PR 模板 UI3 与 `user-guide/README.md` 须区分「实运行截图不进 Git」与「本例外下的正式教学图」；在清单与检查落地前，不得把候选图提升为正式图。
+8. **规则同步。** 本决定生效后，`ENGINEERING.md`、PR 模板 UI3 与 `user-guide/README.md` 须区分「实运行截图不进 Git」与「本例外下的正式教学图」；在清单与检查落地前，不得把候选图提升为正式图。
 
 ## 未选方案
 

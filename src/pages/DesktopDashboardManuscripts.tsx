@@ -1,3 +1,4 @@
+import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
 import { useRef, type Ref } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -57,6 +58,13 @@ export function DesktopDashboardManuscripts({
         role="tabpanel"
         aria-labelledby="dashboard-manuscripts-tab"
       >
+        <MotionRows
+          root={collection}
+          view={model.view}
+          selector=".dashboard-entry"
+          scope={JSON.stringify([sessionId, model.view, model.query])}
+          order={JSON.stringify(model.items.map((item) => item.id))}
+        />
         <DesktopCollectionState
           query={model.overview}
           total={data?.manuscripts.length}

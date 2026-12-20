@@ -1,3 +1,4 @@
+import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
@@ -637,6 +638,15 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   );
   return (
     <>
+      {props.tierRootRef && (
+        <MotionRows
+          timeline
+          root={props.tierRootRef}
+          selector=".desktop-tx-lane, .desktop-tx-layer-strip"
+          scope={props.manuscriptId ?? ''}
+          order={JSON.stringify(props.view.fold)}
+        />
+      )}
       {wavePreview}
       {waveEdges}
       {props.hasAudio && (props.layers ?? []).length === 0 ? (

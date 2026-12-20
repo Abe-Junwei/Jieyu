@@ -1,3 +1,4 @@
+import type { LanguageRemoval } from './languageRemoval';
 import type { LanguageEdit } from './languageProfile';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
@@ -399,12 +400,24 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
 }
 
-function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
+function configuredLanguages(
+  input: Record<string, unknown>,
+  { allowVarieties = false, allowSchemeFields = false } = {},
+): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
   const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
     const row = objectArg(item);
-    knownKeys(row, ['draftId', 'definition', 'parentId']);
+    knownKeys(row, ['draftId', 'definition', 'parentId', 'varietyKind']);
+    const varietyKind = row.varietyKind;
+    if (
+      varietyKind !== undefined &&
+      (!allowVarieties ||
+        row.parentId === undefined ||
+        (varietyKind !== 'dialect' && varietyKind !== 'vernacular'))
+    )
+      throw new Error('language variety kind is invalid');
+
     const definition = objectArg(row.definition);
     knownKeys(definition, [
       'name',
@@ -428,6 +441,7 @@ function configuredLanguages(input: Record<string, unknown>): CreationLanguages 
     });
     return {
       draftId: configuredId(row.draftId, 'draftId'),
+      ...(varietyKind === 'dialect' || varietyKind === 'vernacular' ? { varietyKind } : {}),
       ...('parentId' in row ? { parentId: configuredId(row.parentId, 'parentId') } : {}),
       definition: {
         ...normalized,
@@ -446,7 +460,14 @@ function configuredLanguages(input: Record<string, unknown>): CreationLanguages 
     const row = objectArg(raw);
     knownKeys(row, ['draftId', 'definition']);
     const definition = objectArg(row.definition);
-    knownKeys(definition, ['languageId', 'name', 'scriptTag', 'sourceType', 'fieldValues']);
+    knownKeys(definition, [
+      'languageId',
+      'name',
+      'scriptTag',
+      'sourceType',
+      'fieldValues',
+      ...(allowSchemeFields ? ['fields'] : []),
+    ]);
     return {
       draftId: configuredId(row.draftId, 'orthography draftId'),
       definition: {
@@ -489,7 +510,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
-    ...configuredLanguages(input),
+    ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -1786,6 +1807,30 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
+function languageTarget(raw: unknown, profile = false) {
+  const value = objectArg(raw);
+  knownKeys(
+    value,
+    profile ? ['id', 'expectedRevision', 'change'] : ['id', 'expectedRevision', 'confirmation'],
+  );
+  const expectedRevision = requiredNumber(value.expectedRevision, 'expectedRevision');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+    throw Error('invalid language revision');
+  return {
+    id: configuredId(value.id, 'id'),
+    expectedRevision,
+    ...(value.confirmation === undefined
+      ? {}
+      : { confirmation: requiredString(value.confirmation, 'confirmation') }),
+  };
+}
+function languageProfileEdit(raw: unknown) {
+  const target = languageTarget(raw, true);
+  const change = objectArg(objectArg(raw).change);
+  if (change.action !== 'profile') throw Error('invalid language profile');
+  objectArg(change.fields);
+  return { ...target, change: change as Extract<LanguageEdit['change'], { action: 'profile' }> };
+}
 export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpdate {
   const input = objectArg(raw);
   knownKeys(input, [
@@ -1817,14 +1862,23 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     'newLanguages',
     'newOrthographies',
     'fieldValues',
+    ...(project ? ['languageProfile', 'removeLanguages'] : []),
   ]);
+  if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
+    throw Error('invalid language removals');
   return {
     id: configuredId(input.id, 'id'),
     expectedRevision: revision,
     ...(project ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch),
+      ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.languageProfile === undefined
+        ? {}
+        : { languageProfile: languageProfileEdit(patch.languageProfile) }),
+      ...(patch.removeLanguages === undefined
+        ? {}
+        : { removeLanguages: patch.removeLanguages.map((v: unknown) => languageTarget(v)) }),
       ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
       ...(patch.description === undefined
         ? {}
@@ -2960,6 +3014,15 @@ export const desktopOperations = {
   'assets.unlink': spec<'undoable', AssetLinkEdit, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetUnlink,
+  ),
+  'metadata.languageRemoval': spec<'read', { ids: string[] }, LanguageRemoval[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['ids']);
+      const ids = viewStrings(input.ids, 'ids');
+      if (ids.length === 0) throw Error('missing language ids');
+      return { ids };
+    },
   ),
   'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);

@@ -1,4 +1,5 @@
 /** Desktop folder reader for pages. Pages cannot import `../db`. */
+export type { LanguageRemoval } from '../db/desktop/languageRemoval';
 export type { Manuscript, ManuscriptDeletePreview } from '../db/desktop/manuscripts';
 export type { DeletedMedia } from '../db/desktop/media';
 export type { DueDeletionReminder } from '../db/desktop/manuscriptPurge';
@@ -23,7 +24,12 @@ export type {
 } from '../db/desktop/corpusQuery';
 export type { ContentNote, ContentNoteCategory } from '../db/desktop/notes';
 export type { Speaker } from '../db/desktop/speakers';
-export type { ProjectBridge, ProjectLanguage, ProjectOrthography } from '../db/desktop/catalog';
+export type {
+  LanguageVarietyKind,
+  ProjectBridge,
+  ProjectLanguage,
+  ProjectOrthography,
+} from '../db/desktop/catalog';
 export { CUSTOM_FIELD_TARGETS, CUSTOM_FIELD_TYPES } from '../db/desktop/customFieldValidation';
 export {
   loadDesktopProjectRead,

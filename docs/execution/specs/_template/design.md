@@ -3,7 +3,7 @@ title: <feature-slug> design
 doc_type: execution-spec-design
 status: draft
 owner: <author>
-last_reviewed: YYYY-MM-DD
+last_reviewed: 2026-12-15
 source_of_truth: <feature-slug>-spec
 depends_on:
   - ./requirements.md
@@ -15,12 +15,10 @@ depends_on:
 
 ## 1. 成熟方案扫描 / Research（承接工作流 §5.1.5）
 
-- 仓库既有最相似的模式：…（具体文件路径）
-- 同类产品 / 标杆实现：…（业内产品 / 知名开源 / 框架原生模式怎么做）
-- 业内 best practice / 事实标准 / 规范：…（库 / 协议 / W3C / ISO / 领域规范）
-- 公认不可行 / 反模式 / 已弃用方案：…（以及"为什么不行"）
-- 潜在的坑：…（边界、性能 / 兼容 / 隐私、维护成本、依赖许可与体积）
-- 决定：**复用 / 适配 / 自研** —— 理由 + 已知坑规避：…
+- 相关实现或已有研究及适用性：…
+- 复用、适配或自研依据，相关风险与验证方法：…
+
+按不确定性补充外部标准、替代方案或已知限制。新增依赖说明维护、体积、许可和集成成本。
 
 ## 2. 架构选择
 
@@ -33,7 +31,7 @@ depends_on:
 
 桌面页面（`src/pages/Desktop*.tsx`）、桌面样式（`src/styles/**/desktop*.css`），或新建共享组件（`src/components/**`）时必填。纯后端写「不适用」。
 
-按 [精稿流程](../../../../copilot-instructions.md#522-精稿先核实--定差异--出稿--采用与清退) 填实际证据；纯 Pixso 任务也使用这些字段。未验证只出候选，不能据此实施。
+按 [精稿流程](../../../../ENGINEERING.md#522-精稿先核实--定差异--出稿--采用与清退) 填实际证据；纯 Pixso 任务也使用这些字段。未验证只出候选，不能据此实施。
 
 - 设计状态：…
 - 设计依据：…
