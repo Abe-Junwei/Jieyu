@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { timelineDescription, timelineElement, revealTimelineTarget } from './desktopTimelineFocus';
+import { timelinePage } from './desktopTimelinePaging';
+import type { DesktopTextLayout } from './desktopTextDocumentLayout';
 import { edgeKeyAction } from '../desktop/edgeKeys';
 import { playbackKeyAction } from '../desktop/playbackKeys';
 import { midpoint, neighbor, timelineRows, type TimelineTarget } from './desktopTimelineNavigation';
@@ -19,6 +21,7 @@ export function useDesktopTimelineNavigation(
   props: DesktopTranscriptionLaneProps,
   tree: readonly LayerTreeRow[],
   state: {
+    textLayout: DesktopTextLayout | undefined;
     focus: LayerCardRef | null;
     editing: LayerCardRef | null;
     edge: boolean;
@@ -155,7 +158,8 @@ export function useDesktopTimelineNavigation(
       e.stopPropagation();
       return;
     }
-    const extend = e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
+    const extend = e.shiftKey && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key);
+    const paging = e.key === 'PageUp' || e.key === 'PageDown';
     if (e.key === 'Escape' && props.selectedUnitIds.length > 1) {
       e.preventDefault();
       e.stopPropagation();
@@ -164,9 +168,10 @@ export function useDesktopTimelineNavigation(
     }
     if (
       (e.shiftKey && !extend) ||
-      !['Enter', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
-        e.key,
-      )
+      (!paging &&
+        !['Enter', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
+          e.key,
+        ))
     )
       return;
     // Respect reassigned desktop actions. Nudges only own arrows with an active boundary.
@@ -199,7 +204,9 @@ export function useDesktopTimelineNavigation(
     e.preventDefault();
     e.stopPropagation();
     const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
-    const next = neighbor(rows, card, e.key, anchor.current ?? midpoint(card));
+    const next = paging
+      ? timelinePage(rows, card, e.key, el, props.zoomPxPerSec, state.textLayout)
+      : neighbor(rows, card, e.key, anchor.current ?? midpoint(card));
     if (next && next !== card) move(next, vertical, extend && !card.point);
     else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
   }

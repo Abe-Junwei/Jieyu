@@ -90,12 +90,47 @@ export async function hourNavigation(page: Page, session: string, duration: numb
     .poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration), { timeout: 15000 })
     .toBeCloseTo(duration, 1);
   await expect(page.locator('.desktop-tx-play')).toBeEnabled({ timeout: 90000 });
-  await keys(page).open(page.getByTestId('desktop-wave-zoom').locator('summary'));
+  const zoom = page.getByTestId('desktop-wave-zoom').locator('summary');
+  await keys(page).open(zoom);
+  await go(page.locator('.desktop-tx-zoom-slider'));
+  await press('End');
+  // Use the slider's native page keys for a viewport spanning several 2s segments.
+  for (let i = 0; i < 3; i++) await press('PageDown');
+  await press('Escape');
+  await go(cards.first());
+  await press('ArrowRight');
+  await press('ArrowRight');
+  const firstHour = cards.nth(2);
+  await expect(firstHour).toBeFocused();
+  await expect(firstHour).toBeInViewport();
+  const steps = await cards.evaluateAll((els) => {
+    const width = els[2]!.closest('.desktop-tx-lane__body')!.clientWidth;
+    const spacing = els[3]!.getBoundingClientRect().left - els[2]!.getBoundingClientRect().left;
+    return Math.round(width / spacing);
+  });
+  expect(steps).toBeGreaterThan(1);
+  expect(steps).toBeLessThan(29);
+  await press('PageDown');
+  await expect(cards.nth(2 + steps)).toBeFocused({ timeout: 3000 });
+  await expect(cards.nth(2 + steps)).toBeInViewport({ timeout: 3000 });
+  await shot('page-hour');
+  await press('PageUp');
+  await expect(firstHour).toBeFocused();
+  await press('Shift+End');
+  await expect(cards.last()).toBeFocused();
+  await expect(cards.last()).toHaveAccessibleDescription(/31 个句段/);
+  await press('Escape');
+  await press('Home');
+  await keys(page).open(zoom);
   await go(page.locator('.desktop-tx-zoom-slider'));
   await press('End');
   await press('Escape');
   await expect(cards).toHaveCount(33);
   await go(cards.first());
+  await press('PageDown');
+  await expect(cards.nth(1)).toBeFocused();
+  await press('PageUp');
+  await expect(cards.first()).toBeFocused();
   await press('ArrowRight');
   for (let i = 0; i < 30; i++) {
     await press('ArrowRight');
@@ -120,6 +155,8 @@ export async function hourNavigation(page: Page, session: string, duration: numb
   await expect
     .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime), { timeout: 15000 })
     .toBeGreaterThan(0);
+  await press('PageDown');
+  await expect(cards.nth(1)).toBeFocused();
   await press('End');
   await expect(cards.last()).toBeFocused();
   await expect(cards.last()).toBeInViewport({ timeout: 3000 });

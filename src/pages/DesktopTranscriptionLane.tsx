@@ -353,6 +353,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   );
   const mainId = props.layerId ?? '';
   const navigation = useDesktopTimelineNavigation(props, tree, {
+    textLayout: text.layout,
     focus,
     editing,
     openEdit,

@@ -2818,9 +2818,9 @@
     "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
     "files": {
       "src/pages/DesktopUntimedPendingGroups.tsx": "62b328a3ba6b7b8e",
-      "src/pages/DesktopTranscriptionLane.tsx": "8113c75625cf388b"
+      "src/pages/DesktopTranscriptionLane.tsx": "ad9630fefb90f80a"
     },
-    "keyboard": "同层双向扩选和收缩，Esc 保留焦点段，待对齐行 F2 再 Esc 返回。纯文稿首尾跨视口移动。",
+    "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
     "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。",
     "exceptions": {
       "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
@@ -2837,7 +2837,7 @@
       "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
       "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
     },
-    "capturedAt": "2026-12-20T08:09:45.913Z",
+    "capturedAt": "2026-12-20T08:42:18.360Z",
     "light": {
       "image": "6eff1aff2303629f",
       "focused": 1

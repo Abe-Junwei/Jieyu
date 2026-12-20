@@ -79,6 +79,10 @@ async function checkMixed(page: Page) {
   const before = await time();
   await go(one);
   await expect(one).toHaveAccessibleDescription(/第 1 段.*00:00:00/);
+  await press('PageDown');
+  await expect(two).toBeFocused();
+  await press('PageUp');
+  await expect(one).toBeFocused();
   await press('Shift+ArrowRight');
   await expect(pending.first()).toBeFocused();
   await expect(pending.first()).toHaveAccessibleDescription(/未赋时.*2 个句段/);
@@ -101,8 +105,25 @@ async function checkMixed(page: Page) {
     inset: false,
   });
   await shot('pending');
+  await press('Shift+End');
+  await expect(two).toBeFocused();
+  await expect(two).toHaveAccessibleDescription(/3 个句段/);
+  await shot('to-end');
+  await press('Shift+Home');
+  await expect(one).toBeFocused();
+  await expect(one).toHaveAccessibleDescription(/2 个句段/);
+  await expect(two).not.toHaveClass(/timeline-annotation-selected/);
+  await press('Escape');
+  await press('ArrowRight');
+  await press('PageDown');
+  await expect(pending.last()).toBeFocused();
+  await press('PageUp');
+  await expect(pending.first()).toBeFocused();
   await press('F2');
   const editor = page.locator('.desktop-tx-alignment-editor');
+  await expect(editor).toBeFocused();
+  await press('Shift+Home');
+  await press('PageDown');
   await expect(editor).toBeFocused();
   await press('Escape');
   await expect(pending.first()).toBeFocused();
@@ -116,6 +137,10 @@ async function checkMixed(page: Page) {
   await expect(pins.last()).toHaveAccessibleDescription(/Events.*00:00:00.680/);
   await expectFocusedNode(page, 'Event 680', /Events.*00:00:00.680/);
   await shot('point');
+  await press('PageUp');
+  await expect(pins.first()).toBeFocused();
+  await press('PageDown');
+  await expect(pins.last()).toBeFocused();
   await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'timeline-point-keys', {
     target: pins.last(),
     inset: false,
@@ -191,6 +216,22 @@ for (const theme of ['light', 'dark'] as const)
         await page.getByRole('button', { name: 'Notebook', exact: true }).click();
         await expect(cards.first()).toBeVisible({ timeout: 5000 });
         await go(cards.first());
+        await press('PageDown');
+        const focused = page.locator('.timeline-annotation:focus');
+        await expect(focused).toBeInViewport();
+        await expect(focused).toHaveAccessibleName(/^Paragraph ([3-9]|1[0-9])$/);
+        await shot('page');
+        await press('PageUp');
+        await expect(cards.first()).toBeFocused();
+        await press('Shift+End');
+        await expectFocusedNode(page, 'Paragraph 55', /55 个句段/);
+        await expect(focused).toBeInViewport();
+        await shot('all');
+        await press('Escape');
+        await press('Shift+Home');
+        await expectFocusedNode(page, 'Paragraph 1', /55 个句段/);
+        await expect(focused).toBeInViewport();
+        await press('Escape');
         await press('End');
         const last = cards.filter({ hasText: /Paragraph 55/ });
         await expect(last).toBeFocused();

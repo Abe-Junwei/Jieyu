@@ -43,7 +43,6 @@ depends_on:
 六类工作区默认字号、两套外观各 17 对及田野资料恢复流程详见提交 `2cd6ae894` 和 [Pixso 工作区](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174)。2,000 词条、生成分析图、215 秒实录和 140% 字号验证见 `8d709ae38`。
 
 ## 小时级实录、键盘与恢复提示 · 2026-12-20
-
 青绿亮暗 Electron 运行态。用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'palette density qing|palette keyboard|1d-6 fieldwork save recovery'`，实录通过 `JIEYU_QA_RECORDING` 指定本机 WAV，需 ffprobe。仅在临时副本内操作，原音频、路径与截图不入库。
 
 - 实录 3:40:29.953，16 kHz 单声道。等播放按钮可用后在 3%、50%、97% 静音短播，检查时间轴、对读和窄窗。默认与 140% 下，全长时间尺保留线，按宽度减少标签，检查间距与两端边界。未测连续播放数小时。
@@ -58,3 +57,4 @@ depends_on:
 - 对读菜单底色、播放时间色和多选成员底色按当前外观变量核对。未改动墨色或应用代码。另跑混合输入用例，含层记录、点层、批量编辑、无时间段、快捷键冲突与重开；这些不计入纯键盘路径。未覆盖平台原生对话框、所有条件分支或全部焦点循环。
 - 对读焦点复验：Esc 取消或 Enter 提交返回原单元格时，青绿立即显示与 Tab 相同的焦点环。墨色维持原行为，Shift+Tab 后再 Tab 可见。亮暗各验两套外观，均核对正文、焦点落点和轮廓。此前的时间轴验收通过搜索选段。新建转写稿的导入单选框按当前外观的品牌实色检查。
 - 青绿、墨色时间轴均采用 B，第一批见 `tests/e2e-desktop/timeline-navigation.spec.ts`。使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 和 grep `timeline keyboard` 复验十层、跨层、播放、原文提交与译文取消、边界、菜单、缩放和重开。两种外观均检查单一 Tab 入口。第二批见 `timeline-navigation-extended.spec.ts`，同配置用 `extended timeline keys` 检查范围、点层、待对齐段、纯文稿和焦点返回。另加 `JIEYU_NAV_HOUR=1` 和 grep `extended timeline keys` 检查合成小时音频。可同时指定 `JIEYU_QA_RECORDING` 使用超过 3650 秒的本地 WAV 副本，逐段检查焦点与视口、扩选收缩、最大倍率首尾定位和静音播放中的跳段。直接断言 Chromium 无障碍树，未人工听读。
+- 第三批复用第二批普通和小时录音入口，核对按视口翻页、反向扩选至首尾、点层单选、编辑器按键、纯文稿离屏焦点和播放连续性。
