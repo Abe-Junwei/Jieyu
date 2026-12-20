@@ -281,7 +281,9 @@ export function useDesktopTimelineNavigation(
       onFocus: (e) => {
         if (e.target !== e.currentTarget || !e.currentTarget.matches(':focus-visible')) return;
         remember(card);
-        if (moving.current) return;
+        // A menu or dialog can return focus to any member of a batch.
+        // Only explicit selection commands may collapse that range.
+        if (moving.current || props.selectedUnitIds.length > 1) return;
         anchor.current = midpoint(card);
         if (current !== card || (!card.point && !state.focus && card.layerId !== layerId))
           move(card, false);
