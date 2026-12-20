@@ -59,8 +59,9 @@ jobs:
 
   desktop-flow:
     runs-on: ubuntu-latest
-    # Full native suite plus the enabled Dashboard pass exceeded the old job budget.
-    timeout-minutes: 45
+    # The native suite and Dashboard alone take 44 minutes on slower runners.
+    # Leave room for project information, offline, fieldwork and history passes.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
         with:
