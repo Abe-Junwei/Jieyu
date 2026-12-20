@@ -4418,7 +4418,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await open1b4(page);
     await page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"] .timeline-annotation-note-icon`).first().click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ })).toHaveCount(12);
+    await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作) · \d+$/ })).toHaveCount(12);
     await capturePanelThemes(dialog, 'long-notes');
     const prose = dialog.locator('.desktop-tx-notes__copy p').first();
     await expect(prose).toHaveCSS('font-size', '14px');
@@ -4434,7 +4434,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await expect(prose).toHaveCSS('color', 'rgb(200, 196, 186)');
     await page.screenshot({ path: test.info().outputPath('notes-reading-dark.png') });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-    await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
+    await dialog.getByRole('button', { name: /^(Note actions|备注操作) · 12$/ }).click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     const box = await menu.boundingBox();

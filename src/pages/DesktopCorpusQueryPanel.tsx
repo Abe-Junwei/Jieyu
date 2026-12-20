@@ -69,7 +69,9 @@ export function DesktopCorpusQueryPanel(props: {
         ))}
       </div>
       {query.hasMore ? (
-        <PanelButton onClick={query.more}>{t(locale, 'app.desktopRead.queryMore')}</PanelButton>
+        <PanelButton variant="subtle" onClick={query.more}>
+          {t(locale, 'app.desktopRead.queryMore')}
+        </PanelButton>
       ) : null}
     </div>
   );

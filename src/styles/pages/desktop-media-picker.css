@@ -69,7 +69,8 @@
 .desktop-media-picker:is(.panel-design-match) .creation-dialog-body > .panel-button {
   align-self: flex-start;
 }
-.desktop-media-picker:is(.panel-design-match) .panel-button {
+.desktop-media-picker:is(.panel-design-match)
+  .panel-button:not(:where(.panel-button--subtle, .panel-button--danger-subtle)) {
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
@@ -131,7 +132,8 @@
   background: var(--surface-canvas);
 }
 
-.desktop-manuscript-attachments:is(.panel-design-match) .panel-button {
+.desktop-manuscript-attachments:is(.panel-design-match)
+  .panel-button:not(:where(.panel-button--subtle, .panel-button--danger-subtle)) {
   min-height: calc(32px * var(--ui-font-scale, 1));
   padding: calc(4px * var(--ui-font-scale, 1)) calc(12px * var(--ui-font-scale, 1));
 }

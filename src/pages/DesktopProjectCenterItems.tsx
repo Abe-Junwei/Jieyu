@@ -129,6 +129,8 @@ export function DesktopProjectCenterItems({
               ) : (
                 <>
                   <PanelButton
+                    variant="subtle"
+                    size="compact"
                     disabled={busy || item.cleanupUnknown || item.importRetracted}
                     onClick={() => onRestore({ project, item })}
                   >
@@ -136,7 +138,8 @@ export function DesktopProjectCenterItems({
                   </PanelButton>
                   {!backups && (item.kind === 'asset' || item.kind === 'manuscript') && onPurge && (
                     <PanelButton
-                      variant="ghost"
+                      variant="danger-subtle"
+                      size="compact"
                       disabled={busy || item.cleanupUnknown}
                       onClick={() => onPurge({ project, item })}
                     >

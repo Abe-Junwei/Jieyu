@@ -120,7 +120,8 @@ export function CreationLanguageMember({
             <PanelButton
               id={varietyId + '-dialect'}
               className="creation-add-dialect"
-              variant="ghost"
+              aria-label={tf(locale, 'app.creation.dialectFor', { name: row.language.label })}
+              variant="subtle"
               size="compact"
               disabled={disabled}
               onClick={() => {

@@ -92,6 +92,14 @@ if (
           operationId: randomUUID(),
           projectRoles: { value: ['translator'], expectedRevision: 0 },
         });
+        const extraMaterials = [];
+        for (let i = 1; i <= 5; i++) {
+          const item = await call<{ id: string }>('manuscripts.createText', {
+            title: { und: 'Session ' + i },
+            operationId: randomUUID(),
+          });
+          extraMaterials.push(item.id);
+        }
         // The material-role editor is not exposed yet. Seed only this independent
         // manuscript assignment in the test's disposable project.
         const fixture = new DatabaseSync(path.join(folder, 'project.sqlite'));
@@ -105,6 +113,10 @@ if (
               "INSERT INTO manuscript_roles(owner_id,person_id,role) VALUES(?,?,'translator')",
             )
             .run(manuscriptId, speakerId);
+          const insert = fixture.prepare(
+            'INSERT INTO manuscript_people(owner_id,person_id) VALUES(?,?)',
+          );
+          for (const id of extraMaterials) insert.run(id, speakerId);
           fixture.exec('COMMIT');
         } finally {
           fixture.close();
@@ -183,7 +195,12 @@ if (
           await call<ParticipantDetail>('participants.detail', { id: speakerId }),
         ).toMatchObject({
           data: { projectRoles: [] },
-          materials: [{ roles: [{ id: 'translator' }] }],
+          materials: expect.arrayContaining([
+            expect.objectContaining({
+              id: manuscriptId,
+              roles: expect.arrayContaining([expect.objectContaining({ id: 'translator' })]),
+            }),
+          ]),
           referenced: true,
         });
         await capturePanelThemes(workspace, 'participant-material-only');
@@ -201,7 +218,27 @@ if (
         await deleteDialog.getByRole('button', { name: zh ? '关闭' : 'Close' }).click();
         await more.click();
         await menu.getByRole('menuitem', { name: zh ? '查看参与材料' : 'View materials' }).click();
-        await expect(content.locator('.participant-materials table')).toContainText('Field notes');
+        const materialTable = content.locator('.participant-materials tbody');
+        const next = content.getByRole('button', { name: zh ? '下一页' : 'Next', exact: true });
+        const previous = content.getByRole('button', {
+          name: zh ? '上一页' : 'Previous',
+          exact: true,
+        });
+        await expect(materialTable.locator('tr')).toHaveCount(5);
+        await expect(previous).toBeDisabled();
+        await expect(next).toHaveClass(/panel-button--subtle/);
+        const firstPage = await materialTable.locator('td:first-child').allTextContents();
+        await next.press('Enter');
+        await expect(materialTable.locator('tr')).toHaveCount(1);
+        await expect(next).toBeDisabled();
+        expect(
+          [
+            ...firstPage,
+            ...(await materialTable.locator('td:first-child').allTextContents()),
+          ].sort(),
+        ).toEqual(['Field notes', 'Session 1', 'Session 2', 'Session 3', 'Session 4', 'Session 5']);
+        await previous.press('Space');
+        await expect(materialTable.locator('td:first-child')).toHaveText(firstPage);
         const columns = await content
           .locator('.participant-materials table')
           .evaluate((table: HTMLTableElement) =>
@@ -517,8 +554,14 @@ if (
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await setFontScale(page, 125);
         const inset = await workspace.evaluate((el) => window.innerWidth - el.clientWidth);
+        const dockedWidth = await workspace.evaluate((el) =>
+          parseFloat(getComputedStyle(el).getPropertyValue('--pane-content-width')),
+        );
         for (const width of [1328, 960, 748]) {
-          await win.evaluate((w, outer) => w.setContentSize(outer, 800), width + inset);
+          await win.evaluate(
+            (w, outer) => w.setContentSize(outer, 800),
+            width + inset + (width + inset > 1024 ? dockedWidth : 0),
+          );
           await expect.poll(() => workspace.evaluate((el) => el.clientWidth)).toBe(width);
           await expect
             .poll(() => content.evaluate((el) => el.scrollWidth - el.clientWidth))

@@ -1,3 +1,4 @@
+import type { AssetUseView } from '../app/desktopProjectReadPageAccess';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { useRef, useState } from 'react';
 import '../styles/pages/desktop-media-picker.css';
@@ -38,6 +39,15 @@ export function DesktopAssetAssociations({
   );
   const data = model.uses.isFetching || model.uses.isError ? undefined : model.uses.data;
   const groups = groupAssetUses(data?.entries ?? [], limit);
+  const openAction = (entry: AssetUseView) =>
+    t(
+      locale,
+      entry.location?.target.kind === 'manuscript'
+        ? entry.origin === 'link'
+          ? 'app.attachments.view'
+          : 'app.attachments.openManuscript'
+        : 'app.dashboard.open',
+    );
   const groupLabels = {
     recording: 'app.assets.origin.recording',
     attachment: 'app.attachments.role',
@@ -86,6 +96,7 @@ export function DesktopAssetAssociations({
             <div className="desktop-asset-pagination">
               <PanelButton
                 variant="subtle"
+                icon="RotateCcw"
                 onClick={() => {
                   closeButton.current?.focus();
                   void model.uses.refetch();
@@ -111,7 +122,7 @@ export function DesktopAssetAssociations({
                 </h3>
                 {entries.length > 0 && (
                   <ul className="desktop-asset-use-list">
-                    {entries.map((entry) => (
+                    {entries.map((entry, index) => (
                       <li key={`${entry.origin}/${entry.id}`}>
                         <div className="desktop-asset-use-heading">
                           {!readOnly && entry.location?.available ? (
@@ -149,15 +160,17 @@ export function DesktopAssetAssociations({
                           </p>
                         )}
                         {readOnly && entry.location?.available && (
-                          <PanelButton variant="subtle" onClick={() => void model.open(entry)}>
-                            {t(
-                              locale,
-                              entry.origin === 'link' && entry.location.target.kind === 'manuscript'
-                                ? 'app.attachments.view'
-                                : entry.location.target.kind === 'manuscript'
-                                  ? 'app.attachments.openManuscript'
-                                  : 'app.dashboard.open',
-                            )}
+                          <PanelButton
+                            variant="subtle"
+                            size="compact"
+                            aria-label={
+                              groups.length > 1 || entries.length > 1
+                                ? `${openAction(entry)} · ${t(locale, groupLabels[key])} ${index + 1}`
+                                : undefined
+                            }
+                            onClick={() => void model.open(entry)}
+                          >
+                            {openAction(entry)}
                           </PanelButton>
                         )}
                         {!readOnly && managing && entry.link?.purpose_note && (
@@ -192,7 +205,7 @@ export function DesktopAssetAssociations({
             ))}
             <DesktopAssetSensitivity mode="uses" value={data.sensitivity} />
             {data.entries.length > limit && (
-              <PanelButton onClick={() => setLimit(limit + 100)}>
+              <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
                 {t(locale, 'app.assets.showMore')}
               </PanelButton>
             )}

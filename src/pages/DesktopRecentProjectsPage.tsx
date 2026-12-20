@@ -31,7 +31,7 @@ export function DesktopRecentProjectsPage({
         {actions.unavailable && !actions.busy && (
           <div className="desktop-collection-state" role="alert">
             <p>{t(locale, 'app.dashboard.unavailable')}</p>
-            <PanelButton onClick={() => void actions.reload()}>
+            <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void actions.reload()}>
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </div>

@@ -80,7 +80,9 @@ export function ProjectParticipants({
     return people === null ? (
       <div role="alert">
         {t(locale, 'app.workspace.firstLoadFailed')}
-        <PanelButton onClick={retry}>{t(locale, 'app.directory.retry')}</PanelButton>
+        <PanelButton variant="subtle" icon="RotateCcw" onClick={retry}>
+          {t(locale, 'app.directory.retry')}
+        </PanelButton>
       </div>
     ) : (
       <span role="status">{t(locale, 'app.workspace.loading')}</span>

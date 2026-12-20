@@ -158,7 +158,12 @@ export function DesktopLanguageChildren({
             >
               {t(locale, 'app.dashboard.cancel')}
             </PanelButton>
-            <PanelButton disabled={!draft.name.trim()} onClick={accept}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              disabled={!draft.name.trim()}
+              onClick={accept}
+            >
               {t(locale, 'app.directory.addVariety')}
             </PanelButton>
           </div>

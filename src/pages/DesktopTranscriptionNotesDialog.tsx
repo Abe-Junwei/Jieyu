@@ -252,7 +252,10 @@ export function DesktopTranscriptionNotesDialog(props: {
                     className="icon-btn desktop-tx-notes__more"
                     disabled={busy}
                     autoFocus={index === 0}
-                    aria-label={t(locale, 'app.desktopTranscription.noteActions')}
+                    aria-label={
+                      t(locale, 'app.desktopTranscription.noteActions') +
+                      (props.notes.length > 1 ? ` · ${index + 1}` : '')
+                    }
                     aria-haspopup="menu"
                     aria-expanded={menu === note.id}
                     onClick={(event) => {
@@ -267,7 +270,7 @@ export function DesktopTranscriptionNotesDialog(props: {
                       }
                     }}
                   >
-                    <JieyuIcon name="Ellipsis" />
+                    <JieyuIcon name="EllipsisVertical" />
                   </button>
                 </IconTipTrigger>
                 {menu === note.id ? (
@@ -276,7 +279,10 @@ export function DesktopTranscriptionNotesDialog(props: {
                     popover="manual"
                     role="menu"
                     className="desktop-action-menu desktop-tx-notes__menu"
-                    aria-label={t(locale, 'app.desktopTranscription.noteActions')}
+                    aria-label={
+                      t(locale, 'app.desktopTranscription.noteActions') +
+                      (props.notes.length > 1 ? ` · ${index + 1}` : '')
+                    }
                     onBlur={(event) => {
                       if (
                         event.relatedTarget instanceof Node &&
@@ -336,6 +342,8 @@ export function DesktopTranscriptionNotesDialog(props: {
             ))}
           </div>
           <PanelButton
+            variant="subtle"
+            icon="Plus"
             ref={add}
             disabled={busy}
             onClick={() => {
@@ -344,7 +352,6 @@ export function DesktopTranscriptionNotesDialog(props: {
               setBody('');
             }}
           >
-            <span aria-hidden="true">＋ </span>
             {t(locale, 'app.desktopTranscription.addNote')}
           </PanelButton>
         </>

@@ -106,7 +106,7 @@ export function DesktopDistribution({
         <div className="directory-place-actions">
           {online && p.latitude !== null && (
             <PanelButton
-              variant="ghost"
+              variant="subtle"
               size="compact"
               aria-label={t(locale, 'app.directory.locate') + ' · ' + title(p) + ' ' + (index + 1)}
               onClick={() => {
@@ -123,7 +123,7 @@ export function DesktopDistribution({
             </PanelButton>
           )}
           <PanelButton
-            variant="ghost"
+            variant="subtle"
             size="compact"
             aria-label={t(locale, 'app.directory.edit') + ' · ' + title(p) + ' ' + (index + 1)}
             onClick={() => start(p)}

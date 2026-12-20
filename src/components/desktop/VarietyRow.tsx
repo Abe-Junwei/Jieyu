@@ -44,7 +44,7 @@ export function AddLocalVariety({
       <JieyuIcon name="Plus" />
     </IconTipButton>
   ) : (
-    <PanelButton {...trigger} variant="ghost" size="compact" aria-label={label}>
+    <PanelButton variant="subtle" size="compact" {...trigger} aria-label={label}>
       {t(locale, 'app.directory.addVernacular')}
     </PanelButton>
   );

@@ -596,7 +596,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await expect(
           page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }),
         ).toBeFocused();
-        // This window only reads the reopened fixture. Exit explicitly so the
+        await read.locator('input[type=file]').setInputFiles({
+          name: 'lexicon-audit.txt',
+          mimeType: 'text/plain',
+          buffer: Buffer.from('Synthetic lexical attachment'),
+        });
+        const removeAttachment = read.getByRole('button', { name: /^(Remove attachment|移除附件)$/ });
+        await expect(removeAttachment).toBeVisible();
+        await capturePanelThemes(read, 'lexicon-attachment');
+        await removeAttachment.click();
+        await page.getByRole('button', { name: /^(Confirm removal|确认解除)$/ }).click();
+        await expect(removeAttachment).toHaveCount(0);
+        // Exit explicitly so the
         // audit can tear down even if a hidden native window delays app.quit().
         await app.evaluate((main) => {
           const electron = main as unknown as { app: { exit(code: number): void } };

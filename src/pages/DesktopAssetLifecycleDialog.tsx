@@ -98,7 +98,11 @@ export function DesktopAssetLifecycleDialog({
       {model.failed && (
         <>
           <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>
-          <PanelButton disabled={model.busy || model.unknown} onClick={() => void model.load()}>
+          <PanelButton
+            variant="subtle"
+            disabled={model.busy || model.unknown}
+            onClick={() => void model.load()}
+          >
             {t(locale, 'app.metadata.latest')}
           </PanelButton>
         </>

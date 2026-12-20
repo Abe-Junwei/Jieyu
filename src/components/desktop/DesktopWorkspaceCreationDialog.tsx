@@ -86,7 +86,11 @@ export function DesktopWorkspaceCreationDialog({
         {t(locale, failed ? 'app.workspace.loadFailed' : 'app.workspace.loading')}
       </p>
       {failed && (
-        <PanelButton onClick={() => setRetry((value) => value + 1)}>
+        <PanelButton
+          variant="subtle"
+          icon="RotateCcw"
+          onClick={() => setRetry((value) => value + 1)}
+        >
           {t(locale, 'app.dashboard.retry')}
         </PanelButton>
       )}

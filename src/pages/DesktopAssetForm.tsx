@@ -295,7 +295,9 @@ export function DesktopAssetForm({
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>
             <p>{model.conflict.asset.display_name}</p>
-            <PanelButton onClick={model.useLatest}>{t(locale, 'app.metadata.latest')}</PanelButton>
+            <PanelButton variant="subtle" onClick={model.useLatest}>
+              {t(locale, 'app.metadata.latest')}
+            </PanelButton>
           </div>
         )}
       </ModalPanel>

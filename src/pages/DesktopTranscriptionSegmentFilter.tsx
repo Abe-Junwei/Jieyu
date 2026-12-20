@@ -414,17 +414,22 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
             ? t(props.locale, 'app.desktopTranscription.segmentNotesError')
             : t(props.locale, 'app.desktopTranscription.segmentNotesLoading')}
           {props.notesStatus === 'error' ? (
-            <button type="button" onClick={props.onRetryNotes}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              icon="RotateCcw"
+              onClick={props.onRetryNotes}
+            >
               {t(props.locale, 'app.desktopTranscription.segmentNotesRetry')}
-            </button>
+            </PanelButton>
           ) : null}
         </p>
       ) : props.result?.showRatio && props.result.shownUnitIds?.length === 0 ? (
         <p className="desktop-tx-context__empty">
           {t(props.locale, 'app.desktopTranscription.segmentEmpty')}
-          <button type="button" onClick={props.onClear}>
+          <PanelButton variant="subtle" size="compact" onClick={props.onClear}>
             {t(props.locale, 'app.desktopTranscription.segmentClear')}
-          </button>
+          </PanelButton>
         </p>
       ) : null}
     </div>

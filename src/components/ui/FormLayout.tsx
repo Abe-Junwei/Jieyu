@@ -137,7 +137,7 @@ export function FormListRow({
 }) {
   const button = (
     <PanelButton
-      variant="ghost"
+      variant="subtle"
       size="compact"
       className="form-list-action"
       data-persistent={keepVisible}

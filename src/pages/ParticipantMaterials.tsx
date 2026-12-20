@@ -126,12 +126,18 @@ export function ParticipantMaterials({
             </div>
             {group.length > 5 && (
               <div className="participant-line">
-                <PanelButton variant="ghost" disabled={!page} onClick={() => show(page - 1)}>
+                <PanelButton
+                  variant="subtle"
+                  size="compact"
+                  disabled={!page}
+                  onClick={() => show(page - 1)}
+                >
                   {t(locale, 'app.participant.prev')}
                 </PanelButton>
                 {start + 1} – {Math.min(start + 5, group.length)} / {group.length}
                 <PanelButton
-                  variant="ghost"
+                  variant="subtle"
+                  size="compact"
                   disabled={start + 5 >= group.length}
                   onClick={() => show(page + 1)}
                 >

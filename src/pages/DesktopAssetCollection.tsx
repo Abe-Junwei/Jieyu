@@ -120,7 +120,7 @@ export function DesktopAssetCollection({
         </section>
       ))}
       {items.length > limit && (
-        <PanelButton onClick={() => setLimit(limit + 100)}>
+        <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
           {t(locale, 'app.assets.showMore')}
         </PanelButton>
       )}

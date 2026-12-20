@@ -42,7 +42,7 @@ export function DesktopObjectAssets({
           </button>
         </IconTipTrigger>
       ) : (
-        <PanelButton onClick={(event) => setTrigger(event.currentTarget)}>
+        <PanelButton variant="subtle" onClick={(event) => setTrigger(event.currentTarget)}>
           {t(locale, 'app.assets.selectExisting')}
         </PanelButton>
       )}
@@ -163,7 +163,11 @@ export function ObjectAssetPicker({
           <PanelFeedback level="error" role="alert">
             {t(locale, 'app.workspace.loadFailed')}
           </PanelFeedback>
-          <PanelButton onClick={() => void model.catalog.refetch()}>
+          <PanelButton
+            variant="subtle"
+            icon="RotateCcw"
+            onClick={() => void model.catalog.refetch()}
+          >
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         </>
@@ -173,7 +177,7 @@ export function ObjectAssetPicker({
         <p role="status">{t(locale, 'app.assets.checking')}</p>
       )}
       <ul className="desktop-asset-use-list">
-        {model.items.slice(0, limit).map((item) => (
+        {model.items.slice(0, limit).map((item, index) => (
           <li key={item.asset.id}>
             <label className="panel-radio">
               <input
@@ -186,12 +190,26 @@ export function ObjectAssetPicker({
             </label>
             <div className="action-button-group">
               <PanelButton
+                variant="subtle"
+                size="compact"
+                aria-label={
+                  model.items.length > 1
+                    ? `${t(locale, 'app.assets.preview')} · ${t(locale, 'app.workspace.assets')} ${index + 1}`
+                    : undefined
+                }
                 disabled={model.choosing}
                 onClick={() => setOpened({ item, mode: 'preview' })}
               >
                 {t(locale, 'app.assets.preview')}
               </PanelButton>
               <PanelButton
+                variant="subtle"
+                size="compact"
+                aria-label={
+                  model.items.length > 1
+                    ? `${t(locale, 'app.assets.info')} · ${t(locale, 'app.workspace.assets')} ${index + 1}`
+                    : undefined
+                }
                 disabled={model.choosing}
                 onClick={() => setOpened({ item, mode: 'info' })}
               >
@@ -202,7 +220,7 @@ export function ObjectAssetPicker({
         ))}
       </ul>
       {model.items.length > limit && (
-        <PanelButton onClick={() => setLimit(limit + 100)}>
+        <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
           {t(locale, 'app.assets.showMore')}
         </PanelButton>
       )}

@@ -67,7 +67,7 @@ export function DesktopProjectRow({
       {failure && (
         <div className="dashboard-project-failure">
           <small role="status">{t(locale, failure)}</small>
-          <PanelButton disabled={busy} onClick={onRecover}>
+          <PanelButton variant="subtle" size="compact" disabled={busy} onClick={onRecover}>
             {t(
               locale,
               ['app.dashboard.missing', 'app.dashboard.identity'].includes(failure)

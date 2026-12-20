@@ -316,8 +316,9 @@ export function DesktopLanguageDirectory({
               {failed ? t(locale, 'app.directory.error') : failure}
               {failed && (
                 <PanelButton
-                  variant="ghost"
+                  variant="subtle"
                   size="compact"
+                  icon="RotateCcw"
                   onClick={() => {
                     setShowDetail(true);
                     focus(detailRef, nameSelector, '[data-create-scheme]');

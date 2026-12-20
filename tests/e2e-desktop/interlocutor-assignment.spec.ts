@@ -283,7 +283,9 @@ if (enabled)
         await expect(entry(ada)).toBeChecked();
         await capturePanelThemes(card(0), 'interlocutor-badge');
         await dismiss();
-        await card(0).click();
+        // A second card click can enter text editing and consume the native undo.
+        await badge.focus();
+        await expect(badge).toBeFocused();
         const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
         await view.keyboard.press(modifier + '+z');
         await check(0, [], ada);

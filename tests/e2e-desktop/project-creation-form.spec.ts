@@ -1,3 +1,4 @@
+import { setFontScale } from './participant-layout';
 import { expectInlineChoices } from './inline-choice-layout';
 import { fieldwork, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
@@ -94,6 +95,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('button', { name: labels.title, exact: true })).toHaveCount(0);
         return;
       }
+      await setFontScale(page, 100);
       await page
         .locator('.desktop-recent-projects')
         .getByRole('button', { name: labels.title, exact: true })
@@ -939,7 +941,6 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
     test.setTimeout(90_000);
     const zh = locale === 'zh-CN';
     const varietyLabel = zh ? '方言与土语' : 'Dialects and local varieties';
-    const addDialect = zh ? '添加方言' : 'Add dialect';
     const dialectLabel = zh ? '为「英语」添加方言' : 'Add dialect to English';
     const addLocal = (name: string) =>
       zh ? '为「' + name + '」添加土语' : 'Add local variety to ' + name;
@@ -1040,8 +1041,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await picker.fill('xho');
       await expect(results.getByRole('option', { name: zh ? '科萨语' : 'Xhosa' })).toBeVisible();
       await expect(options).toHaveCount(1);
-      expect((await results.boundingBox())!.height).toBe(
-        (await options.first().boundingBox())!.height,
+      expect((await results.boundingBox())!.height).toBeCloseTo(
+        (await options.first().boundingBox())!.height, 2,
       );
       await capturePanelThemes(
         dialog.locator('.creation-language-popover'),
@@ -1067,7 +1068,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       dialog = await openDialog();
       await selectEnglish(dialog, labels.object);
       const toggleName = `${labels.english} · ${varietyLabel}`;
-      await dialog.getByRole('button', { name: addDialect, exact: true }).press('Enter');
+      await dialog.getByRole('button', { name: dialectLabel, exact: true }).press('Enter');
       const cancelled = dialog.getByRole('textbox', { name: dialectLabel, exact: true });
       await cancelled.fill('Temporary dialect');
       await cancelled.press('Enter');
@@ -1075,7 +1076,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(toggle).toBeVisible();
       await dialog.locator('.creation-dialect-row button').click();
       await expect(toggle).toHaveCount(0);
-      await dialog.getByRole('button', { name: addDialect, exact: true }).click();
+      await dialog.getByRole('button', { name: dialectLabel, exact: true }).click();
       await cancelled.fill('Cancelled variety');
       await cancelled.press('Enter');
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -1119,7 +1120,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
           .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().x));
       const before = await rowPositions();
       await expect(dialog).not.toContainText('Cancelled variety');
-      const add = objectRole.getByRole('button', { name: addDialect, exact: true });
+      const add = objectRole.getByRole('button', { name: dialectLabel, exact: true });
       await expect(objectRole.locator('select + .creation-add-dialect')).toHaveCount(1);
       await add.click();
       await expect(objectToggle).toHaveCount(0);
@@ -1160,7 +1161,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const workingToggle = workingRole.getByRole('button', { name: toggleName });
       await workingToggle.click();
       await expect(workingRole).toContainText(vernacular);
-      await workingRole.getByRole('button', { name: addDialect, exact: true }).click();
+      await workingRole.getByRole('button', { name: dialectLabel, exact: true }).click();
       const workingDialect = workingRole.getByRole('textbox', { name: dialectLabel });
       await workingDialect.fill('Discarded dialect');
       await workingDialect.press('Enter');
@@ -1390,6 +1391,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let page = await app.firstWindow();
       const window = await app.browserWindow(page);
       await window.evaluate((win) => win.setContentSize(1280, 960));
+      await setFontScale(page, 100);
       await page
         .locator('.desktop-recent-projects')
         .getByRole('button', { name: labels.newProject, exact: true })
@@ -2031,6 +2033,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(zh ? '保存正字法' : 'Save orthography').click();
         await expect(variants).toBeFocused();
         await expect(variants).toHaveAttribute('aria-invalid', 'true');
+        await capturePanelThemes(editor, 'directory-variant-error');
         await variants.fill('a ɑ');
         await interruptSave(app, 'after', 'orthographies.create');
         await action(zh ? '保存正字法' : 'Save orthography').click();

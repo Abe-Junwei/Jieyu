@@ -48,7 +48,7 @@ export function DistributionMapPanel({
             <div className="distribution-unavailable">
               <p role="alert">{t(locale, 'app.directory.offline')}</p>
               {connection && (
-                <PanelButton variant="ghost" onClick={retry}>
+                <PanelButton variant="subtle" icon="RotateCcw" onClick={retry}>
                   {t(locale, 'app.directory.retry')}
                 </PanelButton>
               )}

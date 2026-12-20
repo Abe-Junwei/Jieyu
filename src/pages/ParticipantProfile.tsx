@@ -165,7 +165,7 @@ export function ParticipantProfile(props: Props) {
       {detail.restricted ? (
         <div>
           <p>{t(locale, 'app.participant.limited')}</p>
-          <PanelButton onClick={() => show('access')}>
+          <PanelButton variant="subtle" onClick={() => show('access')}>
             {t(locale, 'app.participant.permission')}
           </PanelButton>
           {dialog === 'access' && (

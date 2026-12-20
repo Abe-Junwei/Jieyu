@@ -78,6 +78,13 @@ export function DesktopLayerLanguageMembers(props: {
             </select>
           </FormField>
           <PanelButton
+            variant="subtle"
+            size="compact"
+            aria-label={
+              t(locale, 'app.desktopTranscription.languageRemove') +
+              ' · ' +
+              label(member.languageId)
+            }
             disabled={
               member.languageId === props.defaultId || props.inUse.includes(member.languageId)
             }

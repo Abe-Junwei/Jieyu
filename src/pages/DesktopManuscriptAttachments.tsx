@@ -119,7 +119,11 @@ export function DesktopManuscriptAttachments(props: {
             {model.attachments.isError && (
               <>
                 <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-                <PanelButton onClick={() => void model.attachments.refetch()}>
+                <PanelButton
+                  variant="subtle"
+                  icon="RotateCcw"
+                  onClick={() => void model.attachments.refetch()}
+                >
                   {t(locale, 'app.dashboard.retry')}
                 </PanelButton>
               </>
@@ -133,7 +137,7 @@ export function DesktopManuscriptAttachments(props: {
                     entries.findIndex((e) => e.item.asset.id === props.focusAssetId) + 1,
                   ),
                 )
-                .map(({ item, link }) => (
+                .map(({ item, link }, index) => (
                   <li
                     key={link.id}
                     id={`manuscript-attachment-${item.asset.id}`}
@@ -154,17 +158,35 @@ export function DesktopManuscriptAttachments(props: {
                           ` · ${t(locale, `app.assets.status.${item.content.status}`)}`}
                       </p>
                     </div>
-                    <PanelButton variant="ghost" onClick={() => setPreview(item)}>
+                    <PanelButton
+                      variant="subtle"
+                      size="compact"
+                      aria-label={
+                        entries.length > 1
+                          ? `${t(locale, 'app.assets.preview')} · ${t(locale, 'app.attachments.title')} ${index + 1}`
+                          : undefined
+                      }
+                      onClick={() => setPreview(item)}
+                    >
                       {t(locale, 'app.assets.preview')}
                     </PanelButton>
-                    <PanelButton variant="ghost" onClick={() => model.remove(item, link)}>
+                    <PanelButton
+                      variant="subtle"
+                      size="compact"
+                      aria-label={
+                        entries.length > 1
+                          ? `${t(locale, 'app.attachments.remove')} · ${t(locale, 'app.attachments.title')} ${index + 1}`
+                          : undefined
+                      }
+                      onClick={() => model.remove(item, link)}
+                    >
                       {t(locale, 'app.attachments.remove')}
                     </PanelButton>
                   </li>
                 ))}
             </ul>
             {entries.length > limit && (
-              <PanelButton onClick={() => setLimit(limit + 100)}>
+              <PanelButton variant="subtle" onClick={() => setLimit(limit + 100)}>
                 {t(locale, 'app.assets.showMore')}
               </PanelButton>
             )}

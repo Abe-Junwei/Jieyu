@@ -112,7 +112,12 @@ export function DesktopProjectCenterPage({
               model.operationFailed ? 'app.center.operationUnknown' : 'app.workspace.loadFailed',
             )}
           </PanelFeedback>
-          <PanelButton disabled={model.busy} onClick={model.reload}>
+          <PanelButton
+            variant="subtle"
+            icon="RotateCcw"
+            disabled={model.busy}
+            onClick={model.reload}
+          >
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         </div>
@@ -145,7 +150,7 @@ export function DesktopProjectCenterPage({
               )}
             >
               {model.filter && (
-                <PanelButton onClick={() => model.setFilter('')}>
+                <PanelButton variant="subtle" onClick={() => model.setFilter('')}>
                   {t(locale, 'app.center.showAll')}
                 </PanelButton>
               )}
@@ -179,7 +184,12 @@ export function DesktopProjectCenterPage({
                 </p>
               </div>
               {(project.status === 'missing' || project.status === 'identity') && (
-                <PanelButton disabled={model.busy} onClick={() => model.relocate(project.key)}>
+                <PanelButton
+                  variant="subtle"
+                  size="compact"
+                  disabled={model.busy}
+                  onClick={() => model.relocate(project.key)}
+                >
                   {t(locale, 'app.dashboard.relocate')}
                 </PanelButton>
               )}

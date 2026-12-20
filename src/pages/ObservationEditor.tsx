@@ -27,7 +27,7 @@ export function RemoveRecord({ remove }: { remove: () => void }) {
       </PanelButton>
     </div>
   ) : (
-    <PanelButton variant="ghost" onClick={() => setConfirm(true)}>
+    <PanelButton variant="danger-subtle" size="compact" onClick={() => setConfirm(true)}>
       {t(locale, 'app.directory.delete')}
     </PanelButton>
   );

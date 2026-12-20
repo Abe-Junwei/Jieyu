@@ -145,7 +145,7 @@ export function DesktopCustomReferenceDialog({
             {t(locale, stale ? 'app.customFields.definitionChanged' : 'app.workspace.loadFailed')}
           </p>
           {!stale && (
-            <PanelButton onClick={() => void page.refetch()}>
+            <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void page.refetch()}>
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           )}
@@ -193,16 +193,25 @@ export function DesktopCustomReferenceDialog({
         <p>{t(locale, 'app.customFields.noReferences')}</p>
       )}
       <div className="creation-history-actions">
-        <PanelButton disabled={draft.length === 0} onClick={() => setDraft([])}>
+        <PanelButton
+          variant="subtle"
+          size="compact"
+          disabled={draft.length === 0}
+          onClick={() => setDraft([])}
+        >
           {t(locale, 'app.customFields.clearReferences')}
         </PanelButton>
         <PanelButton
+          variant="subtle"
+          size="compact"
           disabled={offset === 0 || page.isFetching}
           onClick={() => setOffset(Math.max(0, offset - 50))}
         >
           {t(locale, 'app.customFields.previous')}
         </PanelButton>
         <PanelButton
+          variant="subtle"
+          size="compact"
           disabled={page.data?.next == null || page.isFetching}
           onClick={() => setOffset(page.data?.next ?? offset)}
         >

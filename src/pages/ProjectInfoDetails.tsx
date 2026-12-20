@@ -205,7 +205,7 @@ export function ProjectInfoDetails({
                   <ContentRows data={overview} includeSummary={false} />
                 </section>
               ) : overview === null ? (
-                <PanelButton onClick={() => reload((i) => i + 1)}>
+                <PanelButton variant="subtle" icon="RotateCcw" onClick={() => reload((i) => i + 1)}>
                   {t(locale, 'app.directory.retry')}
                 </PanelButton>
               ) : (
