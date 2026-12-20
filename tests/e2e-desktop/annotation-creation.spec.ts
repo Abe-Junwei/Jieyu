@@ -270,8 +270,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await replay('undo');
       expect(await participants()).toEqual([]);
       await win.evaluate((w) => w.setContentSize(1280, 960));
-      const expand = page.getByRole('button', { name: /^(展开功能面板|Expand feature panel)$/ });
-      if (await expand.isVisible()) await expand.click();
+      // A narrow overlay can still be closing when the native resize resolves.
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280);
+      await expect(page.locator('.app-left-rail-pane-toggle')).toHaveAttribute('aria-expanded', 'true');
       await page
         .locator('.dashboard-project-actions')
         .getByRole('button', { name: /^(Recycle bin|回收站)$/ })

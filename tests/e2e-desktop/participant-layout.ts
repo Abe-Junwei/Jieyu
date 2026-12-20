@@ -59,23 +59,32 @@ export async function checkDirectory(page: Page, resize: (width: number) => Prom
       await resize(width);
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
       await expect(search).toBeVisible();
-      await page.locator('.info-workspace').evaluate(async (el) => {
-        await Promise.allSettled(
-          el
-            .getAnimations({ subtree: true })
-            .filter((a) => a instanceof CSSTransition)
-            .map((a) => a.finished),
-        );
-      });
-      if (await split.isVisible()) await split.dblclick();
-      await checkSearchBounds(search);
+      // The side pane changes the main area's padding outside the workspace.
+      // Wait for its transition and the columns' ResizeObserver before saving ratios.
+      await expect(page.locator('.app-left-rail-pane-toggle')).toHaveAttribute(
+        'aria-expanded',
+        String(width > 1024),
+      );
+      const main = page.locator('.app-main');
+      const padding = await main.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue('--side-pane-width').trim(),
+      );
+      await expect(main).toHaveCSS('padding-inline-start', padding);
       // Narrow windows show only the catalog until the user opens a profile.
-      if (!(await split.isVisible())) {
-        expect(width).toBeLessThan(900);
+      if (width < 900) {
+        await expect(split).toBeHidden();
+        await checkSearchBounds(search);
         if (scale === 140 && width === 720)
           await capturePanelThemes(search.locator('..'), 'search-single');
         continue;
       }
+      await expect(split).toBeVisible();
+      const available = await split.evaluate((el) =>
+        Math.floor(el.parentElement!.getBoundingClientRect().width),
+      );
+      await expect(split).toHaveAttribute('aria-valuemax', String(available - 2 * 32 - 1 - 400));
+      await split.dblclick();
+      await checkSearchBounds(search);
       for (const [key, bound] of [
         ['Home', 'aria-valuemin'],
         ['End', 'aria-valuemax'],
