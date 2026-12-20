@@ -3935,16 +3935,16 @@
     "scope": "reference-long-list",
     "spec": "tests/e2e-desktop/participant-references.spec.ts",
     "light": {
-      "image": "fd273c9aac61df85",
+      "image": "61fe4c66b7611de4",
       "focused": 56
     },
     "dark": {
-      "image": "86877a00f1e2200b",
+      "image": "3e9e087c672763f7",
       "focused": 56
     },
-    "capturedAt": "2026-12-20T10:03:37.028Z",
+    "capturedAt": "2026-12-20T20:53:32.633Z",
     "files": {
-      "src/components/desktop/DesktopCustomReferenceDialog.tsx": "0df6575c110c2c82"
+      "src/components/desktop/DesktopCustomReferenceDialog.tsx": "4115d588bfd74c60"
     },
     "keyboard": "800×600、140% 的 53 项跨页选择，键盘切页定位未选项，取消跨页选择、清空与搜索回焦，Esc 回原入口。",
     "error": "次页加载失败保留所选计数，禁用应用并聚焦重试。恢复后验证跨页勾选集合。",
@@ -3953,14 +3953,14 @@
         "scope": "reference-page-error",
         "spec": "tests/e2e-desktop/participant-references.spec.ts",
         "light": {
-          "image": "10c6cb103ed8fa5c",
+          "image": "074fd7d45a56398e",
           "focused": 5
         },
         "dark": {
-          "image": "6088241404f5d049",
+          "image": "63dc825bd330df22",
           "focused": 5
         },
-        "capturedAt": "2026-12-20T10:03:36.724Z"
+        "capturedAt": "2026-12-20T20:53:32.290Z"
       },
       {
         "scope": "related-objects",

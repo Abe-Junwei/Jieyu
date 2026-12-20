@@ -11,6 +11,31 @@ import { capturePanelThemes } from './panel-theme-capture';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { IpcHost } from './fieldwork-interrupt';
 
+type PagingHost = IpcHost & { releaseReferencePage?: () => void };
+
+async function holdNextPage(app: import('@playwright/test').ElectronApplication) {
+  await app.evaluate((main) => {
+    const host = main as unknown as PagingHost;
+    const handlers = host.ipcMain._invokeHandlers;
+    const original = handlers.get('desktop:call')!;
+    const held = new Promise<void>((resolve) => {
+      host.releaseReferencePage = resolve;
+    });
+    handlers.set('desktop:call', async (...args) => {
+      if (args[2] !== 'customFields.searchReferences') return original(...args);
+      handlers.set('desktop:call', original);
+      await held;
+      return original(...args);
+    });
+  });
+  return () =>
+    app.evaluate((main) => {
+      const host = main as unknown as PagingHost;
+      host.releaseReferencePage!();
+      delete host.releaseReferencePage;
+    });
+}
+
 if (
   projectInfoLayout &&
   process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1' &&
@@ -130,7 +155,11 @@ if (
         await expect(retry).toHaveClass(/panel-button--subtle/);
         await checkBounds();
         await capturePanelThemes(dialog, 'reference-page-error');
+        const releaseRetry = await holdNextPage(app);
         await retry.press('Enter');
+        await expect(retry).toBeHidden();
+        await expect(dialog).toBeFocused();
+        await releaseRetry();
         await expect(choices).toHaveCount(4);
         await expect(first).toHaveAttribute('data-reference-key', key!);
         await expect(first).toBeChecked();
@@ -156,6 +185,15 @@ if (
         await next.press('Enter');
         await expect(choices).toHaveCount(3);
         await expect(choices.first()).toBeFocused();
+        const releasePrevious = await holdNextPage(app);
+        await prev.press('Enter');
+        await expect(dialog).toBeFocused();
+        await search.focus();
+        await releasePrevious();
+        await expect(choices).toHaveCount(50);
+        await expect(search).toBeFocused();
+        await next.press('Enter');
+        await expect(choices).toHaveCount(3);
         await search.fill('Ref12');
         await expect(choices).toHaveCount(1);
         await expect(prev).toBeDisabled();

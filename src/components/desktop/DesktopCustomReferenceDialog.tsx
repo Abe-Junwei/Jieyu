@@ -42,7 +42,13 @@ export function DesktopCustomReferenceDialog({
   const focused = useRef<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
-  const pageTrigger = useRef<HTMLButtonElement | null>(null);
+  const paging = useRef(false);
+  // The trigger can disappear or become disabled before the response arrives.
+  // Keep focus inside the dialog so the focus trap won't reset it to search.
+  const beginPaging = () => {
+    paging.current = true;
+    root.current?.focus({ preventScroll: true });
+  };
   // A new picker must never render names cached before consent was withdrawn.
   const pickerId = useId();
   const page = useQuery({
@@ -91,10 +97,9 @@ export function DesktopCustomReferenceDialog({
   // A paging or retry button can become disabled or disappear while the request runs.
   // Follow that action into the results unless the user has already moved elsewhere.
   useLayoutEffect(() => {
-    const origin = pageTrigger.current;
-    if (!origin || page.isFetching) return;
-    pageTrigger.current = null;
-    if (document.activeElement !== origin && document.activeElement !== document.body) return;
+    if (!paging.current || page.isFetching) return;
+    paging.current = false;
+    if (document.activeElement !== root.current) return;
     const candidate = root.current?.querySelector<HTMLInputElement>(
       '[data-reference-key]:enabled:not(:checked)',
     );
@@ -168,8 +173,8 @@ export function DesktopCustomReferenceDialog({
                 ref={retry}
                 variant="subtle"
                 icon="RotateCcw"
-                onClick={(event) => {
-                  pageTrigger.current = event.currentTarget;
+                onClick={() => {
+                  beginPaging();
                   void page.refetch();
                 }}
               >
@@ -243,8 +248,8 @@ export function DesktopCustomReferenceDialog({
           variant="subtle"
           size="compact"
           disabled={offset === 0 || page.isFetching}
-          onClick={(event) => {
-            pageTrigger.current = event.currentTarget;
+          onClick={() => {
+            beginPaging();
             setOffset(Math.max(0, offset - 50));
           }}
         >
@@ -254,8 +259,8 @@ export function DesktopCustomReferenceDialog({
           variant="subtle"
           size="compact"
           disabled={page.data?.next == null || page.isFetching}
-          onClick={(event) => {
-            pageTrigger.current = event.currentTarget;
+          onClick={() => {
+            beginPaging();
             setOffset(page.data?.next ?? offset);
           }}
         >
