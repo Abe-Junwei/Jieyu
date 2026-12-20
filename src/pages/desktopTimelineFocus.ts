@@ -28,7 +28,22 @@ export function timelineDescription(
       });
   return [name, position, time, count].filter(Boolean).join(' · ');
 }
-export function timelineElement(root: HTMLElement | null | undefined, card: TimelineTarget) {
+// Prefer the dialog opener, including the focused endpoint of a range.
+export function restoreTimelineOpener(
+  root: HTMLElement | null | undefined,
+  layerId: string | null,
+  unitId: string,
+) {
+  if (!root || !layerId) return;
+  const active = document.activeElement;
+  if (active !== document.body && active !== root.closest('main')) return;
+  timelineElement(root, { layerId, unitId })?.focus({ focusVisible: true });
+}
+
+export function timelineElement(
+  root: HTMLElement | null | undefined,
+  card: Pick<TimelineTarget, 'layerId' | 'unitId' | 'point' | 'pending'>,
+) {
   const layer = CSS.escape(card.layerId),
     id = CSS.escape(card.unitId);
   const selector = card.pending

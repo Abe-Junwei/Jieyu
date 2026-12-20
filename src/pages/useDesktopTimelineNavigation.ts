@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { timelineDescription, timelineElement, revealTimelineTarget } from './desktopTimelineFocus';
+import { useDesktopTimelineRecovery } from './useDesktopTimelineRecovery';
 import { timelinePage } from './desktopTimelinePaging';
 import type { DesktopTextLayout } from './desktopTextDocumentLayout';
 import { edgeKeyAction } from '../desktop/edgeKeys';
@@ -104,6 +105,14 @@ export function useDesktopTimelineNavigation(
     });
   }
 
+  const remember = useDesktopTimelineRecovery(
+    props,
+    tree,
+    rows,
+    current,
+    !!state.editing || !!props.pointsApi?.editingId,
+    move,
+  );
   function handle(e: KeyboardEvent<HTMLElement>, card: TimelineTarget) {
     if (e.nativeEvent.isComposing || e.keyCode === 229) {
       // Keep IME Escape away from the legacy editor handler without cancelling the IME.
@@ -222,12 +231,9 @@ export function useDesktopTimelineNavigation(
         editRequest.current++;
       },
       onFocus: (e) => {
-        if (
-          moving.current ||
-          e.target !== e.currentTarget ||
-          !e.currentTarget.matches(':focus-visible')
-        )
-          return;
+        if (e.target !== e.currentTarget || !e.currentTarget.matches(':focus-visible')) return;
+        remember(card);
+        if (moving.current) return;
         anchor.current = midpoint(card);
         if (current !== card || (!card.point && !state.focus && card.layerId !== layerId))
           move(card, false);

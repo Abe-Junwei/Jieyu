@@ -33,7 +33,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
 import { ToastProvider } from '../contexts/ToastContext';
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
-import { useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
+import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
@@ -250,13 +250,6 @@ function DesktopTranscriptionWorkspace() {
   }, [waveMenu, viewScope, selection.selectedUnitIds]);
   selection.seekToRef.current = playback.seekTo;
   const selectedUnit = units.find((unit) => unit.id === selection.selectedUnitId) ?? null;
-  const textSyncNow = {
-    syncSaved: draft.syncSaved,
-    restore: draft.restore,
-    read: read.readTextDraft,
-  };
-  const textSync = useRef(textSyncNow);
-  textSync.current = textSyncNow;
   const textLayerId = read.model?.layerId ?? null;
   const merge = useDesktopTranscriptionMergeController({
     locale,
@@ -290,17 +283,7 @@ function DesktopTranscriptionWorkspace() {
     ...structureFilter(visible.applied, filter.clearForStructure),
     reload: () => read.refresh(),
   });
-  useEffect(() => {
-    const id = selection.selectedUnitId;
-    if (paired || id === null || selectedUnit === null || textLayerId === null) return;
-    const key = textKey(textLayerId, id);
-    const saved = selectedUnit.text;
-    textSync.current.syncSaved(key, saved);
-    void textSync.current.read(id, textLayerId).then((row) => {
-      if (row) textSync.current.restore({ ...row, unitId: key }, saved);
-    });
-  }, [paired, selectedUnit, selection.selectedUnitId, textLayerId]);
-
+  useSelectedTextDraft(read, draft, paired ? null : selectedUnit, locale);
   const laneChrome = useDesktopTranscriptionLaneController({
     viewScope,
     sessionId: read.sessionId,
