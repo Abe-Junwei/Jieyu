@@ -2,9 +2,9 @@ import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
 import {
   launch,
@@ -37,9 +37,12 @@ function prepare(folder: string, recording?: string) {
     if (recording) {
       const path = join(folder, 'clip.wav');
       copyFileSync(recording, path);
+      const ffmpeg = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
+      const probe = process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe';
+      const sibling = ffmpeg && join(dirname(ffmpeg), probe);
       const duration = Number(
         execFileSync(
-          'ffprobe',
+          sibling && existsSync(sibling) ? sibling : probe,
           ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
           { encoding: 'utf8' },
         ),
