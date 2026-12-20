@@ -66,6 +66,7 @@
 
   /* 语义映射 — 文本 */
   --text-primary: #111111;
+  --playback-glyph: #000000;
   --text-secondary: #3a3a3a;
   --text-reading: #455a64;
   --text-tertiary: #5c5c5c;
@@ -546,6 +547,7 @@
   --desktop-tx-card-lift: 0 2px 5px color-mix(in srgb, #000 6%, transparent);
 
   --text-primary: #f4f2ec;
+  --playback-glyph: var(--text-primary);
   --text-secondary: #c8c4ba;
   --text-reading: var(--text-secondary);
   --text-tertiary: #8e8a82;

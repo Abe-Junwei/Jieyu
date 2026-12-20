@@ -463,7 +463,6 @@
   flex: 0 0 auto;
 }
 
-.desktop-tx-play,
 .desktop-tx-icon {
   display: inline-grid;
   place-items: center;
@@ -472,20 +471,6 @@
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.desktop-tx-play {
-  width: 32px;
-  height: 32px;
-  color: var(--text-on-action);
-  background: var(--action-solid);
-}
-
-.desktop-tx-play:hover:not(:disabled) {
-  background: var(--action-hover);
-}
-
-.desktop-tx-icon {
   width: 28px;
   height: 28px;
   color: var(--text-primary);
@@ -505,7 +490,12 @@
   background: var(--timeline-selection-bg);
 }
 
-:is(.desktop-tx-play, .desktop-tx-icon):is(:disabled, [aria-disabled='true']) {
+.desktop-tx-play svg.jieyu-icon {
+  color: var(--playback-glyph);
+  fill: currentColor;
+}
+
+.desktop-tx-icon:is(:disabled, [aria-disabled='true']) {
   opacity: 0.4;
   cursor: default;
 }

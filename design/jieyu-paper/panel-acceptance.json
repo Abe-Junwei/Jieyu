@@ -2393,23 +2393,38 @@
     }
   },
   {
-    "scope": "playback-rates",
-    "spec": "tests/e2e-desktop/layer-records.spec.ts",
+    "scope": "playback-button",
+    "spec": "tests/e2e-desktop/playback-button.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "6f6e59b95a086d31"
+      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "b29d5d2c6916a848",
+      "src/styles/tokens.css": "25e5415ac16de033",
+      "src/styles/pages/desktop-transcription-workspace.css": "ec5a35bad9334667"
     },
-    "keyboard": "首项左侧 8px 点击命中，Esc 返回倍率按钮。",
-    "error": "仅展开或切换视图，无独立提交错误。",
-    "capturedAt": "2026-12-13T02:13:20.126Z",
+    "keyboard": "跳转键 Shift+Tab 返回播放键，按主题核对 1.5px 外框及 2px 偏移。",
+    "error": "沿用未就绪禁用条件，单独施加原生 disabled 验证透明度。",
+    "capturedAt": "2026-12-20T09:48:05.957Z",
     "light": {
-      "image": "bce07eac2afd9b2d",
-      "focused": 6
+      "image": "c5a2bcbc2940bab8",
+      "focused": 1
     },
     "dark": {
-      "image": "681f4f830328e7fb",
-      "focused": 6
+      "image": "881f07d83f0de220",
+      "focused": 1
     },
     "related": [
+      {
+        "scope": "playback-rates",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-13T02:13:20.126Z",
+        "light": {
+          "image": "bce07eac2afd9b2d",
+          "focused": 6
+        },
+        "dark": {
+          "image": "681f4f830328e7fb",
+          "focused": 6
+        }
+      },
       {
         "scope": "playback-actions",
         "spec": "tests/e2e-desktop/layer-records.spec.ts",
@@ -2438,7 +2453,12 @@
         },
         "result": "缩放后键盘关闭并返回，折叠后验证窄窗边界。"
       }
-    ]
+    ],
+    "exceptions": {
+      "0871efe9108a8705": "专项 02 时间轨身份按钮，上下等宽，目标高度从 24 增至 27 像素，避免正文挤压。",
+      "d9b51f4dab407cba": "身份标签悬停仅提升文字对比度，保持卡片选中态和时间边界。",
+      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。"
+    }
   },
   {
     "scope": "paired-reading-menu",
@@ -5812,8 +5832,7 @@
       "focused": 17
     },
     "files": {
-      "src/pages/ParticipantFieldsLanguages.tsx": "1e8fb5bd6af16a7e",
-      "src/styles/tokens.css": "3c2c49d60ecd7431"
+      "src/pages/ParticipantFieldsLanguages.tsx": "1e8fb5bd6af16a7e"
     },
     "keyboard": "添加语言的加号与正文对齐，保留键盘焦点空间。查看及解除关联的操作名称含原件名，关闭预览回到原按钮。",
     "error": "关联证明未确认时禁止应用，取消后不提交。",
@@ -7061,8 +7080,7 @@
     },
     "files": {
       "src/pages/useDesktopUnitRecord.tsx": "6d526099fe7596e4",
-      "src/pages/useResumeInterlocutor.tsx": "20fa18b14d93d8c6",
-      "src/styles/pages/desktop-transcription-workspace.css": "a28604b93d723489"
+      "src/pages/useResumeInterlocutor.tsx": "20fa18b14d93d8c6"
     },
     "keyboard": "Tab 进入窄卡预览，回车和空格分别打开上下身份菜单，Esc 逐层还焦。",
     "error": "空间不足时预览保留操作，继承项只读。撤销与重开恢复父子身份。",

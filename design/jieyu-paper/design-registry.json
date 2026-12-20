@@ -405,6 +405,12 @@
       "basis": "2026-12-15 对象语言和工作语言的搜索与追加采用 B。首项直搜，已有语言时在标题右侧用常规 Ghost 11:29211 追加。候选向下展开、触底续载。无预设时仍可进入项目信息正字法页新建。语言成员行和层级操作统一见 328:867。"
     },
     {
+      "scope": "transcription/playback-button",
+      "status": "current",
+      "nodeIds": ["409:1"],
+      "basis": "UI-09 用户确认转写工具栏播放与暂停采用透明底、实心图标。复用 11:29453 系列，亮色黑色、暗色浅色。改前栏仅作对照。其他工作区的播放入口不变。"
+    },
+    {
       "scope": "transcription/playback-tooltip",
       "status": "current",
       "nodeIds": ["264:64297"],
