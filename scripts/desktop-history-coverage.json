@@ -7811,6 +7811,10 @@
       "count": 1,
       "cases": ["participants.detail|profile|desktop:call"]
     },
+    "src/db/desktop/participantRead.ts#describe.assets.durationMs|domain-call:proofDurationMs": {
+      "count": 1,
+      "cases": ["participants.detail|profile|desktop:call"]
+    },
     "src/db/desktop/participantRead.ts#describe.stats|domain-call:participantMaterials": {
       "count": 1,
       "cases": ["participants.detail|profile|desktop:call"]
