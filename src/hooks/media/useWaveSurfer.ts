@@ -1211,16 +1211,34 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       options.waveformDisplayMode === 'spectrogram'
         ? 'transparent'
         : (options.progressColor ?? visualStylePreset.progressColor);
-    instanceRef.current?.setOptions({
-      waveColor: waveformWaveColor,
-      progressColor: waveformProgressColor,
-      cursorColor: options.cursorColor ?? visualStylePreset.cursorColor,
-      cursorWidth: options.cursorWidth ?? 0,
-      barWidth: visualStylePreset.barWidth,
-      barGap: visualStylePreset.barGap,
-      barRadius: visualStylePreset.barRadius,
+    const host = waveformRef.current;
+    const repaint = () => {
+      // Canvas fillStyle cannot resolve the CSS variables that style the desktop overview.
+      const overview =
+        host?.classList.contains('desktop-tx-wave') &&
+        document.documentElement.dataset.appearance === 'qing' &&
+        options.waveformDisplayMode !== 'spectrogram'
+          ? getComputedStyle(host).color
+          : undefined;
+      instanceRef.current?.setOptions({
+        waveColor: overview ?? waveformWaveColor,
+        progressColor: overview ?? waveformProgressColor,
+        cursorColor: options.cursorColor ?? visualStylePreset.cursorColor,
+        cursorWidth: options.cursorWidth ?? 0,
+        barWidth: visualStylePreset.barWidth,
+        barGap: visualStylePreset.barGap,
+        barRadius: visualStylePreset.barRadius,
+      });
+    };
+    repaint();
+    if (!host?.classList.contains('desktop-tx-wave')) return;
+    const observer = new MutationObserver(repaint);
+    observer.observe(document.documentElement, {
+      attributeFilter: ['data-appearance', 'data-theme'],
     });
+    return () => observer.disconnect();
   }, [
+    waveformRef,
     isReady,
     options.cursorColor,
     options.cursorWidth,

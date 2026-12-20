@@ -12,53 +12,25 @@ import {
   type UiFontScaleMode,
 } from '../utils/panelAdaptiveLayout';
 import { useUiFontScaleRuntime } from '../hooks/ui/useUiFontScaleRuntime';
-import { syncDocumentDataTheme, THEME_MODE_STORAGE_KEY } from '../utils/theme';
-import type { ThemeMode } from '../components/settings/settingsConstants';
-
-function readLocalStorageValue(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function readInitialThemeMode(): ThemeMode {
-  const stored = readLocalStorageValue(THEME_MODE_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
-  return 'system';
-}
+import { useDesktopPalette } from './useDesktopPalette';
 
 export function useDesktopShellPreferences() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale());
-  const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialThemeMode);
+  const palette = useDesktopPalette();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
 
-  // Typography tokens resolve on :root, including those inherited by portal dialogs.
+  // Root tokens and portaled dialogs must see the same manual scale.
   useLayoutEffect(() => {
-    const root = document.documentElement.style;
-    const previous = root.getPropertyValue('--ui-font-scale');
-    root.setProperty('--ui-font-scale', String(uiFontScale));
-    return () => root.setProperty('--ui-font-scale', previous);
-  }, [uiFontScale]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(THEME_MODE_STORAGE_KEY, themeMode);
-    } catch {
-      // Ignore theme persistence failures and keep the current session theme.
-    }
-    syncDocumentDataTheme();
-    if (themeMode !== 'system') return;
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = () => {
-      syncDocumentDataTheme();
+    if (palette.appearanceControl.value !== 'qing' || uiFontScaleMode !== 'manual') return;
+    const style = document.documentElement.style;
+    const previous = style.getPropertyValue('--ui-font-scale');
+    style.setProperty('--ui-font-scale', String(uiFontScale));
+    return () => {
+      if (previous) style.setProperty('--ui-font-scale', previous);
+      else style.removeProperty('--ui-font-scale');
     };
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, [themeMode]);
+  }, [palette.appearanceControl.value, uiFontScale, uiFontScaleMode]);
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -101,8 +73,7 @@ export function useDesktopShellPreferences() {
 
   return {
     locale,
-    themeMode,
-    setThemeMode,
+    ...palette,
     isSettingsOpen,
     openSettings: useCallback(() => setIsSettingsOpen(true), []),
     closeSettings: useCallback(() => setIsSettingsOpen(false), []),

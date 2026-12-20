@@ -4,7 +4,11 @@ import type { SettingsModalMessages } from '../../i18n/messages';
 import type { ThemeMode } from './settingsConstants';
 import type { UiFontScaleMode } from '../../utils/panelAdaptiveLayout';
 
+import type { Appearance } from '../../utils/desktopAppearance';
+
 interface SettingsAppearanceTabProps {
+  appearanceControl?:
+    undefined | { value: Appearance; failed: boolean; select(value: Appearance): void };
   themeMode: ThemeMode;
   fontScale: number;
   fontScaleMode: UiFontScaleMode;
@@ -15,6 +19,7 @@ interface SettingsAppearanceTabProps {
 }
 
 export function SettingsAppearanceTab({
+  appearanceControl,
   themeMode,
   fontScale,
   fontScaleMode,
@@ -54,6 +59,37 @@ export function SettingsAppearanceTab({
 
   return (
     <div className="settings-sections-stack">
+      {appearanceControl && (
+        <SettingsSection title={msg.paletteLabel}>
+          <div className="desktop-palette" role="radiogroup" aria-label={msg.paletteLabel}>
+            {(['ink', 'qing'] as const).map((value) => (
+              <label key={value} className="desktop-palette-choice" data-palette={value}>
+                <span className="desktop-palette-sample" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <input
+                  type="radio"
+                  name="desktop-palette"
+                  value={value}
+                  checked={appearanceControl.value === value}
+                  onChange={() => appearanceControl.select(value)}
+                  onClick={() => {
+                    if (appearanceControl.value === value) appearanceControl.select(value);
+                  }}
+                />
+                {value === 'ink' ? msg.paletteInk : msg.paletteQing}
+              </label>
+            ))}
+          </div>
+          {appearanceControl.failed && (
+            <p role="status" className="desktop-palette-error">
+              {msg.paletteUnsaved}
+            </p>
+          )}
+        </SettingsSection>
+      )}
       <SettingsSection title={msg.themeLabel}>
         <OptionGroup value={themeMode} options={themeOptions} onChange={onThemeChange} />
       </SettingsSection>

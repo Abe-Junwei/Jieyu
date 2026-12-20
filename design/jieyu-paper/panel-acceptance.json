@@ -324,17 +324,17 @@
   {
     "scope": "info-basemap-menu",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-20T11:08:17.790Z",
+    "capturedAt": "2026-12-20T12:11:07.990Z",
     "light": {
-      "image": "5af41ba7c3af6d29",
+      "image": "614c1b7c06406b77",
       "focused": 3
     },
     "dark": {
-      "image": "57d720ccb51c5b0d",
+      "image": "e665a10fb0b5eef7",
       "focused": 3
     },
     "files": {
-      "src/styles/foundation/context-menu.css": "925a4c12d713abb2"
+      "src/styles/foundation/context-menu.css": "58250a4999359289"
     },
     "keyboard": "底图菜单键盘焦点及 Esc 回退，中英文语段菜单键盘选择受话人并检查勾选与冲突确认。",
     "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
@@ -400,7 +400,6 @@
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
       "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
       "src/styles/foundation/desktop-motion.css": "6936efdfc2a2ae88"
     },
@@ -540,8 +539,7 @@
       "focused": 4
     },
     "files": {
-      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000",
-      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66"
+      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000"
     },
     "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
     "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
@@ -629,7 +627,6 @@
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/DesktopApp.tsx": "f70db6aea43439be",
       "src/pages/DesktopManuscriptCreationDialog.tsx": "c33ea0cb6712171c"
     },
     "light": {
@@ -1060,7 +1057,10 @@
         },
         "result": "英文同意方式键盘焦点，亮暗主题均采用公共焦点色。"
       }
-    ]
+    ],
+    "exceptions": {
+      "27b32305ba2e275d": "录制键位框与特殊键选择器保持公共标准高度和字号"
+    }
   },
   {
     "capturedAt": "2026-12-15T01:57:42.581Z",
@@ -1238,8 +1238,7 @@
     "scope": "corpus-query",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopCorpusQueryPanel.tsx": "7dcf452e83c43c7b",
-      "src/styles/pages/desktop-project-read.css": "ed929ec75a67f47a"
+      "src/pages/DesktopCorpusQueryPanel.tsx": "7dcf452e83c43c7b"
     },
     "light": {
       "image": "9b2b9534c29d2299",
@@ -2403,18 +2402,18 @@
     "spec": "tests/e2e-desktop/playback-button.spec.ts",
     "files": {
       "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "b29d5d2c6916a848",
-      "src/styles/tokens.css": "ac8e94cb7a8b27bb",
-      "src/styles/pages/desktop-transcription-workspace.css": "ec5a35bad9334667"
+      "src/styles/tokens.css": "0305cd5bd667d067",
+      "src/styles/pages/desktop-transcription-workspace.css": "df5ff0b999695b35"
     },
     "keyboard": "跳转键 Shift+Tab 返回播放键，按主题核对 1.5px 外框及 2px 偏移。",
     "error": "沿用未就绪禁用条件，单独施加原生 disabled 验证透明度。",
-    "capturedAt": "2026-12-20T11:06:57.234Z",
+    "capturedAt": "2026-12-20T12:10:46.754Z",
     "light": {
-      "image": "3bdbbfe62b100b8d",
+      "image": "bbd2958bda86dc7a",
       "focused": 1
     },
     "dark": {
-      "image": "486de030e7ad8698",
+      "image": "37add400d08603e5",
       "focused": 1
     },
     "related": [
@@ -2463,7 +2462,11 @@
     "exceptions": {
       "0871efe9108a8705": "专项 02 时间轨身份按钮，上下等宽，目标高度从 24 增至 27 像素，避免正文挤压。",
       "d9b51f4dab407cba": "身份标签悬停仅提升文字对比度，保持卡片选中态和时间边界。",
-      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。"
+      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。",
+      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
+      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
+      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。",
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
     }
   },
   {
@@ -3056,7 +3059,6 @@
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/pages/DesktopCaptureFields.tsx": "33144a7822d49279",
-      "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab",
       "src/pages/DesktopAssetLanguages.tsx": "1805132dae7faef3"
     },
     "keyboard": "逐项聚焦语言、采集时间地点和页脚，保存后焦点回到查看来源资料。",
@@ -4197,24 +4199,6 @@
     "error": "恢复失败后原项目仍保留，关闭提示后重试成功，当前项目不变。"
   },
   {
-    "capturedAt": "2026-12-15T07:39:26.152Z",
-    "light": {
-      "image": "6eb8d295b74ff6a4",
-      "focused": 7
-    },
-    "dark": {
-      "image": "326dc67775dc061c",
-      "focused": 7
-    },
-    "scope": "settings-shortcuts",
-    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "files": {
-      "src/styles/panels/settings-modal.css": "58815c6b90d1e8f8"
-    },
-    "keyboard": "核对设置页签和搜索框焦点，800×600 下 140% 字号可关闭。",
-    "error": "此页为快捷键列表，冲突错误在录制对话框验证。"
-  },
-  {
     "scope": "creation-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -5130,6 +5114,7 @@
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。",
       "27ec9ebdb865eb98": "使用与研究记录的多行字段按内容增高。选择器与文本区共用表单子网格时顶对齐，避免下拉框被多行内容拉伸。起始高度、内边距、行高沿用公共 form-grid 输入规范。",
+      "ccea87a8af506a0d": "使用与研究记录的两项选择仍使用公共选择器。当前节优先向下打开，列表高度限制在可用空间内，低于 112px 时允许向上翻转。",
       "0f9fc5e15cc6a6a5": "研究记录与人物档案沿用公共下拉控件及原生翻转，仅对长表单优先向下展开。保留 112px 最小可用高度，不足时翻转，列表按可用空间滚动。"
     },
     "related": [
@@ -6211,7 +6196,16 @@
       }
     ],
     "exceptions": {
-      "42641206a513b504": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。"
+      "42641206a513b504": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。",
+      "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
+      "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
+      "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
+      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。",
+      "9e5ed221089401ac": "MapLibre 原生缩放按钮保持地图行为，按地图精稿与恢复全图统一为 32 像素。",
+      "1a45b8e6d6318227": "度分秒组合框共用外部轴标签，沿用公共 dialog-field-label 与元信息字号和行高。",
+      "ec70c8b7bb15cba1": "本次要求去掉整轴外框。度分秒和方向各用短底线，悬停和聚焦使用公共次级文字色和灰底，单段独立指示。",
+      "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。",
+      "43a9ec6168bda66c": "研究记录多行框沿用公共表单外观，自动增高最多占窗口高度的 35%，超长内容在框内滚动，给固定标题和保存栏留出空间。"
     }
   },
   {
@@ -7573,6 +7567,15 @@
       }
     ],
     "exceptions": {
+      "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
+      "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
+      "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
+      "72436ca2df0af25e": "按采用稿在浅灰底栏为取消操作增加细边与面板底色，复用公共 ghost 的键盘焦点和禁用状态。",
+      "9e5ed221089401ac": "MapLibre 原生缩放按钮保持地图行为，按地图精稿与恢复全图统一为 32 像素。",
+      "1a45b8e6d6318227": "度分秒组合框共用外部轴标签，沿用公共 dialog-field-label 与元信息字号和行高。",
+      "ec70c8b7bb15cba1": "本次要求去掉整轴外框。度分秒和方向各用短底线，悬停和聚焦使用公共次级文字色和灰底，单段独立指示。",
+      "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。",
+      "43a9ec6168bda66c": "研究记录多行框沿用公共表单外观，自动增高最多占窗口高度的 35%，超长内容在框内滚动，给固定标题和保存栏留出空间。",
       "ed31c3d26f57d7b2": "项目名称与路径分行显示，保留现有导航行专用按钮及当前项目语义，以路径作为辅助说明，沿用项目列表的焦点外观。"
     }
   },
@@ -7762,7 +7765,10 @@
           "focused": 1
         }
       }
-    ]
+    ],
+    "exceptions": {
+      "d6202654f93b1afb": "首页列表与卡片的公共标题使用 dashboard-item-title，单击和 Enter 打开，Space 不打开，焦点复用公共按钮细环。"
+    }
   },
   {
     "scope": "lexicon-attachment",
@@ -7836,13 +7842,13 @@
   {
     "scope": "control-colors",
     "spec": "tests/e2e-desktop/control-colors.spec.ts",
-    "capturedAt": "2026-12-20T11:08:05.959Z",
+    "capturedAt": "2026-12-20T12:08:01.047Z",
     "light": {
-      "image": "112fe224a375717e",
+      "image": "0a7bd0c7b0dfd04c",
       "focused": 7
     },
     "dark": {
-      "image": "e4539e17a4cad6ad",
+      "image": "8fbfca02a6bce971",
       "focused": 7
     },
     "files": {
@@ -7862,7 +7868,7 @@
       "src/styles/pages/lexicon-workspace.css": "036994f22b299847",
       "src/styles/pages/orthography-bridge-workspace.css": "92aec4b668af5391",
       "src/styles/pages/orthography-manager-panel.css": "6e3b69c4d07fc664",
-      "src/styles/pages/timeline/time-ruler.css": "17f3d02f2f71a017",
+      "src/styles/pages/timeline/time-ruler.css": "6c5598715002cd59",
       "src/styles/pages/timeline/timeline-annotation.css": "f97a56f33f02f7e1",
       "src/styles/pages/timeline/timeline-axis-status.css": "6fb41439fdf49d25",
       "src/styles/pages/timeline/timeline-lane-label.css": "87785ddbb26a1871",
@@ -7884,6 +7890,147 @@
       "src/styles/panels/undo-history.css": "cc60cd3538e92535"
     },
     "keyboard": "Electron 公共控件样例中验证菜单内缩石墨环、Tab 进入搜索框及无效输入、强制颜色焦点。页面样式仅取独立声明色样，不代表各业务路线操作验收。",
-    "error": "无效输入聚焦仍保留错误边框，普通提示使用中性色，警告与错误文字分别使用对应语义色。"
+    "error": "无效输入聚焦仍保留错误边框，普通提示使用中性色，警告与错误文字分别使用对应语义色。",
+    "exceptions": {
+      "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
+      "d6af2ea8b542a0a3": "排除公共字段，仅补复合控件末端空白",
+      "a60df40ae8a6a6aa": "只读路径与选择按钮组成一行，保留路径内边距",
+      "1f119f0fec829efb": "旧层操作选择器为公共下拉箭头预留空间",
+      "8ce56a5b8980685a": "复合语言字段标题沿用公共标签层级"
+    }
+  },
+  {
+    "scope": "palette-settings",
+    "spec": "tests/e2e-desktop/appearance.spec.ts",
+    "capturedAt": "2026-12-20T05:33:02.709Z",
+    "light": {
+      "image": "a16bf282ef482430",
+      "focused": 10
+    },
+    "dark": {
+      "image": "0a1be5243a2433ae",
+      "focused": 10
+    },
+    "files": {
+      "src/DesktopApp.tsx": "926e4860e908ba6f",
+      "src/components/settings/SettingsAppearanceTab.tsx": "8e5f9eea286e323e",
+      "src/pages/DesktopSettingsDialog.tsx": "264b5c9231c8811f",
+      "src/styles/panels/settings-modal.css": "e1ef342f4e5d6984"
+    },
+    "keyboard": "方向键在墨色和青绿之间切换，检查亮暗单选焦点和重开选中项。",
+    "error": "写入失败保留会话选择，重试成功清除提示，见 useDesktopPalette.test.ts。",
+    "exceptions": {
+      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
+      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
+      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。",
+      "c7bd7f432c6b3b51": "设计正文 §11 双视图切换按工具栏 32px 高、图文间距 8px 排列，悬停、选中和焦点由公共 choice 按钮负责。"
+    }
+  },
+  {
+    "scope": "microphone-unavailable",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-20T05:33:18.488Z",
+    "light": {
+      "image": "1d6c2fd3664917a8",
+      "focused": 1
+    },
+    "dark": {
+      "image": "9003401e16ae5a89",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/foundation/global-toast.css": "888f18f9d28c9650"
+    },
+    "keyboard": "亮暗检查错误提示关闭按钮可见焦点。",
+    "error": "没有麦克风时准确提示，关闭后可重试录音。"
+  },
+  {
+    "scope": "motion-context",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:43:09.822Z",
+    "light": {
+      "image": "03c88b190f3bf6c6",
+      "focused": 4
+    },
+    "dark": {
+      "image": "efd2774a24c2ef53",
+      "focused": 4
+    },
+    "files": {
+      "src/styles/pages/app-shell-layout.css": "4dc31e2039bbe526"
+    },
+    "keyboard": "亮暗检查上下文栏按钮的可见焦点与折叠操作。",
+    "error": "切换时保留选中项独立灰度，未改变墨色。",
+    "exceptions": {
+      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
+    }
+  },
+  {
+    "scope": "density-analysis",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:51.539Z",
+    "light": {
+      "image": "7c38674b60f626a7",
+      "focused": 8
+    },
+    "dark": {
+      "image": "8c4362bbfa3fd7e6",
+      "focused": 8
+    },
+    "files": {
+      "src/pages/DesktopScopeNote.tsx": "e9e11a62fac58496",
+      "src/styles/pages/desktop-project-read.css": "1f86186ca33be046"
+    },
+    "keyboard": "140% 下检查图节点笔记框和按钮亮暗焦点。",
+    "error": "对照生成节点数检查笔记入口，暗色输入框不能出现白底。",
+    "exceptions": {
+      "fc8ea9ba88f9a309": "笔记原生字段与操作使用青绿表面、字号及边框变量，保留墨色原生外观。",
+      "4397a8e84f66bff0": "节点笔记操作在同一行与输入框区分边界，长标签换行。",
+      "98141305a40a8f6b": "青绿笔记操作悬停沿用品牌浅底色。",
+      "54ba8bb0bbf5c015": "原生笔记控件在青绿下复用公共焦点尺寸和焦点色。"
+    }
+  },
+  {
+    "scope": "density-annotation",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:01:52.417Z",
+    "light": {
+      "image": "a0a83611889e1ab3",
+      "focused": 2
+    },
+    "dark": {
+      "image": "72e49fbe43964a7b",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/DesktopAnchoredNoteField.tsx": "40d7685119a4b92b"
+    },
+    "keyboard": "检查标注笔记框和操作按钮的键盘焦点。",
+    "error": "140% 下检查长按钮文案和相邻操作换行。"
+  },
+  {
+    "scope": "metadata-recovery",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-20T06:23:37.125Z",
+    "light": {
+      "image": "88a2de393bda303a",
+      "focused": 1
+    },
+    "dark": {
+      "image": "18aaf8c2462fc519",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd1"
+    },
+    "keyboard": "800×568 用 Tab 聚焦查询保存结果，提示未关闭时按 Enter，核对来源和返回后的修订。",
+    "error": "未确认提示保持底部 64px，检查中英文弹窗的查询按钮和提示无交叠。",
+    "exceptions": {
+      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
+      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
+      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
+      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
+      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
+    }
   }
 ]

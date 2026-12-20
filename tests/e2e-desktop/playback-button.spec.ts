@@ -1,3 +1,4 @@
+import { themeColor } from './appearance-color';
 import { expect, test } from '@playwright/test';
 import { launch, stubFolderDialog, waitForAudio } from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -27,8 +28,8 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
       const audio = page.locator('audio').first();
       const transparent = 'rgba(0, 0, 0, 0)';
       for (const theme of ['light', 'dark'] as const) {
-        const color = theme === 'light' ? 'rgb(0, 0, 0)' : 'rgb(244, 242, 236)';
         await root.evaluate((el, value) => el.setAttribute('data-theme', value), theme);
+        const color = theme === 'light' ? 'rgb(0, 0, 0)' : await themeColor(icon, '--text-primary');
         await page.mouse.move(1, 1);
         await play.blur();
         await expect(play).toHaveAccessibleName(/^(Play|播放)$/);
@@ -80,7 +81,7 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
       await expect(play).toBeInViewport({ ratio: 1 });
       await expect(play).toBeEnabled();
       await play.click({ trial: true });
-      await expect(icon).toHaveCSS('fill', 'rgb(244, 242, 236)');
+      await expect(icon).toHaveCSS('fill', await themeColor(icon, '--text-primary'));
     } finally {
       await app.close();
     }

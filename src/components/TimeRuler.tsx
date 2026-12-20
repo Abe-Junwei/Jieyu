@@ -199,6 +199,13 @@ export function TimeRuler({
     [end, majorStep, minorStep, start, timelineSpanSec],
   );
 
+  // Beyond the ten-minute step limit keep the lines, but flag labels that
+  // cannot fit. Anchor intervals to absolute time so panning stays stable.
+  const stepWidth = (viewWidthPx * majorStep) / windowSec;
+  const stride =
+    majorStep === 600 && stepWidth > 0
+      ? ([1, 2, 3, 6, 12, 24].find((n) => n * stepWidth >= 96) ?? Math.ceil(96 / stepWidth))
+      : 1;
   const tickMarks = useMemo(
     () =>
       ticks.map((tk) => {
@@ -208,6 +215,11 @@ export function TimeRuler({
         const x = (leftPct / 100) * viewWidthPx;
         const fits =
           !separated || (label && x >= 0 && x + 4 + label.length * glyphWidth + 1 <= viewWidthPx);
+        const crowded =
+          (stride > 1 && tk.time % (stride * majorStep) !== 0) ||
+          (timelineSpanSec >= 3600 &&
+            viewWidthPx > 0 &&
+            (tk.time < start || (1 - leftPct / 100) * viewWidthPx < 80));
         return (
           <g key={`tk-${tk.time}`}>
             <line
@@ -219,6 +231,7 @@ export function TimeRuler({
             />
             {label && fits ? (
               <text
+                data-crowded={crowded ? '' : undefined}
                 className="time-ruler-label-text"
                 x={left}
                 y={separated ? '50%' : RULER_LABEL_Y_PX}
@@ -230,7 +243,18 @@ export function TimeRuler({
           </g>
         );
       }),
-    [fmtLabel, glyphWidth, separated, start, ticks, viewWidthPx, windowSec],
+    [
+      stride,
+      majorStep,
+      timelineSpanSec,
+      fmtLabel,
+      glyphWidth,
+      separated,
+      start,
+      ticks,
+      viewWidthPx,
+      windowSec,
+    ],
   );
 
   if (windowSec <= 0) {

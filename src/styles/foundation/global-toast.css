@@ -128,7 +128,7 @@
 }
 
 .toast-error {
-  --toast-dot: var(--state-danger-solid);
+  --toast-dot: var(--toast-danger-dot, var(--state-danger-solid));
 }
 
 .toast-warning,

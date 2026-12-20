@@ -233,11 +233,23 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(remove).toHaveClass(/panel-button--danger-subtle/);
             await remove.click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();
-            // This fixture references the language. Once the asynchronous check
-            // settles, the blocking notice takes focus and only Cancel remains.
-            await expect(
-              workspace.locator('.directory-content .dialog-field-error[role=alert]'),
-            ).toBeFocused();
+            if (readOnly) {
+              // The seeded manuscript references this language.
+              await expect(
+                workspace.locator('.directory-content .dialog-field-error[role=alert]'),
+              ).toBeFocused();
+            } else {
+              // No manuscript references it, but it is the last working language.
+              await expect(workspace.locator('.directory-content [role=status]')).toHaveText(
+                zh ? '未发现外部引用' : 'No external references',
+              );
+              await expect(
+                workspace.getByText(
+                  zh ? '请至少选择一种工作语言。' : 'Select at least one working language.',
+                ),
+              ).toBeVisible();
+              await expect(cancelRemoval).toBeFocused();
+            }
             await expect(
               workspace.locator('.form-delete-actions button[type=submit]'),
             ).toBeDisabled();
@@ -280,7 +292,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const search = workspace.getByRole('searchbox');
             await search.fill('absent');
             await expect(workspace.locator('.info-people h2 small')).toHaveText(
-              zh ? '0 人' : '0 people',
+              readOnly ? (zh ? '0 人' : '0 people') : '0 / ' + onePerson,
             );
             await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
             await search.clear();

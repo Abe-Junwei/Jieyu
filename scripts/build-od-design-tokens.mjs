@@ -227,14 +227,14 @@ function pixsoShadow(value) {
 export function buildPixsoPayload(rows) {
   const variables = {};
   const effectStyles = {};
-  for (const [name, lv, dv] of rows) {
+  for (const [name, lv, dv, ql, qd] of rows) {
     if (PIXSO_SKIP.has(name)) continue;
     if (PIXSO_EFFECT_NAMES[name]) {
       const [group, label] = PIXSO_EFFECT_NAMES[name];
       effectStyles[`${group}/${label} --${name}`] = [pixsoShadow(lv)];
       effectStyles[`${group}-暗色/${label} --${name}`] = [pixsoShadow(dv)];
     } else if (/^(#|rgb\()/.test(lv)) {
-      variables[`--${name}`] = { type: 'color', variableSet: '颜色', values: { 亮色: pixsoColor(lv), 暗色: pixsoColor(dv) } };
+      variables[`--${name}`] = { type: 'color', variableSet: '颜色', values: { 亮色: pixsoColor(lv), 暗色: pixsoColor(dv), ...(ql && qd ? { 青绿亮色: pixsoColor(ql), 青绿暗色: pixsoColor(qd) } : {}) } };
     } else if (/^-?[\d.]+(px|ms)?$/.test(lv)) {
       variables[`--${name}`] = { type: 'number', variableSet: '尺寸', values: { 默认: parseFloat(lv) } };
     } else if (name.startsWith('font-')) {
@@ -245,6 +245,7 @@ export function buildPixsoPayload(rows) {
     }
   }
   const variableSets = { 颜色: { modes: ['亮色', '暗色'] }, 尺寸: { modes: ['默认'] }, 字体: { modes: ['默认'] } };
+  if (rows.some((row) => row.length === 5)) variableSets.颜色.modes.push('青绿亮色', '青绿暗色');
   return { variableSets, variables, effectStyles };
 }
 
@@ -271,6 +272,9 @@ function check() {
     ...lightVars,
     ...parseBlockVars(body.match(/\[data-theme="dark"\]\s*\{([^}]*)\}/)?.[1] ?? ''),
   };
+  const qingLight = parseBlockVars(body.match(/:root\[data-appearance=['"]qing['"]\]\s*\{([^}]*)\}/)?.[1] ?? '');
+  const qingDark = parseBlockVars(body.match(/:root\[data-appearance=['"]qing['"]\]\[data-theme=['"]dark['"]\]\s*\{([^}]*)\}/)?.[1] ?? '');
+  const combinations = [['light', lightVars], ['dark', darkVars], ['qing-light', qingLight], ['qing-dark', qingDark]];
   const contrastPairs = [
     ['fg', 'surface', 4.5],
     ['fg-2', 'surface', 4.5],
@@ -288,7 +292,7 @@ function check() {
     ['warn-text', 'warn-bg', 4.5],
     ['danger-text', 'danger-bg', 4.5],
   ];
-  for (const [mode, vars] of [['light', lightVars], ['dark', darkVars]]) {
+  for (const [mode, vars] of combinations) {
     for (const [foreground, background, minimum] of contrastPairs) {
       const ratio = contrastRatio(vars[foreground], vars[background], vars.surface);
       if (ratio === null || ratio < minimum) {
@@ -300,7 +304,7 @@ function check() {
   }
   const zStack = ['z-base', 'z-sticky', 'z-shell', 'z-drawer', 'z-popover', 'z-toast', 'z-modal'];
   const expectedZStack = [1, 20, 40, 80, 160, 240, 320];
-  for (const [mode, vars] of [['light', lightVars], ['dark', darkVars]]) {
+  for (const [mode, vars] of combinations) {
     const actual = zStack.map((token) => Number(vars[token]));
     if (actual.some((value, index) => value !== expectedZStack[index])) {
       errors.push(
@@ -343,7 +347,9 @@ async function build() {
   const page = await browser.newPage();
   await page.setContent(`<style>${source}</style><div id="p" style="position:absolute"></div>`);
 
-  const resolveTheme = (theme) => page.evaluate(({ groups, theme }) => {
+  const resolveTheme = (theme, qing = false) => page.evaluate(({ groups, theme, qing }) => {
+    if (qing) document.documentElement.dataset.appearance = 'qing';
+    else delete document.documentElement.dataset.appearance;
     if (theme) document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     const probe = document.getElementById('p');
@@ -368,7 +374,17 @@ async function build() {
       const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
       return format(r, g, b, a / 255);
     };
-    const read = ([, kind, src]) => {
+    const read = ([name, kind, src]) => {
+      if (qing && name === 'meta') src = 'text-meta';
+      if (qing && name === 'selection') src = 'selection';
+      if (qing && name === 'text-selection') {
+        kind = 'color';
+        src = 'text-selection';
+      }
+      if (qing && name === 'focus-ring') {
+        kind = 'shadow';
+        src = '0 0 0 2px var(--focus-color)';
+      }
       switch (kind) {
         case 'const': return src;
         case 'pair': return theme === 'dark' ? src[1] : src[0];
@@ -394,10 +410,12 @@ async function build() {
       }
     };
     return groups.map(([, entries]) => entries.map((entry) => [entry[0], read(entry)]));
-  }, { groups: GROUPS, theme });
+  }, { groups: GROUPS, theme, qing });
 
   const light = await resolveTheme(null);
   const dark = await resolveTheme('dark');
+  const qingLight = await resolveTheme(null, true);
+  const qingDark = await resolveTheme('dark', true);
   await browser.close();
 
   const lines = [':root {'];
@@ -412,6 +430,11 @@ async function build() {
     });
   });
   lines.push('}', '');
+  for (const [selector, palette] of [[':root[data-appearance="qing"]', qingLight], [':root[data-appearance="qing"][data-theme="dark"]', qingDark]]) {
+    lines.push(selector + ' {');
+    for (const [name, value] of palette.flat()) lines.push(`  --${name}: ${value};`);
+    lines.push('}', '');
+  }
   const body = lines.join('\n');
   const header = [
     '/*',
@@ -423,7 +446,7 @@ async function build() {
   writeFileSync(outPath, `${header}\n${body}`);
   console.log(`[build:od-tokens] wrote ${path.relative(root, outPath)}`);
 
-  const payload = buildPixsoPayload(light.flatMap((group, gi) => group.map(([name, lv], i) => [name, lv, dark[gi][i][1]])));
+  const payload = buildPixsoPayload(light.flatMap((group, gi) => group.map(([name, lv], i) => [name, lv, dark[gi][i][1], qingLight[gi][i][1], qingDark[gi][i][1]])));
   const pixso = {
     $comment: '生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`，再由代理同步到 Pixso（ADR-0118）。',
     sourceSha256: sha256(source),

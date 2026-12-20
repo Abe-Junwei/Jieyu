@@ -13,6 +13,7 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  freshProfile: process.argv.includes('--jieyu-fresh-profile'),
   getHelpUpdates: (): Promise<HelpUpdateSnapshot> =>
     ipcRenderer.invoke('desktop:help-updates-state'),
   onHelpUpdatesChanged: (listener: (state: HelpUpdateSnapshot) => void) => {
