@@ -73,7 +73,7 @@ f1 只交单项标量／只读来源及既有扩展；下表批量、参与者�
 
 **Pixso 对照**　[新建初始](https://pixso.cn/app/editor/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&node-id=302%3A58079)与[已选语言](https://pixso.cn/app/editor/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&node-id=302%3A56478)原位替换本轮项目弹窗候选。独立页整页依据见七页签定稿。主区宽度不含导航。用户确认该页外观并授权实施。项目行编辑在开关开启时使用独立页面，窄窗进入时收起浮动侧栏，返回聚焦侧栏开关。
 
-**新建项目语言行局部替代（2026-12-14 已批准）**　[方言／土语四态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=179%3A706&item-id=223%3A27893)替代 302:56478 中的简化语言行。沿四态稿的公共 Modal 11:29920、IconButton 11:29453／11:29484／11:29499、Select 11:29554、Input 11:29516 和 InputTag 11:29786，语言卡沿主题的填充和文字变量。按 WAI-ARIA Disclosure 的键盘展开模式实现。`DesktopCreationLanguageField` 和 `DesktopCreationVarietyFields` 负责表单及折叠；`useDesktopProjectCreationController` 按语言草稿身份保存同一组条目，`desktopProjectCreationDraft` 生成角色与子节点注册。`projectLanguages` 在创建事务中将草稿父 ID 解析为正式 ID，子节点直接归在父语言下并继承父语言角色。沿现行创建请求和收据，继续拒绝旧方言／土语数组。详见验收台账的 `project-create-varieties` 记录。
+**新建项目语言行局部替代（2026-12-15 采用 D 版）**　[方言／土语四态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=179%3A706&node-id=328%3A867)替代 302:56478 中的简化语言行。沿四态稿的公共 Modal 11:29920、IconButton 11:29453／11:29484／11:29499、Select 11:29554、Input 11:29516 和 InputTag 11:29786，语言卡沿主题的填充和文字变量。按 WAI-ARIA Disclosure 的键盘展开模式实现。`DesktopCreationLanguageField` 和 `DesktopCreationVarietyFields` 负责表单及折叠；`useDesktopProjectCreationController` 按语言草稿身份保存同一组条目，`desktopProjectCreationDraft` 生成角色与子节点注册。`projectLanguages` 在创建事务中将草稿父 ID 解析为正式 ID，子节点直接归在父语言下并继承父语言角色。沿现行创建请求和收据，继续拒绝旧方言／土语数组。详见验收台账的 `project-create-varieties` 记录。
 
 **当前实施边界**　田野面板默认包含项目信息页。关闭田野面板后，仍可用 `VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED=1` 单独开启页签。复用现有单项保存和撤销，所有页签共用一个草稿。项目说明随名称、语言和自定义字段一并保存，空白清空。界面开关不回退库格式。现行下划线标签主件 11:29963。旧弹窗仅保留作关闭态回退。
 
