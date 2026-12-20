@@ -144,3 +144,22 @@ export async function checkConsentPicker(control: Locator) {
     await control.page().keyboard.press('Escape');
   }
 }
+
+// A computed box-shadow alone does not guarantee the disclosure paints its outer edges.
+export async function checkFocusEdges(input: Locator) {
+  await input.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await input.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('box-shadow', /0px 0px 0px 3px/);
+  const edges = await input.evaluate((el) => {
+    const section = el.closest('details')!;
+    const panel = el.closest('.participant-content')!;
+    return {
+      leftColumn:
+        Math.abs(el.getBoundingClientRect().left - section.getBoundingClientRect().left) < 1,
+      overflow: getComputedStyle(section, '::details-content').overflowX,
+      fits: panel.scrollWidth <= panel.clientWidth,
+    };
+  });
+  expect(edges).toEqual({ leftColumn: true, overflow: 'visible', fits: true });
+}

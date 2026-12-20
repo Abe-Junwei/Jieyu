@@ -387,21 +387,21 @@
   {
     "scope": "settings-appearance",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "capturedAt": "2026-12-16T02:50:44.979Z",
+    "capturedAt": "2026-12-20T10:39:25.281Z",
     "light": {
-      "image": "922a4770d8701adb",
+      "image": "aa382debdc7874ed",
       "focused": 8
     },
     "dark": {
-      "image": "b7a7e9ba6c458d6b",
+      "image": "8be17e6f41986d31",
       "focused": 8
     },
     "files": {
       "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
       "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
-      "src/styles/foundation/desktop-motion.css": "022de207b930ad2b"
+      "src/styles/foundation/desktop-motion.css": "6936efdfc2a2ae88"
     },
-    "keyboard": "Esc 关闭设置后焦点立即回到入口，关闭过程中不再播放设置内容入场动画。",
+    "keyboard": "Esc 关闭设置后焦点立即回到入口，关闭过程中不再播放设置内容入场动画。 人物档案地域背景展开后，籍贯输入框聚焦时左右阴影完整，折叠动画仅纵向裁切，140% 字号无横向滚动。",
     "error": "快捷键冲突与取消路径另测。检查设置退场不重播内容淡入，五个播放和波形菜单可关闭再开，减少动态时分组即时切换。",
     "related": [
       {

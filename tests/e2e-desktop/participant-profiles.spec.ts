@@ -1,7 +1,12 @@
 import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
 import { createParticipantProject } from './participant-project';
-import { checkConsentPicker, checkDirectory, setFontScale } from './participant-layout';
+import {
+  checkConsentPicker,
+  checkDirectory,
+  checkFocusEdges,
+  setFontScale,
+} from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -313,6 +318,7 @@ if (
           .locator('summary')
           .filter({ hasText: zh ? '地域背景' : 'Geographic background' })
           .click();
+        await checkFocusEdges(content.getByLabel(zh ? '籍贯' : 'Ancestral home', { exact: true }));
         await content
           .locator('summary')
           .filter({ hasText: zh ? '社会背景' : 'Social background' })
