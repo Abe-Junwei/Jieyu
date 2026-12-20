@@ -98,7 +98,7 @@ export function ObservationTable({
                       aria-label={t(locale, 'app.directory.edit') + ' · ' + identity}
                       id={'observation-' + r.id}
                       size="compact"
-                      variant="ghost"
+                      variant="subtle"
                       onClick={() => open(r.id, r)}
                     >
                       {t(locale, 'app.directory.edit')}

@@ -111,3 +111,9 @@ aside.participant-directory summary .panel-button svg {
   align-items: center;
   column-gap: 8px;
 }
+.participant-proof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

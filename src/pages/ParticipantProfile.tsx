@@ -2,9 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
 import { ContextMenu } from '../components/ContextMenu';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
-import { PanelButton } from '../components/ui/PanelButton';
+import { PanelButton, PanelMoreButton } from '../components/ui/PanelButton';
 import { ModalPanel } from '../components/ui/ModalPanel';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { FormActionBar } from '../components/ui/FormLayout';
 import { t, tf, useLocale } from '../i18n';
 import { InfoSummary } from './ProjectInfoDetails';
@@ -35,6 +34,7 @@ export function ParticipantProfile(props: Props) {
   const [dialog, show] = useState<'roles' | 'delete' | 'remove' | 'access' | null>(null);
   const [point, open] = useState<{ x: number; y: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const finishEdit = dirty ? t(locale, 'app.participant.finishEdit') : undefined;
   const saved = detail.data;
   const fields = saved.fields;
   const fresh = detail.id === null;
@@ -102,23 +102,21 @@ export function ParticipantProfile(props: Props) {
           {fields.code !== name && <span>{fields.code}</span>}
           {!fresh && !detail.restricted && (
             <>
-              <PanelButton variant="ghost" disabled={locked} onClick={() => show('roles')}>
+              <PanelButton variant="subtle" disabled={locked} onClick={() => show('roles')}>
                 {t(locale, 'app.participant.manage')}
               </PanelButton>
-              <PanelButton
+              <PanelMoreButton
                 ref={trigger}
-                variant="ghost"
                 disabled={locked}
                 aria-label={t(locale, 'app.participant.more')}
-                aria-haspopup="menu"
                 aria-expanded={!!point}
                 onClick={(e) => {
                   const box = e.currentTarget.getBoundingClientRect();
                   open({ x: box.left, y: box.bottom });
                 }}
               >
-                <JieyuIcon name="EllipsisVertical" />
-              </PanelButton>
+                {t(locale, 'app.projectInfo.more')}
+              </PanelMoreButton>
               {point && (
                 <ContextMenu
                   {...point}
@@ -130,13 +128,16 @@ export function ParticipantProfile(props: Props) {
                     { label: t(locale, 'app.participant.view'), onClick: materials },
                     {
                       label: t(locale, 'app.participant.remove'),
-                      disabled: dirty || saved.projectRoles === null,
+                      disabledReason:
+                        saved.projectRoles === null
+                          ? t(locale, 'app.participant.outside')
+                          : finishEdit,
                       onClick: () => show('remove'),
                     },
                     {
                       label: t(locale, 'app.participant.delete'),
                       danger: true,
-                      disabled: dirty,
+                      disabledReason: finishEdit,
                       onClick: () => show('delete'),
                     },
                   ]}
@@ -220,7 +221,7 @@ export function ParticipantProfile(props: Props) {
                   </PanelButton>
                   {!blocked && (
                     <PanelButton
-                      variant="danger"
+                      variant={dialog === 'delete' ? 'danger-subtle' : 'subtle'}
                       onClick={() => {
                         show(null);
                         void edit.submit(dialog);
@@ -248,7 +249,9 @@ export function ParticipantProfile(props: Props) {
           {status && !dirty && !unknown && (
             <p role="alert">
               {status}
-              <PanelButton onClick={reset}>{t(locale, 'app.directory.retry')}</PanelButton>
+              <PanelButton variant="subtle" icon="RotateCcw" onClick={reset}>
+                {t(locale, 'app.directory.retry')}
+              </PanelButton>
             </p>
           )}
           <FormActionBar

@@ -156,15 +156,18 @@ function Evidence({ host, sessionId, data, detail, onChange }: ConsentProps) {
       <div className="participant-proof-header">
         <strong>{label('proof')}</strong>
         <PanelButton
-          variant="ghost"
+          variant="subtle"
+          icon="Plus"
           disabled={!assets.length}
           onClick={() => edit(data.evidence.length)}
         >
           {label('link')}
         </PanelButton>
       </div>
-      {detail.assets.length === 0 && (
-        <div className="participant-field-hint">{label('noAsset')}</div>
+      {!assets.length && (
+        <div className="participant-field-hint">
+          {label(detail.assets.length ? 'allLinked' : 'noAsset')}
+        </div>
       )}
       {data.evidence.length > 0 && (
         <div className="participant-proof-list">
@@ -177,36 +180,45 @@ function Evidence({ host, sessionId, data, detail, onChange }: ConsentProps) {
               </tr>
             </thead>
             <tbody>
-              {data.evidence.map((entry, i) => (
-                <tr key={entry.assetId}>
-                  <td>
-                    {detail.assets.find((asset) => asset.id === entry.assetId)?.label ??
-                      entry.assetId}
-                  </td>
-                  <td>
-                    {entry.startMs === null
-                      ? label('whole')
-                      : stamp(entry.startMs) + ' – ' + stamp(entry.endMs)}
-                  </td>
-                  <td>
-                    <PanelButton size="compact" variant="ghost" onClick={() => view(i)}>
-                      {label('view')}
-                    </PanelButton>
-                    <PanelButton
-                      size="compact"
-                      variant="ghost"
-                      onClick={() =>
-                        onChange({
-                          ...data,
-                          evidence: data.evidence.filter((item) => item !== entry),
-                        })
-                      }
-                    >
-                      {label('unlink')}
-                    </PanelButton>
-                  </td>
-                </tr>
-              ))}
+              {data.evidence.map((entry, i) => {
+                const original =
+                  detail.assets.find((asset) => asset.id === entry.assetId)?.label ?? entry.assetId;
+                return (
+                  <tr key={entry.assetId}>
+                    <td>{original}</td>
+                    <td>
+                      {entry.startMs === null
+                        ? label('whole')
+                        : stamp(entry.startMs) + ' – ' + stamp(entry.endMs)}
+                    </td>
+                    <td>
+                      <div className="participant-proof-actions">
+                        <PanelButton
+                          size="compact"
+                          variant="subtle"
+                          aria-label={label('view') + ' · ' + original}
+                          onClick={() => view(i)}
+                        >
+                          {label('view')}
+                        </PanelButton>
+                        <PanelButton
+                          size="compact"
+                          variant="subtle"
+                          aria-label={label('unlink') + ' · ' + original}
+                          onClick={() =>
+                            onChange({
+                              ...data,
+                              evidence: data.evidence.filter((item) => item !== entry),
+                            })
+                          }
+                        >
+                          {label('unlink')}
+                        </PanelButton>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

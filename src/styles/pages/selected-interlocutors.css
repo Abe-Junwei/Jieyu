@@ -1,4 +1,5 @@
 .selected-interlocutors {
+  background: var(--surface-panel);
   overflow: auto;
   padding: 8px 16px;
   overflow-wrap: anywhere;
@@ -10,7 +11,7 @@
   padding-bottom: 12px;
 }
 .selected-interlocutor-actions > * {
-  flex: 1;
+  flex: 1 1 auto;
 }
 .selected-interlocutor-row {
   display: grid;

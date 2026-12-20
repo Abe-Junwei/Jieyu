@@ -197,8 +197,16 @@ if (
         const linkEvidence = button(zh ? '关联证明' : 'Link evidence');
         for (const action of [addLanguage, linkEvidence]) {
           await expect(action).toBeVisible();
+          await expect(action).toHaveClass(/panel-button--subtle/);
+          await expect(action.locator('svg')).toBeVisible();
+          await expect(action).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           await expect(action).toHaveCSS('border-top-width', '0px');
         }
+        const left = (await addLanguage.locator('svg').boundingBox())!.x;
+        expect(Math.abs(left - (await languages.boundingBox())!.x)).toBeLessThanOrEqual(1);
+        expect(
+          (await addLanguage.boundingBox())!.x - (await content.boundingBox())!.x,
+        ).toBeGreaterThanOrEqual(4);
         await addLanguage.focus();
         await capturePanelThemes(content, 'participant-inline-actions');
         await languages.click();
@@ -222,7 +230,14 @@ if (
         await picker.locator('#custom-reference-search').fill('Nima');
         await expect(picker.getByRole('radio')).toHaveCount(0);
         await page.keyboard.press('Escape');
-        await button(zh ? '查看' : 'View').click();
+        const original = await content
+          .locator('.participant-proof-list tbody tr td')
+          .first()
+          .innerText();
+        expect(original).toBeTruthy();
+        const viewEvidence = button((zh ? '查看' : 'View') + ' · ' + original);
+        await expect(button((zh ? '解除关联' : 'Unlink') + ' · ' + original)).toBeVisible();
+        await viewEvidence.click();
         const preview = page.getByRole('dialog', { name: zh ? '授权证明' : 'Consent evidence' });
         const audio = preview.locator('audio');
         await expect
@@ -237,7 +252,7 @@ if (
           .toBe(1.25);
         await capturePanelThemes(preview, 'participant-preview');
         await page.keyboard.press('Escape');
-        await expect(button(zh ? '查看' : 'View')).toBeFocused();
+        await expect(viewEvidence).toBeFocused();
         await consent.selectOption('granted');
         await submit.click();
         await expect(heading).toHaveText('Nima');
@@ -299,7 +314,28 @@ if (
         await search.clear();
         await expect(heading).toHaveText('Lin');
         await expect(group.locator('[aria-current=true]')).toBeVisible();
+        const more = content.getByRole('button', { name: zh ? '更多操作' : 'More actions' });
+        await expect(more.locator('span')).toBeVisible();
+        await expect(more.locator(':scope > svg')).toBeHidden();
+        const basic = content.locator('.participant-fields .form-grid').first();
+        const tops = await basic
+          .locator('input')
+          .evaluateAll((fields) => fields.slice(0, 3).map((el) => el.getBoundingClientRect().top));
+        expect(tops).toHaveLength(3);
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+        await more.press('Enter');
+        await expect(more).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(more).toBeFocused();
         await capturePanelThemes(workspace, 'participant-profile');
+        await content.evaluate((el) => (el.style.maxWidth = '380px'));
+        await expect(more.locator('span')).toBeHidden();
+        await expect(more.locator(':scope > svg')).toBeVisible();
+        await more.press('Enter');
+        await expect(more).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(more).toBeFocused();
+        await content.evaluate((el) => el.style.removeProperty('max-width'));
         await group.locator('summary').hover();
         await group.locator('summary button').click();
         await expect(content.getByRole('checkbox', { name: speaker, exact: true })).toBeChecked();

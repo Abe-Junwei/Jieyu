@@ -32,7 +32,7 @@ export function DistributionPlaces({
     <section className="place-records">
       <div className="place-heading">
         <h3>{title}</h3>
-        <PanelButton variant="ghost" ref={add} onClick={create}>
+        <PanelButton variant="subtle" ref={add} onClick={create}>
           <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
           {t(locale, 'app.directory.addPlace')}
         </PanelButton>
@@ -97,7 +97,7 @@ export function DistributionPlaces({
                     <div className="place-actions">
                       <PanelButton
                         data-edit-place
-                        variant="ghost"
+                        variant="subtle"
                         size="compact"
                         aria-label={
                           t(locale, 'app.directory.edit') + ' · ' + name + ' ' + (index + 1)
@@ -109,7 +109,7 @@ export function DistributionPlaces({
                       <IconTipTrigger label={t(locale, 'app.directory.deletePlace')}>
                         <PanelButton
                           data-delete-place
-                          variant="ghost"
+                          variant="danger-subtle"
                           size="compact"
                           aria-label={
                             t(locale, 'app.directory.deletePlace') +

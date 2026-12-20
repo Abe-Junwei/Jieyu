@@ -72,6 +72,12 @@ it('keeps a removed participant out of the project until explicitly assigned a r
     saves.push(args as ParticipantSave);
     return { id: 'a' };
   });
+  click('More actions');
+  expect(screen.getByRole('menuitem', { name: 'Remove from project' })).toHaveAttribute(
+    'aria-description',
+    'Removed from project',
+  );
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   for (const toggle of [false, true]) {
     click('Manage roles');
     if (toggle) {
@@ -86,6 +92,11 @@ it('keeps a removed participant out of the project until explicitly assigned a r
   fireEvent.click(screen.getByRole('checkbox', { name: 'Speaker' }));
   click('Apply to draft');
   expect(screen.getByText('Removed from project')).toBeVisible();
+  click('More actions');
+  const deletion = screen.getByRole('menuitem', { name: 'Delete profile' });
+  expect(deletion).toHaveAttribute('aria-disabled', 'true');
+  expect(deletion).toHaveAttribute('aria-description', 'Save or cancel profile changes first.');
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   expect(saves).toEqual([]);
   click('Save changes');
   await waitFor(() => expect(finish).toHaveBeenCalledWith('a'));

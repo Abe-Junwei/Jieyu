@@ -184,11 +184,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             );
             const field = workspace.locator('input[name="name"]').first();
             const saved = await field.inputValue();
-            const more = workspace.locator('.info-actions [aria-haspopup]');
-            await more.click();
-            await expect(more).toHaveAttribute('aria-expanded', 'true');
-            await page.keyboard.press('Escape');
-            await expect(more).toBeFocused();
+            const remove = workspace.locator('[data-delete-language]');
+            await expect(workspace.locator('.info-actions [aria-haspopup]')).toHaveCount(0);
+            await expect(remove).toHaveClass(/panel-button--danger-subtle/);
+            await remove.click();
+            const cancelRemoval = workspace.locator('.form-delete-actions button').first();
+            await expect(cancelRemoval).toBeFocused();
+            await cancelRemoval.click();
+            await expect(remove).toBeFocused();
             await capturePanelThemes(workspace, 'info-workspace-languages');
             await field.fill('Language draft');
             await workspace.locator('.directory-choice:not([aria-current=true])').first().click();
@@ -807,6 +810,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(toggle).toBeChecked();
             await expect(toggle).toBeFocused();
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
+            const inUse = workspace.locator('[data-remove-scheme]');
+            await inUse.click();
+            const protection = workspace.locator('.form-delete-actions button');
+            await expect(protection).toHaveCount(1);
+            await expect(protection).toBeFocused();
+            await protection.press('Enter');
+            await expect(inUse).toBeFocused();
+            await expect(toggle).toBeChecked();
             await role.selectOption('workingLanguages');
             await expect(toggle).not.toBeChecked();
             await capturePanelThemes(workspace, 'info-default-off');
@@ -815,10 +826,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await toggle.click();
             await expect(toggle).not.toBeChecked();
             await expect(bar).toHaveCount(0);
-            const more = workspace.locator('.scheme-catalog [aria-haspopup]');
-            await more.click();
-            await page.keyboard.press('Escape');
-            await expect(more).toBeFocused();
+            const remove = workspace.locator('[data-remove-scheme]');
+            await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(0);
+            await expect(remove).toHaveClass(/panel-button--danger-subtle/);
+            await remove.click();
+            const cancelRemoval = workspace.locator('.form-delete-actions button').first();
+            await expect(cancelRemoval).toBeFocused();
+            await cancelRemoval.click();
+            await expect(remove).toBeFocused();
           }
           await capture(id);
         }
@@ -853,11 +868,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await capture('scheme-narrow-dark');
-        const schemeMenu = workspace.locator('.scheme-catalog [aria-haspopup]');
-        await schemeMenu.press('Enter');
-        await expect(page.getByRole('menuitem').first()).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(schemeMenu).toBeFocused();
+        const remove = workspace.locator('[data-remove-scheme]');
+        await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(0);
+        await expect(remove).toHaveClass(/panel-button--danger-subtle/);
+        await remove.press('Enter');
+        const cancelRemoval = workspace.locator('.form-delete-actions button').first();
+        await expect(cancelRemoval).toBeFocused();
+        await cancelRemoval.click();
+        await expect(remove).toBeFocused();
         await workspace.locator('.info-heading select').selectOption('distribution');
         await workspace
           .locator('.directory-choice')

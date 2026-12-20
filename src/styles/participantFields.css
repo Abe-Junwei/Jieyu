@@ -9,9 +9,10 @@
 .participant-fields .form-grid > .participant-field-action {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
   align-items: center;
 }
-.participant-field-action > :is(input, .dialog-field-error) {
+.participant-field-action > :is(input, select, .dialog-field-error) {
   grid-column: 1 / -1;
   min-width: 0;
 }

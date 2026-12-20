@@ -106,6 +106,7 @@ export const participantFieldZh = {
     '已解除最后一份证明的关联，请复核知情同意记录。保存后原件仍保留「知情同意证明」敏感类别，人物同意状态不会自动改变。',
   'app.participantField.proofKept':
     '解除关联后，原件仍保留「知情同意证明」敏感类别。请复核授权记录。',
+  'app.participantField.allLinked': '所有可用原件均已关联。',
   'app.participantField.noAsset': '请先在项目资料中添加可用原件。',
   'app.participantField.original': '原件',
   'app.participantField.range': '片段范围',
@@ -240,6 +241,7 @@ export const participantFieldEn = {
     'The last evidence link was removed. Review the consent record. Saving keeps the original marked as sensitive consent evidence and does not change the participant’s consent status automatically.',
   'app.participantField.proofKept':
     'The unlinked original will remain marked as sensitive consent evidence. Review the consent record.',
+  'app.participantField.allLinked': 'All available originals are already linked.',
   'app.participantField.noAsset': 'Add an original file to project assets first.',
   'app.participantField.original': 'Original file',
   'app.participantField.range': 'Time range',

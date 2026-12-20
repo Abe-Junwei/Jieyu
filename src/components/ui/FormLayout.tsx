@@ -170,7 +170,7 @@ export function FormDeleteConfirmation({
   title: string;
   description: string;
   confirm: string;
-  blocked: boolean;
+  blocked: boolean | 'referenced';
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -190,17 +190,19 @@ export function FormDeleteConfirmation({
       <h2 id={id}>{title}</h2>
       <p id={id + '-description'}>{description}</p>
       <footer className="form-delete-actions">
-        <PanelButton ref={cancel} variant="ghost" onClick={onCancel}>
+        <PanelButton ref={cancel} variant="subtle" onClick={onCancel}>
           {t(locale, 'app.dashboard.cancel')}
         </PanelButton>
-        <PanelButton
-          variant="danger"
-          type="submit"
-          disabled={blocked}
-          aria-describedby={id + '-description'}
-        >
-          {confirm}
-        </PanelButton>
+        {blocked !== 'referenced' && (
+          <PanelButton
+            variant="danger-subtle"
+            type="submit"
+            disabled={blocked}
+            aria-describedby={id + '-description'}
+          >
+            {confirm}
+          </PanelButton>
+        )}
       </footer>
     </form>
   );

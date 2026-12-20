@@ -159,7 +159,9 @@ export function ParticipantWorkspace(props: Props) {
   const failed = (
     <div role="alert">
       {t(locale, 'app.workspace.firstLoadFailed')}
-      <PanelButton onClick={reload}>{t(locale, 'app.directory.retry')}</PanelButton>
+      <PanelButton variant="subtle" icon="RotateCcw" onClick={reload}>
+        {t(locale, 'app.directory.retry')}
+      </PanelButton>
     </div>
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
@@ -191,7 +193,7 @@ export function ParticipantWorkspace(props: Props) {
                 {participantCount(locale, all.length)}
               </small>
             </h2>
-            <PanelButton variant="ghost" onClick={() => choose('all')}>
+            <PanelButton variant="subtle" icon="Plus" onClick={() => choose('all')}>
               {t(locale, 'app.participant.add')}
             </PanelButton>
           </div>

@@ -40,10 +40,22 @@ export function InterlocutorConflictPanel({
         </span>
       </div>
       <div className="selected-interlocutor-actions">
-        <PanelButton size="compact" disabled={current === 0} onClick={() => locate(current - 1)}>
+        <PanelButton
+          variant="subtle"
+          size="compact"
+          icon="ArrowUp"
+          disabled={current === 0}
+          onClick={() => locate(current - 1)}
+        >
           {t(locale, 'app.interlocutor.previous')}
         </PanelButton>
-        <PanelButton size="compact" disabled={next < 0} onClick={() => locate(next)}>
+        <PanelButton
+          variant="subtle"
+          size="compact"
+          icon="ArrowDown"
+          disabled={next < 0}
+          onClick={() => locate(next)}
+        >
           {t(locale, 'app.interlocutor.next')}
         </PanelButton>
       </div>
@@ -60,7 +72,8 @@ export function InterlocutorConflictPanel({
               </span>
             </div>
             <PanelButton
-              variant="ghost"
+              variant="subtle"
+              size="compact"
               aria-current={index === current}
               aria-pressed={index === current}
               onClick={() => locate(index)}
@@ -98,11 +111,11 @@ export function InterlocutorConflictPanel({
 
       <div className="selected-interlocutor-actions">
         {!rows[current]?.resolved && (
-          <PanelButton size="compact" onClick={() => review(current)}>
+          <PanelButton variant="subtle" size="compact" onClick={() => review(current)}>
             {t(locale, 'app.interlocutor.review')}
           </PanelButton>
         )}
-        <PanelButton size="compact" onClick={close}>
+        <PanelButton variant="subtle" size="compact" icon="Undo2" onClick={close}>
           {t(locale, 'app.interlocutor.restore')}
         </PanelButton>
       </div>

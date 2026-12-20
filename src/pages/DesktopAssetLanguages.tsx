@@ -144,7 +144,7 @@ export function DesktopAssetLanguages({
                 </FormField>
               )}
               <PanelButton
-                variant="ghost"
+                variant="subtle"
                 size="compact"
                 disabled={!!pending}
                 onClick={() =>

@@ -24,6 +24,8 @@
   --gray-1: #ffffff;
   --gray-2: #fafafa;
   --gray-3: #f5f5f5;
+  --action-subtle: var(--gray-3);
+  --action-subtle-hover: #ececec;
   --gray-4: #eeeeee;
   --gray-5: #e2e2e2;
   --gray-6: #c8c8c8;
@@ -505,6 +507,8 @@
   --gray-1: #0c0c09;
   --gray-2: #121210;
   --gray-3: #161614;
+  --action-subtle: var(--gray-4);
+  --action-subtle-hover: #282825;
   --gray-4: #242320;
   --gray-5: #2c2b28;
   --gray-6: #3a3832;

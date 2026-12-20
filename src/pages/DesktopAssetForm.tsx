@@ -159,7 +159,12 @@ export function DesktopAssetForm({
           <>
             <div className="metadata-source" role="alert">
               <span>{t(locale, 'app.workspace.loadFailed')}</span>
-              <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+              <PanelButton
+                variant="subtle"
+                icon="RotateCcw"
+                size="compact"
+                onClick={() => void model.load()}
+              >
                 {t(locale, 'app.dashboard.retry')}
               </PanelButton>
             </div>

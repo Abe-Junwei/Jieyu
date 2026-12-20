@@ -182,7 +182,8 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                   {!rows.length && (
                     <PanelButton
                       disabled={!!editing}
-                      variant="ghost"
+                      variant="subtle"
+                      icon="Plus"
                       id={'observation-' + k}
                       onClick={() => open(k)}
                     >
@@ -223,7 +224,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               <PanelButton
                 id="research-edit"
                 disabled={!!editing}
-                variant="ghost"
+                variant="subtle"
                 size="compact"
                 onClick={() => {
                   researchOpen.current = true;

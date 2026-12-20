@@ -1,6 +1,6 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
-import { DeleteLanguage, LanguageProfileMenu } from './LanguageDirectoryRowActions';
+import { DeleteLanguage } from './LanguageDirectoryRowActions';
 import { useLanguageDraft } from './useLanguageDraft';
 import { LanguageBindings, LanguageSummary } from './LanguageBindings';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -216,17 +216,13 @@ export function ProfileFields({
         {featureFlags.desktopProjectInfoLayoutEnabled && (
           <div className="info-actions">
             <PanelButton
-              variant="ghost"
+              variant="subtle"
+              icon="Plus"
               disabled={context.model.recordOpen}
               onClick={() => context.edit('register')}
             >
               {t(locale, 'app.directory.add')}
             </PanelButton>
-            <LanguageProfileMenu
-              name={label}
-              disabled={context.model.recordOpen || !!context.language.parentId}
-              onAction={() => context.edit('delete/' + context.language.id)}
-            />
           </div>
         )}
         <LanguageSummary
@@ -260,6 +256,17 @@ export function ProfileFields({
           </FormGrid>
         </FormDisclosure>
       </div>
+      {featureFlags.desktopProjectInfoLayoutEnabled && !context.language.parentId && (
+        <PanelButton
+          className="detail-end-action"
+          variant="danger-subtle"
+          data-delete-language
+          disabled={context.model.recordOpen}
+          onClick={() => context.edit('delete/' + context.language.id)}
+        >
+          {t(locale, 'app.directory.confirmDeleteLanguage')}
+        </PanelButton>
+      )}
       <FormActionBar
         dirty={dirty}
         form={formId}

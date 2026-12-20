@@ -1,10 +1,13 @@
+import { JieyuIcon } from './JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../../utils/jieyuIcon';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { joinClassNames } from './classNames';
 
 /**
  * 面板按钮变体 | Panel button visual variant
  */
-type PanelButtonVariant = 'default' | 'primary' | 'ghost' | 'choice' | 'danger' | 'success';
+type PanelButtonVariant =
+  'default' | 'primary' | 'ghost' | 'choice' | 'subtle' | 'danger-subtle' | 'danger' | 'success';
 
 /**
  * 面板按钮尺寸 | Panel button size
@@ -12,6 +15,7 @@ type PanelButtonVariant = 'default' | 'primary' | 'ghost' | 'choice' | 'danger' 
 type PanelButtonSize = 'default' | 'sm' | 'compact';
 
 interface PanelButtonProps extends ComponentPropsWithRef<'button'> {
+  icon?: 'Plus' | 'ArrowUp' | 'ArrowDown' | 'Undo2' | 'RotateCcw';
   variant?: PanelButtonVariant;
   size?: PanelButtonSize;
   children: ReactNode;
@@ -31,6 +35,7 @@ export function PanelButton({
   variant = 'default',
   size = 'default',
   className,
+  icon,
   children,
   'data-testid': dataTestId,
   ...rest
@@ -47,7 +52,27 @@ export function PanelButton({
       {...(dataTestId ? { 'data-testid': dataTestId } : {})}
       {...rest}
     >
+      {icon && <JieyuIcon name={icon} className={JIEYU_ICON_INLINE} />}
       {children}
     </button>
+  );
+}
+
+/** Detail header overflow. Both layouts keep the same trigger and focus target. */
+export function PanelMoreButton(props: Omit<PanelButtonProps, 'variant' | 'icon'>) {
+  const { children, className, ...rest } = props;
+  return (
+    <PanelButton
+      {...rest}
+      aria-haspopup="menu"
+      variant="subtle"
+      className={joinClassNames('panel-more', className)}
+    >
+      <span>
+        {children}
+        <JieyuIcon name="ChevronDown" className={JIEYU_ICON_INLINE} />
+      </span>
+      <JieyuIcon name="EllipsisVertical" className={JIEYU_ICON_INLINE} />
+    </PanelButton>
   );
 }

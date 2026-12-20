@@ -120,7 +120,16 @@ it('opens and focuses the first invalid field, including nested languages', () =
   const error = validateParticipantFields(detail.data, detail);
   expect(error).toBe('language-' + language.id);
   mount(detail, 'main', error);
-  expect(document.activeElement).toBe(screen.getByLabelText(/语言请选择/));
+  const select = screen.getByLabelText('语言');
+  expect(document.activeElement).toBe(select);
+  expect(document.getElementById(select.getAttribute('aria-describedby')!)?.textContent).toMatch(
+    /^请选择/,
+  );
+  expect(select.closest('.participant-field-action')?.querySelector('button')?.textContent).toBe(
+    '移除',
+  );
+  const add = screen.getByText('添加语言');
+  expect(select.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(document.activeElement?.closest('details:not([open])')).toBeNull();
 });
 it('allows code-only profiles, keeps custom education and external languages meaningful and preserves translated notes', () => {
@@ -146,7 +155,8 @@ it('allows code-only profiles, keeps custom education and external languages mea
 it('stages evidence until application and prevents duplicate or out-of-bounds links', () => {
   const change = mount(fixture(), 'extra');
   const action = screen.getByText('关联证明').closest('button')!;
-  expect(action.classList.contains('panel-button--ghost')).toBe(true);
+  expect(action.classList.contains('panel-button--subtle')).toBe(true);
+  expect(action.querySelector('svg')).toBeTruthy();
   fireEvent.click(action);
   fill('原件', 'proof');
   fireEvent.click(screen.getByText('应用到草稿'));
@@ -163,6 +173,8 @@ it('stages evidence until application and prevents duplicate or out-of-bounds li
       evidence: [{ assetId: 'proof', sha256: 'sha', startMs: 500, endMs: 2200 }],
     }),
   );
+  expect(screen.getByText('关联证明').closest('button')?.disabled).toBe(true);
+  expect(screen.getByText('所有可用原件均已关联。')).toBeTruthy();
   expect(screen.getByText('关联证明').closest('button')?.disabled).toBe(true);
   fireEvent.click(screen.getByText('查看'));
   fireEvent.click(screen.getByText('编辑关联'));
@@ -212,7 +224,8 @@ it('stores external languages locally with childhood or a specified age and prof
   const detail = fixture();
   const change = mount(detail);
   const action = screen.getByText('添加语言').closest('button')!;
-  expect(action.classList.contains('panel-button--ghost')).toBe(true);
+  expect(action.classList.contains('panel-button--subtle')).toBe(true);
+  expect(action.querySelector('svg')).toBeTruthy();
   fireEvent.click(action);
   fill('语言', 'external');
   fill('项目外语言', 'Local');

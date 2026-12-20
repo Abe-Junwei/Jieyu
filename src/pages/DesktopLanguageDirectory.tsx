@@ -95,13 +95,17 @@ export function DesktopLanguageDirectory({
   const edit = (key: string, restore?: string, saved = false) => {
     if (!key && tab === 'languages') {
       resetProfile((value) => value + 1);
-      if (deleting || (!saved && editing === 'register')) {
+      if ((deleting && (saved || !layout)) || (!saved && editing === 'register')) {
         const target = deleting ? (saved ? neighbor : deleting) : root;
         setShowDetail(false);
         focus(directoryRef, `[data-node="${CSS.escape(target ?? root)}"]`, '.directory-choice');
       } else {
         setShowDetail(true);
-        focus(detailRef, restore ?? nameSelector, nameSelector);
+        focus(
+          detailRef,
+          deleting ? '[data-delete-language]' : (restore ?? nameSelector),
+          nameSelector,
+        );
       }
     }
     if (tab === 'orthographies') {

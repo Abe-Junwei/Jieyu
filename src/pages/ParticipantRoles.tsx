@@ -79,7 +79,7 @@ export function ParticipantRoles({ roles, data, onChange }: Props) {
         ))}
       </div>
       <div>
-        <PanelButton variant="ghost" onClick={() => setLabel('')}>
+        <PanelButton variant="subtle" onClick={() => setLabel('')}>
           <JieyuIcon name="Plus" />
           {t(locale, 'app.participant.custom')}
         </PanelButton>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ParticipantLanguage } from '../app/desktopProjectReadPageAccess';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { FormField } from '../components/ui/FormField';
@@ -42,6 +42,7 @@ function LanguageRow({
       ...data,
       languages: data.languages.map((item) => (item.id === row.id ? { ...row, ...patch } : item)),
     });
+  const languageId = useId();
   const invalid = error === 'language-' + row.id;
   const name =
     detail.languages.find((item) => item.id === row.languageId)?.label ?? row.externalLabel;
@@ -62,9 +63,28 @@ function LanguageRow({
       <div className="form-grid">
         <FormField
           label={label('language')}
-          error={!external && invalid ? label('languageError') : undefined}
+          htmlFor={languageId}
+          className="participant-field-action"
+          span="full"
+          error={
+            !external && invalid ? (
+              <span id={languageId + '-error'}>{label('languageError')}</span>
+            ) : undefined
+          }
         >
+          <PanelButton
+            variant="subtle"
+            size="compact"
+            aria-label={[label('remove'), name].filter(Boolean).join(' ')}
+            onClick={() =>
+              onChange({ ...data, languages: data.languages.filter((item) => item.id !== row.id) })
+            }
+          >
+            {label('remove')}
+          </PanelButton>
           <select
+            id={languageId}
+            aria-describedby={!external && invalid ? languageId + '-error' : undefined}
             aria-invalid={!external && invalid}
             value={external ? 'external' : (row.languageId ?? '')}
             onChange={(e) => {
@@ -153,17 +173,6 @@ function LanguageRow({
           ))}
         </div>
       </FormDisclosure>
-      <div>
-        <PanelButton
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            onChange({ ...data, languages: data.languages.filter((item) => item.id !== row.id) })
-          }
-        >
-          {label('remove')}
-        </PanelButton>
-      </div>
     </FormDisclosure>
   );
 }
@@ -195,9 +204,15 @@ export function ParticipantLanguages(props: FieldProps) {
             })
       }
     >
+      {data.languages.map((row, index) => (
+        <div key={row.id} ref={index === data.languages.length - 1 ? latest : null}>
+          <LanguageRow {...props} row={row} />
+        </div>
+      ))}
       <PanelButton
         className="form-disclosure-action"
-        variant="ghost"
+        variant="subtle"
+        icon="Plus"
         onClick={() => {
           adding.current = true;
           onChange({ ...data, languages: [...data.languages, newLanguage()] });
@@ -205,11 +220,6 @@ export function ParticipantLanguages(props: FieldProps) {
       >
         {fieldLabel(locale, 'addLanguage')}
       </PanelButton>
-      {data.languages.map((row, index) => (
-        <div key={row.id} ref={index === data.languages.length - 1 ? latest : null}>
-          <LanguageRow {...props} row={row} />
-        </div>
-      ))}
     </FormDisclosure>
   );
 }

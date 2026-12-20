@@ -75,6 +75,10 @@ export function SelectedInterlocutors({
       <div className="selected-interlocutor-actions">
         {[false, true].map((recipient) => (
           <PanelButton
+            variant="subtle"
+            size="compact"
+            aria-haspopup="menu"
+            aria-expanded={anchor?.recipient === recipient}
             key={title(recipient)}
             onClick={(e) => {
               const trigger = e.currentTarget;

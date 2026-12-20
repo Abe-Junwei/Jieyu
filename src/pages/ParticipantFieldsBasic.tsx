@@ -37,7 +37,7 @@ function Basic({ data, detail, onChange, error }: FieldProps) {
           action={
             mask && (
               <PanelButton
-                variant="ghost"
+                variant="subtle"
                 size="compact"
                 aria-pressed={visible}
                 onClick={() => setVisible(!visible)}
@@ -145,7 +145,7 @@ export function ParticipantFieldsBasic({
             action={
               <PanelButton
                 size="compact"
-                variant="ghost"
+                variant="subtle"
                 disabled={!f.birthplace}
                 onClick={() => update({ raisedIn: f.birthplace ?? null })}
               >

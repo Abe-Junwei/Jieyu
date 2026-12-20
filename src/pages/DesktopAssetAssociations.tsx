@@ -132,7 +132,7 @@ export function DesktopAssetAssociations({
                           </p>
                         )}
                         {readOnly && entry.location?.available && (
-                          <PanelButton variant="ghost" onClick={() => void model.open(entry)}>
+                          <PanelButton variant="subtle" onClick={() => void model.open(entry)}>
                             {t(
                               locale,
                               entry.origin === 'link' && entry.location.target.kind === 'manuscript'

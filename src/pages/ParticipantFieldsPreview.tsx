@@ -38,7 +38,9 @@ function PreviewContent({
     return (
       <>
         <p role="alert">{t(locale, 'app.assets.previewFailed')}</p>
-        <PanelButton onClick={retry}>{t(locale, 'app.dashboard.retry')}</PanelButton>
+        <PanelButton variant="subtle" icon="RotateCcw" onClick={retry}>
+          {t(locale, 'app.dashboard.retry')}
+        </PanelButton>
       </>
     );
   if (!preview) return <p role="status">{t(locale, 'app.assets.checking')}</p>;
@@ -101,8 +103,14 @@ export function ParticipantFieldsPreview({
       closeLabel={t(locale, 'app.dashboard.close')}
       footer={
         <>
-          <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
-          {original && <PanelButton onClick={onEdit}>{fieldLabel(locale, 'editLink')}</PanelButton>}
+          <PanelButton variant="subtle" onClick={onClose}>
+            {t(locale, 'app.dashboard.close')}
+          </PanelButton>
+          {original && (
+            <PanelButton variant="subtle" onClick={onEdit}>
+              {fieldLabel(locale, 'editLink')}
+            </PanelButton>
+          )}
         </>
       }
     >
@@ -117,7 +125,7 @@ export function ParticipantFieldsPreview({
       ) : decodeFailed ? (
         <>
           <p role="alert">{t(locale, 'app.assets.decodeFailed')}</p>
-          <PanelButton onClick={() => setDecodeFailed(false)}>
+          <PanelButton variant="subtle" icon="RotateCcw" onClick={() => setDecodeFailed(false)}>
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         </>
