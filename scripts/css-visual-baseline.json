@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T06:00:47.239Z",
-  "aggregate": "f31aa6fdae264fbb9b84422762486727ed8f569fd828a02ca91e4467c68573cb",
+  "generatedAt": "2026-12-20T06:22:05.256Z",
+  "aggregate": "8f9a9c8f45a48e347043aa2ac9715568d746c964e47df53a3dd16ee7471216e3",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -35,7 +35,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-collection-state.css": "1d7de52555d7f6cd4ea9ad4e247c16cb4d60a4de87bcdad467f47a761ed66ba6",
     "src/styles/pages/desktop-dashboard.css": "e23b719c1a9292604f2ca6bc16f3c725fe2cd610e0e647d47661d2ce30cff1bf",
-    "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
+    "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd10dd3745dab7fd0c5d41d62b226364d9eb1edde655f2bcdf9",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-language-directory.css": "e07662d4166cd12a5abd96fcbdfb3b65ccede8c608bbf054c8670159bbb55761",
     "src/styles/pages/desktop-media-picker.css": "5e1c1f12e81d6f04411cdda21d73f9b38154a2e53f59bdd7cbb3974e0b392aec",
@@ -60,7 +60,7 @@
     "src/styles/pages/orthography-manager-panel.css": "0d45339a278403612a046d2696814914d104a604e73724a7464799c500e25cf2",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
     "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0e044c430f23f2f1a645e273cd269cf3f493a69b9d27eb1f5",
-    "src/styles/pages/timeline/time-ruler.css": "766677b25e9307da1838b55e12f09bbbcffe502b4432315b44bc1bb70fb8a825",
+    "src/styles/pages/timeline/time-ruler.css": "a532eb9d61e655ae7c604cb2fe10f2395aa4500d7bf2badba387fb5e79a65222",
     "src/styles/pages/timeline/timeline-a11y.css": "3e0cd93cae83f98f4dc552159e7a4a0856d0b55587dd64e1e039bc29949f1b80",
     "src/styles/pages/timeline/timeline-annotation.css": "8de44a5cc6bfd82c8a58254564ddc64ee2d95095b352310b942c336ddd5826b9",
     "src/styles/pages/timeline/timeline-axis-status.css": "ab9cbfa5d37fc6c431145b19426cf331bd95b76654b492d5132330cf76301114",

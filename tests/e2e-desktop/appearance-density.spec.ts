@@ -68,6 +68,33 @@ async function capture(page: Page, name: string) {
     });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect.soft(overflow, name).toBeLessThanOrEqual(0);
+    if (
+      process.env.JIEYU_QA_RECORDING &&
+      (await page.locator('html[data-appearance="qing"] .desktop-tx-ruler').count())
+    ) {
+      const labels = page.locator('.desktop-tx-ruler .time-ruler-label-text:visible');
+      const boxes = await labels.evaluateAll((els) =>
+        els.map((el) => {
+          const { left, right } = el.getBoundingClientRect();
+          return { left, right };
+        }),
+      );
+      expect(boxes.length).toBeGreaterThan(1);
+      if (
+        await page
+          .locator('audio')
+          .first()
+          .evaluate((el: HTMLAudioElement) => el.duration >= 3600)
+      ) {
+        const ruler = (await page.locator('.desktop-tx-ruler .time-ruler-overlay').boundingBox())!;
+        expect.soft(boxes[0]!.left, name).toBeGreaterThanOrEqual(ruler.x);
+        expect
+          .soft(boxes[boxes.length - 1]!.right, name)
+          .toBeLessThanOrEqual(ruler.x + ruler.width);
+      }
+      for (let i = 1; i < boxes.length; i++)
+        expect.soft(boxes[i]!.left - boxes[i - 1]!.right, name).toBeGreaterThan(4);
+    }
     await page.screenshot({
       path: test.info().outputPath(name + '-' + colorScheme + '.png'),
       scale: 'css',
@@ -76,7 +103,7 @@ async function capture(page: Page, name: string) {
 }
 for (const palette of ['qing', 'ink']) {
   test('palette density ' + palette, async () => {
-    test.setTimeout(count === 2000 ? 420_000 : 120_000);
+    test.setTimeout(count === 2000 || process.env.JIEYU_QA_RECORDING ? 420_000 : 120_000);
     test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
     const folder = mkdtempSync(join(tmpdir(), 'jy-density-'));
     let app: Awaited<ReturnType<typeof launch>> | undefined;
@@ -182,12 +209,22 @@ for (const palette of ['qing', 'ink']) {
         await home.click();
         await page.getByRole('button', { name: 'Clip', exact: true }).click();
         await expect(page.locator('.timeline-annotation').first()).toBeVisible();
+        // Audio metadata can precede decoded waveform readiness by several seconds.
+        await expect(page.locator('.desktop-tx-play')).toBeEnabled({
+          timeout: recording ? 90000 : 10000,
+        });
         if (enlarged) {
           await page.keyboard.press('Tab');
           const history = page.locator('.desktop-tx-workspace .desktop-history-trigger');
           await history.focus();
           await expect(history).toHaveCSS('outline-offset', '2px');
           await capturePanelThemes(history, 'density-history', { target: history, inset: false });
+          const fold = page.locator('.desktop-tx-header-fold');
+          await fold.focus();
+          await capturePanelThemes(page.locator('.desktop-tx-ruler'), 'hour-ruler', {
+            target: fold,
+            inset: false,
+          });
           const snap = page.locator('.desktop-tx-wave-snap');
           await snap.focus();
           await capturePanelThemes(page.locator('.desktop-tx-waveband'), 'density-wave', {
@@ -211,8 +248,13 @@ for (const palette of ['qing', 'ink']) {
               await e.play();
             }, fraction);
             await expect
-              .poll(() => media.evaluate((e: HTMLAudioElement) => e.currentTime / e.duration))
-              .toBeGreaterThan(fraction + 0.001);
+              .poll(() =>
+                media.evaluate(
+                  (e: HTMLAudioElement, f) => e.currentTime - e.duration * f,
+                  fraction,
+                ),
+              )
+              .toBeGreaterThan(0.5);
             await media.evaluate((e: HTMLAudioElement) => e.pause());
             await shot(name);
           }

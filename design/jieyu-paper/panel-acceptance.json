@@ -2898,18 +2898,10 @@
     "files": {
       "src/pages/DesktopAssetForm.tsx": "08c234bec0bf4d6a",
       "src/pages/DesktopCaptureFields.tsx": "33144a7822d49279",
-      "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab",
       "src/pages/DesktopAssetLanguages.tsx": "09f98f84b3fc50aa"
     },
     "keyboard": "逐项聚焦语言、采集时间地点和页脚，保存后焦点回到查看来源资料。",
     "error": "结束日期早于开始值时定位结束日期。仅填写纬度零时聚焦经度，补齐后保存并重开核对。",
-    "exceptions": {
-      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
-      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
-      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
-      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
-      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
-    },
     "related": [
       {
         "scope": "fieldwork-asset",
@@ -5380,6 +5372,49 @@
     "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。",
     "exceptions": {
       "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+    }
+  },
+  {
+    "scope": "hour-ruler",
+    "spec": "tests/e2e-desktop/appearance-density.spec.ts",
+    "capturedAt": "2026-12-20T06:22:59.351Z",
+    "light": {
+      "image": "d67e927d21a3f556",
+      "focused": 1
+    },
+    "dark": {
+      "image": "34fcf65f1029ff12",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/timeline/time-ruler.css": "a532eb9d61e655ae"
+    },
+    "keyboard": "检查时间尺层头折叠按钮的明暗键盘焦点。",
+    "error": "实录超过三小时，140% 字号与窄窗核对相邻时间码间距和右端裁切。"
+  },
+  {
+    "scope": "metadata-recovery",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-20T06:23:37.125Z",
+    "light": {
+      "image": "88a2de393bda303a",
+      "focused": 1
+    },
+    "dark": {
+      "image": "18aaf8c2462fc519",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd1"
+    },
+    "keyboard": "800×568 用 Tab 聚焦查询保存结果，提示未关闭时按 Enter，核对来源和返回后的修订。",
+    "error": "未确认提示保持底部 64px，检查中英文弹窗的查询按钮和提示无交叠。",
+    "exceptions": {
+      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
+      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
+      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
+      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
+      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
     }
   }
 ]
