@@ -31,7 +31,6 @@ export function onPointKeyDown(
   if (
     input.fromNavigation &&
     event.key !== 'Escape' &&
-    document.documentElement.dataset.appearance === 'qing' &&
     !(target instanceof Element && target.closest('.desktop-tx-pin__mark'))
   )
     return;

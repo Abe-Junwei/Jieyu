@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { timelineDescription, timelineElement, revealTimelineTarget } from './desktopTimelineFocus';
 import { edgeKeyAction } from '../desktop/edgeKeys';
 import { playbackKeyAction } from '../desktop/playbackKeys';
@@ -28,14 +28,7 @@ export function useDesktopTimelineNavigation(
     stop: () => void;
   },
 ): TimelineNavigation {
-  const [qing, setQing] = useState(() => document.documentElement.dataset.appearance === 'qing');
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    const observer = new MutationObserver(() => setQing(root.dataset.appearance === 'qing'));
-    observer.observe(root, { attributes: true, attributeFilter: ['data-appearance'] });
-    return () => observer.disconnect();
-  }, []);
-  const enabled = qing && !props.paired;
+  const enabled = !props.paired;
   const { layers, units, layerId, duration, hasAudio } = props;
   const includePoints =
     !!props.pointsApi && !props.sourceAlign?.gesture && !props.sourceAlign?.blockedReason;
@@ -95,7 +88,7 @@ export function useDesktopTimelineNavigation(
     const el = timelineElement(props.tierRootRef?.current, card);
     if (!el && hasAudio) return;
     props.onLeave(() => {
-      if ((el && !el.isConnected) || document.documentElement.dataset.appearance !== 'qing') return;
+      if (el && !el.isConnected) return;
       if (!vertical) anchor.current = midpoint(card);
       lead.current = card.unitId;
       // The no-audio layout mounts distant cards only after the selection has moved.
@@ -197,11 +190,7 @@ export function useDesktopTimelineNavigation(
         state.openEdit(
           card,
           card.unit.text,
-          () =>
-            editRequest.current === request &&
-            el.isConnected &&
-            document.activeElement === el &&
-            document.documentElement.dataset.appearance === 'qing',
+          () => editRequest.current === request && el.isConnected && document.activeElement === el,
         );
       }
       return;

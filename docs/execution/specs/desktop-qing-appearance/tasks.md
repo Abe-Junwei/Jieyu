@@ -57,4 +57,4 @@ depends_on:
 - 对读从 F2 和 Enter 编辑，验证取消、提交及撤销重做。时间轴由句段搜索定位，核对 E 和方向键粗细调节及还原。拆分、合并分别取消、提交，再验证撤销后两段原文和重做后的段数。
 - 对读菜单底色、播放时间色和多选成员底色按当前外观变量核对。未改动墨色或应用代码。另跑混合输入用例，含层记录、点层、批量编辑、无时间段、快捷键冲突与重开；这些不计入纯键盘路径。未覆盖平台原生对话框、所有条件分支或全部焦点循环。
 - 对读焦点复验：Esc 取消或 Enter 提交返回原单元格时，青绿立即显示与 Tab 相同的焦点环。墨色维持原行为，Shift+Tab 后再 Tab 可见。亮暗各验两套外观，均核对正文、焦点落点和轮廓。此前的时间轴验收通过搜索选段。新建转写稿的导入单选框按当前外观的品牌实色检查。
-- 青绿时间轴第一批采用 B，见 `tests/e2e-desktop/timeline-navigation.spec.ts`。使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 和 grep `timeline keyboard` 复验十层、跨层、播放、原文提交与译文取消、边界、菜单、缩放和重开。墨色对照检查无新增卡片停靠点。 第二批见 `timeline-navigation-extended.spec.ts`，同配置用 `extended timeline keys` 检查范围、点层、待对齐段、纯文稿和墨色对照。另加 `JIEYU_NAV_HOUR=1` 和 grep `extended timeline keys qing` 检查合成小时音频。可访问描述为自动断言，未人工听读。
+- 青绿、墨色时间轴均采用 B，第一批见 `tests/e2e-desktop/timeline-navigation.spec.ts`。使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1` 和 grep `timeline keyboard` 复验十层、跨层、播放、原文提交与译文取消、边界、菜单、缩放和重开。两种外观均检查单一 Tab 入口。第二批见 `timeline-navigation-extended.spec.ts`，同配置用 `extended timeline keys` 检查范围、点层、待对齐段、纯文稿和焦点返回。另加 `JIEYU_NAV_HOUR=1` 和 grep `extended timeline keys` 检查合成小时音频。可访问描述为自动断言，未人工听读。

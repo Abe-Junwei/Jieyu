@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
-import { keys } from './appearance-commands.fixtures';
+import { keys, chooseAppearance } from './appearance-commands.fixtures';
 import {
   chosenSessionId,
   clipLayer,
@@ -14,7 +14,7 @@ import {
 } from './project-flow.fixtures';
 
 for (const theme of ['light', 'dark'] as const)
-  for (const appearance of ['qing', 'ink']) {
+  for (const appearance of ['qing', 'ink'] as const) {
     test('timeline keyboard ' + appearance + ' ' + theme, async () => {
       test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
       test.setTimeout(55000);
@@ -28,11 +28,12 @@ for (const theme of ['light', 'dark'] as const)
         const page = await app.firstWindow();
         await page.setViewportSize({ width: 1120, height: 760 });
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-        const { press, go, open, close, timeline, shot, clip } = keys(page);
+        const { press, go, open, timeline, shot, clip } = keys(page);
         await open(
           page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }),
         );
         await expect(clip).toBeVisible();
+        await chooseAppearance(page, appearance);
         const session = await chosenSessionId(app);
         const { layerId } = await clipLayer(page, session);
         const manuscripts = await desktopCall<{ id: string; title: { und: string } }[]>(
@@ -67,19 +68,11 @@ for (const theme of ['light', 'dark'] as const)
           textLayerId: translation.id,
           text: 'Translated one',
         });
-        if (appearance === 'ink') {
-          await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
-          await go(page.locator('.desktop-palette input[value="qing"]'));
-          await press('ArrowLeft');
-          await expect(page.locator('.desktop-palette input[value="ink"]')).toBeChecked();
-          await close();
-        }
         await timeline();
         const cards = page.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
         const stops = page.locator('.desktop-tx-lane .timeline-annotation[tabindex="0"]');
         await expect(cards).toHaveCount(20, { timeout: 4000 });
-        await expect(stops).toHaveCount(appearance === 'ink' ? 0 : 1, { timeout: 2000 });
-        if (appearance === 'ink') return;
+        await expect(stops).toHaveCount(1, { timeout: 2000 });
         const one = cards.nth(0),
           two = cards.nth(1),
           translated = cards.nth(2);
@@ -244,10 +237,13 @@ for (const theme of ['light', 'dark'] as const)
         app = await launch('timeline-nav-reopen', undefined, undefined, undefined, 'zh-CN');
         await stubFolderDialog(app, folder);
         const reopened = await app.firstWindow();
+        await reopened.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
         const after = keys(reopened);
         await after.open(
           reopened.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }),
         );
+        await expect(after.clip).toBeVisible();
+        await chooseAppearance(reopened, appearance);
         await after.timeline();
         const restored = reopened.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
         await expect(restored.first()).toHaveText('Revised', { timeout: 4000 });

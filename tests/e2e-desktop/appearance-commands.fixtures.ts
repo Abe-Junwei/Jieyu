@@ -94,11 +94,8 @@ export async function confirmEdit(
   await expect(cards).toHaveCount(count, { timeout: 4000 });
 }
 
-export async function editPaired(
-  page: Page,
-  { paired, press, shot, go, inspect, close, open }: ReturnType<typeof keys>,
-  appearance: 'ink' | 'qing',
-) {
+export async function chooseAppearance(page: Page, appearance: 'ink' | 'qing') {
+  const { open, go, press, close } = keys(page);
   if (appearance === 'ink') {
     await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
     await go(page.locator('.desktop-palette input[value="qing"]'));
@@ -106,7 +103,15 @@ export async function editPaired(
     await expect(page.locator('.desktop-palette input[value="ink"]')).toBeChecked();
     await close();
     await expect(page.locator('html')).not.toHaveAttribute('data-appearance', 'qing');
-  }
+  } else await expect(page.locator('html')).toHaveAttribute('data-appearance', 'qing');
+}
+
+export async function editPaired(
+  page: Page,
+  { paired, press, shot, go, inspect, close }: ReturnType<typeof keys>,
+  appearance: 'ink' | 'qing',
+) {
+  await chooseAppearance(page, appearance);
   const outline = appearance === 'qing' ? 'solid' : 'none';
   const cell = await paired();
   await press('F2');

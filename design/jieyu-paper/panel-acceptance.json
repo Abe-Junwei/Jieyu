@@ -5388,19 +5388,19 @@
   {
     "scope": "timeline-keyboard-scroll",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-20T07:52:00.484Z",
+    "capturedAt": "2026-12-20T08:18:34.342Z",
     "light": {
-      "image": "973f259193ebbf3b",
+      "image": "49b35abc93221944",
       "focused": 1
     },
     "dark": {
-      "image": "318af4ee4e9dc7df",
+      "image": "d9203c08ed402348",
       "focused": 1
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "44124352e2fff88e"
+      "src/styles/pages/desktop-transcription-workspace.css": "059b345f5b1dd397"
     },
-    "keyboard": "亮暗连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
+    "keyboard": "墨色与青绿亮暗均连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
     "error": "修正最下层获得焦点却不可见的情况，验证末层与首层均能回到视口，横向移动不跳转录音。",
     "exceptions": {
       "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"

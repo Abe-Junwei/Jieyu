@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, cpSync, mkdtempSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
-import { keys } from './appearance-commands.fixtures';
+import { keys, chooseAppearance } from './appearance-commands.fixtures';
 import {
   chosenSessionId,
   clipLayer,
@@ -196,7 +196,7 @@ async function hourNavigation(page: Page, session: string) {
   expect(await audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBe(0);
 }
 for (const theme of ['light', 'dark'] as const)
-  for (const appearance of ['qing', 'ink']) {
+  for (const appearance of ['qing', 'ink'] as const) {
     test('extended timeline keys ' + appearance + ' ' + theme, async () => {
       test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
       test.setTimeout(60000);
@@ -205,63 +205,41 @@ for (const theme of ['light', 'dark'] as const)
       try {
         cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
         rmSync(join(folder, '.jieyu.lock'), { force: true });
-        const hour = appearance === 'qing' && process.env.JIEYU_NAV_HOUR === '1';
+        const hour = process.env.JIEYU_NAV_HOUR === '1';
         if (hour) hourClip(folder);
         await stubFolderDialog(app, folder);
         await rememberChosenSession(app);
         const page = await app.firstWindow();
         await page.setViewportSize({ width: 1120, height: 820 });
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-        const { press, go, open, close, timeline, shot, clip } = keys(page);
+        const { press, go, open, timeline, shot, clip } = keys(page);
         await open(
           page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }),
         );
         await expect(clip).toBeVisible();
+        await chooseAppearance(page, appearance);
         const session = await chosenSessionId(app);
         if (hour) {
           await hourNavigation(page, session);
           return;
         }
         const layerId = await seed(page, session);
-        if (appearance === 'ink') {
-          await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
-          await go(page.locator('.desktop-palette input[value="qing"]'));
-          await press('ArrowLeft');
-          await expect(page.locator('.desktop-palette input[value="ink"]')).toBeChecked();
-          await close();
-        }
         await timeline();
         await expect(page.locator('.desktop-tx-pin__mark')).toHaveCount(2, { timeout: 4000 });
         const cards = page.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
-        if (appearance === 'ink') {
-          await expect(cards.first()).toHaveAttribute('tabindex', '-1');
-          await expect(page.locator('.desktop-tx-pin__mark').first()).not.toHaveAttribute(
-            'tabindex',
-            '-1',
-          );
-          await expect(page.locator('.desktop-tx-alignment-content').first()).not.toHaveAttribute(
-            'tabindex',
-            '-1',
-          );
-        } else {
-          const original = await desktopCall(page, session, 'units.list', { layerId });
-          await checkMixed(page);
-          const units = await desktopCall<{ text: string; startMs: number | null }[]>(
-            page,
-            session,
-            'units.list',
-            { layerId },
-          );
-          expect(units.map((u) => u.text)).toEqual(['one', 'Pending A', 'Pending B', 'two']);
-          expect(units).toEqual(original);
-        }
+        const original = await desktopCall(page, session, 'units.list', { layerId });
+        await checkMixed(page);
+        const units = await desktopCall<{ text: string; startMs: number | null }[]>(
+          page,
+          session,
+          'units.list',
+          { layerId },
+        );
+        expect(units.map((u) => u.text)).toEqual(['one', 'Pending A', 'Pending B', 'two']);
+        expect(units).toEqual(original);
         await page.getByRole('link', { name: /^(首页|Home)$/ }).click();
         await page.getByRole('button', { name: 'Notebook', exact: true }).click();
         await expect(cards.first()).toBeVisible({ timeout: 5000 });
-        if (appearance === 'ink') {
-          await expect(cards.first()).toHaveAttribute('tabindex', '-1');
-          return;
-        }
         await go(cards.first());
         await press('End');
         const last = cards.filter({ hasText: /Paragraph 55/ });
