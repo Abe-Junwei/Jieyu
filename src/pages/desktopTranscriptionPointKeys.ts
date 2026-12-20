@@ -11,6 +11,7 @@ export function onPointKeyDown(
   input: {
     layers: readonly PointLayer[] | undefined;
     selected: PointRef | null;
+    fromNavigation?: boolean;
     editingId: string | null;
     menuOpen: boolean;
     dragging: boolean;
@@ -26,6 +27,14 @@ export function onPointKeyDown(
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
   const target = event.target;
+  // Tab leaves the marker selected, but other controls own their keys.
+  if (
+    input.fromNavigation &&
+    event.key !== 'Escape' &&
+    document.documentElement.dataset.appearance === 'qing' &&
+    !(target instanceof Element && target.closest('.desktop-tx-pin__mark'))
+  )
+    return;
   if (
     target instanceof Element &&
     (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ||

@@ -537,8 +537,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "a7479a912059310b",
-      "src/pages/DesktopTranscriptionLane.tsx": "ccd80fed36fe9e13"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "a7479a912059310b"
     },
     "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
     "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
@@ -2815,13 +2814,14 @@
     ]
   },
   {
-    "scope": "pending-assign",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+    "scope": "timeline-pending-keys",
+    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
     "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7c7638f3a6a6f0cf"
+      "src/pages/DesktopUntimedPendingGroups.tsx": "62b328a3ba6b7b8e",
+      "src/pages/DesktopTranscriptionLane.tsx": "8113c75625cf388b"
     },
-    "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
-    "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
+    "keyboard": "同层双向扩选和收缩，Esc 保留焦点段，待对齐行 F2 再 Esc 返回。纯文稿首尾跨视口移动。",
+    "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。",
     "exceptions": {
       "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
       "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
@@ -2833,16 +2833,18 @@
       "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
       "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
       "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
-      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
+      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
+      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
     },
-    "capturedAt": "2026-12-12T14:18:03.816Z",
+    "capturedAt": "2026-12-20T08:09:45.913Z",
     "light": {
-      "image": "5ec06fe0c5299156",
-      "focused": 5
+      "image": "6eff1aff2303629f",
+      "focused": 1
     },
     "dark": {
-      "image": "4afe184c4b6ba8fe",
-      "focused": 5
+      "image": "df0e5d971c6882f4",
+      "focused": 1
     },
     "related": [
       {
@@ -2858,6 +2860,21 @@
           "focused": 4
         },
         "result": "实际测量开始、结束、取消和保存的对齐。"
+      },
+      {
+        "scope": "pending-assign",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
+        "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
+        "capturedAt": "2026-12-12T14:18:03.816Z",
+        "light": {
+          "image": "5ec06fe0c5299156",
+          "focused": 5
+        },
+        "dark": {
+          "image": "4afe184c4b6ba8fe",
+          "focused": 5
+        }
       }
     ]
   },
@@ -5447,6 +5464,28 @@
       "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
       "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
       "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
+    }
+  },
+  {
+    "scope": "timeline-point-keys",
+    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
+    "capturedAt": "2026-12-20T08:09:46.972Z",
+    "light": {
+      "image": "6369532ff90022e3",
+      "focused": 1
+    },
+    "dark": {
+      "image": "98e0037054cf060e",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionPointTrack.tsx": "0774edcf383a87fd"
+    },
+    "keyboard": "上下进出事件层，左右时间点间移动，Enter 编辑，Esc 返回标记，播放时间保持。",
+    "error": "点层浏览不触发写入，取消编辑复验焦点，未改变原有错误处理。",
+    "exceptions": {
+      "2669b2adc64c6004": "时间点菱形标记保留时间坐标、拖动命中区与原生按压状态。",
+      "e8cdde1c89cfd4c5": "点标签编辑器以时间点定位并自动聚焦，保留原有行内键盘提交和取消。"
     }
   }
 ]

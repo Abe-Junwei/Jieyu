@@ -359,11 +359,17 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     edge: edges.ui.edge !== null,
     clearEdge: edges.clearEdge,
     stop: () => setEditing(null),
-    select: ({ layerId, unitId, unit }) => {
+    select: ({ layerId, unitId, unit, point }, extend) => {
       edges.clearEdge();
       setFocus(layerId === mainId ? null : { layerId, unitId });
       setEditing(null);
-      props.onSelectUnit(unit, undefined, false);
+      if (point) props.pointsApi?.navigatePoint({ layerId, pointId: unitId });
+      else
+        props.onSelectUnit(
+          unit,
+          extend ? { shiftKey: true, metaKey: false, ctrlKey: false } : undefined,
+          false,
+        );
     },
   });
   // A fold that hides the focused layer hands focus to its host and saves the draft first.
@@ -759,6 +765,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         />
       ) : null}
       <DesktopTranscriptionMainPendingGroups
+        navigation={navigation}
         source={props}
         groups={pendingGroups}
         editing={editing}

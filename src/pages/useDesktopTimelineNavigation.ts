@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { timelineDescription, timelineElement, revealTimelineTarget } from './desktopTimelineFocus';
 import { edgeKeyAction } from '../desktop/edgeKeys';
 import { playbackKeyAction } from '../desktop/playbackKeys';
 import { midpoint, neighbor, timelineRows, type TimelineTarget } from './desktopTimelineNavigation';
@@ -11,6 +12,7 @@ import { textKey } from './desktopTranscriptionTextKey';
 export type TimelineNavigation = (
   layerId: string,
   unitId: string,
+  entryOnly?: boolean,
 ) => TimelineAnnotationItemProps['navigation'];
 
 export function useDesktopTimelineNavigation(
@@ -21,7 +23,7 @@ export function useDesktopTimelineNavigation(
     editing: LayerCardRef | null;
     edge: boolean;
     clearEdge: () => void;
-    select: (card: TimelineTarget) => void;
+    select: (card: TimelineTarget, extend: boolean) => void;
     openEdit: (card: LayerCardRef, text: string, current: () => boolean) => void;
     stop: () => void;
   },
@@ -33,82 +35,97 @@ export function useDesktopTimelineNavigation(
     observer.observe(root, { attributes: true, attributeFilter: ['data-appearance'] });
     return () => observer.disconnect();
   }, []);
-  const enabled = qing && props.hasAudio && !props.paired;
-  const { layers, units, layerId, duration } = props;
+  const enabled = qing && !props.paired;
+  const { layers, units, layerId, duration, hasAudio } = props;
+  const includePoints =
+    !!props.pointsApi && !props.sourceAlign?.gesture && !props.sourceAlign?.blockedReason;
   const { rows, lookup } = useMemo(() => {
-    const rows = enabled ? timelineRows(tree, { layers, units, layerId, duration }) : [];
+    const rows = enabled
+      ? timelineRows(tree, { layers, units, layerId, duration, hasAudio, includePoints })
+      : [];
     const lookup = new Map(
       rows.flatMap((row) => row.map((card) => [textKey(card.layerId, card.unitId), card] as const)),
     );
     return { rows, lookup };
-  }, [tree, enabled, layers, units, layerId, duration]);
-  const selected = props.selectedUnitId;
-  const current = selected
-    ? (lookup.get(textKey(state.focus?.layerId ?? layerId ?? '', selected)) ??
-      rows
-        .find((row) => row.some((c) => c.unitId === selected))
-        ?.find((c) => c.unitId === selected))
-    : undefined;
+  }, [tree, enabled, layers, units, layerId, duration, hasAudio, includePoints]);
+  const lead = useRef<string | null>(null);
+  const selected =
+    props.selectedUnitIds.length > 1 && lead.current && props.selectedUnitIds.includes(lead.current)
+      ? lead.current
+      : props.selectedUnitId;
+  const point = props.pointsApi?.selected;
+  const current = point
+    ? lookup.get(textKey(point.layerId, point.pointId))
+    : selected
+      ? (lookup.get(textKey(state.focus?.layerId ?? layerId ?? '', selected)) ??
+        rows
+          .find((row) => row.some((c) => c.unitId === selected))
+          ?.find((c) => c.unitId === selected))
+      : undefined;
   const entry = current ?? rows.find((row) => row[0]?.layerId === layerId)?.[0] ?? rows[0]?.[0];
   const anchor = useRef<number | null>(null);
   const moving = useRef(false);
   // A trip away and back must not reactivate an earlier asynchronous F2 request.
   const editRequest = useRef(0);
-  const returning = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (state.editing || !returning.current) return;
-    const el = returning.current;
-    returning.current = null;
-    if (
-      enabled &&
-      el.isConnected &&
-      (document.activeElement === document.body || el.contains(document.activeElement))
-    )
-      el.focus({ preventScroll: true, focusVisible: true });
-  }, [state.editing, enabled]);
-
-  function reveal(el: HTMLElement, card: TimelineTarget) {
-    const root = props.tierRootRef?.current;
-    const body = el.closest('.desktop-tx-lane__body');
-    if (!root || !body) return;
-    const viewport = root.getBoundingClientRect(),
-      bounds = body.getBoundingClientRect(),
-      box = el.getBoundingClientRect();
-    if (box.top < viewport.top + 4) root.scrollTop += box.top - viewport.top - 4;
-    else if (box.bottom > viewport.bottom - 4) root.scrollTop += box.bottom - viewport.bottom + 4;
-    if (box.left < bounds.left || box.right > bounds.right) {
-      // For a segment wider than the viewport, keep the start and its text visible.
-      const span = bounds.width / props.zoomPxPerSec;
-      props.revealTime?.(Math.min(midpoint(card), card.unit.startTime + span * 0.4));
-    }
+  const returning = useRef<TimelineTarget | null>(null);
+  const previousFocus = useRef<Element | null>(null);
+  function focusTarget(card: TimelineTarget, el: HTMLElement) {
+    moving.current = true;
+    el.focus({ preventScroll: true, focusVisible: true });
+    moving.current = false;
+    revealTimelineTarget(props, el, card);
   }
-
-  function move(card: TimelineTarget, vertical: boolean) {
-    const root = props.tierRootRef?.current;
-    const el = root?.querySelector<HTMLElement>(
-      `.desktop-tx-lane[data-layer-id="${CSS.escape(card.layerId)}"] .timeline-annotation[data-unit-id="${CSS.escape(card.unitId)}"]`,
-    );
-    if (!el) return;
+  useLayoutEffect(() => {
+    const target = returning.current;
+    if (!target || state.editing || props.pointsApi?.editingId) return;
+    returning.current = null;
+    const origin = previousFocus.current;
+    previousFocus.current = null;
+    const el = timelineElement(props.tierRootRef?.current, target);
+    if (
+      el &&
+      enabled &&
+      (document.activeElement === origin ||
+        document.activeElement === document.body ||
+        el.contains(document.activeElement))
+    )
+      focusTarget(target, el);
+  });
+  function move(card: TimelineTarget, vertical: boolean, extend = false) {
+    const el = timelineElement(props.tierRootRef?.current, card);
+    if (!el && hasAudio) return;
     props.onLeave(() => {
-      if (!el.isConnected || document.documentElement.dataset.appearance !== 'qing') return;
+      if ((el && !el.isConnected) || document.documentElement.dataset.appearance !== 'qing') return;
       if (!vertical) anchor.current = midpoint(card);
-      state.select(card);
-      moving.current = true;
-      el.focus({ preventScroll: true, focusVisible: true });
-      moving.current = false;
-      reveal(el, card);
+      lead.current = card.unitId;
+      // The no-audio layout mounts distant cards only after the selection has moved.
+      if (!el) {
+        previousFocus.current = document.activeElement;
+        returning.current = card;
+      }
+      state.select(card, extend);
+      if (el) focusTarget(card, el);
     });
   }
 
-  function handle(e: KeyboardEvent<HTMLDivElement>, card: TimelineTarget) {
+  function handle(e: KeyboardEvent<HTMLElement>, card: TimelineTarget) {
     if (e.nativeEvent.isComposing || e.keyCode === 229) {
       // Keep IME Escape away from the legacy editor handler without cancelling the IME.
-      if (e.target instanceof HTMLElement && e.target.matches('.timeline-annotation-input'))
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.matches(
+          '.timeline-annotation-input,.desktop-tx-alignment-editor,.desktop-tx-pin__input',
+        )
+      )
         e.stopPropagation();
       return;
     }
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.currentTarget;
+    if (el.matches('.desktop-tx-pin__input,.desktop-tx-alignment-editor')) {
+      if (e.key === 'Escape' || (card.point && e.key === 'Enter')) returning.current = card;
+      return;
+    }
     if (e.target !== el) {
       if (
         !(e.target instanceof HTMLElement) ||
@@ -117,11 +134,12 @@ export function useDesktopTimelineNavigation(
         e.shiftKey
       )
         return;
+      if (e.key === 'Enter' && !hasAudio && card.unit.timed === false && props.onNextBody) return;
       if (e.key !== 'Enter' && e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
       const exit = () => {
-        returning.current = el;
+        returning.current = card;
         state.stop();
       };
       if (e.key === 'Escape') {
@@ -138,8 +156,21 @@ export function useDesktopTimelineNavigation(
       } else if (e.key === 'Tab') state.clearEdge();
       return;
     }
+    // A range can have a different primary unit and focused endpoint.
+    if (props.selectedUnitIds.length > 1 && edgeKeyAction(e.nativeEvent) === 'cycleEdge') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const extend = e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
+    if (e.key === 'Escape' && props.selectedUnitIds.length > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      move(card, false);
+      return;
+    }
     if (
-      e.shiftKey ||
+      (e.shiftKey && !extend) ||
       !['Enter', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
         e.key,
       )
@@ -151,6 +182,10 @@ export function useDesktopTimelineNavigation(
     if (e.key === 'Enter' || e.key === 'F2') {
       e.preventDefault();
       e.stopPropagation();
+      if (card.point) {
+        if (!e.repeat) props.pointsApi?.editPoint(card.unitId, card.unit.text);
+        return;
+      }
       if (
         !e.repeat &&
         !props.bodyDisabled &&
@@ -176,15 +211,17 @@ export function useDesktopTimelineNavigation(
     e.stopPropagation();
     const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
     const next = neighbor(rows, card, e.key, anchor.current ?? midpoint(card));
-    if (next && next !== card) move(next, vertical);
+    if (next && next !== card) move(next, vertical, extend && !card.point);
+    else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
   }
 
-  return (layer, id) => {
+  return (layer, id, entryOnly) => {
     if (!enabled) return;
     const card = lookup.get(textKey(layer, id));
-    if (!card) return;
+    if (!card || (entryOnly && entry !== card)) return;
     return {
       tabIndex: entry === card ? 0 : -1,
+      'aria-description': timelineDescription(props, card, current === card),
       onBlur: () => {
         editRequest.current++;
       },
@@ -196,8 +233,9 @@ export function useDesktopTimelineNavigation(
         )
           return;
         anchor.current = midpoint(card);
-        if (current !== card || (!state.focus && card.layerId !== layerId)) move(card, false);
-        else reveal(e.currentTarget, card);
+        if (current !== card || (!card.point && !state.focus && card.layerId !== layerId))
+          move(card, false);
+        else revealTimelineTarget(props, e.currentTarget, card);
       },
       onKeyDownCapture: (e) => handle(e, card),
     };

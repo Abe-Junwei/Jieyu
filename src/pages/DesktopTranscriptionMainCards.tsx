@@ -90,7 +90,9 @@ export function DesktopTranscriptionMainCards({
               pixelFrame,
               textLayout.scrollLeft,
               textLayout.viewportWidth,
-              sameCard(editing, mainCard(unit.id)) || unit.id === props.selectedUnitId,
+              sameCard(editing, mainCard(unit.id)) ||
+                unit.id === props.selectedUnitId ||
+                navigation(props.layerId ?? '', unit.id, true)?.tabIndex === 0,
             )
           )
             return null;
@@ -244,6 +246,7 @@ export function DesktopTranscriptionMainCards({
 
 export function DesktopTranscriptionMainPendingGroups({
   source,
+  navigation,
   groups,
   onPick,
   onCommit,
@@ -253,6 +256,7 @@ export function DesktopTranscriptionMainPendingGroups({
   onStopEdit,
 }: {
   source: ComponentProps<typeof DesktopTranscriptionLane>;
+  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
   groups: readonly UntimedGroup[];
   editing: LayerCardRef | null;
   onStartEdit: (card: LayerCardRef, text: string) => void;
@@ -263,6 +267,7 @@ export function DesktopTranscriptionMainPendingGroups({
 }) {
   return source.layerId && groups.length ? (
     <DesktopUntimedPendingGroups
+      navigation={navigation}
       metadata={source.lanes?.metadata}
       speakerName={source.lanes?.nameOf}
       locale={source.locale}

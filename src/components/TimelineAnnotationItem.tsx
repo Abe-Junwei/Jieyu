@@ -43,8 +43,8 @@ export interface TimelineAnnotationItemProps {
   unitId?: string;
   navigation?:
     | Pick<
-        React.HTMLAttributes<HTMLDivElement>,
-        'tabIndex' | 'onFocus' | 'onBlur' | 'onKeyDownCapture'
+        React.HTMLAttributes<HTMLElement>,
+        'aria-description' | 'tabIndex' | 'onFocus' | 'onBlur' | 'onKeyDownCapture'
       >
     | undefined;
   left: number | string;

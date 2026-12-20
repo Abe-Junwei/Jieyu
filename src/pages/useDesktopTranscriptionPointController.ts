@@ -36,6 +36,7 @@ export function useDesktopTranscriptionPointController(input: PointControllerInp
   const [menu, setMenu] = useState<PointMenuState | null>(null);
   const dragOrigin = useRef<{ pointId: string; layerId: string; timeMs: number } | null>(null);
   const stopDrag = useRef<(() => void) | null>(null);
+  const keyboardPoint = useRef<PointRef | null>(null);
   const editVersion = useRef(0);
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export function useDesktopTranscriptionPointController(input: PointControllerInp
     const onKey = (event: KeyboardEvent) => {
       if (live.current.suspended) return;
       onPointKeyDown(event, {
+        fromNavigation: selected !== null && keyboardPoint.current === selected,
         layers: live.current.layers,
         selected,
         editingId,
@@ -86,11 +88,12 @@ export function useDesktopTranscriptionPointController(input: PointControllerInp
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  function pick(ref: PointRef, timeMs: number) {
+  function pick(ref: PointRef, timeMs?: number) {
     live.current.clearUnitSelection();
+    keyboardPoint.current = timeMs === undefined ? ref : null;
     setSelected(ref);
     setMenu(null);
-    live.current.seekTo(timeMs / 1000);
+    if (timeMs !== undefined) live.current.seekTo(timeMs / 1000);
   }
 
   function cancelEdit() {
@@ -198,6 +201,9 @@ export function useDesktopTranscriptionPointController(input: PointControllerInp
 
   return {
     selected,
+    navigatePoint: (ref: PointRef) => {
+      if (!live.current.suspended) pick(ref);
+    },
     editingId,
     draft,
     drag,

@@ -42,7 +42,7 @@ test('shared identities precede parent links, then nearest interval', () => {
   expect(neighbor([[a], [wide, child]], a, 'ArrowDown', 4)).toBe(child);
   expect(neighbor([[a, b], [child]], child, 'ArrowUp', 2)).toBe(a);
 });
-test('the visible tree omits folded, point, audio and untimed-only rows', () => {
+test('the visible tree skips folded, unavailable point and audio rows but retains pending units', () => {
   const layers = ['main', 'folded', 'point', 'audio', 'pending'].map((id) => ({
     id,
     name: { und: id },
@@ -64,7 +64,24 @@ test('the visible tree omits folded, point, audio and untimed-only rows', () => 
     layers,
     layerId: 'main',
     duration: 9,
-    units: [b.unit, a.unit, { ...b.unit, id: 'u', timed: false }],
+    units: [a.unit, { ...b.unit, id: 'u', timed: false }, b.unit],
   });
-  expect(rows.map((row) => row.map((x) => x.unitId))).toEqual([['a', 'b']]);
+  expect(rows.map((row) => row.map((x) => x.unitId))).toEqual([['a', 'u', 'b'], ['pending']]);
+});
+
+test('points use the closest timestamp and retain the original vertical anchor', () => {
+  const early = { ...target('points', 'early', 0.2, 0.2), point: true };
+  const late = { ...target('points', 'late', 2.6, 2.6), point: true };
+  const rows = [
+    [a, b],
+    [early, late],
+  ];
+  expect(neighbor(rows, b, 'ArrowDown', midpoint(b))).toBe(late);
+  expect(neighbor(rows, late, 'ArrowUp', midpoint(b))).toBe(b);
+});
+test('untimed paragraphs use document position without fabricated timestamp matches', () => {
+  const paragraph = { ...a, position: 2, unit: { ...a.unit, timed: false } };
+  const first = { ...wide, position: 1 };
+  const second = { ...target('translation', 't', 30, 40), position: 2 };
+  expect(neighbor([[paragraph], [first, second]], paragraph, 'ArrowDown', 0)).toBe(second);
 });
