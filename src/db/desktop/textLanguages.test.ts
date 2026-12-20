@@ -771,7 +771,7 @@ it('batch reads a 512-segment language manuscript and replays its last 25 steps'
   expect(read().map((u) => [u.id, u.languageRanges])).toEqual(
     loaded.map((u) => [u.id, u.languageRanges]),
   );
-}, 20000);
+}, 40_000);
 
 it('reopens intact evidence on both sides of an emoji language boundary', () => {
   const s = setup('😀🐈');

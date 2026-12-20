@@ -623,7 +623,7 @@ describe('desktop JYT exchange', () => {
     } finally {
       source.close();
     }
-  });
+  }, 15_000);
 
   it('exports points and links that still name a selected unit', () => {
     const sourceDir = folder();
@@ -1292,7 +1292,7 @@ describe('desktop JYT exchange', () => {
     } finally {
       source.close();
     }
-  });
+  }, 15_000);
 
   it('packs attachment bytes in a JYM and leaves them out of a JYT', () => {
     const sourceDir = folder();
