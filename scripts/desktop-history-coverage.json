@@ -5860,7 +5860,7 @@
       "count": 1,
       "cases": ["speakers.create|directory|desktop:call"]
     },
-    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|sql:prepare:06e4ac6b45e3": {
+    "src/db/desktop/peopleIntegrity.ts#assertPeopleIntegrity|sql:prepare:56ef4e1546c5": {
       "count": 1,
       "cases": ["speakers.create|directory|desktop:call"]
     },
@@ -7519,6 +7519,25 @@
     "src/db/desktop/participantWriteRows.ts#readState.data|domain-call:participantData": {
       "count": 1,
       "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/desktopInputChecks.ts#checkParticipantSave|domain-call:isParticipantYears": {
+      "count": 2,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#draft|domain-call:isParticipantYears": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRelations.ts#applyRelations|domain-call:isParticipantYears": {
+      "count": 1,
+      "cases": ["participants.save|edit|desktop:call"]
+    },
+    "src/db/desktop/peopleIntegrity.ts#checkPeoplePayload|domain-call:isParticipantYears": {
+      "count": 2,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
     },
     "src/db/desktop/participantWriteRows.ts#draft|domain-call:reserveCode": {
       "count": 2,

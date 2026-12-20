@@ -431,3 +431,50 @@ it.each(['zh-CN', 'en-US'] as const)(
     });
   },
 );
+
+it('accepts optional decimal years but rejects invalid counts without rounding', () => {
+  const detail = fixture();
+  detail.data.languages = [{ ...newLanguage(), externalLabel: 'Local', acquiredAge: 0 }];
+  const change = mount(detail);
+  for (const text of ['0', '0.5', '1.5', '12.5', '16', '']) {
+    for (const label of ['受教育年限', '现居地居住年限', '指定年龄']) {
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      fill(label, text);
+      expect(input.validity.valid).toBe(true);
+      expect(input.value).toBe(text);
+    }
+    const value = text === '' ? null : Number(text);
+    const draft = change.mock.lastCall?.[0];
+    expect(draft).toMatchObject({
+      fields: { schoolYears: value, residenceYears: value },
+      languages: [{ acquiredAge: value }],
+    });
+    expect(validateParticipantFields(draft, detail)).toBeNull();
+  }
+  for (const value of [-0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const key of ['schoolYears', 'residenceYears'])
+      expect(validateParticipantFields({ ...detail.data, fields: { [key]: value } }, detail)).toBe(
+        key,
+      );
+    const row = detail.data.languages[0]!;
+    expect(
+      validateParticipantFields(
+        { ...detail.data, languages: [{ ...row, acquiredAge: value }] },
+        detail,
+      ),
+    ).toBe('acquisition-' + row.id);
+  }
+});
+
+it('distinguishes an incomplete numeric input from clearing the field', () => {
+  const detail = fixture();
+  const change = mount(detail);
+  const input = screen.getByLabelText('受教育年限') as HTMLInputElement;
+  // Chromium returns an empty string for both states. Only badInput distinguishes them.
+  Object.defineProperty(input.validity, 'badInput', { value: true, configurable: true });
+  fireEvent.input(input);
+  expect(validateParticipantFields(change.mock.lastCall?.[0], detail)).toBe('schoolYears');
+  Object.defineProperty(input.validity, 'badInput', { value: false, configurable: true });
+  fireEvent.input(input);
+  expect(change.mock.lastCall?.[0].fields.schoolYears).toBeNull();
+});

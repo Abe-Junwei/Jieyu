@@ -46,7 +46,7 @@ export const invalidRevisions = (
   GROUP BY key HAVING count(*)<>1 OR key NOT IN ('${fields.join("','")}')
     OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)`;
 export const validYears = (name: string) => `(${name} IS NULL OR
-  (typeof(${name})='integer' AND ${name} BETWEEN 0 AND 9007199254740991))`;
+  (typeof(${name})='real' AND ${name} BETWEEN 0 AND 9007199254740991))`;
 export const counters = {
   project: ['roster_revision', 'person_high_water'],
   speakers: ['profile_revision', 'evidence_revision'],

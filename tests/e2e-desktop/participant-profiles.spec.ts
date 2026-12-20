@@ -299,6 +299,24 @@ if (
         await page.keyboard.press('Escape');
         await expect(viewEvidence).toBeFocused();
         await consent.selectOption('granted');
+        const field = (name: string) => content.getByLabel(name, { exact: true });
+        await field(zh ? '现居地居住年限' : 'Years at current residence').fill('1.5');
+        await field(zh ? '受教育年限' : 'Years of education').fill('12.5');
+        await languages.click();
+        await addLanguage.click();
+        await field(zh ? '语言' : 'Language').selectOption('external');
+        await field(zh ? '项目外语言' : 'Language outside this project').fill('Regional');
+        await content
+          .getByRole('combobox', { name: zh ? '习得年龄' : 'Age acquired', exact: true })
+          .selectOption('specificAge');
+        const age = content.getByRole('spinbutton', { name: /^(指定年龄|Specific age)/ });
+        await age.press('-');
+        await submit.click();
+        await expect(age).toHaveAttribute('aria-invalid', 'true', { timeout: 3500 });
+        await capturePanelThemes(content, 'participant-years-error');
+        await age.press('Backspace');
+        await age.pressSequentially('0.5');
+        await expect(age).toHaveValue('0.5');
         await submit.click();
         await expect(heading).toHaveText('Nima');
         await alias.fill('Temporary');
@@ -496,6 +514,10 @@ if (
           { id: speakerId },
         );
         expect(first.data.evidence).toMatchObject([{ startMs: 500, endMs: 1250 }]);
+        expect(first.data.fields).toMatchObject({ residenceYears: 1.5, schoolYears: 12.5 });
+        expect(first.data.languages).toMatchObject([
+          { externalLabel: 'Regional', acquiredAge: 0.5 },
+        ]);
         const detail = await desktopCall<ParticipantDetail>(
           reopened,
           restored,

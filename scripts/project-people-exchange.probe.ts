@@ -40,7 +40,10 @@ export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
   }
   for (const row of tables.speakers ?? []) {
     for (const key of ['school_years', 'residence_years']) {
-      if (row[key] !== null && (!Number.isSafeInteger(row[key]) || Number(row[key]) < 0))
+      if (
+        row[key] !== null &&
+        (typeof row[key] !== 'number' || !(row[key] >= 0 && row[key] <= Number.MAX_SAFE_INTEGER))
+      )
         throw Error('invalid profile years');
     }
   }

@@ -1,3 +1,4 @@
+import { isParticipantYears } from '../../desktop/participantYears';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { roleNames } from '../../i18n/dictionaries/participantRoles';
@@ -152,9 +153,7 @@ export function applyRelations(
         language.id.trim() === '' ||
         (language.languageId === null) === (language.externalLabel === null) ||
         (language.acquiredAge !== null &&
-          (!Number.isSafeInteger(language.acquiredAge) ||
-            language.acquiredAge < 0 ||
-            language.fromChildhood))
+          (!isParticipantYears(language.acquiredAge) || language.fromChildhood))
       )
         throw Error('participant language is invalid');
       db.prepare(

@@ -1,3 +1,4 @@
+import { isParticipantYears } from '../../desktop/participantYears';
 import { profileFields as fields } from './personFieldNames';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -12,7 +13,7 @@ export const invalidRevisions = (
   GROUP BY key HAVING count(*)<>1 OR key NOT IN ('${fields.join("','")}')
     OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)`;
 export const validYears = (name: string) => `(${name} IS NULL OR
-  (typeof(${name})='integer' AND ${name} BETWEEN 0 AND 9007199254740991))`;
+  (typeof(${name})='real' AND ${name} BETWEEN 0 AND 9007199254740991))`;
 export const counters = {
   project: ['roster_revision', 'person_high_water'],
   speakers: ['profile_revision', 'evidence_revision'],
@@ -36,7 +37,9 @@ export function assertPeopleIntegrity(db: Db) {
   if (
     db
       .prepare(
-        `SELECT 1 FROM speakers WHERE NOT ${validYears('school_years')} OR NOT ${validYears('residence_years')} LIMIT 1`,
+        `SELECT 1 FROM speakers WHERE NOT ${validYears('school_years')} OR NOT ${validYears('residence_years')}
+         UNION ALL SELECT 1 FROM person_languages WHERE NOT ${validYears('acquired_age')}
+           OR (from_childhood=1 AND acquired_age IS NOT NULL) LIMIT 1`,
       )
       .get() !== undefined
   )
@@ -76,7 +79,7 @@ export function assertPeopleIntegrity(db: Db) {
   if (invalid !== undefined) throw Error('invalid participant relationships');
 }
 
-// Check wire types before SQLite affinity can turn text into an integer.
+// Check wire types before SQLite affinity can turn text into a number.
 export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
   for (const row of tables.manuscripts ?? []) {
     if (
@@ -88,7 +91,7 @@ export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
   for (const row of tables.person_languages ?? []) {
     if (
       (row.acquired_age !== null &&
-        (!Number.isSafeInteger(row.acquired_age) || Number(row.acquired_age) < 0)) ||
+        (!isParticipantYears(row.acquired_age) || row.from_childhood !== 0)) ||
       (row.from_childhood !== 0 && row.from_childhood !== 1)
     )
       throw Error('invalid person language');
@@ -147,8 +150,7 @@ export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
     )
       throw Error('invalid birth year');
     for (const key of ['school_years', 'residence_years']) {
-      if (row[key] !== null && (!Number.isSafeInteger(row[key]) || Number(row[key]) < 0))
-        throw Error('invalid profile years');
+      if (row[key] !== null && !isParticipantYears(row[key])) throw Error('invalid profile years');
     }
   }
   for (const row of tables.person_serials ?? [])

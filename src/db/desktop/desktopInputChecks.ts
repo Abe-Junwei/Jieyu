@@ -1,3 +1,4 @@
+import { isParticipantYears } from '../../desktop/participantYears';
 import type { ParticipantSave } from './participantTypes';
 import { capturePeriod } from './capturePeriod';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
@@ -433,6 +434,8 @@ export const profileFields = [
   'notes',
 ] as const;
 
+export { isParticipantYears };
+
 export function checkParticipantSave(raw: Record<string, unknown>): ParticipantSave {
   function invalid(): never {
     throw Error('participant profile is invalid');
@@ -504,15 +507,21 @@ export function checkParticipantSave(raw: Record<string, unknown>): ParticipantS
           text(key);
           text(n);
         }
-      } else if (k === 'birthYear' || k === 'residenceYears' || k === 'schoolYears') number(v);
-      else if (k !== 'code' || id !== null || v !== '') text(v);
+      } else if (k === 'birthYear') number(v);
+      else if (k === 'residenceYears' || k === 'schoolYears') {
+        if (!isParticipantYears(v)) invalid();
+      } else if (k !== 'code' || id !== null || v !== '') text(v);
     }
     if (!Array.isArray(languages) || !Array.isArray(evidence)) invalid();
     for (const v of languages) {
       const item = record(v, ['id', 'fromChildhood', 'acquiredAge', ...levels]);
       text(item.id);
       if (typeof item.fromChildhood !== 'boolean') invalid();
-      number(item.acquiredAge);
+      if (
+        item.acquiredAge !== null &&
+        (!isParticipantYears(item.acquiredAge) || item.fromChildhood)
+      )
+        invalid();
       for (const k of levels) if (item[k] !== null) text(item[k]);
     }
     for (const v of evidence) {

@@ -1,7 +1,7 @@
 {
   "userVersion": 51,
   "applicationId": 1247367242,
-  "schemaSha256": "76977280d1669f788a00b58e2871fd35c58c0d9b4c1a9c24493f341626a4b977",
+  "schemaSha256": "f5fa9ffeb08fe6529ad0595a9709794e1ddbb9f35d5549feb3554c63e601cd9f",
   "journalMode": "delete",
   "migrator": false,
   "rejection": "project.sqlite is not a Jieyu project library",

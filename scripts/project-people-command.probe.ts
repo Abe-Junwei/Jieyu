@@ -181,9 +181,15 @@ export function validate(input: Command) {
             identifier(f.code);
             break;
           case 'birthYear':
+            if (f[key] !== null && (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0))
+              throw Error('invalid number');
+            break;
           case 'schoolYears':
           case 'residenceYears':
-            if (f[key] !== null && (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0))
+            if (
+              f[key] !== null &&
+              (typeof f[key] !== 'number' || !(f[key] >= 0 && f[key] <= Number.MAX_SAFE_INTEGER))
+            )
               throw Error('invalid number');
             break;
           default:

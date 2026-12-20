@@ -58,10 +58,18 @@ export function DraftNumber({ label, value, onChange, error }: ControlProps<numb
       <input
         type="number"
         min="0"
-        step="1"
-        value={value ?? ''}
+        step="any"
+        inputMode="decimal"
+        value={value == null || Number.isNaN(value) ? '' : value}
         aria-invalid={!!error}
-        onChange={(e) => onChange(e.target.value === '' ? null : e.target.valueAsNumber)}
+        onInput={({ currentTarget: input }) => {
+          // Chromium exposes incomplete numbers as an empty value without a change event.
+          if (input.validity.badInput) onChange(NaN);
+          else if (input.value === '' && Number.isNaN(value)) onChange(null);
+        }}
+        onChange={({ currentTarget: input }) => {
+          if (!input.validity.badInput) onChange(input.value === '' ? null : input.valueAsNumber);
+        }}
       />
     </FormField>
   );

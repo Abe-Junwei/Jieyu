@@ -5,6 +5,9 @@ import { historyHandlers, operationPolicies } from './desktop-history-inventory.
 
 const groups = {
   directory: [
+    'participants.directory',
+    'participants.detail',
+    'participants.save',
     'speakers.list',
     'speakers.create',
     'speakers.patch',

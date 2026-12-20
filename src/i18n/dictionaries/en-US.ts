@@ -20,7 +20,7 @@ export const enUSDictionary = {
   'app.participant.add': 'New',
   'app.participant.create': 'New participant',
   'app.participant.submit': 'Create participant',
-  'app.participant.search': 'Search by name, alias or code',
+  'app.participant.search': 'Name, alias or ID',
   'app.participant.groupAdd': 'New participant ({role})',
   'app.participant.roles': 'Project roles',
   'app.participant.manage': 'Manage roles',

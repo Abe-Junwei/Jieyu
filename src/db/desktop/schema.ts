@@ -56,12 +56,12 @@ CREATE TABLE speakers (
 
   birth_year INTEGER CHECK(birth_year IS NULL OR (typeof(birth_year)='integer' AND birth_year BETWEEN 1 AND 9999 AND birth_date IS NULL)),
   birth_date TEXT CHECK(birth_date IS NULL OR (length(birth_date)=10 AND substr(birth_date,1,4) BETWEEN '0001' AND '9999' AND date(birth_date,'+0 days') IS birth_date)), dialect TEXT,accent TEXT,
-  origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,residence_years INTEGER CHECK(residence_years IS NULL OR
-  (typeof(residence_years)='integer' AND residence_years BETWEEN 0 AND 9007199254740991)),
+  origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,residence_years REAL CHECK(residence_years IS NULL OR
+  (typeof(residence_years)='real' AND residence_years BETWEEN 0 AND 9007199254740991)),
   ethnicity TEXT,occupation TEXT,education TEXT CHECK(education IN ('none','preschool','primary','lowerSecondary','upperSecondary','vocational','associate','bachelor','master','doctorate','other','unknown')),
   education_other TEXT CHECK(education_other IS NULL OR (education IS 'other' AND length(trim(education_other))>0)),
-  school_years INTEGER CHECK(school_years IS NULL OR
-  (typeof(school_years)='integer' AND school_years BETWEEN 0 AND 9007199254740991)),
+  school_years REAL CHECK(school_years IS NULL OR
+  (typeof(school_years)='real' AND school_years BETWEEN 0 AND 9007199254740991)),
   community_role TEXT,background_note TEXT,
   institution TEXT,department TEXT,position TEXT,phone TEXT,email TEXT,other_contact TEXT,
   consent_status TEXT CHECK(consent_status IN ('granted','refused','withdrawn')),
@@ -1974,7 +1974,8 @@ CREATE TABLE person_languages (
   person_id TEXT NOT NULL REFERENCES speakers(id) ON DELETE CASCADE, id TEXT NOT NULL,
   language_id TEXT REFERENCES languages(id), external_label TEXT CHECK(length(trim(external_label))>0),
   relationship TEXT, from_childhood INTEGER NOT NULL DEFAULT 0 CHECK(from_childhood IN (0,1)),
-  acquired_age INTEGER CHECK(typeof(acquired_age)='integer' AND acquired_age>=0 AND from_childhood=0 OR acquired_age IS NULL),
+  acquired_age REAL CHECK(acquired_age IS NULL OR
+  (typeof(acquired_age)='real' AND acquired_age BETWEEN 0 AND 9007199254740991 AND from_childhood=0)),
   proficiency TEXT, frequency TEXT, contexts TEXT, listening TEXT, speaking TEXT, reading TEXT, writing TEXT,
   CHECK((language_id IS NULL)<>(external_label IS NULL)), PRIMARY KEY(person_id,id), UNIQUE(person_id,language_id)
 );

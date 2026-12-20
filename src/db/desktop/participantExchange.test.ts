@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
+import { checkPeoplePayload } from './peopleIntegrity';
 import { fixture, tempFolder } from './historyCoverage.fixture';
 import {
   exportDesktopJyt,
@@ -21,9 +22,11 @@ it.each(['jyt', 'jym', 'backup'])(
       name: 'Private',
       pseudonym: 'Local',
       phone: '555-0100',
+      residenceYears: 0.5,
+      schoolYears: 12.5,
       consentStatus: 'granted',
     };
-    const languages = [
+    const languages: ParticipantDetail['data']['languages'] = [
       {
         id: 'lo',
         externalLabel: 'Regional',
@@ -40,6 +43,13 @@ it.each(['jyt', 'jym', 'backup'])(
         writing: null,
       },
     ];
+    languages.push({
+      ...languages[0]!,
+      id: 'xx',
+      externalLabel: 'Other',
+      fromChildhood: false,
+      acquiredAge: 1.5,
+    });
     const { id } = f.call<{ id: string }>('participants.save', {
       id: null,
       operationId: randomUUID(),
@@ -66,3 +76,18 @@ it.each(['jyt', 'jym', 'backup'])(
     closeDesktopSession(session);
   },
 );
+
+it('rejects non-numeric years before SQLite coercion and inconsistent childhood flags', () => {
+  for (const value of ['1.5', true, NaN, Infinity, -0.5, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const key of ['residence_years', 'school_years']) {
+      const speaker = { birth_year: null, school_years: 0, residence_years: 0, [key]: value };
+      expect(() => checkPeoplePayload({ speakers: [speaker] })).toThrow('invalid profile years');
+    }
+    expect(() =>
+      checkPeoplePayload({ person_languages: [{ acquired_age: value, from_childhood: 0 }] }),
+    ).toThrow('invalid person language');
+  }
+  expect(() =>
+    checkPeoplePayload({ person_languages: [{ acquired_age: 0, from_childhood: 1 }] }),
+  ).toThrow('invalid person language');
+});

@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -917,8 +917,8 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 | project | 增加 person_high_water、roster_revision，默认 0。前者记录最后自动发出的序号，后者保护项目成员、词项和角色变更。person_serials_sha256 保存发号表摘要，空表使用空字节串的 SHA-256。保留已有项目表单修订，标题编辑不覆盖名单。 |
 | person_serials | serial 为正安全整数主键，automatic 记首次来自自动分配（1）还是手填（0）。每个自动序列可生成的已用号只记一次，不记人物、时间、姓名及自定义文本。无人物外键，改号、删档或撤销不删行。 |
 | speakers | 沿用 id。code 存用户输入，code_key 非空且唯一，name 允许 NULL。保留 pseudonym、gender、dialect、accent、address、notes_json 和 access_rights。移除 role、language_ids_json 及相应旧修订键。profile_revision 覆盖整份档案，evidence_revision 单独保护证明集合，field_revisions_json 只存当前有效字段的修订，缺项按 0。 |
-| speakers 扩展列 | birth_year 与 birth_date 至多一个，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负整数。 |
-| person_languages | 主键 (person_id,id)。language_id 引用目录且建反向索引，和 external_label 二选一，同人同节点唯一。relationship、from_childhood、acquired_age、proficiency、frequency、contexts、listening、speaking、reading、writing 分开存。自幼与年龄互斥，未知、不具备、不适用和未填分开。项目外语言不自动建目录。 |
+| speakers 扩展列 | birth_year 与 birth_date 至多一个，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负数，可含小数，见 [§46.5](#465-人物年限与习得年龄)。 |
+| person_languages | 主键 (person_id,id)。language_id 引用目录且建反向索引，和 external_label 二选一，同人同节点唯一。relationship、from_childhood、acquired_age、proficiency、frequency、contexts、listening、speaking、reading、writing 分开存。指定年龄允许非负小数，自幼与年龄互斥，未知、不具备、不适用和未填分开。项目外语言不自动建目录。 |
 | participant_terms | 体裁、关键词、角色按 kind、name_key 唯一。id、kind、is_builtin 不可原地改义，内置仅限角色，label、revision 管编辑。asset_terms、manuscript_terms 以 (owner_id,term_id) 关联宿主，仅允许体裁与关键词。两个方向均有索引。 |
 | project_members、project_roles | 项目成员主键 person_id，角色主键 (person_id,role)。角色必须先有成员，允许零角色。删人物只可级联移除本人的项目成员、项目角色及档案自有明细。移出成员不删档。 |
 | asset_people、asset_roles、manuscript_people、manuscript_roles | 名单主键 (owner_id,person_id)，角色再加 role。外键保护成员、人物及角色类别，按人物和角色分别建反向索引。材料、文稿各持独立名单，以宿主 metadata_revision、lifecycle_generation 保护。文稿只存手工项，显示时与语段说话人、指定受话人按 ID 并集。来源带入只复制选中角色差集，换源不覆盖既有角色或转移授权。 |
@@ -1040,7 +1040,7 @@ VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED=1 npm run test:e2e:desktop-project -- -
 ### 写入、历史与异常输入
 
 - [会话试验](../../../../scripts/project-people-round2.probe.ts)将所选人物、原说话人和指定受话人的档案与证明修订纳入选择依据。最后一个根段的受话人变化时整批回滚，所选人改名后拒绝迟到指派。已提交的同号同意图先按权限重投。删档恢复还对照原角色词项及修订。交换回放、改号和删档恢复均为试验命令，生产 SessionEdit 尚未切换。
-- 年限允许 NULL 或非负安全整数。字段修订仅允许 §35.1 当前档案字段对应的驼峰键，缺项视为 0，拒绝重复、旧键和非安全整数。入库前检查包内数值类型，防止 SQLite 自动转型。库打开再检查存储值。模拟受损库绕过约束写入文字、小数或负数年限，身份预检拒绝且原文件摘要不变。
+- 本轮试验的年限仅允许 NULL 或非负安全整数。当前候选已按 [§46.5](#465-人物年限与习得年龄) 支持小数。字段修订仅允许 §35.1 当前档案字段对应的驼峰键，缺项视为 0，拒绝重复、旧键和非安全整数。入库前检查包内数值类型，防止 SQLite 自动转型。库打开再检查存储值。模拟受损库绕过约束写入文字、小数或负数年限，身份预检拒绝且原文件摘要不变。
 - [试验夹具](../../../../scripts/project-people-fixture.probe.ts)只在 Vitest 内替换建库常量、补充业务与包类型检查及匿名裁切。[异常包试验](../../../../scripts/project-people-round3-exchange.probe.test.ts)在 JYT、JYM 内分别改写修订、发号、年限或旧键，检查备份保留资格、安装拒绝及空目标目录。合法整项目 JYT 保留发号信息。匿名单稿试验额外核对源项目删档后保留的 P900000 不进入新包。普通单稿、外发授权和跨项目对应仍须生产专项验收。
 - [旧字段门禁](../../../../scripts/check-desktop-people-fields.mjs)接入 `npm run check:architecture-guard`。候选 50 核对 24 个既有文件的命中数，版本变化后不再容许旧命中。范围为桌面数据库、桌面共享模块、桌面命名页面和 Electron 代码，排除测试与历史覆盖夹具。区分人物单角色与消息、项目语言等其他角色。静态扫描无法证明动态 SQL、同文件等量替换或其他模块已清退，切换前仍要核对全部写者并实际打开、回放和恢复。
 
@@ -1246,3 +1246,13 @@ export JIEYU_VIDEO_PROXY_TEST_ENCODER=h264_videotoolbox JIEYU_DESKTOP_TEST_FFMPE
 VITE_DESKTOP_DASHBOARD_V1_ENABLED=0 npm run test:e2e:desktop-project -- --grep 'layer records slice|shared segment badges across views'
 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'project information workspace|video proxy workspace generates switches and reopens prores$'
 ```
+
+### 46.5 人物年限与习得年龄
+
+2026-12-20，F-01／D-08。受教育年限、现居地居住年限和指定语言习得年龄分别对应 `speakers.school_years`、`speakers.residence_years`、`person_languages.acquired_age`，均为可空 REAL。沿用原有 0 到 9007199254740991 的数值范围，按 JavaScript number 精度传递，不设固定小数位。自幼时年龄必须为空。出生年、修订号及证明毫秒仍要求整数。
+
+[表单](../../../../src/pages/ParticipantFieldsControls.tsx)区分不完整输入与清空，校验通过后才能提交。[整档保存](../../../../src/db/desktop/desktopInputChecks.ts)及 [speakers.patch](../../../../src/db/desktop/operationContract.ts) 的两个年限均用[同一数值规则](../../../../src/desktop/participantYears.ts)。原有整档历史、字段修订与原子事务继续有效。[包检查](../../../../src/db/desktop/peopleIntegrity.ts)在 SQLite 转型前拒绝数字字符串、负数和越界值，项目完整性检查同时核对三列。
+
+仍为候选 51，不冻结、不迁移。旧整数结构 51 库与本次 DDL 签名不同，按 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md) 拒开并保留原文件。相同版本且载荷符合当前合同的整数包仍能安装到空目录。以 fe95c3b39 合成库验证，旧库拒开前后字节相同，旧 JYT、交换 JYM 与完整备份分别安装后重开会话，三项读回 16、0、3。此结果不扩展到格式 50 或真实旧项目。
+
+[整档保存](../../../../src/db/desktop/participantWrite.test.ts)依次验证 0、0.5、1.5、12.5、16 与空值，撤销恢复旧值，重做和重开项目会话后读回原输入。[交换与备份](../../../../src/db/desktop/participantExchange.test.ts)验证 JYT、JYM 和完整备份分别安装、关闭重开，读回受教育 12.5、居住 0.5、习得 1.5，自幼语言年龄仍为空。

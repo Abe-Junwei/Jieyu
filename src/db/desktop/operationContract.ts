@@ -2338,10 +2338,8 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
       const n = record.value;
       if (
         n !== null &&
-        (typeof n !== 'number' ||
-          !Number.isSafeInteger(n) ||
-          n < 0 ||
-          (key === 'birthYear' && (n === 0 || n > 9999)))
+        (!inputChecks.isParticipantYears(n) ||
+          (key === 'birthYear' && (!Number.isInteger(n) || n < 1 || n > 9999)))
       )
         throw Error('desktop call ' + key + '.value is invalid');
       patch[key] = { expectedRevision: revisionOf(record.expectedRevision, key), value: n };

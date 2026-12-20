@@ -110,6 +110,50 @@ function unitTimeTables(db: SqliteDatabase): string[] {
 }
 
 describe('desktop project schema', () => {
+  it('permits optional fractional participant years without weakening birth or childhood checks', () => {
+    const db = open();
+    try {
+      seed(db);
+      db.exec(`
+        UPDATE speakers SET school_years=12.5, residence_years=0.5;
+        INSERT INTO person_languages(person_id,id,external_label,acquired_age) VALUES('sp','lang','Local',1.5);
+      `);
+      expect(
+        db
+          .prepare(
+            'SELECT school_years,residence_years,acquired_age FROM speakers JOIN person_languages ON speakers.id=person_languages.person_id',
+          )
+          .get(),
+      ).toEqual({
+        school_years: 12.5,
+        residence_years: 0.5,
+        acquired_age: 1.5,
+      });
+      for (const assignment of [
+        'school_years=-0.5',
+        'residence_years=1e999',
+        'birth_year=2000.5',
+      ]) {
+        expect(constraintCode(() => db.exec('UPDATE speakers SET ' + assignment))).toBe(
+          'SQLITE_CONSTRAINT_CHECK',
+        );
+      }
+      for (const assignment of [
+        'acquired_age=-0.5',
+        'acquired_age=1e999',
+        "acquired_age='bad'",
+        'from_childhood=1',
+      ]) {
+        expect(constraintCode(() => db.exec('UPDATE person_languages SET ' + assignment))).toBe(
+          'SQLITE_CONSTRAINT_CHECK',
+        );
+      }
+      db.exec('UPDATE person_languages SET acquired_age=NULL,from_childhood=1');
+    } finally {
+      db.close();
+    }
+  });
+
   it('stores one nullable asset source and no independent manuscript media identity (ADR-0168)', () => {
     const db = open();
     seed(db);

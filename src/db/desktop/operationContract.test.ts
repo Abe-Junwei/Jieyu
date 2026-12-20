@@ -49,9 +49,15 @@ describe('desktop operation contract', () => {
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
+      "import { isParticipantYears } from '../../desktop/participantYears';",
       "import { capturePeriod } from './capturePeriod';",
       "import { parseCustomFieldReferences } from './customFieldValidation';",
     ]);
+    const years = readFileSync(
+      fileURLToPath(new URL('../../desktop/participantYears.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(years).not.toMatch(/node:|better-sqlite3|^import /m);
     expect(contractSource).not.toContain('better-sqlite3');
     expect(contractSource).not.toContain('node:fs');
     expect(clientSource).toContain("import type { DesktopOperations } from './operationContract'");

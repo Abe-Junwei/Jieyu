@@ -74,8 +74,8 @@ export const coverageScenarios = {
         externalLabel: 'Local',
         languageId: null,
         relationship: 'native',
-        fromChildhood: true,
-        acquiredAge: null,
+        fromChildhood: false,
+        acquiredAge: 1.5,
         proficiency: null,
         frequency: null,
         contexts: null,
@@ -89,6 +89,8 @@ export const coverageScenarios = {
       const { fields, evidence, languages } = detail(id).data;
       return {
         name: fields.name,
+        schoolYears: fields.schoolYears,
+        residenceYears: fields.residenceYears,
         roles: list()[0]!
           .roles.map((r) => r.label)
           .sort(),
@@ -98,7 +100,7 @@ export const coverageScenarios = {
     };
     const next = {
       ...data,
-      fields: { ...data.fields, name: 'Ling' },
+      fields: { ...data.fields, name: 'Ling', schoolYears: 12.5, residenceYears: 0.5 },
       newRoles: ['Archivist'],
       evidence,
       languages,
@@ -107,7 +109,14 @@ export const coverageScenarios = {
       f,
       { id, basis, action: 'save', data: next },
       read,
-      { name: 'Ling', roles: ['Archivist', 'translator'], languages, evidence },
+      {
+        name: 'Ling',
+        schoolYears: 12.5,
+        residenceYears: 0.5,
+        roles: ['Archivist', 'translator'],
+        languages,
+        evidence,
+      },
       [f.projectScope],
       'participant',
     );

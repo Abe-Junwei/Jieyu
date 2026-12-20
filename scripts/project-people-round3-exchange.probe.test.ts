@@ -23,6 +23,7 @@ it('rejects corrupt JYT and JYM on installation and retention without creating a
     db.exec(
       "INSERT INTO participant_terms(id,kind,label,name_key) VALUES('t','role','Guide','GUIDE')",
     );
+    db.exec('UPDATE speakers SET school_years=12.5,residence_years=0.5');
     const jyt = exchange.exportDesktopJyt(db);
     const jym = exchange.exportDesktopJym(db, dir, 'backup');
     const edits: Array<(t: Tables) => void> = [
@@ -62,7 +63,7 @@ it('rejects corrupt JYT and JYM on installation and retention without creating a
         t.speakers![0]!.school_years = '2';
       },
       (t) => {
-        t.speakers![0]!.residence_years = 1.5;
+        t.speakers![0]!.residence_years = -1.5;
       },
     ];
     for (const change of edits) {
@@ -76,6 +77,10 @@ it('rejects corrupt JYT and JYM on installation and retention without creating a
     const target = folder();
     exchange.importDesktopJyt(target, jyt);
     reopen(target, (installed) => {
+      expect(installed.prepare('SELECT school_years,residence_years FROM speakers').get()).toEqual({
+        school_years: 12.5,
+        residence_years: 0.5,
+      });
       create(installed, 'next', 'next');
       create(installed, 'last', 'last');
       expect(installed.prepare('SELECT id,code FROM speakers ORDER BY id').all()).toEqual([

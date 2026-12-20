@@ -126,7 +126,7 @@ export const participantFieldZh = {
   'app.participantField.consentNote': '授权备注',
   'app.participantField.custom': '自定义字段',
   'app.participantField.notes': '备注',
-  'app.participantField.numberError': '请输入非负整数。',
+  'app.participantField.numberError': '请输入大于或等于 0 的数，可填小数。',
   'app.participantField.dateError': '请输入有效日期。',
   'app.participantField.required': '请填写此项。',
 } as const;
@@ -261,7 +261,7 @@ export const participantFieldEn = {
   'app.participantField.consentNote': 'Consent notes',
   'app.participantField.custom': 'Custom fields',
   'app.participantField.notes': 'Notes',
-  'app.participantField.numberError': 'Enter a whole number of zero or more.',
+  'app.participantField.numberError': 'Enter zero or a positive number. Decimals are allowed.',
   'app.participantField.dateError': 'Enter a valid date.',
   'app.participantField.required': 'Complete this field.',
 } as const satisfies Record<keyof typeof participantFieldZh, string>;

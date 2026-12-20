@@ -87,6 +87,11 @@ it('links live handlers to their registered branches including the separate reco
   expect(rows).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
+        scenario: 'participants.save|edit|desktop:call',
+        policy: 'undoable',
+        calls: expect.stringContaining('saveParticipant'),
+      }),
+      expect.objectContaining({
         scenario: 'recordings.transcribe|write|desktop:call',
         contract: 'undoable',
         policy: 'preserve',

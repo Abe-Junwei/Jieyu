@@ -19,17 +19,25 @@ async function checkSearchBounds(search: Locator) {
   for (const query of [null, 'Nima', '']) {
     if (query !== null) await search.fill(query);
     await expect(search).toHaveValue(query ?? '');
-    const bounds = await search.evaluate((el) => {
+    const bounds = await search.evaluate((el: HTMLInputElement) => {
+      const style = getComputedStyle(el);
+      const text = document.createElement('canvas').getContext('2d')!;
+      text.font = getComputedStyle(el, '::placeholder').font || style.font;
+      const available =
+        el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      // The native search field reserves room for its clear button even when empty.
+      const fits = text.measureText(el.placeholder).width + parseFloat(style.fontSize) <= available;
       const side = el.closest('aside')!;
       const area = side.getBoundingClientRect();
       const box = el.getBoundingClientRect();
       return {
+        fits,
         contained: box.left >= area.left && box.right <= area.right,
         overflow: side.scrollWidth - side.clientWidth,
         rightEdge: document.elementFromPoint(box.right - 2, box.y + box.height / 2) === el,
       };
     });
-    expect(bounds).toEqual({ contained: true, overflow: 0, rightEdge: true });
+    expect(bounds).toEqual({ fits: true, contained: true, overflow: 0, rightEdge: true });
   }
 }
 

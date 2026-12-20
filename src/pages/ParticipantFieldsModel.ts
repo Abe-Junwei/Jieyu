@@ -1,3 +1,4 @@
+import { isParticipantYears } from '../desktop/participantYears';
 import type {
   ParticipantData,
   ParticipantDetail,
@@ -69,7 +70,7 @@ export function participantAge(locale: Locale, fields: Fields, now = new Date())
 }
 
 export const invalidYearCount = (value: number | null | undefined) =>
-  value != null && (!Number.isSafeInteger(value) || value < 0);
+  value != null && !isParticipantYears(value);
 export function validateParticipantFields(
   data: ParticipantData,
   detail: ParticipantDetail,

@@ -1,3 +1,4 @@
+import { isParticipantYears } from '../../desktop/participantYears';
 import type Database from 'better-sqlite3';
 import { profileColumns, profileFields } from './personFieldNames';
 import { codeKey, reserveCode } from './personSerials';
@@ -70,9 +71,9 @@ export function draft(
   if (
     (fields.education === 'other') !== (fields.educationOther != null) ||
     (fields.birthDate != null && fields.birthYear != null) ||
-    [fields.birthYear, fields.schoolYears, fields.residenceYears].some(
-      (n) => n != null && (!Number.isSafeInteger(n) || n < 0),
-    ) ||
+    (fields.birthYear != null &&
+      (!Number.isSafeInteger(fields.birthYear) || fields.birthYear < 0)) ||
+    [fields.schoolYears, fields.residenceYears].some((n) => n != null && !isParticipantYears(n)) ||
     (fields.notes != null && Object.values(fields.notes).some((v) => v.trim() === ''))
   )
     throw Error('participant profile is invalid');

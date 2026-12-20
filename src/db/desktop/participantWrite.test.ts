@@ -297,3 +297,70 @@ it('checks original files before desktop writes and history jumps, but redeliver
   f.reopen();
   expect(await save()).toEqual({ id });
 });
+
+it.each([0, 0.5, 1.5, 12.5, 16, null])(
+  'round trips participant years %s through history and session reopen',
+  (years) => {
+    const { f, save, get, undo, redo } = setup();
+    const id = save(null, { fields: { schoolYears: 4, residenceYears: 3 }, languages: [external] });
+    const before = get(id).data;
+    const patch = {
+      fields: { schoolYears: years, residenceYears: years },
+      languages: [{ ...external, acquiredAge: years }],
+    };
+    save(id, patch);
+    expect(get(id).data).toMatchObject(patch);
+    undo();
+    expect(get(id).data).toEqual(before);
+    redo();
+    expect(get(id).data).toMatchObject(patch);
+    f.reopen();
+    expect(get(id).data).toMatchObject(patch);
+  },
+);
+
+it('blocks invalid years and conflicting acquisition values without changing the profile or history', () => {
+  const { f, save, get } = setup();
+  const id = save(null, { languages: [external] });
+  const before = get(id).data,
+    history = f.histories();
+  for (const value of [
+    -0.1,
+    NaN,
+    Infinity,
+    Number.MAX_SAFE_INTEGER + 1,
+    '1.5' as unknown as number,
+  ]) {
+    for (const key of ['schoolYears', 'residenceYears'])
+      expect(() => save(id, { fields: { [key]: value } })).toThrow();
+    expect(() => save(id, { languages: [{ ...external, acquiredAge: value }] })).toThrow();
+  }
+  expect(() =>
+    save(id, { languages: [{ ...external, acquiredAge: 1.5, fromChildhood: true }] }),
+  ).toThrow();
+  expect(() => save(id, { fields: { birthYear: 2001.5 } })).toThrow();
+  expect(get(id).data).toEqual(before);
+  expect(f.histories()).toEqual(history);
+});
+
+it('supports fractional speaker patches without relaxing birth years or revision checks', () => {
+  const { f, save, get, undo, redo } = setup();
+  const id = save(null);
+  const set = (value: number) => ({ expectedRevision: 0, value });
+  const request = {
+    id,
+    operationId: randomUUID(),
+    schoolYears: set(12.5),
+    residenceYears: set(0.5),
+  };
+  expect(() => f.call('speakers.patch', { ...request, birthYear: set(2000.5) })).toThrow();
+  expect(() =>
+    f.call('speakers.patch', { ...request, schoolYears: { value: 12.5, expectedRevision: 0.5 } }),
+  ).toThrow();
+  f.call('speakers.patch', request);
+  undo();
+  expect(get(id).data.fields).toMatchObject({ schoolYears: null, residenceYears: null });
+  redo();
+  f.reopen();
+  expect(get(id).data.fields).toMatchObject({ schoolYears: 12.5, residenceYears: 0.5 });
+});

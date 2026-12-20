@@ -151,7 +151,7 @@ it('rejects malformed years and retired, repeated or invalid field revisions on 
   sample(dir, (db) => {
     create(db, 'a', 'a');
     for (const column of ['school_years', 'residence_years']) {
-      for (const bad of [-1, 1.5, 'abc', Number.MAX_SAFE_INTEGER + 1])
+      for (const bad of [-1, -0.5, 'abc', Number.MAX_SAFE_INTEGER + 1])
         expect(() => db.prepare('UPDATE speakers SET ' + column + '=?').run(bad)).toThrow();
     }
     for (const bad of [
@@ -168,7 +168,7 @@ it('rejects malformed years and retired, repeated or invalid field revisions on 
         'invalid profile revisions',
       );
     db.exec(
-      `UPDATE speakers SET school_years=0,residence_years=10,field_revisions_json='{"schoolYears":1,"residenceYears":1}',profile_revision=1`,
+      `UPDATE speakers SET school_years=0,residence_years=1.5,field_revisions_json='{"schoolYears":1,"residenceYears":1}',profile_revision=1`,
     );
   });
   reopen(dir, (db) => {
@@ -176,7 +176,7 @@ it('rejects malformed years and retired, repeated or invalid field revisions on 
       db.prepare('SELECT school_years,residence_years,field_revisions_json FROM speakers').get(),
     ).toEqual({
       school_years: 0,
-      residence_years: 10,
+      residence_years: 1.5,
       field_revisions_json: '{"schoolYears":1,"residenceYears":1}',
     });
   });
@@ -207,7 +207,7 @@ it.each([
   },
 );
 
-it.each(["school_years='abc'", 'residence_years=1.5', 'school_years=-1'])(
+it.each(["school_years='abc'", 'residence_years=-1.5', 'school_years=-1'])(
   'rejects damaged years on public reopen with the source untouched (%s)',
   (set) => {
     const dir = folder();
