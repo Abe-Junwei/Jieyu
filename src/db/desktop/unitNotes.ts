@@ -1,3 +1,5 @@
+import { withEditReceipt } from './editReceipts';
+import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
 import { hasUnitTextRecord } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -58,6 +60,57 @@ function comparable(rows: (NoteRow | null)[]): string {
     ),
   );
 }
+export function editContentNote<T extends { id: string }>(
+  db: SqliteDatabase,
+  sessionId: string,
+  kind: 'noteCreate' | 'noteUpdate' | 'noteDelete',
+  input: { id?: string; operationId?: string },
+  write: () => T,
+): T {
+  let manuscriptId: string | null = null;
+  return withEditReceipt(
+    db,
+    {
+      operationId: input.operationId,
+      kind,
+      payload: { ...input },
+      manuscriptId: () => manuscriptId,
+    },
+    () => {
+      const before = input.id !== undefined ? row(db, input.id) : null;
+      const beforeFields = before ? fields(db, [before.id!]) : [];
+      const result = write();
+      const noteIds = [result.id];
+      const after = row(db, result.id);
+      const host = before ?? after!;
+      manuscriptId = host.manuscript_id ?? null;
+      if (comparable([before]) !== comparable([after])) {
+        const scope =
+          manuscriptId !== null
+            ? manuscriptScope(manuscriptId)
+            : (`project/${host.project_id}` as const);
+        rememberHistoryFrame(
+          sessionId,
+          {
+            kind: 'notes',
+            undo: {
+              manuscriptId: manuscriptId ?? host.project_id!,
+              unitIds: host.unit_id != null ? [host.unit_id] : [],
+              noteIds,
+              carriers: [],
+              before: [before],
+              after: [after],
+              beforeFields,
+              afterFields: fields(db, noteIds),
+            },
+          },
+          [scope],
+        );
+      }
+      return result;
+    },
+  );
+}
 export function editUnitNotes(db: SqliteDatabase, input: UnitNotesInput) {
   return db.transaction(() => {
     if (input.unitIds.length === 0 || new Set(input.unitIds).size !== input.unitIds.length)
@@ -86,9 +139,6 @@ export function editUnitNotes(db: SqliteDatabase, input: UnitNotesInput) {
     }
     if (input.action === 'delete') {
       deleteContentNote(db, noteIds[0]!);
-      db.prepare(
-        "DELETE FROM custom_field_values WHERE target_type = 'note' AND target_id = ?",
-      ).run(noteIds[0]!);
     } else if (input.action === 'update')
       updateContentNote(db, {
         id: noteIds[0]!,

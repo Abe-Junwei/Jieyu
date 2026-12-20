@@ -1,3 +1,4 @@
+import { tabbed } from './fieldwork-flags';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -191,15 +192,23 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await page
       .getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toBeVisible();
-    await page
-      .getByRole('dialog', { name: 'Project details', exact: true })
-      .getByRole('button', { name: 'Cancel', exact: true })
-      .click();
-    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
-    ).toBeFocused();
+      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true })
+      .getByRole('button', { name: tabbed ? 'Close' : 'Cancel', exact: true })
+      .click();
+    await expect(
+      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+    ).toHaveCount(0);
+    if (tabbed) {
+      await expect(toggle).toBeFocused();
+      await toggle.click();
+    } else
+      await expect(
+        page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
+      ).toBeFocused();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

@@ -35,7 +35,7 @@ function seedSession(): string {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', '{"zh":"p"}', T, T);
+    .run('p1', '{"und":"p"}', T, T);
   project.db
     .prepare(
       'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',

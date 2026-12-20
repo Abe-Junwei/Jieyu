@@ -84,6 +84,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         const targetCount = current.links.length;
         current = await call<AssetSnapshot>('assets.patch', {
           ...base(),
+          assetExpectedGeneration: current.asset.lifecycle_generation,
           patch: {
             displayName: 'Field note / 合成',
             sourceText: 'Synthetic field visit',
@@ -606,6 +607,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await call('assets.patch', {
             assetId: asset.asset.id,
             assetExpectedRevision: asset.asset.metadata_revision,
+            assetExpectedGeneration: asset.asset.lifecycle_generation,
             operationId: crypto.randomUUID(),
             patch: { displayName: 'Invalid' },
           });
@@ -907,7 +909,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await page.locator('.app-left-rail-pane-toggle').waitFor();
         if (await page.getByRole('link', { name: /^(Home|首页)$/ }).count())
           await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        // The shell appears before startup project restoration has populated its side pane.
+        await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
         const pane = page.locator('.app-left-rail-pane-toggle');
+        await expect(pane).toBeEnabled();
         if ((await pane.getAttribute('aria-expanded')) === 'false') await pane.click();
         await page.getByRole('button', { name: /^(Recycle bin|回收站)$/ }).click();
       };

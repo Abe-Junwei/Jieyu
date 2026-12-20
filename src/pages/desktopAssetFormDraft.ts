@@ -33,7 +33,7 @@ export function buildAssetFormAttempt(
         candidateId: source.candidate.candidateId,
       },
     };
-  const information = { ...fields, displayName: fields.displayName.trim() };
+  const information = fields;
   const existing =
     source.kind === 'import'
       ? source.candidate.duplicates.find((asset) => asset.id === reuse)
@@ -61,8 +61,19 @@ export function buildAssetFormAttempt(
           payload: {
             assetId: source.assetId,
             assetExpectedRevision: snapshot!.asset.metadata_revision,
-            patch: information,
+            assetExpectedGeneration: snapshot!.asset.lifecycle_generation,
+            patch: { ...information },
           },
         };
   return saved;
+}
+
+export function initialAssetInformation(source: AssetFormSource): AssetInformation {
+  return {
+    displayName: source.kind === 'import' ? source.candidate.filename : '',
+    description: null,
+    sourceText: null,
+    licenseText: null,
+    accessText: null,
+  };
 }

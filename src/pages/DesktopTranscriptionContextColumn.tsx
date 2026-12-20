@@ -1,3 +1,4 @@
+import { MotionFold } from '../components/ui/MotionFold';
 import {
   DesktopTranscriptionSegmentFilter,
   SegmentFilterStatus,
@@ -160,84 +161,91 @@ export function DesktopTranscriptionContextColumn(props: {
                 />
               ) : null}
             </div>
-            {section.id === 'segments' && props.segmentFilter ? (
-              <div hidden={!expanded}>
-                <DesktopTranscriptionSegmentFilter
-                  locale={props.locale}
-                  layers={props.layers}
-                  links={props.links}
-                  mainLayerId={props.layerId}
-                  onExpand={() => setOpen((state) => ({ ...state, segments: true }))}
-                  {...props.segmentFilter}
-                />
-              </div>
-            ) : null}
-            {expanded && section.id === 'layers' ? (
-              <DesktopTranscriptionLayerList
-                locale={props.locale}
-                layers={props.layers}
-                links={props.links}
-                currentId={props.layerId}
-                error={props.layerError}
-                onSelect={props.onSelectLayer}
-                onRename={props.onRenameLayer}
-                onMove={props.onMoveLayer}
-                onDelete={props.onDeleteLayer}
-                {...(props.onPreviewHosts === undefined
-                  ? {}
-                  : { onPreviewHosts: props.onPreviewHosts })}
-                {...(props.onSetHosts === undefined ? {} : { onSetHosts: props.onSetHosts })}
-                {...(props.drag === undefined ? {} : { drag: props.drag })}
-                {...(props.onClearLayerError === undefined
-                  ? {}
-                  : { onClearError: props.onClearLayerError })}
-                {...(props.layerRequest === undefined ? {} : { request: props.layerRequest })}
-              />
-            ) : expanded && segmentResult && section.id === 'segments' ? (
-              <DesktopTranscriptionSegmentRows
-                locale={props.locale}
-                groups={segmentResult.groups}
-                speakers={props.segmentFilter?.speakers ?? []}
-                selectedUnitId={props.selectedUnitId}
-                onSelect={props.onSelectUnit}
-              />
-            ) : expanded &&
-              section.id === 'segments' &&
-              hideSegmentRows(props.segmentFilter) ? null : expanded ? (
-              section.rows.length === 0 ? (
-                section.empty.length > 0 ? (
-                  <p className="desktop-tx-context__empty">{section.empty}</p>
+            <MotionFold
+              open={expanded}
+              persistent={
+                section.id === 'segments' && props.segmentFilter ? (
+                  <div>
+                    <DesktopTranscriptionSegmentFilter
+                      locale={props.locale}
+                      layers={props.layers}
+                      links={props.links}
+                      mainLayerId={props.layerId}
+                      onExpand={() => setOpen((state) => ({ ...state, segments: true }))}
+                      {...props.segmentFilter}
+                    />
+                  </div>
                 ) : null
-              ) : (
-                <ul className="desktop-tx-context__rows">
-                  {section.rows.map((row) => (
-                    <li key={row.id}>
-                      <button
-                        type="button"
-                        className="desktop-tx-context__row"
-                        aria-current={row.current ? 'true' : undefined}
-                        onClick={row.onSelect}
-                      >
-                        {row.time.length > 0 ? (
-                          <span className="desktop-tx-context__time">{row.time}</span>
-                        ) : null}
-                        <span className="desktop-tx-context__name">{row.primary}</span>
-                        <span className="desktop-tx-context__aside">{row.secondary}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : null}
-            {section.id === 'manuscripts' && expanded && props.onDetachRecording ? (
-              <button
-                type="button"
-                className="desktop-tx-context__row"
-                onClick={props.onDetachRecording}
-              >
-                {t(props.locale, 'app.desktopTranscription.detachRecording')}
-              </button>
-            ) : null}
+              }
+            >
+              {() => (
+                <>
+                  {section.id === 'layers' ? (
+                    <DesktopTranscriptionLayerList
+                      locale={props.locale}
+                      layers={props.layers}
+                      links={props.links}
+                      currentId={props.layerId}
+                      error={props.layerError}
+                      onSelect={props.onSelectLayer}
+                      onRename={props.onRenameLayer}
+                      onMove={props.onMoveLayer}
+                      onDelete={props.onDeleteLayer}
+                      {...(props.onPreviewHosts === undefined
+                        ? {}
+                        : { onPreviewHosts: props.onPreviewHosts })}
+                      {...(props.onSetHosts === undefined ? {} : { onSetHosts: props.onSetHosts })}
+                      {...(props.drag === undefined ? {} : { drag: props.drag })}
+                      {...(props.onClearLayerError === undefined
+                        ? {}
+                        : { onClearError: props.onClearLayerError })}
+                      {...(props.layerRequest === undefined ? {} : { request: props.layerRequest })}
+                    />
+                  ) : segmentResult && section.id === 'segments' ? (
+                    <DesktopTranscriptionSegmentRows
+                      locale={props.locale}
+                      groups={segmentResult.groups}
+                      speakers={props.segmentFilter?.speakers ?? []}
+                      selectedUnitId={props.selectedUnitId}
+                      onSelect={props.onSelectUnit}
+                    />
+                  ) : section.id === 'segments' &&
+                    hideSegmentRows(props.segmentFilter) ? null : section.rows.length === 0 ? (
+                    section.empty.length > 0 ? (
+                      <p className="desktop-tx-context__empty">{section.empty}</p>
+                    ) : null
+                  ) : (
+                    <ul className="desktop-tx-context__rows">
+                      {section.rows.map((row) => (
+                        <li key={row.id}>
+                          <button
+                            type="button"
+                            className="desktop-tx-context__row"
+                            aria-current={row.current ? 'true' : undefined}
+                            onClick={row.onSelect}
+                          >
+                            {row.time.length > 0 ? (
+                              <span className="desktop-tx-context__time">{row.time}</span>
+                            ) : null}
+                            <span className="desktop-tx-context__name">{row.primary}</span>
+                            <span className="desktop-tx-context__aside">{row.secondary}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {section.id === 'manuscripts' && props.onDetachRecording ? (
+                    <button
+                      type="button"
+                      className="desktop-tx-context__row"
+                      onClick={props.onDetachRecording}
+                    >
+                      {t(props.locale, 'app.desktopTranscription.detachRecording')}
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </MotionFold>
           </section>
         );
       })}

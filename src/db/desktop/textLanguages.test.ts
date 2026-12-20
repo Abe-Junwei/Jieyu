@@ -912,3 +912,57 @@ it('returns one usage location per language at 20,000 characters and 4,000 range
   const members = call(s.sessionId, 'layers.listLanguageMembers', { id: s.layerId });
   expect(members).toEqual(view.members);
 });
+
+it('jumps across text, language and record changes together and reopens the restored values', () => {
+  const s = setup();
+  const target = { unitId: s.unitId, textLayerId: s.layerId };
+  const scopeId = 'manuscript/' + s.manuscriptId;
+  const summary = () =>
+    call(s.sessionId, 'history.readSummary', { scopeId }) as ReturnType<
+      typeof import('./historyJump').readHistorySummary
+    >;
+  const jump = (frameId: string, operationId: string) => {
+    const { epoch, revisions } = summary();
+    expect(
+      call(s.sessionId, 'history.jump', {
+        scopeId,
+        epoch,
+        revisions,
+        target: { kind: 'after', frameId },
+        operationId,
+      }),
+    ).toMatchObject({ status: 'committed', moved: 3 });
+  };
+  const read = (sessionId: string) => ({
+    record: call(sessionId, 'units.record.get', target),
+    ranges: (call(sessionId, 'units.language.get', target) as TextLanguageState).ranges,
+    text: (call(sessionId, 'units.get', { id: s.unitId }) as { text: string }).text,
+  });
+  const before = read(s.sessionId);
+  const first = summary().current!;
+  call(s.sessionId, 'units.updateText', {
+    ...target,
+    text: 'ab cd!',
+    replacement: { start: 5, end: 5, text: '!' },
+  });
+  s.mark(0, 2);
+  call(s.sessionId, 'units.record.update', {
+    ...target,
+    operationId: 'record',
+    baseline: read(s.sessionId).record,
+    patch: { addressee: 'A' },
+  });
+  const last = summary().current!;
+  const after = read(s.sessionId);
+  expect(after).toMatchObject({
+    text: 'ab cd!',
+    record: { addressee: 'A' },
+    ranges: [{ languageId: 'second-language' }],
+  });
+  jump(first, 'go-back');
+  expect(read(s.sessionId)).toEqual(before);
+  jump(last, 'go-forward');
+  expect(read(s.sessionId)).toEqual(after);
+  closeDesktopSession(s.sessionId);
+  expect(read(openDesktopSession(s.dir, [s.dir]).sessionId)).toEqual(after);
+});

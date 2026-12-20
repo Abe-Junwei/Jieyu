@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DESKTOP_METHODS_AT_5fbc66f8 } from './operationCatalog.baseline';
-import { desktopOperations } from './operationContract';
+import { clearsHistory, desktopOperations } from './operationContract';
 
 const contractSource = readFileSync(
   fileURLToPath(new URL('./operationContract.ts', import.meta.url)),
@@ -48,7 +48,10 @@ describe('desktop operation contract', () => {
       checks
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
-    ).toEqual(["import { parseCustomFieldReferences } from './customFieldValidation';"]);
+    ).toEqual([
+      "import { capturePeriod } from './capturePeriod';",
+      "import { parseCustomFieldReferences } from './customFieldValidation';",
+    ]);
     expect(contractSource).not.toContain('better-sqlite3');
     expect(contractSource).not.toContain('node:fs');
     expect(clientSource).toContain("import type { DesktopOperations } from './operationContract'");
@@ -91,10 +94,10 @@ describe('desktop operation contract', () => {
     expect(() =>
       desktopOperations['media.finishCleanup'].check({ id: 'm', operationId: 'op', extra: 1 }),
     ).toThrow('desktop call field extra is not supported');
-    expect(desktopOperations['project.get'].undo).toBe('keep');
-    expect(desktopOperations['layers.create'].undo).toBe('keep');
+    expect(desktopOperations['project.get'].undo).toBe('read');
+    expect(desktopOperations['layers.create'].undo).toBe('undoable');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
-    expect(desktopOperations['media.finishCleanup'].undo).toBe('clear');
+    expect(desktopOperations['media.finishCleanup'].undo).toBe('preserve');
   });
 
   it('keeps reopen outside the catalog and registers keys added after 5fbc66f8', () => {
@@ -140,13 +143,16 @@ describe('desktop operation contract', () => {
       'customFields.searchReferences',
       'exchange.releaseImport',
       'metadata.languageUses',
-      'metadata.varietyUses',
+      'metadata.languageRemoval',
       'project.location',
       'project.metadata.get',
       'project.metadata.update',
       'manuscripts.metadata.get',
       'manuscripts.metadata.update',
       'history.state',
+      'history.readSummary',
+      'history.jump',
+      'history.drop',
       'history.undo',
       'history.redo',
       'project.overview',
@@ -265,3 +271,31 @@ function sliceBetween(source: string, start: string, end: string): string {
 function unique(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
+
+it('requires an explicit decision for every operation that interrupts history', () => {
+  expect(desktopOperations['customFields.purgeDefinition'].undo).toBe('history');
+  expect(desktopOperations['manuscripts.purge'].undo).toBe('history');
+  expect(desktopOperations['manuscripts.delete'].undo).toBe('undoable');
+  expect(desktopOperations['manuscripts.restore'].undo).toBe('undoable');
+  expect(desktopOperations['media.delete'].undo).toBe('undoable');
+  expect(desktopOperations['media.restoreRegistered'].undo).toBe('undoable');
+  expect(desktopOperations['media.reregister'].undo).toBe('undoable');
+  const migrated = [
+    'analysis.apply',
+    'analysis.segmentWords',
+    'analysis.segmentMorphemes',
+    'analysis.import',
+    'analysis.accept',
+    'analysis.restore',
+    'analysis.split',
+    'analysis.merge',
+  ] as const;
+  for (const method of migrated) expect(desktopOperations[method].undo).toBe('undoable');
+  const expected: string[] = [];
+  expect(
+    Object.entries(desktopOperations)
+      .filter(([, spec]) => clearsHistory(spec.undo))
+      .map(([method]) => method)
+      .sort(),
+  ).toEqual(expected.sort());
+});

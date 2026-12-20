@@ -11,6 +11,12 @@ import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
+// Only the product home harness exposes the history entry.
+export const historyUiEnabled =
+  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  !['false', '0'].includes(
+    (process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '').trim().toLowerCase(),
+  );
 export const userDataOf = new WeakMap<ElectronApplication, string>();
 export async function launch(
   name: string,
@@ -83,6 +89,7 @@ export function desktopCall<T>(
         id: string;
         title: Record<string, string>;
         revision: number;
+        lifecycleGeneration: number;
         objectLanguages: { languageId: string; orthographyId: string | null }[];
         workingLanguages: { languageId: string; orthographyId: string | null }[];
       };
@@ -143,9 +150,10 @@ export function desktopCall<T>(
           await host.desktopCall(input.sessionId, 'manuscripts.metadata.update', {
             id: created.id,
             expectedRevision: created.revision,
+            expectedGeneration: created.lifecycleGeneration,
             operationId: crypto.randomUUID(),
             patch: {
-              title: created.title,
+              title: created.title.und,
               objectLanguages: metadata.objectLanguages,
               workingLanguages: metadata.workingLanguages,
               newLanguages: [],

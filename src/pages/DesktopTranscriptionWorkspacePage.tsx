@@ -93,6 +93,7 @@ function DesktopTranscriptionWorkspace() {
     : undefined;
   const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
+  const historyGate = useRef<((show: () => void) => void) | null>(null);
   const tierRef = useRef<HTMLDivElement | null>(null);
   const textWheelRef = useRef<HTMLDivElement | null>(null);
   const segmentMenuRef =
@@ -466,24 +467,19 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasMedia ? (
-            <DesktopPlaybackControls
-              read={read}
-              desktopCall={host?.desktopCall}
-              locale={locale}
-              playback={playback}
-              compact={layerView.compact}
-              onToggleCompact={paired ? undefined : layerView.toggleCompact}
-              sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
-              actions={untimed.controls}
-              videoOnly={videoOnly}
-              followSlot={paired ? setFollowHost : undefined}
-            />
-          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
-            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-              {untimed.controls}
-            </div>
-          ) : null}
+          <DesktopPlaybackControls
+            read={read}
+            desktopCall={host.desktopCall}
+            hasMedia={hasMedia}
+            locale={locale}
+            playback={playback}
+            compact={layerView.compact}
+            onToggleCompact={paired ? undefined : layerView.toggleCompact}
+            sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
+            actions={untimed.controls}
+            videoOnly={videoOnly}
+            followSlot={paired ? setFollowHost : undefined}
+          />
           <DesktopSourceAlignmentSlot
             locale={locale}
             sourceAlign={sourceAlign}
@@ -615,6 +611,7 @@ function DesktopTranscriptionWorkspace() {
               hidden={paired && Boolean(read.model?.manuscriptId)}
             >
               <DesktopTranscriptionLane
+                tierRootRef={textWheelRef}
                 sourceAlign={sourceWaveProps.sourceAlign}
                 locale={locale}
                 alignmentPreview={timing.preview}
@@ -684,6 +681,7 @@ function DesktopTranscriptionWorkspace() {
                   ? { onClearTime: timing.clear }
                   : {})}
                 waveStage={waveStage}
+                historyGate={historyGate}
                 segmentMenuRef={segmentMenuRef}
                 onAssociateAsset={associateAsset}
                 paired={paired}
@@ -735,11 +733,13 @@ function DesktopTranscriptionWorkspace() {
         </div>
       </div>
       <DesktopTranscriptionFeedback
-        locale={locale}
-        draft={draft}
+        {...{ locale, draft, read, host, playback, units }}
+        prepareHistory={(show) => {
+          if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
+            filter.leaveRef.current(() => historyGate.current?.(show));
+        }}
         outcome={textSave.outcome(draft.draft)}
         model={viewModel}
-        units={units}
         selectedUnitId={selection.selectedUnitId}
         selectedCount={selection.selectedUnitIds.length}
         hasAudio={hasMedia}

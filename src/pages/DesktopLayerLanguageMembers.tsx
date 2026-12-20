@@ -19,7 +19,7 @@ export function DesktopLayerLanguageMembers(props: {
   manuscriptId: string;
   layerId: string;
   locations: { languageId: string; unitId: string; excerpt: string }[];
-  onLocate: () => void;
+  onLocate: (() => void) | undefined;
   defaultId: string | null;
   allowAdd: boolean;
   onChange: (members: LayerLanguageMember[]) => void;
@@ -68,7 +68,7 @@ export function DesktopLayerLanguageMembers(props: {
                 )
               }
             >
-              <option value="">{t(locale, 'app.desktopTranscription.layerVarietyUnset')}</option>
+              <option value="">{t(locale, 'app.desktopTranscription.layerBindingUnset')}</option>
               {(orthographies.data?.[member.languageId] ?? []).map((o) => (
                 <option key={o.id} value={o.id}>
                   {layerLabel(o.name, locale, o.id)}
@@ -96,19 +96,23 @@ export function DesktopLayerLanguageMembers(props: {
               <p>{t(locale, 'app.desktopTranscription.languageInUse')}</p>
               {props.locations
                 .filter((l) => l.languageId === member.languageId)
-                .map((location) => (
-                  <Link
-                    key={location.unitId}
-                    to={desktopCorpusLocateHref({
-                      manuscriptId: props.manuscriptId,
-                      layerId: props.layerId,
-                      unitId: location.unitId,
-                    })}
-                    onClick={props.onLocate}
-                  >
-                    {t(locale, 'app.desktopTranscription.languageLocateUse')} · {location.excerpt}
-                  </Link>
-                ))}
+                .map((location) =>
+                  props.onLocate ? (
+                    <Link
+                      key={location.unitId}
+                      to={desktopCorpusLocateHref({
+                        manuscriptId: props.manuscriptId,
+                        layerId: props.layerId,
+                        unitId: location.unitId,
+                      })}
+                      onClick={props.onLocate}
+                    >
+                      {t(locale, 'app.desktopTranscription.languageLocateUse')} · {location.excerpt}
+                    </Link>
+                  ) : (
+                    <p key={location.unitId}>{location.excerpt}</p>
+                  ),
+                )}
             </div>
           ) : null}
         </div>

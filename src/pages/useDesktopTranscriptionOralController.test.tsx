@@ -748,6 +748,7 @@ describe('oral recording controller', () => {
     });
     expect(result.current.currentId('layer-1', 'unit-1')).toBe('a');
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'recordings.detach', {
+      operationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       unitId: 'unit-1',
       layerId: 'layer-1',
       audioId: 'b',
@@ -803,6 +804,7 @@ describe('oral recording controller', () => {
       await pending;
     });
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'recordings.transcribe', {
+      operationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       unitId: 'unit-1',
       layerId: 'layer-1',
       audioId: 'b',

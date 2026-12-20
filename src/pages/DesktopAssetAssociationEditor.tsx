@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetTargetPicker } from './DesktopAssetTargetPicker';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -63,6 +64,7 @@ export function DesktopAssetAssociationEditor({
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         isOpen={!model.leaving}
         onClose={model.close}
@@ -162,7 +164,7 @@ export function DesktopAssetAssociationEditor({
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
         )}
-        {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
+        {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
           <div role="alert">
             <p>{t(locale, 'app.assets.conflict')}</p>
@@ -174,6 +176,7 @@ export function DesktopAssetAssociationEditor({
       </ModalPanel>
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...assetDialogClasses}
           isOpen
           onClose={model.stay}

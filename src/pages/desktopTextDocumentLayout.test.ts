@@ -80,6 +80,37 @@ it('parents span whole child columns and offscreen cards are omitted except focu
   expect(textFrameVisible(d, 3000, 500, true)).toBe(true);
 });
 
+it('keeps the parent editable when all ten child columns fold and unfold', () => {
+  const tx = layer('tx', [unit('a', 'parent'), unit('b', 'next', 1)]);
+  const child = {
+    ...layer(
+      'child',
+      Array.from({ length: 10 }, (_, index) => ({
+        ...unit('c' + index, 'part', index),
+        parentUnitId: 'a',
+      })),
+    ),
+    tierType: 'time-subdivision',
+  };
+  const visible = new Set(['tx', 'child']);
+  const layout = () => desktopTextDocumentLayout([tx, child], visible, 100, measure);
+  const expanded = layout();
+  const standalone = desktopTextDocumentLayout([tx], visible, 100, measure);
+  visible.delete('child');
+  expect(layout()).toEqual(standalone);
+  const editing = desktopTextDocumentLayout([tx, child], visible, 100, measure, null, {
+    layerId: 'tx',
+    unitId: 'a',
+  });
+  expect(editing.frames.get('tx\na')!.width).toBe(320);
+  expect(editing.frames.get('tx\nb')!.left).toBe(360);
+  visible.add('child');
+  expect(layout()).toEqual(expanded);
+  expect(expanded.frames.get('tx\na')!.width).toBeGreaterThan(
+    standalone.frames.get('tx\na')!.width,
+  );
+});
+
 it('fits the selected column independently of a document that cannot fit', () => {
   const prepared = prepareDesktopTextDocument(
     [
@@ -100,4 +131,16 @@ it('fits the selected column independently of a document that cannot fit', () =>
   expect(
     layoutDesktopTextDocument(prepared, fitted.percent + 1).frames.get('tx\n5')!.width,
   ).toBeGreaterThan(300);
+});
+
+it('measures bound text with the scheme font unless the layer overrides it', () => {
+  const tx = { ...layer('tx', [unit('a', 'sample')]), orthographyFont: 'Charis SIL' };
+  for (const displayFont of [null, 'Doulos SIL']) {
+    const fonts = new Set<string>();
+    desktopTextDocumentLayout([{ ...tx, displayFont }], new Set(['tx']), 100, (text, font) => {
+      if (font) fonts.add(font);
+      return measure(text, font);
+    });
+    expect([...fonts].some((font) => font.endsWith(displayFont ?? tx.orthographyFont))).toBe(true);
+  }
 });

@@ -33,7 +33,7 @@ async function createProject(page: Page, app: ElectronApplication, parent: strin
     const input = page.getByRole('combobox', { name, exact: true });
     await input.fill('eng');
     await page.getByRole('option', { name: 'English', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await page.getByRole('button', { name: 'Add 1 language', exact: true }).click();
   }
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();

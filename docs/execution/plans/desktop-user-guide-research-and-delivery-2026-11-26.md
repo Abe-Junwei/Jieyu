@@ -40,7 +40,7 @@ depends_on:
 - 已有 `jieyu-app` 协议、路径校验、CSP、禁止新窗口与跨域导航；`electron-builder.yml` 目前只打包 dist、electron/dist 等明确文件，新增帮助输出必须显式纳入并验收。
 - `tests/e2e-desktop/project-flow.spec.ts` 已有真实 Electron 操作截图；CI desktop-flow 在 Linux 运行并上传 test-results 图片，尚非正式说明插图流水线。
 - `src/utils/searchTextNormalization.ts` 已有 NFC/混合文字分词，根应用已有 MiniSearch；可以复用纯算法，但文档子包不应导入带 AI、DB、i18n 大图的领域服务。
-- `copilot-instructions.md`、ADR-0051、ADR-0086、ADR-0118、DESIGN.md 分别约束落位、文档治理、当前范围和 UI 精稿。纯研究可继续；上线接线须核对当时执行队列与 UI 准入。
+- `ENGINEERING.md`、ADR-0051、ADR-0086、ADR-0118、DESIGN.md 分别约束落位、文档治理、当前范围和 UI 精稿。纯研究可继续；上线接线须核对当时执行队列与 UI 准入。
 
 ### 2.2 现有内容有漂移，不能直接打进安装包
 

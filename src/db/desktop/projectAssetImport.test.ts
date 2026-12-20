@@ -1,3 +1,4 @@
+import { saveLexemeEntry } from './lexicon';
 import {
   exportDesktopJym,
   exportDesktopManuscriptJyt,
@@ -39,7 +40,7 @@ async function fixture() {
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]);
   const db = requireDesktopSession(sessionId).db;
-  callDesktopFixture(sessionId, 'lexicon.saveEntry', {
+  saveLexemeEntry(db, {
     id: 'compat-target',
     entry: { headword: 'Compatibility', senses: [] },
   });
@@ -122,6 +123,7 @@ it('creates separate information over shared bytes and returns the original rece
   f.call('assets.patch', {
     assetId: first.asset.id,
     assetExpectedRevision: first.asset.metadata_revision,
+    assetExpectedGeneration: first.asset.lifecycle_generation,
     operationId: randomUUID(),
     patch: { displayName: 'Later' },
   });

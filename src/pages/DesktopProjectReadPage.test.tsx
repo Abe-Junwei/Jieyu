@@ -145,7 +145,13 @@ describe('DesktopProjectReadPage', () => {
         }
         if (method === 'manuscripts.list') {
           return Promise.resolve([
-            { id: 'ms-1', title: { zh: '文稿' }, mediaId: 'media-1', createdAt: '', updatedAt: '' },
+            {
+              id: 'ms-1',
+              title: { und: '文稿' },
+              mediaId: 'media-1',
+              createdAt: '',
+              updatedAt: '',
+            },
           ]);
         }
         if (method === 'layers.list') {
@@ -245,7 +251,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 3,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -469,7 +475,7 @@ describe('DesktopProjectReadPage', () => {
         desktopCall: async (id, method, args) => {
           if (id !== stale) return callDesktopSession(id, method, args);
           if (method === 'manuscripts.list') {
-            return [{ id: 'old-ms', title: { zh: '旧稿' }, mediaId: 'old-media' }];
+            return [{ id: 'old-ms', title: { und: '旧稿' }, mediaId: 'old-media' }];
           }
           if (method === 'layers.list') {
             return [
@@ -603,7 +609,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -656,7 +662,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -703,7 +709,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -767,7 +773,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -822,11 +828,11 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const first = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '甲' },
+      title: { und: '甲' },
       mediaId: media.id,
     }) as { id: string };
     const second = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '乙' },
+      title: { und: '乙' },
       mediaId: media.id,
     }) as { id: string };
     const firstLayer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -903,7 +909,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 12,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const first = callDesktopSession(session.sessionId, 'layers.create', {
@@ -958,7 +964,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     });
     mount(session.sessionId);
@@ -995,7 +1001,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -1045,7 +1051,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -1086,11 +1092,11 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const later = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '留下' },
+      title: { und: '留下' },
       mediaId: media.id,
     }) as { id: string };
     const due = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '到期' },
+      title: { und: '到期' },
       mediaId: media.id,
     }) as { id: string };
     const recording = callDesktopSession(session.sessionId, 'media.create', {
@@ -1099,7 +1105,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const onRecording = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '录音文稿' },
+      title: { und: '录音文稿' },
       mediaId: recording.id,
     }) as { id: string };
     callDesktopSession(session.sessionId, 'manuscripts.delete', { id: later.id });
@@ -1255,11 +1261,11 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const live = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '留下' },
+      title: { und: '留下' },
       mediaId: media.id,
     }) as { id: string };
     const due = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '到期' },
+      title: { und: '到期' },
       mediaId: media.id,
     }) as { id: string };
     callDesktopSession(session.sessionId, 'manuscripts.delete', { id: due.id });
@@ -1295,7 +1301,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const due = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '到期' },
+      title: { und: '到期' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -1377,7 +1383,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '录音文稿' },
+      title: { und: '录音文稿' },
       mediaId: recording.id,
     });
     callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
@@ -1464,21 +1470,24 @@ describe('DesktopProjectReadPage', () => {
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'a.wav'), '');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const media = callDesktopSession(session.sessionId, 'media.create', {
+    const setup = openDesktopSession(dir, [dir]);
+    const media = callDesktopSession(setup.sessionId, 'media.create', {
       relpath: 'a.wav',
       sha256: 'aa',
       duration: 8,
     }) as { id: string };
-    callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+    callDesktopSession(setup.sessionId, 'manuscripts.create', {
+      title: { und: '文稿' },
       mediaId: media.id,
     });
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     const host: DesktopReadHost = {
       projectReadEnabled: true,
       chooseDesktopFolder: () => Promise.resolve({ sessionId: session.sessionId }),
@@ -1524,12 +1533,15 @@ describe('DesktopProjectReadPage', () => {
     const dir = tempFolder();
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const setup = openDesktopSession(dir, [dir]);
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     let calls = 0;
     const gate: { release: () => void } = { release: () => undefined };
     const host: DesktopReadHost = {
@@ -1584,12 +1596,15 @@ describe('DesktopProjectReadPage', () => {
     const dir = tempFolder();
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const setup = openDesktopSession(dir, [dir]);
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     let calls = 0;
     const host: DesktopReadHost = {
       projectReadEnabled: true,
@@ -1635,7 +1650,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -1683,7 +1698,7 @@ describe('DesktopProjectReadPage', () => {
       duration: 8,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -1916,7 +1931,7 @@ function seedReadUnit(
     duration: 3,
   }) as { id: string };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

@@ -95,6 +95,7 @@ export function DesktopSegmentFormDialog({
 
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       title={t(
         locale,

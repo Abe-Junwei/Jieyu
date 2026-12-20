@@ -3,7 +3,7 @@ title: 成果范围映射与安全发布 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 source_of_truth: desktop-fieldwork-export-common-spec
 depends_on:
   - ./requirements.md

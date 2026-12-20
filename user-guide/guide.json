@@ -49,7 +49,10 @@
         "transcription-inline-save-reopen",
         "from-empty-practice-import-reopen",
         "guide-updates-context",
-        "untimed-text-manuscript"
+        "untimed-text-manuscript",
+        "creation-language-groups",
+        "project-language-distribution",
+        "project-info-workspace"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -85,19 +88,33 @@
         "app.creation.locationEmpty",
         "app.creation.changeLocation",
         "app.creation.preview",
+        "app.creation.objectTitle",
+        "app.creation.workingTitle",
+        "app.creation.minimum",
+        "app.creation.append",
+        "app.creation.cancelAppend",
+        "app.creation.addOne",
+        "app.creation.addMany",
+        "app.creation.chooseOrthography",
+        "app.directory.name",
+        "app.directory.script",
+        "app.creation.schemeSave",
+        "app.creation.continueSearch",
         "app.creation.searchAndAdd",
         "app.creation.confirmLanguages",
         "app.creation.deselectLanguage",
         "app.creation.orthography",
         "app.creation.noOrthography",
         "app.creation.register",
-        "app.creation.varieties",
-        "app.creation.dialects",
-        "app.creation.vernaculars",
-        "app.creation.varietyOptional",
-        "app.creation.varietyInput",
-        "app.creation.addVariety",
-        "app.creation.removeVariety"
+        "app.directory.distribution",
+        "app.directory.usage",
+        "app.directory.orthographies",
+        "app.directory.load",
+        "app.directory.online",
+        "app.directory.saveLanguage",
+        "app.directory.savePlace",
+        "app.directory.saveRecord",
+        "app.directory.saveScheme"
       ]
     },
     {
@@ -108,6 +125,7 @@
         "from-empty-practice-import-reopen",
         "transcription-inline-save-reopen",
         "transcription-visual-capture",
+        "operation-history",
         "playback-scroll",
         "paired-reading",
         "replay-controls",
@@ -216,14 +234,8 @@
         "app.desktopTranscription.layerRename",
         "app.desktopTranscription.layerDefaultLanguage",
         "app.desktopTranscription.layerOrthography",
-        "app.desktopTranscription.layerDialect",
-        "app.desktopTranscription.layerVernacular",
         "app.desktopTranscription.layerSource",
-        "app.desktopTranscription.layerVarietyRoleObject",
-        "app.desktopTranscription.layerVarietyRoleWorking",
-        "app.desktopTranscription.layerVarietyUnset",
-        "app.desktopTranscription.layerNoDialects",
-        "app.desktopTranscription.layerNoVernaculars",
+        "app.desktopTranscription.layerBindingUnset",
         "app.desktopTranscription.layerDefaultTranscription",
         "app.desktopTranscription.layerMode.text",
         "app.desktopTranscription.layerMode.audio",
@@ -244,7 +256,6 @@
         "app.desktopTranscription.saveRecord",
         "app.desktopTranscription.checkRecordSave",
         "app.desktopTranscription.recordSaveUnknown",
-        "app.metadata.varietyInUse",
         "app.center.editProject",
         "app.desktopTranscription.languageMark",
         "app.desktopTranscription.languageMembers",
@@ -523,7 +534,8 @@
         "project-assets-library",
         "project-assets-associations",
         "material-source-selection",
-        "manuscript-attachments"
+        "manuscript-attachments",
+        "asset-language-binding"
       ],
       "dictKeys": [
         "app.workspace.assets",
@@ -556,11 +568,25 @@
         "transcription.video.frameGroup",
         "transcription.video.proxyConfirm",
         "transcription.video.exchange",
-        "transcription.video.exchangeOpen"
+        "transcription.video.exchangeOpen",
+        "app.directory.removeBinding",
+        "app.directory.dropBinding"
       ]
     }
   ],
   "scenarios": [
+    {
+      "id": "operation-history",
+      "testFile": "tests/e2e-desktop/session-history.spec.ts",
+      "testTitle": "1d-5 writer IPC jumps both directions and retains history after a message",
+      "flagKeys": ["desktopOperationHistoryV1Enabled"],
+      "sourcePaths": [
+        "src/pages/DesktopHistoryEntry.tsx",
+        "src/pages/DesktopOperationHistoryPanel.tsx",
+        "src/pages/DesktopDashboardPage.tsx",
+        "src/pages/DesktopTranscriptionFeedback.tsx"
+      ]
+    },
     {
       "id": "playback-scroll",
       "testFile": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
@@ -1087,6 +1113,83 @@
         "src/pages/DesktopManuscriptAttachmentPicker.tsx",
         "src/pages/useDesktopManuscriptAttachmentsController.ts",
         "src/db/desktop/projectAssetContent.ts"
+      ]
+    },
+    {
+      "id": "creation-language-groups",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "project creation varieties persist after reopening ${locale}",
+      "sourcePaths": [
+        "src/components/desktop/DesktopProjectCreationDialog.tsx",
+        "src/components/desktop/DesktopCreationLanguageField.tsx",
+        "src/components/desktop/CreationLanguageMember.tsx",
+        "src/components/desktop/CreationSchemeDialog.tsx",
+        "src/pages/SchemeEditor.tsx",
+        "src/pages/useDesktopCreationCatalogController.ts",
+        "src/pages/useDesktopProjectCreationController.ts",
+        "src/components/desktop/DesktopCreationVarietyFields.tsx",
+        "src/components/desktop/useCreationVarietyInput.ts",
+        "src/components/desktop/CreationInputTag.tsx",
+        "src/styles/pages/desktop-project-creation.css"
+      ]
+    },
+    {
+      "id": "project-info-workspace",
+      "testFile": "tests/e2e-desktop/project-info-workspace.spec.ts",
+      "testTitle": "project information workspace ${locale}",
+      "flagKeys": [
+        "desktopProjectInfoLayoutEnabled",
+        "desktopDistributionOnlineEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ProjectInfoWorkspace.tsx",
+        "src/pages/ProjectInfoDetails.tsx",
+        "src/pages/ProjectParticipants.tsx",
+        "src/pages/useProjectRecordLeave.tsx",
+        "src/pages/projectInfoScroll.ts",
+        "src/styles/pages/project-info-workspace.css"
+      ]
+    },
+    {
+      "id": "project-language-distribution",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "project language directory and role bindings persist after reopening ${locale}",
+      "flagKeys": [
+        "desktopFieldworkPanelsEnabled",
+        "desktopDistributionOnlineEnabled",
+        "desktopProjectInfoLayoutEnabled",
+        "desktopProjectInfoTabsEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/DesktopDistribution.tsx",
+        "src/pages/DesktopPlaceMap.tsx",
+        "electron/distributionService.ts",
+        "src/pages/DesktopProjectInfoPage.tsx",
+        "src/pages/DesktopMetadataDialog.tsx",
+        "src/pages/DesktopLanguageDirectory.tsx",
+        "src/pages/DesktopLanguageRegistration.tsx",
+        "src/pages/DesktopLanguageDetails.tsx",
+        "src/pages/DesktopSchemes.tsx",
+        "src/pages/DesktopLanguageRecords.tsx",
+        "src/styles/pages/desktop-language-directory.css",
+        "src/styles/pages/desktop-project-info.css",
+        "src/db/desktop/languageProfile.ts",
+        "src/db/desktop/orthographyProfile.ts",
+        "src/db/desktop/projectLanguages.ts",
+        "src/pages/DesktopLanguageChildren.tsx",
+        "src/pages/LanguageDirectoryNavigation.tsx"
+      ]
+    },
+    {
+      "id": "asset-language-binding",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "1d-1 project creation form ${locale}",
+      "flagKeys": ["desktopFieldworkPanelsEnabled"],
+      "sourcePaths": [
+        "src/pages/DesktopAssetLanguages.tsx",
+        "src/pages/useDesktopAssetFormController.ts",
+        "src/pages/desktopAssetFormDraft.ts",
+        "src/db/desktop/projectAssetOperations.ts"
       ]
     },
     {

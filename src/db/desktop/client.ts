@@ -12,6 +12,8 @@ import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
+import type { HistoryDropRequest } from './historyCommands';
+import type { HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope } from './sessionHistory';
 import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
@@ -62,9 +64,15 @@ type EditMethod =
   | 'layers.setHeight'
   | 'layers.setStyle'
   | 'layers.move'
+  | 'layers.replaceLaneLocks'
+  | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
+  | 'media.create'
+  | 'media.restoreRegistered'
+  | 'media.reregister'
   | 'recordings.createPair'
+  | 'manuscripts.restore'
   | 'manuscripts.delete'
   | 'notes.create'
   | 'notes.editUnits'
@@ -73,6 +81,43 @@ type EditMethod =
   | 'units.setCertainty'
   | 'speakers.assign'
   | 'speakers.clear'
+  | 'catalog.ensureProjectDefinition'
+  | 'catalog.updateLanguage'
+  | 'orthographies.create'
+  | 'orthographies.update'
+  | 'bridges.create'
+  | 'bridges.update'
+  | 'customFields.setUnitValue'
+  | 'customFields.removeUnitValue'
+  | 'customFields.setValue'
+  | 'customFields.removeValue'
+  | 'customFields.createDefinition'
+  | 'customFields.updateDefinition'
+  | 'customFields.addOption'
+  | 'customFields.updateOptionLabel'
+  | 'customFields.importDefinition'
+  | 'customFields.migrateDefinition'
+  | 'lexicon.saveEntry'
+  | 'lexicon.removeSense'
+  | 'lexicon.linkSense'
+  | 'lexicon.replaceTokenLink'
+  | 'lexicon.clearTokenLink'
+  | 'lexicon.createLinkedEntry'
+  | 'notes.saveLexeme'
+  | 'notes.update'
+  | 'notes.delete'
+  | 'sources.create'
+  | 'conversations.create'
+  | 'messages.append'
+  | 'analysis.apply'
+  | 'analysis.segmentWords'
+  | 'analysis.segmentMorphemes'
+  | 'analysis.import'
+  | 'analysis.accept'
+  | 'analysis.restore'
+  | 'analysis.split'
+  | 'analysis.merge'
+  | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
   | 'units.setManySkipProcessing'
@@ -86,6 +131,7 @@ type EditMethod =
   | 'project.metadata.update'
   | 'manuscripts.metadata.update'
   | 'exchange.importFile'
+  | 'history.jump'
   | 'history.undo'
   | 'history.redo'
   | 'units.undo'
@@ -97,6 +143,7 @@ type EditMethod =
   | 'points.move'
   | 'points.delete'
   | 'units.assignTime'
+  | 'manuscripts.retime'
   | 'manuscripts.detachMedia'
   | 'units.clearAlignment'
   | 'units.createUntimed'
@@ -107,6 +154,7 @@ type EditMethod =
   | 'manuscripts.completeSourceAlignment'
   | 'units.clearSourceRangeReview'
   | 'units.saveAndNext'
+  | 'manuscripts.create'
   | 'manuscripts.createText'
   | 'manuscripts.createConfigured';
 
@@ -130,9 +178,15 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'layers.setHeight': 'layers.setHeight',
   'layers.setStyle': 'layers.setStyle',
   'layers.move': 'layers.move',
+  'layers.replaceLaneLocks': 'layers.replaceLaneLocks',
+  'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
+  'media.create': 'media.create',
+  'media.restoreRegistered': 'media.restoreRegistered',
+  'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
+  'manuscripts.restore': 'manuscriptRestore',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.create': 'noteCreate',
   'notes.editUnits': 'notes',
@@ -141,6 +195,43 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
+  'catalog.ensureProjectDefinition': 'languageEnsure',
+  'catalog.updateLanguage': 'languageUpdate',
+  'orthographies.create': 'orthographyCreate',
+  'orthographies.update': 'orthographyUpdate',
+  'bridges.create': 'bridgeCreate',
+  'bridges.update': 'bridgeUpdate',
+  'customFields.setUnitValue': 'customFields.setUnitValue',
+  'customFields.removeUnitValue': 'customFields.removeUnitValue',
+  'customFields.setValue': 'customFields.setValue',
+  'customFields.removeValue': 'customFields.removeValue',
+  'customFields.createDefinition': 'customFields.createDefinition',
+  'customFields.updateDefinition': 'customFields.updateDefinition',
+  'customFields.addOption': 'customFields.addOption',
+  'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
+  'customFields.importDefinition': 'customFields.importDefinition',
+  'customFields.migrateDefinition': 'customFields.migrateDefinition',
+  'lexicon.saveEntry': 'lexicon.saveEntry',
+  'lexicon.removeSense': 'lexicon.removeSense',
+  'lexicon.linkSense': 'lexicon.linkSense',
+  'lexicon.replaceTokenLink': 'lexicon.replaceTokenLink',
+  'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
+  'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
+  'notes.saveLexeme': 'notes.saveLexeme',
+  'notes.update': 'noteUpdate',
+  'notes.delete': 'noteDelete',
+  'sources.create': 'sources.create',
+  'conversations.create': 'conversations.create',
+  'messages.append': 'messages.append',
+  'analysis.apply': 'analysis.apply',
+  'analysis.segmentWords': 'analysis.segmentWords',
+  'analysis.segmentMorphemes': 'analysis.segmentMorphemes',
+  'analysis.import': 'analysis.import',
+  'analysis.accept': 'analysis.accept',
+  'analysis.restore': 'analysis.restore',
+  'analysis.split': 'analysis.split',
+  'analysis.merge': 'analysis.merge',
+  'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
   'units.setManySkipProcessing': 'skipMany',
@@ -156,6 +247,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'project.metadata.update': 'projectMetadata',
   'manuscripts.metadata.update': 'manuscriptMetadata',
   'exchange.importFile': 'annotationImport',
+  'history.jump': 'historyJump',
   'history.undo': 'historyUndo',
   'history.redo': 'historyRedo',
   'units.undo': 'undo',
@@ -176,8 +268,10 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'manuscripts.completeSourceAlignment': 'sourceAlignmentComplete',
   'units.clearSourceRangeReview': 'sourceRangeReviewClear',
   'units.saveAndNext': 'saveAndNext',
+  'manuscripts.create': 'createManuscript',
   'manuscripts.createText': 'createText',
   'manuscripts.createConfigured': 'createConfigured',
+  'manuscripts.retime': 'retime',
   'manuscripts.detachMedia': 'detachMedia',
 };
 
@@ -193,7 +287,13 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  * One bridge call per action. A lost response is returned as a failure and is not sent again,
  * except for receipted edits (ADR-0129), which ask the library by operation id first.
  */
-export function createDesktopClient(bridge: DesktopBridge) {
+export function createDesktopClient(
+  bridge: DesktopBridge,
+  options?: { inspectRepeatedEdit?: boolean },
+) {
+  // A directory retry retains the same client and operation ID. Require a definitive
+  // negative receipt before resending. Other callers keep their existing protocol.
+  let previousEdit: string | undefined;
   async function once<K extends keyof DesktopOperations>(
     sessionId: string,
     method: K,
@@ -202,6 +302,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
     return (await bridge.desktopCall(sessionId, method, args)) as DesktopOperations[K]['output'];
   }
   /** committed → stored result; not-submitted → one retry with the same id; otherwise unknown. */
+  function editPayload(input: unknown) {
+    if (input === null || typeof input !== 'object' || Array.isArray(input))
+      throw new Error('edit input is invalid');
+    return input as Record<string, unknown>;
+  }
   async function receipted<K extends EditMethod>(
     sessionId: string,
     method: K,
@@ -215,6 +320,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: EDIT_KINDS[method],
         payload,
       });
+    if (options?.inspectRepeatedEdit === true) {
+      const key = JSON.stringify([sessionId, method, operationId]);
+      if (previousEdit === key) {
+        const prior = await inspect().catch(() => null);
+        if (prior?.status === 'committed') return prior.result as DesktopOperations[K]['output'];
+        if (prior?.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN);
+      }
+      previousEdit = key;
+    }
     try {
       return await once(sessionId, method, args);
     } catch (error) {
@@ -329,8 +443,10 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'assets.get', { assetId }),
     readManuscriptAttachments: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'assets.manuscriptAttachments', { manuscriptId }),
-    readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
-      once(sessionId, 'assets.catalog', input),
+    readAssetCatalog: (
+      sessionId: string,
+      input: { query?: string; deleted?: boolean; assetId?: string } = {},
+    ) => once(sessionId, 'assets.catalog', input),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
       once(sessionId, 'assets.list', input),
     patchProjectAsset: (
@@ -354,11 +470,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
 
-    getMetadataVarietyUses: (
-      sessionId: string,
-      input: Parameters<DesktopOperations['metadata.varietyUses']['check']>[0],
-    ) => once(sessionId, 'metadata.varietyUses', input),
-
     getMetadataLanguageUses: (
       sessionId: string,
       kind: 'project' | 'manuscript',
@@ -375,6 +486,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         kind: kind === 'project' ? 'projectMetadata' : 'manuscriptMetadata',
         payload: input,
       }),
+    getLanguageRemoval: (sessionId: string, ids: string[]) =>
+      once(sessionId, 'metadata.languageRemoval', { ids }),
     getProjectMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>
@@ -390,14 +503,27 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.metadata.update', { ...input }, operationId),
 
+    readHistorySummary: (sessionId: string, scopeId: HistoryScope) =>
+      once(sessionId, 'history.readSummary', { scopeId }),
     getHistory: (sessionId: string, scopeId: HistoryScope) =>
       once(sessionId, 'history.state', { scopeId }),
+    jumpHistory: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
+      receipted(sessionId, 'history.jump', { ...request }, operationId),
+    inspectHistoryJump: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'historyJump',
+        payload: { ...request },
+        operationId,
+      }),
+    dropHistory: (sessionId: string, request: HistoryDropRequest) =>
+      once(sessionId, 'history.drop', request),
     undoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
       receipted(sessionId, 'history.undo', { ...request }, operationId),
     redoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
       receipted(sessionId, 'history.redo', { ...request }, operationId),
 
-    createMedia: (sessionId: string, input: MediaCreate) => once(sessionId, 'media.create', input),
+    createMedia: (sessionId: string, input: MediaCreate) =>
+      receipted(sessionId, 'media.create', { ...input }),
 
     createConfiguredManuscript: (
       sessionId: string,
@@ -422,7 +548,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.createText', { title }, operationId),
     createManuscript: (sessionId: string, input: ManuscriptCreate) =>
-      once(sessionId, 'manuscripts.create', input),
+      receipted(sessionId, 'manuscripts.create', { ...input }),
     createLayer: (sessionId: string, input: LayerCreate, operationId?: string) =>
       receipted(sessionId, 'layers.create', { ...input }, operationId),
     createUnit: (sessionId: string, input: UnitCreate) =>
@@ -490,7 +616,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     retimeManuscript: (
       sessionId: string,
       input: { manuscriptId: string; offsetMs: number; scale: number },
-    ) => once(sessionId, 'manuscripts.retime', input),
+    ) => receipted(sessionId, 'manuscripts.retime', input),
     showRecordingReminder: (sessionId: string, id: string) =>
       once(sessionId, 'media.showReminder', { id }),
     inspectLayerCreation: (sessionId: string, input: LayerCreate, operationId: string) =>
@@ -626,10 +752,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
       receipted(sessionId, 'units.undo', manuscriptId === undefined ? {} : { manuscriptId }),
     redoStep: (sessionId: string, manuscriptId?: string) =>
       receipted(sessionId, 'units.redo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropUndoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropUndo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropRedoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropRedo', manuscriptId === undefined ? {} : { manuscriptId }),
+    runHistoryStep: (sessionId: string, action: 'undo' | 'redo', manuscriptId: string | null) =>
+      receipted(sessionId, action === 'undo' ? 'units.undo' : 'units.redo', {
+        reportStale: true,
+        ...(manuscriptId === null ? {} : { manuscriptId }),
+      }),
     saveAndNext: (sessionId: string, input: UnitNextInput, operationId?: string) =>
       receipted(sessionId, 'units.saveAndNext', { ...input }, operationId),
     previewUntimedInsert: (
@@ -843,29 +970,29 @@ export function createDesktopClient(bridge: DesktopBridge) {
     discardTimeDraft: (sessionId: string, unitId: string, edge?: 'start' | 'end') =>
       once(sessionId, 'units.discardTimeDraft', edge === undefined ? { unitId } : { unitId, edge }),
     createCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.createDefinition', input),
+      receipted(sessionId, 'customFields.createDefinition', editPayload(input)),
     updateCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.updateDefinition', input),
+      receipted(sessionId, 'customFields.updateDefinition', editPayload(input)),
     addCustomFieldOption: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.addOption', input),
+      receipted(sessionId, 'customFields.addOption', editPayload(input)),
     updateCustomFieldOptionLabel: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.updateOptionLabel', input),
+      receipted(sessionId, 'customFields.updateOptionLabel', editPayload(input)),
     importCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.importDefinition', input),
+      receipted(sessionId, 'customFields.importDefinition', editPayload(input)),
     previewUnitValue: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.previewUnitValue', input),
     setUnitValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.setUnitValue', input),
+      receipted(sessionId, 'customFields.setUnitValue', editPayload(input)),
     removeUnitValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.removeUnitValue', input),
+      receipted(sessionId, 'customFields.removeUnitValue', editPayload(input)),
     missingUnitFields: (sessionId: string, unitId: string) =>
       once(sessionId, 'customFields.missingUnitFields', { unitId }),
     previewFieldValue: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.previewValue', input),
     setFieldValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.setValue', input),
+      receipted(sessionId, 'customFields.setValue', editPayload(input)),
     removeFieldValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.removeValue', input),
+      receipted(sessionId, 'customFields.removeValue', editPayload(input)),
     missingFields: (sessionId: string, targetType: string, targetId: string, lexemeId?: string) =>
       once(sessionId, 'customFields.missingFields', {
         targetType,
@@ -884,31 +1011,38 @@ export function createDesktopClient(bridge: DesktopBridge) {
         definitionId,
       }),
     migrateCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.migrateDefinition', input),
+      receipted(sessionId, 'customFields.migrateDefinition', editPayload(input)),
     previewCustomFieldPurge: (sessionId: string, definitionId: string) =>
       once(sessionId, 'customFields.previewPurge', { definitionId }),
     purgeCustomFieldDefinition: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.purgeDefinition', input),
     ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
-      once(sessionId, 'catalog.ensureProjectDefinition', input),
+      receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
-    createOrthography: (sessionId: string, input: OrthographyCreate) =>
-      once(sessionId, 'orthographies.create', input),
+    createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
+      receipted(sessionId, 'orthographies.create', { ...input }, operationId),
     createBridge: (sessionId: string, input: BridgeCreate) =>
-      once(sessionId, 'bridges.create', input),
+      receipted(sessionId, 'bridges.create', { ...input }),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
-    updateLanguage: (sessionId: string, input: { id: string; locale: string; value: string }) =>
-      once(sessionId, 'catalog.updateLanguage', input),
+    updateLanguage: (
+      sessionId: string,
+      input:
+        import('./languageProfile').LanguageEdit | { id: string; locale: string; value: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'catalog.updateLanguage', { ...input }, operationId),
     listOrthographies: (sessionId: string, languageId: string) =>
       once(sessionId, 'orthographies.list', { languageId }),
-    updateOrthography: (sessionId: string, input: { id: string; scriptTag: string }) =>
-      once(sessionId, 'orthographies.update', input),
+    updateOrthography: (
+      sessionId: string,
+      input: import('./orthographyProfile').SchemeUpdate,
+      operationId?: string,
+    ) => receipted(sessionId, 'orthographies.update', { ...input }, operationId),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
-      once(sessionId, 'bridges.update', input),
+      receipted(sessionId, 'bridges.update', input),
     createSpeaker: (sessionId: string, input: { name: string }) =>
-      once(sessionId, 'speakers.create', input),
+      receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
       input: { name: string; unitIds: string[]; operationId?: string },
@@ -923,17 +1057,17 @@ export function createDesktopClient(bridge: DesktopBridge) {
     replaceLaneLocks: (
       sessionId: string,
       input: { layerId: string; locks: { speakerId: string; laneIndex: number }[] },
-    ) => once(sessionId, 'layers.replaceLaneLocks', input),
+    ) => receipted(sessionId, 'layers.replaceLaneLocks', input),
     clearLaneLocks: (sessionId: string, input: { layerId: string; speakerIds: string[] }) =>
-      once(sessionId, 'layers.clearLaneLocks', input),
+      receipted(sessionId, 'layers.clearLaneLocks', input),
     patchSpeaker: (sessionId: string, input: unknown) => once(sessionId, 'speakers.patch', input),
     saveLexemeEntry: (sessionId: string, input: LexemeSave) =>
-      once(sessionId, 'lexicon.saveEntry', input),
+      receipted(sessionId, 'lexicon.saveEntry', { ...input }),
     getLexemeEntry: (sessionId: string, id: string) => once(sessionId, 'lexicon.getEntry', { id }),
     linkSense: (sessionId: string, input: LexemeLinkWrite & { lexemeId: string }) =>
-      once(sessionId, 'lexicon.linkSense', input),
+      receipted(sessionId, 'lexicon.linkSense', { ...input }),
     removeSense: (sessionId: string, input: { lexemeId: string; senseId: string }) =>
-      once(sessionId, 'lexicon.removeSense', input),
+      receipted(sessionId, 'lexicon.removeSense', { ...input }),
     listLinkCandidates: (sessionId: string) => once(sessionId, 'lexicon.listLinkCandidates', {}),
     matchLexemeLink: (sessionId: string, query: string) =>
       once(sessionId, 'lexicon.matchLink', { query }),
@@ -942,13 +1076,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     replaceTokenLink: (
       sessionId: string,
       input: { tokenId: string; lexemeId: string; senseId: string },
-    ) => once(sessionId, 'lexicon.replaceTokenLink', input),
+    ) => receipted(sessionId, 'lexicon.replaceTokenLink', { ...input }),
     createLinkedLexeme: (
       sessionId: string,
       input: { targetId: string; headword: string; translation: string },
-    ) => once(sessionId, 'lexicon.createLinkedEntry', input),
+    ) => receipted(sessionId, 'lexicon.createLinkedEntry', { ...input }),
     clearTokenLink: (sessionId: string, tokenId: string) =>
-      once(sessionId, 'lexicon.clearTokenLink', { tokenId }),
+      receipted(sessionId, 'lexicon.clearTokenLink', { tokenId }),
     createNote: (sessionId: string, input: ContentNoteWrite) =>
       receipted(sessionId, 'notes.create', { ...input }),
     updateNote: (
@@ -958,8 +1092,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         content?: Record<string, string>;
         category?: ContentNoteWrite['category'];
       },
-    ) => once(sessionId, 'notes.update', input),
-    deleteNote: (sessionId: string, id: string) => once(sessionId, 'notes.delete', { id }),
+    ) => receipted(sessionId, 'notes.update', { ...input }),
+    deleteNote: (sessionId: string, id: string) => receipted(sessionId, 'notes.delete', { id }),
     listNotes: (sessionId: string, input: ContentNoteQuery = {}) =>
       once(sessionId, 'notes.list', input),
     saveLexemeNote: (
@@ -972,7 +1106,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         category?: ContentNoteWrite['category'];
         provenance?: unknown | null;
       },
-    ) => once(sessionId, 'notes.saveLexeme', input),
+    ) => receipted(sessionId, 'notes.saveLexeme', { ...input }),
     listLexemeNotes: (sessionId: string, lexemeId: string) =>
       once(sessionId, 'notes.listLexeme', { lexemeId }),
     createPoint: (sessionId: string, input: PointCreate) =>
@@ -995,7 +1129,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         };
         changes: unknown[];
       },
-    ) => once(sessionId, 'analysis.apply', input),
+    ) => receipted(sessionId, 'analysis.apply', input),
     importAnalysis: (
       sessionId: string,
       input: {
@@ -1006,7 +1140,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         removeNodes?: string[];
         removeRelations?: string[];
       },
-    ) => once(sessionId, 'analysis.import', input),
+    ) => receipted(sessionId, 'analysis.import', input),
     readAnalysisState: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.readState', { unitId }),
     listCandidates: (sessionId: string, unitId: string) =>
@@ -1014,13 +1148,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     listWords: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.listWords', { unitId }),
     segmentWords: (sessionId: string, unitId: string) =>
-      once(sessionId, 'analysis.segmentWords', { unitId }),
+      receipted(sessionId, 'analysis.segmentWords', { unitId }),
     listMorphemes: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.listMorphemes', {
         unitId,
       }),
     segmentMorphemes: (sessionId: string, unitId: string) =>
-      once(sessionId, 'analysis.segmentMorphemes', { unitId }),
+      receipted(sessionId, 'analysis.segmentMorphemes', { unitId }),
     submitAnalysis: (
       sessionId: string,
       input: {
@@ -1033,11 +1167,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
     acceptAnalysis: (
       sessionId: string,
       input: { candidateId: string; expected: AnalysisCredentials },
-    ) => once(sessionId, 'analysis.accept', input),
+    ) => receipted(sessionId, 'analysis.accept', input),
     restoreAnalysis: (
       sessionId: string,
       input: { candidateId: string; expected: AnalysisCredentials; conversions?: unknown[] },
-    ) => once(sessionId, 'analysis.restore', input),
+    ) => receipted(sessionId, 'analysis.restore', input),
     splitAnalysisNode: (
       sessionId: string,
       input: {
@@ -1046,7 +1180,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         into: [unknown, unknown];
         expected: AnalysisCredentials;
       },
-    ) => once(sessionId, 'analysis.split', input),
+    ) => receipted(sessionId, 'analysis.split', input),
     mergeAnalysisNodes: (
       sessionId: string,
       input: {
@@ -1055,19 +1189,19 @@ export function createDesktopClient(bridge: DesktopBridge) {
         into: unknown;
         expected: AnalysisCredentials;
       },
-    ) => once(sessionId, 'analysis.merge', input),
+    ) => receipted(sessionId, 'analysis.merge', input),
     createConversation: (
       sessionId: string,
       title: string,
       fieldValues?: ConversationCreate['fieldValues'],
     ) =>
-      once(sessionId, 'conversations.create', {
+      receipted(sessionId, 'conversations.create', {
         title,
         ...(fieldValues === undefined ? {} : { fieldValues }),
       }),
     listConversations: (sessionId: string) => once(sessionId, 'conversations.list', {}),
     appendMessage: (sessionId: string, input: MessageAppend) =>
-      once(sessionId, 'messages.append', input),
+      receipted(sessionId, 'messages.append', { ...input }),
     listMessages: (sessionId: string, conversationId: string) =>
       once(sessionId, 'messages.list', { conversationId }),
     patchConversation: (
@@ -1081,7 +1215,9 @@ export function createDesktopClient(bridge: DesktopBridge) {
     reopen: async (sessionId: string) =>
       (await bridge.desktopCall(sessionId, 'reopen', {})) as { reopened: true },
     createSource: (sessionId: string, input: SourceCreate) =>
-      once(sessionId, 'sources.create', input),
+      input.mediaId === ''
+        ? Promise.reject(new Error('desktop call mediaId must be a string'))
+        : receipted(sessionId, 'sources.create', { ...input }),
     patchSource: (sessionId: string, input: SourcePatch) => once(sessionId, 'sources.patch', input),
     redeliverSource: (sessionId: string, operationId: string) =>
       once(sessionId, 'sources.redeliver', { operationId }),
@@ -1092,12 +1228,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
     listDeletedManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.listDeleted', {}),
     listDeletedMedia: (sessionId: string) => once(sessionId, 'media.listDeleted', {}),
     restoreManuscript: (sessionId: string, id: string) =>
-      once(sessionId, 'manuscripts.restore', { id }),
+      receipted(sessionId, 'manuscripts.restore', { id }),
     listMedia: (sessionId: string) => once(sessionId, 'media.list', {}),
     reregisterMedia: (sessionId: string, input: { relpath: string; duration: number }) =>
-      once(sessionId, 'media.reregister', input),
+      receipted(sessionId, 'media.reregister', { ...input }),
     restoreRegisteredMedia: (sessionId: string, id: string) =>
-      once(sessionId, 'media.restoreRegistered', { id }),
+      receipted(sessionId, 'media.restoreRegistered', { id }),
     readModelRunAcceptance: (sessionId: string, operationId: string) =>
       once(sessionId, 'modelRuns.readAcceptance', { operationId }),
     abandonModelRun: (sessionId: string, runId: string) =>

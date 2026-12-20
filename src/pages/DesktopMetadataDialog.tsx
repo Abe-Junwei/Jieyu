@@ -1,19 +1,29 @@
+import { useMetadataDialogFocus } from './useMetadataDialogFocus';
+import { registerMetadataLanguage } from './desktopMetadataDraft';
+import { useProjectRecordLeave } from './useProjectRecordLeave';
+import { ProjectInfoWorkspace, type InfoTab } from './ProjectInfoWorkspace';
+import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
+import { FormActionButtons } from '../components/ui/FormLayout';
+import { LegacyInfoPage } from './LegacyInfoPage';
+
+import {
+  desktopMetadataSections,
+  TranscriptSource,
+  CreationStamp,
+} from './desktopMetadataSections';
 import { featureFlags } from '../ai/config/featureFlags';
-import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
-import { useEffect, useRef, useState } from 'react';
+import { type ProjectInfoTab } from './DesktopProjectInfoPage';
+import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
-import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
 import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectReadPageAccess';
-import type { CreationRole } from './desktopProjectCreationDraft';
 import { useDesktopMetadataController } from './useDesktopMetadataController';
-import { dashboardTitle, dashboardRecording } from './desktopDashboardDisplay';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
+import '../styles/pages/desktop-fieldwork.css';
 
 export function DesktopMetadataDialog({
   host,
@@ -22,6 +32,10 @@ export function DesktopMetadataDialog({
   id,
   manuscript,
   onClose,
+  leaveRef,
+  onSource,
+  returnToSource,
+  nested,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -29,34 +43,70 @@ export function DesktopMetadataDialog({
   id: string;
   manuscript?: OverviewManuscript;
   onClose: () => void;
+  onSource?: (id: string) => void;
+  returnToSource?: boolean;
+  nested?: boolean;
+  leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
-  const model = useDesktopMetadataController(host, sessionId, kind, id, onClose);
-  const blockedVarieties = [
-    ...new Set(
-      model.varietyUses.filter((item) => item.replacement === null).map((item) => item.name),
-    ),
-  ].join('、');
+  const page = kind === 'project' && featureFlags.desktopProjectInfoTabsEnabled;
+  const [tab, setTab] = useState<ProjectInfoTab>('basic');
+  const nextAction = useRef<(() => void) | null>(null);
+  const [sourceIntent, setSourceIntent] = useState<string | null>(null);
+  const sourceButton = useRef<HTMLButtonElement>(null);
+  const layout = page && featureFlags.desktopProjectInfoLayoutEnabled;
+  const [module, setModule] = useState<InfoTab>('basic');
+  const destination = useRef<InfoTab | 'close' | null>(null);
+  const finish = () => {
+    const target = destination.current;
+    destination.current = null;
+    if (target === 'close') {
+      onClose();
+      nextAction.current?.();
+      nextAction.current = null;
+    } else if (target) setModule(target);
+  };
+  const model = useDesktopMetadataController(
+    host,
+    sessionId,
+    kind,
+    id,
+    () => {
+      if (sourceIntent && onSource) return onSource(sourceIntent);
+      onClose();
+      nextAction.current?.();
+      nextAction.current = null;
+    },
+    sourceIntent !== null,
+    layout ? finish : undefined,
+  );
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const [location, setLocation] = useState(false);
-  const [registration, setRegistration] = useState<CreationRole | null>(null);
-  const focusRole = useRef<CreationRole | 'location' | null>(null);
+  const leave = useProjectRecordLeave(formRoot, layout && model.recordOpen);
+  useImperativeHandle(leaveRef, () => (next) => {
+    if (model.busy || model.unknown || (!layout && model.recordOpen)) return;
+    leave.guard(() => {
+      if (layout) destination.current = 'close';
+      nextAction.current = next;
+      model.close();
+    });
+  });
   useEffect(() => {
-    if (registration !== null || location || focusRole.current === null) return;
-    const role = focusRole.current;
-    focusRole.current = null;
-    const frame = requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLInputElement>(
-          role === 'location'
-            ? `[data-metadata-return="${role}"]`
-            : `[data-metadata-role="${role}"] input[role="combobox"]`,
-        )
-        ?.focus(),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [registration, location]);
-  const disabled = model.busy || model.unknown || model.conflict !== null;
+    if (!model.leaving && (!layout || (!model.dirty && !model.busy && !model.unknown))) {
+      nextAction.current = null;
+      destination.current = null;
+    }
+    if (!model.leaving && !model.unknown && !model.busy) setSourceIntent(null);
+  }, [model.leaving, model.unknown, model.busy, layout, model.dirty]);
+  const stay = () => {
+    destination.current = null;
+    nextAction.current = null;
+    model.stay();
+    if (layout) leave.restoreField();
+    if (sourceIntent) requestAnimationFrame(() => sourceButton.current?.focus());
+  };
+  const loaded = !!model.snapshot;
+  const { location, setLocation, registration, setRegistration, focusRole } =
+    useMetadataDialogFocus(loaded, returnToSource, sourceButton);
   const controls = {
     className: 'desktop-creation-dialog',
     titleClassName: 'creation-dialog-title',
@@ -65,227 +115,152 @@ export function DesktopMetadataDialog({
     footerClassName: 'creation-dialog-footer',
     closeLabel: t(locale, 'app.dashboard.close'),
   };
+  const save = () =>
+    void (model.unknown
+      ? model.check()
+      : model.save(layout ? setModule : page ? setTab : undefined));
+
+  const saveDisabled = model.busy || !loaded || model.conflict !== null;
+  const cancelDisabled = model.busy || model.unknown;
+  const buttons = { cancel: model.close, cancelDisabled, disabled: saveDisabled, onSave: save };
+  const actions = (
+    <>
+      {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
+        <CreationStamp value={model.snapshot.createdAt} locale={locale} />
+      )}
+      <div className="metadata-actions">
+        <FormActionButtons
+          {...buttons}
+          title={t(locale, model.unknown ? 'app.metadata.check' : 'app.metadata.save')}
+        />
+      </div>
+    </>
+  );
+  const { basic, languages, custom, feedback } = desktopMetadataSections({
+    model,
+    host,
+    sessionId,
+    kind,
+    page,
+    locale,
+    onLocation: () => {
+      focusRole.current = 'location';
+      setLocation(true);
+    },
+    onRegister: (role) => {
+      focusRole.current = role;
+      setRegistration(role);
+    },
+  });
   return (
     <>
-      <ModalPanel
-        containerRef={formRoot}
-        {...controls}
-        isOpen={!location && registration === null && !model.leaving}
-        onClose={model.close}
-        closeDisabled={model.busy || model.unknown}
-        title={t(
-          locale,
-          kind === 'project' ? 'app.workspace.info' : 'app.workspace.manuscriptInfo',
-        )}
-        footer={
-          <>
-            <PanelButton
-              variant="ghost"
-              disabled={model.busy || model.unknown}
-              onClick={model.close}
-            >
-              {t(locale, 'app.dashboard.cancel')}
-            </PanelButton>
-            <PanelButton
-              variant="primary"
-              disabled={
-                model.busy ||
-                model.snapshot === null ||
-                model.conflict !== null ||
-                (!model.unknown && model.varietyBlocked)
-              }
-              onClick={() => {
-                if (model.unknown) {
-                  void model.check();
-                  return;
-                }
-                const pendingVariety = formRoot.current?.querySelector<HTMLInputElement>(
-                  'input[data-pending-variety]',
-                );
-                if (pendingVariety) {
-                  pendingVariety.setCustomValidity(
-                    t(locale, 'app.creation.commitVarietyBeforeSave'),
-                  );
-                  const group = pendingVariety.closest('details');
-                  if (group) group.open = true;
-                  pendingVariety.focus();
-                  pendingVariety.reportValidity();
-                  return;
-                }
-                void model.save();
-              }}
-            >
-              {t(locale, model.unknown ? 'app.metadata.check' : 'app.metadata.save')}
-            </PanelButton>
-          </>
-        }
-      >
-        {model.busy && model.snapshot === null && (
-          <p role="status">{t(locale, 'app.workspace.loading')}</p>
-        )}
-        {model.failed && (
-          <>
-            <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.load()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
-          </>
-        )}
-        {model.snapshot && (
-          <>
-            <FormField label={t(locale, 'app.metadata.name')} htmlFor="metadata-name">
-              <input
-                autoFocus
-                aria-invalid={model.validationAttempt > 0 && !model.name.trim()}
-                id="metadata-name"
-                value={model.name}
-                disabled={disabled}
-                onChange={(event) => model.setName(event.target.value)}
+      {!nested && <DesktopMetadataCloseGuard {...model.guard} />}
+      {layout ? (
+        <ProjectInfoWorkspace
+          {...{ host, sessionId, model, feedback, custom, save, leave }}
+          tab={module}
+          onLocation={() => {
+            focusRole.current = 'location';
+            setLocation(true);
+          }}
+          navigate={(next) => {
+            if (model.unknown || model.busy) return;
+            if (model.dirty) {
+              destination.current = next;
+              model.close();
+            } else if (next === 'close') model.close();
+            else setModule(next);
+          }}
+          cancel={() => {
+            destination.current = null;
+            nextAction.current = null;
+            model.resetDraft();
+          }}
+          root={formRoot}
+        />
+      ) : page ? (
+        <LegacyInfoPage
+          {...{
+            host,
+            sessionId,
+            model,
+            tab,
+            setTab,
+            formRoot,
+            basic,
+            languages,
+            custom,
+            feedback,
+            save,
+          }}
+        />
+      ) : (
+        <ModalPanel
+          hideCloseButton
+          containerRef={formRoot}
+          {...controls}
+          isOpen={!location && registration === null && !model.leaving}
+          onClose={model.close}
+          closeDisabled={model.busy || model.unknown}
+          title={t(
+            locale,
+            kind === 'project' ? 'app.workspace.info' : 'app.workspace.manuscriptInfo',
+          )}
+          footer={actions}
+        >
+          {model.snapshot && (
+            <>
+              {basic}
+              {!onSource && languages}
+              <TranscriptSource
+                {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
               />
-            </FormField>
-            {kind === 'project' && (
-              <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
-                <div className="creation-location">
-                  <input id="metadata-location" readOnly value={model.location} />
-                  <PanelButton
-                    data-metadata-return="location"
-                    onClick={() => {
-                      focusRole.current = 'location';
-                      setLocation(true);
-                    }}
-                  >
-                    {t(locale, 'app.dashboard.path')}
-                  </PanelButton>
-                </div>
-              </FormField>
-            )}
-            {(['object', 'working'] as const).map((role) => (
-              <div key={role} data-metadata-role={role}>
-                <DesktopCreationLanguageField
-                  withVarieties={kind === 'project'}
-                  onRenameVariety={
-                    kind === 'project' && featureFlags.desktopLayerRecordsEnabled
-                      ? (languageId, list, from, to) =>
-                          model.renameVariety(role, languageId, list, from, to)
-                      : undefined
-                  }
-                  host={host}
-                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
-                  label={t(locale, `app.creation.${role}`)}
-                  selected={model.lists[role]}
-                  local={model.catalog}
-                  disabled={disabled}
-                  onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
-                  onRegister={() => {
-                    focusRole.current = role;
-                    setRegistration(role);
-                  }}
-                />
-              </div>
-            ))}
-            {model.varietyUses.length ? (
-              <div>
-                {blockedVarieties && (
-                  <p className="panel-form-error" role="alert">
-                    {t(locale, 'app.metadata.varietyInUse')}
-                  </p>
-                )}
-                <ul>
-                  {model.varietyUses.map((item) => (
-                    <li key={JSON.stringify([item.id, item.name, item.replacement])}>
-                      {item.replacement === null
-                        ? item.name
-                        : tf(locale, 'app.metadata.varietyRenameImpact', {
-                            from: item.name,
-                            to: item.replacement,
-                          })}
-                      {' · '}
-                      {dashboardTitle(item.manuscriptTitle, locale)}
-                      {' · '}
-                      {dashboardTitle(item.layerName, locale)}
-                      {item.deleted ? ` · ${t(locale, 'app.metadata.varietyLayerDeleted')}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            {kind === 'manuscript' && (
-              <>
-                <p className="creation-hint">{t(locale, 'app.metadata.independent')}</p>
-                {manuscript && (
-                  <div className="creation-languages">
-                    <span className="dialog-field-label">
-                      {t(locale, 'app.metadata.recording')}
-                    </span>
-                    <p>{dashboardRecording(manuscript, locale)}</p>
-                  </div>
-                )}
-              </>
-            )}
-            <DesktopCustomFields
-              host={host}
-              sessionId={sessionId}
-              definitions={model.definitions}
-              values={model.fieldValues}
-              onChange={model.setFieldValues}
-              disabled={disabled}
-              validationAttempt={model.validationAttempt}
-            />
-            {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
-            {model.conflict && (
-              <div className="creation-languages" role="alert">
-                <p>{t(locale, 'app.metadata.conflict')}</p>
-                <p>{dashboardTitle(model.conflict.title, locale)}</p>
-                {(['object', 'working'] as const).map((role) => (
-                  <p key={role}>
-                    {t(locale, `app.creation.${role}`)}：
-                    {model.conflict?.[`${role}Languages`]
-                      .map(
-                        (entry) =>
-                          model.catalog.find((language) => language.draftId === entry.languageId)
-                            ?.label ?? entry.languageId,
-                      )
-                      .join('、')}
-                  </p>
-                ))}
-                <PanelButton onClick={model.useLatest}>
-                  {t(locale, 'app.metadata.latest')}
-                </PanelButton>
-              </div>
-            )}
-          </>
-        )}
-        {model.errorText && (
-          <p className="panel-form-error" role="alert">
-            {model.errorText}
-          </p>
-        )}
-      </ModalPanel>
+              {onSource && languages}
+              {custom}
+            </>
+          )}
+          {feedback}
+        </ModalPanel>
+      )}
       {model.leaving && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
-          onClose={model.stay}
+          onClose={stay}
           title={t(locale, 'app.metadata.leave')}
           closeDisabled={model.busy || model.unknown}
           footer={
             <>
-              <PanelButton
-                variant="ghost"
-                disabled={model.busy || model.unknown}
-                onClick={model.stay}
-              >
-                {t(locale, 'app.metadata.stay')}
+              <PanelButton variant="ghost" disabled={cancelDisabled} onClick={stay}>
+                {t(locale, sourceIntent ? 'app.metadata.stayHere' : 'app.metadata.stay')}
               </PanelButton>
-              <PanelButton disabled={model.busy || model.unknown} onClick={model.discard}>
-                {t(locale, 'app.metadata.discard')}
+              <PanelButton
+                disabled={cancelDisabled}
+                onClick={() => {
+                  if (layout && destination.current && destination.current !== 'close') {
+                    model.resetDraft();
+                    finish();
+                  } else model.discard();
+                }}
+              >
+                {t(locale, sourceIntent ? 'app.metadata.discardGo' : 'app.metadata.discard')}
               </PanelButton>
               <PanelButton
                 variant="primary"
                 disabled={model.busy || model.unknown || model.conflict !== null}
-                onClick={() => void model.save()}
+                onClick={() => {
+                  if (layout && !destination.current) destination.current = 'close';
+                  if (page) save();
+                  else void model.save();
+                }}
               >
-                {t(locale, 'app.metadata.save')}
+                {t(
+                  locale,
+                  sourceIntent || (layout && destination.current && destination.current !== 'close')
+                    ? 'app.metadata.saveGo'
+                    : 'app.metadata.save',
+                )}
               </PanelButton>
             </>
           }
@@ -295,6 +270,7 @@ export function DesktopMetadataDialog({
       )}
       {location && (
         <ModalPanel
+          hideCloseButton
           {...controls}
           isOpen
           onClose={() => setLocation(false)}
@@ -312,20 +288,7 @@ export function DesktopMetadataDialog({
         <DesktopCreationLanguageRegistration
           onClose={() => setRegistration(null)}
           onSave={(language) => {
-            const known =
-              model.catalog.find(
-                (entry) =>
-                  entry.draftId === language.draftId ||
-                  (entry.iso6393 !== null && entry.iso6393 === language.iso6393),
-              ) ?? language;
-            model.setLists((previous) => ({
-              ...previous,
-              [registration]: previous[registration].some(
-                (row) => row.language.draftId === known.draftId,
-              )
-                ? previous[registration]
-                : [...previous[registration], { language: known, orthographyId: null }],
-            }));
+            registerMetadataLanguage(model, registration, language);
             setRegistration(null);
           }}
         />

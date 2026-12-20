@@ -548,7 +548,7 @@ describe('empty mixed timed merge (#682)', () => {
       id: string;
     };
     const manuscript = call('manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const layer = call('layers.create', {

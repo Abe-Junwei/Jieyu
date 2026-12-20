@@ -269,7 +269,7 @@ function seed(): { dir: string; sessionId: string } {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', '{"zh":"p"}', T, T);
+    .run('p1', '{"und":"p"}', T, T);
   project.db
     .prepare(
       'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -295,7 +295,7 @@ describe('source create', () => {
     const prepared = openProject(dir);
     prepared.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"p"}', T, T);
+      .run('p1', '{"und":"p"}', T, T);
     prepared.db
       .prepare(
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -325,8 +325,14 @@ describe('source create', () => {
         externalId: 'ext-1',
         fieldValues: { [field.id]: '记' },
       }),
-    ).rejects.toThrow('response lost');
-    expect(calls).toBe(1);
+    ).resolves.toMatchObject({ label: '田野', externalId: 'ext-1' });
+    expect(calls).toBe(2);
+    expect(
+      requireDesktopSession(sessionId).db.prepare('SELECT COUNT(*) AS n FROM sources').get(),
+    ).toEqual({ n: 1 });
+    expect(callDesktopSession(sessionId, 'history.state', { scopeId: 'project/p1' })).toMatchObject(
+      { undo: [{ kind: 'projectRecord' }] },
+    );
     const created = await client.createSource(sessionId, {
       label: '田野',
       externalId: 'ext-1',
@@ -367,7 +373,7 @@ describe('source create', () => {
     const prepared = openProject(dir);
     prepared.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"p"}', T, T);
+      .run('p1', '{"und":"p"}', T, T);
     prepared.db
       .prepare(
         `INSERT INTO media (id, relpath, sha256, filename, duration, created_at, deleted_at, retain_until)
@@ -444,3 +450,28 @@ function read(
     db.close();
   }
 }
+
+it('does not publish a diagnostic before the source and history commit', () => {
+  const dir = folder();
+  const { sessionId } = openDesktopSession(dir, [dir]);
+  const db = requireDesktopSession(sessionId).db;
+  const { id } = callDesktopSession(sessionId, 'sources.create', {
+    label: 'Before',
+    externalId: 'source',
+  }) as { id: string };
+  const file = join(folder(), 'diagnostic.sqlite');
+  useDiagnosticStore(file);
+  db.exec(
+    "CREATE TABLE fail_late (id TEXT REFERENCES manuscripts(id) DEFERRABLE INITIALLY DEFERRED); CREATE TRIGGER fail_late_patch AFTER UPDATE ON sources BEGIN INSERT INTO fail_late VALUES ('missing'); END;",
+  );
+  const input = { id, operationId: 'late', label: { expectedRevision: 0, value: 'After' } };
+  expect(() => callDesktopSession(sessionId, 'sources.patch', input)).toThrow(/FOREIGN KEY/i);
+  expect(readdirSync(join(file, '..'))).toEqual([]);
+  expect(db.prepare('SELECT label FROM sources WHERE id=?').get(id)).toEqual({ label: 'Before' });
+  expect(db.prepare('SELECT operation_id FROM diagnostic_deliveries').all()).toEqual([]);
+  db.exec('DROP TRIGGER fail_late_patch; DROP TABLE fail_late');
+  expect(callDesktopSession(sessionId, 'sources.patch', input)).toMatchObject({
+    label: 'After',
+    delivery: 'confirmed',
+  });
+});

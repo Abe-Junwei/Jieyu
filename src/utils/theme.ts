@@ -8,7 +8,7 @@ export const THEME_MODE_STORAGE_KEY = 'jieyu-theme';
 const LEGACY_APPEARANCE_KEY = 'jieyu-appearance';
 const LEGACY_ACCENT_KEY = 'jieyu-theme-accent';
 
-function readStoredColorSchemePreference(): 'light' | 'dark' | 'system' {
+export function readStoredColorSchemePreference(): 'light' | 'dark' | 'system' {
   try {
     const stored = localStorage.getItem(THEME_MODE_STORAGE_KEY);
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
@@ -18,7 +18,7 @@ function readStoredColorSchemePreference(): 'light' | 'dark' | 'system' {
   return 'system';
 }
 
-function resolveColorScheme(preference: 'light' | 'dark' | 'system'): 'light' | 'dark' {
+export function resolveColorScheme(preference: 'light' | 'dark' | 'system'): 'light' | 'dark' {
   if (preference === 'light' || preference === 'dark') return preference;
   return typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches
@@ -27,7 +27,7 @@ function resolveColorScheme(preference: 'light' | 'dark' | 'system'): 'light' | 
 }
 
 /** 仅更新 DOM，不读写 localStorage（与 App 内「跟随系统」一致） */
-function applyDataThemeAttribute(mode: 'light' | 'dark'): void {
+export function applyDataThemeAttribute(mode: 'light' | 'dark'): void {
   if (mode === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   } else {

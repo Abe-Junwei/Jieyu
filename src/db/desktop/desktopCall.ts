@@ -1,9 +1,18 @@
+import { readLanguageRemoval } from './languageRemoval';
+import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
+import { registration } from './mediaRegistrationHistory';
+import { editProjectRecord } from './projectRecordHistory';
+import { editAnalysis } from './analysisHistory';
+import { editLexicon } from './lexiconHistory';
+import { editFieldDefinition } from './fieldDefinitionHistory';
+import { editFieldValue } from './fieldValueHistory';
+import { editCatalog } from './catalogHistory';
+import { rememberAssetChange } from './projectAssetHistory';
+import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
-import { editDigest } from './editReceipts';
-import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
 import {
   previewLayerMetadata,
@@ -38,7 +47,7 @@ import {
   unlinkProjectAsset,
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
-import { invalidatedHistoryScopes } from './historyInvalidation';
+import { prepareHistoryInterruption, type ClearMethod } from './historyInvalidation';
 import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
@@ -47,11 +56,19 @@ import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHis
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
-import { readSessionHistory, replaySessionHistory } from './historyCommands';
+import { readHistorySummary, historyPath } from './historyJump';
+import {
+  jumpHistory,
+  dropHistory,
+  staleHistoryStep,
+  HistoryBlockedError,
+  readSessionHistory,
+  replaySessionHistory,
+} from './historyCommands';
 import {
   withHistoryTransaction,
   historyInTransaction,
-  clearHistory,
+  interruptHistory,
   historyHoldsIds,
 } from './sessionHistory';
 import { createConfiguredManuscript } from './projectCreation';
@@ -80,7 +97,7 @@ import {
 import { clearUnitSourceRangeReview } from './sourceAlignmentRangeReview';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
 import type { UnitViewGuard } from './operationContract';
-import { editUnitNotes } from './unitNotes';
+import { editUnitNotes, editContentNote } from './unitNotes';
 import { setUnitCertainty } from './unitCertainty';
 import { setUnitsProcessing } from './unitProcessing';
 import { splitTextPreview } from './unitSplitTextPlan';
@@ -148,7 +165,8 @@ import { patchBibliography, redeliverBibliography } from './bibliographyFields';
 import { patchConversation, redeliverConversation } from './conversationFields';
 import { assignSpeaker, clearSpeaker } from './speakerAssign';
 import { clearLaneLocks, listManuscriptLaneLocks, replaceLaneLocks } from './layerLaneLocks';
-import { patchSpeaker, redeliverSpeaker } from './speakerFields';
+import { createDirectorySpeaker, editDirectorySpeaker } from './speakerHistory';
+import { redeliverSpeaker } from './speakerFields';
 import { createSpeaker, listSpeakers } from './speakers';
 import { createSource, patchSource, redeliverSource } from './sourceFields';
 import { previewPurge, purgeDefinition } from './customFieldPurge';
@@ -232,7 +250,11 @@ import {
   listMessages,
   updateMessageBody,
 } from './messages';
-import { listDueDeletionReminders, purgeManuscript, showDeletionReminder } from './manuscriptPurge';
+import {
+  listDueDeletionReminders,
+  purgeSessionManuscript,
+  showDeletionReminder,
+} from './manuscriptPurge';
 import {
   getManuscript,
   createManuscript,
@@ -256,16 +278,21 @@ import {
 import {
   consumeRedoSweep,
   dropSessionEdit,
-  noteLiveUnitAudios,
   dropSourceAlignmentFrames,
   rememberSessionEdit,
   redoSessionEdit,
   reviseSourceAlignmentFrame,
   retargetGeneration,
   sessionEditManuscript,
+  StaleEditError,
   undoSessionEdit,
 } from './sessionEdit';
-import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
+import {
+  clearsHistory,
+  desktopOperations,
+  isDesktopOperation,
+  type DesktopOperations,
+} from './operationContract';
 import {
   assignUnitTime,
   createUnit,
@@ -347,6 +374,7 @@ const EDIT_METHODS = {
   'assets.link': 'assets.link',
   'assets.import': 'attachments.publish',
   'assets.unlink': 'attachments.removeLink',
+  manuscriptRestore: 'manuscripts.restore',
   manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
@@ -356,6 +384,45 @@ const EDIT_METHODS = {
   certainty: 'units.setCertainty',
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
+  languageEnsure: 'catalog.ensureProjectDefinition',
+  languageUpdate: 'catalog.updateLanguage',
+  orthographyCreate: 'orthographies.create',
+  orthographyUpdate: 'orthographies.update',
+  bridgeCreate: 'bridges.create',
+  bridgeUpdate: 'bridges.update',
+  'customFields.setUnitValue': 'customFields.setUnitValue',
+  'customFields.removeUnitValue': 'customFields.removeUnitValue',
+  'customFields.setValue': 'customFields.setValue',
+  'customFields.removeValue': 'customFields.removeValue',
+  'customFields.createDefinition': 'customFields.createDefinition',
+  'customFields.updateDefinition': 'customFields.updateDefinition',
+  'customFields.addOption': 'customFields.addOption',
+  'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
+  'customFields.importDefinition': 'customFields.importDefinition',
+  'customFields.migrateDefinition': 'customFields.migrateDefinition',
+  'lexicon.saveEntry': 'lexicon.saveEntry',
+  'lexicon.removeSense': 'lexicon.removeSense',
+  'lexicon.linkSense': 'lexicon.linkSense',
+  'lexicon.replaceTokenLink': 'lexicon.replaceTokenLink',
+  'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
+  'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
+  'notes.saveLexeme': 'notes.saveLexeme',
+  noteUpdate: 'notes.update',
+  noteDelete: 'notes.delete',
+  'sources.create': 'sources.create',
+  'conversations.create': 'conversations.create',
+  'messages.append': 'messages.append',
+  'messages.update': 'messages.update',
+  'messages.clear': 'messages.clear',
+  'analysis.apply': 'analysis.apply',
+  'analysis.segmentWords': 'analysis.segmentWords',
+  'analysis.segmentMorphemes': 'analysis.segmentMorphemes',
+  'analysis.import': 'analysis.import',
+  'analysis.accept': 'analysis.accept',
+  'analysis.restore': 'analysis.restore',
+  'analysis.split': 'analysis.split',
+  'analysis.merge': 'analysis.merge',
+  speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
   autoSegment: 'units.autoSegment',
@@ -375,12 +442,22 @@ const EDIT_METHODS = {
   'layers.setHeight': 'layers.setHeight',
   'layers.setStyle': 'layers.setStyle',
   'layers.move': 'layers.move',
+  'layers.replaceLaneLocks': 'layers.replaceLaneLocks',
+  'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
+  'recordings.transcribe': 'recordings.transcribe',
+  'recordings.attach': 'recordings.attach',
+  'recordings.detach': 'recordings.detach',
+  'media.create': 'media.create',
+  'media.restoreRegistered': 'media.restoreRegistered',
+  'media.delete': 'media.delete',
+  'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
   unitRecord: 'units.record.update',
   textLanguage: 'units.language.mark',
   annotationImport: 'exchange.importFile',
+  historyJump: 'history.jump',
   historyUndo: 'history.undo',
   historyRedo: 'history.redo',
   undo: 'units.undo',
@@ -395,9 +472,11 @@ const EDIT_METHODS = {
   clearAlignment: 'units.clearAlignment',
   createUntimed: 'units.createUntimed',
   saveAndNext: 'units.saveAndNext',
+  createManuscript: 'manuscripts.create',
   createText: 'manuscripts.createText',
   createConfigured: 'manuscripts.createConfigured',
   reorder: 'units.reorder',
+  retime: 'manuscripts.retime',
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
   sourceAlignmentBegin: 'manuscripts.beginSourceAlignment',
@@ -437,6 +516,77 @@ function layerEditReceipt<T>(
       manuscriptId: () => manuscriptId,
     },
     () => recordLayerChange(ctx, manuscriptId, operation, migration),
+  );
+}
+
+function registerWithHistory<
+  T extends
+    | import('./media').Media
+    | { status: 'created'; id: string }
+    | { status: 'choose'; ids: string[] },
+>(
+  ctx: ContractCtx,
+  kind: 'media.create' | 'media.reregister',
+  input: { operationId?: string },
+  write: () => T,
+) {
+  const { db, sessionId } = ctx;
+  return withEditReceipt(
+    db,
+    { operationId: input.operationId, kind, payload: { ...input }, manuscriptId: () => null },
+    () => {
+      const result = write();
+      if ('id' in result) {
+        const asset = db
+          .prepare('SELECT id FROM project_assets WHERE media_id=? AND deleted_at IS NULL')
+          .get(result.id) as { id: string };
+        rememberAssetChange(db, sessionId, null, asset.id, registration(db, result.id));
+      }
+      return result;
+    },
+  );
+}
+function rememberCreatedManuscript<T extends { id: string }>(ctx: ContractCtx, manuscript: T): T {
+  rememberHistoryFrame(
+    ctx.sessionId,
+    { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, manuscript.id) },
+    [manuscriptScope(manuscript.id)],
+  );
+  return manuscript;
+}
+function editRecording<T>(
+  ctx: ContractCtx,
+  kind: 'recordings.attach' | 'recordings.detach',
+  input: { unitId: string; layerId: string; operationId?: string },
+  write: () => T,
+) {
+  const { unitId, layerId, operationId } = input;
+  const manuscriptId = layerManuscript(ctx.db, layerId);
+  return withHistoryTransaction(
+    ctx.db,
+    () =>
+      withEditReceipt(
+        ctx.db,
+        {
+          kind,
+          operationId,
+          payload: { ...input },
+          manuscriptId: () => manuscriptId,
+        },
+        () => {
+          const before = recordingState(ctx.db, input);
+          const value = write();
+          const after = recordingState(ctx.db, input);
+          if (!after) throw new Error('missing recording carrier');
+          if (JSON.stringify(before) !== JSON.stringify(after))
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'recording',
+              undo: { manuscriptId, unitId, layerId, before, after },
+            });
+          return value;
+        },
+      ),
+    operationId !== undefined ? { operationId } : {},
   );
 }
 
@@ -526,7 +676,7 @@ const operationHandlers = {
   },
   'assets.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.patch']['check']>) =>
-      patchProjectAsset(ctx.db, ctx.sessionId, input),
+      patchProjectAsset(ctx.db, ctx.sessionId, ctx.folder, input),
   },
   'assets.link': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
@@ -541,20 +691,20 @@ const operationHandlers = {
       unlinkProjectAsset(ctx.db, ctx.sessionId, input),
   },
 
-  'metadata.varietyUses': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['metadata.varietyUses']['check']>,
-    ) => {
-      const uses = layerVarietyUses(ctx.db, input, input.renames);
-      return { uses, basis: editDigest('varietyUses', { uses }) };
-    },
-  },
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['metadata.languageUses']['check']>,
     ) => metadataLanguageRemovalUses(ctx.db, readMetadata(ctx.db, input.kind, input.id), input),
+  },
+  'metadata.languageRemoval': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.languageRemoval']['check']>,
+    ) => {
+      const retiring = new Set(input.ids);
+      return input.ids.map((id) => readLanguageRemoval(ctx.db, id, retiring));
+    },
   },
   'project.metadata.get': {
     run: (
@@ -580,6 +730,18 @@ const operationHandlers = {
   'history.state': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.state']['check']>) =>
       readSessionHistory(ctx.db, ctx.sessionId, input.scopeId),
+  },
+  'history.readSummary': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.readSummary']['check']>) =>
+      readHistorySummary(ctx.db, ctx.sessionId, desktopSessionEpoch(), input.scopeId),
+  },
+  'history.jump': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.jump']['check']>) =>
+      jumpHistory(ctx.db, ctx.sessionId, desktopSessionEpoch(), input),
+  },
+  'history.drop': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.drop']['check']>) =>
+      dropHistory(ctx.sessionId, desktopSessionEpoch(), input),
   },
   'history.undo': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.undo']['check']>) =>
@@ -738,7 +900,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['catalog.ensureProjectDefinition']['check']>,
-    ) => ensureProjectLanguage(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'languageEnsure', 'language', input, (created) =>
+        ensureProjectLanguage(ctx.db, input, created),
+      ),
   },
   'catalog.getLanguage': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['catalog.getLanguage']['check']>) =>
@@ -751,13 +916,19 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['catalog.updateLanguage']['check']>,
-    ) => updateProjectLanguage(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'languageUpdate', 'language', input, () =>
+        updateProjectLanguage(ctx.db, input),
+      ),
   },
   'orthographies.create': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['orthographies.create']['check']>,
-    ) => createOrthography(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'orthographyCreate', 'orthography', input, () =>
+        createOrthography(ctx.db, input),
+      ),
   },
   'orthographies.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['orthographies.list']['check']>) =>
@@ -767,11 +938,16 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['orthographies.update']['check']>,
-    ) => updateOrthography(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'orthographyUpdate', 'orthography', input, () =>
+        updateOrthography(ctx.db, input),
+      ),
   },
   'bridges.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.create']['check']>) =>
-      createBridge(ctx.db, input),
+      editCatalog(ctx.db, ctx.sessionId, 'bridgeCreate', 'orthography-bridge', input, () =>
+        createBridge(ctx.db, input),
+      ),
   },
   'bridges.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.get']['check']>) =>
@@ -782,11 +958,15 @@ const operationHandlers = {
   },
   'bridges.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.update']['check']>) =>
-      updateBridge(ctx.db, input),
+      editCatalog(ctx.db, ctx.sessionId, 'bridgeUpdate', 'orthography-bridge', input, () =>
+        updateBridge(ctx.db, input),
+      ),
   },
   'lexicon.saveEntry': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.saveEntry']['check']>) =>
-      saveLexemeEntry(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.saveEntry', { ...input }, () =>
+        saveLexemeEntry(ctx.db, input),
+      ),
   },
   'lexicon.getEntry': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.getEntry']['check']>) =>
@@ -794,11 +974,15 @@ const operationHandlers = {
   },
   'lexicon.linkSense': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.linkSense']['check']>) =>
-      linkSense(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.linkSense', { ...input }, () =>
+        linkSense(ctx.db, input),
+      ),
   },
   'lexicon.removeSense': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.removeSense']['check']>) =>
-      removeSense(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.removeSense', { ...input }, () =>
+        removeSense(ctx.db, input),
+      ),
   },
   'lexicon.listLinkCandidates': {
     run: (ctx: ContractCtx) => listLexemeLinkCandidates(ctx.db),
@@ -817,19 +1001,28 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.replaceTokenLink']['check']>,
-    ) => replaceTokenLexemeLink(ctx.db, input),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.replaceTokenLink', { ...input }, () =>
+        replaceTokenLexemeLink(ctx.db, input),
+      ),
   },
   'lexicon.clearTokenLink': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.clearTokenLink']['check']>,
-    ) => clearTokenLexemeLink(ctx.db, input.tokenId),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.clearTokenLink', { ...input }, () =>
+        clearTokenLexemeLink(ctx.db, input.tokenId),
+      ),
   },
   'lexicon.createLinkedEntry': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.createLinkedEntry']['check']>,
-    ) => createLinkedLexeme(ctx.db, input),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.createLinkedEntry', { ...input }, () =>
+        createLinkedLexeme(ctx.db, input),
+      ),
   },
   'notes.editUnits': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.editUnits']['check']>) =>
@@ -850,24 +1043,21 @@ const operationHandlers = {
   },
   'notes.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.create']['check']>) =>
-      withEditReceipt(
-        ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'noteCreate',
-          payload: { ...input },
-          manuscriptId: (note) => note.manuscriptId,
-        },
-        () => createContentNote(ctx.db, input),
+      editContentNote(ctx.db, ctx.sessionId, 'noteCreate', input, () =>
+        createContentNote(ctx.db, input),
       ),
   },
   'notes.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.update']['check']>) =>
-      updateContentNote(ctx.db, input),
+      editContentNote(ctx.db, ctx.sessionId, 'noteUpdate', input, () =>
+        updateContentNote(ctx.db, input),
+      ),
   },
   'notes.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.delete']['check']>) =>
-      deleteContentNote(ctx.db, input.id),
+      editContentNote(ctx.db, ctx.sessionId, 'noteDelete', input, () =>
+        deleteContentNote(ctx.db, input.id),
+      ),
   },
   'notes.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.list']['check']>) =>
@@ -875,7 +1065,9 @@ const operationHandlers = {
   },
   'notes.saveLexeme': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.saveLexeme']['check']>) =>
-      saveLexemeNote(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'notes.saveLexeme', { ...input }, () =>
+        saveLexemeNote(ctx.db, input),
+      ),
   },
   'notes.listLexeme': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.listLexeme']['check']>) =>
@@ -1012,7 +1204,16 @@ const operationHandlers = {
   },
   'modelRuns.accept': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['modelRuns.accept']['check']>) =>
-      acceptTranscriptionCandidate(ctx.db, input),
+      acceptTranscriptionCandidate(ctx.db, input, (unitId) =>
+        rememberSessionEdit(ctx.sessionId, {
+          kind: 'create',
+          undo: {
+            manuscriptId: manuscriptIdOf(ctx.db, unitId),
+            tree: readRemovedUnit(ctx.db, unitId),
+            acceptedRun: input.runId,
+          },
+        }),
+      ),
   },
   'modelRuns.abandon': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['modelRuns.abandon']['check']>) =>
@@ -1261,7 +1462,12 @@ const operationHandlers = {
       const before = readStoredUnit(ctx.db, input.leftId);
       const right = readStoredUnit(ctx.db, input.rightId);
       const moved = updateBoundary(ctx.db, input);
-      if (before?.startMs != null && before.endMs != null && right?.endMs != null) {
+      if (
+        before?.startMs != null &&
+        before.endMs != null &&
+        right?.endMs != null &&
+        before.endMs !== moved.left.endMs
+      ) {
         rememberSessionEdit(ctx.sessionId, {
           kind: 'boundary',
           undo: {
@@ -1610,31 +1816,59 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.createDefinition']['check']>,
-    ) => createDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.createDefinition',
+        input,
+        createDefinition,
+      ),
   },
   'customFields.updateDefinition': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.updateDefinition']['check']>,
-    ) => updateDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.updateDefinition',
+        input,
+        updateDefinition,
+      ),
   },
   'customFields.addOption': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.addOption']['check']>,
-    ) => addOption(ctx.db, input),
+    ) => editFieldDefinition(ctx.db, ctx.sessionId, 'customFields.addOption', input, addOption),
   },
   'customFields.updateOptionLabel': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.updateOptionLabel']['check']>,
-    ) => updateOptionLabel(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.updateOptionLabel',
+        input,
+        updateOptionLabel,
+      ),
   },
   'customFields.importDefinition': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.importDefinition']['check']>,
-    ) => importDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.importDefinition',
+        input,
+        importDefinition,
+      ),
   },
   'customFields.previewUnitValue': {
     run: (
@@ -1646,13 +1880,14 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.setUnitValue']['check']>,
-    ) => setUnitValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.setUnitValue', input, setUnitValue),
   },
   'customFields.removeUnitValue': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.removeUnitValue']['check']>,
-    ) => removeUnitValue(ctx.db, input),
+    ) =>
+      editFieldValue(ctx.db, ctx.sessionId, 'customFields.removeUnitValue', input, removeUnitValue),
   },
   'customFields.missingUnitFields': {
     run: (
@@ -1670,13 +1905,13 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.setValue']['check']>,
-    ) => setFieldValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.setValue', input, setFieldValue),
   },
   'customFields.removeValue': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.removeValue']['check']>,
-    ) => removeFieldValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.removeValue', input, removeFieldValue),
   },
   'customFields.missingFields': {
     run: (
@@ -1709,7 +1944,14 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.migrateDefinition']['check']>,
-    ) => migrateDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.migrateDefinition',
+        input,
+        migrateDefinition,
+      ),
   },
   'customFields.previewPurge': {
     run: (
@@ -1725,11 +1967,15 @@ const operationHandlers = {
   },
   'sources.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.create']['check']>) =>
-      createSource(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'sources.create', 'source', input, () =>
+        createSource(ctx.db, input),
+      ),
   },
   'sources.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.patch']['check']>) =>
-      patchSource(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'sources.patch', 'source', input, () =>
+        patchSource(ctx.db, input),
+      ),
   },
   'sources.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
@@ -1737,7 +1983,7 @@ const operationHandlers = {
   },
   'speakers.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.patch']['check']>) =>
-      patchSpeaker(ctx.db, input),
+      editDirectorySpeaker(ctx.db, ctx.sessionId, input),
   },
   'speakers.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.redeliver']['check']>) =>
@@ -1745,7 +1991,7 @@ const operationHandlers = {
   },
   'speakers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.create']['check']>) =>
-      createSpeaker(ctx.db, input),
+      createDirectorySpeaker(ctx.db, ctx.sessionId, input),
   },
   'speakers.createAndAssign': {
     run: (
@@ -1819,26 +2065,37 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['layers.replaceLaneLocks']['check']>,
-    ) => replaceLaneLocks(ctx.db, input),
+    ) =>
+      layerEditReceipt(ctx, 'layers.replaceLaneLocks', input, input.layerId, () =>
+        replaceLaneLocks(ctx.db, input),
+      ),
   },
   'layers.clearLaneLocks': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['layers.clearLaneLocks']['check']>,
-    ) => clearLaneLocks(ctx.db, input),
+    ) =>
+      layerEditReceipt(ctx, 'layers.clearLaneLocks', input, input.layerId, () =>
+        clearLaneLocks(ctx.db, input),
+      ),
   },
   'conversations.create': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['conversations.create']['check']>,
-    ) => createConversation(ctx.db, input),
+    ) =>
+      editProjectRecord(ctx.db, ctx.sessionId, 'conversations.create', 'conversation', input, () =>
+        createConversation(ctx.db, input),
+      ),
   },
   'conversations.list': {
     run: (ctx: ContractCtx) => listConversations(ctx.db),
   },
   'conversations.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['conversations.patch']['check']>) =>
-      patchConversation(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'conversations.patch', 'conversation', input, () =>
+        patchConversation(ctx.db, input),
+      ),
   },
   'conversations.redeliver': {
     run: (
@@ -1848,15 +2105,21 @@ const operationHandlers = {
   },
   'messages.append': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.append']['check']>) =>
-      appendMessage(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.append', 'message', input, () =>
+        appendMessage(ctx.db, input),
+      ),
   },
   'messages.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.update']['check']>) =>
-      updateMessageBody(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.update', 'message', input, () =>
+        updateMessageBody(ctx.db, input),
+      ),
   },
   'messages.clear': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.clear']['check']>) =>
-      clearConversationMessages(ctx.db, input.conversationId),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.clear', 'message', input, () =>
+        clearConversationMessages(ctx.db, input.conversationId),
+      ),
   },
   'messages.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.list']['check']>) =>
@@ -1864,7 +2127,9 @@ const operationHandlers = {
   },
   'bibliography.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bibliography.patch']['check']>) =>
-      patchBibliography(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'bibliography.patch', 'bibliography', input, () =>
+        patchBibliography(ctx.db, input),
+      ),
   },
   'bibliography.redeliver': {
     run: (
@@ -1877,7 +2142,9 @@ const operationHandlers = {
   },
   'analysis.apply': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.apply']['check']>) =>
-      applyAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.apply', input, () =>
+        applyAnalysis(ctx.db, input),
+      ),
   },
   'analysis.readState': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.readState']['check']>) =>
@@ -1897,7 +2164,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['analysis.segmentWords']['check']>,
-    ) => segmentUnitWords(ctx.db, input.unitId),
+    ) =>
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.segmentWords', input, () =>
+        segmentUnitWords(ctx.db, input.unitId),
+      ),
   },
   'analysis.listMorphemes': {
     run: (
@@ -1909,11 +2179,16 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['analysis.segmentMorphemes']['check']>,
-    ) => segmentUnitMorphemes(ctx.db, input.unitId),
+    ) =>
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.segmentMorphemes', input, () =>
+        segmentUnitMorphemes(ctx.db, input.unitId),
+      ),
   },
   'analysis.import': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.import']['check']>) =>
-      importAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.import', input, () =>
+        importAnalysis(ctx.db, input),
+      ),
   },
   'analysis.submit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.submit']['check']>) =>
@@ -1921,19 +2196,27 @@ const operationHandlers = {
   },
   'analysis.accept': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.accept']['check']>) =>
-      acceptAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.accept', input, () =>
+        acceptAnalysis(ctx.db, input),
+      ),
   },
   'analysis.restore': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.restore']['check']>) =>
-      restoreAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.restore', input, () =>
+        restoreAnalysis(ctx.db, input),
+      ),
   },
   'analysis.split': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.split']['check']>) =>
-      splitAnalysisNode(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.split', input, () =>
+        splitAnalysisNode(ctx.db, input),
+      ),
   },
   'analysis.merge': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.merge']['check']>) =>
-      mergeAnalysisNodes(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.merge', input, () =>
+        mergeAnalysisNodes(ctx.db, input),
+      ),
   },
   ...desktopExchangeHandlers,
   'units.record.get': {
@@ -2125,7 +2408,7 @@ const operationHandlers = {
   },
   'media.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.create']['check']>) =>
-      createMedia(ctx.db, ctx.folder, input),
+      registerWithHistory(ctx, 'media.create', input, () => createMedia(ctx.db, ctx.folder, input)),
   },
 
   'recordings.createPair': {
@@ -2142,19 +2425,9 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.attach']['check']>,
     ) => {
-      const stored = withHistoryTransaction(
-        ctx.db,
-        () => {
-          const stored = attachRecording(ctx.db, ctx.folder, input);
-          noteLiveUnitAudios(ctx.db, input.unitId);
-          return stored;
-        },
-        { operationId: input.operationId },
+      return editRecording(ctx, 'recordings.attach', input, () =>
+        attachRecording(ctx.db, ctx.folder, input),
       );
-      if (ctx.trash !== undefined && stored.replacedFileId !== null) {
-        await finishAttachmentCleanup(ctx.db, ctx.folder, stored.replacedFileId, ctx.trash);
-      }
-      return { fileId: stored.fileId, audioId: stored.audioId };
     },
   },
   'recordings.detach': {
@@ -2162,11 +2435,9 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.detach']['check']>,
     ) => {
-      const removed = withHistoryTransaction(ctx.db, () => {
-        const removed = detachRecording(ctx.db, input);
-        noteLiveUnitAudios(ctx.db, input.unitId);
-        return removed;
-      });
+      const removed = editRecording(ctx, 'recordings.detach', input, () =>
+        detachRecording(ctx.db, input),
+      );
       if (ctx.trash !== undefined) {
         await finishAttachmentCleanup(ctx.db, ctx.folder, removed.fileId, ctx.trash);
       }
@@ -2236,46 +2507,58 @@ const operationHandlers = {
         ctx.db,
         () => {
           requireDesktopSession(ctx.sessionId);
-          const again = assertTranscriptionWrite(ctx.db, {
-            unitId: input.unitId,
-            audioLayerId: input.layerId,
-            targetLayerId: input.targetLayerId,
-            ...choice,
-          });
-          if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
-            throw new Error('oral text changed');
-          }
-          const commit = (destUnitId: string) =>
-            commitOralTranscript(ctx.db, {
-              unitId: input.unitId,
-              destUnitId,
-              audioLayerId: input.layerId,
-              textLayerId: again.textLayerId,
-              fileId,
-              ...(audioId === undefined ? {} : { audioId }),
-              baseline,
-              text: heard.text,
-              model: heard.model,
-              modelVersion: heard.modelVersion,
-            });
-          if (again.kind === 'create') {
-            recordTranscriptionUnit(
-              ctx.db,
-              ctx.sessionId,
-              {
-                layerId: again.textLayerId,
-                startMs: again.startMs,
-                endMs: again.endMs,
-                speakerId: again.speakerId,
-                ...(input.operationId === undefined ? {} : { operationId: input.operationId }),
-              },
-              commit,
-            );
-            return { textLayerId: again.textLayerId };
-          }
-          if (plan.kind === 'write' && again.unitId !== plan.unitId)
-            throw new Error('oral text changed');
-          return commit(again.unitId);
+          return withEditReceipt(
+            ctx.db,
+            {
+              operationId: input.operationId,
+              kind: 'recordings.transcribe',
+              payload: { ...input },
+              manuscriptId: () => layerManuscript(ctx.db, input.targetLayerId),
+            },
+            () => {
+              assertSourceAlignmentOperation(ctx.db, 'recordings.transcribe', input);
+
+              const again = assertTranscriptionWrite(ctx.db, {
+                unitId: input.unitId,
+                audioLayerId: input.layerId,
+                targetLayerId: input.targetLayerId,
+                ...choice,
+              });
+              if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
+                throw new Error('oral text changed');
+              }
+              const commit = (destUnitId: string) =>
+                commitOralTranscript(ctx.db, {
+                  unitId: input.unitId,
+                  destUnitId,
+                  audioLayerId: input.layerId,
+                  textLayerId: again.textLayerId,
+                  fileId,
+                  ...(audioId === undefined ? {} : { audioId }),
+                  baseline,
+                  text: heard.text,
+                  model: heard.model,
+                  modelVersion: heard.modelVersion,
+                });
+              if (again.kind === 'create') {
+                recordTranscriptionUnit(
+                  ctx.db,
+                  ctx.sessionId,
+                  {
+                    layerId: again.textLayerId,
+                    startMs: again.startMs,
+                    endMs: again.endMs,
+                    speakerId: again.speakerId,
+                  },
+                  commit,
+                );
+                return { textLayerId: again.textLayerId };
+              }
+              if (plan.kind === 'write' && again.unitId !== plan.unitId)
+                throw new Error('oral text changed');
+              return commit(again.unitId);
+            },
+          );
         },
         { ...(input.operationId === undefined ? {} : { operationId: input.operationId }) },
       );
@@ -2283,7 +2566,7 @@ const operationHandlers = {
   },
   'media.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.delete']['check']>) =>
-      deleteRecording(ctx.db, input.id),
+      changeMediaLifecycle(ctx, 'media.delete', input, () => deleteRecording(ctx.db, input.id)),
   },
   'media.previewDelete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.previewDelete']['check']>) =>
@@ -2295,13 +2578,18 @@ const operationHandlers = {
   },
   'media.reregister': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.reregister']['check']>) =>
-      reregisterMedia(ctx.db, ctx.folder, input),
+      registerWithHistory(ctx, 'media.reregister', input, () =>
+        reregisterMedia(ctx.db, ctx.folder, input),
+      ),
   },
   'media.restoreRegistered': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['media.restoreRegistered']['check']>,
-    ) => restoreRegisteredMedia(ctx.db, input.id),
+    ) =>
+      changeMediaLifecycle(ctx, 'media.restoreRegistered', input, () =>
+        restoreRegisteredMedia(ctx.db, input.id),
+      ),
   },
   'media.list': {
     run: (ctx: ContractCtx) => listActiveMedia(ctx.db),
@@ -2317,15 +2605,7 @@ const operationHandlers = {
       createConfiguredManuscript(
         ctx.db,
         input,
-        (made) =>
-          rememberHistoryFrame(
-            ctx.sessionId,
-            {
-              kind: 'manuscriptCreate',
-              undo: captureManuscriptCreation(ctx.db, made.manuscript.id),
-            },
-            [manuscriptScope(made.manuscript.id)],
-          ),
+        (made) => rememberCreatedManuscript(ctx, made.manuscript),
         ctx.folder,
       ),
   },
@@ -2343,13 +2623,26 @@ const operationHandlers = {
           payload,
           manuscriptId: (value) => value.id,
         },
-        () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
+        () =>
+          rememberCreatedManuscript(
+            ctx,
+            createManuscript(ctx.db, { title: input.title, mediaId: null }),
+          ),
       );
     },
   },
   'manuscripts.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.create']['check']>) =>
-      createManuscript(ctx.db, input),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'createManuscript',
+          payload: { ...input },
+          manuscriptId: (value) => value.id,
+        },
+        () => rememberCreatedManuscript(ctx, createManuscript(ctx.db, input)),
+      ),
   },
   'manuscripts.list': {
     run: (ctx: ContractCtx) => listManuscripts(ctx.db),
@@ -2359,15 +2652,8 @@ const operationHandlers = {
   },
   'manuscripts.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.delete']['check']>) =>
-      withEditReceipt(
-        ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'manuscriptDelete',
-          payload: input,
-          manuscriptId: (value) => value.id,
-        },
-        () => deleteManuscript(ctx.db, input.id, input.expectedGeneration),
+      changeManuscriptLifecycle(ctx, 'manuscriptDelete', input, () =>
+        deleteManuscript(ctx.db, input.id, input.expectedGeneration),
       ),
   },
   'manuscripts.previewDelete': {
@@ -2378,7 +2664,9 @@ const operationHandlers = {
   },
   'manuscripts.restore': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.restore']['check']>) =>
-      restoreManuscript(ctx.db, input.id),
+      changeManuscriptLifecycle(ctx, 'manuscriptRestore', input, () =>
+        restoreManuscript(ctx.db, input.id),
+      ),
   },
   'manuscripts.showReminder': {
     run: (
@@ -2499,7 +2787,10 @@ const operationHandlers = {
         },
         () => {
           const result = saveSourceAlignmentOffset(ctx.db, payload);
-          if (result.changed && !reviseSourceAlignmentFrame(ctx.sessionId, result.undo))
+          if (
+            result.changed &&
+            !reviseSourceAlignmentFrame(ctx.sessionId, result.undo, operationId)
+          )
             rememberSessionEdit(ctx.sessionId, { kind: 'sourceAlignment', undo: result.undo });
           return result.alignment;
         },
@@ -2523,7 +2814,7 @@ const operationHandlers = {
         () => {
           const result = cancelSourceAlignment(ctx.db, payload);
           dropSourceAlignmentFrames(ctx.sessionId, result.alignmentId);
-          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id);
+          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id, 'sourceAlignment');
           return result.manuscript;
         },
       );
@@ -2608,19 +2899,27 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.retime']['check']>,
     ) => {
-      const retimed = retimeManuscript(ctx.db, input);
-      rememberSessionEdit(ctx.sessionId, {
-        kind: 'retime',
-        undo: retimed.undo,
-        offsetMs: input.offsetMs,
-        scale: input.scale,
-      });
-      return { count: retimed.count };
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'retime', payload, manuscriptId: () => payload.manuscriptId },
+        () => {
+          const { count, undo } = retimeManuscript(ctx.db, payload);
+          if (count > 0)
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'retime',
+              undo,
+              offsetMs: payload.offsetMs,
+              scale: payload.scale,
+            });
+          return { count };
+        },
+      );
     },
   },
   'manuscripts.purge': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.purge']['check']>) =>
-      purgeManuscript(ctx.db, input.id),
+      purgeSessionManuscript(ctx.db, ctx.sessionId, input.id),
   },
 } satisfies ContractHandlers;
 
@@ -2633,7 +2932,7 @@ type AsyncContractMethod = {
     ? never
     : K;
 }[keyof typeof operationHandlers];
-const externallyCoordinated = {
+export const externallyCoordinated = {
   'assets.purge': true,
   'assets.inspect': true,
   'assets.preview': true,
@@ -2645,6 +2944,10 @@ const externallyCoordinated = {
   'media.finishCleanup': true,
   'attachments.finishCleanup': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
+
+function interruptsHistory(method: keyof DesktopOperations): method is ClearMethod {
+  return clearsHistory(desktopOperations[method].undo);
+}
 
 function runContract(
   method: keyof DesktopOperations,
@@ -2689,11 +2992,7 @@ function runContract(
     }
   }
   assertSourceAlignmentOperation(project.db, method, input);
-  if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-    clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
   const execute = () => {
-    if (scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-      clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
     if (method === 'units.updateText') {
       const textInput = desktopOperations['units.updateText'].check(raw);
       const write = () => {
@@ -2716,7 +3015,11 @@ function runContract(
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {
-      return run(ctx, input);
+      if (!interruptsHistory(method)) return run(ctx, input);
+      const changedScopes = prepareHistoryInterruption(project.db, sessionId, method, input);
+      const result = run(ctx, input);
+      interruptHistory(sessionId, changedScopes(result), method);
+      return result;
     } finally {
       if (!scoped) sweepClearedRedo(project.db, ctx.folder, trash);
     }
@@ -2764,13 +3067,8 @@ export function callDesktopSession(
 ): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
-      const invalidated = invalidatedHistoryScopes(requireDesktopSession(sessionId).db, method, {
-        ...desktopOperations[method].check(objectArg(args)),
-      });
       const finish = (value: unknown) => {
         if (liveDesktopSession()?.sessionId !== sessionId) return value;
-        if (desktopOperations[method].undo === 'clear')
-          clearHistory(sessionId, invalidated ?? undefined);
         const project = requireDesktopSession(sessionId);
         sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
         return value;
@@ -2780,16 +3078,41 @@ export function callDesktopSession(
     }
     const project = requireDesktopSession(sessionId);
     const raw = objectArg(args);
-    const result = withHistoryTransaction(
-      project.db,
-      () => runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive),
-      {
-        ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
-        ...(method === 'units.updateText' && typeof raw.groupId === 'string'
-          ? { groupId: raw.groupId }
-          : {}),
-      },
-    );
+    let result: unknown;
+    try {
+      result = withHistoryTransaction(
+        project.db,
+        () => runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive),
+        {
+          ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
+          ...(method === 'units.updateText' && typeof raw.groupId === 'string'
+            ? { groupId: raw.groupId }
+            : {}),
+        },
+      );
+    } catch (error) {
+      if (error instanceof HistoryBlockedError && !historyInTransaction()) return error.result;
+      // Read the original step synchronously after rollback, before a newer edit can replace it.
+      if (
+        error instanceof StaleEditError &&
+        raw.reportStale === true &&
+        (method === 'units.undo' || method === 'units.redo') &&
+        !historyInTransaction()
+      ) {
+        const { manuscriptId } = desktopOperations[method].check(raw);
+        const id = sessionEditManuscript(sessionId, manuscriptId);
+        if (id !== undefined) {
+          const stale = staleHistoryStep(
+            sessionId,
+            desktopSessionEpoch(),
+            manuscriptScope(id),
+            method === 'units.undo' ? 'undo' : 'redo',
+          );
+          if (stale) return { stale };
+        }
+      }
+      throw error;
+    }
     sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
     return result;
   }
@@ -2850,12 +3173,40 @@ export async function callDesktopSessionWithVerifiedFiles(
       method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
     );
   const ids: string[] = [];
+  const registrations: Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {
     if (target !== undefined && target !== null) {
       ids.push(target);
       audioTargets.add(target);
     }
+  };
+  const verifyStep = (
+    frame: import('./sessionHistory').HistoryFrame | undefined,
+    undo: boolean,
+  ) => {
+    if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
+      const target = undo ? frame.edit.undo.before : frame.edit.undo.after;
+      if (
+        target.media?.deleted_at === null &&
+        frame.edit.undo.before.media?.deleted_at !== frame.edit.undo.after.media?.deleted_at
+      )
+        registrations.push(target.media);
+    }
+    if (!undo && frame?.edit.kind === 'projectAsset' && frame.edit.undo.registration)
+      registrations.push(frame.edit.undo.registration.media);
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        undo ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && undo)
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+    if (frame?.edit.kind === 'sourceAlignmentComplete')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        undo ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
+      );
   };
   if (method === 'manuscripts.beginSourceAlignment') {
     const checked = desktopOperations[method].check(input);
@@ -2881,44 +3232,26 @@ export async function callDesktopSessionWithVerifiedFiles(
     const checked = desktopOperations[method].check(input);
     const assetId = resolveManuscriptSource(db, checked);
     if (assetId !== null) ids.push(assetId);
+  } else if (method === 'history.jump') {
+    const checked = desktopOperations[method].check(input);
+    const { frames, direction } = historyPath(readHistory().books.get(sessionId), epoch, checked);
+    for (const frame of frames) verifyStep(frame, direction === 'undo');
   } else if (method === 'history.undo' || method === 'history.redo') {
     const checked = desktopOperations[method].check(input);
     const book = readHistory().books.get(sessionId)?.get(checked.scopeId);
     const frame = book?.[method === 'history.undo' ? 'undo' : 'redo'].find(
       (f) => f.frameId === checked.frameId,
     );
-    if (frame?.edit.kind === 'attachMedia')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method === 'history.undo' ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
-      );
-    if (frame?.edit.kind === 'detachMedia' && method === 'history.undo')
-      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
-    if (frame?.edit.kind === 'sourceAlignmentComplete')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method === 'history.undo' ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
-      );
+    verifyStep(frame, method === 'history.undo');
   } else if (['units.undo', 'units.redo', 'units.undoText', 'units.redoText'].includes(method)) {
     const checked = desktopOperations['units.undo'].check(input);
     const id = sessionEditManuscript(sessionId, checked.manuscriptId);
     const book =
       id !== undefined ? readHistory().books.get(sessionId)?.get(manuscriptScope(id)) : undefined;
     const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
-    if (frame?.edit.kind === 'attachMedia')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method.includes('undo') ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
-      );
-    if (frame?.edit.kind === 'detachMedia' && method.includes('undo'))
-      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
-    if (frame?.edit.kind === 'sourceAlignmentComplete')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method.includes('undo') ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
-      );
+    verifyStep(frame, method.includes('undo'));
   }
-  if (ids.length === 0) return invoke();
+  if (ids.length === 0 && registrations.length === 0) return invoke();
   const isCurrent = () => {
     if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
     try {
@@ -2946,12 +3279,19 @@ export async function callDesktopSessionWithVerifiedFiles(
         ends.set(assetId, duration);
         stamps.set(path, stamp);
       }
-    return await withVerifiedAssetContents(db, folder, ids, isCurrent, () => {
-      for (const [path, stamp] of stamps)
-        if (assetFileStamp(path) !== stamp)
-          throw new Error('transcription audio duration verification is stale');
-      return withManuscriptAudioBounds(ends, invoke);
-    });
+    return await withVerifiedAssetContents(
+      db,
+      folder,
+      ids,
+      isCurrent,
+      () => {
+        for (const [path, stamp] of stamps)
+          if (assetFileStamp(path) !== stamp)
+            throw new Error('transcription audio duration verification is stale');
+        return withManuscriptAudioBounds(ends, invoke);
+      },
+      registrations,
+    );
   } finally {
     for (const release of releases.reverse()) release();
   }

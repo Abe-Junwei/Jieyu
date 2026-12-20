@@ -19,7 +19,7 @@ import {
   commitSharedEdge,
   commitUnitEdge,
   commitUnitMove,
-  dropEdgeStack,
+  type StaleStep,
   edgeFailureMessage,
   flushTypedEdge,
   NO_CONFLICTS,
@@ -159,7 +159,12 @@ export interface EdgeUi {
   } | null;
   raw: { unitId: string } & StoredTimes;
   /** An undo/redo step that later edits made stale; it stays until dropped (ADR-0129 E04). */
-  stale: { action: 'undo' | 'redo'; sessionId: string | null; manuscriptId: string | null } | null;
+  stale: {
+    request: StaleStep;
+    action: 'undo' | 'redo';
+    sessionId: string | null;
+    manuscriptId: string | null;
+  } | null;
 }
 
 export const EMPTY_EDGE_UI: EdgeUi = {
@@ -285,8 +290,11 @@ export function createEdgeActions(ctx: {
       await live.current.reload();
       return;
     }
-    if (result === 'stale') {
-      setUi((state) => ({ ...state, stale: { action, sessionId, manuscriptId } }));
+    if (typeof result === 'object') {
+      setUi((state) => ({
+        ...state,
+        stale: { action, sessionId, manuscriptId, request: result.stale },
+      }));
       live.current.notify(live.current.message('stale', ''));
     }
     if (result === 'unknown') live.current.notify(live.current.message('unknown', ''));
@@ -304,7 +312,7 @@ export function createEdgeActions(ctx: {
     )
       return;
     try {
-      await dropEdgeStack(current, stale.manuscriptId, stale.action);
+      await current.api.dropHistory(current.sessionId, stale.request);
       if (
         stale.sessionId !== live.current.sessionId ||
         stale.manuscriptId !== live.current.manuscriptId
@@ -458,7 +466,7 @@ export function createEdgeActions(ctx: {
   async function flush(edge: TimeEdge) {
     if (live.current.timeEditsBlockedReason) {
       live.current.notify(live.current.timeEditsBlockedReason);
-      return;
+      return false;
     }
     const current = live.current;
     const unit = rowOf(current.selectedUnitId ?? '').find(
@@ -466,7 +474,7 @@ export function createEdgeActions(ctx: {
     );
     const raw = edge === 'start' ? uiRef.current.raw.start : uiRef.current.raw.end;
     const session = call();
-    if (!unit || raw === null || !session) return;
+    if (!unit || raw === null || !session) return false;
     try {
       const result = await flushTypedEdge({
         call: session,
@@ -478,9 +486,13 @@ export function createEdgeActions(ctx: {
           live.current.notify(live.current.draftSavedMessage, 'info');
         },
       });
-      if (result === 'commit') await afterWrite(async () => undefined, 0);
+      if (result === 'commit') {
+        await afterWrite(async () => undefined, 0);
+      }
+      return true;
     } catch (error) {
       reject(error, edge === 'start' ? unit.startMs : unit.endMs);
+      return false;
     }
   }
 

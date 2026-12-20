@@ -17,7 +17,7 @@ import { resolve, relative } from 'node:path';
 const ROOT = process.cwd();
 const DOC_DIRS = [resolve(ROOT, 'docs/architecture'), resolve(ROOT, 'docs/development')];
 const ALLOW_PATHS = [
-  resolve(ROOT, 'copilot-instructions.md'),
+  resolve(ROOT, 'ENGINEERING.md'),
   resolve(ROOT, 'AGENTS.md'),
   resolve(ROOT, 'AI_QUICKSTART.md'),
 ];

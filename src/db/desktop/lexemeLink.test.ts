@@ -8,6 +8,7 @@ import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
+import { manuscriptScope, type historyState } from './sessionHistory';
 import { writeAnalysisRoot } from './units';
 
 const roots: string[] = [];
@@ -123,7 +124,7 @@ describe('token lexeme link', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('m1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = project.manuscripts.create({ title: { zh: '文稿' }, mediaId: 'm1' });
+    const manuscript = project.manuscripts.create({ title: { und: '文稿' }, mediaId: 'm1' });
     const layer = project.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -146,12 +147,26 @@ describe('token lexeme link', () => {
     }) as { id: string; form: string }[];
     const ka = morphemes.find((item) => item.form === 'ka');
     if (ka === undefined) throw new Error('morpheme ka is missing');
+    const state = () =>
+      callDesktopSession(session.sessionId, 'history.state', {
+        scopeId: manuscriptScope(manuscript.id),
+      }) as ReturnType<typeof historyState>;
+    callDesktopSession(session.sessionId, 'units.setSkipProcessing', {
+      unitId: unit.id,
+      skip: true,
+      operationId: 'before-link',
+    });
+    const before = state();
+    expect(before.undo.map((frame) => frame.kind)).toEqual(['analysis', 'analysis', 'skip']);
     save(session.sessionId, 'ka-entry', 'ka', ['animal', 'other']);
+    expect(state()).toEqual(before);
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
       tokenId: ka.id,
       lexemeId: 'ka-entry',
       senseId: 'animal',
     });
+    expect(state().undo.slice(0, -1)).toEqual(before.undo);
+    expect(state().undo.at(-1)?.kind).toBe('lexicon');
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
       tokenId: ka.id,
       lexemeId: 'ka-entry',
@@ -299,7 +314,7 @@ function seed(dir: string): void {
   insertFixtureMediaAsset(db, 'm1');
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-  ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
+  ).run('ms1', '{"und":"Clip"}', 'm1', T, T);
   insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(
     'INSERT INTO units (id, layer_id, start_ms, end_ms, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',

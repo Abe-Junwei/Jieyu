@@ -1,3 +1,6 @@
+import { distributionService } from './distributionService';
+import { basemapPreferences, placeSearchPreferences } from './distributionPreferences';
+import { featureFlags } from '../src/ai/config/featureFlags';
 import { openDesktopManuscriptPackage } from '../src/db/desktop/projectExchange';
 import { emergencyVideoProxyUrl } from './videoProxyPlayback';
 import { registerVideoProxyIpc } from './videoProxyIpc';
@@ -36,9 +39,11 @@ import {
   dialog,
   ipcMain,
   Menu,
+  MenuItem,
   protocol,
   safeStorage,
   session,
+  shell,
 } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron';
 import fs from 'node:fs';
@@ -54,7 +59,7 @@ import {
   reopenLockedSqliteStorage,
   writeProjectLibraryMarker,
 } from '@sqlite-host';
-import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
+import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
 import { probeDesktopMedia } from './mediaProbe';
 import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
@@ -113,6 +118,16 @@ if (typeof userDataDir === 'string' && userDataDir.length > 0) {
   app.setPath('userData', userDataDir);
 }
 
+// Run before Electron and ensureUserDataLayout populate an empty profile.
+function isFreshDesktopProfile(root: string): boolean {
+  try {
+    return fs.readdirSync(root).length === 0;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
+}
+
+const freshProfile = isFreshDesktopProfile(app.getPath('userData'));
 const SMOKE = process.argv.includes('--smoke');
 // Test runs keep the window hidden and out of the Dock so they never take focus.
 const HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW === '1';
@@ -439,6 +454,85 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  if (featureFlags.desktopFieldworkPanelsEnabled && featureFlags.desktopDistributionOnlineEnabled) {
+    const placePreferences = placeSearchPreferences(app.getPath('userData'));
+    const tilePreferences = basemapPreferences(
+      app.getPath('userData'),
+      featureFlags.desktopProjectInfoLayoutEnabled,
+    );
+    const maps = distributionService(
+      (url, options) => session.fromPartition('distribution-search').fetch(String(url), options),
+      (url, options) =>
+        session
+          .fromPartition(
+            String(url).startsWith('https://tile.openstreetmap.org/')
+              ? 'persist:distribution'
+              : 'distribution-tiles',
+          )
+          .fetch(String(url), options),
+    );
+    ipcMain.handle('desktop:distribution-config', (event) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return placePreferences.summary();
+    });
+    ipcMain.handle('desktop:distribution-set-config', (event, input) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return placePreferences.save(input);
+    });
+    ipcMain.handle('desktop:distribution-basemap', (event) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return tilePreferences.summary();
+    });
+    ipcMain.handle('desktop:distribution-set-basemap', (event, input) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      return tilePreferences.save(input);
+    });
+    const requireMapLanguage = (event: IpcMainInvokeEvent, sessionId: unknown, id: unknown) => {
+      if (!trustedHelpSender(event)) throw Error('invalid window');
+      if (
+        typeof sessionId !== 'string' ||
+        typeof id !== 'string' ||
+        !callDesktopSession(sessionId, 'catalog.getLanguage', { id })
+      ) {
+        throw Error('invalid project language');
+      }
+    };
+    ipcMain.handle('desktop:distribution-tile', async (event, sessionId, id, path, connectionKey) => {
+      requireMapLanguage(event, sessionId, id);
+      const connection = await tilePreferences.read();
+      if (!connection || tilePreferences.summarize(connection)?.key !== connectionKey)
+        throw Error('basemap connection changed');
+      requireMapLanguage(event, sessionId, id);
+      return maps.tile(connection, path);
+    });
+    const placeConfig = async (
+      event: IpcMainInvokeEvent, sessionId: unknown, id: unknown, expected: { provider?: unknown; endpoint?: unknown } | null,
+    ) => {
+      requireMapLanguage(event, sessionId, id);
+      const config = await placePreferences.read();
+      if (config?.provider !== expected?.provider ||
+          (config?.provider === 'nominatim' && config.endpoint !== expected?.endpoint)) {
+        throw Error('place search provider changed');
+      }
+      return config;
+    };
+    ipcMain.handle('desktop:distribution-search', async (event, sessionId, id, query, locale, expected) => {
+      const config = await placeConfig(event, sessionId, id, expected);
+      requireMapLanguage(event, sessionId, id);
+      return maps.search(config, query, locale);
+    });
+    ipcMain.handle('desktop:distribution-reverse', async (event, sessionId, id, latitude, longitude, locale, expected) => {
+      const config = await placeConfig(event, sessionId, id, expected);
+      requireMapLanguage(event, sessionId, id);
+      return maps.reverse(config, latitude, longitude, locale);
+    });
+  }
+  ipcMain.on('desktop:history-menu', (event, label: unknown) => {
+    if (!trustedHelpSender(event)) return;
+    if (label === null) installAppMenu();
+    else if (typeof label === 'string' && label.length > 0 && label.length <= 64)
+      installAppMenu({ label, sender: event.sender });
+  });
   registerVideoProxyIpc(
     ffmpeg,
     trustedHelpSender,
@@ -919,6 +1013,7 @@ async function openWindow(): Promise<BrowserWindow> {
   const win = new BrowserWindow({
     show: !process.argv.includes('--smoke') && !HIDE_WINDOW,
     webPreferences: {
+      additionalArguments: freshProfile ? ['--jieyu-fresh-profile'] : [],
       backgroundThrottling: !HIDE_WINDOW,
       preload,
       contextIsolation: true,
@@ -953,7 +1048,12 @@ async function openWindow(): Promise<BrowserWindow> {
       if (abandoned !== null) releaseDesktopMediaSession(abandoned);
     });
   });
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === 'https://locationiq.com/' || url === 'https://my.locationiq.com/' ||
+        url === 'https://www.openstreetmap.org/copyright')
+      void shell.openExternal(url).catch(() => {});
+    return { action: 'deny' };
+  });
   // 渲染进程有未保存正文时会取消 beforeunload。先尝试保存；失败才问用户。
   let acceptingClose = false;
   let closeFlight: Promise<void> | null = null;
@@ -1229,29 +1329,40 @@ async function chooseProject(): Promise<void> {
 }
 
 // Electron's default menu, except Minimize has no accelerator: ⌘M is "merge with next" (ADR-0107).
-function installAppMenu(): void {
+function installAppMenu(history?: { label: string; sender: Electron.WebContents }): void {
   const isMac = process.platform === 'darwin';
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      ...(isMac ? [{ role: 'appMenu' as const }] : []),
-      { role: 'fileMenu' },
-      { role: 'editMenu' },
-      { role: 'viewMenu' },
-      {
-        role: 'window',
-        submenu: [
-          { label: 'Minimize', click: (_item, win) => win?.minimize() },
-          ...(isMac
-            ? [
-                { role: 'zoom' as const },
-                { type: 'separator' as const },
-                { role: 'front' as const },
-              ]
-            : [{ role: 'close' as const }]),
-        ],
-      },
-    ]),
-  );
+  const menu = Menu.buildFromTemplate([
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    {
+      role: 'window',
+      submenu: [
+        { label: 'Minimize', click: (_item, win) => win?.minimize() },
+        ...(isMac
+          ? [{ role: 'zoom' as const }, { type: 'separator' as const }, { role: 'front' as const }]
+          : [{ role: 'close' as const }]),
+      ],
+    },
+  ]);
+  const edit = menu.items.find((item) => item.role?.toLowerCase() === 'editmenu')?.submenu;
+  if (history && edit) {
+    const index = edit.items.findIndex((item) => item.role === 'redo');
+    edit.insert(
+      index + 1,
+      new MenuItem({
+        id: 'operation-history',
+        label: history.label,
+        accelerator: 'CommandOrControl+Alt+Z',
+        click: (_item, win) => {
+          if (win instanceof BrowserWindow && win.webContents === history.sender)
+            history.sender.send('desktop:show-history');
+        },
+      }),
+    );
+  }
+  Menu.setApplicationMenu(menu);
 }
 
 app
@@ -1303,6 +1414,8 @@ app.on('before-quit', (event) => {
     async () => {
       resetProjectTranscriptions();
       await stopLocalWhisper();
+      // Leave failed cleanups queued for the next open without blocking application quit.
+      await expireAndSweepAttachments(trashFile).catch((error: unknown) => console.error(error));
       resetDesktopSessions();
       resetDesktopMediaGrants();
     },

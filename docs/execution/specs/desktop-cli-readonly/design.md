@@ -34,15 +34,17 @@ depends_on:
 
 仅新增 macOS 应用菜单项「安装 jieyu 命令」及其结果提示，用系统原生菜单与对话框，无页面、样式或共享组件改动，不适用 Pixso 精稿。
 
-## 3. 落位清单
+## 3. 计划落位
+
+CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/desktop/`。表中列出候选文件名，实施进度见 [任务清单](tasks.md)。
 
 | 文件 | 职责 | 复杂度估计 |
 | --- | --- | --- |
-| `src/desktop/cli/runCli.ts` | 解析、分发、退出码 | < 150 |
-| `src/desktop/cli/commands.ts` | `inspect`／`doctor`／`export`／`diagnose` | < 200 |
-| `src/desktop/cli/output.ts` | 人读／`--json`、按语言取文案 | < 120 |
-| `src/db/desktop/readOnlyProject.ts` | 只读打开与释放 | < 100 |
-| `src/db/desktop/projectDoctor.ts` | 检查项 | < 250 |
+| CLI · `runCli.ts` | 解析、分发、退出码 | < 150 |
+| CLI · `commands.ts` | `inspect`／`doctor`／`export`／`diagnose` | < 200 |
+| CLI · `output.ts` | 人读／`--json`、按语言取文案 | < 120 |
+| 只读数据库 · `readOnlyProject.ts` | 只读打开与释放 | < 100 |
+| 只读数据库 · `projectDoctor.ts` | 检查项 | < 250 |
 | `electron/techLog.ts` | 日志封装与轮转配置 | < 100 |
 | `electron/cliInstall.ts` | macOS 安装／卸载 `jieyu` 链接 | < 100 |
 | `electron/main.ts` | CLI 分支、菜单、语言 IPC（仅装配） | + < 50 |
@@ -65,8 +67,10 @@ depends_on:
 
 ## 7. 验证矩阵
 
+以下命令用于对应模块和测试落地后的验收。
+
 | 验证类型 | 命令 | 期望结果 |
-| --- | --- | --- |
+| CLI · `commands.ts` | --- | --- |
 | typecheck | `npm run typecheck` | 0 errors |
 | 单元测试 | `npx vitest run src/desktop/cli src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts electron/techLog.test.ts` | all pass |
 | 进程级 | `npx vitest run src/desktop/cli/cli.process.test.ts` | 退出码 0／2／3／4／5，字节哈希不变 |

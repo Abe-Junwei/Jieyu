@@ -316,7 +316,7 @@ function lexemeRef(graph: AnalysisGraphPayload, lexemeId: string): { id: string 
   return created;
 }
 
-function unitOfTarget(db: SqliteDatabase, targetType: string, targetId: string): string {
+export function unitOfTarget(db: SqliteDatabase, targetType: string, targetId: string): string {
   const row =
     targetType === 'token'
       ? (db.prepare('SELECT unit_id FROM tokens WHERE id = ?').get(targetId) as

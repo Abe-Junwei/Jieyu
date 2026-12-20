@@ -140,6 +140,7 @@ export function DesktopDashboardDeleteDialog({
   }, [host, busy, unknown]);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       onClose={() => {
         if (!busy && !unknown) onClose();
@@ -183,7 +184,6 @@ export function DesktopDashboardDeleteDialog({
           <PanelButton onClick={() => void load()}>{t(locale, 'app.dashboard.retry')}</PanelButton>
         </>
       )}
-      {unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
     </ModalPanel>
   );
 }

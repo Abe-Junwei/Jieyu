@@ -3,7 +3,7 @@ title: 田野材料的同意、访问与使用许可调研
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 source_of_truth: execution-plan
 ---
 

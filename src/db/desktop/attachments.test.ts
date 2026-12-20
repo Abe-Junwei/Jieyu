@@ -200,23 +200,51 @@ describe('lexeme attachments', () => {
     const item = await pending();
     let release!: () => void;
     let calls = 0;
-    const finish = finishAttachmentCleanup(item.db, item.dir, item.fileId, async (file) => {
-      calls += 1;
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      rmSync(file);
-      return 'moved';
-    });
+    const finish = callDesktopSession(
+      item.sessionId,
+      'attachments.finishCleanup',
+      { fileId: item.fileId },
+      async (file) => {
+        calls += 1;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        rmSync(file);
+        return 'moved';
+      },
+    );
     expect(() => publish(item.sessionId, 'one', item.bytes, 'op-during-trash')).toThrow(
       'attachment file is unresolved',
     );
-    expect((await finishAttachmentCleanup(item.db, item.dir, item.fileId, moved)).state).toBe(
-      'cleanup_unknown',
-    );
+    const { id: manuscriptId } = callDesktopSession(item.sessionId, 'manuscripts.create', {
+      title: { und: 'During cleanup' },
+    }) as { id: string };
+    callDesktopSession(item.sessionId, 'layers.create', {
+      manuscriptId,
+      key: 'tx',
+      name: { und: 'Text' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    });
+    const read = () =>
+      callDesktopSession(item.sessionId, 'history.state', {
+        scopeId: 'manuscript/' + manuscriptId,
+      });
+    const before = read();
+    expect(before).toMatchObject({ undo: [{ kind: 'manuscriptCreate' }, { kind: 'layer' }] });
+    expect(
+      await callDesktopSession(
+        item.sessionId,
+        'attachments.finishCleanup',
+        { fileId: item.fileId },
+        moved,
+      ),
+    ).toMatchObject({ state: 'cleanup_unknown' });
+    expect(read()).toEqual(before);
     expect(calls).toBe(1);
     release();
-    expect((await finish).state).toBe('removed');
+    expect(await finish).toMatchObject({ state: 'removed' });
+    expect(read()).toEqual(before);
     callDesktopSession(item.sessionId, 'reopen', {});
     const next = publish(item.sessionId, 'one', item.bytes, 'op-after-trash');
     callDesktopSession(item.sessionId, 'reopen', {});

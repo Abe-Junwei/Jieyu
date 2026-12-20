@@ -1,8 +1,19 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, stubFolderDialog, desktopCall, clipLayer } from './project-flow.fixtures';
+import {
+  launch,
+  historyUiEnabled,
+  stubFolderDialog,
+  desktopCall,
+  clipLayer,
+  restoreStartupSession,
+} from './project-flow.fixtures';
+import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+import type { readHistorySummary } from '../../src/db/desktop/historyJump';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 
 test('1d-1 input history grouping survives idle saves and native undo redo', async () => {
@@ -15,6 +26,8 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   const app = await launch('input-history');
   try {
     const page = await app.firstWindow();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     await stubFolderDialog(app, folder);
     await page
       .locator('main')
@@ -61,10 +74,16 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       desktopCall<ReturnType<typeof historyState>>(page, sessionId, 'history.state', {
         scopeId: `manuscript/${manuscriptId}`,
       });
+    const initial = await state();
     await editor.fill('alpha');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alpha');
     const first = await state();
+    expect(first.undo).toHaveLength(initial.undo.length + 1);
+    const firstFrame = first.undo.at(-1)!;
+    expect(firstFrame.kind).toBe('text');
+    expect(firstFrame.groupId).toBeTruthy();
+    expect(firstFrame.operationIds).toHaveLength(1);
     await editor.pressSequentially('b');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alphab');
@@ -72,12 +91,18 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     expect(grouped.undo.length).toBe(first.undo.length);
     expect(grouped.undo.at(-1)!.frameId).toBe(first.undo.at(-1)!.frameId);
     expect(grouped.undo.at(-1)!.operationIds).toHaveLength(2);
+    const merged = grouped.undo.at(-1)!;
+    expect(merged.groupId).toBe(firstFrame.groupId);
+    expect(merged.operationIds[0]).toBe(firstFrame.operationIds[0]);
+    expect(new Set(merged.operationIds).size).toBe(2);
     await page.clock.runFor(1101);
     await editor.pressSequentially('c');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alphabc');
     const paused = await state();
     expect(paused.undo.length).toBe(grouped.undo.length + 1);
+    expect(paused.undo.at(-1)!.groupId).not.toBe(merged.groupId);
+    expect(paused.undo.at(-1)!.frameId).not.toBe(merged.frameId);
     await editor.blur();
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
     await page.keyboard.press(`${modifier}+z`);
@@ -92,15 +117,30 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await expect(editor).toHaveCount(0);
     await annotation.getByText('alphabc', { exact: true }).click();
     await expect(editor).toBeVisible();
+    const beforeIme = await state();
     await editor.dispatchEvent('compositionstart');
     await editor.fill('你');
     await page.clock.runFor(2000);
     expect(await body()).toBe('alphabc');
+    expect(await state()).toEqual(beforeIme);
     await editor.fill('你好');
+    // Cross the five-second cap as well as the idle timer while the IME is still active.
+    await page.clock.runFor(3200);
+    expect(await body()).toBe('alphabc');
+    expect(await state()).toEqual(beforeIme);
     await editor.dispatchEvent('compositionend');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('你好');
     expect((await state()).undo.length).toBe(paused.undo.length + 1);
+    const composed = await state();
+    expect(composed.undo).toHaveLength(beforeIme.undo.length + 1);
+    expect(composed.undo.slice(0, -1)).toEqual(beforeIme.undo);
+    const imeFrame = composed.undo.at(-1)!;
+    expect(imeFrame.kind).toBe('text');
+    expect(imeFrame.groupId).toBeTruthy();
+    expect(imeFrame.groupId).not.toBe(beforeIme.undo.at(-1)!.groupId);
+    expect(imeFrame.operationIds).toHaveLength(1);
+    expect(errors).toEqual([]);
     await app.evaluate((electron) => {
       const ipc = (
         electron as unknown as {
@@ -129,11 +169,17 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await editor.press('End');
     await editor.pressSequentially('B');
     await expect.poll(body).toBe('draft');
+    // The first SQL commit is visible but its IPC reply is still held.
+    await expect(editor).toHaveValue('AdraftB');
+    expect((await state()).undo).toHaveLength(beforeQueued.undo.length + 1);
     await app.evaluate(() =>
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
     );
     await page.clock.runFor(600);
     await expect.poll(body).toBe('AdraftB');
+    expect(
+      await desktopCall(page, sessionId, 'units.readTextDraft', { unitId, textLayerId: layerId }),
+    ).toBeNull();
     expect((await state()).undo.length).toBe(beforeQueued.undo.length + 3);
     await editor.blur();
     for (const text of ['Adraft', 'draft', '你好']) {
@@ -141,6 +187,12 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       await expect.poll(body).toBe(text);
     }
     await expect(editor).toHaveCount(0);
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('alphabc');
+    expect((await state()).redo.at(-1)).toEqual(imeFrame);
+    await page.keyboard.press(`${modifier}+Shift+z`);
+    await expect.poll(body).toBe('你好');
+    expect((await state()).undo.at(-1)).toEqual(imeFrame);
     // desktop-selector-data: the saved body from the preceding composition.
     await annotation.getByText('你好', { exact: true }).click();
     await expect(editor).toBeVisible();
@@ -151,6 +203,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await page.clock.runFor(600);
     expect(await body()).toBe('你好');
     expect(await state()).toEqual(beforeCancel);
+    expect(errors).toEqual([]);
   } finally {
     await app.evaluate((electron) => {
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
@@ -159,6 +212,323 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       };
       for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
     });
+    await app.close().catch(() => {});
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+interface HistoryMenuHost {
+  BrowserWindow: { getAllWindows(): unknown[] };
+  Menu: {
+    getApplicationMenu(): {
+      getMenuItemById(
+        id: string,
+      ): { accelerator: string; click(item: unknown, win: unknown, event: unknown): void } | null;
+    } | null;
+  };
+}
+
+test('1d-5 writer IPC jumps both directions and retains history after a message', async () => {
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project fixture missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-jump-'));
+  const folder = join(root, 'project');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  const mediaHash = () =>
+    createHash('sha256')
+      .update(readFileSync(join(folder, 'clip.wav')))
+      .digest('hex');
+  const originalHash = mediaHash();
+  const profile = join(root, 'profile');
+  let app = await launch('jump-history', profile);
+  try {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, folder);
+    await page
+      .locator('main')
+      .getByRole('button', { name: /^(Open project…|Open folder)$/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    const entry = page.getByRole('button', { name: /^Operation history/ });
+    page.setDefaultTimeout(6000);
+    const panel = page.getByRole('dialog', { name: 'Operation history' });
+    const enabled = historyUiEnabled;
+    if (enabled) {
+      await expect(
+        page.locator('.dashboard-history-bar').getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
+      await entry.click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toContainText('Project');
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect
+        .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
+        .toBe(true);
+      expect(
+        await app.evaluate((main) => {
+          const { Menu, BrowserWindow } = main as unknown as HistoryMenuHost;
+          const item = Menu.getApplicationMenu()?.getMenuItemById('operation-history');
+          if (!item) return null;
+          item.click(item, BrowserWindow.getAllWindows()[0], {});
+          return item.accelerator;
+        }),
+      ).toBe('CommandOrControl+Alt+Z');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+    } else {
+      await expect(entry).toHaveCount(0);
+      expect(
+        await app.evaluate(
+          (main) =>
+            !!(main as unknown as HistoryMenuHost).Menu.getApplicationMenu()?.getMenuItemById(
+              'operation-history',
+            ),
+        ),
+      ).toBe(false);
+    }
+    const sessionId = await restoreStartupSession(page);
+    if (enabled) {
+      await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+      const form = page.getByRole('dialog', { name: 'New transcript', exact: true });
+      await form.getByLabel('Transcript name (required)', { exact: true }).fill('Field notes');
+      await form.getByRole('radio', { name: 'No recording', exact: true }).check();
+      await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await expect(
+        page
+          .getByTestId('desktop-transcription-status')
+          .getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
+      await entry.click();
+      await panel.getByRole('button', { name: /Start of available history/ }).click();
+      const created = panel.getByRole('button', { name: /Create manuscript.*Can redo/ });
+      await expect(created).toBeVisible({ timeout: 5000 });
+      const titles = async () =>
+        (
+          await desktopCall<{ title: Record<string, string> }[]>(
+            page,
+            sessionId,
+            'manuscripts.list',
+            {},
+          )
+        ).map((m) => m.title.und);
+      expect(await titles()).not.toContain('Field notes');
+      await created.click();
+      await expect(panel.locator('[aria-current="step"]')).toContainText('Create manuscript', {
+        timeout: 5000,
+      });
+      expect(await titles()).toContain('Field notes');
+      await panel.getByRole('button', { name: /Edit layers.*Can redo/ }).click();
+      await expect(panel.locator('[aria-current="step"]')).toContainText('Edit layers', {
+        timeout: 5000,
+      });
+      await page.keyboard.press('Escape');
+      await expect(
+        page.getByRole('button', { name: 'Add first paragraph', exact: true }),
+      ).toBeVisible({ timeout: 5000 });
+      await page.getByRole('link', { name: 'Home', exact: true }).click();
+    }
+    const call = <T = unknown>(method: string, args: unknown) =>
+      desktopCall<T>(page, sessionId, method, args);
+    const manuscripts = await call<{ id: string; title: Record<string, string> }[]>(
+      'manuscripts.list',
+      {},
+    );
+    const clipId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+    const scopeId = 'manuscript/' + clipId;
+    const manuscriptId = enabled
+      ? manuscripts.find((m) => m.title.und === 'Field notes')!.id
+      : clipId;
+    const layers = await call<unknown[]>('layers.list', { manuscriptId });
+    expect(layers.length).toBeGreaterThan(0);
+    const languages = await call('catalog.listLanguages', {});
+    const { layerId } = await clipLayer(page, sessionId);
+    const units = await call<{ id: string; skipProcessing: boolean }[]>('units.list', { layerId });
+    const selected = units.slice(0, 2);
+    expect(selected).toHaveLength(2);
+    const flags = () =>
+      Promise.all(
+        selected.map(
+          async ({ id }) =>
+            (await call<{ skipProcessing: boolean }>('units.get', { id })).skipProcessing,
+        ),
+      );
+    const original = await flags();
+    for (const { id, skipProcessing } of selected)
+      await call('units.setSkipProcessing', {
+        unitId: id,
+        skip: !skipProcessing,
+        operationId: 'skip-' + id,
+      });
+    const read = () =>
+      call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId });
+    const before = await read();
+    const { id: conversationId } = await call<{ id: string }>('conversations.create', {
+      title: 'Test',
+    });
+    await call('messages.append', { conversationId, role: 'user', body: 'hello' });
+    expect(await read()).toEqual(before);
+    const jump = async (target: unknown, operationId: string) => {
+      const { epoch, revisions } = await read();
+      return call('history.jump', { scopeId, epoch, revisions, target, operationId });
+    };
+    expect(await jump({ kind: 'initial' }, 'back')).toMatchObject({ moved: 2 });
+    expect(await flags()).toEqual(original);
+    expect(await jump({ kind: 'after', frameId: before.current }, 'forward')).toMatchObject({
+      moved: 2,
+    });
+    expect(await flags()).toEqual(original.map((value) => !value));
+
+    // Restore the real transcript before testing text visibility in the workspace.
+    expect(await jump({ kind: 'initial' }, 'restore-visible')).toMatchObject({ moved: 2 });
+    expect(await flags()).toEqual(original);
+    const assets = await call<AssetSnapshot['asset'][]>('assets.list', {});
+    const clip = assets.find((asset) => asset.display_name === 'clip.wav')!;
+    const linked = await call<AssetSnapshot>('assets.link', {
+      assetId: clip.id,
+      assetExpectedRevision: clip.metadata_revision,
+      operationId: 'link-clip',
+      target: { kind: 'manuscript', id: scopeId.slice('manuscript/'.length) },
+    });
+    const projectScope = 'project/' + (await call<{ id: string }>('project.get', {})).id;
+    const project = () =>
+      call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId: projectScope });
+    const prior = (await project()).current;
+    await call('assets.patch', {
+      assetId: clip.id,
+      assetExpectedRevision: linked.asset.metadata_revision,
+      assetExpectedGeneration: linked.asset.lifecycle_generation,
+      operationId: 'rename-clip',
+      patch: { displayName: 'Shared clip' },
+    });
+    await call('units.updateText', {
+      unitId: selected[0]!.id,
+      text: 'Later',
+      operationId: 'later',
+    });
+    const snapshot = await project();
+    expect(
+      await call('history.jump', {
+        scopeId: projectScope,
+        epoch: snapshot.epoch,
+        revisions: snapshot.revisions,
+        target: { kind: 'after', frameId: prior },
+        operationId: 'blocked',
+      }),
+    ).toMatchObject({
+      status: 'blocked',
+      reason: 'shared',
+      scopeId,
+      frameId: snapshot.current,
+      safeSteps: 0,
+      safeTarget: null,
+    });
+    expect(await project()).toEqual(snapshot);
+    expect(await call('assets.get', { assetId: clip.id })).toMatchObject({
+      asset: { display_name: 'Shared clip' },
+    });
+    expect(await call('units.get', { id: selected[0]!.id })).toMatchObject({ text: 'Later' });
+    if (enabled) {
+      await entry.click({ timeout: 5000 });
+      await panel
+        .getByRole('button', { name: /Start of available history/ })
+        .click({ timeout: 5000 });
+      await capturePanelThemes(panel, 'history-confirm');
+      await panel.getByRole('button', { name: 'Cancel' }).click({ timeout: 5000 });
+      expect(await project()).toEqual(snapshot);
+      await panel
+        .getByRole('button', { name: /Start of available history/ })
+        .click({ timeout: 5000 });
+      await panel.getByRole('button', { name: /^Undo / }).click({ timeout: 5000 });
+      await panel.getByRole('button', { name: 'View related history' }).click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Clip', exact: true }).click({ timeout: 5000 });
+      await expect(
+        page
+          .getByTestId('desktop-transcription-status')
+          .getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
+      await entry.click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+      const current = panel.locator('[aria-current="step"]');
+      await expect(current).toContainText('Edit text');
+      await capturePanelThemes(panel, 'operation-history');
+      await current.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(current).toContainText('Rename material · Shared clip');
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await panel.getByRole('button', { name: /Edit text.*Can redo/ }).click({ timeout: 5000 });
+      await expect(current).toContainText('Edit text');
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect
+        .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
+        .toBe(true);
+      expect(await call('units.get', { id: selected[0]!.id })).toMatchObject({ text: 'Later' });
+      await expect(
+        page.locator('.timeline-annotation').filter({ hasText: 'Later' }).first(),
+      ).toBeVisible({ timeout: 5000 });
+      const card = page.locator(`.timeline-annotation[data-unit-id="${selected[0]!.id}"]`).first();
+      await card.click();
+      const editor = card.locator('textarea,input.timeline-annotation-input').first();
+      if (!(await editor.isVisible())) await card.getByText('Later', { exact: true }).click();
+      await editor.fill('After redo');
+      await editor.press('Enter');
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }), { timeout: 5000 })
+        .toMatchObject({ text: 'After redo' });
+
+      // An odd number of toggles makes the two ends distinguishable on readback.
+      const unitId = selected[1]!.id;
+      const previousRows = (await read()).rows.length;
+      for (let i = 0; i < 101; i++) {
+        await call('units.setSkipProcessing', {
+          unitId,
+          skip: i % 2 === 0 ? !original[1] : original[1],
+          operationId: 'toggle-' + i,
+        });
+      }
+      await entry.click();
+      await expect(panel.locator('.desktop-history-row')).toHaveCount(previousRows + 101 + 1);
+      await expect(current).toBeInViewport();
+      await current.press('End');
+      const start = panel.getByRole('button', { name: /Start of available history/ });
+      await expect(start).toBeFocused();
+      await expect(start).toBeInViewport();
+      await page.keyboard.press('Home');
+      await expect(current).toBeFocused();
+      await expect(current).toBeInViewport();
+      expect((await flags())[1]).toBe(!original[1]);
+      await panel
+        .getByRole('button', { name: /Edit text/ })
+        .first()
+        .click();
+      await expect(current).toContainText('Edit text');
+      expect(await flags()).toEqual(original);
+      await page.keyboard.press('Escape');
+    }
+    await app.close();
+    app = await launch('jump-history-reopen', profile);
+    const reopened = await app.firstWindow();
+    const next = await restoreStartupSession(reopened);
+    const readBack = (method: string, args: unknown) => desktopCall(reopened, next, method, args);
+    expect(await readBack('layers.list', { manuscriptId })).toEqual(layers);
+    expect(await readBack('catalog.listLanguages', {})).toEqual(languages);
+    expect(await readBack('units.get', { id: selected[0]!.id })).toMatchObject({
+      text: enabled ? 'After redo' : 'Later',
+    });
+    expect(await readBack('assets.get', { assetId: clip.id })).toMatchObject({
+      asset: { display_name: 'Shared clip' },
+    });
+    for (const id of [scopeId, projectScope])
+      expect(await readBack('history.readSummary', { scopeId: id })).toMatchObject({
+        rows: [],
+        current: null,
+      });
+    expect(mediaHash()).toBe(originalHash);
+  } finally {
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }

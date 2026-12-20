@@ -1,3 +1,13 @@
+import { replayAnalysis, type AnalysisUndo } from './analysisHistory';
+import { replayProjectRecord, type ProjectRecordUndo } from './projectRecordHistory';
+import { replayLexicon, type LexiconUndo } from './lexiconHistory';
+import { replayFieldDefinition, type FieldDefinitionUndo } from './fieldDefinitionHistory';
+import { replayFieldValue, type FieldValueUndo } from './fieldValueHistory';
+import { replayCatalog, type CatalogUndo } from './catalogHistory';
+import { replayLiftImport, type LiftUndo } from './liftHistory';
+import { replayMediaLifecycle, type MediaLifecycleUndo } from './mediaLifecycleHistory';
+import { replayRecording, type RecordingUndo } from './recordingHistory';
+import { replaySpeaker, type SpeakerUndo } from './speakerHistory';
 import {
   replayTextLanguage,
   type TextLanguageUndo,
@@ -82,7 +92,7 @@ import {
   readRemovedTextDrafts,
   type RemovedUnit,
 } from './unitSpan';
-import { retimeManuscript, undoRetime, type RetimeUndo } from './manuscripts';
+import { retimeManuscript, type RetimeUndo } from './manuscripts';
 import {
   redoPointCreate,
   redoPointDelete,
@@ -114,6 +124,17 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapshot[];
 
 export type SessionEdit =
+  | { kind: 'recording'; undo: RecordingUndo }
+  | { kind: 'manuscriptLifecycle'; undo: MediaLifecycleUndo }
+  | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
+  | { kind: 'speaker'; undo: SpeakerUndo }
+  | { kind: 'catalog'; undo: CatalogUndo }
+  | { kind: 'fieldValue'; undo: FieldValueUndo }
+  | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
+  | { kind: 'lexicon'; undo: LexiconUndo }
+  | { kind: 'projectRecord'; undo: ProjectRecordUndo }
+  | { kind: 'analysis'; undo: AnalysisUndo }
+  | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
@@ -132,7 +153,7 @@ export type SessionEdit =
   | { kind: 'boundary'; undo: SharedBoundaryMove }
   | { kind: 'span'; undo: UnitSpanMove }
   | { kind: 'autoSegment'; undo: AutoSegmentUndo }
-  | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit } }
+  | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit; acceptedRun?: string } }
   | { kind: 'delete'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'deleteMany'; undo: { manuscriptId: string; trees: RemovedUnit[] } }
   | { kind: 'retime'; undo: RetimeUndo; offsetMs: number; scale: number }
@@ -172,6 +193,11 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
     for (const book of books.values())
       for (const frame of [...book.undo, ...book.redo]) {
         if (file.kind === 'media') {
+          if (
+            (frame.edit.kind === 'mediaLifecycle' || frame.edit.kind === 'manuscriptLifecycle') &&
+            frame.edit.undo.before.media?.id === file.id
+          )
+            return true;
           if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
           if (
             frame.edit.kind === 'attachMedia' &&
@@ -180,11 +206,13 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
             return true;
         }
         const assets =
-          frame.edit.kind === 'projectAsset'
-            ? frame.edit.undo.id === excludingAssetId
-              ? []
-              : [frame.edit.undo.before, frame.edit.undo.after]
-            : [];
+          frame.edit.kind === 'liftImport'
+            ? frame.edit.undo.assets.map((a) => a.after)
+            : frame.edit.kind === 'projectAsset'
+              ? frame.edit.undo.id === excludingAssetId
+                ? []
+                : [frame.edit.undo.before, frame.edit.undo.after]
+              : [];
         for (const value of assets) {
           if (!value) continue;
           const held = assetFileOf(value.asset);
@@ -193,95 +221,6 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
       }
   return false;
 });
-
-/** Attach and detach keep this stack. Fold the live clips into snapshots that redo would restore. */
-export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
-  if (activeSessionId === undefined || readStoredUnit(db, unitId) === null) return;
-  const session = editHistory().books.get(activeSessionId);
-  if (session === undefined) return;
-  const live = readRemovedUnit(db, unitId);
-  const changed = new Set<string>();
-  for (const book of session.values()) {
-    for (const frame of [...book.undo, ...book.redo]) {
-      for (const tree of snapshotTrees(frame.edit)) {
-        if (patchLiveAudios(tree, live)) changed.add(frame.frameId);
-      }
-    }
-  }
-  for (const book of session.values()) {
-    if ([...book.undo, ...book.redo].some((frame) => changed.has(frame.frameId)))
-      book.revision += 1;
-  }
-}
-
-function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
-  switch (edit.kind) {
-    case 'projectAsset':
-      return [];
-    case 'manuscriptCreate':
-      return [];
-    case 'metadata':
-    case 'language':
-    case 'unitRecord':
-    case 'layer':
-      return [];
-    case 'saveAndNext':
-      return edit.undo.created.trees;
-    case 'createUntimed':
-      return edit.undo.trees;
-    case 'create':
-      return [edit.undo.tree];
-    case 'clearText':
-    case 'text':
-    case 'split':
-    case 'merge':
-    case 'notes':
-    case 'certainty':
-    case 'skip':
-    case 'assign':
-    case 'edge':
-    case 'boundary':
-    case 'span':
-    case 'delete':
-    case 'deleteMany':
-    case 'autoSegment':
-    case 'retime':
-    case 'pointCreate':
-    case 'pointDelete':
-    case 'pointLabel':
-    case 'pointMove':
-    case 'reorder':
-    case 'clearAlignment':
-    case 'assignTime':
-    case 'attachMedia':
-    case 'detachMedia':
-    case 'sourceAlignment':
-    case 'sourceAlignmentComplete':
-    case 'sourceRangeReviewClear':
-      return [];
-    default: {
-      const unreachable: never = edit;
-      return unreachable;
-    }
-  }
-}
-
-function patchLiveAudios(tree: RemovedUnit, live: RemovedUnit): boolean {
-  if (tree.unit.id !== live.unit.id) return false;
-  const before = JSON.stringify([tree.texts, tree.audios]);
-  const needed = new Set(live.audios.map((row) => row.unit_text_id));
-  const have = new Set(tree.texts.map((row) => row.id));
-  for (const row of live.texts) {
-    if (needed.has(row.id) && !have.has(row.id)) tree.texts.push({ ...row });
-  }
-  const still = new Set(live.texts.map((row) => row.id));
-  tree.texts = tree.texts.filter((row) => {
-    const carried = tree.audios.some((audio) => audio.unit_text_id === row.id);
-    return !carried || still.has(row.id);
-  });
-  tree.audios = live.audios.map((row) => ({ ...row }));
-  return before !== JSON.stringify([tree.texts, tree.audios]);
-}
 
 export function consumeRedoSweep(): boolean {
   const state = editHistory();
@@ -301,12 +240,36 @@ export function expireSessionEdit(): void {
 
 function fileIdsOf(edit: SessionEdit): string[] {
   switch (edit.kind) {
+    case 'catalog':
+      return [];
+    case 'fieldValue':
+      return [];
+    case 'fieldDefinition':
+      return [];
+    case 'lexicon':
+      return [];
+    case 'projectRecord':
+      return [];
+    case 'analysis':
+      return [];
+    case 'liftImport':
+      return edit.undo.assets.flatMap((a) =>
+        a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
+      );
     case 'projectAsset':
       return [edit.undo.before, edit.undo.after].flatMap((value) =>
         value?.asset.file_id != null ? [value.asset.file_id] : [],
       );
     case 'manuscriptCreate':
       return [];
+    case 'recording':
+      return [edit.undo.before, edit.undo.after].flatMap(
+        (state) => state?.clips.map((clip) => clip.file_id) ?? [],
+      );
+    case 'manuscriptLifecycle':
+    case 'mediaLifecycle':
+      return [];
+    case 'speaker':
     case 'metadata':
     case 'language':
     case 'unitRecord':
@@ -359,8 +322,23 @@ function fileIdsOf(edit: SessionEdit): string[] {
 
 function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
+    case 'recording':
+      return edit.undo.manuscriptId;
+    case 'manuscriptLifecycle':
+    case 'mediaLifecycle':
+      return edit.undo.before.linked[0]?.id ?? edit.undo.id;
+    case 'lexicon':
+      return edit.undo.graph?.manuscriptId ?? edit.undo.id;
+    case 'speaker':
+    case 'catalog':
+    case 'fieldValue':
+    case 'fieldDefinition':
+    case 'projectRecord':
+    case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
+    case 'analysis':
+      return edit.undo.manuscriptId;
     case 'manuscriptCreate':
       return edit.undo.manuscriptId;
     case 'metadata':
@@ -433,13 +411,18 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
 }
 
 /** Offset saves stay on the begin frame so later text undo is not buried. */
-export function reviseSourceAlignmentFrame(sessionId: string, undo: SourceAlignmentUndo): boolean {
+export function reviseSourceAlignmentFrame(
+  sessionId: string,
+  undo: SourceAlignmentUndo,
+  operationId: string,
+): boolean {
   if (activeSessionId !== sessionId) return false;
   let found = false;
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of book.undo) {
       if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
       frame.edit = { kind: 'sourceAlignment', undo };
+      frame.operationIds.push(operationId);
       book.revision += 1;
       found = true;
     }
@@ -491,9 +474,14 @@ export function undoSessionEdit(
     }
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
-    if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    if (
+      frame.edit.kind === 'metadata' ||
+      frame.edit.kind === 'fieldValue' ||
+      frame.edit.kind === 'fieldDefinition'
+    )
+      retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
-    retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
+    retargetGeneration(db, sessionId, manuscriptOf(frame.edit), frame.edit.kind);
     return undone;
   });
 }
@@ -509,9 +497,14 @@ export function redoSessionEdit(
     if (!frame) throw new Error('unit text redo is empty');
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
-    if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    if (
+      frame.edit.kind === 'metadata' ||
+      frame.edit.kind === 'fieldValue' ||
+      frame.edit.kind === 'fieldDefinition'
+    )
+      retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
-    retargetGeneration(db, sessionId, manuscriptOf(next.edit));
+    retargetGeneration(db, sessionId, manuscriptOf(next.edit), next.edit.kind);
     return next.value;
   });
 }
@@ -548,21 +541,57 @@ export function retargetGeneration(
   db: SqliteDatabase,
   sessionId: string,
   manuscriptId: string,
+  kind: SessionEdit['kind'],
 ): void {
-  const row = db.prepare('SELECT generation FROM manuscripts WHERE id = ?').get(manuscriptId) as
-    { generation: number } | undefined;
+  const row = db
+    .prepare('SELECT generation, lifecycle_generation, asset_id FROM manuscripts WHERE id = ?')
+    .get(manuscriptId) as
+    { generation: number; lifecycle_generation: number; asset_id: string | null } | undefined;
   if (!row) return;
   const book = editHistory().books.get(sessionId)?.get(manuscriptScope(manuscriptId));
   if (!book) return;
   for (const frame of book.undo) stampGeneration(db, frame.edit, row.generation);
+  // A reversed source change restores the same binding with a newer lifecycle token.
+  // Keep ordinary drafts, metadata revisions and unrelated lifecycle changes stale.
+  if (
+    kind !== 'attachMedia' &&
+    kind !== 'detachMedia' &&
+    kind !== 'sourceAlignment' &&
+    kind !== 'sourceAlignmentComplete'
+  )
+    return;
+  for (const { edit } of [...book.undo, ...book.redo]) {
+    if (edit.kind !== 'metadata') continue;
+    for (const item of [...edit.undo.before, ...edit.undo.after]) {
+      if (
+        item.kind === 'manuscript' &&
+        item.id === manuscriptId &&
+        (item.source?.assetId ?? null) === row.asset_id
+      )
+        item.lifecycleGeneration = row.lifecycle_generation;
+    }
+  }
 }
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {
   switch (edit.kind) {
+    case 'catalog':
+    case 'fieldValue':
+    case 'fieldDefinition':
+    case 'lexicon':
+    case 'projectRecord':
+    case 'analysis':
+    case 'liftImport':
     case 'projectAsset':
       return;
     case 'manuscriptCreate':
       return;
+    case 'recording':
+      return;
+    case 'manuscriptLifecycle':
+    case 'mediaLifecycle':
+      return;
+    case 'speaker':
     case 'metadata':
     case 'language':
     case 'unitRecord':
@@ -615,7 +644,6 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     }
     case 'retime':
-      edit.undo.manuscriptGeneration = generation;
       return;
     default: {
       const unreachable: never = edit;
@@ -625,6 +653,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 }
 
 function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
+  if (edit.kind === 'speaker' || edit.kind === 'mediaLifecycle') return;
   const id = manuscriptOf(edit);
   rejectDisabledSourceEdit(db, id);
   if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
@@ -636,6 +665,37 @@ function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'recording':
+      replayRecording(db, edit.undo, false);
+      return [];
+    case 'manuscriptLifecycle':
+    case 'mediaLifecycle':
+      replayMediaLifecycle(db, edit.undo, false, edit.kind === 'manuscriptLifecycle');
+      return [];
+    case 'speaker':
+      replaySpeaker(db, edit.undo, false);
+      return [];
+    case 'catalog':
+      replayCatalog(db, edit.undo, false);
+      return [];
+    case 'fieldValue':
+      replayFieldValue(db, edit.undo, false);
+      return [];
+    case 'fieldDefinition':
+      replayFieldDefinition(db, edit.undo, false);
+      return [];
+    case 'lexicon':
+      replayLexicon(db, edit.undo, false);
+      return [];
+    case 'projectRecord':
+      replayProjectRecord(db, edit.undo, false);
+      return [];
+    case 'analysis':
+      replayAnalysis(db, edit.undo, false);
+      return [];
+    case 'liftImport':
+      replayLiftImport(db, edit.undo, false);
+      return [];
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false);
       return [];
@@ -678,13 +738,18 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'autoSegment':
       return undoAutoSegments(db, edit.undo);
     case 'create':
+      if (edit.undo.acceptedRun !== undefined) adjustAcceptance(db, edit.undo.acceptedRun, -1);
       return undoCreate(db, edit.undo.tree);
     case 'delete':
       return restoreRemovedUnit(db, edit.undo.tree);
     case 'deleteMany':
       return edit.undo.trees.map((tree) => restoreRemovedUnit(db, tree));
     case 'retime':
-      undoRetime(db, edit.undo);
+      edit.undo.manuscriptGeneration = retimeManuscript(
+        db,
+        { manuscriptId: edit.undo.manuscriptId, offsetMs: edit.offsetMs, scale: edit.scale },
+        { direction: 'undo', undo: edit.undo },
+      ).undo.manuscriptGeneration;
       return [];
     case 'pointCreate':
       return undoPointCreate(db, edit.undo);
@@ -731,6 +796,37 @@ export function applyRedo(
 ): { value: SessionEditResult; edit: SessionEdit } {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'recording':
+      replayRecording(db, edit.undo, true);
+      return { value: [], edit };
+    case 'manuscriptLifecycle':
+    case 'mediaLifecycle':
+      replayMediaLifecycle(db, edit.undo, true, edit.kind === 'manuscriptLifecycle');
+      return { value: [], edit };
+    case 'speaker':
+      replaySpeaker(db, edit.undo, true);
+      return { value: [], edit };
+    case 'catalog':
+      replayCatalog(db, edit.undo, true);
+      return { value: [], edit };
+    case 'fieldValue':
+      replayFieldValue(db, edit.undo, true);
+      return { value: [], edit };
+    case 'fieldDefinition':
+      replayFieldDefinition(db, edit.undo, true);
+      return { value: [], edit };
+    case 'lexicon':
+      replayLexicon(db, edit.undo, true);
+      return { value: [], edit };
+    case 'projectRecord':
+      replayProjectRecord(db, edit.undo, true);
+      return { value: [], edit };
+    case 'analysis':
+      replayAnalysis(db, edit.undo, true);
+      return { value: [], edit };
+    case 'liftImport':
+      replayLiftImport(db, edit.undo, true);
+      return { value: [], edit };
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true);
       return { value: [], edit };
@@ -779,6 +875,7 @@ export function applyRedo(
       return { value: redoAutoSegments(db, edit.undo), edit };
     case 'create': {
       try {
+        if (edit.undo.acceptedRun !== undefined) adjustAcceptance(db, edit.undo.acceptedRun, 1);
         const unit = restoreRemovedUnit(db, edit.undo.tree);
         return { value: unit, edit };
       } catch (error) {
@@ -806,11 +903,15 @@ export function applyRedo(
       return { value: edit.undo.trees.map(unitFromTree), edit };
     }
     case 'retime': {
-      const retimed = retimeManuscript(db, {
-        manuscriptId: edit.undo.manuscriptId,
-        offsetMs: edit.offsetMs,
-        scale: edit.scale,
-      });
+      const retimed = retimeManuscript(
+        db,
+        {
+          manuscriptId: edit.undo.manuscriptId,
+          offsetMs: edit.offsetMs,
+          scale: edit.scale,
+        },
+        { direction: 'redo', undo: edit.undo },
+      );
       return {
         value: [],
         edit: {
@@ -961,6 +1062,13 @@ function redoSpan(db: SqliteDatabase, undo: UnitSpanMove): { value: Unit; edit: 
   return { value: moved.unit, edit: { kind: 'span', undo: moved.move } };
 }
 
+function adjustAcceptance(db: SqliteDatabase, runId: string, delta: number) {
+  db.prepare(
+    "UPDATE model_runs SET accepted_count=accepted_count+@delta,pending_count=pending_count-@delta WHERE id=@runId AND status='ok' AND accepted_count+@delta>=0 AND pending_count-@delta>=0",
+  ).run({ runId, delta });
+  if ((db.prepare('SELECT changes() AS n').get() as { n: number }).n !== 1)
+    throw new Error('transcription acceptance is stale');
+}
 function undoCreate(db: SqliteDatabase, tree: RemovedUnit): Unit {
   if (
     !treeStillMatches(db, tree) ||

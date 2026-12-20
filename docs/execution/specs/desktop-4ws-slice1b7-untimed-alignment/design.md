@@ -3,7 +3,7 @@ title: 1b-7 无录音文稿与逐段补时间 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-15
 source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 depends_on:
   - ./requirements.md
@@ -11,7 +11,7 @@ depends_on:
 
 # Design — 1b-7
 
-> P01–P14 行为已确认；Pixso 的 19 张状态稿已在本聊天获用户确认；本轮逐项实施与本地验收见 tasks 文末，CI／用户抽验／观察期仍单列。详细状态机、可独立交付的小片与 E2E 拒绝矩阵见[实施计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。不把 active 文档状态解释为精稿批准或功能已完成。
+> P01–P14 行为已确认；Pixso 的 19 张状态稿已在本聊天获用户确认；本轮逐项实施与本地验收见[完成门](tasks.md#完成门)，CI／用户抽验／观察期仍单列。详细状态机、可独立交付的小片与 E2E 拒绝矩阵见[实施计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。不把 active 文档状态解释为精稿批准或功能已完成。
 
 ## 1. 成熟方案扫描 / Research
 
@@ -155,7 +155,7 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面 `19:6184`，分组 `161:1`“16 �
 - 弹窗：560px 对话框，录音选择框占正文宽度，导入入口为 120px 次按钮；未选择时关联按钮禁用。
 - 工作区：紧凑波形固定在上方，一份宿主转写待对齐列表独立滚动；选中段内展开关联译文、口译，统一补时间入口，避免各层重复编号与空项。真实赋时区间仍按既有合同显示；本稿展示全部未赋时场景，不制造时间。
 - 研究依据：沿用 [ELAN Text Viewer](https://www.mpi.nl/tools/elan/docs/manual/Sec_The_Text_Viewer.html) 的文字与时间视图分离；关联详情展开遵循 [WAI Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) 的显式控件与键盘操作。复用现有导航、播放栏、Button 组件与图标；无新增依赖。语料为合成示例。
-- MCP 已读回节点尺寸并导出检查。本轮按批准稿实施；用户项目仅用于继续手测，自动化只使用合成项目副本。验证记录见 tasks 文末。
+- MCP 已读回节点尺寸并导出检查。本轮按批准稿实施；用户项目仅用于继续手测，自动化只使用合成项目副本。验证记录见[完成门](tasks.md#完成门)。
 
 落位：`DesktopRecordingAttachDialog.tsx` 承载选择与导入展示，`useDesktopRecordingAttach.tsx` 保留既有生命周期；`DesktopUntimedPendingGroups.tsx` 每个宿主一份队列，`desktopUntimedGroups.ts` 将有录音的全部未赋时段送入队列；MainCards／LayerRows 接入正文、关联内容及原层菜单；WaveBand 统一承载紧凑波形与时间尺；ContextColumn 与底栏显示真实赋时进度。沿用 1b7 flag，无新存储、依赖或开关。层菜单在队列标题保留；选中已赋时宿主仍可查看、编辑关联正文。已赋时卡的宽度与波形区间只读存储时间。
 
@@ -189,13 +189,13 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面「精稿」`19:6184`，分组「1
 | 文件（现有或拟建） | 职责与类别 | 规模约束 |
 | --- | --- | --- |
 | `src/pages/DesktopTranscriptionWorkspacePage.tsx`、`DesktopTranscriptionLane.tsx` | 现有页面／卡片壳只装配新控制器与显示数据，不加事务、批量循环和重状态机 | 本次只读各 792 行，接近 800；先提取已有纯组装／渲染职责，再接线 |
-| `src/pages/desktopTranscriptionUntimedLayout.ts`（拟建） | derived：结构排序、字数几何、锚点区间、组收纳与显示映射 | 纯函数，目标 <250 行 |
-| `src/pages/useDesktopUntimedDraftController.ts`（拟建） | state/actions/routing：粘贴预览、插入集合、Enter 连续建段意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／连续起草职责拆 |
-| `src/pages/useDesktopAlignmentController.ts`（拟建） | state/actions/effect：补时临时模式、两端预览、解除子孙时间与会话失效 | <250 行／<10 hooks |
-| `src/pages/useDesktopManuscriptMediaController.ts`（拟建） | actions/effect：主录音范围预览、关联／解除确认、异步读回 | <200 行／<8 hooks |
-| `src/pages/DesktopUntimedSegmentGroup.tsx`、`DesktopUntimedPasteDialog.tsx`（拟建） | 纯渲染待对齐组／粘贴预览，复用现有控件，不持有写库流程 | 每组件 <250 行 |
+| `src/pages/desktopUntimedPlacement.ts`、`src/pages/desktopUntimedGroups.ts` | derived：结构排序、字数几何、锚点区间、组收纳与显示映射 | 纯函数，目标 <250 行 |
+| `src/pages/useDesktopUntimedCommands.tsx`、`src/pages/useDesktopUntimedNext.ts` | state/actions/routing：粘贴预览、插入集合、Enter 连续建段意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／连续起草职责拆 |
+| `src/pages/useDesktopTranscriptionTiming.tsx`、`src/pages/useDesktopClearAlignment.tsx` | state/actions/effect：补时临时模式、两端预览、解除子孙时间与会话失效 | <250 行／<10 hooks |
+| `src/pages/useDesktopManuscriptMediaController.tsx` | actions/effect：主录音范围预览、关联／解除确认、异步读回 | <200 行／<8 hooks |
+| `src/pages/DesktopUntimedPendingGroups.tsx`、`src/pages/DesktopUntimedPasteDialog.tsx` | 纯渲染待对齐组／粘贴预览，复用现有控件，不持有写库流程 | 每组件 <250 行 |
 | `src/components/TimelineAnnotationItem.tsx`、`transcription/TimelineDraftEditorSurface.tsx` | P05/P06 未赋时编辑多行、ref／光标／事件适配；已对齐路径不改 | 原组件复用，无新编辑平台 |
-| `src/db/desktop/unitUntimed.ts`、`unitAlignment.ts`、`manuscriptMedia.ts`（拟建） | actions：批量创建、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
+| `src/db/desktop/unitUntimedCreate.ts`、`src/db/desktop/unitAlignment.ts`、`src/db/desktop/manuscriptMedia.ts` | actions：批量创建、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
 | `src/db/desktop/unitSplit.ts`、`unitMerge.ts`、`unitSplitTextPlan.ts` | 扩展无时间与连续子段分界；复用既有身份／依赖搬移；新增路径前提取共用叶函数 | 当前 954／691 行；不得继续堆大函数；行为不变拆分须旧回归 |
 | `src/db/desktop/operationContract.ts`、`desktopCall.ts`、`editReceipts.ts`、`sessionEdit.ts`、`unitViewScope.ts` | 命名业务操作、持久回执／重放、会话内撤销帧与全影响准入；列名不暴露 UI | 先完整登记，再开放入口 |
 | `src/pages/desktopTranscriptionViewHost.ts`、`src/desktop/transcriptionViewMethods.ts`、`src/pages/useDesktopProjectReadQueries.ts` | 6b 客户端冻结 payload／修订与方法分类；编辑全集保留 null 时间与顺序；读回刷新 | 新方法不能作为 unknown 方法绕过保护 |
@@ -210,7 +210,7 @@ nullable 列存在不等于新操作免费兼容。实施前审计 UnitCreate/�
 
 ## 5. 决定、flag 与验证
 
-沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md) 及父规格的拆合／notes／recordings 合同；新增不可逆数据语义另写 ADR，不改旧结论。拟建 desktopTranscriptionUntimedEnabled，默认 false，合并后至少自用一周另决放量，稳定一 cycle 后清理；旧 flag=false 路径必须回归。
+沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md) 及父规格的拆合／notes／recordings 合同；新增不可逆数据语义另写 ADR，不改旧结论。desktopTranscriptionUntimedEnabled 已默认开启，退出前仍须回归显式关闭路径，见[完成门](tasks.md#完成门)。
 验证按实施计划矩阵，实际入口→事务→重查；会话内 undo/redo 单独验证，最终提交状态正常关闭→重开后读回（不期待 redo 历史恢复）；全部不变量及整次拒绝后状态不变都需断言。首轮即包含完整多选、子孙、关联层和失败路径，不把“以后补 E2E”当完成。本轮已执行领域、组件、Electron 与用户项目只读副本验证；逐项结果见 tasks，不以静态设计替代运行证据。
 
 ### 2026-11-30 完整实施续接的 UI 精稿对照
@@ -371,7 +371,7 @@ MCP 重读 `161:1490`。用户指出固定 40px 说话人区与随层高放大�
 - 同一缩放控件在两种模式下外观/焦点/键盘一致；适应全部/所选按对应几何执行；放不下时继续滚动，不写任何显示坐标到数据库。
 - 512 段、三个可见层下连续输入保持既有性能门槛及可见窗口裁剪，记录同口径 p50/p95/Long Tasks，不以静态截图替代交互测量。
 
-本轮规划未处理旧录音哈希名称；其当前显示场景后来已由用户单独复测通过，核销见 tasks 文末，不据此声称全量迁移。
+本轮规划未处理旧录音哈希名称；其当前显示场景后来已由用户单独复测通过，原始核销记录见 af0e6724d 的任务清单，不据此声称全量迁移。
 
 ### 补充现场验收：低层高确信度与备注叠加（2026-12-01）
 
@@ -388,7 +388,7 @@ MCP 重读 `161:1490`。用户指出固定 40px 说话人区与随层高放大�
 - 原录音徽标回归发现 26px 字号、38px 卡高时正文框略越界；共同正文容器使用 border-box/max-height 约束，未放宽测试容差。录音拖动/取消用例复跑通过。
 - 占位尺寸集中到既有 layerDisplayStyle.desktopSegmentMetrics，CSS 与像素测宽消费相同字号/目标/间距/姓名上限。说话人按当前实际名字与共同字体测量，保留共同长姓名横向阅读/渐隐；徽标按最大共同状态行预留，避免徽标变化再挤正文。布局测量使用当前 --font-sans 字体栈及各层覆盖，结果仍只有水平 frames/contentWidthPx。
 - S3：文字稿删除重复按钮/滑块，复用 DesktopZoomControls。控件统一归一化滑块位置，用户语义仍为文字 25%–200% 宽度上限与媒体真实时间缩放。fitDesktopTextDocument 对全部或所选结构列计算可放下的最大宽度上限；适应选区同时定位，不能放下则保留滚动及既有提示。
-- S4：自动验证及本轮用户逐项手测通过，详见 tasks 最终核销记录；旧录音名称显示也单独获用户通过。数据事务、写入接口和清时拆分不改；完整规格其余验收门仍单列。
+- S4：自动验证及本轮用户逐项手测通过，详见[完成门](tasks.md#完成门)；旧录音名称显示也单独获用户通过。数据事务、写入接口和清时拆分不改；完整规格其余验收门仍单列。
 
 
 ### 手测回归修正：居中、贴边和即时反馈（2026-12-01）

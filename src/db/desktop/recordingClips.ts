@@ -108,7 +108,7 @@ export function attachRecording(
   db: SqliteDatabase,
   folder: string,
   input: RecordingAttach,
-): { fileId: string; audioId: string; replacedFileId: string | null } {
+): { fileId: string; audioId: string } {
   const stored = storeAttachmentFile(db, folder, {
     kind: 'audio',
     mimeType: input.mimeType,
@@ -140,7 +140,7 @@ export function attachRecording(
       }
       const clips = audiosOfText(db, textId);
       const replay = clips.find((clip) => clip.file_id === stored.fileId);
-      if (replay) return { fileId: stored.fileId, audioId: replay.id, replacedFileId: null };
+      if (replay) return { fileId: stored.fileId, audioId: replay.id };
       if (clips.length >= TEXT_AUDIO_CAP) throw new Error('oral clip cap');
       const audioId = randomUUID();
       insertTextAudio(db, {
@@ -149,7 +149,7 @@ export function attachRecording(
         file_id: stored.fileId,
         position: clips.length + 1,
       });
-      return { fileId: stored.fileId, audioId, replacedFileId: null };
+      return { fileId: stored.fileId, audioId };
     })();
   } catch (error) {
     queueUnreferencedAttachment(db, stored.fileId);

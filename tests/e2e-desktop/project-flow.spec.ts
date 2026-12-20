@@ -1,3 +1,4 @@
+import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
@@ -373,8 +374,8 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     const manuscripts = await desktopCall<{ id: string }[]>(page, sessionId, 'manuscripts.list', {});
     const metadata = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.get', { id: manuscripts[0]!.id });
     const multilingual = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.update', {
-      id: metadata.id, expectedRevision: metadata.revision, operationId: randomUUID(),
-      patch: { title: metadata.title, objectLanguages: metadata.objectLanguages,
+      id: metadata.id, expectedGeneration: metadata.lifecycleGeneration, expectedRevision: metadata.revision, operationId: randomUUID(),
+      patch: { title: metadata.title.und, objectLanguages: metadata.objectLanguages,
         workingLanguages: [...metadata.workingLanguages, { languageId: 'oral-language' }],
         newLanguages: [{ draftId: 'oral-language', definition: { name: { und: 'Oral language' }, sourceType: 'user-custom' } }],
       },
@@ -458,6 +459,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await expect(
       reopened.getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ }),
     ).toHaveCount(0);
+    expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 1 });
     await again.close();
     again = undefined;
     expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 0 });
@@ -1253,7 +1255,42 @@ test('importing the first recording requires project and manuscript configuratio
     await expect(page.getByRole('dialog', { name: /^(New project|新建项目)$/ })).toBeVisible();
     await capturePanelThemes(page.getByRole('dialog', { name: /^(New project|新建项目)$/ }), 'workspace-recording-project-create');
     expect(readdirSync(parent)).toEqual([]);
+    if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+      await app.evaluate((main) => {
+        const ipc = (main as unknown as {
+          ipcMain: {
+            _invokeHandlers: Map<string, (...args: unknown[]) => unknown>;
+            removeHandler: (channel: string) => void;
+            handle: (channel: string, listener: (...args: unknown[]) => unknown) => void;
+          };
+        }).ipcMain;
+        const channel = 'desktop:call';
+        const previous = ipc._invokeHandlers.get(channel)!;
+        let release: () => void;
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        (globalThis as { releaseWorkspaceOverview?: () => void }).releaseWorkspaceOverview = () => {
+          ipc.removeHandler(channel);
+          ipc.handle(channel, previous);
+          release();
+        };
+        ipc.removeHandler(channel);
+        ipc.handle(channel, async (...args) => {
+          if (args[2] === 'project.overview') await gate;
+          return previous(...args);
+        });
+      });
+    }
     const session = await completeProjectCreation(page, app, parent, stamp);
+    if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+      const waiting = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
+      try {
+        await expect(waiting.getByRole('status')).toHaveText(/^(Loading project…|正在读取项目…)$/);
+        await expect(waiting.locator('[data-dialog-close]')).toHaveCount(0);
+        await capturePanelThemes(waiting, 'workspace-project-loading');
+      } finally {
+        await app.evaluate(() => (globalThis as { releaseWorkspaceOverview?: () => void }).releaseWorkspaceOverview?.());
+      }
+    }
     await prepareManuscriptForm(page);
     const form = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
     await capturePanelThemes(form, 'workspace-recording-manuscript-create');
@@ -3134,7 +3171,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected[1]!.click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
       dialog = page.getByRole('dialog');
-      expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '16px 16px 0px', body: '12px 16px' });
+      await expect(dialog).toHaveCSS('scale', 'none');
+      expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '16px 16px 0px', body: '16px 16px 12px' });
       await app.evaluate(main => {
         const host = main as unknown as { ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> } };
         const original = host.ipcMain._invokeHandlers.get('desktop:call');
@@ -3230,6 +3268,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await noteBadge.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
       await noteBadge.click();
       await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCSS('scale', 'none');
       expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius }))).toEqual({ width: 480, radius: '8px' });
       const noteTime = page.getByRole('dialog').locator('time');
       await noteTime.focus();
@@ -3276,7 +3315,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('dialog').getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       expect((await desktopCall<{ id: string }[]>(page, session, 'units.list', { layerId })).filter(unit => ids.includes(unit.id))).toHaveLength(3);
       await page.keyboard.press('Meta+m');
-      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 12px', body: '0px 24px 24px' });
+      await expect(page.getByRole('dialog')).toHaveCSS('scale', 'none');
+      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 0px', body: '16px 24px 24px' });
       const mergeDialog = page.getByRole('dialog');
       await expect(mergeDialog.getByRole('button', { name: /^(Cancel|取消)$/ })).toBeFocused();
       await capturePanelThemes(mergeDialog, 'merge-multiple');
@@ -3373,6 +3413,11 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     await open1b4(page);
     await waitForAudio(page);
     const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
+    // Settle auto-collapse before deriving waveform coordinates from card positions.
+    const pane = page.locator('.app-left-rail-pane-toggle');
+    if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
+    await expect(pane).toHaveAttribute('aria-expanded', 'false');
+    await expect(cards[0]!).toBeVisible();
     const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
       const box = await cards[index]!.boundingBox();
       const wave = await page.getByTestId('desktop-waveform').boundingBox();
@@ -3382,6 +3427,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
       if (modifier) await page.keyboard.up(modifier);
     };
     await waveClick(0);
+    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
     await waveClick(2, 'Meta');
     await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
     await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
@@ -3514,10 +3560,12 @@ test('1b4 runtime menu cancel shortcut merge undo redo and no next', async () =>
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('0.200');
+    await expect(dialog.locator('[data-dialog-close]')).toHaveCount(0);
+    await capturePanelThemes(dialog, 'merge-single');
     await expect(dialog).not.toContainText('备注');
     await expect(dialog.getByRole('textbox', { name: /^(Saved text|正式正文)$/ })).not.toBeEditable();
     await expect(dialog.getByRole('textbox', { name: /Saved text after merge|合并后正式正文/ })).toHaveValue('甲 乙');
-    await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).last().click();
+    await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).click();
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: left.id })).text).toBe('甲');
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: right.id })).text).toBe('乙');
     await page.locator(`.timeline-annotation[data-unit-id="${left.id}"]`).first().click();
@@ -4374,7 +4422,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     const prose = dialog.locator('.desktop-tx-notes__copy p').first();
     await expect(prose).toHaveCSS('font-size', '14px');
     await expect(prose).toHaveCSS('line-height', '24px');
-    await expect(prose).toHaveCSS('color', 'rgb(69, 90, 100)');
+    await expectThemeColor(prose, 'color', '--text-reading');
     await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.25'));
     await expect(prose).toHaveCSS('font-size', '17.5px');
     await expect(prose).toHaveCSS('line-height', '30px');
@@ -4382,7 +4430,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
       document.documentElement.style.removeProperty('--ui-font-scale');
       document.documentElement.setAttribute('data-theme', 'dark');
     });
-    await expect(prose).toHaveCSS('color', 'rgb(200, 196, 186)');
+    await expectThemeColor(prose, 'color', '--text-reading');
     await page.screenshot({ path: test.info().outputPath('notes-reading-dark.png') });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
@@ -4401,12 +4449,12 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await expect(textarea).toBeFocused();
     await expect(textarea).toHaveCSS('outline-style', 'none');
     await expect(textarea).toHaveCSS('border-width', '1px');
-    await expect(textarea).toHaveCSS('border-color', 'rgb(58, 58, 58)');
+    await expectThemeColor(textarea, 'border-color', '--text-secondary');
     await page.screenshot({ path: '/tmp/jieyu-notes-input-focus.png' });
     await expect(textarea).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     await expect(textarea).toHaveCSS('outline-style', 'none');
-    await expect(textarea).toHaveCSS('border-color', 'rgb(200, 196, 186)');
+    await expectThemeColor(textarea, 'border-color', '--text-secondary');
     await page.screenshot({ path: '/tmp/jieyu-notes-input-focus-dark.png' });
     await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     await expect(dialog).toHaveCount(0);
@@ -4436,7 +4484,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await expect(nameText).toHaveCSS('text-overflow', 'clip');
     await expect(text).toHaveCSS('text-overflow', 'clip');
     await expect(speakerLabel).toHaveCSS('font-weight', '500');
-    await expect(nameText).toHaveCSS('background-color', 'rgb(236, 236, 236)');
+    await expectThemeColor(nameText, 'background-color', '--desktop-tx-speaker-bg');
     const strip = await speakerLabel.boundingBox();
     const body = await text.boundingBox();
     const box = await card.boundingBox();
@@ -4448,7 +4496,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    await expect(nameText).toHaveCSS('background-color', 'rgb(46, 45, 41)');
+    await expectThemeColor(nameText, 'background-color', '--desktop-tx-speaker-bg');
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
     await setWidth(95);
     await expect(speakerLabel).toBeHidden();
@@ -4504,7 +4552,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
       await expect(card(ids[1]!)).toHaveAttribute('data-selection-member', 'true');
-      await expect(card(ids[1]!)).toHaveCSS('background-color', 'rgb(238, 237, 251)');
+      await expectThemeColor(card(ids[1]!), 'background-color', '--tx-selection-member-bg');
       await expect(card(ids[0]!)).not.toHaveAttribute('data-selection-member', 'true');
       await page.screenshot({ path: test.info().outputPath(`row-multi-${locale}.png`) });
       await card(ids[2]!).click({ button: 'right' });
@@ -4995,13 +5043,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(async () => (await card(0).boundingBox())!.width).toBeGreaterThan(200);
       for (const theme of ['light', 'dark']) {
         await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
-        const colors = theme === 'light' ? ['rgb(148, 148, 148)', 'rgb(217, 119, 6)', 'rgb(185, 28, 28)'] : ['rgb(106, 103, 95)', 'rgb(251, 191, 36)', 'rgb(240, 113, 113)'];
+        const colors = ['--border-control', '--state-warning-solid', '--state-danger-text'] as const;
         for (let index = 0; index < values.length; index++) {
           const badge = card(index).locator('.self-certainty-badge');
           await expect(badge).toHaveCSS('width', '12px');
           await expect(badge).toHaveCSS('height', '12px');
           await expect(badge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-          await expect(badge).toHaveCSS('color', colors[index]!);
+          await expectThemeColor(badge, 'color', colors[index]!);
           await expect(badge.locator('svg')).toHaveCSS('stroke-width', index === 0 ? '2.4px' : '1.9px');
           await expect.poll(async () => (await badge.locator('svg').boundingBox())?.width).toBe(index === 0 ? 9 : 12);
         }
@@ -5021,7 +5069,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         const uncertain = page.locator('.desktop-tx-context-menu .self-certainty-badge.timeline-annotation-self-certainty--uncertain');
         await expect(uncertain).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        await expect(uncertain).toHaveCSS('color', colors[1]!);
+        await expectThemeColor(uncertain, 'color', colors[1]);
         await expect(uncertain).toHaveCSS('outline-style', 'none');
         await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
@@ -5501,6 +5549,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const row = section.locator('.desktop-tx-context__row').first();
         await expect(row).toBeVisible();
         expect.soft(await row.locator('.desktop-tx-context__time').innerText()).not.toContain('–');
+        await expect(section.locator('.motion-fold[data-moving]')).toHaveCount(0);
         const contextBox = (await page.locator('.app-side-pane-body').boundingBox())!;
         const listBox = (await rows.boundingBox())!;
         expect

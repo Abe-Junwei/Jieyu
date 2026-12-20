@@ -102,7 +102,7 @@ function manuscriptLayer(sessionId: string): { manuscriptId: string; layerId: st
     duration: 4,
   }) as { id: string };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId: media.id,
   }) as { id: string };
   const layerId = (

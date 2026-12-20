@@ -159,7 +159,16 @@ export function resolveAiAgentRuntimeV2Enabled(): boolean {
 const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
+const desktopFieldworkPanelsEnabled =
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
+
+const desktopProjectInfoLayoutEnabled =
+  desktopFieldworkPanelsEnabled &&
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) !== false;
+
 export const featureFlags = {
+  desktopOperationHistoryV1Enabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   desktopVideoAnnotationEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:
@@ -174,6 +183,14 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
+  desktopProjectInfoLayoutEnabled,
+  desktopFieldworkPanelsEnabled,
+  desktopDistributionOnlineEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
+    desktopProjectInfoLayoutEnabled,
+  desktopProjectInfoTabsEnabled:
+    desktopFieldworkPanelsEnabled ||
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,
   desktopProjectAssetsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,
   // New align / save / complete interactions only. Cancel and format checks stay on.

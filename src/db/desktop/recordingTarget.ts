@@ -1,5 +1,4 @@
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
-import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
 import { rememberSessionEdit } from './sessionEdit';
@@ -244,7 +243,8 @@ export function recordTranscriptionUnit(
     text: '',
     ...(input.speakerId === null ? {} : { speakerId: input.speakerId }),
   };
-  const operationId = input.operationId ?? randomUUID();
+  // The desktop handler owns the receipt for the whole transcription.
+  const operationId = input.operationId;
   let committed = false;
   let saved: { unit: Unit; tree: ReturnType<typeof readRemovedUnit> };
   try {

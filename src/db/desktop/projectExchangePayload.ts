@@ -5,6 +5,16 @@ import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
 const DEFERRED_COLUMNS = ['deleted_at', 'retain_until', 'reminder_shown_at'] as const;
+const CATALOG_NUMBERS: Readonly<Record<string, readonly string[]>> = {
+  language_observations: [
+    'year',
+    'literacy_rate',
+    'speaker_count_l1',
+    'speaker_count_l2',
+    'is_preferred',
+  ],
+  language_distribution_places: ['latitude', 'longitude', 'sort_order'],
+};
 
 /** Retention may overwrite only a package accepted by the same SQL/business boundary as restore. */
 export function assertCurrentProjectPayload(tables: Record<string, Row[]>): void {
@@ -51,8 +61,24 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
         ) {
           throw new Error('desktop package table shape is unsupported');
         }
+        const numberColumns = CATALOG_NUMBERS[name];
+        if (
+          numberColumns !== undefined &&
+          numberColumns.some((column) => {
+            const value = row[column];
+            return value !== null && (typeof value !== 'number' || !Number.isFinite(value));
+          })
+        ) {
+          throw new Error('desktop package language values must be numbers');
+        }
         const storing = { ...row };
         if (name === 'project') storing.form_revision = 0;
+        // Capture inserts bump the owner. Restore the validated counter after all children.
+        if (name === 'project_assets') {
+          if (!Number.isSafeInteger(row.metadata_revision) || Number(row.metadata_revision) < 0)
+            throw new Error('invalid asset metadata revision');
+          storing.metadata_revision = 0;
+        }
         if (name === 'unit_texts') {
           const unitId = storing.unit_id;
           const layerId = storing.layer_id;
@@ -82,6 +108,11 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
     for (const row of tables.unit_texts ?? [])
       db.prepare('UPDATE unit_texts SET form_revision=? WHERE id=?').run(row.form_revision, row.id);
     db.prepare('UPDATE project SET form_revision=? WHERE id=?').run(revision, project!.id);
+    const restoreAssetRevision = db.prepare(
+      'UPDATE project_assets SET metadata_revision=? WHERE id=?',
+    );
+    for (const row of tables.project_assets ?? [])
+      restoreAssetRevision.run(row.metadata_revision, row.id);
     for (const item of deferred) {
       const statement = db.prepare(
         `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,

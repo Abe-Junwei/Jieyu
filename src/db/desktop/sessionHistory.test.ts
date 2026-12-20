@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
-import { manuscriptScope, type historyState } from './sessionHistory';
+import { prepareHistoryInterruption } from './historyInvalidation';
+import Database from 'better-sqlite3';
+import {
+  afterHistoryCommit,
+  withHistoryTransaction,
+  historyInTransaction,
+  manuscriptScope,
+  type historyState,
+} from './sessionHistory';
 
 type State = ReturnType<typeof historyState>;
 const roots: string[] = [];
@@ -52,7 +60,7 @@ function fixture() {
       operationId,
     };
   };
-  return { call, state, request, unit, db: requireDesktopSession(sessionId).db };
+  return { call, state, request, unit, sessionId, db: requireDesktopSession(sessionId).db };
 }
 
 it('keeps the frame identity across undo/redo, rejects old revisions and replays a committed command once', () => {
@@ -286,4 +294,85 @@ it('preserves an anticipated final draft equal to the current body through an in
   });
   f.call('history.undo', f.request('undo', 'undo-return'));
   expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ text: 'middle' });
+});
+
+it('retimes without losing earlier undo steps and replays both directions', () => {
+  const f = fixture();
+  const before = f.state();
+  f.call('manuscripts.retime', { manuscriptId: before.scopeId.slice(11), offsetMs: 10, scale: 1 });
+  expect(f.state().undo.slice(0, -1)).toEqual(before.undo);
+  f.call('history.undo', f.request('undo', 'undo-time'));
+  expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ startMs: 0 });
+  f.call('history.undo', f.request('undo', 'undo-unit'));
+  f.call('history.redo', f.request('redo', 'redo-unit'));
+  f.call('history.redo', f.request('redo', 'redo-time'));
+  expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ startMs: 10 });
+});
+
+it.each(['analysis.future', 'lexicon.future', 'other.future'])(
+  'rejects a clear operation without an explicit policy: %s',
+  (method) => {
+    const f = fixture();
+    // Simulate a new contract entry reaching the resolver before a policy exists.
+    expect(() =>
+      prepareHistoryInterruption(f.db, f.sessionId, method as never, {
+        unitId: f.unit.id,
+        tokenId: 'missing',
+      }),
+    ).toThrow('missing history interruption policy');
+  },
+);
+
+it('records segmentation on the host but keeps a later edit on a no-op', () => {
+  const f = fixture();
+  const args = { unitId: f.unit.id };
+  const other = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Other' } });
+  const layer = f.call<{ id: string }>('layers.create', {
+    manuscriptId: other.id,
+    key: 'tx',
+    name: { und: 'Other' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  });
+  f.call('units.create', { layerId: layer.id, startMs: 0, endMs: 1000, text: 'unrelated' });
+  const otherState = () => f.call<State>('history.state', { scopeId: manuscriptScope(other.id) });
+  const unrelated = otherState();
+  expect(unrelated.undo.length).toBeGreaterThan(0);
+  expect(f.state().undo.length).toBeGreaterThan(0);
+  const prior = f.state();
+  const words = f.call('analysis.segmentWords', args);
+  expect(words).toMatchObject([{ form: 'before' }]);
+  expect(f.call('analysis.listWords', args)).toEqual(words);
+  expect(otherState()).toEqual(unrelated);
+  expect(f.state().undo.slice(0, -1)).toEqual(prior.undo);
+  expect(f.state().undo).toHaveLength(prior.undo.length + 1);
+  f.call('units.setSkipProcessing', { ...args, skip: true, operationId: 'skip' });
+  const edited = f.state();
+  expect(edited.undo).toHaveLength(prior.undo.length + 2);
+  f.call('analysis.segmentWords', args);
+  expect(f.state()).toEqual(edited);
+});
+
+it('runs diagnostic delivery only after commit, never on rollback', () => {
+  const db = new Database(':memory:');
+  const delivered: string[] = [];
+  try {
+    expect(() =>
+      withHistoryTransaction(db, () => {
+        afterHistoryCommit(() => delivered.push('aborted'));
+        throw new Error('abort');
+      }),
+    ).toThrow('abort');
+    withHistoryTransaction(db, () => {
+      afterHistoryCommit(() => {
+        expect(db.inTransaction).toBe(false);
+        expect(historyInTransaction()).toBe(false);
+        delivered.push('committed');
+      });
+      expect(delivered).toEqual([]);
+    });
+    expect(delivered).toEqual(['committed']);
+  } finally {
+    db.close();
+  }
 });

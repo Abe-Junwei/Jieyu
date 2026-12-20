@@ -34,6 +34,8 @@ export function usePanelAutoCollapse({
     if (isCollapsed) return;
 
     const onPointerDown = (event: PointerEvent) => {
+      // Reflow between pointerdown and contextmenu can move another record under the pointer.
+      if (event.button === 2 || event.ctrlKey) return;
       const root = boundaryRef.current;
       if (!root) return;
 

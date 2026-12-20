@@ -26,6 +26,7 @@ export function DesktopUnitRecordDialog({
   const empty = (text: string) => (text.trim() === '' ? null : text);
   return (
     <ModalPanel
+      hideCloseButton
       isOpen
       title={t(locale, 'app.desktopTranscription.unitRecord')}
       onClose={onClose}

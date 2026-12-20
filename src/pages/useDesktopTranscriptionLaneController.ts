@@ -1,3 +1,4 @@
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
 import { createElement, Fragment } from 'react';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
@@ -96,7 +97,7 @@ export function useDesktopTranscriptionLaneController(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.desktopCall, input.manuscriptId, input.sessionId, locale, showToast]);
+  }, [input.desktopCall, input.manuscriptId, input.sessionId, input.layers, locale, showToast]);
 
   const menu = useMemo(
     () =>
@@ -147,7 +148,7 @@ export function useDesktopTranscriptionLaneController(input: {
         'error',
       );
     };
-    const run = async (method: string, args: unknown) => {
+    const run = async (method: string, args: Record<string, unknown>) => {
       const current = latest.current;
       if (
         current.sessionId === null ||
@@ -156,7 +157,18 @@ export function useDesktopTranscriptionLaneController(input: {
       ) {
         return;
       }
-      await current.desktopCall(current.sessionId, method, args);
+      if (method === 'layers.replaceLaneLocks' || method === 'layers.clearLaneLocks') {
+        await createDesktopClient({ desktopCall: current.desktopCall }).editLayer(
+          current.sessionId,
+          method,
+          args,
+        );
+      } else await current.desktopCall(current.sessionId, method, args);
+      if (
+        latest.current.sessionId !== current.sessionId ||
+        latest.current.manuscriptId !== current.manuscriptId
+      )
+        return false;
       const rows = (await current.desktopCall(current.sessionId, 'layers.listLaneLocks', {
         manuscriptId: current.manuscriptId,
       })) as LaneLockRow[];

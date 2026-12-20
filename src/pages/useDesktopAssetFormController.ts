@@ -1,18 +1,17 @@
+import { captureDraft, parseCapture } from './desktopCaptureDraft';
+import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { useBlocker } from 'react-router-dom';
-import {
-  createDesktopClient,
-  type AssetInformation,
-  type AssetSnapshot,
-} from '../app/desktopProjectReadPageAccess';
+import { createDesktopClient, type AssetSnapshot } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { assetInformation } from './desktopAssetDisplay';
 
 import {
+  initialAssetInformation,
   buildAssetFormAttempt,
   type AssetFormAttempt,
   type AssetFormSource,
@@ -24,20 +23,19 @@ export function useDesktopAssetFormController(
   source: AssetFormSource,
   onClose: () => void,
   onSaved?: (snapshot: AssetSnapshot) => void,
+  returningToTranscript = false,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
-  const initial: AssetInformation = {
-    displayName: source.kind === 'import' ? source.candidate.filename : '',
-    description: null,
-    sourceText: null,
-    licenseText: null,
-    accessText: null,
-  };
+  const initial = initialAssetInformation(source);
   const [fields, setFields] = useState(initial);
   const [association, setAssociation] = useState(
     source.kind === 'import' ? (source.association ?? null) : null,
   );
+  const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
+  const [binding, setBinding] = useState<{ from: string; to: string } | null>(null);
+  const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
+  const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
   const [snapshot, setSnapshot] = useState<AssetSnapshot | null>(null);
   const [reuse, setReuse] = useState<string | null>(
@@ -59,6 +57,9 @@ export function useDesktopAssetFormController(
   const adopt = (value: AssetSnapshot) => {
     const next = assetInformation(value.asset);
     setSnapshot(value);
+    setBinding(null);
+    setLanguages(value.languages ?? []);
+    setCapture(captureDraft(value.capture));
     setFields(next);
     setBaseline(next);
     setConflict(null);
@@ -95,7 +96,15 @@ export function useDesktopAssetFormController(
     // Keyed by session and candidate/asset; refresh never replaces an unsaved draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const dirty = source.kind !== 'edit' || JSON.stringify(fields) !== JSON.stringify(baseline);
+  const languageChanged =
+    captureEnabled && JSON.stringify(languages) !== JSON.stringify(snapshot?.languages ?? []);
+  const captureChanged =
+    captureEnabled && JSON.stringify(capture) !== JSON.stringify(captureDraft(snapshot?.capture));
+  const dirty =
+    languageChanged ||
+    captureChanged ||
+    source.kind !== 'edit' ||
+    JSON.stringify(fields) !== JSON.stringify(baseline);
   const blocker = useBlocker(dirty || busy || unknown);
   useEffect(() => {
     if (blocker.state === 'blocked' && !unknown && !busy) setLeaving(true);
@@ -126,7 +135,7 @@ export function useDesktopAssetFormController(
     onClose();
     if (blocker.state === 'blocked') blocker.proceed();
     // Embedded pickers present the committed record themselves; a global toast can cover their next action.
-    if (onSaved && source.kind === 'import') return;
+    if ((onSaved && source.kind === 'import') || (returningToTranscript && refreshed)) return;
     const saved = attempt.current;
     const successKey =
       saved?.kind === 'assets.reconnect'
@@ -159,13 +168,15 @@ export function useDesktopAssetFormController(
         if (
           current() &&
           latest !== null &&
-          latest.asset.metadata_revision !== snapshot.asset.metadata_revision
+          (latest.asset.metadata_revision !== snapshot.asset.metadata_revision ||
+            latest.asset.lifecycle_generation !== snapshot.asset.lifecycle_generation)
         )
           setConflict(latest);
       }
     } else setUnknown(true);
   };
   const save = async () => {
+    if (binding) return;
     if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
     if (source.kind !== 'reconnect' && !reuse && !fields.displayName.trim()) {
       setValidationAttempt((value) => value + 1);
@@ -176,12 +187,20 @@ export function useDesktopAssetFormController(
       onClose();
       return;
     }
+    const parsed = captureChanged ? parseCapture(capture) : null;
+    if (parsed && 'error' in parsed) {
+      setValidationAttempt((value) => value + 1);
+      setLeaving(false);
+      return;
+    }
     const saved = buildAssetFormAttempt(
       source.kind === 'import' ? { ...source, association } : source,
       snapshot,
       fields,
       reuse,
     );
+    if (languageChanged && saved.kind === 'assets.patch') saved.payload.patch.languages = languages;
+    if (parsed && saved.kind === 'assets.patch') Object.assign(saved.payload.patch, parsed.patch);
     attempt.current = saved;
     keepCandidate.current = true;
     pending.current = true;
@@ -224,6 +243,13 @@ export function useDesktopAssetFormController(
   };
   return {
     fields,
+    captureEnabled,
+    binding,
+    setBinding,
+    languages,
+    setLanguages,
+    capture,
+    setCapture,
     setFields,
     association,
     setAssociation,

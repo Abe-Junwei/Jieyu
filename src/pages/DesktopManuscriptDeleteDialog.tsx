@@ -12,7 +12,8 @@ export function DesktopManuscriptDeleteDialog(props: {
   onConfirm: () => void;
 }) {
   const locale = useLocale();
-  const title = props.preview.title.zh ?? props.preview.title.default ?? '';
+  const title =
+    props.preview.title.und ?? props.preview.title.zh ?? props.preview.title.default ?? '';
   const allowed = canConfirmManuscriptDelete(props.preview);
   return (
     <div role="dialog" aria-labelledby="desktop-manuscript-delete-title">

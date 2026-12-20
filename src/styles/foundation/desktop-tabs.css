@@ -52,3 +52,36 @@
   background: transparent;
   color: var(--text-primary);
 }
+
+:is(.dashboard-tabs, .desktop-tabs-underline) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.dashboard-tabs, .desktop-tabs-underline)[data-indicator]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  width: var(--tab-width);
+  transform: translateX(var(--tab-start));
+  pointer-events: none;
+}
+.dashboard-tabs[data-indicator]::before {
+  inset-block: 2px;
+  background: var(--surface-panel);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 16%, transparent);
+}
+.dashboard-tabs[data-indicator] button[aria-selected='true'] {
+  box-shadow: none;
+  background: transparent;
+}
+.desktop-tabs-underline[data-indicator]::before {
+  bottom: 0;
+  height: 2px;
+  background: var(--action-solid);
+}
+.desktop-tabs-underline[data-indicator][role='tablist'] button[aria-selected='true'] {
+  border-bottom-color: transparent;
+}

@@ -3,7 +3,7 @@ title: 新增数据的交换与备份闭包 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 source_of_truth: desktop-fieldwork-exchange-closure-spec
 depends_on:
   - ./requirements.md

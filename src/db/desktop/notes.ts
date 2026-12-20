@@ -221,6 +221,9 @@ export function deleteContentNote(db: SqliteDatabase, id: string): { id: string 
         throw new Error('manuscript is deleted');
       }
     }
+    db.prepare("DELETE FROM custom_field_values WHERE target_type = 'note' AND target_id = ?").run(
+      note,
+    );
     db.prepare('DELETE FROM notes WHERE id = ?').run(note);
     if (readStoredContentNote(db, note) !== null) throw new Error('note readback failed');
     return { id: note };

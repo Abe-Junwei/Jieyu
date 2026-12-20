@@ -27,5 +27,10 @@ export function useEdgeSaveTimer() {
     }, CAP_MS);
   };
 
-  return { schedule, cancelIdle };
+  function cancel() {
+    cancelIdle();
+    if (cap.current !== null) window.clearTimeout(cap.current);
+    cap.current = null;
+  }
+  return { schedule, cancelIdle, cancel };
 }

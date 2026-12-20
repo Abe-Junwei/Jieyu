@@ -1,3 +1,4 @@
+import { clearExit, dismissVisual } from '../hooks/ui/motionExit';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { MenuFlyout, SideList } from './DesktopTranscriptionMenuFlyout';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -386,6 +387,11 @@ export function DesktopLayerHeaderMenu(props: {
   onApply?: (change: LayerStyleChange) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    clearExit('menu');
+    const menu = panelRef.current;
+    return menu ? () => dismissVisual(menu, 'menu') : undefined;
+  }, []);
   useEffect(() => {
     const previous = document.activeElement;
     const panel = panelRef.current;

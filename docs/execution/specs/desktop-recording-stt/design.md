@@ -41,7 +41,7 @@ depends_on:
 | `modelHost.ts`及协议适配 | Jieyu本机协议保持回环约束；官方whisper.cpp或Speaches分别适配，不放宽旧URL校验接云 |
 | `recordingClips.ts` | 复用source fileId检查、文字草稿及provenance；正文人工确认，不增加第二套候选面板 |
 
-- 拟新增文件仅按职责需要：`src/desktop/transcriptionProfiles.ts`（本机配置）、`transcriptionService.ts`（已支持HTTP协议）、页面 `useDesktopTranscriptionModelsController.ts`（配置交互）；每个 <300行，hook <12 hooks。不先建立通用factory/registry。
+- 按职责需要，拟在 `src/desktop/` 新增 `transcriptionProfiles.ts`（本机配置）、`transcriptionService.ts`（已支持HTTP协议）、页面 `useDesktopTranscriptionModelsController.ts`（配置交互）；每个 <300行，hook <12 hooks。不先建立通用factory/registry。
 - 配置存应用userData（版本、模型路径/哈希、协议/地址、modelId、能力）；先复用既有偏好持久化与safeStorage入口。设备路径/密钥不写项目；项目只留明确授权及必要来源，不新增重复SQLite数据库。
 - 能力只保留实际需要的字段：音频格式/采样率、最大时长/体积、语言参数、返回文本/段时间、取消范围。未知能力保守处理；不靠 `/models` 的200声称可转写。
 - 模型配置恢复不等于项目外发授权恢复；切项目刷新grant且取消旧任务。配置替换时运行中任务使用启动快照。

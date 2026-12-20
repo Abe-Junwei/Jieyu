@@ -257,8 +257,8 @@
         {
           "id": "undo-history-panel",
           "name": "撤销历史面板",
-          "owner": "1d-5",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/DesktopOperationHistoryPanel.tsx"
         },
         {
           "id": "notes",

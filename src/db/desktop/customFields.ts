@@ -594,6 +594,31 @@ export function locateCustomFieldValues(
   return located;
 }
 
+export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
+  return languageReferenceDefinitions(db, id).length > 0;
+}
+
+export function languageReferenceDefinitions(db: SqliteDatabase, id: string) {
+  const matches = (value: unknown) =>
+    (Array.isArray(value) ? value : [value]).some(
+      (item: unknown) =>
+        item !== null &&
+        typeof item === 'object' &&
+        'targetType' in item &&
+        item.targetType === 'language' &&
+        'targetId' in item &&
+        item.targetId === id,
+    );
+  return listDefinitions(db).filter(
+    (definition) =>
+      definition.fieldType === 'ref' &&
+      (matches(definition.defaultValue) ||
+        locateCustomFieldValues(db, definition.id).some((location) =>
+          matches(readLocatedValue(db, definition.id, location)),
+        )),
+  );
+}
+
 export function currentDefinitionRevisions(db: SqliteDatabase): StoredDefinitionRevision[] {
   // ponytail: copies every current value onto the candidate row; drop the value copy if unit history gets its own table
   return listDefinitions(db)
@@ -645,7 +670,7 @@ export function customFieldValueFingerprint(
   return canonicalJson(readLocatedValue(db, definitionId, location));
 }
 
-function readLocatedValue(
+export function readLocatedValue(
   db: SqliteDatabase,
   definitionId: string,
   location: CustomFieldLocation,
@@ -891,8 +916,8 @@ function writeFieldValue(
     const definition = requireDefinition(db, definitionId);
     if (definition.revision !== expectedRevision)
       throw new Error('custom field revision does not match');
-    storeFieldValue(db, definition, targetType, targetId, value, lexemeId);
-    touchMetadataRevision(db, targetType, targetId);
+    if (storeFieldValue(db, definition, targetType, targetId, value, lexemeId))
+      touchMetadataRevision(db, targetType, targetId);
     afterWrite?.();
     const stored = readStoredFieldValue(db, definitionId, targetType, targetId, lexemeId);
     if (canonicalJson(stored) !== canonicalJson(value))
@@ -994,11 +1019,9 @@ function storeLanguageValue(
 ): void {
   const map = languageMap(db, languageId);
   map[definitionId] = value;
-  db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-    JSON.stringify(map),
-    new Date().toISOString(),
-    languageId,
-  );
+  db.prepare(
+    'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+  ).run(JSON.stringify(map), new Date().toISOString(), languageId);
 }
 
 function isTableHost(value: string): boolean {
@@ -1039,11 +1062,9 @@ function clearFieldValue(
   if (targetType === 'language') {
     const map = languageMap(db, targetId);
     delete map[definitionId];
-    db.prepare('UPDATE languages SET custom_fields_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(map),
-      new Date().toISOString(),
-      targetId,
-    );
+    db.prepare(
+      'UPDATE languages SET custom_fields_json = ?, catalog_revision=catalog_revision+1, updated_at = ? WHERE id = ?',
+    ).run(JSON.stringify(map), new Date().toISOString(), targetId);
     return;
   }
   if (targetType === 'lexeme' || targetType === 'lexeme-sense') {
@@ -1213,7 +1234,7 @@ function storeFieldValue(
   targetId: string,
   value: unknown,
   lexemeId?: string,
-): void {
+): boolean {
   if (definition.targetType !== targetType) throw new Error('custom field target does not match');
   assertCustomFieldValue(
     ruleOf(
@@ -1228,23 +1249,31 @@ function storeFieldValue(
   const stored = JSON.parse(text) as unknown;
   if (targetType === 'language') {
     storeLanguageValue(db, definition.id, targetId, stored);
-    return;
+    return true;
   }
   if (targetType === 'lexeme') {
     storeLexemeBag(db, definition.id, targetId, stored);
-    return;
+    return true;
   }
   if (targetType === 'lexeme-sense') {
     storeSenseBag(db, definition.id, targetId, stored, lexemeId);
-    return;
+    return true;
   }
   if (!isTableHost(targetType)) throw new Error('custom field target is not writable yet');
+  // A no-op must not invalidate the metadata revision held by undo/redo.
+  if (
+    (targetType === 'project' || targetType === 'manuscript') &&
+    canonicalJson(readStoredFieldValue(db, definition.id, targetType, targetId)) ===
+      canonicalJson(stored)
+  )
+    return false;
   db.prepare(
     `INSERT INTO custom_field_values (definition_id, target_type, target_id, value_json, updated_at)
      VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(definition_id, target_type, target_id) DO UPDATE SET
        value_json = excluded.value_json, updated_at = excluded.updated_at`,
   ).run(definition.id, targetType, targetId, text, new Date().toISOString());
+  return true;
 }
 
 function reuseMatch(

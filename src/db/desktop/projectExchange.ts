@@ -30,6 +30,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { openProject } from './openProject';
 import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import { projectManuscriptCatalog } from './projectExchangeCatalog';
 import {
   insertProjectPayload,
   assertCurrentProjectPayload,
@@ -41,7 +42,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
 
 /** Old Dexie JYT stays formatVersion 1. This payload is the desktop table snapshot. */
-export const DESKTOP_JYT_FORMAT_VERSION = 2;
+export const DESKTOP_JYT_FORMAT_VERSION = 3;
 const JYT_MIMETYPE = 'application/vnd.jieyu.jyt';
 const JYM_MIMETYPE = 'application/vnd.jieyu.jym';
 const MIME_PATH = 'mimetype';
@@ -174,7 +175,9 @@ export function exportDesktopManuscriptJyt(
   manuscriptIds: readonly string[],
 ): Uint8Array {
   const selected = [...new Set(manuscriptIds)];
-  return pack(manuscriptExchangeTables(db, selected), selected, null, null, null);
+  const tables = manuscriptExchangeTables(db, selected);
+  projectManuscriptCatalog(tables);
+  return pack(tables, selected, null, null, null);
 }
 
 function manuscriptExchangeTables(
@@ -251,10 +254,15 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project_languages',
   'media',
   'project_assets',
+  'fieldwork_metadata',
   'speakers',
   'languages',
   'language_display_names',
   'language_aliases',
+  'language_catalog_history',
+  'language_distribution_places',
+  'language_observations',
+  'fieldwork_asset_languages',
   'orthographies',
   'orthography_bridges',
   'manuscripts',
@@ -302,24 +310,18 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
       row.graph_fingerprint = analysisGraphFingerprint(graph);
     }
   }
-  const privateFields = new Set(
-    (tables.custom_field_definitions ?? [])
-      .filter(
-        (row) =>
-          row.target_type === 'speaker' ||
-          (row.default_value_json !== null &&
-            referencesSpeaker(JSON.parse(String(row.default_value_json)))),
-      )
-      .map((row) => row.id),
-  );
+  // A shared field can have a safe value but a private speaker as its default.
+  for (const row of tables.custom_field_definitions ?? []) {
+    if (
+      row.default_value_json !== null &&
+      referencesSpeaker(JSON.parse(String(row.default_value_json)))
+    )
+      row.default_value_json = null;
+  }
   tables.notes = (tables.notes ?? []).filter((row) => row.anchor_kind !== 'project');
   const noteIds = new Set(tables.notes.map((row) => row.id));
   tables.custom_field_values = (tables.custom_field_values ?? []).filter((row) => {
-    if (
-      privateFields.has(row.definition_id) ||
-      referencesSpeaker(JSON.parse(String(row.value_json)))
-    )
-      return false;
+    if (referencesSpeaker(JSON.parse(String(row.value_json)))) return false;
     switch (row.target_type) {
       case 'note':
         return noteIds.has(row.target_id);
@@ -327,7 +329,7 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
         return ['manuscript', 'layer', 'unit', 'media'].includes(String(row.target_type));
     }
   });
-  const definitions = new Set(tables.custom_field_values.map((row) => row.definition_id));
+  const definitions = projectManuscriptCatalog(tables, 'used');
   tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter((row) =>
     definitions.has(row.id),
   );
@@ -566,6 +568,8 @@ function filterManuscripts(
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
+  if (name === 'fieldwork_metadata') return scope.assetIds.has(String(row.asset_id));
+  if (name === 'fieldwork_asset_languages') return scope.assetIds.has(String(row.asset_id));
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
@@ -724,13 +728,13 @@ function readPackage(bytes: Uint8Array): {
   if (
     !isRecord(manifest) ||
     manifest.package !== kind ||
-    manifest.formatVersion !== DESKTOP_JYT_FORMAT_VERSION ||
     manifest.payload !== 'desktop-sqlite' ||
     manifest.media !== (kind === 'jyt' ? 'excluded' : 'included')
   ) {
     throw new Error('desktop package is unreadable');
   }
   if (
+    manifest.formatVersion !== DESKTOP_JYT_FORMAT_VERSION ||
     manifest.userVersion !== DESKTOP_PROJECT_USER_VERSION ||
     !isRecord(data) ||
     data.payload !== 'desktop-sqlite' ||

@@ -101,7 +101,7 @@ export function useDesktopTextLanguages(input: Input) {
                   locale,
                   m.orthographyId,
                 )
-              : t(locale, 'app.desktopTranscription.layerVarietyUnset'),
+              : t(locale, 'app.desktopTranscription.layerBindingUnset'),
           };
         }),
       );

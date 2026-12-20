@@ -56,3 +56,48 @@ it('marks the previous layer as pending while a newly selected layer is still lo
   await waitFor(() => expect(result.current.model?.layerId).toBe('b'));
   expect(result.current.selectionPending).toBe(false);
 });
+
+it.each([
+  ['manuscriptCreate', undefined, true],
+  ['manuscriptDelete', undefined, false],
+  ['manuscriptCreate', 'deep-link', false],
+] as const)(
+  'missing manuscript after %s with layer %s only permits a recoverable creation',
+  async (kind, layerId, recoverable) => {
+    let restored = false;
+    const host: DesktopReadHost = {
+      projectReadEnabled: true,
+      desktopMediaUrl: async () => ({ url: '' }),
+      chooseDesktopFolder: async () => ({ cancelled: true as const }),
+      desktopCall: async (_sessionId: string, method: string) => {
+        if (method === 'manuscripts.list') return restored ? [{ id: 'm', mediaId: null }] : [];
+        if (method === 'history.readSummary')
+          return {
+            current: null,
+            rows: [{ kind }],
+            scopes: [{ scopeId: 'manuscript/m', deleted: true }],
+          };
+        if (method === 'project.get') return { title: { und: 'Story' } };
+        return [];
+      },
+    };
+    const client = new QueryClient();
+    const { result } = renderHook(
+      () => useDesktopProjectReadQueries(host, 'session', false, { manuscriptId: 'm', layerId }),
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    if (!recoverable) {
+      await waitFor(() => expect(result.current.loadFailed).toBe(true));
+      return;
+    }
+    await waitFor(() => expect(result.current.model?.manuscriptId).toBeNull());
+    expect(result.current.historyManuscriptId).toBe('m');
+    restored = true;
+    await act(() => result.current.refetch('session'));
+    await waitFor(() => expect(result.current.model?.manuscriptId).toBe('m'));
+  },
+);

@@ -50,7 +50,7 @@ function seedClip(): {
   const dir = folder();
   const session = openDesktopSession(dir, [dir]);
   const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-    title: { zh: '稿' },
+    title: { und: '稿' },
   }) as { id: string };
   const host = callDesktopSession(session.sessionId, 'layers.create', {
     manuscriptId: manuscript.id,
@@ -105,6 +105,10 @@ describe('attachment hold', () => {
     await callDesktopSession(sessionId, 'recordings.detach', { unitId: other.id, layerId }, trash);
     const object = objectOf(dir, bytes);
     expect(existsSync(object)).toBe(true);
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-detach' });
+    expect(callDesktopSession(sessionId, 'recordings.list', { layerId })).toMatchObject([
+      { unitId: other.id },
+    ]);
     callDesktopSession(sessionId, 'units.undo', { operationId: 'op-undo' });
     const read = callDesktopSession(sessionId, 'recordings.read', { unitId, layerId }) as {
       bytes: Uint8Array;
@@ -134,6 +138,9 @@ describe('attachment hold', () => {
     callDesktopSession(sessionId, 'units.delete', { unitId, operationId: 'op-del' });
     callDesktopSession(sessionId, 'units.undo', { operationId: 'op-undo' });
     await callDesktopSession(sessionId, 'recordings.detach', { unitId, layerId }, trash);
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-detach' });
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-attach' });
+    expect(callDesktopSession(sessionId, 'recordings.list', { layerId })).toEqual([]);
     expect(existsSync(objectOf(dir, bytes))).toBe(true);
     callDesktopSession(sessionId, 'units.create', { layerId: hostId, text: '后' }, trash);
     await attachmentSweepSettled();
@@ -144,7 +151,7 @@ describe('attachment hold', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '稿' },
+      title: { und: '稿' },
     }) as { id: string };
     const host = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
@@ -171,9 +178,17 @@ describe('attachment hold', () => {
       bytes,
       operationId: 'op-after',
     });
+    callDesktopSession(session.sessionId, 'units.undo', { operationId: 'op-undo-attach' });
+    expect(
+      callDesktopSession(session.sessionId, 'recordings.list', { layerId: pair.audioLayerId }),
+    ).toEqual([]);
     callDesktopSession(session.sessionId, 'units.undo', { operationId: 'op-undo-create' });
     expect(callDesktopSession(session.sessionId, 'units.get', { id: unit.id })).toBeNull();
     callDesktopSession(session.sessionId, 'units.redo', { operationId: 'op-redo-create' });
+    expect(
+      callDesktopSession(session.sessionId, 'recordings.list', { layerId: pair.audioLayerId }),
+    ).toEqual([]);
+    callDesktopSession(session.sessionId, 'units.redo', { operationId: 'op-redo-attach' });
     const read = callDesktopSession(session.sessionId, 'recordings.read', {
       unitId: unit.id,
       layerId: pair.audioLayerId,
@@ -198,6 +213,9 @@ describe('attachment hold', () => {
     callDesktopSession(sessionId, 'units.delete', { unitId, operationId: 'op-del' });
     callDesktopSession(sessionId, 'units.undo', { operationId: 'op-undo' });
     await callDesktopSession(sessionId, 'recordings.detach', { unitId, layerId }, trash);
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-detach' });
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-attach' });
+    expect(callDesktopSession(sessionId, 'recordings.list', { layerId })).toEqual([]);
     callDesktopSession(sessionId, 'units.create', { layerId: hostId, text: '后' }, slow);
     for (let i = 0; i < 20 && !entered; i += 1) await Promise.resolve();
     expect(entered).toBe(true);

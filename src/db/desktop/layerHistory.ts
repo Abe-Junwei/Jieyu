@@ -2,13 +2,16 @@ import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
-import { assertLayerVarietyReferences } from './projectIntegrity';
 
 type Db = InstanceType<typeof Database>;
 type Row = Record<string, string | number | null>;
 const layerTables = {
   layers: { keys: ['id'], scope: 'manuscript_id = ?' },
   layer_links: { keys: ['id'], scope: 'manuscript_id = ?' },
+  layer_lane_locks: {
+    keys: ['layer_id', 'speaker_id'],
+    scope: 'layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  },
   layer_languages: {
     keys: ['layer_id', 'language_id'],
     scope: 'layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
@@ -71,6 +74,7 @@ function snapshot(db: Db, manuscriptId: string, migration?: string[]): Snapshot 
   return {
     layers: rows(db, 'layers', manuscriptId),
     layer_links: rows(db, 'layer_links', manuscriptId),
+    layer_lane_locks: rows(db, 'layer_lane_locks', manuscriptId),
     layer_languages: rows(db, 'layer_languages', manuscriptId),
     custom_field_values: rows(db, 'custom_field_values', manuscriptId),
     units: migration ? rows(db, 'units', JSON.stringify(migration)) : [],
@@ -240,7 +244,6 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
           AND NOT EXISTS(SELECT 1 FROM unit_text_drafts d WHERE d.unit_id=unit_texts.unit_id AND d.layer_id=@layer)`,
         ).run({ layer: link.layer_id, host: link.host_layer_id });
       }
-      assertLayerVarietyReferences(db);
     })();
   } catch (error) {
     throw new Error('layer undo is stale', { cause: error });

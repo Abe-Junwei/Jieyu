@@ -166,7 +166,7 @@ function writeConverted(
   });
 }
 
-function writeGraphValues(
+export function writeGraphValues(
   db: SqliteDatabase,
   definitionId: string,
   unitId: string,

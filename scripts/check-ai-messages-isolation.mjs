@@ -2,7 +2,7 @@
 // scripts/check-ai-messages-isolation.mjs
 //
 // Smoke check for the "UI 文案 vs AI formatter 文案分层" rule.
-// (copilot-instructions.md §权威范围)
+// (ENGINEERING.md §权威范围)
 //
 // Forbids:
 //   1. Anything inside src/ai/messages/** importing from `@/i18n/dictKeys` or

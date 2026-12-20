@@ -19,6 +19,9 @@ export function DesktopSettingsDialog(props: {
   isOpen: boolean;
   onClose: () => void;
   locale: Locale;
+  appearanceControl?: import('react').ComponentProps<
+    typeof SettingsAppearanceTab
+  >['appearanceControl'];
   themeMode: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
   onLocaleChange: (locale: Locale) => void | Promise<void>;
@@ -79,6 +82,7 @@ export function DesktopSettingsDialog(props: {
           label={msg.title}
         />
         <div
+          key={activeTab}
           className="settings-tab-content"
           role="tabpanel"
           id={`${tabId}-panel`}
@@ -87,6 +91,7 @@ export function DesktopSettingsDialog(props: {
         >
           {props.isOpen && activeTab === 'appearance' && (
             <SettingsAppearanceTab
+              appearanceControl={props.appearanceControl}
               themeMode={props.themeMode}
               fontScale={props.fontScale}
               fontScaleMode={props.fontScaleMode}

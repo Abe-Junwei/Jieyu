@@ -1,3 +1,4 @@
+import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -156,7 +157,7 @@ export function DesktopAnnotationImportDialog(props: {
               {t(locale, 'app.desktopRead.exchangeFailed')}
             </PanelFeedback>
           )}
-          {state.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
+          {state.unknown && <SaveOutcomeToast />}
           {state.consumed && (
             <>
               <p role="status">{t(locale, 'app.annotationImport.reselect')}</p>

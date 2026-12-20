@@ -60,8 +60,23 @@ export function useDesktopProjectReadQueries(
           selection.layerId,
         );
       } catch (error) {
-        if (!selection.fallback || !(error instanceof Error)) throw error;
-        if (error.message !== 'manuscript is missing') throw error;
+        if (!(error instanceof Error) || error.message !== 'manuscript is missing') throw error;
+        // A dashboard URL can temporarily point at a creation that was just undone. Preserve
+        // the original key so redo reads that manuscript again, never a cached deleted model.
+        if (!selection.fallback) {
+          if (!selection.manuscriptId || selection.layerId) throw error;
+          const scope = `manuscript/${selection.manuscriptId}` as const;
+          const history = await createDesktopClient(requireHost(host))
+            .readHistorySummary(id, scope)
+            .catch(() => null);
+          if (
+            !history ||
+            history.current !== null ||
+            history.rows[0]?.kind !== 'manuscriptCreate' ||
+            !history.scopes.some((row) => row.scopeId === scope && row.deleted)
+          )
+            throw error;
+        }
         return loadDesktopProjectRead(api, id, undefined, includeMedia);
       }
     },
@@ -89,6 +104,7 @@ export function useDesktopProjectReadQueries(
 
   return {
     model: read.data ?? null,
+    historyManuscriptId: manuscriptId ?? (read.data ? selection.manuscriptId : undefined),
     selectionPending:
       read.isPlaceholderData &&
       ((selection.manuscriptId !== undefined &&

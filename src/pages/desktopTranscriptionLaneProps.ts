@@ -63,6 +63,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   onClearSelection: () => void;
   onSeek: (seconds: number) => void;
   reload: () => Promise<unknown>;
+  tierRootRef?: RefObject<HTMLDivElement | null>;
   tierRef: RefObject<HTMLDivElement | null>;
   scrollLeftPx: number;
   waveCreateRef: MutableRefObject<WaveCreate | null>;
@@ -76,6 +77,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   waveStage: HTMLElement | null;
   /** Right-click on a waveform segment overlay (the highlighted body sits above the region). */
   onWaveSegmentMenu: (unitId: string, x: number, y: number) => void;
+  historyGate?: RefObject<((show: () => void) => void) | null>;
   segmentMenuRef?: RefObject<
     ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'] | null
   >;

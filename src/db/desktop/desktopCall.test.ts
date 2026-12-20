@@ -39,7 +39,7 @@ describe('desktop call', () => {
       duration: 1.5,
     });
     const manuscript = await client.createManuscript(session.sessionId, {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     });
     const layer = await client.createLayer(session.sessionId, {
@@ -71,7 +71,7 @@ describe('desktop call', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '无录音' },
+      title: { und: '无录音' },
     }) as { id: string; mediaId: string | null };
     expect(manuscript.mediaId).toBeNull();
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -182,7 +182,7 @@ describe('desktop call', () => {
       duration: 4,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     }) as { id: string };
     const language = callDesktopSession(session.sessionId, 'catalog.ensureProjectDefinition', {

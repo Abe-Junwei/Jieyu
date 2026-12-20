@@ -1,3 +1,4 @@
+import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import {
@@ -99,21 +100,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(720, 800));
       await page.locator('.app-left-rail-pane-toggle').click();
-      await expect
-        .poll(() =>
-          page
-            .getByRole('button', { name: relocate, exact: true })
-            .evaluate((button) => getComputedStyle(button).color),
-        )
-        .toBe('rgb(244, 242, 236)');
-      const style = await page
-        .getByRole('button', { name: relocate, exact: true })
-        .evaluate((button) => ({
-          disabled: (button as HTMLButtonElement).disabled,
-          opacity: getComputedStyle(button).opacity,
-          color: getComputedStyle(button).color,
-          background: getComputedStyle(button).backgroundColor,
-        }));
+      const recovery = page.getByRole('button', { name: relocate, exact: true });
+      await expectThemeColor(recovery, 'color', '--text-primary');
+      const style = await recovery.evaluate((button) => ({
+        disabled: (button as HTMLButtonElement).disabled,
+        opacity: getComputedStyle(button).opacity,
+        color: getComputedStyle(button).color,
+        background: getComputedStyle(button).backgroundColor,
+      }));
       expect(style.disabled).toBe(false);
       expect(style.opacity).toBe('1');
       writeFileSync(`/tmp/jieyu-recent-button-${locale}.json`, JSON.stringify(style));
@@ -163,6 +157,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await expect(removal).toBeVisible();
+      await expect(removal.locator('[data-dialog-close]')).toHaveCount(0);
       await capturePanelThemes(removal, 'remove-recent-project');
       await page.screenshot({
         animations: 'disabled',

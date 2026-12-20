@@ -84,7 +84,7 @@ function openFolder(): { folder: string; sessionId: string; unitId: string } {
     duration: 3,
   }) as { id: string };
   const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-    title: { en: 'Manuscript' },
+    title: { und: 'Manuscript' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(session.sessionId, 'layers.create', {
@@ -166,7 +166,13 @@ describe('DesktopAnalysisPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Accept suggestion: past' }));
     expect(await screen.findByText('Current analysis: past')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept suggestion: past' })).toBeNull();
-    expect(writes).toEqual([{ candidateId: suggestionRow.id, expected: credentials(before) }]);
+    expect(writes).toEqual([
+      {
+        operationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        candidateId: suggestionRow.id,
+        expected: credentials(before),
+      },
+    ]);
     expect(methods).toContain('analysis.accept');
     expect(methods).not.toContain('analysis.split');
     expect(methods).not.toContain('units.split');
@@ -280,7 +286,13 @@ describe('DesktopAnalysisPage', () => {
     expect(await screen.findByText('Current analysis: left right')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restore snapshot: past' }));
     expect(await screen.findByText('Current analysis: past')).toBeTruthy();
-    expect(writes).toEqual([{ candidateId: snapshot?.id, expected: credentials(split) }]);
+    expect(writes).toEqual([
+      {
+        operationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        candidateId: snapshot?.id,
+        expected: credentials(split),
+      },
+    ]);
     expect(methods).toContain('analysis.restore');
     expect(methods).not.toContain('analysis.split');
     expect(methods).not.toContain('units.split');

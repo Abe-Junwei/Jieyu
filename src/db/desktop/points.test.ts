@@ -40,7 +40,7 @@ function seed(
           }) as { id: string }
         ).id;
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId,
   }) as { id: string };
   const textLayer = callDesktopSession(sessionId, 'layers.create', {
@@ -454,7 +454,7 @@ describe('desktop points', () => {
       duration: 3,
     }) as { id: string };
     const manuscriptB = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '另一稿' },
+      title: { und: '另一稿' },
       mediaId: mediaB.id,
     }) as { id: string };
     callDesktopSession(session.sessionId, 'points.create', {

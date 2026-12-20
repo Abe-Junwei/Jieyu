@@ -40,7 +40,6 @@ export function useDesktopDraftGuard(
   const flying = useRef(false);
   const flight = useRef<Promise<boolean> | null>(null);
   const timers = useDesktopDraftTimers(() => flushRef.current());
-  const clearTimers = timers.clear;
   const saveRef = useRef(save);
   const storeRef = useRef(store);
   draftRef.current = draft;
@@ -63,7 +62,7 @@ export function useDesktopDraftGuard(
     sent.current = null;
     used.current = null;
     if (unitId === null || heldDraft.current?.unitId === unitId) markHeld(null);
-    clearTimers();
+    timers.clear();
     timers.queue.clear();
     conflict.clear();
     show(null);
@@ -71,8 +70,15 @@ export function useDesktopDraftGuard(
 
   const submittable = (_current: DesktopTextDraft) =>
     !composing.current && conflict.current.current === null;
-  const persist = (current: DesktopTextDraft) => {
-    void storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
+  const persist = async (current: DesktopTextDraft) => {
+    try {
+      // Do not queue a stale basis behind its own commit in the serialized view.
+      if (sent.current?.unitId === current.unitId && flight.current) await flight.current;
+      if (draftRef.current !== current || held(current)) return;
+      await storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
+    } catch {
+      if (draftRef.current === current && unresolved.current === null) leaving.fail();
+    }
   };
 
   const trySave = (current: DesktopTextDraft): Promise<boolean> =>
@@ -94,7 +100,7 @@ export function useDesktopDraftGuard(
         held,
         markHeld,
         show,
-        clearTimers,
+        clearTimers: timers.clear,
         next: trySave,
         busy: (value) => {
           flying.current = value;
@@ -107,7 +113,7 @@ export function useDesktopDraftGuard(
   const flush = () => {
     const current = draftRef.current;
     if (current === null || flying.current || held(current)) return;
-    persist(current);
+    void persist(current);
     if (!submittable(current)) return;
     void trySave(current);
   };
@@ -143,7 +149,7 @@ export function useDesktopDraftGuard(
       return conflict.resolve(draftRef, show, trySave);
     },
     persistForStructure: () => {
-      clearTimers();
+      timers.clear();
       return persistStructuralDraft(
         draftRef.current,
         flying.current || unresolved.current !== null,
@@ -213,7 +219,7 @@ export function useDesktopDraftGuard(
       if (conflict.current.current?.unitId === unitId)
         conflict.show({ ...conflict.current.current, rawInput: text });
       show(next);
-      persist(next);
+      void persist(next);
       arm();
     },
     restore: (row: StoredTextDraft, savedText: string) => {

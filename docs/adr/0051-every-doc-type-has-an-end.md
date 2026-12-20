@@ -34,7 +34,7 @@ ADR-0049 定了文档放哪里，以及完成的计划离开工作区。规格�
    | 试用地图与单 | `docs/wayfinder/<map>/` | 有拍板 | 单关闭后结论写进 GitHub issue 和地图 Decisions，删除本地文件 |
    | 目录说明 | 各目录 `README.md` | 目录内容变了 | 随目录删除 |
 
-   「点名」只算入口文件（`README.md`、`AGENTS.md`、`AI_QUICKSTART.md`、`copilot-instructions.md`、PR 模板）、`.cursor/`、`package.json`、`scripts/`、`src/`、`tests/`、`.github/`。其他文档和目录说明互相链接不算。
+   「点名」只算入口文件（`README.md`、`AGENTS.md`、`AI_QUICKSTART.md`、`ENGINEERING.md`、PR 模板）、`.cursor/`、`package.json`、`scripts/`、`src/`、`tests/`、`.github/`。其他文档和目录说明互相链接不算。
 
 2. 文档和它引用的代码在同一次改动里更新。入口文件、规则和合同里用反引号写的路径必须存在，失效就失败。计划和试用单里失效只报告。禁令和删除说明里提到的已删路径不算失效。
 3. 合同、指南和入口文件带 `last_reviewed`。超过 90 天警告，超过 180 天失败。复审要对照代码，不只改日期。

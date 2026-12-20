@@ -246,7 +246,7 @@ describe('manuscript reminder and purge', () => {
       {
         target: 'manuscript',
         id: due.manuscriptId,
-        title: { zh: '到期' },
+        title: { und: '到期' },
         relpath: null,
         retainUntil: soon,
         removable: false,
@@ -387,7 +387,7 @@ function seed(
         }) as { id: string })
       : { id: mediaId };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: title },
+    title: { und: title },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

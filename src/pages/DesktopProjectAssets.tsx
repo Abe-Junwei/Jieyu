@@ -1,3 +1,4 @@
+import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
 import { useToast } from '../contexts/ToastContext';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
@@ -5,7 +6,7 @@ import { DesktopAssetReconnect } from './DesktopAssetReconnect';
 import { assetMenuItems } from './desktopAssetMenu';
 import { DesktopAssetLifecycleDialog } from './DesktopAssetLifecycleDialog';
 import type { AssetLifecycleAction } from './useDesktopAssetLifecycleController';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { ContextMenu } from '../components/ContextMenu';
@@ -35,7 +36,6 @@ export function DesktopProjectAssets({
   onView,
   sort,
   onSort,
-  tabs,
   onCreate,
 }: {
   host: DesktopReadHost;
@@ -44,7 +44,6 @@ export function DesktopProjectAssets({
   onView: (value: ProjectContentView) => void;
   sort: DashboardSort;
   onSort: (sort: DashboardSort) => void;
-  tabs: ReactNode;
   onCreate: (item: AssetCatalogItem) => void;
 }) {
   const locale = useLocale();
@@ -89,7 +88,6 @@ export function DesktopProjectAssets({
   };
   return (
     <>
-      <div className="dashboard-collection-nav">{tabs}</div>
       {model.reminders.data
         ?.filter((asset) => asset.reminder_shown_at === null)
         .map((asset) => (
@@ -150,6 +148,13 @@ export function DesktopProjectAssets({
         role="tabpanel"
         aria-labelledby="dashboard-assets-tab"
       >
+        <MotionRows
+          root={collection}
+          view={view}
+          selector=".dashboard-entry"
+          scope={JSON.stringify([sessionId, view, kind, model.query])}
+          order={JSON.stringify(items.map((item) => item.asset.id))}
+        />
         {model.choosing && <p role="status">{t(locale, 'app.assets.copyingHint')}</p>}
         {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
         <DesktopCollectionState

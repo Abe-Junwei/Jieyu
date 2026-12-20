@@ -58,6 +58,7 @@ export function DesktopMediaPicker(props: {
   return (
     <>
       <ModalPanel
+        hideCloseButton
         {...assetDialogClasses}
         className="desktop-creation-dialog desktop-media-picker"
         isOpen={!model.candidate && !model.choosing && !preview}

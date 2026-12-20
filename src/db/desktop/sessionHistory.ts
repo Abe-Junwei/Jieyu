@@ -7,12 +7,14 @@ export type HistoryScope = `project/${string}` | `manuscript/${string}`;
 export interface HistoryFrame {
   frameId: string;
   mergeable: boolean;
+  segment?: number;
   scopeIds: HistoryScope[];
   edit: SessionEdit;
   groupId: string | null;
   operationIds: string[];
 }
 export interface HistoryBook {
+  interruption?: { method: string; scopes: HistoryScope[]; revision: number };
   undo: HistoryFrame[];
   redo: HistoryFrame[];
   revision: number;
@@ -30,6 +32,11 @@ const empty = (): HistoryState => ({
 let committed = empty();
 let candidate: HistoryState | undefined;
 let transactionDepth = 0;
+let afterCommit: Array<() => void> = [];
+export function afterHistoryCommit(action: () => void) {
+  if (historyInTransaction()) afterCommit.push(action);
+  else action();
+}
 let activityDatabase: SqliteDatabase | undefined;
 let recordContext: { groupId?: string; operationId?: string } = {};
 export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
@@ -74,23 +81,27 @@ export function withHistoryTransaction<T>(
 ): T {
   if (transactionDepth > 0) return run();
   const external = db.inTransaction;
+  const actions = afterCommit;
+  let result: T;
   transactionDepth = 1;
   activityDatabase = db;
   recordContext = context;
   try {
-    const result = db.transaction(() => {
+    result = db.transaction(() => {
       const result = run();
       if (external && candidate) throw new Error('history requires the outermost transaction');
       return result;
     })();
     if (candidate) committed = candidate;
-    return result;
   } finally {
     candidate = undefined;
+    afterCommit = [];
     transactionDepth = 0;
     activityDatabase = undefined;
     recordContext = {};
   }
+  for (const action of actions) action();
+  return result;
 }
 
 export function historyBook(sessionId: string, scope: HistoryScope): HistoryBook {
@@ -168,7 +179,20 @@ export function rememberHistoryFrame(
     for (const book of books) book.revision += 1;
     return;
   }
+  // Keep the ordinal at edit time, even after undo removes the segment or changes its order.
+  const unitId =
+    'unitId' in edit.undo
+      ? edit.undo.unitId
+      : edit.kind === 'skip' && edit.undo.units.length === 1
+        ? edit.undo.units[0]?.id
+        : undefined;
+  const position =
+    typeof unitId === 'string'
+      ? (activityDatabase?.prepare('SELECT sort_order FROM units WHERE id = ?').get(unitId) as
+          { sort_order: number } | undefined)
+      : undefined;
   const frame: HistoryFrame = {
+    ...(position ? { segment: position.sort_order + 1 } : {}),
     frameId: randomUUID(),
     mergeable: true,
     scopeIds,
@@ -233,6 +257,44 @@ export function moveHistoryFrame(
     const book = historyBook(sessionId, scope);
     if (book[from].at(-1)?.frameId !== frame.frameId) throw new Error('history step is stale');
     book[from].pop();
+    // Source and lifecycle replays advance the counter even when they restore the original content.
+    if (
+      activityDatabase &&
+      scope.startsWith('manuscript/') &&
+      [
+        'attachMedia',
+        'retime',
+        'detachMedia',
+        'sourceAlignmentComplete',
+        'mediaLifecycle',
+        'manuscriptLifecycle',
+        'manuscriptCreate',
+      ].includes(frame.edit.kind)
+    ) {
+      const id = scope.slice(11);
+      const row = activityDatabase
+        .prepare('SELECT lifecycle_generation FROM manuscripts WHERE id=?')
+        .get(id) as { lifecycle_generation: number } | undefined;
+      if (row) {
+        for (let i = book[from].length - 1; i >= 0; i--) {
+          const prior = book[from][i]!.edit;
+          if (prior.kind === 'retime') {
+            prior.undo.manuscriptGeneration = row.lifecycle_generation;
+            break;
+          }
+          if (prior.kind === 'manuscriptCreate') {
+            prior.undo.lifecycleGeneration = row.lifecycle_generation;
+            break;
+          }
+          if (prior.kind === 'mediaLifecycle' || prior.kind === 'manuscriptLifecycle') {
+            const expected = from === 'undo' ? prior.undo.after : prior.undo.before;
+            const linked = expected.linked.find((item) => item.id === id);
+            if (linked) linked.lifecycle_generation = row.lifecycle_generation;
+            break;
+          }
+        }
+      }
+    }
     book[from === 'undo' ? 'redo' : 'undo'].push(frame);
     book.revision += 1;
   }
@@ -247,27 +309,59 @@ export function dropHistoryFrame(
   removeFrames(sessionId, new Set([frame.frameId]));
   return true;
 }
-export function clearHistory(sessionId?: string, scopes?: readonly HistoryScope[]): void {
-  if (scopes !== undefined) {
-    if (sessionId === undefined) throw new Error('scoped history requires a session');
-    const books = readHistory().books.get(sessionId);
-    const frames = new Set(
-      scopes.flatMap((scope) => {
-        const book = books?.get(scope);
-        return [...(book?.undo ?? []), ...(book?.redo ?? [])].map((frame) => frame.frameId);
-      }),
-    );
-    removeFrames(sessionId, frames);
-    const last = readHistory().lastManuscript.get(sessionId);
-    if (last !== undefined && scopes.includes(manuscriptScope(last)))
-      editHistory().lastManuscript.delete(sessionId);
-    return;
+/** Each stack ends at the nearest missing shared step, including transitive dependencies. */
+export function interruptHistory(
+  sessionId: string,
+  scopes: readonly HistoryScope[],
+  method: string,
+): void {
+  if (scopes.length === 0) return;
+  const state = editHistory();
+  const books = state.books.get(sessionId);
+  const affected = new Set(scopes);
+  for (const direction of ['undo', 'redo'] as const) {
+    const pending = scopes.map((scope) => ({
+      scope,
+      end: books?.get(scope)?.[direction].length ?? 0,
+    }));
+    const cuts = new Map<HistoryScope, number>();
+    for (const { scope, end } of pending) {
+      const start = cuts.get(scope) ?? 0;
+      if (end <= start) continue;
+      cuts.set(scope, end);
+      const stack = books!.get(scope)![direction];
+      for (const frame of stack.slice(start, end)) {
+        for (const peer of frame.scopeIds) {
+          if (peer === scope) continue;
+          const index = books?.get(peer)?.[direction].indexOf(frame) ?? -1;
+          if (index < 0) throw new Error('shared history step is missing');
+          pending.push({ scope: peer, end: index + 1 });
+        }
+      }
+    }
+    for (const [scope, count] of cuts) {
+      books!.get(scope)![direction].splice(0, count);
+      affected.add(scope);
+      state.redoSweepDue = true;
+    }
   }
+  for (const scope of affected) {
+    const book = historyBook(sessionId, scope);
+    book.revision += 1;
+    book.interruption = { method, scopes: [...affected], revision: book.revision };
+  }
+  const last = state.lastManuscript.get(sessionId);
+  if (last !== undefined && scopes.includes(manuscriptScope(last)))
+    state.lastManuscript.delete(sessionId);
+}
+
+export function clearHistory(sessionId?: string): void {
   const state = editHistory();
   for (const [id, session] of state.books) {
     if (sessionId !== undefined && id !== sessionId) continue;
     for (const book of session.values()) {
       if (book.undo.length > 0 || book.redo.length > 0) state.redoSweepDue = true;
+      delete book.interruption;
       book.undo = [];
       book.redo = [];
       book.revision += 1;

@@ -19,7 +19,7 @@ function projectRow(dir: string): void {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', JSON.stringify({ zh: '项目' }), T, T);
+    .run('p1', JSON.stringify({ und: '项目' }), T, T);
   project.close();
 }
 
@@ -41,7 +41,7 @@ describe('desktop project operations', () => {
       duration: 1.5,
       filename: '访谈录音.wav',
     });
-    const manuscript = created.manuscripts.create({ title: { zh: '文稿' }, mediaId: media.id });
+    const manuscript = created.manuscripts.create({ title: { und: '文稿' }, mediaId: media.id });
     created.close();
 
     const reopened = openProject(dir);
@@ -111,7 +111,7 @@ describe('desktop project operations', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('m1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = created.manuscripts.create({ title: { zh: '文稿' }, mediaId: 'm1' });
+    const manuscript = created.manuscripts.create({ title: { und: '文稿' }, mediaId: 'm1' });
     const layer = created.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',

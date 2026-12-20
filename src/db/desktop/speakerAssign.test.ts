@@ -70,7 +70,7 @@ describe('speaker assign', () => {
     const { session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { zh: '另一稿' },
+      title: { und: '另一稿' },
     }) as { id: string };
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
@@ -175,7 +175,7 @@ describe('speaker clear', () => {
 });
 
 describe('session speaker assign', () => {
-  it('undoes the batch, and a catalog edit clears that record', () => {
+  it('undoes the batch across an unrelated catalog edit and clears history on reopen', () => {
     const { dir, session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
@@ -208,10 +208,12 @@ describe('session speaker assign', () => {
       locale: 'zh',
       value: '木雅',
     });
-    expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
-      'unit text undo is empty',
-    );
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(speakerOf(session.sessionId, left)).toBeNull();
+    expect(speakerOf(session.sessionId, right)).toBeNull();
+    callDesktopSession(session.sessionId, 'units.redo', {});
     expect(speakerOf(session.sessionId, left)).toBe(speaker.id);
+    expect(speakerOf(session.sessionId, right)).toBe(speaker.id);
 
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?')
@@ -236,7 +238,7 @@ function seed(sessionId: string, start: number, end: number, text: string): stri
     duration: 4,
   }) as { id: string };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

@@ -101,6 +101,14 @@ export function checksFor(files, root = process.cwd()) {
     )
   )
     checks.push(['check:desktop-selectors']);
+  if (
+    files.some((file) =>
+      /^(electron\/|src\/(?:desktop|db\/desktop)\/|scripts\/(?:check-desktop-history-coverage|desktop-history-coverage|lib\/desktop-history-inventory)|package\.json$|\.github\/workflows\/ci\.yml$)/.test(
+        file,
+      ),
+    )
+  )
+    checks.push(['check:desktop-history-coverage']);
   const tests = new Set();
   for (const file of files) {
     if (/\.test\.[cm]?[jt]sx?$/.test(file) && existsSync(resolve(root, file))) tests.add(file);
@@ -163,7 +171,11 @@ export async function main(argv = process.argv.slice(2)) {
     ...(base ? { base } : {}),
     ...(argv.includes('--pre-push') ? { pushInput: readFileSync(0, 'utf8') } : {}),
   });
-  const checks = checksFor(files, root);
+  const checks = checksFor(files, root).flatMap((check) =>
+    check[0] === 'check:desktop-history-coverage'
+      ? [...new Set(bases)].map((before) => [...check, '--', '--base', before])
+      : [check],
+  );
   if (
     files.some((file) =>
       /^src\/.*\.(tsx|css)$|useFocusTrap\.ts$|panel-acceptance\.json$|check-panel-controls|^tests\/e2e-desktop\//.test(

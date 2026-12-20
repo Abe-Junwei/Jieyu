@@ -80,6 +80,9 @@ describe('session unit text undo', () => {
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toMatchObject({ id: unitId });
     expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toBeNull();
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toHaveLength(1);
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
       'unit text undo is empty',
     );
@@ -207,7 +210,7 @@ function seed(sessionId: string): string {
     duration: 3,
   }) as { id: string };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

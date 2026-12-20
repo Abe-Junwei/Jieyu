@@ -3,7 +3,7 @@ title: 桌面项目正字法管理的 ISO 标准与行业设计调研
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 source_of_truth: execution-plan
 ---
 

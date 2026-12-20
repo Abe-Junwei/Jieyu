@@ -204,6 +204,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
       )}
       {props.deletePrompt === null ? null : (
         <ModalPanel
+          hideCloseButton
           isOpen
           compact
           className="desktop-tx-delete"

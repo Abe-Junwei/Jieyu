@@ -1,3 +1,4 @@
+import { MotionRows } from '../components/ui/MotionRows';
 import { PanelButton } from '../components/ui/PanelButton';
 import { orthographyDeletionBlocked } from './desktopTranscriptionLayerCommands';
 import { useEffect, useRef, useState } from 'react';
@@ -98,6 +99,7 @@ export function DesktopTranscriptionLayerList(props: {
     const layer = byId.get(row.layerId);
     return layer === undefined ? [] : [{ layer, depth: row.depth }];
   });
+  const list = useRef<HTMLDivElement>(null);
   const targets = (layer: ContextLayer) =>
     props.layers.filter(
       (item) =>
@@ -154,7 +156,12 @@ export function DesktopTranscriptionLayerList(props: {
     openRequestRef.current(props.request);
   }, [props.request]);
   return (
-    <div className="desktop-tx-layer-list">
+    <div ref={list} className="desktop-tx-layer-list">
+      <MotionRows
+        root={list}
+        selector=".desktop-tx-layer-list__line"
+        order={JSON.stringify(ordered.map(({ layer }) => layer.id))}
+      />
       {props.error.length > 0 ? <p role="alert">{props.error}</p> : null}
       {props.layers.length === 0 ? null : (
         <ul className="desktop-tx-context__rows">

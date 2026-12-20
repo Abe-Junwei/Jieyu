@@ -50,7 +50,7 @@ describe('desktop project read', () => {
       duration: 2,
     });
     const manuscript = await client.createManuscript(session.sessionId, {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     });
     const layer = await client.createLayer(session.sessionId, {
@@ -124,7 +124,7 @@ describe('desktop project read', () => {
       duration: 2,
     });
     const manuscript = await client.createManuscript(session.sessionId, {
-      title: { zh: '文稿' },
+      title: { und: '文稿' },
       mediaId: media.id,
     });
     const parentLayer = await client.createLayer(session.sessionId, {

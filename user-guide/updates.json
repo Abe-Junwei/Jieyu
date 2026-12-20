@@ -617,6 +617,38 @@
           "anchor": "transcription-media"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-13-asset-cleanup-acknowledgement-guide",
+      "sequence": 18,
+      "version": "1.1.0",
+      "date": "2026-12-13",
+      "changes": [
+        {
+          "id": "asset-cleanup-acknowledgement-window",
+          "kind": "improved",
+          "title": "自动清理要等确认已阅提醒满 7 天",
+          "summary": "这是对先前「首次实际显示清理提醒」说法的更正。自动清理须同时满足：资料删除满 30 天，且点击「确认已阅提醒」满 7 天。仅打开提醒或点击「取消」不会开始这 7 天。未确认已阅的资料不会自动清理。",
+          "articleId": "project-assets",
+          "anchor": "delete-restore"
+        }
+      ]
+    },
+    {
+      "id": "dev-2026-12-13-operation-history-guide",
+      "sequence": 19,
+      "version": "1.1.0",
+      "date": "2026-12-13",
+      "changes": [
+        {
+          "id": "operation-history",
+          "kind": "new",
+          "title": "可以查看并跳回操作历史",
+          "summary": "操作历史默认开启。入口是首页右下角、转写页底栏右下角，以及系统菜单「编辑 → 操作历史…」。快捷键是 Ctrl+Alt+Z（macOS 为 ⌥⌘Z）。列表从新到旧。点某一步回到该步完成后的状态，也可重做。涉及多个范围时先确认。历史只在本次打开项目期间有效。",
+          "articleId": "transcription-workspace",
+          "anchor": "operation-history"
+        }
+      ]
     }
   ]
 }

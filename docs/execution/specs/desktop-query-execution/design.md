@@ -64,6 +64,6 @@ D11 与真实 writer/observer 协调归本片，按 ADR-0154 交付当前写者�
 
 ## CLI／MCP 后续衔接
 
-读／查询能力的代码登记归切片 4，拟 `src/db/desktop/readContract.ts`，记录输入校验、输出结构及入口权限，复用领域读函数；CLI/MCP 描述由此派生，不另建手写能力清单。具体文件与定义生成方式在本片 Plan 定稿，1e 首程不以此为前置。写权限继续在 desktopOperations 各 spec 声明，不混入读登记。
+读／查询能力的代码登记归切片 4，拟在 `src/db/desktop/` 新增 `readContract.ts`，记录输入校验、输出结构及入口权限，复用领域读函数；CLI/MCP 描述由此派生，不另建手写能力清单。具体文件与定义生成方式在本片 Plan 定稿，1e 首程不以此为前置。写权限继续在 desktopOperations 各 spec 声明，不混入读登记。
 
 writer/observer 协调应定义并测试项目身份、writer 会话、epoch 的取得／释放与重开失效语义，供后续 CLI 转交复用；跨进程寻址与传输在 [后续接入规格](../desktop-cli-contract-access/design.md) 实施，不提前实现。按 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)，项目已打开时 MCP 读／候选提交转交 owner，不可用报错；项目未打开仅允许预授权的独立读取，每调用临时取锁并释放，禁止独立保存候选。MCP 进程常驻不持有跨调用项目锁。切片 4 交付可复用的协调身份与 epoch，不提前实现该外部入口。

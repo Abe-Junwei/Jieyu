@@ -12,11 +12,16 @@ import { initOtelForReleaseStage } from './observability/otel';
 import { initSentryForReleaseStage } from './observability/sentry';
 import { initLcpMetricObserver } from './observability/webVitals';
 import { createLogger } from './observability/logger';
+import { initializeDesktopPalette } from './utils/desktopAppearance';
 import { initTheme } from './utils/theme';
 import './styles/app-foundation.css';
 import './styles/foundation/desktop-select.css';
 import './styles/pages/transcription-layout.css';
 
+import './styles/foundation/desktop-motion.css';
+import { installDesktopMotion } from './hooks/ui/desktopMotion';
+
+installDesktopMotion();
 const log = createLogger('main.desktop');
 
 installSqliteIpcPortIfEnabled({
@@ -51,6 +56,7 @@ void initOtelForReleaseStage();
 void initSentryForReleaseStage();
 initLcpMetricObserver();
 initTheme();
+initializeDesktopPalette();
 
 void (async () => {
   try {

@@ -43,6 +43,7 @@ export function DesktopLayerMetadataDialog(props: {
   locale: Locale;
   sessionId: string;
   view: LayerMetadataView;
+  nested?: boolean;
   call: NonNullable<DesktopReadHost['desktopCall']>;
   onClose: () => void;
   preview: ReturnType<typeof previewLayerMetadata> | null;
@@ -74,16 +75,6 @@ export function DesktopLayerMetadataDialog(props: {
     enabled: tab === 'layerInterop',
     queryFn: async () => (await call(sessionId, 'bridges.list', {})) as ProjectBridge[],
   });
-  const languageRows = view.varieties.filter((row) => row.languageId === languageId);
-  const candidateRole = patch.varietyRole === undefined ? original.varietyRole : patch.varietyRole;
-  const role =
-    candidateRole ??
-    languageRows.find(
-      (row) => row.role === (original.contentType === 'transcription' ? 'object' : 'working'),
-    )?.role ??
-    languageRows[0]?.role ??
-    null;
-  const varietyList = languageRows.find((row) => row.role === role);
   const currentOrthography =
     patch.orthographyId === undefined
       ? ((patch.languages ?? view.members).find((row) => row.languageId === languageId)
@@ -150,7 +141,7 @@ export function DesktopLayerMetadataDialog(props: {
           value={current ?? ''}
           onChange={(event) => change(event.target.value)}
         >
-          {empty ? <option value="">{label('layerVarietyUnset')}</option> : null}
+          {empty ? <option value="">{label('layerBindingUnset')}</option> : null}
           {options.map((item) => (
             <option key={item.id} value={item.id}>
               {item.label}
@@ -165,10 +156,11 @@ export function DesktopLayerMetadataDialog(props: {
     values.map((id) => ({ id, label: layerValueLabel(locale, keys, id) }));
   const nameOfLayer = (id: string | null) =>
     id === null
-      ? label('layerVarietyUnset')
+      ? label('layerBindingUnset')
       : layerLabel(view.availableLayers.find((item) => item.id === id)?.name ?? {}, locale, id);
   return (
     <ModalPanel
+      hideCloseButton={!preview}
       isOpen
       title={label('layerProperties')}
       onClose={props.onClose}
@@ -242,6 +234,7 @@ export function DesktopLayerMetadataDialog(props: {
               }))}
             />
             <div
+              key={tab}
               className="desktop-tx-record-fields"
               role="tabpanel"
               id={`layer-properties-${tab}`}
@@ -265,9 +258,6 @@ export function DesktopLayerMetadataDialog(props: {
                     (id) =>
                       update({
                         languageId: id || null,
-                        dialect: null,
-                        vernacular: null,
-                        varietyRole: null,
                         bridgeId: null,
                       }),
                     original.contentType === 'point' || original.modality === 'audio',
@@ -283,7 +273,7 @@ export function DesktopLayerMetadataDialog(props: {
                       locations={view.languageUseLocations}
                       manuscriptId={original.manuscriptId}
                       layerId={original.id}
-                      onLocate={props.onClose}
+                      onLocate={props.nested ? undefined : props.onClose}
                       defaultId={languageId}
                       allowAdd={featureFlags.desktopTextLanguagesEnabled}
                       onChange={(languages) => update({ languages, bridgeId: null })}
@@ -299,41 +289,6 @@ export function DesktopLayerMetadataDialog(props: {
                       (id) => update({ orthographyId: id || null, bridgeId: null }),
                     )
                   )}
-                  {languageRows.length > 1
-                    ? pick(
-                        'layerSource',
-                        role,
-                        languageRows.map((row) => ({
-                          id: row.role,
-                          label: label(
-                            row.role === 'object'
-                              ? 'layerVarietyRoleObject'
-                              : 'layerVarietyRoleWorking',
-                          ),
-                        })),
-                        (id) =>
-                          update({
-                            varietyRole: id as 'object' | 'working',
-                            dialect: null,
-                            vernacular: null,
-                          }),
-                        false,
-                      )
-                    : null}
-                  {(['dialect', 'vernacular'] as const).map((field) => {
-                    const list =
-                      field === 'dialect' ? varietyList?.dialects : varietyList?.vernaculars;
-                    return pick(
-                      field === 'dialect' ? 'layerDialect' : 'layerVernacular',
-                      patch[field] === undefined ? original[field] : patch[field],
-                      (list ?? []).map((name) => ({ id: name, label: name })),
-                      (value) => update({ [field]: value || null, varietyRole: role }),
-                      true,
-                      list?.length
-                        ? undefined
-                        : label(field === 'dialect' ? 'layerNoDialects' : 'layerNoVernaculars'),
-                    );
-                  })}
                   {original.contentType === 'transcription' &&
                   original.tierType === 'time-aligned' &&
                   original.modality !== 'audio' &&
@@ -549,8 +504,8 @@ function LayerStructureChanges({
         return (
           <li key={id}>
             {label('layerHostsHost')} · {nameOfLayer(id)} ·{' '}
-            {previous ? linkLabel(previous.linkType) : label('layerVarietyUnset')} →{' '}
-            {next ? linkLabel(next.linkType) : label('layerVarietyUnset')}
+            {previous ? linkLabel(previous.linkType) : label('layerBindingUnset')} →{' '}
+            {next ? linkLabel(next.linkType) : label('layerBindingUnset')}
           </li>
         );
       })}

@@ -276,14 +276,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await menu.getByRole('button', { name: /^(Layer|层)$/ }).click();
       await menu.getByRole('menuitem', { name: /^(Layer properties|层属性)$/ }).click();
       const properties = page.getByRole('dialog', { name: /^(Layer properties|层属性)$/ });
+      await expect(properties).toHaveCSS('scale', 'none');
       await capturePanelThemes(properties, 'layer-properties-languages');
       await expect(
         properties.getByText(/^(Layer languages and orthographies|本层语言与正字法)$/),
       ).toBeVisible();
       const rename = properties.getByRole('textbox', { name: /^(Rename|改名)$/ });
-      const defaultLanguage = properties.getByRole('combobox', { name: /^(Default language|默认语言)$/ });
+      const defaultLanguage = properties.getByRole('combobox', {
+        name: /^(Default language|默认语言)$/,
+      });
       for (const theme of ['light', 'dark']) {
-        await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+        await page.evaluate(
+          (value) => document.documentElement.setAttribute('data-theme', value),
+          theme,
+        );
         await expect(rename).toHaveCSS('padding-left', '10px');
         await expect(defaultLanguage).toHaveCSS('padding-left', '10px');
         await expect(defaultLanguage).toHaveCSS('padding-right', '34px');
@@ -677,3 +683,78 @@ if (enabled) {
     }
   });
 }
+
+test('mixed spellings retain exact text and one orthography through undo, redo and reopen', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-spellings-'));
+  cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { force: true, recursive: true });
+  let app = await launch('mixed-spellings');
+  try {
+    const open = async () => {
+      await stubFolderDialog(app, folder);
+      await rememberChosenSession(app);
+      const page = await app.firstWindow();
+      await page.getByRole('button', { name: openProject }).click();
+      return { page, session: await chosenSessionId(app) };
+    };
+    const { page, session } = await open();
+    const { layerId } = await clipLayer(page, session);
+    const layer = await desktopCall<LayerMetadataView>(page, session, 'layers.metadata.get', {
+      id: layerId,
+    });
+    const scheme = await desktopCall<{ id: string }>(page, session, 'orthographies.create', {
+      languageId: layer.metadata.languageId,
+      name: { und: 'Field notation' },
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+      fields: { normalization: 'NFC', font: 'Courier New', variantGroups: 'a ɑ' },
+    });
+    await desktopCall(page, session, 'layers.metadata.update', {
+      id: layerId,
+      baseline: layer.baseline,
+      operationId: 'bind-field-script',
+      patch: { orthographyId: scheme.id },
+    });
+    const units = await desktopCall<{ id: string; text: string }[]>(page, session, 'units.list', {
+      layerId,
+    });
+    const unitId = units.find((u) => u.text === 'two')!.id;
+    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    const card = page.locator(`.timeline-annotation[data-unit-id="${unitId}"]`).first();
+    const label = card.locator('.timeline-annotation-text');
+    await expect(label).toHaveCSS('font-family', /Courier New/);
+    await label.click();
+    const editor = card.locator('.timeline-annotation-input');
+    if (!(await editor.isVisible())) await label.click();
+    const mixed = 'a ɑ e\u0301 é';
+    await editor.selectText();
+    await page.keyboard.insertText(mixed);
+    const read = async () =>
+      (await desktopCall<{ text: string }>(page, session, 'units.get', { id: unitId })).text;
+    await expect.poll(read).toBe(mixed);
+    await editor.press('ControlOrMeta+z');
+    await expect.poll(read).toBe('two');
+    await editor.press('ControlOrMeta+Shift+z');
+    await expect.poll(read).toBe(mixed);
+    await app.close();
+    app = await launch('mixed-reopen');
+    const next = await open();
+    expect(await desktopCall(next.page, next.session, 'units.get', { id: unitId })).toMatchObject({
+      text: mixed,
+    });
+    expect(
+      await desktopCall(next.page, next.session, 'layers.metadata.get', { id: layerId }),
+    ).toMatchObject({
+      members: [{ languageId: layer.metadata.languageId, orthographyId: scheme.id }],
+    });
+    expect(
+      await desktopCall(next.page, next.session, 'units.language.get', {
+        unitId,
+        textLayerId: layerId,
+      }),
+    ).toMatchObject({ ranges: [] });
+  } finally {
+    await app.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

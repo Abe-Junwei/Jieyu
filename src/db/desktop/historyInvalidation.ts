@@ -1,18 +1,21 @@
 import type Database from 'better-sqlite3';
+import { readStoredContentNote, type ContentNote } from './notes';
+import type { DesktopOperations } from './operationContract';
 import { manuscriptScope, type HistoryScope } from './sessionHistory';
 
-/** Existing non-undoable writes invalidate their own object books; null denotes a project-wide edit. */
-export function invalidatedHistoryScopes(
+/** Targets used by source alignment guards, including operations with their own undo. */
+export function sourceEditScopes(
   db: InstanceType<typeof Database>,
   method: string,
   input: Record<string, unknown>,
-): HistoryScope[] | null {
+): HistoryScope[] {
   const ids = new Set<string>();
   const collect = (sql: string, value: unknown) => {
     if (typeof value !== 'string') return;
     for (const row of db.prepare(sql).all(value) as { id: string }[]) ids.add(row.id);
   };
-  if (method === 'exchange.importFile' && input.configuration !== undefined) return [];
+  if (method === 'manuscripts.retime' && typeof input.manuscriptId === 'string')
+    return [manuscriptScope(input.manuscriptId)];
   if (
     method === 'media.create' ||
     method === 'manuscripts.create' ||
@@ -46,7 +49,7 @@ export function invalidatedHistoryScopes(
     return [...ids].map(manuscriptScope);
   }
   if (method.startsWith('manuscripts.'))
-    return typeof input.id === 'string' ? [manuscriptScope(input.id)] : null;
+    return typeof input.id === 'string' ? [manuscriptScope(input.id)] : [];
   if (method.startsWith('media.')) {
     collect(
       'SELECT id FROM manuscripts WHERE (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id)=?',
@@ -58,5 +61,45 @@ export function invalidatedHistoryScopes(
     );
     return [...ids].map(manuscriptScope);
   }
-  return null;
+  return [];
+}
+
+type Db = InstanceType<typeof Database>;
+function noteScopes(note: ContentNote | null): HistoryScope[] {
+  if (!note) return [];
+  if (note.manuscriptId !== null) return [manuscriptScope(note.manuscriptId)];
+  return note.projectId === null ? [] : [`project/${note.projectId}`];
+}
+
+export function hostScopes(db: Db, type: string, id: string): HistoryScope[] {
+  switch (type) {
+    case 'project':
+      return [`project/${id}`];
+    case 'manuscript':
+      return [manuscriptScope(id)];
+    case 'note':
+      return noteScopes(readStoredContentNote(db, id));
+    case 'unit':
+      return sourceEditScopes(db, 'units.edit', { unitId: id });
+    case 'layer':
+      return sourceEditScopes(db, 'layers.edit', { layerId: id });
+    case 'media':
+      return sourceEditScopes(db, 'media.edit', { id });
+    default:
+      return [];
+  }
+}
+
+export type ClearMethod = {
+  [K in keyof DesktopOperations]: DesktopOperations[K]['undo'] extends 'clear' ? K : never;
+}[keyof DesktopOperations];
+
+// Keep new clear policies exhaustive even with an empty allowlist.
+export function prepareHistoryInterruption(
+  _db: Db,
+  _sessionId: string,
+  method: ClearMethod,
+  _input: Record<string, unknown>,
+): (result: unknown) => HistoryScope[] {
+  throw new Error(`missing history interruption policy: ${method satisfies never}`);
 }

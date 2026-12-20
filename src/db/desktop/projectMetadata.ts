@@ -1,10 +1,7 @@
-import {
-  layerVarietyUses,
-  prepareVarietyRenames,
-  replayVarietyRenames,
-  type VarietyLayerChange,
-  type VarietyRename,
-} from './layerVarietyRename';
+import { detachLanguageUses, replayLayerDetach, type LayerDetach } from './languageDetach';
+import { updateProjectLanguage } from './catalog';
+import type { LanguageEdit } from './languageProfile';
+import { registrationSnapshot, replayCatalog, type CatalogUndo } from './catalogHistory';
 import type Database from 'better-sqlite3';
 import { checkMetadataUpdate } from './operationContract';
 import { editDigest, withEditReceipt } from './editReceipts';
@@ -21,23 +18,35 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export interface MetadataUpdate {
   id: string;
   expectedRevision: number;
+  expectedGeneration?: number;
   operationId: string;
   patch: CreationLanguages & {
-    title: Record<string, string>;
+    languageProfile?: Pick<LanguageEdit, 'id' | 'expectedRevision'> & {
+      change: Extract<LanguageEdit['change'], { action: 'profile' }>;
+    };
+    removeLanguages?: (Pick<LanguageEdit, 'id' | 'expectedRevision'> & { confirmation?: string })[];
+    title?: string;
+    description?: string | null;
     fieldValues?: Record<string, unknown>;
-    varietyRenames?: VarietyRename[];
-    varietyBasis?: string;
   };
 }
 export interface MetadataUndo {
+  detached?: LayerDetach[];
+  profiles?: CatalogUndo[];
+  removals?: CatalogUndo[];
+  registrations?: CatalogUndo[];
   before: MetadataSnapshot[];
   after: MetadataSnapshot[];
   expectedRevisions: number[];
-  varietyLayers?: VarietyLayerChange[];
 }
 export const metadataScope = (value: Pick<MetadataSnapshot, 'kind' | 'id'>): HistoryScope =>
   `${value.kind}/${value.id}`;
-const content = ({ revision: _revision, ...value }: MetadataSnapshot) => value;
+const content = ({
+  revision: _revision,
+  createdAt: _createdAt,
+  source: _source,
+  ...value
+}: MetadataSnapshot) => value;
 
 /** Also used by the shared-frame domain fixture. Public product operations edit one object. */
 export function editMetadataBatch(
@@ -47,54 +56,90 @@ export function editMetadataBatch(
   return db.transaction(() => {
     const before: MetadataSnapshot[] = [];
     const after: MetadataSnapshot[] = [];
+    const detached: LayerDetach[] = [];
+    const profiles: CatalogUndo[] = [];
+    const removals: CatalogUndo[] = [];
+    const registrations: CatalogUndo[] = [];
     const unique = new Set<string>();
-    const varietyLayers: VarietyLayerChange[] = [];
     for (const change of changes) {
       const input = checkMetadataUpdate(change.input, change.kind === 'project');
       const current = readMetadata(db, change.kind, input.id);
       const scope = metadataScope(current);
       if (unique.has(scope)) throw new Error('metadata target is duplicated');
       unique.add(scope);
+      if (current.kind === 'manuscript' && input.expectedGeneration !== current.lifecycleGeneration)
+        throw new Error('manuscript lifecycle conflict');
       if (current.revision !== input.expectedRevision)
         throw new Error('metadata revision conflict');
+      const { languageProfile, removeLanguages = [] } = input.patch;
+      const retiring = new Set(removeLanguages.map((row) => row.id));
+      if (
+        retiring.size !== removeLanguages.length ||
+        (languageProfile && retiring.has(languageProfile.id))
+      )
+        throw Error('duplicate language target');
+      if (languageProfile) {
+        const { id } = languageProfile;
+        const before = registrationSnapshot(db, 'language', id).after;
+        updateProjectLanguage(db, languageProfile);
+        profiles.push({ ...registrationSnapshot(db, 'language', id), before });
+      }
       const prepared = prepareCreationLanguages(db, input.patch);
+      for (const id of prepared.identities.values())
+        registrations.push(registrationSnapshot(db, 'language', id));
+      for (const id of prepared.orthographies.values())
+        registrations.push(registrationSnapshot(db, 'orthography', id));
+      const retained = [...prepared.objectLanguages, ...prepared.workingLanguages];
+      for (const { id, expectedRevision } of removeLanguages) {
+        const entry = registrationSnapshot(db, 'language', id);
+        if (
+          entry.after?.row.catalog_revision !== expectedRevision ||
+          [...prepared.identities.values()].includes(id)
+        )
+          throw Error('language revision conflict');
+        if (retained.some((row) => row.languageId === id))
+          throw Error('metadata language is in use: ' + id);
+        removals.push(entry);
+      }
+      const changeset = detachLanguageUses(db, removeLanguages);
+      detached.push(...changeset.detached);
       const fields = { ...current.fieldValues, ...input.patch.fieldValues };
       for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
       const target = {
         ...current,
-        title: { ...current.title, ...input.patch.title },
-        ...prepared,
+        description:
+          input.patch.description === undefined ? current.description : input.patch.description,
+        title: input.patch.title === undefined ? current.title : { und: input.patch.title },
+        objectLanguages: prepared.objectLanguages,
+        workingLanguages: prepared.workingLanguages,
         fieldValues: fields,
       };
       // Registration identity maps are private preparation data, never part of a snapshot.
-      if (change.kind === 'project') {
-        const uses = layerVarietyUses(db, target, input.patch.varietyRenames ?? []);
-        if (uses.some((item) => item.replacement === null))
-          throw new Error('layer language variety is in use');
-        if (
-          (input.patch.varietyRenames?.length ?? 0) > 0 &&
-          input.patch.varietyBasis !== editDigest('varietyUses', { uses })
-        )
-          throw new Error('variety rename preview is stale');
-      }
-      if (
-        change.kind === 'project' &&
-        input.patch.varietyRenames !== undefined &&
-        input.patch.varietyRenames.length > 0
-      ) {
-        const layerChanges = prepareVarietyRenames(db, current, target, input.patch.varietyRenames);
-        replayVarietyRenames(db, layerChanges, true);
-        varietyLayers.push(...layerChanges);
-      }
-      const saved = writeMetadataSnapshot(db, target, current);
+      const saved =
+        !languageProfile &&
+        retiring.size === 0 &&
+        editDigest('metadata', content(current)) === editDigest('metadata', content(target))
+          ? current
+          : writeMetadataSnapshot(db, target, current, retiring);
+      for (const entry of removals) if (retiring.has(entry.id)) replayCatalog(db, entry, false);
       before.push(current);
       after.push(saved);
+      for (const item of changeset.metadata) {
+        const key = metadataScope(item.after);
+        if (unique.has(key)) throw Error('metadata target is duplicated');
+        unique.add(key);
+        before.push(item.before);
+        after.push(item.after);
+      }
     }
     return {
       before,
       after,
+      ...(detached.length > 0 ? { detached } : {}),
+      ...(profiles.length > 0 ? { profiles } : {}),
+      ...(removals.length > 0 ? { removals } : {}),
+      ...(registrations.length > 0 ? { registrations } : {}),
       expectedRevisions: after.map((item) => item.revision),
-      ...(varietyLayers.length === 0 ? {} : { varietyLayers }),
     } satisfies MetadataUndo;
   })();
 }
@@ -115,11 +160,9 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
+      if (undo.before[0]!.revision === undo.after[0]!.revision) return undo.after[0]!;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),
-        ...(undo.varietyLayers ?? []).map(
-          (layer): HistoryScope => `manuscript/${layer.manuscriptId}`,
-        ),
       ]);
       return undo.after[0]!;
     },
@@ -143,8 +186,27 @@ export function replayMetadata(
     return actual;
   });
   try {
-    replayVarietyRenames(db, undo.varietyLayers ?? [], forward);
-    const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
+    const restore = forward ? undo.registrations : undo.removals;
+    const retire = forward ? undo.removals : undo.registrations;
+    for (const entry of undo.profiles ?? []) replayCatalog(db, entry, forward);
+    for (const entry of restore ?? []) replayCatalog(db, entry, true);
+    const retiringRegistrations = new Set(
+      retire?.filter((entry) => entry.target === 'language').map((entry) => entry.id),
+    );
+    // Remove layer memberships before manuscript roles and project roles. Undo in reverse.
+    if (forward) replayLayerDetach(db, undo.detached ?? [], true);
+    const saved: MetadataSnapshot[] = [];
+    const order = [...target.keys()];
+    if (forward && undo.removals !== undefined) order.reverse();
+    for (const index of order)
+      saved[index] = writeMetadataSnapshot(
+        db,
+        target[index]!,
+        current[index]!,
+        retiringRegistrations,
+      );
+    if (!forward) replayLayerDetach(db, undo.detached ?? [], false);
+    for (const entry of [...(retire ?? [])].reverse()) replayCatalog(db, entry, false);
     undo.expectedRevisions = saved.map((item) => item.revision);
     return saved;
   } catch (error) {

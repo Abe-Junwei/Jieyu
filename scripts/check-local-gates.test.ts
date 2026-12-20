@@ -78,6 +78,25 @@ it('selects existing CSS gates for CSS, TSX, tokens and guard configuration, but
   expect(checksFor(['src/i18n/dictionaries/en-US.ts'])).toContainEqual(['check:desktop-selectors']);
 });
 
+it('passes the real comparison SHA to history coverage for manual checks and pre-push', () => {
+  const { root, git, write } = repo();
+  const base = git('rev-parse', 'HEAD');
+  write('src/db/desktop/newWriter.ts', 'export const value = 1;');
+  write('user-guide/guide.json', JSON.stringify({ articles: [], scenarios: [] }));
+  const script = resolve('scripts/check-changed.mjs');
+  const manual = spawnSync(process.execPath, [script, '--dry-run', '--base', base], { cwd: root, encoding: 'utf8' });
+  expect(manual.status).toBe(0);
+  expect(manual.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+  git('add', '.');
+  git('commit', '-qm', 'new writer');
+  const head = git('rev-parse', 'HEAD');
+  const push = spawnSync(process.execPath, [script, '--dry-run', '--pre-push'], {
+    cwd: root, encoding: 'utf8', input: `refs/heads/main ${head} refs/heads/main ${base}\n`,
+  });
+  expect(push.status).toBe(0);
+  expect(push.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+});
+
 it('runs independent schema contracts and the retained test of a removed UI module', () => {
   const { root, write } = repo();
   write('src/pages/DesktopFoo.test.tsx');
@@ -543,7 +562,26 @@ it('rejects a visible but incorrect shared control focus ring in either theme', 
     writeFileSync(prefix + '-' + theme + '.focus.json', JSON.stringify([button]));
   }
   expect(captureProof(prefix).dark.focused).toBe(1);
-  for (const change of [{ offset: '1px' }, { outline: 'black solid 2px' }]) {
+  const toggle = {
+    ...button,
+    type: 'button',
+    className: 'panel-button directory-tree-toggle',
+    offset: '-1.5px',
+  };
+  writeFileSync(prefix + '-dark.focus.json', JSON.stringify([toggle]));
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  const snapped = '1px solid rgb(92, 92, 92)';
+  const singleScale = { ...toggle, expected: snapped, outline: snapped, offset: '-1px' };
+  writeFileSync(prefix + '-dark.focus.json', JSON.stringify([singleScale]));
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  for (const change of [
+    { offset: '1px' },
+    { outline: 'black solid 2px' },
+    { ...toggle, className: 'panel-button' },
+    { ...toggle, offset: '2px' },
+    { ...toggle, offset: '-1px' },
+    { ...singleScale, offset: '-1.5px' },
+  ]) {
     writeFileSync(prefix + '-dark.focus.json', JSON.stringify([{ ...button, ...change }]));
     expect(() => captureProof(prefix)).toThrow('failed focus check');
   }
@@ -711,7 +749,7 @@ it('replays committed objects and reports missing classifications without blocki
         '--head',
         ref,
       ],
-      { cwd: root, encoding: 'utf8' },
+      { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } },
     );
   const result = run('HEAD');
   expect(result.status).toBe(0);
@@ -719,7 +757,8 @@ it('replays committed objects and reports missing classifications without blocki
   expect(result.stdout).not.toContain('INVALID');
   expect(result.stdout).toContain('adr/0022-a plan demo');
   expect(result.stdout).toContain('MISSING adr/0022-b');
-  expect(result.stdout.match(/MISSING spec\/demo/g)).toHaveLength(1);
+  expect(result.stdout.match(/^\[user-guide-impact\] MISSING spec\/demo$/gm)).toHaveLength(1);
+  expect(result.stdout.match(/^::warning title=User guide review::MISSING spec\/demo$/gm)).toHaveLength(1);
   expect(run('unknown').status).toBe(0);
   expect(run('unknown').stdout).toContain('INCOMPLETE');
 });
@@ -799,4 +838,27 @@ it('reports shared, removed or unresolved flag sources and keeps the old article
   expect(result.stdout).toContain('flag/old → previous (s)');
   expect(result.stdout).toContain('flag/next → UNMAPPED');
   expect(result.stdout).not.toContain('MISSING');
+});
+
+it('retains earlier update validation when a later commit records none', () => {
+  const {root,git,write}=repo();
+  write('user-guide/guide.json',JSON.stringify({articles:[{id:'page',source:'page.md',scenarios:[]}],scenarios:[]}));
+  write('user-guide/src/page.md','## Step {#step}\nOld');
+  write('docs/execution/specs/demo/requirements.md','---\nstatus: active\n---');
+  git('add','.');git('commit','-qm','baseline');
+  const base=git('rev-parse','HEAD');
+  write('user-guide/src/page.md','## Step {#step}\nNew');
+  write('docs/execution/specs/demo/tasks.md','implemented');
+  git('add','.');git('commit','-qm','implement\n\nGuide-Impact: spec/demo update page#step changed');
+  write('docs/execution/specs/demo/tasks.md','verified');
+  git('add','.');git('commit','-qm','verify\n\nGuide-Impact: spec/demo none evidence only');
+  const run=()=>spawnSync(process.execPath,[resolve('scripts/check-changed.mjs'),'--guide-impact-only','--replay','--base',base,'--head','HEAD'],{cwd:root,encoding:'utf8'});
+  expect(run().stdout).not.toContain('CONFLICT');
+  expect(run().stdout).toContain('update page#step');
+  write('user-guide/src/page.md','## Step {#step}\nOld');
+  git('add','.');git('commit','-qm','revert tutorial\n\nGuide-Impact: spec/demo none evidence only');
+  expect(run().stdout).toContain('INVALID spec/demo update');
+  git('commit','--allow-empty','-qm','contradiction\n\nGuide-Impact: spec/demo none no change\nGuide-Impact: spec/demo plan - later');
+  expect(run().stdout).toContain('CONFLICT spec/demo');
+  expect(run().status).toBe(0);
 });

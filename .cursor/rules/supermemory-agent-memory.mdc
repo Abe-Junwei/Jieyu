@@ -5,9 +5,7 @@ alwaysApply: true
 
 # SuperMemory
 
-项目 MCP 在 `.cursor/mcp.json`，服务器是 `https://mcp.supermemory.ai/mcp`。登录一次后，编码代理用它记住仓库文档里没有的工作约束。
-
-可以记：本机路径、不要提交的本地语料、分支和 PR 的处理约定、已经拍板但还没写进文档的个人偏好。
+仅使用可用且已授权的服务。在用户明确要求时才保存适合跨会话的偏好。历史记录不代替当前决定和权限。
 
 仍然写进仓库，不要只写进 SuperMemory：
 
