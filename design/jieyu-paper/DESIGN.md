@@ -162,7 +162,7 @@ components:
 
 [规范与状态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=0:1&node-id=336:93879) · [基础组件](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=336:75175) · [组合组件](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=336:85579) · [整页候选](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174)
 
-本节限定青绿设计目标。下文墨色的尺寸、色彩和交互细节仍按原规范执行。产品当前仍执行 ADR-0103 的单外观合同。双主题、语义蓝、焦点及变量同步涉及 ADR-0103、0109、0110、0118。工程接入前另行处理这些约束，正式取值以代码为准。本轮未改变桌面默认值、持久化或发行范围。
+本节限定青绿设计目标。下文墨色的尺寸、色彩和交互细节仍按原规范执行。桌面双外观按 [ADR-0192](../../docs/adr/0192-desktop-color-palettes.md) 直接开放，新配置默认青绿，原有配置保留墨色。明暗偏好独立。正式取值以代码为准。
 
 - **定位与共享边界**。青绿定位为保留纸本温度的现代语言研究工作台。两套外观共享组件结构、业务语义、键盘操作和无障碍要求。颜色、圆角、阴影、边框和焦点视觉允许独立配置。布局、字阶、密度默认共享，必要差异逐项验证。基础控件复用主件，分类色与工作区组合按场景适配，验证覆盖传递前保留青绿包装组件。
 - **评审入口**。设计系统 07 查颜色映射，08 查早期差异，二者为探索对照。09 与组件页 10 展示当前设计目标。整页候选及[六类专项明暗稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=340:5078)用于静态复核，不作为产品取值来源。

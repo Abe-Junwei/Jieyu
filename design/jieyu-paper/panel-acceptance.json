@@ -368,8 +368,7 @@
       "focused": 3
     },
     "files": {
-      "src/components/ContextMenu.tsx": "047d9eb55017d7a6",
-      "src/styles/foundation/context-menu.css": "a4321b3c2197005a"
+      "src/components/ContextMenu.tsx": "047d9eb55017d7a6"
     },
     "keyboard": "底图菜单方向键、Home、End 逐项移动，Esc 回到切换地图，再点触发器收起，选择配置后焦点进入地址框。",
     "error": "菜单显示当前底图。无效 XYZ 模板由配置表单报错，保留 OSM，改正后可以切换。",
@@ -432,7 +431,6 @@
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopSettingsDialog.tsx": "e670dd78cef5571a",
       "src/components/ui/DialogOverlay.tsx": "293016ff50a03666",
       "src/styles/foundation/desktop-motion.css": "022de207b930ad2b"
     },
@@ -573,9 +571,7 @@
       "focused": 4
     },
     "files": {
-      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000",
-      "src/styles/pages/app-shell-layout.css": "64d37df03fa65d66",
-      "src/styles/pages/desktop-transcription-workspace.css": "235e770f3e2c3711"
+      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000"
     },
     "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
     "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
@@ -663,7 +659,6 @@
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/DesktopApp.tsx": "f70db6aea43439be",
       "src/pages/DesktopManuscriptCreationDialog.tsx": "d84868a623f27459"
     },
     "light": {
@@ -4104,24 +4099,6 @@
     "error": "恢复失败后原项目仍保留，关闭提示后重试成功，当前项目不变。"
   },
   {
-    "capturedAt": "2026-12-15T07:39:26.152Z",
-    "light": {
-      "image": "6eb8d295b74ff6a4",
-      "focused": 7
-    },
-    "dark": {
-      "image": "326dc67775dc061c",
-      "focused": 7
-    },
-    "scope": "settings-shortcuts",
-    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "files": {
-      "src/styles/panels/settings-modal.css": "58815c6b90d1e8f8"
-    },
-    "keyboard": "核对设置页签和搜索框焦点，800×600 下 140% 字号可关闭。",
-    "error": "此页为快捷键列表，冲突错误在录制对话框验证。"
-  },
-  {
     "scope": "creation-scheme",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
@@ -5260,5 +5237,90 @@
         }
       }
     ]
+  },
+  {
+    "scope": "palette-settings",
+    "spec": "tests/e2e-desktop/appearance.spec.ts",
+    "capturedAt": "2026-12-20T05:33:02.709Z",
+    "light": {
+      "image": "a16bf282ef482430",
+      "focused": 10
+    },
+    "dark": {
+      "image": "0a1be5243a2433ae",
+      "focused": 10
+    },
+    "files": {
+      "src/DesktopApp.tsx": "926e4860e908ba6f",
+      "src/components/settings/SettingsAppearanceTab.tsx": "8e5f9eea286e323e",
+      "src/pages/DesktopSettingsDialog.tsx": "264b5c9231c8811f",
+      "src/styles/panels/settings-modal.css": "e1ef342f4e5d6984",
+      "src/styles/tokens.css": "9ade9d92a3ec791b"
+    },
+    "keyboard": "方向键在墨色和青绿之间切换，检查亮暗单选焦点和重开选中项。",
+    "error": "写入失败保留会话选择，重试成功清除提示，见 useDesktopPalette.test.ts。",
+    "exceptions": {
+      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
+      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
+      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。"
+    }
+  },
+  {
+    "scope": "palette-d1",
+    "spec": "tests/e2e-desktop/appearance-rail.spec.ts",
+    "capturedAt": "2026-12-20T05:32:59.123Z",
+    "light": {
+      "image": "9546a8558380e262",
+      "focused": 5
+    },
+    "dark": {
+      "image": "c114a51876f6b2c0",
+      "focused": 5
+    },
+    "files": {
+      "src/styles/pages/app-shell-layout.css": "bef26374291ea4d7"
+    },
+    "keyboard": "Tab 聚焦对读时保留时间轴，Enter 切换，系统暗色下切回时间轴。",
+    "error": "悬停及焦点不能提前切换视图，始终保留当前项。"
+  },
+  {
+    "scope": "motion-context-menu",
+    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+    "capturedAt": "2026-12-20T05:33:11.806Z",
+    "light": {
+      "image": "2686ead956bacfd9",
+      "focused": 10
+    },
+    "dark": {
+      "image": "307c78b14e48fa8e",
+      "focused": 10
+    },
+    "files": {
+      "src/styles/foundation/context-menu.css": "1af9be6de411dd8d",
+      "src/styles/pages/desktop-transcription-workspace.css": "7f1e9ffe774fe4e9"
+    },
+    "keyboard": "检查转写右键菜单亮暗焦点、开关及界面焦点归还。",
+    "error": "关闭动画的菜单副本不参与交互，保留真实菜单背景。",
+    "exceptions": {
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。"
+    }
+  },
+  {
+    "scope": "microphone-unavailable",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-20T05:33:18.488Z",
+    "light": {
+      "image": "1d6c2fd3664917a8",
+      "focused": 1
+    },
+    "dark": {
+      "image": "9003401e16ae5a89",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/foundation/global-toast.css": "888f18f9d28c9650"
+    },
+    "keyboard": "亮暗检查错误提示关闭按钮可见焦点。",
+    "error": "没有麦克风时准确提示，关闭后可重试录音。"
   }
 ]

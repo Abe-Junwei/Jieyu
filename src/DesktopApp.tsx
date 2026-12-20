@@ -382,6 +382,7 @@ export function DesktopApp() {
                 isOpen={prefs.isSettingsOpen}
                 onClose={prefs.closeSettings}
                 locale={prefs.locale}
+                appearanceControl={prefs.appearanceControl}
                 themeMode={prefs.themeMode}
                 onThemeChange={prefs.setThemeMode}
                 onLocaleChange={prefs.handleLocaleChange}

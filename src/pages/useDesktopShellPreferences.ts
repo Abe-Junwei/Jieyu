@@ -12,45 +12,13 @@ import {
   type UiFontScaleMode,
 } from '../utils/panelAdaptiveLayout';
 import { useUiFontScaleRuntime } from '../hooks/ui/useUiFontScaleRuntime';
-import { syncDocumentDataTheme, THEME_MODE_STORAGE_KEY } from '../utils/theme';
-import type { ThemeMode } from '../components/settings/settingsConstants';
-
-function readLocalStorageValue(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function readInitialThemeMode(): ThemeMode {
-  const stored = readLocalStorageValue(THEME_MODE_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
-  return 'system';
-}
+import { useDesktopPalette } from './useDesktopPalette';
 
 export function useDesktopShellPreferences() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale());
-  const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialThemeMode);
+  const palette = useDesktopPalette();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(THEME_MODE_STORAGE_KEY, themeMode);
-    } catch {
-      // Ignore theme persistence failures and keep the current session theme.
-    }
-    syncDocumentDataTheme();
-    if (themeMode !== 'system') return;
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = () => {
-      syncDocumentDataTheme();
-    };
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, [themeMode]);
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -93,8 +61,7 @@ export function useDesktopShellPreferences() {
 
   return {
     locale,
-    themeMode,
-    setThemeMode,
+    ...palette,
     isSettingsOpen,
     openSettings: useCallback(() => setIsSettingsOpen(true), []),
     closeSettings: useCallback(() => setIsSettingsOpen(false), []),
