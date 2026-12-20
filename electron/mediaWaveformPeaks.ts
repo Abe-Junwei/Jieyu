@@ -1,5 +1,6 @@
 import { desktopAudioTimelineFilter, isDesktopVideoContainer } from './mediaAudioDecode';
 import { spawn } from 'node:child_process';
+import { watchDecoder } from './projectMedia';
 import {
   DESKTOP_PCM_SAMPLE_RATE as SAMPLE_RATE,
   DESKTOP_PCM_DURATION_TOLERANCE_SEC as DURATION_TOLERANCE_SEC,
@@ -94,6 +95,7 @@ function spawnDesktopPcm(command: string, file: string, durationSec: number, sig
     ],
     { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, signal },
   );
+  watchDecoder(child);
   const exit = new Promise<boolean>((resolve) => {
     child.on('error', () => resolve(false));
     child.once('close', (code) => resolve(code === 0));

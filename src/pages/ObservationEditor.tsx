@@ -54,6 +54,7 @@ export function ObservationEditor({
   const [preferred, setPreferred] = useState(intent === 'prefer' || !!record?.is_preferred);
   return (
     <form
+      data-project-close-draft={true}
       id={formId}
       onChange={begin}
       onKeyDownCapture={protectCompositionEnter}

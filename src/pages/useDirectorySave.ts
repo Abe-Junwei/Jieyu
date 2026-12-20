@@ -23,11 +23,15 @@ export function useDirectorySave(
   const [busy, setBusy] = useState(false);
   const [retrySave, setRetrySave] = useState<(() => void) | null>(null);
   const [failure, setFailure] = useState('');
+  const submitted = useRef<Promise<import('../desktop/projectClose').DraftResult> | null>(null);
   const run: DirectoryContext['run'] = (write) => {
-    void perform(write, crypto.randomUUID());
+    submitted.current = perform(write, crypto.randomUUID());
   };
-  const perform = async (write: Parameters<DirectoryContext['run']>[0], operationId: string) => {
-    if (lock.current || !snapshot) return;
+  const perform = async (
+    write: Parameters<DirectoryContext['run']>[0],
+    operationId: string,
+  ): Promise<import('../desktop/projectClose').DraftResult> => {
+    if (lock.current || !snapshot) return 'saveFailed';
     lock.current = true;
     clearToast();
     setBusy(true);
@@ -40,16 +44,17 @@ export function useDirectorySave(
       if (result?.switched) {
         model.setRecordOpen(false);
         focus(detailRef, '[role=switch]');
-        return;
+        return 'saved';
       }
       saved(result);
+      return 'saved';
     } catch (error) {
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         focus(detailRef, '.directory-recovery button');
         setRetrySave(() => () => {
-          void perform(write, operationId);
+          submitted.current = perform(write, operationId);
         });
-        return;
+        return 'saveUnknown';
       }
       setRetrySave(null);
       const message = error instanceof Error ? error.message : '';
@@ -64,7 +69,7 @@ export function useDirectorySave(
           'error',
         );
         focus(detailRef, '.form-delete-actions button');
-        return;
+        return 'saveFailed';
       }
       const blocked = nodes.find((node) => message.endsWith('language is in use: ' + node.id));
       setFailure(
@@ -79,10 +84,21 @@ export function useDirectorySave(
       );
       focus(detailRef, '[role=alert]');
       model.setRecordOpen(!!editing || model.recordOpen);
+      return 'saveFailed';
     } finally {
       lock.current = false;
       setBusy(false);
     }
   };
-  return { busy, retrySave, failure, setFailure, run };
+  const submitForClose = async (submitter: HTMLButtonElement) => {
+    submitted.current = null;
+    if (retrySave) retrySave();
+    else if (
+      submitter.form?.dataset.projectCloseDraft === 'true' &&
+      !submitter.matches(':disabled')
+    )
+      submitter.form.requestSubmit(submitter);
+    return submitted.current ?? ('invalid' as const);
+  };
+  return { busy, retrySave, failure, setFailure, run, submitForClose };
 }

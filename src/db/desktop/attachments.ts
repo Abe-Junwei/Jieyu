@@ -345,15 +345,33 @@ export function removeAttachmentLink(
 }
 
 let sweepTail: Promise<void> = Promise.resolve();
+let sweeping = 0;
+
+export function attachmentSweepPending() {
+  return sweeping > 0;
+}
 
 export function queueAttachmentSweep(work: Promise<void>): void {
+  sweeping++;
+  const end = () => {
+    sweeping--;
+  };
+  void work.then(end, end);
   sweepTail = sweepTail.catch(() => undefined).then(() => work);
+  // A background sweep can fail well before a close request observes its result.
+  void sweepTail.catch(() => undefined);
 }
 
 export async function attachmentSweepSettled(): Promise<void> {
   let pending = sweepTail;
   for (;;) {
-    await pending;
+    try {
+      await pending;
+    } catch (error) {
+      // Report once. An explicit retry must be able to sweep the pending rows again.
+      if (sweepTail === pending) sweepTail = Promise.resolve();
+      throw error;
+    }
     if (sweepTail === pending) return;
     pending = sweepTail;
   }

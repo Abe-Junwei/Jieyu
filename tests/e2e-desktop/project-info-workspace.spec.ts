@@ -233,7 +233,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(remove).toHaveClass(/panel-button--danger-subtle/);
             await remove.click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();
-            await expect(cancelRemoval).toBeFocused();
+            // This fixture references the language. Once the asynchronous check
+            // settles, the blocking notice takes focus and only Cancel remains.
+            await expect(
+              workspace.locator('.directory-content .dialog-field-error[role=alert]'),
+            ).toBeFocused();
+            await expect(
+              workspace.locator('.form-delete-actions button[type=submit]'),
+            ).toBeDisabled();
+            await expect(cancelRemoval).toBeEnabled();
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
             await capturePanelThemes(workspace, 'info-workspace-languages');

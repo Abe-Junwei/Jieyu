@@ -53,7 +53,8 @@
         "creation-language-groups",
         "project-language-distribution",
         "project-info-workspace",
-        "participant-profiles"
+        "participant-profiles",
+        "project-close"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -1181,6 +1182,24 @@
         "src/pages/ParticipantFieldsModel.ts",
         "src/styles/pages/participant-workspace.css",
         "src/styles/participantFields.css"
+      ]
+    },
+    {
+      "id": "project-close",
+      "testFile": "tests/e2e-desktop/project-close.spec.ts",
+      "testTitle": "project close workflow ${locale}",
+      "flagKeys": [
+        "desktopProjectCloseEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/DesktopProjectClose.tsx",
+        "src/pages/DesktopProjectCloseDialog.tsx",
+        "src/pages/useProjectCloseEditor.ts",
+        "src/desktop/projectClose.ts",
+        "src/styles/pages/desktop-project-close.css",
+        "electron/projectClose.ts",
+        "electron/projectMedia.ts"
       ]
     },
     {

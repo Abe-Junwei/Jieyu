@@ -16,6 +16,8 @@ type HeldLock = {
   token: string;
   timer: ReturnType<typeof setInterval>;
   lockDir: string;
+  removing?: { dev: number; ino: number };
+  retired?: true;
 };
 
 const heldByFolder = new Map<string, HeldLock>();
@@ -26,6 +28,7 @@ export function tryAcquireProjectLock(
 ): ProjectLockResult {
   const folder = path.resolve(projectDir);
   if (options.createFolder !== false) fs.mkdirSync(folder, { recursive: true });
+  if (heldByFolder.get(folder)?.retired) releaseProjectLock(folder);
   if (heldByFolder.has(folder)) return { ok: false, reason: 'busy' };
   const lockDir = path.join(folder, PROJECT_LOCK_NAME);
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -46,12 +49,18 @@ export function tryAcquireProjectLock(
     const timer = setInterval(() => {
       const held = heldByFolder.get(folder);
       if (held === undefined || held.token !== token) return;
+      if (held.retired) return releaseProjectLock(folder);
       try {
+        if (fs.readFileSync(path.join(lockDir, 'owner'), 'utf8') !== token) {
+          clearInterval(timer);
+          heldByFolder.delete(folder);
+          return;
+        }
         const now = new Date();
         fs.utimesSync(lockDir, now, now);
       } catch {
-        clearInterval(timer);
-        if (heldByFolder.get(folder)?.token === token) heldByFolder.delete(folder);
+        // A failed heartbeat is not proof of release. Keep the token so a
+        // subsequent close or retry can verify ownership after storage recovers.
       }
     }, UPDATE_MS);
     timer.unref();
@@ -61,20 +70,45 @@ export function tryAcquireProjectLock(
   return { ok: false, reason: 'busy' };
 }
 
-export function releaseProjectLock(projectDir: string): void {
+export function releaseProjectLock(projectDir: string, mode?: 'retire'): void {
   const folder = path.resolve(projectDir);
   const held = heldByFolder.get(folder);
   if (held === undefined) return;
+  // Only a superseded, already disconnected project can retire in the background.
+  // Its heartbeat retries cleanup without extending the lease on a closed database.
+  if (mode === 'retire') held.retired = true;
+  try {
+    removeOwnedLock(held);
+  } catch (error) {
+    if (held.retired) return;
+    throw error;
+  }
   clearInterval(held.timer);
   heldByFolder.delete(folder);
+}
+
+function removeOwnedLock(held: HeldLock): void {
   let owner = '';
   try {
     owner = fs.readFileSync(path.join(held.lockDir, 'owner'), 'utf8');
-  } catch {
-    return;
+  } catch (error) {
+    if (errorCode(error) !== 'ENOENT') throw error;
   }
-  if (owner !== held.token) return;
-  fs.rmSync(held.lockDir, { recursive: true, force: true });
+  // Keep our token and heartbeat available for retry until removal actually succeeds.
+  if (owner === held.token) {
+    const { dev, ino } = fs.statSync(held.lockDir);
+    held.removing = { dev, ino };
+    fs.rmSync(held.lockDir, { recursive: true, force: true });
+  } else if (!owner && held.removing) {
+    // A failed recursive remove may have unlinked our token already. Only
+    // finish the same, now empty directory. Never recurse into a replacement.
+    try {
+      const { dev, ino } = fs.statSync(held.lockDir);
+      if (dev === held.removing.dev && ino === held.removing.ino) fs.rmdirSync(held.lockDir);
+    } catch (error) {
+      if (errorCode(error) !== 'ENOENT') throw error;
+    }
+  }
 }
 
 export function releaseAllProjectLocks(): void {

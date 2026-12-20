@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T05:53:11.919Z",
-  "aggregate": "125a91c9aa8a176108eb2a4e0494f327f970488e1128d4583f8a4f537ccfcd45",
+  "generatedAt": "2026-12-20T07:42:03.279Z",
+  "aggregate": "2a9f8537357429a5c223527070d75c762020a0af9ed3217f3014b2fa22bb3ccb",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -34,7 +34,7 @@
     "src/styles/pages/app-shell-layout.css": "64d37df03fa65d660696295e35e416ee7daa24651a968bb29661144a213da28c",
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-collection-state.css": "1d7de52555d7f6cd4ea9ad4e247c16cb4d60a4de87bcdad467f47a761ed66ba6",
-    "src/styles/pages/desktop-dashboard.css": "e23b719c1a9292604f2ca6bc16f3c725fe2cd610e0e647d47661d2ce30cff1bf",
+    "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588ad9f68b654f5af8bc786b866cec95b1da516563322e70814",
     "src/styles/pages/desktop-fieldwork.css": "461cb68587bb58ab3e64c161c22566a92f44bb8c41849390ff5b217141b7e445",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-language-directory.css": "f85edbca12b4172818abba4e95e98b5f83797fbb650c7621538afeb28affd514",
@@ -45,6 +45,7 @@
     "src/styles/pages/desktop-paired-reading.css": "c220d21274fd02d10c10ebd87615708f059302d42ec2f2effbeb630d3f282723",
     "src/styles/pages/desktop-project-assets.css": "1d8cfb1796effa9a5b7fb960f578e5676dcb17a251c98b8a61d86b6bcfffe5e0",
     "src/styles/pages/desktop-project-center.css": "bc88771cdc2d67c937594e7ac163c42db51c1e2552438c90f9ef1df3d07e2738",
+    "src/styles/pages/desktop-project-close.css": "4605a09bd8d70731f02c6d669b0a48c5ed897f09784a1520e22bb8c4ec96f5ab",
     "src/styles/pages/desktop-project-creation.css": "f1a0704e7de7eda29fffaad80434282218d1d825c345ccc8799f6e0732ef0d8e",
     "src/styles/pages/desktop-project-info.css": "e101b033a9074f730d9e28ad09bacaa4bf159d39f05e2ed1ff581e7c34ed5fd8",
     "src/styles/pages/desktop-project-read.css": "ed929ec75a67f47aaae1964fe386d50c6e08ff56671c8b27481c974adc3b2c25",

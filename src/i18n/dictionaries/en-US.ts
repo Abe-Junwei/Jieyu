@@ -1,3 +1,4 @@
+import { projectCloseEn } from './projectClose';
 import { menuEn } from './interlocutorMenu';
 import { conflictEn } from './interlocutorConflict';
 import { filterEn } from './interlocutorFilter';
@@ -5,6 +6,7 @@ import { participantFieldEn } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  ...projectCloseEn,
   ...menuEn,
   ...conflictEn,
   ...filterEn,

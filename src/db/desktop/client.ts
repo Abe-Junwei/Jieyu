@@ -292,7 +292,7 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  */
 export function createDesktopClient(
   bridge: DesktopBridge,
-  options?: { inspectRepeatedEdit?: boolean },
+  options?: { inspectRepeatedEdit?: boolean; checkOnly?: () => boolean },
 ) {
   // A directory retry retains the same client and operation ID. Require a definitive
   // negative receipt before resending. Other callers keep their existing protocol.
@@ -329,6 +329,7 @@ export function createDesktopClient(
         const prior = await inspect().catch(() => null);
         if (prior?.status === 'committed') return prior.result as DesktopOperations[K]['output'];
         if (prior?.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN);
+        if (options.checkOnly?.() === true) throw new Error('edit not submitted');
       }
       previousEdit = key;
     }

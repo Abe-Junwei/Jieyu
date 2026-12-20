@@ -1,3 +1,4 @@
+import { runProjectTask } from './projectClose';
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import { CreationCatalog } from '../src/desktop/creationCatalog';
@@ -51,7 +52,7 @@ export function registerProjectCreationIpc(
           history.revokeOwner(owner);
         });
       }
-      return run(owner, ...args);
+      return runProjectTask(() => run(owner, ...args));
     });
   };
   const catalog = new CreationCatalog(assetsRoot);

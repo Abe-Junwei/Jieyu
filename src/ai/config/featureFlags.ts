@@ -173,6 +173,8 @@ const desktopLayerRecordsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true;
 
 export const featureFlags = {
+  desktopProjectCloseEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) === true,
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   desktopVideoAnnotationEnabled:

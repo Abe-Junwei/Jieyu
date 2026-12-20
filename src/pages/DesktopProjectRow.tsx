@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -17,6 +18,7 @@ export function DesktopProjectRow({
   onEdit,
   onRecover,
   menuLabel,
+  menuOpen,
 }: {
   entry: RecentProject;
   restored?: boolean;
@@ -29,21 +31,24 @@ export function DesktopProjectRow({
   onEdit?: () => void;
   onRecover: () => void;
   menuLabel: string;
+  menuOpen?: boolean;
 }) {
   const locale = useLocale();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const hasBothActions = !!onEdit && !!onMenu;
   const title = dashboardTitle(entry.displayTitle, locale);
   return (
     <div
-      className={`dashboard-project-row${current ? ' is-current' : ''}`}
+      className={`dashboard-project-row${current ? ' is-current' : ''}${hasBothActions ? ' dashboard-project-row--opened' : ''}`}
       tabIndex={-1}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu?.(e.currentTarget, e.clientX, e.clientY);
+        if (!busy) onMenu?.(menuButton.current ?? e.currentTarget, e.clientX, e.clientY);
       }}
       onKeyDown={(e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
           e.preventDefault();
-          onMenu?.(e.currentTarget);
+          if (!busy) onMenu?.(menuButton.current ?? e.currentTarget);
         }
       }}
     >
@@ -85,10 +90,16 @@ export function DesktopProjectRow({
         </IconTipTrigger>
       )}
       {onMenu && (
-        <IconTipTrigger label={menuLabel}>
+        <IconTipTrigger label={menuLabel} suspended={!!menuOpen}>
           <button
-            className="icon-btn dashboard-project-more"
+            ref={menuButton}
+            className={
+              hasBothActions
+                ? 'icon-btn dashboard-project-more dashboard-opened-project-menu'
+                : 'icon-btn dashboard-project-more'
+            }
             disabled={busy}
+            aria-expanded={menuOpen}
             aria-label={`${menuLabel} ${title}`}
             aria-haspopup="menu"
             onClick={(e) => onMenu?.(e.currentTarget)}

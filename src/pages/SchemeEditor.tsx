@@ -126,6 +126,7 @@ export function SchemeEditor({
   };
   return (
     <form
+      data-project-close-draft={true}
       ref={form}
       className="scheme-editor"
       onKeyDownCapture={protectCompositionEnter}

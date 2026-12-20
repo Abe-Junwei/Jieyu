@@ -40,7 +40,11 @@ export function DesktopRecentProjectsPage({
           <PanelButton variant="primary" disabled={actions.busy} onClick={onCreate}>
             {t(locale, 'app.dashboard.newProject')}
           </PanelButton>
-          <PanelButton disabled={actions.busy} onClick={() => void actions.choose()}>
+          <PanelButton
+            className="dashboard-open-project"
+            disabled={actions.busy}
+            onClick={() => void actions.choose()}
+          >
             {t(locale, 'app.dashboard.openFolder')}
           </PanelButton>
           {featureFlags.desktopVideoAnnotationEnabled && actions.openExchange && (

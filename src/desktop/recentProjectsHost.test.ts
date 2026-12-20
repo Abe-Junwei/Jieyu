@@ -1,13 +1,16 @@
-import { existsSync } from 'node:fs';
+import nodeFs, { existsSync } from 'node:fs';
 import { openConfiguredFixture } from '../test/desktopConfiguredFixture';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
+  closeDesktopSession,
+  liveDesktopSession,
   openDesktopSession as openProductionSession,
+  requireDesktopSession,
   resetDesktopSessions,
 } from '../db/desktop/projectSession';
 import {
@@ -16,6 +19,12 @@ import {
   type RecentProjectsResult,
 } from './recentProjectsHost';
 import { RecentProjectsStore } from './skeleton/recentProjects';
+import {
+  PROJECT_LOCK_NAME,
+  PROJECT_LOCK_STALE_MS,
+  projectFolderLockedByThisProcess,
+  tryAcquireProjectLock,
+} from './skeleton/projectLock';
 
 function openDesktopSession(...args: Parameters<typeof openProductionSession>) {
   if (!existsSync(path.join(args[0], 'project.sqlite'))) openConfiguredFixture(args[0]).close();
@@ -148,6 +157,50 @@ it('opens an authorized recent project only after checking its identity, then re
   expect(() => callDesktopSession(current.sessionId, 'project.get', {})).toThrow('expired');
 });
 
+it.each(['EACCES', 'EIO'])(
+  'returns the new session and retries the retired lock after %s reading its owner',
+  async (code) => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { entry, current } = await recentWithAnotherSession();
+      const old = liveDesktopSession()!;
+      const oldDb = requireDesktopSession(current.sessionId).db;
+      const owner = path.join(old.folder, PROJECT_LOCK_NAME, 'owner');
+      const originalRead = nodeFs.readFileSync;
+      const read = vi.spyOn(nodeFs, 'readFileSync').mockImplementation((file, options) => {
+        if (file === owner) throw Object.assign(Error('owner unavailable'), { code });
+        return originalRead(file, options);
+      });
+      const result = (await invoke(
+        'open-recent-project',
+        entry.projectId,
+        entry.absolutePath,
+        current.sessionId,
+      )) as { sessionId: string };
+      expect(liveDesktopSession()?.sessionId).toBe(result.sessionId);
+      expect(callDesktopSession(result.sessionId, 'project.get', {})).toMatchObject({
+        id: entry.projectId,
+      });
+      expect(() => callDesktopSession(current.sessionId, 'project.get', {})).toThrow('expired');
+      expect(() => oldDb.prepare('SELECT 1')).toThrow();
+      expect(projectFolderLockedByThisProcess(old.folder)).toBe(true);
+      expect(tryAcquireProjectLock(old.folder)).toMatchObject({ ok: false });
+      read.mockRestore();
+      if (code === 'EIO') {
+        vi.advanceTimersByTime(PROJECT_LOCK_STALE_MS / 2);
+        expect(projectFolderLockedByThisProcess(old.folder)).toBe(false);
+        expect(existsSync(owner)).toBe(false);
+      }
+      expect(liveDesktopSession()?.sessionId).toBe(result.sessionId);
+      const reopened = openDesktopSession(old.folder, [old.folder]);
+      expect(callDesktopSession(reopened.sessionId, 'project.get', {})).not.toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  },
+);
+
 it('keeps the old session and never recreates a missing recent project', async () => {
   const { entry, current } = await recentWithAnotherSession();
   await fs.rm(folder, { recursive: true });
@@ -249,6 +302,14 @@ it('skips startup recovery when a project is already open, even if it later clos
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
   resetDesktopSessions();
   expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
+});
+
+it('keeps the recent record without opening it when the first startup check follows explicit close', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const original = await invoke('remember-current-project', sessionId);
+  closeDesktopSession(sessionId);
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('list-recent-projects')).toEqual(original);
 });
 
 it('preserves an unreadable recent list and returns an explicit startup failure', async () => {

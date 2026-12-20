@@ -107,7 +107,11 @@
     "exchange.releaseImport": ["exchange.releaseImport|roles|desktop:call"],
     "history.drop": ["history.drop|undo|desktop:call"],
     "history.jump": ["history.jump|multiple|desktop:call"],
-    "history.readSummary": ["history.readSummary|shared|desktop:call"],
+    "history.readSummary": [
+      "history.readSummary|shared|desktop:call",
+      "history.readSummary|inspect|desktop:inspect-project-close",
+      "history.readSummary|release|desktop:close-project-session"
+    ],
     "history.redo": ["history.redo|redo|desktop:call"],
     "history.state": ["history.state|shared|desktop:call"],
     "history.undo": ["history.undo|undo|desktop:call"],
@@ -2914,6 +2918,24 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "history.readSummary|inspect|desktop:inspect-project-close": {
+      "method": "history.readSummary",
+      "branch": "inspect",
+      "entry": "desktop:inspect-project-close",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.history.readSummary.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.queries.ts"
+    },
+    "history.readSummary|release|desktop:close-project-session": {
+      "method": "history.readSummary",
+      "branch": "release",
+      "entry": "desktop:close-project-session",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.history.readSummary.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.queries.ts"
     }
   },
   "writerCases": {
@@ -8170,6 +8192,210 @@
     "src/db/desktop/projectAssetPurgeSensitivity.ts#protection|domain-call:readCommittedHistory": {
       "count": 1,
       "cases": ["assets.purge|manual|desktop:call"]
+    },
+    "electron/projectClose.ts#runProjectTask|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#inspect.live|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#inspect.closed|domain-call:lastClosedDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#inspect|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#inspect.books|domain-call:readCommittedHistory": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#inspect.busy|domain-call:desktopSessionBusy": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectClose.ts#release|domain-call:releaseDesktopMediaSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#release|domain-call:stopProjectMedia": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#release|domain-call:resetProjectTranscriptions": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#release|domain-call:stopLocalWhisper": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#release|domain-call:expireAndSweepAttachments": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#release|domain-call:closeDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt.epoch|domain-call:desktopSessionEpoch": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:attachmentSweepSettled": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:desktopSessionEpoch": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:beginDesktopSessionClose": {
+      "count": 2,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:lastClosedDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#attempt.state|domain-call:desktopSessionBusy": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/desktop/projectClose.ts#requestProjectClose.session|domain-call:readOpenProjectSession": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "src/desktop/projectClose.ts#createProjectCloseFlow.run|commit:run": {
+      "count": 3,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/desktop/projectClose.ts#createProjectCloseFlow|commit:run": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#installMediaProtocol.signal|domain-call:mediaSignal": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#installMediaProtocol.stream|domain-call:mediaRangeStream": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#handle|domain-call:runProjectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/main.ts#registerIpc|domain-call:projectTask": {
+      "count": 2,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/main.ts#registerIpc|ipc:'desktop:inspect-project-close'": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/main.ts#registerIpc|domain-call:inspectProjectClose": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/main.ts#registerIpc|ipc:'desktop:close-project-session'": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#registerIpc|domain-call:closeProjectSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#registerIpc.result|domain-call:closeProjectSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#openWindow|domain-call:pendingProjectClose": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#<module>|domain-call:pendingProjectClose": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectAssetIpc.ts#registerProjectAssetIpc|domain-call:projectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectCentersIpc.ts#registerProjectCentersIpc|domain-call:runProjectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/projectCreationIpc.ts#registerProjectCreationIpc.register|domain-call:runProjectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/videoExchangeIpc.ts#registerVideoExchangeIpc|domain-call:projectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "electron/videoProxyIpc.ts#registerVideoProxyIpc|domain-call:projectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "src/db/desktop/projectSession.ts#desktopSessionBusy|domain-call:attachmentSweepPending": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "src/db/desktop/projectSession.ts#desktopSessionBusy|domain-call:projectWriteBarrierActive": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]
+    },
+    "src/db/desktop/projectSession.ts#closeDesktopSession|domain-call:resetExchangePathGrants": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/db/desktop/projectSession.ts#closeDesktopSession|domain-call:releaseDesktopMediaSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/desktop/recentProjectsHost.ts#registerRecentProjectsHost|domain-call:lastClosedDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/mediaSpectrogram.ts#decodeWaveformSamples.{ stdout }|domain-call:watchMediaCommand": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/mediaSpectrogram.ts#decodeSpectrogramTile.{ stdout }|domain-call:watchMediaCommand": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/mediaVideo.ts#inspectDesktopVideo.result|domain-call:watchMediaCommand": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/vendorRaw.ts#vendorRawTimeline.{ stdout }|domain-call:watchMediaCommand": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/videoFrameIndex.ts#readVideoFrameIndex.{ stdout, stderr }|domain-call:watchMediaCommand": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/mediaWaveformPeaks.ts#spawnDesktopPcm|domain-call:watchDecoder": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/desktop/skeleton/projectLock.ts#removeOwnedLock|file:rmSync": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
     }
   },
   "decisions": [
@@ -9037,7 +9263,7 @@
     "desktop:flush-close-result": "openWindow / settleTextClose：useDesktopWorkspaceTextDraft → useDesktopDraftGuard.flushForClose，保存／阻断／重试／取消／显式丢弃，回报本身不写",
     "desktop:project-center": "ProjectCenterHost.run → projectCenterAccess；逐动作见 branches",
     "desktop:open-session": "settleThenOpen → openUserProjectSession，锁、开库、清理、登记最近",
-    "desktop:close-session": "expireAndSweepAttachments → closeDesktopSession，释放历史与媒体会话",
+    "desktop:close-session": "兼容旧入口，经 closeProjectSession 统一检查与释放。",
     "desktop:open-exchange-copy": "openDesktopManuscriptPackage → openPreparedDesktopSession，新目录解包／取消／切会话",
     "desktop:list-backups": "读取每日备份清单",
     "desktop:list-source-alignment-backups": "读取换源备份清单",
@@ -9097,7 +9323,9 @@
     "desktop:distribution-config": "可信主框架读取设备级地名服务摘要，不返回原始凭据",
     "desktop:distribution-set-config": "可信主框架写入或清除设备级加密偏好，不操作项目库",
     "desktop:distribution-basemap": "可信主框架读取设备级底图摘要，不返回瓦片模板",
-    "desktop:distribution-set-basemap": "可信主框架保存或移除设备级加密底图连接"
+    "desktop:distribution-set-basemap": "可信主框架保存或移除设备级加密底图连接",
+    "desktop:inspect-project-close": "项目关闭预检，读取本次各作用域历史及任务，保留重做栈。",
+    "desktop:close-project-session": "仅按目标会话终止历史。读回执与释放前检查不写项目内容。释放实测见 electron/projectClose.test.ts。"
   },
   "branches": {
     "desktop:call/contract": "同步默认 withHistoryTransaction → runContract，按 handlers 的批次及目标查需求矩阵同名行。coordinated 逐项替代外层；clear 在写前取宿主，成功后 interruptHistory。失败回滚；无变化、重投、冲突、丢回复与无回执方法分验。",

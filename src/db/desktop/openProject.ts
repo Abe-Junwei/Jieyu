@@ -49,7 +49,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface DesktopProject {
   readonly db: SqliteDatabase;
-  close(): void;
+  close(mode?: 'retire'): void;
   manuscripts: {
     create(input: ManuscriptCreate): Manuscript;
     get(id: string): Manuscript | null;
@@ -148,9 +148,11 @@ export function openProject(
       db.close();
       throw error;
     }
-    return bindProject(db, folder, () => {
-      db.close();
-      releaseProjectLock(folder);
+    let connectionClosed = false;
+    return bindProject(db, folder, (mode) => {
+      if (!connectionClosed) db.close();
+      connectionClosed = true;
+      releaseProjectLock(folder, mode);
     });
   } catch (error) {
     releaseProjectLock(folder);
@@ -174,7 +176,11 @@ function assertNoCreationMarker(folder: string): void {
   }
 }
 
-function bindProject(db: SqliteDatabase, folder: string, close: () => void): DesktopProject {
+function bindProject(
+  db: SqliteDatabase,
+  folder: string,
+  close: DesktopProject['close'],
+): DesktopProject {
   return {
     db,
     close,

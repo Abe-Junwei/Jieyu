@@ -1,3 +1,11 @@
+import {
+  closeProjectSession,
+  inspectProjectClose,
+  pendingProjectClose,
+  projectTask,
+  runProjectTask,
+} from './projectClose';
+import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
 import { basemapPreferences, placeSearchPreferences } from './distributionPreferences';
 import { featureFlags } from '../src/ai/config/featureFlags';
@@ -59,7 +67,10 @@ import {
   reopenLockedSqliteStorage,
   writeProjectLibraryMarker,
 } from '@sqlite-host';
-import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
+import {
+  callDesktopSession,
+  callDesktopSessionWithVerifiedFiles,
+} from '../src/db/desktop/desktopCall';
 import { probeDesktopMedia } from './mediaProbe';
 import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
@@ -81,7 +92,6 @@ import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile'
 import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
-  closeDesktopSession,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -220,13 +230,14 @@ function installMediaProtocol(ffmpeg: string | null): void {
     if (!filePath || !fs.existsSync(filePath)) {
       return new Response(null, { status: 404 });
     }
+    const signal = mediaSignal(request.signal);
     if (url.searchParams.get('video-frame-index') === '1') {
-      return Response.json(await readVideoFrameIndex(ffprobe, filePath, request.signal), {
+      return Response.json(await readVideoFrameIndex(ffprobe, filePath, signal), {
         headers: { 'Cache-Control': 'no-store' },
       });
     }
     if (url.searchParams.get('video-info') === '1') {
-      return Response.json(await inspectDesktopVideo(ffmpeg, filePath, request.signal), {
+      return Response.json(await inspectDesktopVideo(ffmpeg, filePath, signal), {
         headers: { 'Cache-Control': 'no-store' },
       });
     }
@@ -234,7 +245,7 @@ function installMediaProtocol(ffmpeg: string | null): void {
       const durationSec = desktopWaveformDuration(path.basename(url.pathname));
       if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
       try {
-        return new Response(streamDesktopVadPcm(ffmpeg, filePath, durationSec, request.signal), {
+        return new Response(streamDesktopVadPcm(ffmpeg, filePath, durationSec, signal), {
           headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' },
         });
       } catch {
@@ -246,13 +257,27 @@ function installMediaProtocol(ffmpeg: string | null): void {
       if (duration === null || ffmpeg === null) return new Response(null, { status: 404 });
       const start = Number(url.searchParams.get('start'));
       const length = Number(url.searchParams.get('length'));
-      if (!Number.isSafeInteger(start) || start < 0 || start >= duration ||
-          !Number.isSafeInteger(length) || length < 1 || length > 34) {
+      if (
+        !Number.isSafeInteger(start) ||
+        start < 0 ||
+        start >= duration ||
+        !Number.isSafeInteger(length) ||
+        length < 1 ||
+        length > 34
+      ) {
         return new Response(null, { status: 400 });
       }
       try {
-        const pcm = await decodeWaveformSamples(ffmpeg, filePath, start, Math.min(length, duration - start), request.signal);
-        return new Response(pcm, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+        const pcm = await decodeWaveformSamples(
+          ffmpeg,
+          filePath,
+          start,
+          Math.min(length, duration - start),
+          signal,
+        );
+        return new Response(pcm, {
+          headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' },
+        });
       } catch {
         return new Response(null, { status: 422 });
       }
@@ -264,15 +289,30 @@ function installMediaProtocol(ffmpeg: string | null): void {
       const length = Number(url.searchParams.get('length'));
       const columns = Number(url.searchParams.get('columns'));
       if (
-        !Number.isFinite(start) || start < 0 || start >= duration ||
-        !Number.isFinite(length) || length < 0.125 || length > 256 ||
-        !Number.isSafeInteger(columns) || columns < 16 || columns > 4096
+        !Number.isFinite(start) ||
+        start < 0 ||
+        start >= duration ||
+        !Number.isFinite(length) ||
+        length < 0.125 ||
+        length > 256 ||
+        !Number.isSafeInteger(columns) ||
+        columns < 16 ||
+        columns > 4096
       ) {
         return new Response(null, { status: 400 });
       }
       try {
-        const png = await decodeSpectrogramTile(ffmpeg, filePath, start, Math.min(length, duration - start), columns, request.signal);
-        return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=600' } });
+        const png = await decodeSpectrogramTile(
+          ffmpeg,
+          filePath,
+          start,
+          Math.min(length, duration - start),
+          columns,
+          signal,
+        );
+        return new Response(png, {
+          headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=600' },
+        });
       } catch {
         return new Response(null, { status: 422 });
       }
@@ -281,7 +321,7 @@ function installMediaProtocol(ffmpeg: string | null): void {
       const durationSec = desktopWaveformDuration(path.basename(url.pathname));
       if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
       try {
-        return Response.json(await decodeDesktopWaveform(ffmpeg, filePath, durationSec, request.signal), {
+        return Response.json(await decodeDesktopWaveform(ffmpeg, filePath, durationSec, signal), {
           headers: { 'Cache-Control': 'no-store' },
         });
       } catch {
@@ -308,7 +348,7 @@ function installMediaProtocol(ffmpeg: string | null): void {
     if (length === 0) {
       return new Response(null, { status: slice.status, headers });
     }
-    const stream = fs.createReadStream(filePath, { start: slice.start, end: slice.end });
+    const stream = mediaRangeStream(filePath, slice.start, slice.end);
     return new Response(Readable.toWeb(stream) as unknown as BodyInit, {
       status: slice.status,
       headers,
@@ -342,6 +382,7 @@ async function readStoredSecret(): Promise<string | null> {
 function handle<T extends unknown[]>(channel: string, listener: (...args: T) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: T) => {
     void event;
+    if (channel.startsWith('desktop:')) return runProjectTask(() => listener(...args));
     return listener(...args);
   });
 }
@@ -487,35 +528,49 @@ function registerIpc(ffmpeg: string | null): void {
         throw Error('invalid project language');
       }
     };
-    ipcMain.handle('desktop:distribution-tile', async (event, sessionId, id, path, connectionKey) => {
-      requireMapLanguage(event, sessionId, id);
-      const connection = await tilePreferences.read();
-      if (!connection || tilePreferences.summarize(connection)?.key !== connectionKey)
-        throw Error('basemap connection changed');
-      requireMapLanguage(event, sessionId, id);
-      return maps.tile(connection, path);
-    });
+    ipcMain.handle(
+      'desktop:distribution-tile',
+      async (event, sessionId, id, path, connectionKey) => {
+        requireMapLanguage(event, sessionId, id);
+        const connection = await tilePreferences.read();
+        if (!connection || tilePreferences.summarize(connection)?.key !== connectionKey)
+          throw Error('basemap connection changed');
+        requireMapLanguage(event, sessionId, id);
+        return maps.tile(connection, path);
+      },
+    );
     const placeConfig = async (
-      event: IpcMainInvokeEvent, sessionId: unknown, id: unknown, expected: { provider?: unknown; endpoint?: unknown } | null,
+      event: IpcMainInvokeEvent,
+      sessionId: unknown,
+      id: unknown,
+      expected: { provider?: unknown; endpoint?: unknown } | null,
     ) => {
       requireMapLanguage(event, sessionId, id);
       const config = await placePreferences.read();
-      if (config?.provider !== expected?.provider ||
-          (config?.provider === 'nominatim' && config.endpoint !== expected?.endpoint)) {
+      if (
+        config?.provider !== expected?.provider ||
+        (config?.provider === 'nominatim' && config.endpoint !== expected?.endpoint)
+      ) {
         throw Error('place search provider changed');
       }
       return config;
     };
-    ipcMain.handle('desktop:distribution-search', async (event, sessionId, id, query, locale, expected) => {
-      const config = await placeConfig(event, sessionId, id, expected);
-      requireMapLanguage(event, sessionId, id);
-      return maps.search(config, query, locale);
-    });
-    ipcMain.handle('desktop:distribution-reverse', async (event, sessionId, id, latitude, longitude, locale, expected) => {
-      const config = await placeConfig(event, sessionId, id, expected);
-      requireMapLanguage(event, sessionId, id);
-      return maps.reverse(config, latitude, longitude, locale);
-    });
+    ipcMain.handle(
+      'desktop:distribution-search',
+      async (event, sessionId, id, query, locale, expected) => {
+        const config = await placeConfig(event, sessionId, id, expected);
+        requireMapLanguage(event, sessionId, id);
+        return maps.search(config, query, locale);
+      },
+    );
+    ipcMain.handle(
+      'desktop:distribution-reverse',
+      async (event, sessionId, id, latitude, longitude, locale, expected) => {
+        const config = await placeConfig(event, sessionId, id, expected);
+        requireMapLanguage(event, sessionId, id);
+        return maps.reverse(config, latitude, longitude, locale);
+      },
+    );
   }
   ipcMain.on('desktop:history-menu', (event, label: unknown) => {
     if (!trustedHelpSender(event)) return;
@@ -526,7 +581,9 @@ function registerIpc(ffmpeg: string | null): void {
   registerVideoProxyIpc(
     ffmpeg,
     trustedHelpSender,
-    app.isPackaged ? null : path.join(path.dirname(fileURLToPath(import.meta.url)), 'proresRawHelper'),
+    app.isPackaged
+      ? null
+      : path.join(path.dirname(fileURLToPath(import.meta.url)), 'proresRawHelper'),
   );
   registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
   registerProjectCentersIpc(app.getPath('userData'), trustedHelpSender, async (folder) => {
@@ -550,35 +607,38 @@ function registerIpc(ffmpeg: string | null): void {
     onProjectOpened,
     rememberOpened,
   );
-  ipcMain.handle('desktop:open-exchange-copy', async (event: IpcMainInvokeEvent) => {
-    if (!trustedHelpSender(event)) throw new Error('invalid exchange request');
-    const window = BrowserWindow.fromWebContents(event.sender);
-    if (!window) return { cancelled: true };
-    const epoch = desktopSessionEpoch();
-    const picked = await dialog.showOpenDialog(window, {
-      properties: ['openFile'],
-      filters: [{ name: 'Jieyu', extensions: ['jyt', 'jym'] }],
-    });
-    const file = picked.filePaths[0];
-    if (picked.canceled || file === undefined || desktopSessionEpoch() !== epoch)
-      return { cancelled: true };
-    const destination = await dialog.showOpenDialog(window, {
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    const folder = destination.filePaths[0];
-    if (destination.canceled || folder === undefined || desktopSessionEpoch() !== epoch)
-      return { cancelled: true };
-    const resolved = path.resolve(folder);
-    const opened = await settleThenOpen(() => {
-      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
-      openDesktopManuscriptPackage(resolved, file);
-      return openPreparedDesktopSession(resolved, [resolved], {
-        dir: projectBackupDir(app.getPath('userData'), resolved),
+  ipcMain.handle(
+    'desktop:open-exchange-copy',
+    projectTask(async (event: IpcMainInvokeEvent) => {
+      if (!trustedHelpSender(event)) throw new Error('invalid exchange request');
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window) return { cancelled: true };
+      const epoch = desktopSessionEpoch();
+      const picked = await dialog.showOpenDialog(window, {
+        properties: ['openFile'],
+        filters: [{ name: 'Jieyu', extensions: ['jyt', 'jym'] }],
       });
-    });
-    onProjectOpened(opened.sessionId);
-    return rememberOpened(opened);
-  });
+      const file = picked.filePaths[0];
+      if (picked.canceled || file === undefined || desktopSessionEpoch() !== epoch)
+        return { cancelled: true };
+      const destination = await dialog.showOpenDialog(window, {
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      const folder = destination.filePaths[0];
+      if (destination.canceled || folder === undefined || desktopSessionEpoch() !== epoch)
+        return { cancelled: true };
+      const resolved = path.resolve(folder);
+      const opened = await settleThenOpen(() => {
+        if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+        openDesktopManuscriptPackage(resolved, file);
+        return openPreparedDesktopSession(resolved, [resolved], {
+          dir: projectBackupDir(app.getPath('userData'), resolved),
+        });
+      });
+      onProjectOpened(opened.sessionId);
+      return rememberOpened(opened);
+    }),
+  );
   ipcMain.handle(
     'desktop:open-help',
     (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {
@@ -613,28 +673,46 @@ function registerIpc(ffmpeg: string | null): void {
     return rememberOpened(opened);
   });
 
-  handle('desktop:close-session', async (sessionId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    desktopSessionFolder(sessionId);
-    resetProjectTranscriptions();
-    void stopLocalWhisper();
-    await expireAndSweepAttachments(trashFile);
-    closeDesktopSession(sessionId);
-    releaseDesktopMediaSession(sessionId);
+  const closeTarget = (event: IpcMainInvokeEvent, id: unknown) => {
+    if (!trustedHelpSender(event) || typeof id !== 'string' || !id)
+      throw new Error('invalid close target');
+    return id;
+  };
+  ipcMain.handle('desktop:inspect-project-close', (event, id: unknown) =>
+    inspectProjectClose(closeTarget(event, id)),
+  );
+  ipcMain.handle('desktop:close-project-session', (event, id: unknown, allowHistory: unknown) =>
+    closeProjectSession(closeTarget(event, id), allowHistory === true, trashFile),
+  );
+  ipcMain.handle('desktop:close-session', async (event, id: unknown) => {
+    const result = await closeProjectSession(closeTarget(event, id), true, trashFile);
+    if (result.state === 'stale') throw new Error('project session expired');
+    if (result.state !== 'closed') throw new Error('project session ' + result.state);
     return { closed: true };
   });
 
-  handle('desktop:media-url', async (sessionId: unknown, mediaId: unknown, manuscriptId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
-    if (manuscriptId !== undefined && (typeof manuscriptId !== 'string' || manuscriptId.length === 0))
-      throw new Error('invalid manuscript');
-    if (manuscriptId !== undefined) {
-      const proxy = await emergencyVideoProxyUrl(sessionId, manuscriptId, mediaId, ffmpeg !== null);
-      if (proxy) return proxy;
-    }
-    return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null, manuscriptId);
-  });
+  handle(
+    'desktop:media-url',
+    async (sessionId: unknown, mediaId: unknown, manuscriptId: unknown) => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
+      if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
+      if (
+        manuscriptId !== undefined &&
+        (typeof manuscriptId !== 'string' || manuscriptId.length === 0)
+      )
+        throw new Error('invalid manuscript');
+      if (manuscriptId !== undefined) {
+        const proxy = await emergencyVideoProxyUrl(
+          sessionId,
+          manuscriptId,
+          mediaId,
+          ffmpeg !== null,
+        );
+        if (proxy) return proxy;
+      }
+      return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null, manuscriptId);
+    },
+  );
 
   handle('desktop:list-backups', (sessionId: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
@@ -653,33 +731,40 @@ function registerIpc(ffmpeg: string | null): void {
     return { backups };
   });
 
-  handle('desktop:restore-source-alignment-backup', async (sessionId: unknown, operationId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    if (typeof operationId !== 'string' || operationId.length === 0) {
-      throw new Error('empty backup operationId');
-    }
-    const folder = desktopSessionFolder(sessionId);
-    const picked = await dialog.showOpenDialog({
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    const destination = picked.filePaths[0];
-    if (destination === undefined) return { cancelled: true };
-    desktopSessionFolder(sessionId);
-    const restored = await restoreSourceAlignmentBackup({
-      backupDir: projectBackupDir(app.getPath('userData'), folder),
-      projectFolder: folder,
-      operationId,
-      destination,
-    });
-    grantRestoredProject(sessionId, restored.folder);
-    return { folder: restored.folder };
-  });
+  handle(
+    'desktop:restore-source-alignment-backup',
+    async (sessionId: unknown, operationId: unknown) => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
+      if (typeof operationId !== 'string' || operationId.length === 0) {
+        throw new Error('empty backup operationId');
+      }
+      const folder = desktopSessionFolder(sessionId);
+      const picked = await dialog.showOpenDialog({
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      const destination = picked.filePaths[0];
+      if (destination === undefined) return { cancelled: true };
+      desktopSessionFolder(sessionId);
+      const restored = await restoreSourceAlignmentBackup({
+        backupDir: projectBackupDir(app.getPath('userData'), folder),
+        projectFolder: folder,
+        operationId,
+        destination,
+      });
+      grantRestoredProject(sessionId, restored.folder);
+      return { folder: restored.folder };
+    },
+  );
 
   const completionAborts = new Map<string, AbortController>();
-  handle('desktop:source-alignment-cancel-completion', (sessionId: unknown, operationId: unknown) => {
-    if (typeof sessionId !== 'string' || typeof operationId !== 'string') throw new Error('invalid cancel');
-    completionAborts.get(`${sessionId}:${operationId}`)?.abort();
-  });
+  handle(
+    'desktop:source-alignment-cancel-completion',
+    (sessionId: unknown, operationId: unknown) => {
+      if (typeof sessionId !== 'string' || typeof operationId !== 'string')
+        throw new Error('invalid cancel');
+      completionAborts.get(`${sessionId}:${operationId}`)?.abort();
+    },
+  );
 
   handle(
     'desktop:source-alignment-complete-with-backup',
@@ -893,8 +978,14 @@ function registerIpc(ffmpeg: string | null): void {
   });
   handle('desktop:transcribe-project', (sessionId: unknown, input: unknown) => {
     if (typeof sessionId !== 'string') throw new Error('empty session');
-    return transcribeProject(sessionId, input as ProjectTranscriptionInput, ffmpeg === null ? undefined :
-      (file, start, end, rate, channels, signal) => decodeTranscriptionAudio(ffmpeg, file, start, end, rate, channels, signal));
+    return transcribeProject(
+      sessionId,
+      input as ProjectTranscriptionInput,
+      ffmpeg === null
+        ? undefined
+        : (file, start, end, rate, channels, signal) =>
+            decodeTranscriptionAudio(ffmpeg, file, start, end, rate, channels, signal),
+    );
   });
   handle('desktop:cancel-project-transcription', (sessionId: unknown, requestId: unknown) => {
     if (typeof sessionId !== 'string' || typeof requestId !== 'string')
@@ -903,20 +994,29 @@ function registerIpc(ffmpeg: string | null): void {
   });
 
   registerProjectAssetIpc(ffmpeg);
-  ipcMain.handle('desktop:call', async (event, sessionId: unknown, method: unknown, args: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
-    trackAssetWindow(event.sender);
-    await waitForProjectWriteBarrier(sessionId, method);
-    return callDesktopSessionWithVerifiedFiles(
-      sessionId, method, args, trashFile, event.sender.id,
-      () => !event.sender.isDestroyed(),
-      (file) => probeSourceMediaDuration(ffmpeg, file),
-      ffmpeg === null
-        ? undefined
-        : (file, signal) => probeDesktopMedia(ffmpeg, file, signal),
-    );
-  });
+  ipcMain.handle(
+    'desktop:call',
+    projectTask(
+      async (event: IpcMainInvokeEvent, sessionId: unknown, method: unknown, args: unknown) => {
+        if (typeof sessionId !== 'string' || sessionId.length === 0)
+          throw new Error('empty session');
+        if (typeof method !== 'string' || method.length === 0)
+          throw new Error('empty desktop call');
+        trackAssetWindow(event.sender);
+        await waitForProjectWriteBarrier(sessionId, method);
+        return callDesktopSessionWithVerifiedFiles(
+          sessionId,
+          method,
+          args,
+          trashFile,
+          event.sender.id,
+          () => !event.sender.isDestroyed(),
+          (file) => probeSourceMediaDuration(ffmpeg, file),
+          ffmpeg === null ? undefined : (file, signal) => probeDesktopMedia(ffmpeg, file, signal),
+        );
+      },
+    ),
+  );
 
   handle('skeleton:open-project', (folder: unknown) => {
     if (typeof folder !== 'string' || folder.length === 0) throw new Error('empty folder');
@@ -1032,14 +1132,19 @@ async function openWindow(): Promise<BrowserWindow> {
       loadedOnce = true;
       return;
     }
-    void expireAndSweepAttachments(trashFile).finally(() => {
-      const abandoned = abandonDesktopSession();
-      if (abandoned !== null) releaseDesktopMediaSession(abandoned);
-    });
+    void Promise.resolve(pendingProjectClose())
+      .then(() => expireAndSweepAttachments(trashFile))
+      .finally(() => {
+        const abandoned = abandonDesktopSession();
+        if (abandoned !== null) releaseDesktopMediaSession(abandoned);
+      });
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url === 'https://locationiq.com/' || url === 'https://my.locationiq.com/' ||
-        url === 'https://www.openstreetmap.org/copyright')
+    if (
+      url === 'https://locationiq.com/' ||
+      url === 'https://my.locationiq.com/' ||
+      url === 'https://www.openstreetmap.org/copyright'
+    )
       void shell.openExternal(url).catch(() => {});
     return { action: 'deny' };
   });
@@ -1401,6 +1506,7 @@ app.on('before-quit', (event) => {
   quitFlight = quitAfterWindows(
     windows.map((win) => ({ close: () => closeForQuit(win) })),
     async () => {
+      await pendingProjectClose();
       resetProjectTranscriptions();
       await stopLocalWhisper();
       // Leave failed cleanups queued for the next open without blocking application quit.

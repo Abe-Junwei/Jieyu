@@ -108,14 +108,15 @@ jobs:
         env:
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
         run: npm run test:e2e:desktop-project -- --grep 'project information workspace'
-      - name: Participant profiles and interlocutor assignment
+      - name: Participant profiles, interlocutor assignment and project close
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_PARTICIPANTS_ENABLED: '1'
           VITE_DESKTOP_INTERLOCUTORS_ENABLED: '1'
+          VITE_DESKTOP_PROJECT_CLOSE_ENABLED: '1'
           VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment'
+        run: npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment|project close workflow'
       - name: Fieldwork metadata UI (previous layout, online enabled)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

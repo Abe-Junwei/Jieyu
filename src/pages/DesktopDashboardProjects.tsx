@@ -8,6 +8,7 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipTrigger } from '../components/ui/IconTip';
+import { requestProjectClose } from '../desktop/projectClose';
 import type { OpenedProject } from '../desktop/openProjectSession';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
@@ -40,15 +41,27 @@ export function DesktopDashboardProjects({
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
     entry: RecentProject;
+    openedTrigger?: HTMLElement;
     x: number;
     y: number;
   } | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
   const [removeError, setRemoveError] = useState('');
-  const showMenu = (entry: RecentProject, target: HTMLElement, x?: number, y?: number) => {
+  const showMenu = (
+    entry: RecentProject,
+    target: HTMLElement,
+    x?: number,
+    y?: number,
+    opened = false,
+  ) => {
     target.focus();
     const r = target.getBoundingClientRect();
-    setMenu({ entry, x: x ?? r.left, y: y ?? r.bottom + 4 });
+    setMenu({
+      entry,
+      ...(opened && { openedTrigger: target }),
+      x: x ?? r.left,
+      y: y ?? r.bottom + 4,
+    });
   };
   return (
     <div className="dashboard-projects" ref={root} aria-busy={actions.busy}>
@@ -81,6 +94,11 @@ export function DesktopDashboardProjects({
                   else void actions.open(entry);
                 })
               }
+              {...(featureFlags.desktopProjectCloseEnabled && {
+                menuOpen: !!menu?.openedTrigger && menu.entry.absolutePath === entry.absolutePath,
+                onMenu: (target: HTMLElement, x?: number, y?: number) =>
+                  showMenu(entry, target, x, y, true),
+              })}
               onEdit={() => {
                 if (featureFlags.desktopProjectInfoTabsEnabled) dismissPane?.();
                 if (entry.absolutePath === currentPath) onInfo(entry);
@@ -156,7 +174,7 @@ export function DesktopDashboardProjects({
         </IconTipTrigger>
         <IconTipTrigger label={t(locale, 'app.dashboard.openFolder')}>
           <button
-            className="icon-btn"
+            className="icon-btn dashboard-open-project"
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.openFolder')}
             onClick={() => leave(() => void actions.choose())}
@@ -180,23 +198,37 @@ export function DesktopDashboardProjects({
       {menu && (
         <ContextMenu
           appearance="desktop-transcription"
+          {...(menu.openedTrigger && { className: 'dashboard-close-menu' })}
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
-          items={[
-            {
-              label: t(locale, 'app.dashboard.relocate'),
-              onClick: () => void actions.relocate(menu.entry),
-            },
-            {
-              label: t(locale, 'app.dashboard.remove'),
-              separatorBefore: true,
-              onClick: () => {
-                setRemoveError('');
-                setRemove(menu.entry);
-              },
-            },
-          ]}
+          items={
+            menu.openedTrigger
+              ? [
+                  {
+                    label: t(locale, 'app.projectClose.close'),
+                    disabled: actions.busy,
+                    onClick: () => {
+                      if (menu.openedTrigger && !actions.busy)
+                        requestProjectClose(menu.entry, menu.openedTrigger);
+                    },
+                  },
+                ]
+              : [
+                  {
+                    label: t(locale, 'app.dashboard.relocate'),
+                    onClick: () => void actions.relocate(menu.entry),
+                  },
+                  {
+                    label: t(locale, 'app.dashboard.remove'),
+                    separatorBefore: true,
+                    onClick: () => {
+                      setRemoveError('');
+                      setRemove(menu.entry);
+                    },
+                  },
+                ]
+          }
         />
       )}
       <ModalPanel

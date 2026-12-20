@@ -31,6 +31,7 @@ export function DesktopLanguageRegistration({
     : [];
   return (
     <form
+      data-project-close-draft={true}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();

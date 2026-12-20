@@ -474,6 +474,17 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
       expect(entry.entry).toBe('desktop:distribution-' + entry.branch);
       expect(entry.method).toBe('catalog.getLanguage');
       expect(entry.expectedPolicy).toBe('read');
+    } else if (
+      key === 'history.readSummary|inspect|desktop:inspect-project-close' ||
+      key === 'history.readSummary|release|desktop:close-project-session'
+    ) {
+      expect(entry.entry).toBe(
+        entry.branch === 'inspect'
+          ? 'desktop:inspect-project-close'
+          : 'desktop:close-project-session',
+      );
+      expect(entry.method).toBe('history.readSummary');
+      expect(entry.expectedPolicy).toBe('read');
     } else expect(entry.entry).toBe('desktop:call');
     assertSupportedPolicy(entry);
     let checked = false;

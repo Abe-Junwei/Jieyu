@@ -1,3 +1,4 @@
+import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
 import { useProjectRecordLeave } from './useProjectRecordLeave';
@@ -32,6 +33,7 @@ export function DesktopMetadataDialog({
   id,
   manuscript,
   onClose,
+  closeEditor,
   leaveRef,
   onSource,
   returnToSource,
@@ -48,6 +50,7 @@ export function DesktopMetadataDialog({
   returnToSource?: boolean;
   nested?: boolean;
   initialTab?: InfoTab;
+  closeEditor?: Ref<import('../desktop/projectClose').CloseEditor>;
   leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
@@ -85,6 +88,19 @@ export function DesktopMetadataDialog({
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [editingParticipant, setEditingParticipant] = useState(false);
   const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
+  useProjectCloseEditor(
+    closeEditor,
+    model,
+    leave,
+    editingParticipant,
+    layout ? setModule : page ? setTab : undefined,
+    () => {
+      nextAction.current = null;
+      destination.current = null;
+      leave.clear();
+      model.guard.blockerRef.current?.reset?.();
+    },
+  );
   useImperativeHandle(leaveRef, () => (next) => {
     if (model.busy || model.unknown || (!layout && model.recordOpen)) return;
     leave.guard(() => {

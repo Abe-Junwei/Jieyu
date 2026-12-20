@@ -231,6 +231,8 @@ export function DesktopDistribution({
         />
       ) : editing ? (
         <form
+          data-project-close-draft={true}
+          aria-busy={resolving}
           className="distribution-place-form"
           onKeyDownCapture={protectCompositionEnter}
           onSubmit={(e) => {

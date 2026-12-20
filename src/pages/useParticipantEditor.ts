@@ -94,7 +94,7 @@ export function useParticipantEditor(
       if (invalid) {
         setError(invalid);
         setProblem('invalid');
-        return;
+        return 'invalid' as const;
       }
     }
     const attempt: ParticipantSave = request ?? {
@@ -116,8 +116,10 @@ export function useParticipantEditor(
           if (inspection.status === 'not-submitted') {
             setRequest(null);
             setProblem('retry');
-          } else setProblem('checkFailed');
-          return;
+            return 'saveFailed' as const;
+          }
+          setProblem('checkFailed');
+          return 'saveUnknown' as const;
         }
         saved = inspection.result as { id: string };
       } else saved = await client.saveParticipant(sessionId, attempt);
@@ -127,6 +129,7 @@ export function useParticipantEditor(
       if (request || reason === EDIT_OUTCOME_UNKNOWN) {
         setRequest(attempt);
         setProblem(request ? 'checkFailed' : 'unknown');
+        return 'saveUnknown' as const;
       } else {
         const issue = message(reason);
         const candidate = data.evidence.find(
@@ -144,6 +147,7 @@ export function useParticipantEditor(
             : issue,
         );
         if (issue === 'code') setError('code');
+        if (issue === 'stale') return 'conflict' as const;
       }
       return;
     } finally {
@@ -156,7 +160,31 @@ export function useParticipantEditor(
     setProblem(null);
     finish(attempt.action === 'delete' ? null : saved.id);
     leave.resume();
+    return 'saved' as const;
   }
+  useLayoutEffect(() => {
+    const editor = {
+      busy,
+      drafts:
+        dirty || request
+          ? [
+              {
+                area: t(locale, 'app.projectClose.person'),
+                version: data,
+                unknown: !!request,
+                conflict: problem === 'stale',
+                save: async () =>
+                  (await submit()) ??
+                  (request ? ('saveUnknown' as const) : ('saveFailed' as const)),
+              },
+            ]
+          : [],
+    };
+    leave.closeRecord.current = editor;
+    return () => {
+      if (leave.closeRecord.current === editor) leave.closeRecord.current = null;
+    };
+  });
   const status =
     problem === 'code'
       ? t(locale, 'app.participantField.codeError')

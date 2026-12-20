@@ -86,6 +86,7 @@ export function ProfileFields({
     );
   const form = (
     <form
+      data-project-close-draft={research || !childrenDraft.removed.length}
       className={research ? 'research-form' : undefined}
       id={inlineForm ?? formId}
       onChange={

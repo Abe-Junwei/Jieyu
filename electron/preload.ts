@@ -40,16 +40,36 @@ const desktop = {
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),
   closeDesktopSession: (sessionId: string) =>
     ipcRenderer.invoke('desktop:close-session', sessionId),
+  inspectProjectClose: (sessionId: string) =>
+    ipcRenderer.invoke('desktop:inspect-project-close', sessionId),
+  closeProjectSession: (sessionId: string, allowHistory = false) =>
+    ipcRenderer.invoke('desktop:close-project-session', sessionId, allowHistory),
   mapTile: (sessionId: string, id: string, path: string, connectionKey: string) =>
     ipcRenderer.invoke('desktop:distribution-tile', sessionId, id, path, connectionKey),
   getBasemap: () => ipcRenderer.invoke('desktop:distribution-basemap'),
   setBasemap: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-basemap', input),
   searchPlace: (sessionId: string, id: string, query: string, locale: string, expected: unknown) =>
     ipcRenderer.invoke('desktop:distribution-search', sessionId, id, query, locale, expected),
-  reversePlace: (sessionId: string, id: string, latitude: number, longitude: number, locale: string, expected: unknown) =>
-    ipcRenderer.invoke('desktop:distribution-reverse', sessionId, id, latitude, longitude, locale, expected),
+  reversePlace: (
+    sessionId: string,
+    id: string,
+    latitude: number,
+    longitude: number,
+    locale: string,
+    expected: unknown,
+  ) =>
+    ipcRenderer.invoke(
+      'desktop:distribution-reverse',
+      sessionId,
+      id,
+      latitude,
+      longitude,
+      locale,
+      expected,
+    ),
   getPlaceSearchConfig: () => ipcRenderer.invoke('desktop:distribution-config'),
-  setPlaceSearchConfig: (input: unknown) => ipcRenderer.invoke('desktop:distribution-set-config', input),
+  setPlaceSearchConfig: (input: unknown) =>
+    ipcRenderer.invoke('desktop:distribution-set-config', input),
   desktopCall: (sessionId: string, method: string, args: unknown) =>
     ipcRenderer.invoke('desktop:call', sessionId, method, args),
   chooseLocalWhisper: (sessionId: string) =>
@@ -121,8 +141,12 @@ const desktop = {
     ipcRenderer.invoke('desktop:source-alignment-cancel-completion', sessionId, operationId),
   openRestoredBackup: (sessionId: string) =>
     ipcRenderer.invoke('desktop:open-restored-backup', sessionId),
-  desktopVideoExchange: (sessionId: string, manuscriptId: string, include?: string, sourceKey?: string) =>
-    ipcRenderer.invoke('desktop:video-exchange', sessionId, manuscriptId, include, sourceKey),
+  desktopVideoExchange: (
+    sessionId: string,
+    manuscriptId: string,
+    include?: string,
+    sourceKey?: string,
+  ) => ipcRenderer.invoke('desktop:video-exchange', sessionId, manuscriptId, include, sourceKey),
   desktopVideoProxy: (sessionId: string, manuscriptId: string, action: string) =>
     ipcRenderer.invoke('desktop:video-proxy', sessionId, manuscriptId, action),
   desktopMediaUrl: (sessionId: string, mediaId: string, manuscriptId?: string) =>

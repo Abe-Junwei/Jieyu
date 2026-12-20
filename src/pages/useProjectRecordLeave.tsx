@@ -7,6 +7,7 @@ import { t, useLocale } from '../i18n';
 // Only its successful commit may resume a pending navigation.
 export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, active: boolean) {
   const locale = useLocale();
+  const closeRecord = useRef<import('../desktop/projectClose').CloseEditor>(null);
   const [confirm, setConfirm] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   // Clicking a tab moves focus before its navigation guard runs. Remember the editor,
@@ -105,6 +106,7 @@ export function useProjectRecordLeave(root: RefObject<HTMLDivElement | null>, ac
     </ModalPanel>
   );
   return {
+    closeRecord,
     guard,
     dialog,
     rememberField,

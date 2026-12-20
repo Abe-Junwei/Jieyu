@@ -152,6 +152,35 @@ export const coverageScenarios = {
     });
     expect(history.readCommittedHistory().books.get(f.sessionId)?.size ?? 0).toBe(0);
   },
+  'history.readSummary|inspect|desktop:inspect-project-close': async (verify) => {
+    const { inspectProjectClose, runProjectTask } = await import('../../../electron/projectClose');
+    const f = fixture();
+    const scopeId = f.b.scope;
+    const before = f.call('history.readSummary', { scopeId });
+    expect(f.state(scopeId).redo).toHaveLength(1);
+    expect(await runProjectTask(() => inspectProjectClose(f.sessionId))).toEqual({
+      state: 'busy',
+      hasHistory: true,
+    });
+    expect(await inspectProjectClose(f.sessionId)).toEqual({ state: 'ready', hasHistory: true });
+    expect(verify(readEffect(f, { scopeId }))).toEqual(before);
+  },
+  'history.readSummary|release|desktop:close-project-session': async (verify) => {
+    const { closeProjectSession, inspectProjectClose } =
+      await import('../../../electron/projectClose');
+    const f = fixture();
+    const id = f.sessionId;
+    const scopeId = f.b.scope;
+    const before = f.call('history.readSummary', { scopeId });
+    const close = (approved: boolean) => closeProjectSession(id, approved, async () => 'unknown');
+    expect(await close(false)).toEqual({ state: 'busy' });
+    expect(verify(readEffect(f, { scopeId }))).toEqual(before);
+    expect(await close(true)).toEqual({ state: 'closed' });
+    expect(await inspectProjectClose(id)).toEqual({ state: 'closed', hasHistory: false });
+    expect(history.readCommittedHistory().books.has(id)).toBe(false);
+    f.reopen();
+    expect(f.call('history.readSummary', { scopeId })).toMatchObject({ rows: [], current: null });
+  },
   'history.readSummary|shared|desktop:call': (verify) => {
     const f = fixture();
     linkSharedAsset(f);
@@ -303,4 +332,4 @@ export const coverageScenarios = {
     expect(f.snapshot().histories).toEqual(before.histories);
     expect(f.call<Unit>('units.get', { id: hidden.id }).skipProcessing).toBe(false);
   },
-} satisfies Record<string, (verify: VerifyCoverageEffect) => void>;
+} satisfies Record<string, (verify: VerifyCoverageEffect) => void | Promise<void>>;

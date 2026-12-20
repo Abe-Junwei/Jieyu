@@ -150,6 +150,7 @@ export function useDesktopRecentProjectsController(
     busy,
     unavailable,
     failure: (entry: RecentProject) => failures[entryKey(entry)],
+    refreshList: load,
     reload: () => run(load),
     choose: () =>
       run(async (isCurrent) => {
