@@ -122,3 +122,21 @@
 :is(.metadata-source, .creation-location) .panel-button.panel-button--ghost:active:not(:disabled) {
   background: var(--timeline-selection-bg);
 }
+
+/* Keep the fixed toast at its shared position. Let the scrollable form give
+   the recovery footer room above the notification, including a stacked queue. */
+:root[data-appearance='qing']
+  .dialog-card.desktop-creation-dialog:has(.metadata-actions):has(
+    > .modal-toast-host .toast-error
+  ) {
+  --recovery-space: calc(64px + env(safe-area-inset-bottom, 0px) + 96px);
+  margin-block-end: var(--recovery-space);
+  max-height: min(85vh, calc(100vh - var(--recovery-space) - 32px));
+}
+
+:root[data-appearance='qing']
+  .dialog-card.desktop-creation-dialog:has(.metadata-actions):has(
+    > .modal-toast-host .toast-error
+  ):has(.transcription-toast + .transcription-toast) {
+  --recovery-space: calc(64px + env(safe-area-inset-bottom, 0px) + min(30vh, 240px));
+}

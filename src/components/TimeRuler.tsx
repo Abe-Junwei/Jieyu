@@ -181,11 +181,23 @@ export function TimeRuler({
     [end, majorStep, minorStep, start, timelineSpanSec],
   );
 
+  // Beyond the ten-minute step limit keep the lines, but flag labels that
+  // cannot fit. Anchor intervals to absolute time so panning stays stable.
+  const stepWidth = (viewWidthPx * majorStep) / windowSec;
+  const stride =
+    majorStep === 600 && stepWidth > 0
+      ? ([1, 2, 3, 6, 12, 24].find((n) => n * stepWidth >= 96) ?? Math.ceil(96 / stepWidth))
+      : 1;
   const tickMarks = useMemo(
     () =>
       ticks.map((tk) => {
         const leftPct = ((tk.time - start) / windowSec) * 100;
         const left = `${leftPct}%`;
+        const crowded =
+          (stride > 1 && tk.time % (stride * majorStep) !== 0) ||
+          (timelineSpanSec >= 3600 &&
+            viewWidthPx > 0 &&
+            (tk.time < start || (1 - leftPct / 100) * viewWidthPx < 80));
         return (
           <g key={`tk-${tk.time}`}>
             <line
@@ -196,14 +208,20 @@ export function TimeRuler({
               y2={tk.kind === 'major' ? RULER_MAJOR_TICK_Y2_PX : RULER_MINOR_TICK_Y2_PX}
             />
             {tk.kind === 'major' ? (
-              <text className="time-ruler-label-text" x={left} y={RULER_LABEL_Y_PX} dx={2}>
+              <text
+                data-crowded={crowded ? '' : undefined}
+                className="time-ruler-label-text"
+                x={left}
+                y={RULER_LABEL_Y_PX}
+                dx={2}
+              >
                 {fmtLabel(tk.time)}
               </text>
             ) : null}
           </g>
         );
       }),
-    [fmtLabel, start, ticks, windowSec],
+    [fmtLabel, start, ticks, windowSec, stride, majorStep, timelineSpanSec, viewWidthPx],
   );
 
   if (windowSec <= 0) {
@@ -297,12 +315,14 @@ export function TimeRuler({
       >
         <svg className="time-ruler-overlay" aria-hidden="true">
           {tickMarks}
-          {cursorLine ?? <TimeRulerCursorLine
-            {...(currentTime !== undefined ? { currentTime } : {})}
-            start={start}
-            windowSec={windowSec}
-            waveCanvasRef={waveCanvasRef}
-          />}
+          {cursorLine ?? (
+            <TimeRulerCursorLine
+              {...(currentTime !== undefined ? { currentTime } : {})}
+              start={start}
+              windowSec={windowSec}
+              waveCanvasRef={waveCanvasRef}
+            />
+          )}
         </svg>
         <TimeRulerOverview
           trackSec={timelineSpanSec}
