@@ -1,3 +1,4 @@
+import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
@@ -4551,7 +4552,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
       await expect(card(ids[1]!)).toHaveAttribute('data-selection-member', 'true');
-      await expect(card(ids[1]!)).toHaveCSS('background-color', 'rgb(238, 237, 251)');
+      await expectThemeColor(card(ids[1]!), 'background-color', '--tx-selection-member-bg');
       await expect(card(ids[0]!)).not.toHaveAttribute('data-selection-member', 'true');
       await page.screenshot({ path: test.info().outputPath(`row-multi-${locale}.png`) });
       await card(ids[2]!).click({ button: 'right' });

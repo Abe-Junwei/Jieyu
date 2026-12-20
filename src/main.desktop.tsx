@@ -12,6 +12,7 @@ import { initOtelForReleaseStage } from './observability/otel';
 import { initSentryForReleaseStage } from './observability/sentry';
 import { initLcpMetricObserver } from './observability/webVitals';
 import { createLogger } from './observability/logger';
+import { initializeDesktopPalette } from './utils/desktopAppearance';
 import { initTheme } from './utils/theme';
 import './styles/app-foundation.css';
 import './styles/foundation/desktop-select.css';
@@ -55,6 +56,7 @@ void initOtelForReleaseStage();
 void initSentryForReleaseStage();
 initLcpMetricObserver();
 initTheme();
+initializeDesktopPalette();
 
 void (async () => {
   try {
