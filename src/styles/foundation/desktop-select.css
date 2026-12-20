@@ -36,6 +36,10 @@
     background: var(--theme-accent-tint);
     color: var(--text-primary);
   }
+  select:not([multiple]):not([size]) option:focus-visible {
+    outline: 1.5px solid var(--focus-color);
+    outline-offset: -1.5px;
+  }
   select:not([multiple]):not([size])::picker-icon {
     color: var(--text-primary);
     content: '';

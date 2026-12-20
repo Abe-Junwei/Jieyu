@@ -257,6 +257,18 @@ if (
         });
         await checkConsentPicker(consent);
         await checkConsentPicker(method);
+        const before = await method.inputValue();
+        await method.press('Space');
+        await page.keyboard.press('ArrowDown');
+        const focusedOption = method.locator('option:focus-visible');
+        await expect(focusedOption).toHaveCSS('outline-offset', '-1.5px');
+        await expect(focusedOption).toHaveCSS('outline-style', 'solid');
+        await capturePanelThemes(focusedOption, 'participant-method-option', {
+          target: focusedOption,
+          inset: true,
+        });
+        await page.keyboard.press('Escape');
+        await expect(method).toHaveValue(before);
         await setFontScale(page, 140);
         await checkConsentPicker(consent);
         await checkConsentPicker(method);

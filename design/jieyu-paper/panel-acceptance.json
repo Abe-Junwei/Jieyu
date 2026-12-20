@@ -979,7 +979,6 @@
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
     "files": {
       "src/components/settings/DesktopShortcutRecorder.tsx": "68edc83eda8eb7f9",
-      "src/styles/foundation/desktop-select.css": "869607d74556cd1d",
       "src/styles/panels/desktop-shortcut-settings.css": "a60348178b58d54b"
     },
     "light": {
@@ -995,6 +994,40 @@
     "exceptions": {
       "27b32305ba2e275d": "录制键位框与特殊键选择器保持公共标准高度和字号"
     }
+  },
+  {
+    "scope": "participant-method-option",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T08:56:00.463Z",
+    "light": {
+      "image": "df4758bc93a98910",
+      "focused": 1
+    },
+    "dark": {
+      "image": "43ae12a538927051",
+      "focused": 1
+    },
+    "files": {
+      "src/styles/foundation/desktop-select.css": "1f7b28421f30bde0"
+    },
+    "keyboard": "同意方式用空格展开，方向键移动至口头同意。选项使用公共内嵌焦点环，Esc 保持原值并返回选择器。",
+    "error": "仅调整下拉选项焦点，没有新增错误分支。原入口继续检查证明范围超长时不可应用。",
+    "related": [
+      {
+        "scope": "participant-method-option",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T08:56:28.295Z",
+        "light": {
+          "image": "fe986c970b586b58",
+          "focused": 1
+        },
+        "dark": {
+          "image": "31fb4eb9787fdbbd",
+          "focused": 1
+        },
+        "result": "英文同意方式键盘焦点，亮暗主题均采用公共焦点色。"
+      }
+    ]
   },
   {
     "capturedAt": "2026-12-15T01:57:42.581Z",
