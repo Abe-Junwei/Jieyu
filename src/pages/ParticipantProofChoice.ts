@@ -1,3 +1,4 @@
+import { proofDurationMs } from '../desktop/proofDuration';
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -103,7 +104,7 @@ export type Choice = ReturnType<typeof initialChoice>;
 
 export function durationOf(file: AssetCandidateView) {
   const duration = assetPreviewDuration(file);
-  return duration === undefined ? null : Math.floor(duration * 1000);
+  return duration === undefined ? null : proofDurationMs(duration);
 }
 
 export function proofChoice(

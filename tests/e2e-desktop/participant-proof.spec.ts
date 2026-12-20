@@ -119,11 +119,16 @@ if (
         await expect.poll(temp).toBe(0);
         const detail = () => call<ParticipantDetail>('participants.detail', { id: speakerId });
         expect((await detail()).assets).toHaveLength(1);
-        if (!(await add.isVisible()))
-          await content
-            .locator('summary')
-            .filter({ hasText: /知情同意与授权|Consent and permissions/ })
-            .click();
+        // The profile remounts after cancellation. Wait for the new disclosure before toggling it.
+        await expect(alias).toBeEnabled();
+        const consent = content
+          .locator('details')
+          .filter({ has: page.locator('.participant-proof-header') });
+        await expect(consent).toHaveCount(1);
+        if (!(await consent.evaluate((el) => (el as HTMLDetailsElement).open)))
+          await consent.locator('summary').first().click();
+        await expect(consent).toHaveJSProperty('open', true);
+        await expect(add).toBeVisible();
         await alias.fill('Lake');
         const copy = path.join(root, 'renamed.wav');
         fs.copyFileSync(wav, copy);
@@ -145,6 +150,12 @@ if (
         await capturePanelThemes(link, 'participant-local-reuse');
         await confirm();
         await win.evaluate((w) => w.setContentSize(800, 640));
+        // Wait for the renderer to follow the native resize before targeting the next button.
+        await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(800);
+        await expect(content.locator('.participant-proof-list')).toContainText(
+          /复用原件|Reusing original/,
+        );
+        await expect(alias).toHaveValue('Lake');
         await choose(file);
         await name.fill('Statement');
         await link.getByLabel(zh ? '来源（可选）' : 'Source (optional)').fill('Fieldwork');
@@ -239,6 +250,50 @@ if (
         await close.press('Enter');
         await expect(origin).toBeFocused();
         expect((await detail()).data).toEqual(saved.data);
+        const ids = [speakerId];
+        for (const role of ['speaker', 'translator', 'interviewee']) {
+          const blank = await call<ParticipantDetail>('participants.detail', { id: null });
+          const created = await call<{ id: string }>('participants.save', {
+            id: null,
+            action: 'save',
+            operationId: randomUUID(),
+            basis: blank.basis,
+            data: {
+              ...blank.data,
+              projectRoles: [role],
+              fields: {
+                code: blank.nextCode,
+                pseudonym: role,
+                schoolYears: 12.5,
+              },
+            },
+          });
+          ids.push(created.id);
+        }
+        const snapshot = async (view: typeof page, session: string) => {
+          const read = (id: string | null) =>
+            desktopCall<ParticipantDetail>(view, session, 'participants.detail', { id });
+          const profiles = await Promise.all(ids.map(read));
+          return {
+            people: profiles.map(({ id, data }) => ({ id, data })),
+            nextCode: (await read(null)).nextCode,
+          };
+        };
+        const before = await snapshot(page, sessionId);
+        expect(before.nextCode).toBe('P005');
+        const history = await call<{ rows: unknown[] }>('history.readSummary', { scopeId });
+        expect(history.rows.length).toBeGreaterThanOrEqual(4);
+        await page.context().setOffline(true);
+        await expect(page.getByTestId('app-offline-status')).toBeVisible();
+        await page
+          .locator('.dashboard-current-project .is-current .dashboard-opened-project-menu')
+          .click();
+        await page.locator('.dashboard-close-menu').getByRole('menuitem').click();
+        await page
+          .locator('.project-close-dialog')
+          .getByRole('button', { name: /^(关闭项目|Close project)$/ })
+          .click();
+        await expect(page.locator('.desktop-recent-projects')).toBeVisible();
         for (const p of app.windows())
           await (await app.browserWindow(p)).evaluate((w) => w.destroy());
         await app.close();
@@ -252,6 +307,16 @@ if (
         );
         const next = await app.firstWindow();
         const restored = await restoreStartupSession(next);
+        await next.context().setOffline(true);
+        await expect(next.getByTestId('app-offline-status')).toBeVisible();
+        expect(await snapshot(next, restored)).toEqual(before);
+        expect(restored).not.toBe(sessionId);
+        expect(await desktopCall(next, restored, 'history.readSummary', { scopeId })).toMatchObject(
+          {
+            current: null,
+            rows: [],
+          },
+        );
         const reopened = await desktopCall<ParticipantDetail>(
           next,
           restored,

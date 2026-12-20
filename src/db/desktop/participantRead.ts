@@ -1,3 +1,4 @@
+import { proofDurationMs } from '../../desktop/proofDuration';
 import type Database from 'better-sqlite3';
 import { listDefinitions } from './customFields';
 import { editDigest } from './editReceipts';
@@ -259,7 +260,7 @@ function describe(db: Db, sessionId: string, id: string | null): ParticipantDeta
     id,
     label,
     sha256,
-    durationMs: duration !== null && duration > 0 ? Math.floor(duration * 1000) : null,
+    durationMs: duration !== null && duration > 0 ? proofDurationMs(duration) : null,
   }));
   const stats =
     id === null ? { materials: [], durationMs: 0 } : participantMaterials(db, id, roles);

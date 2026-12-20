@@ -118,7 +118,7 @@ function displayIdentity(row: IdentityRecord): Identity | null {
       !protectedValues.has(key) &&
       !/[\\/@]/.test(key) &&
       !/[\n\r]/.test(value) &&
-      (phone === undefined || phone === '' || phone !== key.replace(/[-+.()]/g, ''))
+      (phone === undefined || phone === '' || phone !== key.replace(/[\p{P}\p{S}]/gu, ''))
     );
   };
   if (!safe(code)) return null;

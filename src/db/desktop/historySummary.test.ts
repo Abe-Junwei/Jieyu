@@ -269,6 +269,7 @@ it('keeps normalized private fields out of both the identity and code-only fallb
     { name: 'Private', pseudonym: 'PRIVATE' },
     { email: 'only@example.org', pseudonym: 'only@example.org' },
     { phone: '123-456-7890', pseudonym: '1234567890' },
+    { phone: '123-456-7890', pseudonym: '123–456‑7890' },
     { consentNote: 'Keep private', pseudonym: 'KEEP PRIVATE' },
     { notes: { und: 'Not public' }, pseudonym: 'Not public' },
   ]) {

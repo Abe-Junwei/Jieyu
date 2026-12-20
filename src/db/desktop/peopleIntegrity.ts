@@ -67,7 +67,7 @@ export function assertPeopleIntegrity(db: Db) {
  OR a.deleted_at IS NOT NULL OR m.deleted_at IS NOT NULL OR f.state<>'ready' OR s.state<>'ready'
  OR EXISTS(SELECT 1 FROM media_cleanups c WHERE c.media_id=m.id AND c.state IN ('intent','unknown'))
  OR coalesce(m.sha256,f.sha256,s.sha256) IS NOT e.original_sha256
- OR (e.end_ms IS NOT NULL AND (m.duration IS NULL OR e.end_ms>m.duration*1000))
+ OR (e.end_ms IS NOT NULL AND (m.duration IS NULL OR e.end_ms/1000.0>m.duration))
  UNION ALL SELECT 1 FROM units u JOIN unit_recipients r ON r.unit_id=u.id
  WHERE u.parent_unit_id IS NOT NULL OR u.audience IS NOT NULL OR r.person_id=u.speaker_id
  UNION ALL SELECT 1 FROM manuscripts x JOIN project_asset_links a ON a.manuscript_id=x.id WHERE x.direct_text=1

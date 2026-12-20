@@ -120,7 +120,7 @@ export function verifyProof(db: Db, folder: string, e: ParticipantEvidence) {
         !Number.isSafeInteger(endMs) ||
         endMs <= startMs ||
         file.durationSec === null ||
-        endMs > file.durationSec * 1000)
+        endMs / 1000 > file.durationSec)
   )
     throw Error('participant proof is invalid');
   assertAssetFileDigest(managedAssetPath(folder, file.relpath), file.sha256);

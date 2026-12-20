@@ -389,3 +389,21 @@ it('supports fractional speaker patches without relaxing birth years or revision
   f.reopen();
   expect(get(id).data.fields).toMatchObject({ schoolYears: 12.5, residenceYears: 0.5 });
 });
+
+it('retains an exact 1001 ms proof through replay and reopen without rounding shorter media up', () => {
+  const { f, get, save, undo, redo } = setup();
+  const asset = get(null).assets.find((a) => a.durationMs === 2000)!;
+  const evidence = [{ assetId: asset.id, sha256: asset.sha256, startMs: 1, endMs: 1001 }];
+  const duration = (seconds: number) => {
+    f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(seconds, f.media.id);
+    return get(null).assets.find((a) => a.id === asset.id)?.durationMs;
+  };
+  expect(duration(1.00099)).toBe(1000);
+  expect(() => save(null, { evidence })).toThrow();
+  expect(duration(1.001)).toBe(1001);
+  const id = save(null, { evidence });
+  undo();
+  redo();
+  f.reopen();
+  expect(get(id).data.evidence).toEqual(evidence);
+});
