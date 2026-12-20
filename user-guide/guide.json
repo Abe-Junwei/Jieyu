@@ -51,6 +51,7 @@
         "guide-updates-context",
         "untimed-text-manuscript",
         "creation-language-groups",
+        "project-language-selection",
         "project-language-distribution",
         "project-info-workspace",
         "participant-profiles",
@@ -1260,6 +1261,20 @@
         "src/styles/pages/desktop-project-close.css",
         "electron/projectClose.ts",
         "electron/projectMedia.ts"
+      ]
+    },
+    {
+      "id": "project-language-selection",
+      "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
+      "testTitle": "1d-1 project creation form ${locale}",
+      "flagKeys": [
+        "desktopFieldworkPanelsEnabled"
+      ],
+      "sourcePaths": [
+        "src/components/desktop/DesktopCreationLanguageField.tsx",
+        "src/components/desktop/DesktopProjectCreationDialog.tsx",
+        "src/pages/DesktopManuscriptCreationDialog.tsx",
+        "src/styles/pages/desktop-project-creation.css"
       ]
     },
     {
