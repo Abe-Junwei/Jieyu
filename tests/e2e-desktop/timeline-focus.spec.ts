@@ -46,6 +46,7 @@ for (const theme of ['light', 'dark'] as const)
               { layerId },
             );
             const ada = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+              operationId: globalThis.crypto.randomUUID(),
               name: 'Ada',
             });
             await desktopCall(page, session, 'speakers.assign', {
@@ -82,7 +83,8 @@ for (const theme of ['light', 'dark'] as const)
           if (speaker) {
             await press('ControlOrMeta+f');
             await open(page.locator('.desktop-tx-segment__funnel'));
-            const ada = page.getByRole('checkbox', { name: /Ada/ });
+            // Ada speaks one segment and receives none.
+            const ada = page.getByRole('checkbox', { name: /^Ada\s+1$/ });
             await go(ada);
             await press('Space');
             await expect(cards).toHaveCount(1);
