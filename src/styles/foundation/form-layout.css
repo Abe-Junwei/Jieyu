@@ -49,17 +49,9 @@
 .form-disclosure[open] > summary > svg {
   transform: rotate(90deg);
 }
-.form-disclosure:has(.form-disclosure-action) {
-  position: relative;
-}
-.form-disclosure[open]:has(.form-disclosure-action) > summary {
-  margin-inline-end: 8em;
-}
-.form-disclosure .form-disclosure-action {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 7px;
-  min-height: 32px;
+.form-disclosure-action {
+  margin-inline-start: -12px;
+  justify-self: start;
 }
 .form-disclosure-body {
   padding-block: 8px 10px;
@@ -111,6 +103,23 @@
 .form-grid {
   margin-bottom: -8px;
 }
+.form-grid > .dialog-field > .dialog-field-label {
+  font-weight: 600;
+}
+/* Align controls across fields when a compact action shares the label row. */
+.form-grid:has(> .dialog-field > .panel-button--compact) > .dialog-field {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  align-self: stretch;
+  align-items: center;
+  row-gap: 8px;
+}
+.form-grid:has(> .dialog-field > .panel-button--compact):has(> .dialog-field > .dialog-field-error)
+  > .dialog-field {
+  grid-row: span 3;
+}
+
 /* Share label, control and feedback tracks. The empty feedback gap counts toward the next row. */
 .form-layout-container > .form-grid > .dialog-field:has(.dialog-field-label) {
   align-items: stretch;

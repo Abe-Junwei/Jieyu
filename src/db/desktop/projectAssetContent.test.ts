@@ -1,3 +1,12 @@
+import { zipSync, unzipSync, strFromU8, strToU8 } from 'fflate';
+import { readExistingProjectIdentity } from './openProject';
+import {
+  exportDesktopJym,
+  importDesktopJym,
+  exportDesktopJyt,
+  importDesktopJyt,
+  isCurrentDesktopBackup,
+} from './projectExchange';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { createMedia } from './media';
 import { registerSourceAsset } from './projectAssets';
@@ -25,6 +34,8 @@ import {
 } from './projectSession';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import type { AssetSnapshot } from './projectAssets';
+import type { ParticipantDetail } from './participantTypes';
+import type { readAssetUses } from './projectAssetAssociations';
 import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import { assetFileLeased } from './projectAssetReferences';
@@ -213,6 +224,71 @@ it('reconnects only identical bytes, preserves corrupt bytes and all logical inf
       payload: input,
     }),
   ).toMatchObject({ status: 'committed' });
+});
+it('counts shared PNG consent once, protects bytes and retains sensitivity without disclosing people', async () => {
+  const f = await fixture();
+  const assetId = f.saved.asset.id;
+  const uses = () => f.call<ReturnType<typeof readAssetUses>>('assets.uses', { assetId });
+  const catalog = () => f.call<AssetCatalogItem[]>('assets.catalog', { assetId })[0]!;
+  const link = (id: string | null, name: string) => {
+    const { data, basis, assets } = f.call<ParticipantDetail>('participants.detail', { id });
+    const sha256 = assets.find((a) => a.id === assetId)!.sha256;
+    return f.call<{ id: string }>('participants.save', {
+      id,
+      basis,
+      operationId: randomUUID(),
+      action: 'save',
+      data: {
+        ...data,
+        fields: { ...data.fields, name, pseudonym: 'Masked' + name, code: 'Test' + name },
+        evidence: id === null ? [{ assetId, sha256, startMs: null, endMs: null }] : [],
+      },
+    }).id;
+  };
+  expect(uses()).toMatchObject({ total: 0, entries: [] });
+  expect(catalog().sensitivity).toBeUndefined();
+  const a = link(null, 'Alpha'),
+    b = link(null, 'Bravo');
+  const check = (people: number) => {
+    const data = uses();
+    expect(data).toMatchObject({
+      entries: [],
+      total: people > 0 ? 1 : 0,
+      sensitivity: { consentPeople: people },
+    });
+    expect(catalog().sensitivity).toEqual(data.sensitivity);
+    expect(f.call('assets.get', { assetId })).toMatchObject({ sensitivity: data.sensitivity });
+    const output = JSON.stringify([data, catalog()]);
+    for (const privateValue of [a, b, 'Alpha', 'Bravo']) expect(output).not.toContain(privateValue);
+    expect(f.call('assets.previewDelete', { assetId })).toMatchObject({ canDelete: people === 0 });
+  };
+  check(2);
+  link(a, 'Alpha');
+  check(1);
+  const remove = () =>
+    f.call('assets.delete', {
+      assetId,
+      operationId: randomUUID(),
+      assetExpectedRevision: f.saved.asset.metadata_revision,
+      assetExpectedGeneration: f.saved.asset.lifecycle_generation,
+    });
+  expect(remove).toThrow('still referenced');
+  expect(() =>
+    f.db
+      .prepare("UPDATE attachment_files SET relpath='new.png' WHERE id=?")
+      .run(f.saved.asset.file_id),
+  ).toThrow('proof source in use');
+  writeFileSync(f.source, 'different');
+  const different = await f.prepare();
+  expect(() => f.call('assets.reconnect', f.repair(different))).toThrow('differs');
+  expect(readFileSync(f.absolute)).toEqual(png);
+  check(1);
+  link(b, 'Bravo');
+  check(0);
+  remove();
+  expect(
+    f.call<AssetCatalogItem[]>('assets.catalog', { deleted: true })[0]?.sensitivity?.consentPeople,
+  ).toBe(0);
 });
 it('blocks reconnect while previewing or unresolved, keeps candidates retryable and never accepts different bytes', async () => {
   const f = await fixture(),
@@ -506,5 +582,119 @@ it.each([
     expect(read()).toEqual(saved);
     f.call('reopen');
     expect(read()).toEqual(saved);
+    const archive = exportDesktopJym(
+      requireDesktopSession(f.scope.sessionId).db,
+      f.folder,
+      'backup',
+    );
+    expect(isCurrentDesktopBackup(archive)).toBe(true);
+    const restored = mkdtempSync(join(tmpdir(), 'jieyu-tracks-'));
+    roots.push(restored);
+    importDesktopJym(restored, archive);
+    const session = openDesktopSession(restored, [restored]);
+    expect(callDesktopSession(session.sessionId, 'assets.get', { assetId })).toMatchObject({
+      languages: saved.languages,
+    });
   },
 );
+
+it.each([
+  [
+    'wav',
+    Buffer.from(
+      '524946462800000057415645666d74201000000001000100401f0000803e000002001000646174610400000000000000',
+      'hex',
+    ),
+  ],
+  ['webm', webmTracks(2)],
+] as const)(
+  'rejects audio-only %s schemes at reopen, export and backup installation',
+  async (ext, bytes) => {
+    const f = await fixture(bytes, 'sound.' + ext);
+    declareFixtureRoles(f.db);
+    const languageId = 'synthetic-fixture-language';
+    const scheme = f.call<{ id: string }>('orthographies.create', {
+      languageId,
+      name: { und: 'A' },
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+    });
+    const assetId = f.saved.asset.id;
+    const row = { asset_id: assetId, language_id: languageId, orthography_id: scheme.id };
+    const tamper = (archive: Uint8Array) => {
+      const files = unzipSync(archive);
+      const data = JSON.parse(strFromU8(files['data/project.json']!));
+      data.tables.fieldwork_asset_languages.push(row);
+      files['data/project.json'] = strToU8(JSON.stringify(data));
+      return zipSync(files);
+    };
+    const target = mkdtempSync(join(tmpdir(), 'jieyu-invalid-'));
+    roots.push(target);
+    const bad = tamper(exportDesktopJym(f.db, f.folder, 'backup'));
+    expect(isCurrentDesktopBackup(bad)).toBe(false);
+    expect(() => importDesktopJym(target, bad)).toThrow('audio');
+    expect(readdirSync(target)).toEqual([]);
+    if (ext === 'wav') {
+      const jyt = tamper(exportDesktopJyt(f.db));
+      expect(() => importDesktopJyt(target, jyt)).toThrow('audio');
+      expect(readdirSync(target)).toEqual([]);
+    }
+    f.db
+      .prepare('INSERT INTO fieldwork_asset_languages VALUES (?,?,?)')
+      .run(assetId, languageId, scheme.id);
+    expect(() => exportDesktopJym(f.db, f.folder, 'backup')).toThrow('audio');
+    resetDesktopSessions();
+    const file = join(f.folder, 'project.sqlite');
+    const before = readFileSync(file);
+    expect(() => readExistingProjectIdentity(f.folder)).toThrow('audio');
+    expect(() => openDesktopSession(f.folder, [f.folder])).toThrow('audio');
+    expect(readFileSync(file).equals(before)).toBe(true);
+  },
+);
+
+it.each([
+  ['audio', webmTracks(2)],
+  ['video', webmTracks(1, 2)],
+] as const)('checks %s track on reconnect after a metadata-only import', async (kind, bytes) => {
+  const f = await fixture(bytes, 'original.webm');
+  declareFixtureRoles(f.db);
+  const languageId = 'synthetic-fixture-language';
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    languageId,
+    name: { und: 'A' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const assetId = f.saved.asset.id;
+  const files = unzipSync(exportDesktopJyt(f.db));
+  const data = JSON.parse(strFromU8(files['data/project.json']!));
+  data.tables.fieldwork_asset_languages.push({
+    asset_id: assetId,
+    language_id: languageId,
+    orthography_id: scheme.id,
+  });
+  files['data/project.json'] = strToU8(JSON.stringify(data));
+  const target = mkdtempSync(join(tmpdir(), 'jieyu-reconnect-'));
+  roots.push(target);
+  resetDesktopSessions();
+  importDesktopJyt(target, zipSync(files));
+  const { sessionId } = openDesktopSession(target, [target]);
+  const candidateId = await prepareAssetCandidate(
+    { sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder: target },
+    f.source,
+    () => true,
+  );
+  const reconnect = () => callDesktopSession(sessionId, 'assets.reconnect', f.repair(candidateId));
+  const file = join(target, data.tables.attachment_files[0].relpath);
+  if (kind === 'audio') {
+    expect(reconnect).toThrow('audio');
+    expect(() => readFileSync(file)).toThrow('ENOENT');
+  } else {
+    expect(reconnect()).toMatchObject({ status: 'ready' });
+    expect(readFileSync(file).equals(bytes)).toBe(true);
+  }
+  callDesktopSession(sessionId, 'reopen', {});
+  expect(callDesktopSession(sessionId, 'assets.get', { assetId })).toMatchObject({
+    languages: [{ languageId, orthographyId: scheme.id }],
+  });
+});

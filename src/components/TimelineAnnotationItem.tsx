@@ -3,10 +3,16 @@ import {
   type DisplayLanguageRange,
 } from './TimelineSegmentLanguages';
 import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
-import { TimelineSegmentPeople, TimelineAcceptabilityMark } from './TimelineSegmentRecordMarks';
+import {
+  type SegmentPeople,
+  peopleSummary,
+  TimelineSegmentPeople,
+  TimelineAcceptabilityMark,
+} from './TimelineSegmentRecordMarks';
 import { TimelineSegmentForms, TimelineSegmentFormReviews } from './TimelineSegmentForms';
 import type { SegmentFormRange } from '../db/desktop/segmentFormRanges';
 import { readCardFormSelection } from '../utils/desktopFormTextSelection';
+import { TimelinePeoplePreview } from './TimelinePeoplePreview';
 import { TimelineOverlapControls } from './TimelineOverlapControls';
 import { JieyuIcon } from './ui/JieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -62,9 +68,10 @@ export interface TimelineAnnotationItemProps {
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
   speakerName?: string;
-  addressee?: string;
+  recipientLabel?: string;
+  people?: SegmentPeople;
   grammarMark?: 'suspect' | 'ungrammatical';
-  onOpenRecord?: () => void;
+  onOpenRecord?: (anchor?: HTMLElement) => void;
   languageRanges?: DisplayLanguageRange[];
   onOpenLanguages?: () => void;
   formRanges?: SegmentFormRange[];
@@ -132,7 +139,8 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   speakerLabel,
   speakerColor,
   speakerName,
-  addressee,
+  recipientLabel,
+  people,
   grammarMark,
   onOpenRecord,
   languageRanges,
@@ -193,7 +201,16 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     keptMultiline.current ||
     (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false);
   if (rendersInlineEditor && multiline) keptMultiline.current = true;
-  useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor, textFlow);
+  const summary = peopleSummary(locale, speakerName, recipientLabel, people);
+  const preview = summary ? [summary, draft || title].filter(Boolean).join('\n') : draft;
+  const hiddenRoles = useTimelineSpeakerVisibility(
+    cardRef,
+    summary,
+    layerStyle,
+    rendersInlineEditor,
+    textFlow,
+    recipientLabel,
+  );
 
   useLayoutEffect(() => {
     if (!retainedTime) return;
@@ -225,11 +242,15 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     (textareaRef.current ?? editorRef.current)?.focus({ preventScroll: true });
   }, [rendersInlineEditor]);
 
-  return (
+  const showActions = hiddenRoles && !isActive && !skipProcessing && !content && people;
+  const annotation = (
     <IconTipTrigger
+      preferBelow={Boolean(people)}
       tipClassName="desktop-tx-text-tip"
-      label={speakerName ? `${speakerName}\n${draft}` : draft}
-      suspended={!hasBody || !(speakerName || collapsed || overflowing)}
+      label={preview}
+      suspended={
+        Boolean(showActions) || !hasBody || !((!people && summary) || collapsed || overflowing)
+      }
     >
       <div
         ref={cardRef}
@@ -269,15 +290,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           ...frameStyle,
         }}
         dir={contentDirection}
-        role={speakerName || navigation ? 'group' : undefined}
-        aria-label={
-          speakerName
-            ? `${speakerName}\n${draft || title}`
-            : navigation
-              ? draft || title
-              : undefined
-        }
-        {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
+        role={summary || navigation ? 'group' : undefined}
+        aria-label={summary ? preview : navigation ? draft || title : undefined}
+        {...(unitId === undefined
+          ? {}
+          : { 'data-unit-id': unitId, tabIndex: showActions ? 0 : -1 })}
         {...navigation}
         onPointerDown={onAlignmentPointerDown}
         onClick={(event) => {
@@ -310,7 +327,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         title={
           onAlignmentPointerDown
             ? t(locale, 'app.desktopTranscription.sourceAlignment.dragBody')
-            : collapsed || overflowing
+            : (people && summary) || collapsed || overflowing
               ? undefined
               : speakerName
                 ? `${speakerName}\n${title}`
@@ -392,7 +409,9 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           </button>
         ) : null}
         {featureFlags.desktopLayerRecordsEnabled ? (
-          <TimelineSegmentPeople {...{ locale, speaker: speakerName, addressee, onOpenRecord }} />
+          <TimelineSegmentPeople
+            {...{ locale, speaker: speakerName, people, recipientLabel, onOpenRecord }}
+          />
         ) : speakerName ? (
           <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
@@ -496,5 +515,23 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         ) : null}
       </div>
     </IconTipTrigger>
+  );
+  return (
+    <>
+      {showActions && (
+        <TimelinePeoplePreview
+          {...{
+            locale,
+            cardRef,
+            speaker: speakerName,
+            recipientLabel,
+            onOpenRecord,
+            people: showActions,
+            text: draft || title,
+          }}
+        />
+      )}
+      {annotation}
+    </>
   );
 });

@@ -199,9 +199,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const target = units.find((unit) => unit.text === 'two') ?? units[0];
       if (target?.startMs == null || target.endMs == null) throw new Error('clip unit missing');
       const ada = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Ada',
       });
       const bai = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+        operationId: globalThis.crypto.randomUUID(),
         name: 'Bai',
       });
       await desktopCall(page, sessionId, 'speakers.assign', {

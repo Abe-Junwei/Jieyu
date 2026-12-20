@@ -1,3 +1,4 @@
+import { runProjectTask } from './projectClose';
 import { ipcMain, dialog, type IpcMainInvokeEvent } from 'electron';
 import { ProjectCenterHost } from '../src/desktop/projectCenterHost';
 import { trashFile } from './trashFile';
@@ -19,6 +20,6 @@ export function registerProjectCentersIpc(
   );
   ipcMain.handle('desktop:project-center', (event, input: unknown) => {
     if (!trusted(event)) throw new Error('project center sender refused');
-    return host.run(event.sender.id, input);
+    return runProjectTask(() => host.run(event.sender.id, input));
   });
 }

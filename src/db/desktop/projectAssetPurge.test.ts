@@ -4,7 +4,8 @@ import {
   releaseDesktopMediaSession,
   resetDesktopMediaGrants,
 } from '../../desktop/skeleton/desktopMediaGrant';
-import { readExistingProjectIdentity } from './openProject';
+import { openProject, readExistingProjectIdentity } from './openProject';
+import { assetPurgePending } from './projectAssetPurgeReceipt';
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,
@@ -35,7 +36,7 @@ import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { MediaTrash } from './mediaCleanup';
 import { holdAssetFile } from './projectAssetReferences';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { exportDesktopJym } from './projectExchange';
+import { exportDesktopJym, exportDesktopJyt, importDesktopJyt } from './projectExchange';
 import { createDesktopClient } from './client';
 import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
 import { createMedia } from './media';
@@ -275,6 +276,15 @@ it.each(['attachment', 'source', 'media'] as const)(
     expect(f.get().asset.deleted_at).not.toBeNull();
     expect(() => f.call('assets.restore', f.input())).toThrow('unresolved');
     expect(() => exportDesktopJym(f.db(), f.folder)).toThrow('unresolved');
+    const destination = mkdtempSync(join(tmpdir(), 'jieyu-pending-purge-'));
+    roots.push(destination);
+    importDesktopJyt(destination, exportDesktopJyt(f.db()));
+    const reopened = openProject(destination);
+    try {
+      expect(assetPurgePending(reopened.db, f.get().asset, request.operationId)).toBe(true);
+    } finally {
+      reopened.close();
+    }
     f.restart();
     expect(f.preview().blocker).toBe('unresolved');
     expect((await f.purge(request, trash)).state).toBe('unknown');
@@ -567,3 +577,38 @@ it('rejects an old project center asset confirmation and accepts the refreshed v
   expect(current()).toBeUndefined();
   expect(existsSync(f.absolute)).toBe(false);
 });
+
+it.each(['attachment', 'source', 'media'] as const)(
+  'reopens a legacy pending %s purge sharing a speaker edit id without enabling replay',
+  async (kind) => {
+    const f = await fixture(true, kind);
+    const { id } = f.call<{ id: string }>('speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'Before',
+    });
+    const request = f.input();
+    const trash = vi.fn<MediaTrash>(async () => 'unknown');
+    f.call('speakers.patch', {
+      id,
+      operationId: 'legacy',
+      name: { value: 'After', expectedRevision: 0 },
+    });
+    expect((await f.purge(request, trash)).state).toBe('unknown');
+    f.db()
+      .prepare("UPDATE diagnostic_deliveries SET operation_id=? WHERE operation_id='legacy'")
+      .run(request.operationId);
+    f.restart();
+    expect(f.preview().blocker).toBe('unresolved');
+    expect(f.call('speakers.list')).toMatchObject([{ id, name: 'After' }]);
+    await expect(async () => f.purge(request, trash)).rejects.toThrow('operation id conflict');
+    expect(() => f.call('speakers.redeliver', { operationId: request.operationId })).toThrow(
+      'operation id conflict',
+    );
+    expect(trash).toHaveBeenCalledTimes(1);
+    expect(readFileSync(f.absolute)).toEqual(f.bytes);
+    f.db()
+      .prepare('UPDATE edit_receipts SET digest=? WHERE operation_id=?')
+      .run('0'.repeat(64), request.operationId);
+    expect(assetPurgePending(f.db(), f.get().asset, request.operationId)).toBe(false);
+  },
+);

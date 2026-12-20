@@ -221,7 +221,8 @@ export function DesktopCreationLanguageField({
             <PanelButton
               ref={trigger}
               className="creation-add-language"
-              variant="ghost"
+              variant="subtle"
+              size="compact"
               disabled={disabled}
               aria-expanded={catalog.open}
               onKeyDown={(event) => {
@@ -436,6 +437,8 @@ export function DesktopCreationLanguageField({
                   <>
                     <p role="status">{t(locale, 'app.creation.catalogFailed')}</p>
                     <PanelButton
+                      variant="subtle"
+                      icon="RotateCcw"
                       onClick={() => {
                         input.current?.focus({ preventScroll: true });
                         if (catalog.paging === 'failed') void catalog.more();

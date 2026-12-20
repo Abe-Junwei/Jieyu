@@ -63,7 +63,7 @@
   transform: translateY(-50%) rotate(0deg);
   font-size: var(--panel-typography-micro-size, calc(10px * var(--ui-font-scale, 1)));
   line-height: 1;
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   opacity: 0.85;
   transition:
     transform var(--rail-motion),
@@ -84,7 +84,7 @@
 .ai-chat-decision-panel-head:focus-visible .ai-chat-fold-caret,
 .ai-chat-prompt-lab-panel-head:focus-visible .ai-chat-fold-caret {
   opacity: 1;
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 .ai-chat-decision-panel-head:hover,
@@ -103,15 +103,15 @@
 
 .ai-chat-voice-drawer-body {
   overflow: hidden;
-  --ai-fold-head-border: color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  --ai-fold-head-border: color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
   --ai-fold-head-shadow:
-    0 1px 2px color-mix(in srgb, var(--state-info-solid) 6%, transparent),
+    0 1px 2px color-mix(in srgb, var(--theme-accent-solid) 6%, transparent),
     inset 0 1px 0 color-mix(in srgb, white 46%, transparent);
   opacity: 0;
-  background: color-mix(in srgb, var(--state-info-bg) 42%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 42%, transparent);
   -webkit-backdrop-filter: blur(4px);
   --ai-fold-head-hover-shadow:
-    0 6px 16px color-mix(in srgb, var(--state-info-solid) 8%, transparent),
+    0 6px 16px color-mix(in srgb, var(--theme-accent-solid) 8%, transparent),
     inset 0 1px 0 color-mix(in srgb, white 52%, transparent);
   transition:
     max-height var(--ai-fold-expand-duration) var(--ai-fold-ease),
@@ -122,7 +122,7 @@
   max-height: var(--ai-voice-drawer-max-height, clamp(140px, 36vh, 380px));
   padding: 6px 8px 4px;
   opacity: 1;
-  background: color-mix(in srgb, var(--state-info-bg) 52%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 52%, transparent);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -140,8 +140,8 @@
   justify-content: center;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--state-info-bg) 90%, transparent),
-    color-mix(in srgb, var(--state-info-bg) 0%, transparent)
+    color-mix(in srgb, var(--theme-accent-tint) 90%, transparent),
+    color-mix(in srgb, var(--theme-accent-tint) 0%, transparent)
   );
 }
 
@@ -151,7 +151,7 @@
   width: calc(34px * var(--ui-font-scale, 1));
   height: calc(3px * var(--ui-font-scale, 1));
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--state-info-solid) 38%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 38%, transparent);
   transition:
     background var(--rail-motion),
     width var(--rail-motion);
@@ -162,7 +162,7 @@
 .ai-chat-voice-drawer.is-resizing .ai-chat-voice-drawer-resizer::before,
 .ai-chat-decision-panel.is-resizing .ai-chat-decision-panel-resizer::before {
   width: calc(42px * var(--ui-font-scale, 1));
-  background: color-mix(in srgb, var(--state-info-solid) 62%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 62%, transparent);
 }
 
 .ai-chat-decision-panel {
@@ -174,19 +174,19 @@
 }
 
 .ai-chat-decision-panel-head {
-  --ai-fold-head-bg: color-mix(in srgb, var(--state-info-bg) 50%, transparent);
-  --ai-fold-head-border: color-mix(in srgb, var(--state-info-solid) 20%, transparent);
+  --ai-fold-head-bg: color-mix(in srgb, var(--gray-3) 50%, transparent);
+  --ai-fold-head-border: color-mix(in srgb, var(--theme-accent-solid) 20%, transparent);
   --ai-fold-head-shadow:
-    0 1px 2px color-mix(in srgb, var(--state-info-solid) 5%, transparent),
+    0 1px 2px color-mix(in srgb, var(--theme-accent-solid) 5%, transparent),
     inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
-  --ai-fold-head-color: var(--state-info-solid);
-  --ai-fold-head-hover-bg: color-mix(in srgb, var(--state-info-bg) 58%, transparent);
-  --ai-fold-head-hover-border: color-mix(in srgb, var(--state-info-solid) 24%, transparent);
+  --ai-fold-head-color: var(--theme-accent-solid);
+  --ai-fold-head-hover-bg: color-mix(in srgb, var(--gray-3) 58%, transparent);
+  --ai-fold-head-hover-border: color-mix(in srgb, var(--theme-accent-solid) 24%, transparent);
   --ai-fold-head-hover-shadow:
-    0 6px 14px color-mix(in srgb, var(--state-info-solid) 7%, transparent),
+    0 6px 14px color-mix(in srgb, var(--theme-accent-solid) 7%, transparent),
     inset 0 1px 0 color-mix(in srgb, white 48%, transparent);
-  --ai-fold-head-open-bg: color-mix(in srgb, var(--state-info-bg) 62%, transparent);
-  --ai-fold-head-open-border: color-mix(in srgb, var(--state-info-solid) 28%, transparent);
+  --ai-fold-head-open-bg: color-mix(in srgb, var(--gray-3) 62%, transparent);
+  --ai-fold-head-open-border: color-mix(in srgb, var(--theme-accent-solid) 28%, transparent);
   --ai-fold-head-open-shadow:
     var(--shadow-md), inset 0 1px 0 color-mix(in srgb, white 52%, transparent);
 }
@@ -256,11 +256,11 @@
   font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
   line-height: 1.2;
   font-weight: 600;
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 .ai-chat-decision-panel .ai-chat-fold-caret {
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
 }
 
 .ai-chat-decision-panel-count {
@@ -351,23 +351,23 @@
 }
 
 .ai-chat-decision-item.is-replay-focus {
-  border-bottom-color: color-mix(in srgb, var(--state-info-border) 58%, transparent);
-  background: color-mix(in srgb, var(--state-info-bg) 34%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border-soft) 58%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 34%, transparent);
   border-radius: var(--radius-sm);
   padding-inline: 6px;
   margin-inline: -6px;
 }
 
 .ai-chat-decision-item.is-replay-located {
-  border-bottom-color: color-mix(in srgb, var(--state-info-border) 36%, transparent);
-  background: color-mix(in srgb, var(--state-info-bg) 16%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border-soft) 36%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 16%, transparent);
   border-radius: var(--radius-sm);
   padding-inline: 6px;
   margin-inline: -6px;
 }
 
 .ai-chat-decision-item:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--state-info-border) 72%, transparent);
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -447,7 +447,7 @@
 
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .ai-chat-decision-panel-head {
-    background: color-mix(in srgb, var(--state-info-bg) 82%, transparent);
+    background: color-mix(in srgb, var(--gray-3) 82%, transparent);
   }
 
   .ai-chat-prompt-lab-panel-head {
@@ -1097,8 +1097,8 @@ select.ai-cfg-input {
 }
 
 .ai-chat-provider-status-dot-local {
-  border-color: color-mix(in srgb, var(--state-info-solid) 50%, transparent);
-  background: var(--state-info-solid);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 50%, transparent);
+  background: var(--theme-accent-solid);
 }
 
 .ai-chat-provider-status-dot-idle {
@@ -1192,8 +1192,8 @@ select.ai-cfg-input {
   margin-top: 2px;
   padding: 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, var(--state-info-solid) 24%, transparent);
-  background: color-mix(in srgb, var(--state-info-bg) 38%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-accent-solid) 24%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 38%, transparent);
   display: grid;
   gap: 3px;
 }
@@ -1238,7 +1238,7 @@ select.ai-cfg-input {
 }
 
 .ai-webllm-runtime-message.is-info {
-  color: var(--state-info-text);
+  color: var(--text-primary);
 }
 
 .ai-chat-provider-config-action-btn-cancel {
@@ -1260,7 +1260,7 @@ select.ai-cfg-input {
 .ai-webllm-progress-track {
   height: 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--state-info-solid) 14%, transparent);
+  background: color-mix(in srgb, var(--brand-solid) 14%, transparent);
   overflow: hidden;
 }
 
@@ -1282,21 +1282,13 @@ select.ai-cfg-input {
 .ai-webllm-progress-bar::-webkit-progress-value {
   display: block;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--state-info-solid) 68%, var(--brand-strong)),
-    color-mix(in srgb, var(--state-success-solid) 72%, var(--brand-strong))
-  );
+  background: var(--brand-solid);
   transition: width 160ms ease;
 }
 
 .ai-webllm-progress-bar::-moz-progress-bar {
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--state-info-solid) 68%, var(--brand-strong)),
-    color-mix(in srgb, var(--state-success-solid) 72%, var(--brand-strong))
-  );
+  background: var(--brand-solid);
 }
 
 .ai-webllm-progress-detail {
@@ -1413,10 +1405,6 @@ select.ai-cfg-input {
   width: auto;
 }
 
-.volume-control input[type='range'] {
-  accent-color: var(--state-info-solid);
-}
-
 .inspector-warning {
   margin-top: 8px;
   border-radius: var(--radius-md);
@@ -1456,14 +1444,14 @@ select.ai-cfg-input {
 
 .audio-drop-zone:hover {
   border-color: var(--header-accent);
-  background: color-mix(in srgb, var(--state-info-solid) 4%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 4%, transparent);
 }
 
 .audio-drop-zone-filled {
   border-style: solid;
   border-color: var(--header-accent);
   color: var(--text-primary, var(--text-primary));
-  background: color-mix(in srgb, var(--state-info-solid) 4%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 4%, transparent);
 }
 
 /* -- Zoom slider bar -- */
@@ -1495,7 +1483,7 @@ select.ai-cfg-input {
 }
 .waveform-zoom-slider {
   width: clamp(120px, 18vw, 240px);
-  accent-color: var(--state-info-solid);
+  accent-color: var(--brand-solid);
   cursor: pointer;
 }
 .waveform-zoom-value {
@@ -1568,8 +1556,9 @@ select.ai-cfg-input {
 }
 
 .ai-card-select:focus {
-  border-color: var(--state-info-border);
   background: var(--surface-panel);
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .ai-card-filter-select {
@@ -1588,8 +1577,9 @@ select.ai-cfg-input {
 }
 
 .ai-card-filter-select:focus {
-  border-color: var(--state-info-border);
   background: var(--surface-panel);
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .ai-caption-inline {
@@ -1666,8 +1656,8 @@ select.ai-cfg-input {
 }
 
 .ai-embed-match-btn-active {
-  border-color: var(--state-info-solid);
-  background: var(--state-info-bg);
+  border-color: var(--mark-secondary);
+  background: var(--brand-tint);
 }
 
 .ai-text-11 {
@@ -1699,7 +1689,7 @@ select.ai-cfg-input {
   min-width: 0;
   padding: 3px 0;
   font-size: var(--panel-typography-micro-size, calc(10px * var(--ui-font-scale, 1)));
-  color: var(--state-info-solid);
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -1725,7 +1715,7 @@ select.ai-cfg-input {
 }
 
 .ai-chat-metrics-bar__item--recovery {
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 .ai-chat-metrics-bar__last-tool {
@@ -1752,12 +1742,12 @@ select.ai-cfg-input {
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .ai-chat-header-config-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
 .transcription-ai-mode-btn:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

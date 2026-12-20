@@ -4,6 +4,7 @@ import { accessSync, closeSync, constants, openSync, readSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { watchMediaCommand } from './projectMedia';
 import { parseNativeTimeline, proresRawHelper } from './proresRaw';
 import type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 
@@ -46,12 +47,14 @@ export async function vendorRawTimeline(
       : path.join(sdk, 'RED_SDK_MacOS_9.2.1');
   accessSync(kind === 'braw' ? runtime : path.join(runtime, 'REDR3D.dylib'), constants.R_OK);
   if (kind === 'red') accessSync(path.join(runtime, 'REDDecoder.dylib'), constants.R_OK);
-  const { stdout } = await run(helper, [action, file, folder, kind, runtime], {
-    timeout: 120_000,
-    maxBuffer: 20 * 1024 * 1024,
-    signal,
-    windowsHide: true,
-  });
+  const { stdout } = await watchMediaCommand(
+    run(helper, [action, file, folder, kind, runtime], {
+      timeout: 120_000,
+      maxBuffer: 20 * 1024 * 1024,
+      signal,
+      windowsHide: true,
+    }),
+  );
   return parseNativeTimeline(stdout);
 }
 

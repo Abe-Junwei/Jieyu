@@ -1,3 +1,4 @@
+import { assertAssetOrthographies } from './assetOrthography';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import { randomUUID } from 'node:crypto';
 import {
@@ -48,7 +49,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface DesktopProject {
   readonly db: SqliteDatabase;
-  close(): void;
+  close(mode?: 'retire'): void;
   manuscripts: {
     create(input: ManuscriptCreate): Manuscript;
     get(id: string): Manuscript | null;
@@ -117,6 +118,7 @@ export function openProject(
   folder: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
   expectedProjectId?: string,
+  heldTemps?: ReadonlySet<string>,
 ): DesktopProject {
   assertNoCreationMarker(folder);
   if (expectedProjectId !== undefined && !existsSync(join(folder, 'project.sqlite'))) {
@@ -141,14 +143,16 @@ export function openProject(
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     try {
-      sweepAttachmentTmp(folder);
+      sweepAttachmentTmp(folder, db, heldTemps);
     } catch (error) {
       db.close();
       throw error;
     }
-    return bindProject(db, folder, () => {
-      db.close();
-      releaseProjectLock(folder);
+    let connectionClosed = false;
+    return bindProject(db, folder, (mode) => {
+      if (!connectionClosed) db.close();
+      connectionClosed = true;
+      releaseProjectLock(folder, mode);
     });
   } catch (error) {
     releaseProjectLock(folder);
@@ -172,7 +176,11 @@ function assertNoCreationMarker(folder: string): void {
   }
 }
 
-function bindProject(db: SqliteDatabase, folder: string, close: () => void): DesktopProject {
+function bindProject(
+  db: SqliteDatabase,
+  folder: string,
+  close: DesktopProject['close'],
+): DesktopProject {
   return {
     db,
     close,
@@ -254,6 +262,7 @@ function assertExistingProject(file: string, schemaSql: string, business = false
       throw new Error('project.sqlite is not a Jieyu project library');
     }
     if (business) assertProjectBusinessIntegrity(db);
+    else assertAssetOrthographies(db);
   } finally {
     db.close();
   }
@@ -285,6 +294,7 @@ function assertRecoverableSchema(file: string, schemaSql: string, business: bool
         throw new Error('project.sqlite is not a Jieyu project library');
       }
       if (business) assertProjectBusinessIntegrity(db);
+      else assertAssetOrthographies(db);
     } finally {
       db.close();
     }

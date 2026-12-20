@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { desktopQueryKeys } from '../../desktop/desktopQueryKeys';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   createDesktopClient,
@@ -39,8 +40,28 @@ export function DesktopCustomReferenceDialog({
   const [offset, setOffset] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const focused = useRef<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  const paging = useRef(false);
+  // The trigger can disappear or become disabled before the response arrives.
+  // Keep focus inside the dialog so the focus trap won't reset it to search.
+  const beginPaging = () => {
+    paging.current = true;
+    root.current?.focus({ preventScroll: true });
+  };
+  // A new picker must never render names cached before consent was withdrawn.
+  const pickerId = useId();
   const page = useQuery({
-    queryKey: ['desktop-custom-reference', sessionId, definition.id, query, offset, draft],
+    gcTime: 0,
+    queryKey: [
+      ...desktopQueryKeys.session(sessionId),
+      'custom-reference',
+      pickerId,
+      definition.id,
+      query,
+      offset,
+      draft,
+    ],
     retry: false,
     placeholderData: keepPreviousData,
     queryFn: () =>
@@ -65,13 +86,25 @@ export function DesktopCustomReferenceDialog({
   for (const row of page.data?.entries ?? []) rows.set(desktopReferenceKey(row.ref), row);
   useLayoutEffect(() => {
     const key = focused.current;
-    if (key === null) return;
+    if (key === null || page.isFetching) return;
     focused.current = null;
     const target = Array.from(
       root.current?.querySelectorAll<HTMLInputElement>('[data-reference-key]') ?? [],
     ).find((element) => element.dataset.referenceKey === key);
-    target?.focus();
-  }, [draft]);
+    if (document.activeElement === document.body || document.activeElement === target)
+      (retry.current ?? target ?? search.current)?.focus();
+  }, [draft, page.isFetching]);
+  // A paging or retry button can become disabled or disappear while the request runs.
+  // Follow that action into the results unless the user has already moved elsewhere.
+  useLayoutEffect(() => {
+    if (!paging.current || page.isFetching) return;
+    paging.current = false;
+    if (document.activeElement !== root.current) return;
+    const candidate = root.current?.querySelector<HTMLInputElement>(
+      '[data-reference-key]:enabled:not(:checked)',
+    );
+    (retry.current ?? candidate ?? search.current)?.focus();
+  }, [offset, page.isFetching, page.data, page.isError]);
   const nextValue =
     definition.cardinality === 'many' ? (draft.length ? draft : undefined) : draft[0];
   const stale = page.data !== undefined && page.data.definitionRevision !== definition.revision;
@@ -108,6 +141,7 @@ export function DesktopCustomReferenceDialog({
     >
       <FormField label={t(locale, 'app.customFields.search')} htmlFor="custom-reference-search">
         <input
+          ref={search}
           id="custom-reference-search"
           autoFocus
           value={query}
@@ -117,6 +151,7 @@ export function DesktopCustomReferenceDialog({
             setOffset(0);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === 'Enter') {
               event.preventDefault();
               event.stopPropagation();
@@ -124,7 +159,7 @@ export function DesktopCustomReferenceDialog({
           }}
         />
       </FormField>
-      <p className="creation-hint">
+      <p className="creation-hint" role="status">
         {tf(locale, 'app.customFields.selected', { count: draft.length })}
       </p>
       {page.isError || stale ? (
@@ -133,9 +168,19 @@ export function DesktopCustomReferenceDialog({
             {t(locale, stale ? 'app.customFields.definitionChanged' : 'app.workspace.loadFailed')}
           </p>
           {!stale && (
-            <PanelButton onClick={() => void page.refetch()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
+            <div className="creation-history-actions">
+              <PanelButton
+                ref={retry}
+                variant="subtle"
+                icon="RotateCcw"
+                onClick={() => {
+                  beginPaging();
+                  void page.refetch();
+                }}
+              >
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </div>
           )}
         </>
       ) : null}
@@ -145,54 +190,79 @@ export function DesktopCustomReferenceDialog({
         </p>
       )}
       <ul className="creation-reference-list">
-        {[...rows].map(([key, row]) => (
-          <li key={key}>
-            <label className="creation-reference-choice">
-              <input
-                type={definition.cardinality === 'many' ? 'checkbox' : 'radio'}
-                name="custom-reference"
-                data-reference-key={key}
-                checked={checked.has(key)}
-                disabled={stale || (page.isFetching && !checked.has(key))}
-                onChange={() => {
-                  focused.current = key;
-                  setDraft((previous) =>
-                    definition.cardinality === 'many'
-                      ? checked.has(key)
-                        ? previous.filter((ref) => desktopReferenceKey(ref) !== key)
-                        : [...previous, row.ref]
-                      : [row.ref],
-                  );
-                }}
-              />
-              <span>
-                {dashboardTitle(row.label, locale) ||
-                  t(locale, 'app.customFields.unnamedReference')}
-              </span>
-            </label>
-            <p className="creation-hint">
-              {t(locale, DESKTOP_FIELD_TARGET_LABEL[row.ref.targetType])}
-              {Object.keys(row.context).length ? ` · ${dashboardTitle(row.context, locale)}` : ''}
-            </p>
-          </li>
-        ))}
+        {!page.isError &&
+          [...rows].map(([key, row]) => (
+            <li key={key}>
+              <label
+                className={
+                  definition.cardinality === 'many'
+                    ? 'creation-reference-choice panel-checkbox'
+                    : 'creation-reference-choice panel-radio'
+                }
+              >
+                <input
+                  type={definition.cardinality === 'many' ? 'checkbox' : 'radio'}
+                  name="custom-reference"
+                  data-reference-key={key}
+                  checked={checked.has(key)}
+                  disabled={stale || (page.isFetching && !checked.has(key))}
+                  onChange={() => {
+                    focused.current = key;
+                    setDraft((previous) =>
+                      definition.cardinality === 'many'
+                        ? checked.has(key)
+                          ? previous.filter((ref) => desktopReferenceKey(ref) !== key)
+                          : [...previous, row.ref]
+                        : [row.ref],
+                    );
+                  }}
+                />
+                <span>
+                  {dashboardTitle(row.label, locale) ||
+                    t(locale, 'app.customFields.unnamedReference')}
+                </span>
+              </label>
+              <p className="creation-hint">
+                {t(locale, DESKTOP_FIELD_TARGET_LABEL[row.ref.targetType])}
+                {Object.keys(row.context).length ? ` · ${dashboardTitle(row.context, locale)}` : ''}
+              </p>
+            </li>
+          ))}
       </ul>
       {!page.isFetching && !page.isError && rows.size === 0 && (
         <p>{t(locale, 'app.customFields.noReferences')}</p>
       )}
       <div className="creation-history-actions">
-        <PanelButton disabled={draft.length === 0} onClick={() => setDraft([])}>
+        <PanelButton
+          variant="subtle"
+          size="compact"
+          disabled={draft.length === 0}
+          onClick={() => {
+            setDraft([]);
+            search.current?.focus();
+          }}
+        >
           {t(locale, 'app.customFields.clearReferences')}
         </PanelButton>
         <PanelButton
+          variant="subtle"
+          size="compact"
           disabled={offset === 0 || page.isFetching}
-          onClick={() => setOffset(Math.max(0, offset - 50))}
+          onClick={() => {
+            beginPaging();
+            setOffset(Math.max(0, offset - 50));
+          }}
         >
           {t(locale, 'app.customFields.previous')}
         </PanelButton>
         <PanelButton
+          variant="subtle"
+          size="compact"
           disabled={page.data?.next == null || page.isFetching}
-          onClick={() => setOffset(page.data?.next ?? offset)}
+          onClick={() => {
+            beginPaging();
+            setOffset(page.data?.next ?? offset);
+          }}
         >
           {t(locale, 'app.customFields.next')}
         </PanelButton>

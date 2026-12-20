@@ -31,8 +31,8 @@
 }
 
 .timeline-axis-status-strip--info {
-  color: var(--state-info-text);
-  background: color-mix(in srgb, var(--state-info-solid) 8%, transparent);
+  color: var(--text-primary);
+  background: var(--gray-3);
 }
 
 .timeline-axis-status-strip__duration-short {

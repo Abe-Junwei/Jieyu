@@ -22,3 +22,11 @@ Running `npm run data:iso6393-country-baselines` writes `.tmp/iso6393-country-ba
 Glottolog coordinates (orthography seeds)
 -----------------------------------------
 The since-removed `scripts/inject-glottolog-coordinates.mjs` downloaded the same pinned Glottolog CLDF tag as the country baselines script when injecting latitude/longitude into `top500-language-orthography-seeds.json`.
+
+Third-party software for local proof previews
+=============================================
+
+Mediabunny 1.66.8 is used unmodified under the Mozilla Public License 2.0.
+The corresponding source and license are available in the published package
+at https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+and the license text is available at https://www.mozilla.org/MPL/2.0/.

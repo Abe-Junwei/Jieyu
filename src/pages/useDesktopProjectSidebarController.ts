@@ -1,5 +1,6 @@
 import {
   readOpenedProjects,
+  readOpenProjectSession,
   subscribeOpenedProjects,
   trackOpenedProjectSession,
 } from '../desktop/openProjectSession';
@@ -40,7 +41,15 @@ export function useDesktopProjectSidebarController(
     },
     [host, onOpened, queryClient],
   );
-  const recent = useDesktopRecentProjectsController(host, adopt, sessionId === null);
+  const [startup, setStartup] = useState(sessionId === null);
+  useEffect(() => {
+    if (sessionId) setStartup(false);
+  }, [sessionId]);
+  const recent = useDesktopRecentProjectsController(host, adopt, startup && sessionId === null);
+  const refreshList = recent.refreshList;
+  useEffect(() => {
+    if (sessionId) void refreshList();
+  }, [sessionId, refreshList]);
   const overview = useQuery({
     queryKey: desktopQueryKeys.overview(sessionId ?? ''),
     enabled: sessionId !== null,
@@ -60,7 +69,7 @@ export function useDesktopProjectSidebarController(
   const openedProjects = useSyncExternalStore(subscribeOpenedProjects, readOpenedProjects);
   useEffect(() => {
     const project = overview.data?.project;
-    if (!project || !location.data) return;
+    if (!sessionId || readOpenProjectSession() !== sessionId || !project || !location.data) return;
     trackOpenedProjectSession({
       projectId: project.id,
       absolutePath: location.data,
@@ -69,7 +78,7 @@ export function useDesktopProjectSidebarController(
         recent.entries.find((entry) => entry.absolutePath === location.data)?.lastOpenedAt ??
         new Date().toISOString(),
     });
-  }, [overview.data?.project, location.data, recent.entries]);
+  }, [sessionId, overview.data?.project, location.data, recent.entries]);
   const [infoSession, setInfoSession] = useState<string | null>(null);
   useEffect(() => {
     setInfoSession((id) => (id === sessionId ? id : null));

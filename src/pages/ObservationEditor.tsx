@@ -27,7 +27,7 @@ export function RemoveRecord({ remove }: { remove: () => void }) {
       </PanelButton>
     </div>
   ) : (
-    <PanelButton variant="ghost" onClick={() => setConfirm(true)}>
+    <PanelButton variant="danger-subtle" size="compact" onClick={() => setConfirm(true)}>
       {t(locale, 'app.directory.delete')}
     </PanelButton>
   );
@@ -54,6 +54,7 @@ export function ObservationEditor({
   const [preferred, setPreferred] = useState(intent === 'prefer' || !!record?.is_preferred);
   return (
     <form
+      data-project-close-draft={true}
       id={formId}
       onChange={begin}
       onKeyDownCapture={protectCompositionEnter}

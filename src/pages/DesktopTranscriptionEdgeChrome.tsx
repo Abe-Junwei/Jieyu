@@ -1,3 +1,4 @@
+import { useSpeakerMenuSnapshot } from './useSpeakerMenuSnapshot';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useContext, type ReactNode } from 'react';
@@ -91,6 +92,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
   speakers?: TranscriptionSpeakerMenu;
 }) {
   const { locale } = props;
+  const speakers = useSpeakerMenuSnapshot(props.menu, props.speakers);
 
   const host = useContext(DesktopTranscriptionStatusHost);
   const controls = (
@@ -197,7 +199,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
         <ContextMenu
           x={props.menu.x}
           y={props.menu.y}
-          items={edgeMenuItems(props)}
+          items={edgeMenuItems(props, speakers)}
           onClose={props.onCloseMenu}
           appearance="desktop-transcription"
         />
@@ -285,6 +287,7 @@ function DeleteCounts(props: { locale: Locale; counts: UnitDeletePreview }) {
 
 function edgeMenuItems(
   props: Parameters<typeof DesktopTranscriptionEdgeChrome>[0],
+  speakers: TranscriptionSpeakerMenu | undefined,
 ): ContextMenuItem[] {
   const { menu, locale } = props;
   if (!menu) return [];
@@ -333,10 +336,10 @@ function edgeMenuItems(
       label: t(locale, 'app.assets.associate'),
       onClick: props.onAskAssociateAsset,
     });
-  if (props.speakers)
+  if (speakers)
     items.push(
       transcriptionSpeakerMenuItem(locale, {
-        ...props.speakers,
+        ...speakers,
         owningSegment: related,
         disabledReason: scopeReason,
       }),

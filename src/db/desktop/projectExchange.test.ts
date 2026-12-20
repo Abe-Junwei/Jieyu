@@ -18,6 +18,7 @@ import { purgeManuscript } from './manuscriptPurge';
 import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
 import {
   DESKTOP_JYT_FORMAT_VERSION,
+  videoExchangeReviewKey,
   assertExportTarget,
   exportDesktopJyt,
   exportDesktopJym,
@@ -31,6 +32,7 @@ import { listSpeakers } from './speakers';
 import { getAnalysisRoot, writeAnalysisRoot, getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
 import { assetBytesHash } from './projectAssetFiles';
+import { saveDailyProjectBackup, listDailyBackupDays, restoreDailyBackup } from './dailyBackup';
 import { markerOf, targetOf, videoProxyPrefix } from './videoProxyFiles';
 
 const roots: string[] = [];
@@ -68,12 +70,13 @@ function seedVideoSpeakers(
   unitId: string,
 ) {
   db.prepare(
-    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_year,dialect,accent,role,access_rights,created_at,updated_at)
-    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender',1987,'private-dialect','private-accent','speaker','confidential',?,?)`,
+    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_year,dialect,accent,code,code_key,consent_status,access_rights,created_at,updated_at)
+    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender',1987,'private-dialect','private-accent','private-code','PRIVATE-CODE','granted','confidential',?,?)`,
   ).run(T, T);
-  db.exec(`INSERT INTO speakers (id,name,consent_status,created_at,updated_at)
-    VALUES ('private-lock','private-lane','granted','${T}','${T}'), ('private-unused','private-unused',NULL,'${T}','${T}')`);
+  db.exec(`INSERT INTO speakers (id,code,code_key,name,consent_status,created_at,updated_at)
+    VALUES ('private-lock','private-b','PRIVATE-B','private-lane','granted','${T}','${T}'), ('private-unused','private-c','PRIVATE-C','private-unused',NULL,'${T}','${T}')`);
   db.prepare("UPDATE units SET speaker_id='private-id' WHERE id=?").run(unitId);
+  db.prepare("INSERT INTO unit_recipients VALUES(?,'private-lock')").run(unitId);
   db.prepare(
     "INSERT INTO layer_lane_locks VALUES (?, 'private-id', 0), (?, 'private-lock', 1)",
   ).run(layerId, layerId);
@@ -620,7 +623,7 @@ describe('desktop JYT exchange', () => {
     } finally {
       source.close();
     }
-  });
+  }, 15_000);
 
   it('exports points and links that still name a selected unit', () => {
     const sourceDir = folder();
@@ -957,6 +960,9 @@ describe('desktop JYT exchange', () => {
         const reopened = openProject(restored);
         try {
           expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
+          expect(getUnit(reopened.db, unit.id)?.recipientIds).toEqual([
+            listSpeakers(reopened.db)[1]!.id,
+          ]);
           const stored = reopened.db
             .prepare('SELECT analysis_graph_json,graph_fingerprint FROM units WHERE id=?')
             .get(unit.id) as { analysis_graph_json: string; graph_fingerprint: string };
@@ -970,7 +976,7 @@ describe('desktop JYT exchange', () => {
               .get(link.id),
           ).toEqual({ default_value_json: null });
           const people = listSpeakers(reopened.db);
-          expect(people.map((p) => p.name)).toEqual(['S1', 'S2']);
+          expect(people.map((p) => p.name)).toEqual(['P001', 'P002']);
           for (const person of people) {
             expect(packageIds.has(person.id)).toBe(false);
             packageIds.add(person.id);
@@ -980,10 +986,10 @@ describe('desktop JYT exchange', () => {
               notes: null,
               birthYear: null,
               gender: null,
-              languageIds: null,
+              catalogLanguages: null,
               dialect: null,
               accent: null,
-              role: null,
+              projectRoles: null,
               consentStatus: null,
               accessRights: null,
             });
@@ -1017,11 +1023,138 @@ describe('desktop JYT exchange', () => {
       writeFileSync(join(dir, prefix + '.json'), JSON.stringify({ digest, duration: 3 }));
       writeFileSync(join(dir, marker), digest);
 
+      const backupDir = folder();
+      const daily = { db: source.db, folder: dir, backupDir, now: new Date(2026, 11, 18) };
+      source.db
+        .prepare("INSERT INTO asset_sensitivity VALUES(?,'consent')")
+        .run(manuscript.assetId);
+      source.db
+        .prepare("INSERT INTO speaker_consent_evidence VALUES('private-lock',?,?,100,200)")
+        .run(manuscript.assetId, original.sha256);
+      expect(() => source.db.exec('DELETE FROM asset_sensitivity')).toThrow('evidence in use');
+      expect(() => source.db.exec("UPDATE asset_sensitivity SET category='identity'")).toThrow(
+        'evidence in use',
+      );
+      const savedPath = saveDailyProjectBackup(daily);
+      const previous = readFileSync(savedPath);
+      const notes = source.db.prepare("UPDATE speakers SET notes_json=? WHERE id='private-lock'");
+      notes.run('{"und":45}');
+      expect(() => saveDailyProjectBackup(daily)).toThrow('speaker notes are invalid');
+      expectSameBytes(readFileSync(savedPath), previous);
+      notes.run(null);
+      const entries = unzipSync(previous);
+      const body = JSON.parse(strFromU8(entries['data/project.json']!));
+      for (const patch of [{ code: 123, code_key: 123 }, { name: 456 }, { birth_year: '2000' }]) {
+        const invalid = JSON.parse(strFromU8(entries['data/project.json']!));
+        Object.assign(invalid.tables.speakers[0], patch);
+        const changed = zipSync({
+          ...entries,
+          'data/project.json': strToU8(JSON.stringify(invalid)),
+        });
+        expect(() => importDesktopJym(folder(), changed)).toThrow(
+          /invalid person field type|invalid birth year/,
+        );
+      }
+      body.tables.asset_sensitivity = [];
+      entries['data/project.json'] = strToU8(JSON.stringify(body));
+      expect(() => importDesktopJym(folder(), zipSync(entries))).toThrow(
+        'invalid participant relationships',
+      );
+      const originalBytes = readFileSync(join(dir, original.relpath));
+      writeFileSync(join(dir, original.relpath), 'damaged');
+      expect(() => exportDesktopJym(source.db, dir, 'backup')).toThrow('missing proof original');
+      expect(() => saveDailyProjectBackup(daily)).toThrow('missing proof original');
+      expectSameBytes(readFileSync(savedPath), previous);
+      expect(listDailyBackupDays(backupDir)).toEqual(['2026-12-18']);
+      const destination = folder();
+      restoreDailyBackup({ backupDir, day: '2026-12-18', destination });
+      const recovered = openProject(destination);
+      try {
+        expect(
+          recovered.db
+            .prepare('SELECT speaker_id,start_ms,end_ms FROM speaker_consent_evidence')
+            .get(),
+        ).toEqual({ speaker_id: 'private-lock', start_ms: 100, end_ms: 200 });
+        expectSameBytes(readFileSync(join(destination, original.relpath)), originalBytes);
+      } finally {
+        recovered.close();
+      }
+      writeFileSync(join(dir, original.relpath), originalBytes);
+      source.db.exec('DELETE FROM speaker_consent_evidence; DELETE FROM asset_sensitivity');
+      source.db
+        .prepare(
+          "INSERT INTO project_assets(id,media_id,display_name,created_at,updated_at) VALUES('alias','video-original','Alias',?,?)",
+        )
+        .run(T, T);
+      source.db.exec("INSERT INTO asset_sensitivity VALUES('alias','identity')");
+      expect(() =>
+        exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'annotations'),
+      ).toThrow('restricted original');
+      source.db.exec("DELETE FROM project_assets WHERE id='alias'");
+      for (const store of ['attachment_files', 'project_source_files'] as const) {
+        const attachment = store === 'attachment_files';
+        const name =
+          (attachment ? 'attachments/objects/' : 'sources/') +
+          original.sha256 +
+          (attachment ? '' : '.mp4');
+        const file = readFileSync(join(dir, original.relpath));
+        mkdirSync(join(dir, attachment ? 'attachments/objects' : 'sources'), { recursive: true });
+        writeFileSync(join(dir, name), file);
+        if (attachment)
+          source.db
+            .prepare(
+              "INSERT INTO attachment_files VALUES ('protected',?,?,?,'other','video/mp4','ready',?)",
+            )
+            .run(original.sha256, name, file.length, T);
+        else
+          source.db
+            .prepare(
+              "INSERT INTO project_source_files VALUES ('protected',?,'mp4',?,?,'video/mp4','ready',?)",
+            )
+            .run(original.sha256, name, file.length, T);
+        source.db
+          .prepare(
+            'INSERT INTO project_assets(id,' +
+              (attachment ? 'file_id' : 'source_file_id') +
+              ",display_name,created_at,updated_at) VALUES('alias','protected','Alias',?,?)",
+          )
+          .run(T, T);
+        source.db.exec("INSERT INTO asset_sensitivity VALUES('alias','identity')");
+        for (const mode of ['annotations', 'original', 'proxy'] as const)
+          expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, mode)).toThrow(
+            'restricted original',
+          );
+        source.db.exec(
+          "DELETE FROM project_assets WHERE id='alias'; DELETE FROM " +
+            store +
+            " WHERE id='protected'",
+        );
+      }
       const healthy = unzipSync(exportDesktopJym(source.db, dir, 'backup'));
       expect(Object.keys(healthy).some((name) => name.startsWith('video-proxies/'))).toBe(false);
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=1 WHERE id=?')
         .run(manuscript.assetId);
+      const consent = source.db.prepare(
+        "UPDATE speakers SET consent_status=? WHERE id='private-lock'",
+      );
+      for (const status of [null, 'withdrawn', 'refused']) {
+        consent.run(status);
+        for (const mode of ['original', 'proxy', 'annotations'] as const)
+          expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, mode)).toThrow(
+            'video sharing is not authorized',
+          );
+        expect(readStoredUnit(source.db, unit.id)?.recipientIds).toEqual(['private-lock']);
+      }
+      consent.run('granted');
+      const reviewed = videoExchangeReviewKey(source.db, manuscript.id);
+      source.db.exec(
+        "UPDATE speakers SET profile_revision=profile_revision+2 WHERE id='private-lock'",
+      );
+      expect(videoExchangeReviewKey(source.db, manuscript.id)).not.toBe(reviewed);
+      source.db.exec(
+        "UPDATE speakers SET profile_revision=profile_revision-2 WHERE id='private-lock'",
+      );
       const originalPackage = exportDesktopVideoManuscript(
         source.db,
         dir,
@@ -1041,7 +1174,16 @@ describe('desktop JYT exchange', () => {
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
         .run(manuscript.assetId);
-      writeFileSync(join(dir, original.relpath), 'damaged');
+      const scheme = createOrthography(source.db, {
+        languageId,
+        name: { und: 'Video' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      });
+      source.db
+        .prepare('INSERT INTO fieldwork_asset_languages VALUES (?,?,?)')
+        .run(manuscript.assetId, languageId, scheme.id);
+      writeFileSync(join(dir, original.relpath), 'RIFF0000WAVE damaged');
       expect(() => exportDesktopJym(source.db, dir)).toThrow('media hash does not match');
 
       expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy')).toThrow(
@@ -1054,7 +1196,7 @@ describe('desktop JYT exchange', () => {
       const sharedCopy = folder();
       importDesktopJym(sharedCopy, shared);
       checkVideoShare(shared, sharedCopy);
-      expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
+      expect(readFileSync(join(sharedCopy, copy)).equals(bytes)).toBe(true);
       expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
@@ -1097,7 +1239,7 @@ describe('desktop JYT exchange', () => {
       const backup = exportDesktopJym(source.db, dir, 'backup');
       const restored = folder();
       importDesktopJym(restored, backup);
-      expect(readFileSync(join(restored, copy))).toEqual(bytes);
+      expect(readFileSync(join(restored, copy)).equals(bytes)).toBe(true);
       expect(readFileSync(join(restored, marker), 'utf8')).toBe(digest);
       expect(JSON.parse(readFileSync(join(restored, prefix + '.json'), 'utf8'))).toMatchObject({
         originalProblem: 'damaged',
@@ -1105,8 +1247,16 @@ describe('desktop JYT exchange', () => {
       expect(existsSync(join(restored, original.relpath))).toBe(false);
       const restoredProject = openProject(restored);
       try {
+        expect(
+          restoredProject.db
+            .prepare('SELECT orthography_id FROM fieldwork_asset_languages WHERE asset_id=?')
+            .get(manuscript.assetId),
+        ).toEqual({ orthography_id: scheme.id });
         expect(listSpeakers(source.db)).toEqual(originalPeople);
         expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
+        for (const db of [source.db, restoredProject.db]) {
+          expect(readStoredUnit(db, unit.id)?.recipientIds).toEqual(['private-lock']);
+        }
         expect(
           restoredProject.db
             .prepare('SELECT default_value_json FROM custom_field_definitions WHERE id=?')
@@ -1142,7 +1292,7 @@ describe('desktop JYT exchange', () => {
     } finally {
       source.close();
     }
-  });
+  }, 15_000);
 
   it('packs attachment bytes in a JYM and leaves them out of a JYT', () => {
     const sourceDir = folder();

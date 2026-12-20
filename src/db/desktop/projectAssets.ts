@@ -91,12 +91,17 @@ export function registerProjectAsset(db: Sqlite, file: AssetFile, displayName: s
   assertAssetFileReady(db, file);
   if (displayName.trim() === '' || displayName.includes('\0'))
     throw new Error('attachment display name is invalid');
-  const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[file.kind];
+  const column = ({ attachment: 'file_id', media: 'media_id', source: 'source_file_id' } as const)[
+    file.kind
+  ];
   const id = randomUUID(),
     now = new Date().toISOString();
   db.prepare(
     `INSERT INTO project_assets(id,${column},display_name,created_at,updated_at) VALUES (?,?,?,?,?)`,
   ).run(id, file.id, displayName, now, now);
+  const row = getProjectAsset(db, id).asset;
+  if (row[column] !== file.id || row.display_name !== displayName || row.deleted_at !== null)
+    throw Error('asset registration readback failed');
   return id;
 }
 export function registerMediaAsset(db: Sqlite, mediaId: string, name: string): void {

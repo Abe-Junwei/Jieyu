@@ -1,5 +1,4 @@
 import { inlineCustomFields } from './inlineCustomFields';
-import { languageIdsOf } from './speakers';
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
@@ -66,6 +65,11 @@ export function projectManuscriptCatalog(tables: Tables, scope: 'all' | 'used' =
   }
   for (const row of [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])])
     addIds(speakers, row.speaker_id);
+  for (const name of ['asset_people', 'manuscript_people', 'unit_recipients'])
+    for (const row of tables[name] ?? []) addIds(speakers, row.person_id);
+  for (const row of tables.analysis_candidates ?? [])
+    for (const fields of inlineCustomFields({ analysis_graph_json: row.graph_json }))
+      addFieldReferences(fields);
   for (const table of ['units', 'lexemes'])
     for (const row of tables[table] ?? [])
       for (const fields of inlineCustomFields(row)) addFieldReferences(fields);
@@ -81,11 +85,8 @@ export function projectManuscriptCatalog(tables: Tables, scope: 'all' | 'used' =
       if (includeDefinition(row.definition_id) && typeof row.value_json === 'string')
         addReferences(JSON.parse(row.value_json));
     }
-    for (const row of tables.speakers ?? []) {
-      if (!speakers.has(String(row.id)) || typeof row.language_ids_json !== 'string') continue;
-      // Older speaker records also accept free language identifiers outside the catalog.
-      for (const id of languageIdsOf(row.language_ids_json) ?? [])
-        if (catalog.has(id)) languages.add(id);
+    for (const row of tables.person_languages ?? []) {
+      if (speakers.has(String(row.person_id))) addIds(languages, row.language_id);
     }
     for (const row of tables.orthography_bridges ?? []) {
       if (bridges.has(String(row.id)))

@@ -1,13 +1,14 @@
-import { PanelFeedback } from '../components/ui/PanelFeedback';
+import { PanelFeedback, PanelFeedbackStack } from '../components/ui/PanelFeedback';
 import { DismissTemporaryPaneContext } from '../contexts/AppSidePaneContext';
 import { featureFlags } from '../ai/config/featureFlags';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipTrigger } from '../components/ui/IconTip';
+import { requestProjectClose } from '../desktop/projectClose';
 import type { OpenedProject } from '../desktop/openProjectSession';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
@@ -37,18 +38,45 @@ export function DesktopDashboardProjects({
   const dismissPane = useContext(DismissTemporaryPaneContext);
   const locations = [...openedProjects, ...actions.entries].map((p) => p.absolutePath);
   const navigate = useNavigate();
+  const recentTarget = '.dashboard-recent-section :is(button, .dashboard-project-empty)';
   const root = useRef<HTMLDivElement>(null);
+  const retrying = useRef(false);
+  useLayoutEffect(() => {
+    if (!retrying.current || actions.unavailable || actions.busy) return;
+    retrying.current = false;
+    if (document.activeElement === document.body)
+      root.current?.querySelector<HTMLElement>(recentTarget)?.focus();
+  }, [actions.unavailable, actions.busy, recentTarget]);
   const [menu, setMenu] = useState<{
     entry: RecentProject;
+    openedTrigger?: HTMLElement;
     x: number;
     y: number;
   } | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
   const [removeError, setRemoveError] = useState('');
-  const showMenu = (entry: RecentProject, target: HTMLElement, x?: number, y?: number) => {
+  const removedPath = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (removedPath.current === null || remove || actions.busy) return;
+    if (actions.entries.some((entry) => entry.absolutePath === removedPath.current)) return;
+    removedPath.current = null;
+    root.current?.querySelector<HTMLElement>(recentTarget)?.focus();
+  }, [actions.busy, actions.entries, recentTarget, remove]);
+  const showMenu = (
+    entry: RecentProject,
+    target: HTMLElement,
+    x?: number,
+    y?: number,
+    opened = false,
+  ) => {
     target.focus();
     const r = target.getBoundingClientRect();
-    setMenu({ entry, x: x ?? r.left, y: y ?? r.bottom + 4 });
+    setMenu({
+      entry,
+      ...(opened && { openedTrigger: target }),
+      x: x ?? r.left,
+      y: y ?? r.bottom + 4,
+    });
   };
   return (
     <div className="dashboard-projects" ref={root} aria-busy={actions.busy}>
@@ -63,9 +91,7 @@ export function DesktopDashboardProjects({
               key={entry.absolutePath}
               entry={entry}
               locations={locations}
-              restored={Boolean(
-                openedProjects.find((p) => p.absolutePath === entry.absolutePath)?.restoredFrom,
-              )}
+              restored={Boolean(entry.restoredFrom)}
               current={entry.absolutePath === currentPath}
               busy={actions.busy}
               failure={actions.failure(entry)}
@@ -81,6 +107,11 @@ export function DesktopDashboardProjects({
                   else void actions.open(entry);
                 })
               }
+              {...(featureFlags.desktopProjectCloseEnabled && {
+                menuOpen: !!menu?.openedTrigger && menu.entry.absolutePath === entry.absolutePath,
+                onMenu: (target: HTMLElement, x?: number, y?: number) =>
+                  showMenu(entry, target, x, y, true),
+              })}
               onEdit={() => {
                 if (featureFlags.desktopProjectInfoTabsEnabled) dismissPane?.();
                 if (entry.absolutePath === currentPath) onInfo(entry);
@@ -134,12 +165,29 @@ export function DesktopDashboardProjects({
             />
           ))}
           {actions.entries.length === 0 && !actions.busy && !actions.unavailable && (
-            <p className="dashboard-project-empty">{t(locale, 'app.center.noRecent')}</p>
+            <p className="dashboard-project-empty" tabIndex={-1}>
+              {t(locale, 'app.center.noRecent')}
+            </p>
           )}
           {actions.unavailable && (
-            <button onClick={() => void actions.reload()}>
-              {t(locale, 'app.dashboard.unavailable')} · {t(locale, 'app.dashboard.retry')}
-            </button>
+            <PanelFeedbackStack className="dashboard-project-failure">
+              <PanelFeedback level="error" role="alert">
+                {t(locale, 'app.dashboard.unavailable')}
+              </PanelFeedback>
+              <PanelButton
+                variant="subtle"
+                size="compact"
+                icon="RotateCcw"
+                aria-disabled={actions.busy}
+                onClick={() => {
+                  if (actions.busy) return;
+                  retrying.current = true;
+                  void actions.reload();
+                }}
+              >
+                {t(locale, 'app.dashboard.retry')}
+              </PanelButton>
+            </PanelFeedbackStack>
           )}
         </div>
       </section>
@@ -157,6 +205,7 @@ export function DesktopDashboardProjects({
         <IconTipTrigger label={t(locale, 'app.dashboard.openFolder')}>
           <button
             className="icon-btn"
+            data-open-project=""
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.openFolder')}
             onClick={() => leave(() => void actions.choose())}
@@ -180,23 +229,37 @@ export function DesktopDashboardProjects({
       {menu && (
         <ContextMenu
           appearance="desktop-transcription"
+          {...(menu.openedTrigger && { className: 'dashboard-close-menu' })}
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
-          items={[
-            {
-              label: t(locale, 'app.dashboard.relocate'),
-              onClick: () => void actions.relocate(menu.entry),
-            },
-            {
-              label: t(locale, 'app.dashboard.remove'),
-              separatorBefore: true,
-              onClick: () => {
-                setRemoveError('');
-                setRemove(menu.entry);
-              },
-            },
-          ]}
+          items={
+            menu.openedTrigger
+              ? [
+                  {
+                    label: t(locale, 'app.projectClose.close'),
+                    disabled: actions.busy,
+                    onClick: () => {
+                      if (menu.openedTrigger && !actions.busy)
+                        requestProjectClose(menu.entry, menu.openedTrigger);
+                    },
+                  },
+                ]
+              : [
+                  {
+                    label: t(locale, 'app.dashboard.relocate'),
+                    onClick: () => void actions.relocate(menu.entry),
+                  },
+                  {
+                    label: t(locale, 'app.dashboard.remove'),
+                    separatorBefore: true,
+                    onClick: () => {
+                      setRemoveError('');
+                      setRemove(menu.entry);
+                    },
+                  },
+                ]
+          }
         />
       )}
       <ModalPanel
@@ -218,20 +281,12 @@ export function DesktopDashboardProjects({
             <PanelButton
               variant="primary"
               disabled={actions.busy}
-              onClick={() => {
-                if (remove)
-                  void actions
-                    .remove(remove, (key) => setRemoveError(t(locale, key)))
-                    .then((ok) => {
-                      if (ok) {
-                        setRemove(null);
-                        requestAnimationFrame(() =>
-                          root.current
-                            ?.querySelector<HTMLButtonElement>('.dashboard-project-name')
-                            ?.focus(),
-                        );
-                      }
-                    });
+              onClick={async () => {
+                if (!remove) return;
+                const ok = await actions.remove(remove, (key) => setRemoveError(t(locale, key)));
+                if (!ok) return;
+                removedPath.current = remove.absolutePath;
+                setRemove(null);
               }}
             >
               {t(locale, 'app.dashboard.removeConfirm')}

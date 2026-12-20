@@ -82,7 +82,9 @@ function createdFingerprint(db: Db, trees: RemovedUnit[]): string {
   return createHash('sha256')
     .update(
       JSON.stringify(material, (key, value) =>
-        ['updated_at', 'analysis_generation'].includes(key) ? undefined : value,
+        ['updated_at', 'analysis_generation', 'interlocutor_revision'].includes(key)
+          ? undefined
+          : value,
       ),
     )
     .digest('hex');

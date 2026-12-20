@@ -7,7 +7,7 @@ import {
 import { DESKTOP_VAD_MAX_DURATION_SEC } from '../../services/vad/VadMediaBackend';
 import path from 'node:path';
 import { grantDesktopMedia } from '../../desktop/skeleton/desktopMediaGrant';
-import { getMedia, mediaRelpath } from './media';
+import { getMedia, mediaRelpath, playableRecording } from './media';
 import { desktopSessionFolder, requireDesktopSession } from './projectSession';
 
 export function desktopMediaPlayUrl(
@@ -36,6 +36,11 @@ export function desktopMediaPlayUrl(
   }
   const media = getMedia(project.db, mediaId);
   if (!media) throw new Error('media file is missing');
+  if (
+    project.db.prepare(`SELECT 1 FROM media WHERE id=? AND ${playableRecording}`).get(mediaId) ===
+    undefined
+  )
+    throw new Error('media is unavailable');
   assertAssetFileReady(project.db, { kind: 'media', id: mediaId }, true);
   const relative = mediaRelpath(desktopSessionFolder(sessionId), media.relpath);
   const absolute = path.resolve(desktopSessionFolder(sessionId), relative);

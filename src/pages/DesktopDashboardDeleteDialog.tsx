@@ -181,7 +181,9 @@ export function DesktopDashboardDeleteDialog({
       {failed && (
         <>
           <p role="alert">{t(locale, 'app.workspace.loadFailed')}</p>
-          <PanelButton onClick={() => void load()}>{t(locale, 'app.dashboard.retry')}</PanelButton>
+          <PanelButton variant="subtle" icon="RotateCcw" onClick={() => void load()}>
+            {t(locale, 'app.dashboard.retry')}
+          </PanelButton>
         </>
       )}
     </ModalPanel>

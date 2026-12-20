@@ -173,7 +173,8 @@
       }
       .form-disclosure::details-content {
         interpolate-size: allow-keywords;
-        overflow: clip;
+        /* Fold vertically without clipping focus rings on the outer columns. */
+        overflow: visible clip;
         block-size: 0;
         opacity: 0;
         transition:

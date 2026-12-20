@@ -336,20 +336,23 @@
 }
 
 .panel-edge-nav-btn:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-4, 56%), transparent);
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 
 .panel-edge-nav-row-active {
-  background: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1, 8%), transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-1, 8%), transparent);
 }
 
 .panel-edge-nav-row-active .panel-edge-nav-btn,
 .panel-edge-nav-btn[aria-selected='true'],
 .panel-edge-nav-btn[aria-current='page'] {
-  color: var(--state-info-solid);
-  background: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2, 16%), transparent);
+  color: var(--theme-accent-text);
+  background: color-mix(
+    in srgb,
+    var(--theme-accent-solid) var(--theme-opacity-2, 16%),
+    transparent
+  );
 }
 
 .panel-edge-nav-label {
@@ -495,4 +498,66 @@
   color: var(--text-secondary);
   font-size: var(--panel-typography-subheading-size, calc(14px * var(--ui-font-scale, 1)));
   line-height: 1.6;
+}
+
+button.panel-button:is(.panel-button--subtle, .panel-button--danger-subtle) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  height: auto;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--action-subtle);
+  color: var(--text-primary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 600;
+  box-shadow: none;
+}
+button.panel-button.panel-button--danger-subtle {
+  color: var(--state-danger-text);
+}
+button.panel-button:is(.panel-button--subtle, .panel-button--danger-subtle).panel-button--compact {
+  min-height: 28px;
+  padding: 4px 8px;
+}
+button.panel-button.panel-button--subtle:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--action-subtle-hover);
+}
+button.panel-button.panel-button--danger-subtle:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--state-danger-bg);
+}
+button.panel-button.panel-button--subtle:is(:active, [aria-expanded='true']):not(:disabled) {
+  background: var(--border-soft);
+}
+button.panel-button.panel-button--danger-subtle:active:not(:disabled) {
+  background: var(--action-subtle-hover);
+}
+.panel-button.detail-end-action {
+  align-self: flex-end;
+  justify-self: end;
+  margin-inline-start: auto;
+}
+.panel-more > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.panel-more > svg {
+  display: none;
+}
+@container detail (width < 30em) {
+  .panel-more > span {
+    display: none;
+  }
+  .panel-more > svg {
+    display: block;
+  }
+  button.panel-button.panel-button--subtle.panel-more {
+    padding: 8px;
+    min-width: 32px;
+  }
 }

@@ -1,3 +1,12 @@
+import { readHistory, manuscriptScope } from './sessionHistory';
+import {
+  checkDirectText,
+  afterBinding,
+  restoreDirectText,
+  suspendDirectText,
+} from './manuscriptDirectText';
+import { recipientProjection } from './unitRecipients';
+import { treeStillMatches } from './unitEdges';
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { getManuscript, type Manuscript } from './manuscripts';
@@ -107,7 +116,7 @@ function readCompletionSnapshot(
     .prepare(
       `SELECT units.id AS id, units.layer_id AS layerId, units.parent_unit_id AS parentId,
               units.start_ms AS startMs, units.end_ms AS endMs,
-              units.source_range_review_required AS review, units.updated_at AS updatedAt
+              units.source_range_review_required AS review, units.updated_at AS updatedAt,units.speaker_id AS speakerId,${recipientProjection}
        FROM units JOIN layers ON layers.id = units.layer_id
        WHERE layers.manuscript_id = ?
        ORDER BY units.id`,
@@ -119,6 +128,9 @@ function readCompletionSnapshot(
     startMs: number | null;
     endMs: number | null;
     review: 0 | 1;
+    speakerId: string | null;
+    interlocutor_revision: number;
+    selection: string;
     updatedAt: string;
   }>;
   const texts = db
@@ -202,7 +214,18 @@ function readCompletionSnapshot(
     assetFingerprint(db, alignment.targetAssetId, folder),
     durationMs,
     layers.map((l) => [l.id, l.tierType, l.parentId, l.deletedAt]),
-    units.map((u) => [u.id, u.layerId, u.parentId, u.startMs, u.endMs, u.review, u.updatedAt]),
+    units.map((u) => [
+      u.id,
+      u.layerId,
+      u.parentId,
+      u.startMs,
+      u.endMs,
+      u.review,
+      u.updatedAt,
+      u.speakerId,
+      u.interlocutor_revision,
+      u.selection,
+    ]),
     texts.map((t) => [t.unitId, t.id, t.layerId, t.role, t.body, t.updatedAt]),
     points.map((p) => [p.id, p.layerId, p.timeMs, p.label]),
     timeDrafts.map((d) => [d.unitId, d.edge, d.rawInput, d.baseMs, d.issue]),
@@ -329,6 +352,20 @@ export function completeSourceAlignment(
       return point;
     });
 
+    // A pending alignment can survive session close. Only its live begin frame
+    // can prove a former grant. Completion after reopen keeps it revoked.
+    const begin =
+      input.sessionId === undefined
+        ? undefined
+        : readHistory()
+            .books.get(input.sessionId)
+            ?.get(manuscriptScope(input.manuscriptId))
+            ?.undo.find(
+              ({ edit }) => edit.kind === 'sourceAlignment' && edit.undo.id === alignment.id,
+            )?.edit;
+    const directText =
+      begin?.kind === 'sourceAlignment' ? structuredClone(begin.undo.directText) : undefined;
+    checkDirectText(db, directText);
     const priorUnits = plan.mappedUnits.map((mapped) => {
       const original = unitById.get(mapped.id);
       if (!original || original.startMs === null || original.endMs === null)
@@ -362,6 +399,7 @@ export function completeSourceAlignment(
     writeTimes(db, nextUnits, nextPoints, now);
     db.prepare('DELETE FROM manuscript_source_alignments WHERE id = ?').run(row.id);
     const lifecycleGeneration = bumpLifecycle(db, input.manuscriptId, now);
+    afterBinding(db, directText);
 
     const manuscript = getManuscript(db, input.manuscriptId);
     const expectedAfter = [...nextUnits].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -390,6 +428,7 @@ export function completeSourceAlignment(
       manuscript,
       backup,
       undo: {
+        ...(directText ? { directText } : {}),
         alignmentId: alignment.id,
         manuscriptId: alignment.manuscriptId,
         originalAssetId: alignment.originalAssetId,
@@ -437,6 +476,7 @@ export function undoCompletedSourceAlignment(db: Db, undo: SourceAlignmentComple
       rowOf(db, undo.manuscriptId) !== undefined
     )
       throw new Error('source alignment undo is stale');
+    checkDirectText(db, undo.directText);
     const expectedUnits = [...undo.mappedUnits].sort((a, b) =>
       a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
     );
@@ -513,6 +553,7 @@ export function undoCompletedSourceAlignment(db: Db, undo: SourceAlignmentComple
     const manuscript = getManuscript(db, undo.manuscriptId);
     if (!manuscript || manuscript.assetId !== undo.originalAssetId)
       throw new Error('source alignment undo readback failed');
+    restoreDirectText(db, undo.directText);
   })();
 }
 
@@ -526,6 +567,8 @@ export function redoCompletedSourceAlignment(db: Db, undo: SourceAlignmentComple
       rowOf(db, undo.manuscriptId) !== undefined
     )
       throw new Error('source alignment redo is stale');
+    checkDirectText(db, undo.directText);
+    if (undo.directText) suspendDirectText(db, undo.manuscriptId, undo.targetAssetId);
     const expectedPriorUnits = [
       ...undo.units,
       ...undo.deletedUnits.flatMap(({ unit }) =>
@@ -548,6 +591,7 @@ export function redoCompletedSourceAlignment(db: Db, undo: SourceAlignmentComple
     if (
       JSON.stringify(liveUnitReviewState(db, undo.manuscriptId)) !==
         JSON.stringify(expectedPriorUnits) ||
+      undo.deletedUnits.some((tree) => !treeStillMatches(db, tree)) ||
       JSON.stringify(livePoints(db, undo.manuscriptId)) !== JSON.stringify(expectedPriorPoints)
     )
       throw new Error('source alignment redo is stale');
@@ -578,5 +622,6 @@ export function redoCompletedSourceAlignment(db: Db, undo: SourceAlignmentComple
     const manuscript = getManuscript(db, undo.manuscriptId);
     if (!manuscript || manuscript.assetId !== undo.targetAssetId)
       throw new Error('source alignment redo readback failed');
+    afterBinding(db, undo.directText);
   })();
 }

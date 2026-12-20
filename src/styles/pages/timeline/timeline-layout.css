@@ -68,8 +68,8 @@
 
 /* SVG <rect> 默认 fill 为黑色；用 fill/stroke 半透明，避免拖选时整块发黑 | Default SVG rect fill is black */
 .timeline-lasso-rect {
-  fill: color-mix(in srgb, var(--state-info-solid) 14%, transparent);
-  stroke: color-mix(in srgb, var(--state-info-solid) 58%, transparent);
+  fill: color-mix(in srgb, var(--theme-accent-solid) 14%, transparent);
+  stroke: color-mix(in srgb, var(--theme-accent-solid) 58%, transparent);
   stroke-width: 1.75;
   stroke-dasharray: 5 4;
   vector-effect: non-scaling-stroke;
@@ -79,8 +79,8 @@
 
 /* 无导入音频 / 纯文本时间轴：略提高描边对比度，仍为半透明填充 | Text-only: slightly stronger stroke, still translucent */
 .timeline-content-text-only .timeline-lasso-rect {
-  fill: color-mix(in srgb, var(--state-info-solid) 18%, transparent);
-  stroke: color-mix(in srgb, var(--state-info-solid) 72%, transparent);
+  fill: color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
+  stroke: color-mix(in srgb, var(--theme-accent-solid) 72%, transparent);
   stroke-width: 2;
   stroke-dasharray: 6 4;
 }
@@ -170,7 +170,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--color-primary, var(--state-info-solid));
+  background: var(--theme-accent-solid);
   z-index: var(--z-overlay);
 }
 

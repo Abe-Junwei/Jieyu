@@ -41,8 +41,17 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow-x: auto;
-  padding-inline: 3px;
-  margin-inline: -3px;
+  /* Keep the focused time field's 3px halo inside the horizontal scrollport. */
+  scroll-padding-inline: 4px;
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+/* The global native thin scrollbar can take 10px on Linux. Let Electron
+   use the shared 6px ::-webkit-scrollbar rules instead. */
+.pnl-transcription-status .pnl-transcription-status__controls {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 
 .pnl-transcription-status__controls:empty {
@@ -56,6 +65,10 @@
   padding: 0;
   border: 0;
   white-space: nowrap;
+}
+
+.pnl-transcription-status__controls > .desktop-tx-status:has(.desktop-tx-time) {
+  min-height: 30px;
 }
 
 .pnl-transcription-status__controls .desktop-tx-time {

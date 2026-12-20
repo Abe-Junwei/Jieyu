@@ -31,10 +31,11 @@ export function resetIconTips(): void {
 
 type Place = { x: number; y: number; below: boolean; corner: boolean };
 
-function measure(node: HTMLElement, corner: boolean): Place {
+function measure(node: HTMLElement, corner: boolean, preferBelow: boolean): Place {
   const rect = node.getBoundingClientRect();
   if (corner) return { x: rect.right, y: rect.bottom, below: false, corner: true };
-  const below = rect.top < CLEARANCE;
+  const below =
+    rect.top < CLEARANCE || (preferBelow && rect.bottom + CLEARANCE < window.innerHeight);
   return {
     x: rect.left + rect.width / 2,
     y: below ? rect.bottom : rect.top,
@@ -71,7 +72,13 @@ function visibleDialogOpen(): boolean {
   return false;
 }
 
-function useIconTip(label: string, suspended: boolean, corner: boolean, tipClassName = '') {
+function useIconTip(
+  label: ReactNode,
+  suspended: boolean,
+  corner: boolean,
+  tipClassName = '',
+  preferBelow = false,
+) {
   const hostRef = useRef<HTMLElement | null>(null);
   const tipRef = useRef<HTMLSpanElement | null>(null);
   const openTimer = useRef(0);
@@ -89,6 +96,7 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
   api.current.close = () => {
     window.clearTimeout(openTimer.current);
     window.clearTimeout(closeTimer.current);
+    closeTimer.current = 0;
     openRef.current = false;
     if (closeCurrent === token.current) closeCurrent = null;
     setPlace(null);
@@ -106,7 +114,7 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
     openRef.current = true;
     setShift(0);
     setShiftY(0);
-    setPlace(measure(hostRef.current, corner));
+    setPlace(measure(hostRef.current, corner, preferBelow));
     publish();
   };
 
@@ -168,13 +176,15 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
       );
     };
     const move = () => {
+      // A queued scroll can run after dismissal but before effect cleanup.
+      if (!openRef.current) return;
       if (!anchorVisible()) {
         api.current.close();
         return;
       }
       setShift(0);
       setShiftY(0);
-      setPlace(measure(hostRef.current as HTMLElement, corner));
+      setPlace(measure(hostRef.current as HTMLElement, corner, preferBelow));
     };
     const onPointer = (event: globalThis.PointerEvent) => {
       if (!anchorVisible()) {
@@ -195,6 +205,11 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
       }
       armClose();
     };
+    const dismissOutside = (event: globalThis.PointerEvent) => {
+      if (!holds(event.target, tipRef.current) && !holds(event.target, hostRef.current))
+        api.current.close();
+    };
+    window.addEventListener('pointerdown', dismissOutside, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', move, true);
     window.addEventListener('resize', move);
@@ -205,18 +220,20 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
     window.addEventListener('focusin', onFocusIn);
     window.addEventListener('pointermove', onPointer);
     return () => {
+      window.removeEventListener('pointerdown', dismissOutside, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('scroll', move, true);
       window.removeEventListener('resize', move);
       window.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('pointermove', onPointer);
     };
-  }, [place, corner]);
+  }, [place, corner, preferBelow]);
 
   useLayoutEffect(() => {
     const tip = tipRef.current;
     if (!place || !tip || clamped.current === place) return;
     const box = tip.getBoundingClientRect();
+    tip.toggleAttribute('data-scrollable', tip.scrollHeight > tip.clientHeight);
     const deltaX =
       box.left < EDGE
         ? EDGE - box.left
@@ -336,11 +353,12 @@ export const IconTipButton = forwardRef<
 
 /** Icon-only control that is not a button, such as a disclosure summary. */
 export function IconTipTrigger(props: {
-  label: string;
+  label: ReactNode;
   suspended?: boolean;
   tipClassName?: string;
   /** Left rail: sit at the button’s bottom-right so the tip does not cover the icon above. */
   corner?: boolean;
+  preferBelow?: boolean;
   children: ReactElement<{
     onPointerEnter?: (event: PointerEvent<HTMLElement>) => void;
     onPointerLeave?: (event: PointerEvent<HTMLElement>) => void;
@@ -354,6 +372,7 @@ export function IconTipTrigger(props: {
     props.suspended ?? false,
     props.corner ?? false,
     props.tipClassName,
+    props.preferBelow,
   );
   const child = props.children;
   return (

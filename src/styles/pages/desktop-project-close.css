@@ -1,0 +1,66 @@
+.project-close-dialog {
+  width: min(464px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  --panel-typography-body-size: var(--type-meta-tool-size);
+}
+@media (max-width: 960px) {
+  .project-close-dialog {
+    width: min(416px, calc(100vw - 32px));
+  }
+}
+.project-close-dialog .project-close-header {
+  flex: none;
+  padding: 23px 23px 0;
+}
+.project-close-dialog .project-close-body {
+  padding: 16px 23px;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+}
+.project-close-body > * {
+  flex: none;
+}
+.project-close-body strong {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.project-close-error {
+  color: var(--state-danger-text);
+}
+.project-close-warning {
+  color: var(--state-warning-text);
+}
+.project-close-dialog .project-close-footer {
+  flex: none;
+  padding: 12px 23px 11px;
+  font-size: var(--type-meta-tool-size);
+  container: close-actions / inline-size;
+}
+.project-close-dialog .project-close-actions .panel-button--danger {
+  border-color: var(--state-danger-text);
+  color: var(--state-danger-text);
+  background: var(--surface-panel);
+}
+.project-close-actions .panel-button--danger:hover:not(:disabled),
+.project-close-actions .panel-button--danger:focus-visible:not(:disabled) {
+  background: var(--state-danger-bg);
+}
+.project-close-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@container close-actions (width < 22em) {
+  .project-close-actions--long {
+    flex-direction: column;
+  }
+}
+@container close-actions (width < 18em) {
+  .project-close-actions {
+    flex-direction: column;
+  }
+}

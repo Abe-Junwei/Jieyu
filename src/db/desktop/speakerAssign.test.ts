@@ -9,7 +9,12 @@ import {
   requireDesktopSession,
   resetDesktopSessions,
 } from './projectSession';
-import { assignSpeaker, clearSpeaker, undoAssignSpeaker } from './speakerAssign';
+import {
+  assignSpeaker,
+  clearSpeaker,
+  readSpeakerAssignmentBasis,
+  undoAssignSpeaker,
+} from './speakerAssign';
 
 const roots: string[] = [];
 
@@ -43,10 +48,20 @@ describe('speaker assign', () => {
         name: '失败',
         unitIds: [left, 'missing'],
         operationId: 'bad-person',
+        assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
+          unitIds: [left, right],
+        }),
       }),
-    ).toThrow();
+    ).toThrow('unit is missing');
     expect(invoke('speakers.list', {})).toEqual([]);
-    const request = { name: '阿达', unitIds: [left, right], operationId: 'new-person' };
+    const request = {
+      name: '阿达',
+      unitIds: [left, right],
+      operationId: 'new-person',
+      assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
+        unitIds: [left, right],
+      }),
+    };
     const made = invoke('speakers.createAndAssign', request) as { speaker: { id: string } };
     expect(invoke('speakers.createAndAssign', request)).toEqual(made);
     expect([speakerOf(session.sessionId, left), speakerOf(session.sessionId, right)]).toEqual([
@@ -57,7 +72,7 @@ describe('speaker assign', () => {
     expect(speakerOf(session.sessionId, left)).toBeNull();
     expect(invoke('speakers.list', {})).toEqual([expect.objectContaining({ id: made.speaker.id })]);
     // Creating another directory entry must preserve the redo branch.
-    invoke('speakers.create', { name: '白玛' });
+    invoke('speakers.create', { operationId: globalThis.crypto.randomUUID(), name: '白玛' });
     invoke('units.redo', {});
     expect(speakerOf(session.sessionId, right)).toBe(made.speaker.id);
     closeDesktopSession(session.sessionId);
@@ -80,13 +95,21 @@ describe('speaker assign', () => {
       contentType: 'transcription',
     }) as { id: string };
     const right = unit(session.sessionId, layer.id, 0, 1, '乙');
-    const speaker = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+    const speaker = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '阿达',
+    }) as {
       id: string;
     };
     expect(() =>
       callDesktopSession(session.sessionId, 'speakers.assign', {
         speakerId: speaker.id,
         unitIds: [left, right],
+        operationId: 'two-manuscripts',
+        assignmentBasis: readSpeakerAssignmentBasis(requireDesktopSession(session.sessionId).db, {
+          unitIds: [left],
+          speakerId: speaker.id,
+        }),
       }),
     ).toThrow(/same manuscript|same layer/);
     expect(speakerOf(session.sessionId, left)).toBeNull();
@@ -97,7 +120,10 @@ describe('speaker assign', () => {
     const { session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
-    const speaker = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+    const speaker = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '阿达',
+    }) as {
       id: string;
     };
     const db = requireDesktopSession(session.sessionId).db;
@@ -127,7 +153,10 @@ describe('speaker assign', () => {
     const { session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
-    const speaker = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+    const speaker = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '阿达',
+    }) as {
       id: string;
     };
     const db = requireDesktopSession(session.sessionId).db;
@@ -144,10 +173,16 @@ describe('speaker clear', () => {
     const { session } = open();
     const left = seed(session.sessionId, 0, 2000, '甲');
     const layerId = layerOf(session.sessionId, left);
-    const ada = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+    const ada = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '阿达',
+    }) as {
       id: string;
     };
-    const bai = callDesktopSession(session.sessionId, 'speakers.create', { name: '白玛' }) as {
+    const bai = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '白玛',
+    }) as {
       id: string;
     };
     const db = requireDesktopSession(session.sessionId).db;
@@ -179,7 +214,10 @@ describe('session speaker assign', () => {
     const { dir, session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
-    const speaker = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+    const speaker = callDesktopSession(session.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: '阿达',
+    }) as {
       id: string;
     };
     callDesktopSession(session.sessionId, 'speakers.assign', {

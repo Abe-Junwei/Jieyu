@@ -33,16 +33,20 @@ export function useDesktopHistorySummary(client: Client, sessionId: string, init
   const [error, setError] = useState(false);
   const pending = useRef<object | null>(null);
   const scope = useRef(initial);
-  const load = async (next = scope.current) => {
+  const load = async (next = scope.current, refreshing = false) => {
     scope.current = next;
     const token = {};
     pending.current = token;
     setError(false);
-    setBook(null);
+    // Keep the full stack mounted for a same-scope reload, including a failed refresh.
+    setBook((previous) => (refreshing && previous?.scopeId === next ? previous : null));
     try {
       const result = await client.readHistorySummary(sessionId, next);
-      if (token !== pending.current || result.sessionId !== sessionId || result.scopeId !== next)
+      if (token !== pending.current) return false;
+      if (result.sessionId !== sessionId || result.scopeId !== next) {
+        setError(true);
         return false;
+      }
       setBook(result);
       return true;
     } catch {

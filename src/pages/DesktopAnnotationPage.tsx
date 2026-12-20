@@ -54,6 +54,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
         }}
       />
       <PanelButton
+        variant="subtle"
+        size="compact"
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeLink')}: ${form}`}
         onClick={() => links.submit(id)}
@@ -61,6 +63,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
         {t(locale, 'workspace.annotation.lexemeLink')}
       </PanelButton>
       <PanelButton
+        variant="subtle"
+        size="compact"
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeUnlink')}: ${form}`}
         onClick={() => links.clear(id)}
@@ -75,6 +79,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
           ))
         : null}
       <PanelButton
+        variant="subtle"
+        size="compact"
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeCreate')}: ${form}`}
         onClick={() => links.beginCreate(id, form, gloss)}
@@ -187,6 +193,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                 ))}
               </ul>
               <PanelButton
+                variant="subtle"
                 type="button"
                 disabled={words.words.length > 0}
                 onClick={() => words.segment()}
@@ -224,6 +231,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                 ))}
               </ul>
               <PanelButton
+                variant="subtle"
                 type="button"
                 disabled={words.words.length === 0 || words.morphemes.length > 0}
                 onClick={() => words.segmentMorphemes()}
@@ -242,6 +250,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                         {note.text}
                       </span>
                       <PanelButton
+                        variant="subtle"
+                        size="compact"
                         type="button"
                         aria-label={`${t(locale, 'msg.notePanel.editNote')}: ${note.text}`}
                         onClick={() => {
@@ -253,6 +263,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                         {t(locale, 'msg.notePanel.editNote')}
                       </PanelButton>
                       <PanelButton
+                        variant="danger-subtle"
+                        size="compact"
                         type="button"
                         aria-label={`${t(locale, 'msg.notePanel.deleteNote')}: ${note.text}`}
                         onClick={() => {

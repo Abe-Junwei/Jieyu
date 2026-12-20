@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 import type { CreateTarget } from './desktopTranscriptionEdgeActions';
 import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
@@ -28,6 +29,7 @@ export interface SpeakerLaneCard {
 }
 
 export interface SpeakerLaneChrome {
+  conflictPanel?: import('react').ReactNode;
   metadata?: TranscriptionMetadata;
   layoutOf: (layerId: string) => SpeakerLaneLayout | undefined;
   canLock?: (layerId: string) => boolean;
@@ -43,6 +45,10 @@ export interface SpeakerLaneChrome {
   toggleWindow?: (layerId: string, unitId: string) => void;
   lock: (layerId: string) => void;
   clearConflicts: (layerId: string) => void;
+  recipients?: (
+    id: string,
+    targets: readonly string[],
+  ) => import('./desktopTranscriptionSpeakerMenuItem').RecipientMenu;
   assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => void;
   clear: (unitId: string, unitIds?: readonly string[]) => void;
   newSpeaker?: (unitId: string, unitIds?: readonly string[]) => void;
@@ -247,28 +253,55 @@ export function laneLockRow(
   return row === undefined ? null : { speakerId: unit.speakerId, row };
 }
 
-/** This manuscript's 3 most recently updated speakers, then everyone else by name. */
+/** Current manuscript first. Legacy menus keep just the last three speakers. */
 export function speakerMenuOrder(
-  speakers: readonly { id: string; name: string }[],
-  units: readonly { speakerId: string | null; updatedAt: string }[],
+  speakers: readonly {
+    id: string;
+    name: string;
+    code?: string;
+    menuName?: string;
+    searchName?: string;
+    manuscriptLastUsed?: string;
+  }[],
+  units: readonly {
+    speakerId: string | null;
+    updatedAt: string;
+    recipientIds?: readonly string[];
+  }[],
 ): { recent: { id: string; name: string }[]; rest: { id: string; name: string }[] } {
   const latest = new Map<string, string>();
+  if (featureFlags.desktopInterlocutorsEnabled)
+    for (const row of speakers) {
+      if (row.manuscriptLastUsed !== undefined) latest.set(row.id, row.manuscriptLastUsed);
+    }
   for (const unit of units) {
+    if (featureFlags.desktopInterlocutorsEnabled)
+      for (const id of unit.recipientIds ?? []) {
+        if (!latest.has(id) || (latest.get(id) ?? '') < unit.updatedAt)
+          latest.set(id, unit.updatedAt);
+      }
     if (unit.speakerId === null) continue;
     const prev = latest.get(unit.speakerId);
     if (prev === undefined || unit.updatedAt > prev) latest.set(unit.speakerId, unit.updatedAt);
   }
-  const named = speakers.map((speaker) => ({ id: speaker.id, name: speaker.name }));
+  const named = speakers.map((speaker) => ({
+    id: speaker.id,
+    name: speaker.menuName ?? speaker.name,
+    ...(speaker.searchName ? { searchName: speaker.searchName } : {}),
+    ...(speaker.code ? { code: speaker.code } : {}),
+  }));
   const recentIds = [...latest.entries()]
     .sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]))
-    .slice(0, 3)
+    .slice(0, featureFlags.desktopInterlocutorsEnabled ? undefined : 3)
     .map(([id]) => id);
+  const byId = new Map(named.map((row) => [row.id, row]));
+  const current = new Set(recentIds);
   const recent = recentIds.flatMap((id) => {
-    const speaker = named.find((item) => item.id === id);
+    const speaker = byId.get(id);
     return speaker === undefined ? [] : [speaker];
   });
   const rest = named
-    .filter((speaker) => !recentIds.includes(speaker.id))
+    .filter((speaker) => !current.has(speaker.id))
     .sort((left, right) => left.name.localeCompare(right.name, 'zh'));
   return { recent, rest };
 }
@@ -314,15 +347,11 @@ export function speakerMenuProps(
   if (chrome === undefined || menu === null) return {};
   const unitId = menu.unitId;
   const recordLayer = menu.layerId ?? textLayerId ?? undefined;
-  const targets = contextTargetIds(unitId, menu.unitIds ?? []);
-  const addressee =
-    targets.length === 1 && targets[0] === unitId
-      ? chrome.metadata?.paint(
-          unitId,
-          recordLayer ??
-            layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.id,
-        )
-      : undefined;
+  const targets =
+    featureFlags.desktopInterlocutorsEnabled &&
+    !featureFlags.desktopTranscriptionBatchEditingEnabled
+      ? [unitId]
+      : contextTargetIds(unitId, menu.unitIds ?? []);
   return {
     metadataItems: chrome.metadata?.items(
       unitId,
@@ -335,15 +364,7 @@ export function speakerMenuProps(
       recent: chrome.menu.recent,
       rest: chrome.menu.rest,
       currentId: speakerOn(layers, unitId),
-      ...(addressee?.onSetAddressee &&
-        addressee.onOpenRecord && {
-          addressee: {
-            value: addressee.addressee,
-            assign: addressee.onSetAddressee,
-            enterText: addressee.onOpenRecord,
-            clear: () => addressee.onSetAddressee?.(null),
-          },
-        }),
+      recipients: chrome.recipients?.(unitId, targets),
       values: targets.map((id) => speakerOn(layers, id)),
       onAssign: (speakerId: string) => {
         chrome.assign(unitId, speakerId, menu.unitIds);

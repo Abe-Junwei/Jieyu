@@ -24,11 +24,21 @@ export function consumeExchangePath(
   grantId: string,
   purpose: ExchangePathPurpose,
 ): string {
+  const file = previewExchangePath(sessionId, grantId, purpose);
+  grants.delete(grantId);
+  return file;
+}
+
+/** Inspect a dialog capability without consuming it. Commit checks it again. */
+export function previewExchangePath(
+  sessionId: string,
+  grantId: string,
+  purpose: ExchangePathPurpose,
+): string {
   const grant = grants.get(grantId);
   if (!grant || grant.sessionId !== sessionId || grant.purpose !== purpose) {
     throw new Error('exchange path is not granted');
   }
-  grants.delete(grantId);
   return grant.file;
 }
 

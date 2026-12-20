@@ -25,6 +25,22 @@ describe('IconTip', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps a dismissed segment preview closed when a scroll follows focus transfer', () => {
+    render(
+      <IconTipTrigger label="Name" preferBelow>
+        <button>Segment</button>
+      </IconTipTrigger>,
+    );
+    const segment = screen.getByRole('button');
+    act(() => segment.focus());
+    expect(screen.getByText('Name').getAttribute('data-side')).toBe('below');
+    act(() => {
+      segment.blur();
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByText('Name')).toBeNull();
+  });
+
   it('waits 400ms on hover, shows at once on focus, and Esc leaves focus on the button', () => {
     render(<IconTipButton label="播放">▶</IconTipButton>);
     const button = screen.getByRole('button', { name: '播放' });

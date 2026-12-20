@@ -16,6 +16,7 @@ const playback = vi.hoisted(() => ({
   zoomToUnit: vi.fn(),
   seekTo: vi.fn(),
   togglePlayback: vi.fn(),
+  setState: undefined as ((state: 'ready' | 'loading' | 'failed') => void) | undefined,
   isPlaying: false,
   waveformRef: { current: null as HTMLDivElement | null },
   spectrogramRef: { current: null as HTMLDivElement | null },
@@ -68,26 +69,31 @@ vi.mock('../contexts/AppSidePaneContext', async (importOriginal) => ({
 
 vi.mock('./useDesktopTranscriptionMediaController', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./useDesktopTranscriptionMediaController')>();
+  const { useState } = await import('react');
   return {
     ...actual,
     useDesktopTranscriptionMediaController: (input: {
       onRegionDblClick?: (unitId: string) => void;
       onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     }) => {
+      const [state, setState] = useState<'ready' | 'failed' | 'loading'>('ready');
+      playback.setState = setState;
       mediaInput.onRegionContextMenu = input.onRegionContextMenu;
       mediaInput.onRegionDblClick = input.onRegionDblClick;
       return {
         waveformRef: playback.waveformRef,
         spectrogramRef: playback.spectrogramRef,
         instanceRef: playback.instanceRef,
-        isReady: true,
+        isReady: state === 'ready',
+        hasAudio: true,
+        loadError: state === 'failed' ? 'failed' : null,
         isPlaying: playback.isPlaying,
-        duration: 8,
+        duration: state === 'ready' ? 8 : 0,
         waveWidth: 800,
         zoomPercent: 100,
         fitPxPerSec: 100,
         maxZoomPercent: 200,
-        zoomPxPerSec: 100,
+        zoomPxPerSec: state === 'ready' ? 100 : 0,
         scrollLeftPx: 0,
         rulerView: { start: 0, end: 8 },
         zoomToPercent: vi.fn(),
@@ -120,6 +126,7 @@ import { DesktopTranscriptionWorkspacePage } from './DesktopTranscriptionWorkspa
 afterEach(() => {
   resetDesktopPageRouters();
   cleanup();
+  playback.setState = undefined;
   playback.isPlaying = false;
   saveText.mockReset().mockResolvedValue(true);
   playback.zoomToUnit.mockClear();
@@ -141,7 +148,7 @@ function renderWorkspace() {
       method === 'notes.list' ? Promise.resolve([]) : desktopCall(session, method, input),
     desktopMediaUrl: vi.fn(async () => ({ url: '' })),
   };
-  render(
+  return render(
     <LocaleProvider locale="zh-CN">
       <DesktopPageRouter initialEntries={['/transcription']}>
         <Routes>
@@ -152,6 +159,28 @@ function renderWorkspace() {
     </LocaleProvider>,
   );
 }
+
+it('retains the stored range during load and failure, then re-enables browsing and gain dismissal', () => {
+  const { container } = renderWorkspace();
+  act(() => playback.setState!('loading'));
+  const status = () => container.querySelector('.desktop-tx-wave-status')?.textContent;
+  const ruler = () => container.querySelector('.desktop-tx-ruler .time-ruler-inner');
+  expect(status()).toBe('波形：音频加载中');
+  expect(ruler()?.hasAttribute('inert')).toBe(true);
+  expect(ruler()?.querySelector('.time-ruler-tick-line-major')).toBeTruthy();
+  expect(container.querySelectorAll('.desktop-tx-wave-control:disabled')).toHaveLength(2);
+  act(() => playback.setState!('failed'));
+  expect(status()).toBe('波形：音频加载失败');
+  expect(ruler()?.hasAttribute('inert')).toBe(true);
+  expect(playback.seekTo).not.toHaveBeenCalled();
+  act(() => playback.setState!('ready'));
+  expect(status()).toBeUndefined();
+  expect(ruler()?.hasAttribute('inert')).toBe(false);
+  const gain = screen.getByTestId('desktop-wave-gain') as HTMLDetailsElement;
+  gain.open = true;
+  fireEvent.pointerDown(screen.getByTestId('desktop-waveform'));
+  expect(gain.open).toBe(false);
+});
 
 function openWaveMenu() {
   renderWorkspace();

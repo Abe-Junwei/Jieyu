@@ -6,7 +6,7 @@ type Db = InstanceType<typeof Database>;
 type Field = keyof UnitRecordValues;
 type Value = UnitRecordValues[Field];
 interface RecordField {
-  layerId: string | null;
+  layerId: string;
   field: Field;
 }
 export interface SplitRecordField extends RecordField {
@@ -35,16 +35,14 @@ function layerValues(
 }
 
 export function splitRecordFields(source: {
-  unit: Pick<RemovedUnit['unit'], 'id' | 'addressee'>;
+  unit: Pick<RemovedUnit['unit'], 'id'>;
   texts: Pick<
     RemovedUnit['texts'][number],
     'layer_id' | 'ungrammatical' | 'actual_form' | 'target_form'
   >[];
 }): SplitRecordField[] {
-  const { id: unitId, addressee } = source.unit;
+  const { id: unitId } = source.unit;
   const fields: SplitRecordField[] = [];
-  if (addressee !== null)
-    fields.push({ unitId, layerId: null, field: 'addressee', value: addressee });
   for (const text of source.texts) {
     for (const field of ['ungrammatical', 'actualForm', 'targetForm'] as const) {
       const value = layerValues(text)[field];
@@ -105,13 +103,7 @@ function emptyValue(field: Field): Value {
 }
 
 function mergeFields(sources: readonly RemovedUnit[]): MergeRecordConflict[] {
-  const fields: MergeRecordConflict[] = [
-    {
-      layerId: null,
-      field: 'addressee',
-      sources: sources.map(({ unit }) => ({ unitId: unit.id, value: unit.addressee })),
-    },
-  ];
+  const fields: MergeRecordConflict[] = [];
   const ids = new Set(sources.flatMap((source) => source.texts.map((text) => text.layer_id)));
   for (const layerId of [...ids].sort()) {
     for (const field of ['ungrammatical', 'actualForm', 'targetForm'] as const) {

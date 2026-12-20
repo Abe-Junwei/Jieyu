@@ -169,7 +169,10 @@ function snapshot(db: Db, id: string) {
 }
 
 function withoutOrder(tree: RemovedUnit) {
-  return { ...unitTreeContentState(tree), unit: { ...tree.unit, sort_order: 0 } };
+  return {
+    ...unitTreeContentState(tree),
+    unit: { ...tree.unit, sort_order: 0, updated_at: '', interlocutor_revision: 0 },
+  };
 }
 
 /** The session ledger calls both replays inside its shared atomic undo/redo transaction. */

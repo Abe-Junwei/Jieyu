@@ -119,7 +119,7 @@
 
 .annotation-igt-row:focus-within::before {
   width: 3px;
-  background: color-mix(in srgb, var(--state-info-solid) 52%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 52%, transparent);
 }
 
 .annotation-igt-meta {
@@ -338,7 +338,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--color-primary, var(--state-info-solid));
+  background: var(--theme-accent-solid);
   border-radius: 3px;
   z-index: var(--z-raised);
   pointer-events: none;
@@ -352,7 +352,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--color-primary, var(--state-info-solid));
+  background: var(--theme-accent-solid);
   transform: translateY(-50%);
 }
 

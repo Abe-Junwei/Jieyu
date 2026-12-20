@@ -20,7 +20,7 @@ import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
-import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
+import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE } from '../utils/jieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionAutoSegmentController } from './useDesktopTranscriptionAutoSegmentController';
 import {
@@ -340,7 +340,7 @@ export function DesktopPlaybackControls({
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
       <IconTipButton
-        className="desktop-tx-play"
+        className="desktop-tx-icon desktop-tx-play"
         disabled={!playback.isReady}
         label={t(
           locale,
@@ -353,7 +353,7 @@ export function DesktopPlaybackControls({
         <JieyuIcon
           name={playback.isPlaying ? 'Pause' : 'Play'}
           aria-hidden
-          className={JIEYU_ICON_WAVE_PLAY}
+          className={JIEYU_ICON_WAVE}
         />
       </IconTipButton>
       <IconTipButton

@@ -1,3 +1,4 @@
+import { suspendDirectText, afterBinding, type DirectTextChange } from './manuscriptDirectText';
 import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import type Database from 'better-sqlite3';
@@ -54,10 +55,12 @@ export interface SourceAlignmentPreview {
 }
 
 export interface SourceAlignmentUndo extends SourceAlignment {
+  directText?: DirectTextChange;
   lifecycleGeneration: number;
 }
 
 export interface SourceAlignmentCompleteUndo {
+  directText?: DirectTextChange;
   alignmentId: string;
   manuscriptId: string;
   originalAssetId: string | null;
@@ -318,6 +321,7 @@ export function beginSourceAlignment(
     }
     const now = stamp();
     const id = randomUUID();
+    const directText = suspendDirectText(db, input.manuscriptId, input.assetId);
     db.prepare(
       `INSERT INTO manuscript_source_alignments
          (id, manuscript_id, original_asset_id, offset_ms, revision, created_at, updated_at)
@@ -332,10 +336,15 @@ export function beginSourceAlignment(
     if (!manuscript || manuscript.assetId !== input.assetId || !row || row.offset_ms !== 0)
       throw new Error('manuscript source alignment readback failed');
     const alignment = viewOf(row, input.assetId);
+    afterBinding(db, directText);
     return {
       alignment,
       manuscript,
-      undo: { ...alignment, lifecycleGeneration: manuscript.lifecycleGeneration },
+      undo: {
+        ...alignment,
+        lifecycleGeneration: manuscript.lifecycleGeneration,
+        ...(directText ? { directText } : {}),
+      },
     };
   })();
 }

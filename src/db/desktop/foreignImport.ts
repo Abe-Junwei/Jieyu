@@ -29,7 +29,12 @@ import { saveLexemeEntry } from './lexicon';
 import { createMedia } from './media';
 import { createManuscript } from './manuscripts';
 import { openProject } from './openProject';
-import { createSpeaker } from './speakers';
+import {
+  bindPeople,
+  previewPeople,
+  sourcePeople,
+  type ImportPeople,
+} from './annotationParticipants';
 import { createUnit } from './units';
 import { secToMs } from './timeMs';
 
@@ -55,6 +60,7 @@ type Interval = {
   end: number;
   text: string;
   speaker?: string;
+  participant?: string;
   words?: Word[];
 };
 
@@ -79,14 +85,8 @@ export interface ImportResult {
 type Sqlite = ReturnType<typeof openProject>['db'];
 
 const EXTENSIONS = new Set(['.eaf', '.flextext', '.textgrid', '.toolbox', '.lift']);
-export function importForeignFile(input: {
-  folder: string;
-  file: string;
-  roles?: string;
-  configuration?: AnnotationImportFields;
-  sessionId?: string;
-  db?: Sqlite;
-}): ImportResult {
+type FileInput = { file: string; roles?: string; grantId?: string };
+function decodeFile(input: FileInput) {
   const extension = path.extname(input.file).toLowerCase();
   if (!EXTENSIONS.has(extension)) throw new Error('import extension is unsupported');
   // XML formats need DOMParser; TextGrid/Toolbox must not be blocked by it (#452).
@@ -94,15 +94,11 @@ export function importForeignFile(input: {
     ensureDomParser();
   }
   const bytes = readFileSync(input.file);
-  if (!existsSync(path.join(input.folder, 'project.sqlite'))) {
-    throw new Error('project library is missing');
-  }
   const beside = path.join(path.dirname(input.file), 'roles.txt');
   const rolesFile = input.roles ?? (existsSync(beside) ? beside : undefined);
   const roles = rolesFile === undefined ? undefined : readRoleList(readFileSync(rolesFile, 'utf8'));
   const text = bytes.toString('utf8');
-  if (extension === '.lift')
-    return importLift(input.folder, input.file, bytes, text, input.db, input.sessionId);
+  if (extension === '.lift') return { bytes, text, parsed: null, roles };
   const parsed =
     extension === '.eaf'
       ? eafTiers(text, input.file)
@@ -112,6 +108,42 @@ export function importForeignFile(input: {
           ? textGridTiers(text, input.file)
           : toolboxTiers(text, input.file);
   assertRoleConflicts(parsed.tiers, roles);
+  return { bytes, text, parsed, roles };
+}
+export function previewForeignFile(input: FileInput & { db: Sqlite }) {
+  const { bytes, parsed, roles } = decodeFile(input);
+  if (!parsed) throw Error('annotation file required');
+  const chosen = chooseIntervals(parsed.tiers, roles, []);
+  const sources = sourcePeople(chosen);
+  const audio =
+    chosen.length > 0 ? digestOf(findAudio(path.dirname(input.file), parsed.audio).bytes) : '';
+  return previewPeople(input.db, sources, {
+    file: digestOf(bytes),
+    audio,
+    roles: [...(roles ?? [])],
+    ...(input.grantId !== undefined ? { grantId: input.grantId } : {}),
+  });
+}
+export function importForeignFile(input: {
+  folder: string;
+  grantId?: string;
+  participants?: ImportPeople;
+  file: string;
+  roles?: string;
+  configuration?: AnnotationImportFields;
+  sessionId?: string;
+  db?: Sqlite;
+}): ImportResult {
+  if (!EXTENSIONS.has(path.extname(input.file).toLowerCase()))
+    throw Error('import extension is unsupported');
+  if (!existsSync(path.join(input.folder, 'project.sqlite'))) {
+    throw new Error('project library is missing');
+  }
+  const { bytes, text, parsed, roles } = decodeFile(input);
+  if (!parsed) {
+    if (input.participants) throw Error('unexpected import participants');
+    return importLift(input.folder, input.file, bytes, text, input.db, input.sessionId);
+  }
   return writeAnnotation(
     input.folder,
     path.dirname(input.file),
@@ -122,6 +154,8 @@ export function importForeignFile(input: {
     input.db,
     input.configuration,
     input.sessionId,
+    input.grantId,
+    input.participants,
   );
 }
 
@@ -170,6 +204,8 @@ function writeAnnotation(
   db?: Sqlite,
   configuration?: AnnotationImportFields,
   sessionId?: string,
+  grantId?: string,
+  participants?: ImportPeople,
 ): ImportResult {
   const unprojected = [...parsed.unprojected];
   let release = (): void => undefined;
@@ -177,14 +213,28 @@ function writeAnnotation(
     const held = openOrReuse(folder, db);
     release = held.release;
     const configurationFields = prepareAnnotationImport(held.db, configuration);
-    const source = remember(
-      folder,
-      `sources/${digestOf(bytes)}${path.extname(file).toLowerCase()}`,
-      bytes,
-    );
     const chosen = chooseIntervals(parsed.tiers, roles, unprojected);
+    const sources = sourcePeople(chosen);
+    if (!participants && sources.length > 0) throw Error('import participants required');
+    if (chosen.length === 0 && participants)
+      bindPeople(
+        held.db,
+        previewPeople(held.db, [], {
+          file: digestOf(bytes),
+          audio: '',
+          roles: [...(roles ?? [])],
+          ...(grantId !== undefined ? { grantId } : {}),
+        }),
+        participants,
+      );
+    // Source-only imports retain their original even when accompanying media is missing.
+    // A previewed participant selection must be revalidated before publishing new bytes.
+    const fileHash = digestOf(bytes);
+    const publish = () =>
+      remember(folder, `sources/${fileHash}${path.extname(file).toLowerCase()}`, bytes);
+    const published = !participants || chosen.length === 0 ? publish() : undefined;
     let written = 0;
-    const registerSource = () =>
+    const registerSource = (source: SourceFile) =>
       registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
     const rememberSource = (assetId: string | undefined) => {
       if (sessionId !== undefined && assetId !== undefined)
@@ -200,7 +250,17 @@ function writeAnnotation(
         ...chosen.flatMap((tier) => tier.intervals.map((row) => row.end)),
       );
       written = held.db.transaction(() => {
-        const sourceAsset = registerSource();
+        const preview = previewPeople(held.db, sources, {
+          file: fileHash,
+          audio: audioDigest,
+          roles: [...(roles ?? [])],
+          ...(grantId !== undefined ? { grantId } : {}),
+        });
+        if (sources.length > 0 && blocked(held.db, 'unit'))
+          throw Error('unit is missing a required field');
+        const people = bindPeople(held.db, preview, participants);
+        const source = published ?? publish();
+        const sourceAsset = registerSource(source);
         const mediaId = readyMedia(
           held.db,
           folder,
@@ -211,6 +271,7 @@ function writeAnnotation(
           audio.name,
         );
         if (mediaId === undefined) {
+          if (sources.length > 0) throw Error('media is missing a required field');
           for (const tier of chosen) {
             unprojected.push({ name: tier.name, reason: 'media is missing a required field' });
           }
@@ -224,11 +285,12 @@ function writeAnnotation(
           chosen,
           unprojected,
           configurationFields,
+          people,
           sessionId,
         );
       })();
     } else {
-      held.db.transaction(() => rememberSource(registerSource()))();
+      held.db.transaction(() => rememberSource(registerSource(published ?? publish())))();
     }
     release();
     release = () => undefined;
@@ -275,6 +337,7 @@ function writeTiers(
   tiers: Array<Tier & { role: ProjectedRole }>,
   unprojected: ImportNotice[],
   configuration: PreparedAnnotationImport,
+  people: ReturnType<typeof bindPeople>,
   sessionId?: string,
 ): number {
   const manuscript = createManuscript(db, {
@@ -283,7 +346,7 @@ function writeTiers(
     fieldValues: configuration.fieldValues,
   });
   insertManuscriptLanguages(db, manuscript.id, configuration);
-  const speakers = new Map<string, string>();
+  const speakers = people.bindings;
   let written = 0;
   tiers.forEach((tier, index) => {
     const spans = tier.intervals.filter((row) => secToMs(row.start) !== secToMs(row.end));
@@ -319,7 +382,13 @@ function writeTiers(
     const project = db.prepare('SELECT id FROM project').get() as { id: string };
     rememberHistoryFrame(
       sessionId,
-      { kind: 'manuscriptCreate', undo: captureManuscriptCreation(db, manuscript.id, true) },
+      {
+        kind: 'manuscriptCreate',
+        undo: captureManuscriptCreation(db, manuscript.id, true, {
+          sessionId,
+          ids: people.created,
+        }),
+      },
       [`project/${project.id}`, manuscriptScope(manuscript.id)],
     );
   }
@@ -367,7 +436,10 @@ function writeIntervals(
       });
       continue;
     }
-    const speakerId = speakerFor(db, input.speakers, row.speaker, input.unprojected);
+    const speakerId =
+      row.participant === undefined ? undefined : input.speakers.get(row.participant);
+    if (row.speaker !== undefined && row.speaker.length > 0 && speakerId === undefined)
+      throw Error('missing import participant');
     const unit = createUnit(db, {
       layerId: layer.id,
       startMs: secToMs(row.start),
@@ -376,6 +448,19 @@ function writeIntervals(
       ...(speakerId === undefined ? {} : { speakerId }),
     });
     stampUnit(db, unit.id, input.source);
+    const stored = db
+      .prepare(
+        "SELECT u.speaker_id,t.provenance_json,COALESCE(t.body,'') AS body FROM units u LEFT JOIN unit_texts t ON t.unit_id=u.id AND t.layer_id=u.layer_id WHERE u.id=?",
+      )
+      .get(unit.id) as
+      { speaker_id: string | null; body: string; provenance_json: string | null } | undefined;
+    if (
+      !stored ||
+      stored.speaker_id !== (speakerId ?? null) ||
+      stored.body !== row.text ||
+      (row.text.length > 0 && stored.provenance_json !== JSON.stringify(input.source))
+    )
+      throw Error('import unit readback failed');
     if (row.words !== undefined && row.words.length > 0) {
       projectWords(db, unit.id, row.text, row.words, input.unprojected);
     }
@@ -409,10 +494,18 @@ function writePoints(
   let written = 0;
   const now = new Date().toISOString();
   for (const row of input.rows) {
+    const id = randomUUID(),
+      time = secToMs(row.start);
     db.prepare(
       `INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(randomUUID(), layer.id, secToMs(row.start), row.text, now, now);
+    ).run(id, layer.id, time, row.text, now, now);
+    if (
+      db
+        .prepare('SELECT 1 FROM points WHERE id=? AND layer_id=? AND time_ms=? AND label=?')
+        .get(id, layer.id, time, row.text) === undefined
+    )
+      throw Error('import point readback failed');
     written += 1;
   }
   return written;
@@ -523,24 +616,6 @@ function wordNode(
       provenance: { actorType: 'importer', method: 'import', createdAt: now },
     },
   };
-}
-
-function speakerFor(
-  db: Sqlite,
-  speakers: Map<string, string>,
-  name: string | undefined,
-  unprojected: ImportNotice[],
-): string | undefined {
-  if (name === undefined || name.length === 0) return undefined;
-  const existing = speakers.get(name);
-  if (existing !== undefined) return existing;
-  if (blocked(db, 'speaker')) {
-    unprojected.push({ name, reason: 'speaker is missing a required field' });
-    return undefined;
-  }
-  const created = createSpeaker(db, { name });
-  speakers.set(name, created.id);
-  return created.id;
 }
 
 function stampUnit(db: Sqlite, unitId: string, source: SourceFile): void {
@@ -686,6 +761,7 @@ function eafTiers(
         start: unit.startTime,
         end: unit.endTime,
         text: unit.transcription,
+        ...(unit.speakerId === undefined ? {} : { speaker: unit.speakerId }),
         ...(unit.tokens === undefined ? {} : { words: asWords(unit.tokens) }),
       })),
     });

@@ -159,6 +159,7 @@ export function useDesktopTranscriptionSplitController(input: {
           (row) => row.body !== '' || (row.draft !== null && row.draft !== ''),
         ) ||
         plan.source !== '' ||
+        preview?.recipientSelection ||
         (preview?.recordFields?.length ?? 0) > 0
       ) {
         if (!preview) throw new Error('split preview missing');

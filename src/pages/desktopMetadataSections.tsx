@@ -69,7 +69,7 @@ export function desktopMetadataSections({
           <div className="creation-location">
             <input id="metadata-location" readOnly value={model.location} />
             <PanelButton
-              variant="ghost"
+              variant="subtle"
               size="compact"
               data-metadata-return="location"
               onClick={onLocation}
@@ -125,7 +125,12 @@ export function desktopMetadataSections({
         <>
           <div className="metadata-source" role="alert">
             <span>{t(locale, 'app.workspace.loadFailed')}</span>
-            <PanelButton variant="ghost" size="compact" onClick={() => void model.load()}>
+            <PanelButton
+              variant="subtle"
+              size="compact"
+              icon="RotateCcw"
+              onClick={() => void model.load()}
+            >
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </div>
@@ -150,7 +155,7 @@ export function desktopMetadataSections({
                     .join('、')}
                 </p>
               ))}
-              <PanelButton onClick={model.useLatest}>
+              <PanelButton variant="subtle" size="compact" onClick={model.useLatest}>
                 {t(locale, 'app.metadata.latest')}
               </PanelButton>
             </div>
@@ -193,7 +198,8 @@ export function TranscriptSource({
           <div className="metadata-source">
             <span>{model.snapshot.source.displayName}</span>
             <PanelButton
-              variant="ghost"
+              variant="subtle"
+              size="compact"
               ref={sourceButton}
               disabled={model.busy || model.unknown}
               onClick={() => {

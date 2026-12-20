@@ -244,13 +244,18 @@ export function usePlaceTools(
                       </div>
                     )}
                   </div>
-                  <PanelButton size="compact" onClick={() => chooseResult(item)}>
+                  <PanelButton
+                    variant="subtle"
+                    size="compact"
+                    aria-description={item.description}
+                    onClick={() => chooseResult(item)}
+                  >
                     {t(locale, 'app.directory.choose')}
                   </PanelButton>
                 </div>
               ))}
               <PanelButton
-                variant="ghost"
+                variant="subtle"
                 size="compact"
                 onClick={() => {
                   setItems(null);

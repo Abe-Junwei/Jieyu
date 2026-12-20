@@ -42,7 +42,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           return { inside: box.top >= row.top && box.bottom <= row.bottom, rowHeight: row.height };
         });
       });
-      expect(bounds.every((box) => box.inside && box.rowHeight <= 40)).toBe(true);
+      for (const box of bounds) {
+        expect(box.inside).toBe(true);
+        expect(box.rowHeight).toBeLessThanOrEqual(40);
+      }
       await expect(page.locator('.desktop-tx-stage .desktop-tx-status')).toHaveCount(0);
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);

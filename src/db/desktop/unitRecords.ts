@@ -24,7 +24,6 @@ export function decodeUnitGrammar(value: number | null | undefined): UnitGrammar
 }
 
 export interface UnitRecordValues {
-  addressee: string | null;
   ungrammatical: UnitGrammarMark;
   actualForm: string | null;
   targetForm: string | null;
@@ -57,9 +56,6 @@ function context(db: Db, target: UnitRecordTarget): UnitTextContext {
 }
 
 function read(db: Db, scope: UnitTextContext): UnitRecord {
-  const { addressee } = db.prepare('SELECT addressee FROM units WHERE id=?').get(scope.unitId) as {
-    addressee: string | null;
-  };
   const row = db
     .prepare(
       `
@@ -77,7 +73,6 @@ function read(db: Db, scope: UnitTextContext): UnitRecord {
     | undefined;
   return {
     textId: row?.textId ?? null,
-    addressee,
     ungrammatical: decodeUnitGrammar(row?.ungrammatical),
     actualForm: row?.actualForm ?? null,
     targetForm: row?.targetForm ?? null,
@@ -93,7 +88,6 @@ export function readUnitRecord(db: Db, target: UnitRecordTarget): UnitRecord {
 function matches(a: UnitRecord, b: UnitRecord): boolean {
   return (
     a.textId === b.textId &&
-    a.addressee === b.addressee &&
     a.ungrammatical === b.ungrammatical &&
     a.actualForm === b.actualForm &&
     a.targetForm === b.targetForm
@@ -107,9 +101,6 @@ function write(
   next: UnitRecordValues,
   newTextId?: string,
 ) {
-  if (next.addressee !== current.addressee) {
-    db.prepare('UPDATE units SET addressee=? WHERE id=?').run(next.addressee, scope.unitId);
-  }
   const changed =
     next.ungrammatical !== current.ungrammatical ||
     next.actualForm !== current.actualForm ||
@@ -184,14 +175,10 @@ export function replayUnitRecord(db: Db, undo: UnitRecordUndo, forward: boolean)
 export function writeUnitRecordFields(
   db: Db,
   unitId: string,
-  layerId: string | null,
+  layerId: string,
   patch: Partial<UnitRecordValues>,
   textId?: (unitId: string, layerId: string, role: string) => string,
 ): void {
-  if (layerId === null) {
-    db.prepare('UPDATE units SET addressee = ? WHERE id = ?').run(patch.addressee ?? null, unitId);
-    return;
-  }
   const scope = resolveUnitTextContext(db, unitId, layerId, { allowDeleted: true });
   const before = read(db, scope);
   write(db, scope, before, { ...before, ...patch }, textId?.(unitId, layerId, scope.role));

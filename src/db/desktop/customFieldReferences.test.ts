@@ -87,7 +87,7 @@ it('searches every supported reference source read-only, paginates and keeps typ
   } finally {
     f.db.exec('PRAGMA query_only=OFF');
   }
-  expect(readFileSync(join(f.root, 'project.sqlite'))).toEqual(before);
+  expect(readFileSync(join(f.root, 'project.sqlite')).equals(before)).toBe(true);
 });
 it('creates with a chosen reference and reads the same identity back after reopen', async () => {
   const f = fixture();

@@ -438,7 +438,10 @@ describe('layer-scoped unit text', () => {
     const dir = folder();
     const { sessionId } = openDesktopSession(dir, [dir]);
     const s = seed(sessionId);
-    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: 'A' }) as {
+    const speaker = callDesktopSession(sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
+      name: 'A',
+    }) as {
       id: string;
     };
     requireDesktopSession(sessionId)

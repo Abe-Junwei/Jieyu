@@ -318,6 +318,7 @@ describe('unit split', () => {
     const speakerSession = open();
     const spoken = seed(speakerSession.sessionId);
     const speaker = callDesktopSession(speakerSession.sessionId, 'speakers.create', {
+      operationId: globalThis.crypto.randomUUID(),
       name: '甲',
     }) as { id: string };
     const spokenSplit = callDesktopSession(speakerSession.sessionId, 'units.split', {

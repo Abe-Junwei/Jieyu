@@ -91,8 +91,8 @@
 }
 
 .context-menu-item-selection-dot.context-menu-item-selection-selected {
-  border-color: color-mix(in srgb, var(--state-info-solid) 50%, transparent);
-  background: var(--state-info-solid);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 50%, transparent);
+  background: var(--theme-accent-solid);
 }
 
 .context-menu-item-selection-check {
@@ -106,7 +106,7 @@
 .context-menu-item-selection-check-icon {
   width: 12px;
   height: 12px;
-  color: var(--state-info-solid);
+  color: var(--theme-accent-text);
   opacity: 0;
   transform: scale(0.9);
   transition:
@@ -172,15 +172,13 @@
 }
 .context-menu-item:hover:not(:disabled):not([aria-disabled='true'])
   .context-menu-item-selection-dot.context-menu-item-selection-selected {
-  border-color: color-mix(in srgb, var(--state-info-solid) 48%, transparent);
-  background: var(--state-info-solid);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 48%, transparent);
+  background: var(--theme-accent-solid);
 }
 .context-menu-item:focus-visible {
-  outline: none;
   background: color-mix(in srgb, var(--surface-header) 92%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--state-info-border) 72%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--state-info-solid) 10%, transparent);
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 .context-menu-item:disabled {
   opacity: 0.4;
@@ -234,20 +232,19 @@
   min-width: 0;
   min-height: var(--input-h-compact);
   padding: var(--input-padding-compact);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
   color: var(--text-primary);
   line-height: var(--input-line-height-compact);
   font: inherit;
   box-sizing: border-box;
-  outline: none;
 }
 
 .context-menu-search-input:focus {
-  border-color: var(--state-info-border);
   background: var(--surface-panel);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .context-menu-search-input::placeholder {
@@ -311,7 +308,7 @@ details:not([open]) > .desktop-action-menu {
 
 :is(.desktop-tx-context-menu, .desktop-action-menu)
   button:focus-visible:not(:disabled, [aria-disabled='true']) {
-  outline: 1.5px solid var(--text-secondary);
+  outline: 1.5px solid var(--focus-color);
   outline-offset: -1.5px;
 }
 

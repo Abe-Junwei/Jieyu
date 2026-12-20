@@ -1,3 +1,5 @@
+import type { CloseEditor } from '../desktop/projectClose';
+import { DesktopProjectClose } from './DesktopProjectClose';
 import { useRef } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
@@ -19,6 +21,7 @@ export function DesktopProjectSidebar({
   model: ReturnType<typeof useDesktopProjectSidebarController>;
   onCreate: () => void;
 }) {
+  const closeEditor = useRef<CloseEditor>(null);
   const leaveRef = useRef<((next: () => void) => void) | null>(null);
   const locale = useLocale();
   const project = model.overview.data?.project;
@@ -42,6 +45,7 @@ export function DesktopProjectSidebar({
     <>
       {model.info && sessionId && project && (
         <DesktopMetadataDialog
+          closeEditor={closeEditor}
           leaveRef={featureFlags.desktopProjectInfoTabsEnabled ? leaveRef : null}
           key={sessionId}
           host={host}
@@ -61,6 +65,9 @@ export function DesktopProjectSidebar({
             );
           }}
         />
+      )}
+      {featureFlags.desktopProjectCloseEnabled && (
+        <DesktopProjectClose {...{ host, sessionId, model, closeEditor }} />
       )}
     </>
   );

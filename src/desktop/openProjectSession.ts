@@ -45,6 +45,16 @@ export function trackOpenedProjectSession(entry: OpenedProject): void {
     index < 0 ? [...openedProjects, entry] : openedProjects.map((p, i) => (i === index ? next : p));
   projectListeners.forEach((listener) => listener());
 }
+/** Remove only this window's locator. Recent entries and the project folder are independent. */
+export function dismissOpenedProject(entry: OpenedProject) {
+  const next = openedProjects.filter(
+    (p) => p.projectId !== entry.projectId || p.absolutePath !== entry.absolutePath,
+  );
+  if (next.length === openedProjects.length) return;
+  openedProjects = next;
+  projectListeners.forEach((listener) => listener());
+}
+
 /** A successful relocate replaces the stale path; a row already at the new path wins. */
 export function retargetOpenedProject(previousPath: string, absolutePath: string): void {
   if (previousPath === absolutePath) return;

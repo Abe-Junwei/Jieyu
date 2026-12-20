@@ -1,3 +1,4 @@
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { FormField } from '../components/ui/FormField';
 import { Link } from 'react-router-dom';
 import { desktopCorpusLocateHref } from './desktopCorpusLocate';
@@ -29,8 +30,8 @@ export function DesktopLayerLanguageMembers(props: {
     layerLabel(props.catalog.find((l) => l.id === id)?.name ?? {}, locale, id);
   const orthographies = useQuery({
     queryKey: [
+      ...desktopQueryKeys.session(props.sessionId),
       'layerMemberOrthographies',
-      props.sessionId,
       members.map((m) => m.languageId).join(':'),
     ],
     queryFn: async () =>
@@ -77,6 +78,13 @@ export function DesktopLayerLanguageMembers(props: {
             </select>
           </FormField>
           <PanelButton
+            variant="subtle"
+            size="compact"
+            aria-label={
+              t(locale, 'app.desktopTranscription.languageRemove') +
+              ' · ' +
+              label(member.languageId)
+            }
             disabled={
               member.languageId === props.defaultId || props.inUse.includes(member.languageId)
             }

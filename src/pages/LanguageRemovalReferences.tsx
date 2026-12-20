@@ -62,8 +62,8 @@ function ReferenceRow({
       actions={
         canOpen && (
           <PanelButton
+            variant="subtle"
             size="compact"
-            variant="ghost"
             data-reference={link}
             onClick={open}
             aria-label={tf(locale, 'app.directory.openReference', { location })}
@@ -124,7 +124,9 @@ export function LanguageRemovalReferences({
         <p role="alert" ref={alert} tabIndex={-1}>
           {t(locale, 'app.directory.checkFailed')}
         </p>
-        <PanelButton onClick={preview.reload}>{t(locale, 'app.directory.retry')}</PanelButton>
+        <PanelButton variant="subtle" icon="RotateCcw" onClick={preview.reload}>
+          {t(locale, 'app.directory.retry')}
+        </PanelButton>
       </>
     );
   if (!referenced)

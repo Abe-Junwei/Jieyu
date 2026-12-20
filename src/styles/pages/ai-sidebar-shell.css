@@ -146,9 +146,9 @@
 }
 
 .transcription-ai-panel-toggle:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-info-solid) 20%, transparent);
   opacity: 1;
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 .transcription-ai-panel-handle-cluster:not(.transcription-ai-panel-handle-collapsed)
@@ -246,8 +246,8 @@
 }
 
 .transcription-ai-panel-resizer:hover::before {
-  background: color-mix(in srgb, var(--state-info-solid) 42%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-info-solid) 24%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 42%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent-solid) 24%, transparent);
 }
 
 @media (max-width: 640px) {

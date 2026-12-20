@@ -112,7 +112,7 @@
 
 .timeline-lane:hover .timeline-lane-resize-handle::after,
 .timeline-lane-resizing .timeline-lane-resize-handle::after {
-  background: color-mix(in srgb, var(--state-info-solid) 65%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 65%, transparent);
 }
 
 .timeline-lane-row-dragging {
@@ -139,10 +139,10 @@
   height: 3px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent),
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-6), transparent) 18%,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-6), transparent) 82%,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent)
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent),
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-6), transparent) 18%,
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-6), transparent) 82%,
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent)
   );
   opacity: 0.85;
   pointer-events: none;
@@ -160,44 +160,44 @@
 .timeline-lane-bundle-target {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent),
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent)
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-1), transparent),
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent)
   );
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-2), transparent);
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-2), transparent);
 }
 
 .timeline-lane-bundle-target .timeline-lane-label {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--state-info-bg) 96%, transparent),
-    color-mix(in srgb, var(--state-info-bg) 92%, transparent)
+    color-mix(in srgb, var(--gray-3) 96%, transparent),
+    color-mix(in srgb, var(--gray-3) 92%, transparent)
   );
-  border-right-color: color-mix(in srgb, var(--state-info-solid) 34%, transparent);
+  border-right-color: color-mix(in srgb, var(--theme-accent-solid) 34%, transparent);
   color: var(--text-secondary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--state-info-solid) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent-solid) 12%, transparent);
 }
 
 .timeline-lane-bundle-target .timeline-lane-label::after {
-  background: color-mix(in srgb, var(--state-info-solid) 32%, transparent);
+  background: color-mix(in srgb, var(--theme-accent-solid) 32%, transparent);
 }
 
 /* 层状态：translation / focused / collapsed / flash / overlap */
 
 .timeline-lane-translation {
   background: color-mix(in srgb, var(--surface-header) 18%, var(--surface-panel));
-  --timeline-lane-separator-color: color-mix(in srgb, var(--state-info-solid) 28%, transparent);
+  --timeline-lane-separator-color: color-mix(in srgb, var(--theme-accent-solid) 28%, transparent);
 }
 
 .timeline-lane-focused .timeline-lane-label {
   background: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-1),
+    var(--theme-accent-solid) var(--theme-opacity-1),
     var(--surface-elevated)
   );
-  color: var(--state-info-solid);
+  color: var(--text-primary);
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-3), transparent);
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-3), transparent);
 }
 
 .timeline-lane-translation .timeline-text-item {
@@ -263,7 +263,7 @@
 .timeline-lane-flash {
   background: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-1),
+    var(--theme-accent-solid) var(--theme-opacity-1),
     var(--surface-panel)
   );
 }
@@ -271,17 +271,17 @@
 .timeline-lane-flash .timeline-lane-label {
   border-right-color: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-4),
+    var(--theme-accent-solid) var(--theme-opacity-4),
     transparent
   );
   background: color-mix(
     in srgb,
-    var(--state-info-solid) var(--theme-opacity-1),
+    var(--theme-accent-solid) var(--theme-opacity-1),
     var(--surface-elevated)
   );
-  color: var(--state-info-solid);
+  color: var(--text-primary);
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-3), transparent);
+    color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-3), transparent);
   animation: timeline-lane-created-flash 1120ms ease-in-out 1 both;
 }
 
@@ -296,10 +296,10 @@
   18%,
   50%,
   68% {
-    background: var(--state-info-solid);
+    background: var(--theme-accent-solid);
     color: var(--text-on-solid);
     box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-5), transparent);
+      color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-5), transparent);
   }
 
   25%,
@@ -308,11 +308,11 @@
   100% {
     background: color-mix(
       in srgb,
-      var(--state-info-solid) var(--theme-opacity-1),
+      var(--theme-accent-solid) var(--theme-opacity-1),
       var(--surface-elevated)
     );
-    color: var(--state-info-solid);
+    color: var(--text-primary);
     box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-3), transparent);
+      color-mix(in srgb, var(--theme-accent-solid) var(--theme-opacity-3), transparent);
   }
 }

@@ -124,11 +124,8 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
   if (
     target === 'language' &&
     !next &&
-    (db
-      .prepare(
-        'SELECT 1 FROM speakers, json_each(speakers.language_ids_json) AS ids WHERE ids.value=? LIMIT 1',
-      )
-      .get(id) !== undefined ||
+    (db.prepare('SELECT 1 FROM person_languages WHERE language_id=? LIMIT 1').get(id) !==
+      undefined ||
       hasLanguageReference(db, id))
   )
     throw Error('metadata language is in use: ' + id);

@@ -40,6 +40,8 @@ export function DesktopTranscriptionSidePane(props: {
   model: SideModel | null;
   units: readonly DesktopPlaybackUnit[];
   durationLabel: string | null;
+  selectionPanel?: React.ReactNode;
+  selectionCount?: number | undefined;
   selectedUnitId: string | null;
   actions: ReturnType<typeof useDesktopTranscriptionLayerController>;
   layerRequest?: LayerListRequest | null;
@@ -91,6 +93,8 @@ export function DesktopTranscriptionSidePane(props: {
       }}
       units={props.units}
       durationLabel={props.durationLabel}
+      selectionPanel={props.selectionPanel}
+      selectionCount={props.selectionCount}
       selectedUnitId={props.selectedUnitId}
       onSelectManuscript={(manuscriptId) => props.onOpen(manuscriptId)}
       onSelectUnit={props.onSelectUnit}

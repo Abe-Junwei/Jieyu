@@ -73,9 +73,9 @@
 }
 
 .note-panel-category-comment {
-  background: color-mix(in srgb, var(--state-info-bg) 84%, var(--surface-panel));
-  color: var(--state-info-solid);
-  border-color: color-mix(in srgb, var(--state-info-solid) 18%, transparent);
+  background: color-mix(in srgb, var(--gray-3) 84%, var(--surface-panel));
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--theme-accent-solid) 18%, transparent);
 }
 
 .note-panel-category-question {
@@ -133,7 +133,10 @@
   color: var(--text-secondary);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s, color 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    background 0.15s;
 }
 
 .note-panel-item:hover .note-panel-edit-trigger,
@@ -142,8 +145,8 @@
 }
 
 .note-panel-edit-trigger:hover {
-  color: var(--state-info-solid);
-  background: var(--state-info-bg);
+  color: var(--theme-accent-text);
+  background: var(--gray-3);
 }
 
 .note-panel-delete:hover {
@@ -217,6 +220,6 @@
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
 .note-panel-delete:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

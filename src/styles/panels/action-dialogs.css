@@ -486,7 +486,7 @@ select.layer-action-dialog-input {
 }
 
 .layer-action-dialog-auto-linked-hint {
-  color: var(--state-info-solid);
+  color: var(--text-primary);
 }
 
 /* 主按钮禁用态：实色灰底 | Primary button disabled: solid gray */
@@ -495,13 +495,6 @@ select.layer-action-dialog-input {
   background: var(--text-tertiary);
   border-color: var(--text-tertiary);
   color: var(--surface-panel);
-}
-
-/* 主按钮启用态：实色蓝底 | Primary button enabled: solid blue */
-.layer-action-dialog .panel-button--primary:not(:disabled) {
-  background: var(--state-info-solid);
-  border-color: var(--state-info-solid);
-  color: var(--text-on-solid);
 }
 
 /* L4 主按钮 12px/600 | L4 Primary button 12px/600 */

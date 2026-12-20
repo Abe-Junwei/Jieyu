@@ -58,7 +58,7 @@ it('publishes exclusively, reloads the configured database and replays without c
   project.close();
   const bytes = fs.readFileSync(file);
   expect(f.engine.create(f.input, f.authority, true)).toMatchObject({ state: 'committed' });
-  expect(fs.readFileSync(file)).toEqual(bytes);
+  expect(fs.readFileSync(file).equals(bytes)).toBe(true);
 });
 it.each([
   ['intent', 'not-submitted'],
@@ -191,7 +191,7 @@ it('keeps committed staging on cancel and rejects a changed request before publi
   expect(() => f.engine.create({ ...f.input, title: { und: 'Other' } }, f.authority)).toThrow(
     'conflicts',
   );
-  expect(fs.readFileSync(file)).toEqual(bytes);
+  expect(fs.readFileSync(file).equals(bytes)).toBe(true);
 });
 
 it.each(['directory', 'file', 'symlink'])(

@@ -1,3 +1,4 @@
+import { useSpeakerMenuSnapshot } from './useSpeakerMenuSnapshot';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
 import type { ComponentProps } from 'react';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
@@ -59,6 +60,7 @@ export function DesktopTranscriptionWaveMenu(props: {
   speakers?: ComponentProps<typeof DesktopTranscriptionEdgeChrome>['speakers'];
 }) {
   const { locale, menu } = props;
+  const speakers = useSpeakerMenuSnapshot(menu, props.speakers);
   const unitId = menu.unitId;
   const targets =
     unitId === null
@@ -118,10 +120,10 @@ export function DesktopTranscriptionWaveMenu(props: {
         onClick: () => props.onClearRangeReview?.(unitId),
       });
     }
-    if (props.speakers)
+    if (speakers)
       items.push(
         transcriptionSpeakerMenuItem(locale, {
-          ...props.speakers,
+          ...speakers,
           disabledReason: invalid
             ? t(locale, 'app.desktopTranscription.menuMixedScope')
             : undefined,

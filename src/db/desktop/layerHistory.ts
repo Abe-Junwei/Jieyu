@@ -58,7 +58,12 @@ export interface LayerHistoryChange {
 const tables = Object.keys(layerTables) as LayerTable[];
 function rowDigest(row: Row | undefined): string {
   if (row === undefined) return '';
-  const { updated_at: _timestamp, form_revision: _revision, ...state } = row;
+  const {
+    updated_at: _timestamp,
+    form_revision: _revision,
+    interlocutor_revision: _identityRevision,
+    ...state
+  } = row;
   return editDigest('layer history', state);
 }
 
@@ -198,7 +203,13 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
         for (const change of edit.changes.filter((item) => item.table === table)) {
           const row = change[result];
           if (row === undefined) continue;
-          const columns = Object.keys(row).filter((column) => column !== 'form_revision');
+          // Replaying ownership must not write the generated speaker key or rewind a later identity edit.
+          const columns = Object.keys(row).filter(
+            (column) =>
+              column !== 'form_revision' &&
+              column !== 'speaker_key' &&
+              column !== 'interlocutor_revision',
+          );
           if (
             (table === 'layers' ||
               table === 'units' ||

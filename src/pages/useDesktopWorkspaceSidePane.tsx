@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { SelectedInterlocutors } from './SelectedInterlocutors';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { type Locale } from '../i18n';
@@ -104,8 +106,25 @@ export function useDesktopWorkspaceSidePane(input: {
   const readModel = read.model;
   const selectedUnitId = selection.selectedUnitId;
   const { clear, setCriteria, refresh, retryNotes } = filter;
+  const { menu, nameOf, conflictPanel: conflict } = laneChrome;
+  const locating = Boolean(conflict);
+  const selectedIds = selection.selectedUnitIds;
+  // Only the batch controls need live assignment callbacks while a draft changes.
+  const batchChrome =
+    featureFlags.desktopInterlocutorsEnabled &&
+    featureFlags.desktopTranscriptionBatchEditingEnabled &&
+    selectedIds.length > 1
+      ? laneChrome
+      : null;
+  useEffect(() => {
+    if (locating) window.dispatchEvent(new Event('jieyu:show-conflicts'));
+  }, [locating]);
   const manuscriptList = useMemo(() => {
-    const filterSpeakers = [...(laneChrome.menu?.recent ?? []), ...(laneChrome.menu?.rest ?? [])];
+    const filterSpeakers = [...(menu?.recent ?? []), ...(menu?.rest ?? [])].map((person) =>
+      featureFlags.desktopInterlocutorsEnabled
+        ? { ...person, name: nameOf(person.id) || person.name }
+        : person,
+    );
     return (
       <DesktopTranscriptionSidePane
         locale={locale}
@@ -120,6 +139,19 @@ export function useDesktopWorkspaceSidePane(input: {
           onClear: clear,
           onRetryNotes: () => void retryNotes(),
         })}
+        selectionPanel={
+          conflict ??
+          (batchChrome && readModel ? (
+            <SelectedInterlocutors
+              locale={locale}
+              chrome={batchChrome}
+              ids={selectedIds}
+              layers={readModel.layers}
+              key={JSON.stringify(selectedIds)}
+            />
+          ) : null)
+        }
+        selectionCount={conflict ? 0 : selectedIds.length}
         selectedUnitId={selectedUnitId}
         actions={layerActions}
         layerRequest={layerRequest}
@@ -160,7 +192,11 @@ export function useDesktopWorkspaceSidePane(input: {
     playbackDuration,
     readModel,
     selectedUnitId,
-    laneChrome.menu,
+    menu,
+    nameOf,
+    batchChrome,
+    selectedIds,
+    conflict,
     visible,
     clear,
     setCriteria,

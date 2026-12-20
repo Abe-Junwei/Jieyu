@@ -28,7 +28,7 @@ export function PlaceFields({
       <div className="place-heading">
         <h3>{t(locale, draft.id ? 'app.directory.editPlace' : 'app.directory.addPlace')}</h3>
         <PanelButton
-          variant="ghost"
+          variant="subtle"
           size="compact"
           disabled={!hasPoint && !Object.keys(raw).length}
           onClick={() => update({ latitude: null, longitude: null }, {})}
@@ -36,7 +36,7 @@ export function PlaceFields({
           {t(locale, 'app.directory.clear')}
         </PanelButton>
         {draft.id && (
-          <PanelButton variant="ghost" size="compact" data-delete-place onClick={remove}>
+          <PanelButton variant="danger-subtle" size="compact" data-delete-place onClick={remove}>
             {t(locale, 'app.directory.deletePlace')}
           </PanelButton>
         )}

@@ -296,7 +296,7 @@
   user-select: text;
 }
 /* Prefer the space below the field; keep Chromium's flip fallback for short windows. */
-.research-form select:not([multiple]):not([size])::picker(select) {
+:is(.research-form, .participant-fields) select:not([multiple]):not([size])::picker(select) {
   position-try-order: normal;
   min-height: 112px;
   max-height: min(320px, 60dvh, 100%);

@@ -493,6 +493,20 @@
   inset-inline-end: 4px;
   top: 8px;
 }
+.dashboard-project-row--opened .dashboard-project-name {
+  padding-inline-end: 72px;
+}
+.dashboard-project-row--opened .dashboard-project-more:not(.dashboard-opened-project-menu) {
+  inset-inline-end: 36px;
+}
+.dashboard-project-row--opened .dashboard-opened-project-menu[aria-expanded='true'] {
+  --icon-btn-background: var(--border-soft);
+  --icon-btn-hover-background: var(--border-soft);
+}
+.dashboard-close-menu:is([role='menu'], [data-motion-exit]) {
+  width: min(188px, calc(100vw - 16px));
+  min-width: 0;
+}
 .dashboard-project-actions {
   display: flex;
   gap: 8px;

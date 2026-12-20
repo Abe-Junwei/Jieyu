@@ -24,7 +24,7 @@ const properties = /^(Layer properties|层属性)$/;
 const segmentRecord = /^(Segment record|语段记录)$/;
 const addressee = /^(Addressee|受话人)$/;
 const approvedName = 'Field transcription';
-const saved = { addressee: 'Ada', ungrammatical: true };
+const saved = { ungrammatical: true };
 
 async function interruptRecordSave(app: ElectronApplication, committed: boolean) {
   await app.evaluate((main, shouldCommit) => {
@@ -49,7 +49,12 @@ async function interruptRecordSave(app: ElectronApplication, committed: boolean)
 
 async function mergeRecordInWorkspace(page: Page, sessionId: string, layerId: string) {
   const units = () =>
-    desktopCall<{ id: string; text: string }[]>(page, sessionId, 'units.list', { layerId });
+    desktopCall<{ id: string; text: string; recipientIds: string[] }[]>(
+      page,
+      sessionId,
+      'units.list',
+      { layerId },
+    );
   const before = await units();
   const left = before.find((row) => row.text === 'one');
   if (!left) throw new Error('first seeded segment is missing');
@@ -69,12 +74,15 @@ async function mergeRecordInWorkspace(page: Page, sessionId: string, layerId: st
   await expect(
     modal.getByRole('textbox', { name: /Saved text after merge|合并后正式正文/ }),
   ).toHaveValue('one two');
-  await modal.getByRole('combobox', { name: /Addressee|受话人/ }).selectOption('1');
+  const right = before.find((row) => row.text === 'two')!;
+  expect(right.recipientIds).toHaveLength(1);
+  await modal.getByRole('combobox', { name: /Addressee|受话人/ }).selectOption(right.id);
   await modal.getByRole('combobox', { name: /Grammar mark|语法标记/ }).selectOption('yes');
   await confirm.click();
   await expect(modal).toBeHidden();
   const merged = (await units()).find((row) => row.text === 'one two');
   expect(merged).toBeDefined();
+  expect(merged!.recipientIds).toEqual(right.recipientIds);
   expect(
     await desktopCall(page, sessionId, 'units.record.get', {
       unitId: merged!.id,
@@ -82,7 +90,9 @@ async function mergeRecordInWorkspace(page: Page, sessionId: string, layerId: st
     }),
   ).toMatchObject(saved);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-  await expect.poll(units).toMatchObject(before.map(({ id, text }) => ({ id, text })));
+  await expect
+    .poll(units)
+    .toMatchObject(before.map(({ id, text, recipientIds }) => ({ id, text, recipientIds })));
 }
 
 async function seedReviewLayers(page: Page, sessionId: string, hostId: string) {
@@ -165,9 +175,11 @@ async function verifySplitPreview(
     textLayerId: string;
   },
 ) {
-  await waitForAudio(page);
-  await page.locator('audio').evaluate((el) => {
-    (el as HTMLAudioElement).currentTime = 0.6;
+  // With video sync the same WAV is loaded into the workspace's video element.
+  const media = page.locator('audio, video[data-testid="desktop-sync-video"]');
+  await waitForAudio(page, media);
+  await media.evaluate((el) => {
+    (el as HTMLMediaElement).currentTime = 0.6;
   });
   await expect(page.getByText('00:00:00.600', { exact: true }).first()).toBeVisible();
   await page
@@ -185,7 +197,7 @@ async function verifySplitPreview(
   await expect(recordChoices.first()).toHaveCSS('background-image', /url/);
   const confirm = split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ });
   const read = () => desktopCall(page, sessionId, 'units.record.get', target);
-  await split.getByRole('combobox', { name: /Ada/ }).selectOption('left');
+  await split.getByRole('combobox', { name: addressee }).selectOption('left');
   await split.getByRole('combobox', { name: /Grammar mark|语法标记/ }).selectOption('right');
   await expect(confirm).toBeEnabled();
   const changed = await desktopCall(page, sessionId, 'units.record.update', {
@@ -197,7 +209,7 @@ async function verifySplitPreview(
   await confirm.click();
   await expect(split.getByRole('alert')).toContainText(/The segment changed|语段已更改/);
   await expect(split.getByRole('combobox', { name: /changed during preview/ })).toBeVisible();
-  await expect(split.getByRole('combobox', { name: /Ada/ })).toHaveValue('');
+  await expect(split.getByRole('combobox', { name: addressee })).toHaveValue('');
   await expect(confirm).toBeDisabled();
   expect(await read()).toEqual(changed);
   await page.keyboard.press('Escape');
@@ -244,6 +256,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     };
     try {
       const { page, sessionId, layerId, target, read } = await start();
+      const { id: personId } = await desktopCall<{ id: string }>(
+        page,
+        sessionId,
+        'speakers.create',
+        { name: 'Ada', operationId: crypto.randomUUID() },
+      );
+      const readPeople = () => desktopCall(page, sessionId, 'units.get', { id: target.unitId });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       const bar = page.getByTestId('desktop-playback-bar');
@@ -304,6 +323,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ })).toHaveCount(
           0,
         );
+        await desktopCall(page, sessionId, 'speakers.assign', {
+          unitIds: [target.unitId],
+          recipientIds: [personId],
+          audience: null,
+        });
         const baseline = await read();
         await desktopCall(page, sessionId, 'units.record.update', {
           ...target,
@@ -313,45 +337,33 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       } else {
         await openInterlocutorAssignment(page, 'addressee');
-        await entry.press('Enter');
-        let modal = page.getByRole('dialog', { name: segmentRecord });
-        await capturePanelThemes(modal, 'unit-record');
-        await expect(modal).toBeVisible();
-        await modal.getByLabel(addressee).fill('discard me');
-        await page.keyboard.press('Escape');
-        await expect(modal).toBeHidden();
-        expect(await read()).toMatchObject({ addressee: null, ungrammatical: false });
+        await expect(entry).toHaveCount(0);
+        const ada = page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true });
+        await expect(ada).not.toBeChecked();
+        for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
+        expect(await readPeople()).toMatchObject({ recipientIds: [], audience: null });
         await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
         await card.click({ button: 'right' });
         await openInterlocutorAssignment(page, 'addressee');
-        await entry.press('Enter');
-        modal = page.getByRole('dialog', { name: segmentRecord });
-        await modal.getByLabel(addressee).fill(saved.addressee);
-        if (!app) throw new Error('test Electron instance is missing');
-        const save = modal.getByRole('button', { name: /^(Save|保存)$/ });
-        await interruptRecordSave(app, false);
-        await save.click();
-        await expect(modal.getByRole('status')).toBeVisible();
-        await expect(modal.getByLabel(addressee)).toHaveValue(saved.addressee);
-        expect(await read()).toMatchObject({ addressee: null, ungrammatical: false });
-        await interruptRecordSave(app, true);
-        await save.click();
-        const check = modal.getByRole('button', { name: /^(Check save result|检查保存结果)$/ });
-        await expect(check).toBeVisible();
-        await expect(modal.getByLabel(addressee)).toBeDisabled();
-        await check.click();
-        await expect(modal).toBeHidden();
+        await ada.press('Enter');
+        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
         const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada$/ });
         await chip.click();
-        await expect(modal.getByLabel(addressee)).toHaveValue(saved.addressee);
+        const modal = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
+        await capturePanelThemes(modal, 'unit-record');
+        await expect(modal.getByRole('button', { name: 'Ada', exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
         await page.keyboard.press('Escape');
         await expect(modal).toBeHidden();
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-        await expect.poll(read).toMatchObject({ addressee: null, ungrammatical: false });
+        await expect.poll(readPeople).toMatchObject({ recipientIds: [], audience: null });
         await page.keyboard.press(
           process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z',
         );
-        await expect.poll(read).toMatchObject({ addressee: saved.addressee, ungrammatical: false });
+        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
+        await expect.poll(read).toMatchObject({ ungrammatical: false });
         const openGrammar = async () => {
           await card.click({ button: 'right' });
           await page.getByRole('menuitem', { name: /^(Acceptability|合法性)$/ }).hover();
@@ -378,7 +390,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(clearGrammar).toBeEnabled();
         await clearGrammar.click();
         await expect(mark).toHaveCount(0);
-        await expect.poll(read).toMatchObject({ addressee: saved.addressee, ungrammatical: false });
+        await expect.poll(read).toMatchObject({ ungrammatical: false });
+        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId] });
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
         await expect(mark).toHaveAttribute('data-mark', '?');
         await setGrammar(/^(Ungrammatical|不合语法)$/);
@@ -404,7 +417,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(form, 'form-comparison');
         await expect(form.getByLabel(/^(Actual form|实际形式)$/)).toHaveValue('tw');
         await form.getByLabel(/^(Target form|目标形式)$/).fill('tu');
-        await form.getByRole('button', { name: /^(Save|保存)$/ }).click();
+        if (!app) throw Error('test Electron instance is missing');
+        const save = form.getByRole('button', { name: /^(Save|保存)$/ });
+        await interruptRecordSave(app, false);
+        await save.click();
+        await expect(form.getByRole('status')).toBeVisible();
+        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
+        expect(
+          await desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true }),
+        ).toMatchObject({ forms: { ranges: [] } });
+        await interruptRecordSave(app, true);
+        await save.click();
+        const check = form.getByRole('button', { name: /^(Check save result|检查保存结果)$/ });
+        await expect(check).toBeVisible();
+        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toBeDisabled();
+        await check.click();
         await expect(form).toBeHidden();
         await expect(body).toHaveText('two');
         const formMark = card.locator('.timeline-segment-form-mark');
@@ -462,6 +489,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = undefined;
       const reopened = await start();
       expect(await reopened.read()).toMatchObject(saved);
+      expect(
+        await desktopCall(reopened.page, reopened.sessionId, 'units.get', { id: target.unitId }),
+      ).toMatchObject({ recipientIds: [personId], audience: null });
       if (enabled) {
         const persisted = await desktopCall(
           reopened.page,

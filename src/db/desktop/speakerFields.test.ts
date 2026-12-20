@@ -36,7 +36,7 @@ describe('speaker field revisions', () => {
       operationId: 'op-dialect',
       id: speakerId,
       dialect: { expectedRevision: 0, value: '木雅' },
-      role: { expectedRevision: 0, value: 'speaker' },
+      projectRoles: { expectedRevision: 0, value: ['speaker'] },
     });
     const pseudonym = patch(sessionId, {
       operationId: 'op-pseudo',
@@ -45,9 +45,10 @@ describe('speaker field revisions', () => {
     });
     expect(dialect).toMatchObject({
       dialect: '木雅',
-      role: 'speaker',
+      projectRoles: ['speaker'],
       pseudonym: null,
-      revisions: { dialect: 1, role: 1, pseudonym: 0 },
+      profileRevision: 1,
+      revisions: { dialect: 1, pseudonym: 0 },
       delivery: 'confirmed',
     });
     expect(pseudonym.pseudonym).toBe('甲');
@@ -70,13 +71,13 @@ describe('speaker field revisions', () => {
     });
     expect(cleared.dialect).toBeNull();
     expect(cleared.revisions.dialect).toBe(2);
-    expect(cleared.role).toBe('speaker');
+    expect(cleared.projectRoles).toEqual(['speaker']);
 
     expect(
       patch(sessionId, {
         operationId: 'op-same',
         id: speakerId,
-        role: { expectedRevision: 1, value: 'speaker' },
+        projectRoles: { expectedRevision: 3, value: ['speaker'] },
       }).delivery,
     ).toBe('unchanged');
     expect(() =>
@@ -95,15 +96,15 @@ describe('speaker field revisions', () => {
       operationId: 'op-profile',
       id: speakerId,
       birthYear: { expectedRevision: 0, value: 1954 },
-      languageIds: { expectedRevision: 0, value: ['muya', 'zh'] },
+      catalogLanguages: { expectedRevision: 0, value: ['muya', 'zh'] },
       notes: { expectedRevision: 0, value: { zh: '田野', en: 'field' } },
-      consentStatus: { expectedRevision: 0, value: 'restricted' },
+      consentStatus: { expectedRevision: 0, value: 'withdrawn' },
     });
     expect(saved).toMatchObject({
       birthYear: 1954,
-      languageIds: ['muya', 'zh'],
+      catalogLanguages: ['muya', 'zh'],
       notes: { en: 'field', zh: '田野' },
-      consentStatus: 'restricted',
+      consentStatus: 'withdrawn',
     });
     expect(read(dir, speakerId).notes).toEqual({ en: 'field', zh: '田野' });
 
@@ -120,15 +121,15 @@ describe('speaker field revisions', () => {
         id: speakerId,
         role: { expectedRevision: 0, value: 'ghost' },
       }),
-    ).toThrow('desktop call role.value is invalid');
+    ).toThrow('desktop call field role is not supported');
     expect(() =>
       patch(sessionId, {
         operationId: 'op-langs',
         id: speakerId,
-        languageIds: { expectedRevision: 1, value: ['muya', 'muya'] },
+        catalogLanguages: { expectedRevision: 1, value: ['muya', 'muya'] },
       }),
-    ).toThrow('desktop call languageIds.value must be language ids');
-    expect(read(dir, speakerId).languageIds).toEqual(['muya', 'zh']);
+    ).toThrow('desktop call catalogLanguages.value must be unique ids');
+    expect(read(dir, speakerId).catalogLanguages).toEqual(['muya', 'zh']);
   });
 
   it('keeps a committed edit pending until the diagnostic receipt succeeds once', () => {
@@ -176,7 +177,7 @@ describe('speaker field revisions', () => {
     db.close();
     const before = readFileSync(file);
     expect(() => openProject(dir)).toThrow('project.sqlite is not a Jieyu project library');
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   });
 });
 
@@ -186,6 +187,12 @@ function seed(): { dir: string; sessionId: string; speakerId: string } {
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
     .run('p1', '{"und":"p"}', '2026-10-26T00:00:00.000Z', '2026-10-26T00:00:00.000Z');
+  for (const id of ['muya', 'zh'])
+    project.db
+      .prepare(
+        "INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES(?,'{}','user-custom','now','now')",
+      )
+      .run(id);
   const speaker = project.speakers.create({ name: '甲' });
   project.close();
   return { dir, sessionId: openDesktopSession(dir, [dir]).sessionId, speakerId: speaker.id };
@@ -203,14 +210,14 @@ function read(
   dialect: string | null;
   address: string | null;
   pseudonym: string | null;
-  languageIds: string[] | null;
+  catalogLanguages: string[] | null;
   notes: Record<string, string> | null;
 } {
   const db = new Database(join(dir, 'project.sqlite'), { readonly: true });
   try {
     const row = db
       .prepare(
-        `SELECT name, dialect, address, pseudonym, language_ids_json, notes_json
+        `SELECT name, dialect, address, pseudonym, notes_json
          FROM speakers WHERE id = ?`,
       )
       .get(id) as {
@@ -218,7 +225,7 @@ function read(
       dialect: string | null;
       address: string | null;
       pseudonym: string | null;
-      language_ids_json: string | null;
+
       notes_json: string | null;
     };
     return {
@@ -226,8 +233,13 @@ function read(
       dialect: row.dialect,
       address: row.address,
       pseudonym: row.pseudonym,
-      languageIds:
-        row.language_ids_json === null ? null : (JSON.parse(row.language_ids_json) as string[]),
+      catalogLanguages: (
+        db
+          .prepare(
+            'SELECT language_id FROM person_languages WHERE person_id=? ORDER BY language_id',
+          )
+          .all(id) as { language_id: string }[]
+      ).map((row) => row.language_id),
       notes:
         row.notes_json === null ? null : (JSON.parse(row.notes_json) as Record<string, string>),
     };

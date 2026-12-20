@@ -152,6 +152,35 @@ export const coverageScenarios = {
     });
     expect(history.readCommittedHistory().books.get(f.sessionId)?.size ?? 0).toBe(0);
   },
+  'history.readSummary|inspect|desktop:inspect-project-close': async (verify) => {
+    const { inspectProjectClose, runProjectTask } = await import('../../../electron/projectClose');
+    const f = fixture();
+    const scopeId = f.b.scope;
+    const before = f.call('history.readSummary', { scopeId });
+    expect(f.state(scopeId).redo).toHaveLength(1);
+    expect(await runProjectTask(() => inspectProjectClose(f.sessionId))).toEqual({
+      state: 'busy',
+      hasHistory: true,
+    });
+    expect(await inspectProjectClose(f.sessionId)).toEqual({ state: 'ready', hasHistory: true });
+    expect(verify(readEffect(f, { scopeId }))).toEqual(before);
+  },
+  'history.readSummary|release|desktop:close-project-session': async (verify) => {
+    const { closeProjectSession, inspectProjectClose } =
+      await import('../../../electron/projectClose');
+    const f = fixture();
+    const id = f.sessionId;
+    const scopeId = f.b.scope;
+    const before = f.call('history.readSummary', { scopeId });
+    const close = (approved: boolean) => closeProjectSession(id, approved, async () => 'unknown');
+    expect(await close(false)).toEqual({ state: 'busy' });
+    expect(verify(readEffect(f, { scopeId }))).toEqual(before);
+    expect(await close(true)).toEqual({ state: 'closed' });
+    expect(await inspectProjectClose(id)).toEqual({ state: 'closed', hasHistory: false });
+    expect(history.readCommittedHistory().books.has(id)).toBe(false);
+    f.reopen();
+    expect(f.call('history.readSummary', { scopeId })).toMatchObject({ rows: [], current: null });
+  },
   'history.readSummary|shared|desktop:call': (verify) => {
     const f = fixture();
     linkSharedAsset(f);
@@ -166,6 +195,25 @@ export const coverageScenarios = {
         [f.projectScope, f.a.scope, f.b.scope].map((scope) => [scope, f.state(scope).revision]),
       ),
     );
+    // A manuscript history reads the same current profile permissions as the project.
+    const { id } = f.call<{ id: string }>('speakers.create', {
+      name: 'Private name',
+      operationId: 'summary-person',
+    });
+    f.call('speakers.assign', {
+      unitIds: [f.a.unit.id],
+      recipientIds: [id],
+      recipientAction: 'add',
+      audience: null,
+    });
+    const manuscript = f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', {
+      scopeId: f.a.scope,
+    });
+    expect(manuscript.rows.at(-1)?.people).toMatchObject({
+      action: 'assignRecipients',
+      identities: [{ code: 'P001' }],
+    });
+    expect(JSON.stringify(manuscript)).not.toContain('Private name');
     f.reopen();
     expect(f.call('history.readSummary', { scopeId: f.projectScope })).toMatchObject({
       rows: [],
@@ -181,20 +229,20 @@ export const coverageScenarios = {
     ]);
     expect(f.call('units.list', { layerId: 'absent' })).toEqual([]);
   },
-  'units.record.get|addressee|desktop:call': (verify) => {
+  'units.record.get|grammar|desktop:call': (verify) => {
     const f = fixture(),
       target = { unitId: f.a.unit.id, textLayerId: f.a.unit.layerId };
     const baseline = f.call('units.record.get', target);
-    expect(baseline).toMatchObject({ addressee: null });
+    expect(baseline).toMatchObject({ ungrammatical: false });
     f.call('units.record.update', {
       ...target,
       baseline,
-      patch: { addressee: 'Listener' },
+      patch: { ungrammatical: true },
       operationId: 'listener',
     });
     expect(verify(readEffect(f, target))).toMatchObject({
       textId: f.a.unit.textId,
-      addressee: 'Listener',
+      ungrammatical: true,
     });
   },
   'units.language.get|ranges|desktop:call': (verify) => {
@@ -284,4 +332,4 @@ export const coverageScenarios = {
     expect(f.snapshot().histories).toEqual(before.histories);
     expect(f.call<Unit>('units.get', { id: hidden.id }).skipProcessing).toBe(false);
   },
-} satisfies Record<string, (verify: VerifyCoverageEffect) => void>;
+} satisfies Record<string, (verify: VerifyCoverageEffect) => void | Promise<void>>;

@@ -1,3 +1,4 @@
+import { readAssetSensitivity } from './projectAssetSensitivity';
 import type Database from 'better-sqlite3';
 import { searchReferenceCandidates } from './customFieldReferences';
 import { readStringMap } from './stringMap';
@@ -202,9 +203,12 @@ export function readAssetUses(db: Sqlite, assetId: string) {
     const shared = db
       .prepare(`SELECT count(*) AS n FROM project_assets WHERE ${column}=? AND id<>?`)
       .get(file.id, assetId) as { n: number };
+    const sensitivity = readAssetSensitivity(db, assetId).get(assetId);
     return {
       snapshot,
       entries,
+      total: entries.length + ((sensitivity?.consentPeople ?? 0) > 0 ? 1 : 0),
+      ...(sensitivity && { sensitivity }),
       protection: {
         otherAssets: shared.n,
         held: assetFileHeld(db, file),

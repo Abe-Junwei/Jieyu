@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
-import { inspectEditReceipt } from './editReceipts';
+import { hasFieldDelivery, inspectEditReceipt } from './editReceipts';
 import type { Manuscript } from './manuscripts';
 import {
   assertInteractions,
@@ -84,6 +84,7 @@ export async function completeSourceAlignmentWithBackup(
 
     // 1. Check receipt first: if this operationId already committed, never re-backup or re-delete.
     // The same operationId with a different intent is rejected, never replayed.
+    if (hasFieldDelivery(project.db, input.operationId)) throw new Error('operation id conflict');
     const existing = project.db
       .prepare('SELECT result_json AS resultJson FROM edit_receipts WHERE operation_id = ?')
       .get(input.operationId) as { resultJson: string } | undefined;

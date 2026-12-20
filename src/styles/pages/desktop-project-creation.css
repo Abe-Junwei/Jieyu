@@ -63,8 +63,11 @@
 .desktop-creation-dialog:is(.panel-design-match) input[readonly] {
   background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
 }
-.desktop-creation-dialog:is(.panel-design-match) .panel-button {
+/* Inline actions retain the shared Subtle typography and grow with the text. */
+.desktop-creation-dialog:is(.panel-design-match)
+  .panel-button:not(:where(.panel-button--subtle, .panel-button--danger-subtle)) {
   min-height: 32px;
+  padding: 4px 12px;
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
 }
@@ -303,9 +306,6 @@
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-header,
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-footer {
   flex-shrink: 0;
-}
-.desktop-creation-dialog:is(.panel-design-match) .panel-button {
-  padding: 4px 12px;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-footer .panel-button--ghost {
   border-color: transparent;

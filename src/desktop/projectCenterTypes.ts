@@ -7,6 +7,7 @@ export type CenterItem = {
   title: Record<string, string>;
   retainUntil: string | null;
   cleanupUnknown?: boolean;
+  importRetracted?: true;
   version?: PurgeVersion;
   createdAt?: string | null;
   defaultConflict?: { id: string; name: Record<string, string> };

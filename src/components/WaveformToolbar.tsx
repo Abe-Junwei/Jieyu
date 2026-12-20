@@ -1,10 +1,30 @@
-import { Children, memo, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { JieyuIcon } from './ui/JieyuIcon';
 import { t, tf, useLocale } from '../i18n';
-import { JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_MD, JIEYU_ICON_WAVE_PLAY, JIEYU_ICON_WAVE_TRIGGER } from '../utils/jieyuIcon';
+import {
+  JIEYU_ICON_WAVE,
+  JIEYU_ICON_WAVE_MD,
+  JIEYU_ICON_WAVE_PLAY,
+  JIEYU_ICON_WAVE_TRIGGER,
+} from '../utils/jieyuIcon';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
-import { WAVEFORM_DISPLAY_MODE_OPTIONS, type WaveformDisplayMode } from '../utils/waveformDisplayMode';
-import { WAVEFORM_VISUAL_STYLE_OPTIONS, type WaveformVisualStyle } from '../utils/waveformVisualStyle';
+import {
+  WAVEFORM_DISPLAY_MODE_OPTIONS,
+  type WaveformDisplayMode,
+} from '../utils/waveformDisplayMode';
+import {
+  WAVEFORM_VISUAL_STYLE_OPTIONS,
+  type WaveformVisualStyle,
+} from '../utils/waveformVisualStyle';
 import { recordTranscriptionKeyboardAction } from '../utils/transcriptionKeyboardActionTelemetry';
 
 interface WaveformToolbarProps {
@@ -109,26 +129,50 @@ export const WaveformToolbar = memo(function WaveformToolbar({
   }, [viewOptionsOpen, closeViewOptions]);
 
   return (
-    <div className={`transcription-wave-toolbar transcription-wave-toolbar-shell${hasRightControls ? ' transcription-wave-toolbar-shell-has-right-controls' : ''}`}>
+    <div
+      className={`transcription-wave-toolbar transcription-wave-toolbar-shell${hasRightControls ? ' transcription-wave-toolbar-shell-has-right-controls' : ''}`}
+    >
       <div className="transcription-wave-toolbar-left">
         <div className="transcription-wave-toolbar-meta">
           <div className="transcription-file-brand">
             <strong>{filename}</strong>
           </div>
         </div>
-        <button className="icon-btn" onClick={() => onSeek(-10)} title={t(locale, 'transcription.wave.toolbar.rewind10')} aria-label={t(locale, 'transcription.wave.toolbar.rewind10')}>
+        <button
+          className="icon-btn"
+          onClick={() => onSeek(-10)}
+          title={t(locale, 'transcription.wave.toolbar.rewind10')}
+          aria-label={t(locale, 'transcription.wave.toolbar.rewind10')}
+        >
           <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
         </button>
         <button
           className="transcription-wave-toolbar-play-btn"
           onClick={onTogglePlayback}
           disabled={!isReady}
-          aria-label={isPlaying ? t(locale, 'transcription.wave.toolbar.pause') : t(locale, 'transcription.wave.toolbar.play')}
-          title={isPlaying ? t(locale, 'transcription.wave.toolbar.pause') : t(locale, 'transcription.wave.toolbar.play')}
+          aria-label={
+            isPlaying
+              ? t(locale, 'transcription.wave.toolbar.pause')
+              : t(locale, 'transcription.wave.toolbar.play')
+          }
+          title={
+            isPlaying
+              ? t(locale, 'transcription.wave.toolbar.pause')
+              : t(locale, 'transcription.wave.toolbar.play')
+          }
         >
-          {isPlaying ? <JieyuIcon name="Pause" aria-hidden className={JIEYU_ICON_WAVE_PLAY} /> : <JieyuIcon name="Play" aria-hidden className={JIEYU_ICON_WAVE_PLAY} />}
+          {isPlaying ? (
+            <JieyuIcon name="Pause" aria-hidden className={JIEYU_ICON_WAVE_PLAY} />
+          ) : (
+            <JieyuIcon name="Play" aria-hidden className={JIEYU_ICON_WAVE_PLAY} />
+          )}
         </button>
-        <button className="icon-btn" onClick={() => onSeek(10)} title={t(locale, 'transcription.wave.toolbar.forward10')} aria-label={t(locale, 'transcription.wave.toolbar.forward10')}>
+        <button
+          className="icon-btn"
+          onClick={() => onSeek(10)}
+          title={t(locale, 'transcription.wave.toolbar.forward10')}
+          aria-label={t(locale, 'transcription.wave.toolbar.forward10')}
+        >
           <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
         </button>
         <select
@@ -147,8 +191,16 @@ export const WaveformToolbar = memo(function WaveformToolbar({
         <button
           className={`icon-btn ${loop ? 'icon-btn-active' : ''}`}
           onClick={() => onLoopChange(!loop)}
-          title={loop ? t(locale, 'transcription.wave.toolbar.globalLoopOff') : t(locale, 'transcription.wave.toolbar.globalLoopOn')}
-          aria-label={loop ? t(locale, 'transcription.wave.toolbar.globalLoopOff') : t(locale, 'transcription.wave.toolbar.globalLoopOn')}
+          title={
+            loop
+              ? t(locale, 'transcription.wave.toolbar.globalLoopOff')
+              : t(locale, 'transcription.wave.toolbar.globalLoopOn')
+          }
+          aria-label={
+            loop
+              ? t(locale, 'transcription.wave.toolbar.globalLoopOff')
+              : t(locale, 'transcription.wave.toolbar.globalLoopOn')
+          }
         >
           <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE_MD} />
         </button>
@@ -246,7 +298,11 @@ export const WaveformToolbar = memo(function WaveformToolbar({
                   {t(locale, 'transcription.wave.toolbar.acousticOverlay')}
                 </div>
                 <div className="waveform-view-options-section-controls">
-                  <div className="waveform-view-options-acoustic-actions" role="group" aria-labelledby={viewOptionsOverlayLabelId}>
+                  <div
+                    className="waveform-view-options-acoustic-actions"
+                    role="group"
+                    aria-labelledby={viewOptionsOverlayLabelId}
+                  >
                     <button
                       type="button"
                       className={`transcription-ai-mode-btn waveform-view-options-acoustic-toggle${acousticF0On ? ' is-active' : ''}`}
@@ -260,7 +316,10 @@ export const WaveformToolbar = memo(function WaveformToolbar({
                       type="button"
                       className={`transcription-ai-mode-btn waveform-view-options-acoustic-toggle${acousticIntensityOn ? ' is-active' : ''}`}
                       aria-pressed={acousticIntensityOn}
-                      title={t(locale, 'transcription.wave.toolbar.acousticOverlay.toggleIntensityTitle')}
+                      title={t(
+                        locale,
+                        'transcription.wave.toolbar.acousticOverlay.toggleIntensityTitle',
+                      )}
                       onClick={() => setAcousticFromToggles(acousticF0On, !acousticIntensityOn)}
                     >
                       {t(locale, 'transcription.wave.acoustic.intensity')}
@@ -271,7 +330,7 @@ export const WaveformToolbar = memo(function WaveformToolbar({
             </div>
           </div>
         </div>
-        <label className="player-control volume-control compact-volume transcription-wave-toolbar-volume">
+        <label className="player-control compact-volume transcription-wave-toolbar-volume">
           <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE_MD} />
           <input
             type="range"
@@ -280,12 +339,17 @@ export const WaveformToolbar = memo(function WaveformToolbar({
             step={0.05}
             value={volume}
             onChange={(event) => onVolumeChange(Number(event.target.value))}
-            aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', { percent: Math.round(volume * 100) })}
+            aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
+              percent: Math.round(volume * 100),
+            })}
           />
         </label>
         {(onAutoSegment || onDeleteCurrentAudio) && (
           <>
-            <span className="transcription-toolbar-sep transcription-wave-toolbar-vad-sep" aria-hidden="true" />
+            <span
+              className="transcription-toolbar-sep transcription-wave-toolbar-vad-sep"
+              aria-hidden="true"
+            />
             {onAutoSegment && (
               <button
                 className="icon-btn transcription-wave-toolbar-vad-btn"

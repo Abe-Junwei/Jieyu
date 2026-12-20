@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import * as baseline from '../../src/db/desktop/schema';
 import { openProject as oldOpen } from '../../src/db/desktop/openProject';
 import { openConfiguredFixture as oldFixture } from '../../src/test/desktopConfiguredFixture';
+import { reserveCode } from './project-people-serials.probe';
 import { withEditReceipt } from '../../src/db/desktop/editReceipts';
 import { importDesktopJym as oldImport } from '../../src/db/desktop/projectExchange';
 
@@ -17,7 +18,7 @@ let fixture: typeof oldFixture;
 let candidate: typeof import('../../src/db/desktop/openProject');
 let backups: typeof import('../../src/db/desktop/dailyBackup');
 beforeAll(async () => {
-  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(50);
+  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(51);
   vi.resetModules();
   vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
@@ -77,9 +78,9 @@ it('rejects stale clients and preserves a genuine daily package with all four sc
   try {
     expect(db.pragma('user_version', { simple: true })).toBe(sentinel);
     const [a, b, c] = seed(p, dir);
-    person(db, 'P001');
-    person(db, 'P002', 'P002', 'Same');
-    person(db, 'P003', 'P003', 'Same');
+    person(db, 'P001', reserveCode(db));
+    person(db, 'P002', reserveCode(db), 'Same');
+    person(db, 'P003', reserveCode(db), 'Same');
     db.prepare("UPDATE units SET speaker_id='P001' WHERE id=?").run(a);
     db.prepare("INSERT INTO unit_recipients VALUES(?,'P002'),(?,'P003')").run(a, a);
     db.prepare("UPDATE units SET audience='everyone' WHERE id=?").run(b);
@@ -172,9 +173,9 @@ it('rolls back late conflicts, retries after reopen, rejects changed intent and 
   try {
     const [a, b] = seed(p, dir) as [string, string, ...string[]];
     receipt.payload.unitIds = [a, b];
-    person(db, 'P001');
-    person(db, 'P002');
-    expect(() => db.exec("UPDATE speakers SET role='speaker'")).toThrow(/CHECK/);
+    person(db, 'P001', reserveCode(db));
+    person(db, 'P002', reserveCode(db));
+    expect(() => db.exec("UPDATE speakers SET role='speaker'")).toThrow(/no such column/);
     expect(() => db.exec("UPDATE units SET audience='invalid'")).toThrow(/CHECK/);
     expect(() => person(db, 'P003', 'P001')).toThrow(/UNIQUE/);
     const insert = db.prepare('INSERT INTO unit_recipients VALUES(?,?)');
@@ -203,10 +204,11 @@ it('rolls back late conflicts, retries after reopen, rejects changed intent and 
     expect(() => db.prepare("UPDATE units SET audience='unknown' WHERE id=?").run(a)).toThrow(
       /identity conflict/,
     );
-    expect(() => db.exec("UPDATE units SET addressee='free text'")).toThrow(/CHECK/);
+    expect(() => db.exec("UPDATE units SET addressee='free text'")).toThrow(/no such column/);
     expect(() => db.exec("DELETE FROM speakers WHERE id='P002'")).toThrow(/FOREIGN KEY/);
     db.prepare("UPDATE units SET audience='everyone' WHERE id=?").run(b);
     expect(() => insert.run(b, 'P002')).toThrow(/identity conflict/);
+    reserveCode(db, 'P099');
     db.exec("UPDATE speakers SET code='P099', code_key='P099' WHERE id='P002'");
     check(db);
   } finally {

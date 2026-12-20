@@ -34,7 +34,7 @@ afterEach(() => {
   resetExchangePathGrants();
   for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true });
 });
-function fixture(lost = false) {
+function fixture(lost = false, named = false) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-import-ui-'));
   roots.push(folder);
   const project = openConfiguredFixture(folder);
@@ -71,7 +71,7 @@ function fixture(lost = false) {
   const file = join(folder, 'source.flextext');
   writeFileSync(
     file,
-    `<document><interlinear-text><paragraphs><paragraph><phrases><phrase begin-time-offset="0" end-time-offset="1000"><item type="txt" lang="und">kept sentence</item></phrase></phrases></paragraph></paragraphs></interlinear-text></document>`,
+    `<document><interlinear-text><paragraphs><paragraph><phrases><phrase ${named ? 'speaker="Field speaker"' : ''} begin-time-offset="0" end-time-offset="1000"><item type="txt" lang="und">kept sentence</item></phrase></phrases></paragraph></paragraphs></interlinear-text></document>`,
   );
   const { sessionId } = openDesktopSession(folder, [folder]);
   rememberOpenProjectSession(sessionId);
@@ -249,4 +249,27 @@ it('cancels a fresh import without a database write or deleting the source', asy
     [],
   );
   expect(readFileSync(join(f.folder, 'source.flextext')).length).toBeGreaterThan(0);
+});
+
+it('requires an explicit choice for a named source before reusing its selected profile ID', async () => {
+  const f = fixture(false, true);
+  await fill();
+  const selector = screen.getByRole('combobox', { name: /Field speaker/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Import file' }));
+  await waitFor(() => expect(selector.getAttribute('aria-invalid')).toBe('true'));
+  const db = requireDesktopSession(f.sessionId).db;
+  expect(db.prepare('SELECT id FROM manuscripts').all()).toEqual([]);
+  fireEvent.change(selector, { target: { value: 'id:' + f.speaker.id } });
+  fireEvent.click(screen.getByRole('button', { name: 'Import file' }));
+  await waitFor(() => expect(f.close).toHaveBeenCalledTimes(1));
+  resetDesktopSessions();
+  const project = openConfiguredFixture(f.folder);
+  try {
+    expect(project.db.prepare('SELECT speaker_id FROM units').all()).toEqual([
+      { speaker_id: f.speaker.id },
+    ]);
+    expect(project.db.prepare('SELECT id FROM speakers').all()).toEqual([{ id: f.speaker.id }]);
+  } finally {
+    project.close();
+  }
 });

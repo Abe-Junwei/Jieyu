@@ -1,3 +1,4 @@
+import { equalRecipients } from './unitRecipients';
 import { readTextLanguageRanges } from './textLanguageWrite';
 import type Database from 'better-sqlite3';
 import {
@@ -451,6 +452,9 @@ export function treeStillMatches(db: SqliteDatabase, tree: RemovedUnit): boolean
   const text = tree.texts.find((row) => row.role === 'transcription')?.body ?? '';
   return (
     unit !== null &&
+    unit.speakerId === tree.unit.speaker_id &&
+    unit.parentUnitId === tree.unit.parent_unit_id &&
+    (unit.parentUnitId !== null || equalRecipients(unit, tree.unit)) &&
     unit.startMs === tree.unit.start_ms &&
     unit.endMs === tree.unit.end_ms &&
     unit.text === text &&
