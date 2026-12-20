@@ -5479,3 +5479,46 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   flex: none;
   min-height: 0;
 }
+
+:root[data-appearance='qing'] ::selection,
+:root[data-appearance='qing'] .desktop-tx-language-selection textarea::selection {
+  background: var(--text-selection);
+  color: var(--text-primary);
+}
+
+:root[data-appearance='qing']
+  .desktop-tx-lane
+  .timeline-annotation.timeline-annotation-active:is(
+    :focus-visible,
+    :has(.timeline-annotation-input:focus-visible)
+  ) {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+:root[data-appearance='qing'] .desktop-tx-segment__copy mark {
+  background: var(--state-warning-bg);
+  text-decoration: underline var(--state-warning-solid) 2px;
+}
+
+:root[data-appearance='qing'] .desktop-tx-workspace .timeline-annotation-self-certainty-ambiguous {
+  background: var(--certainty-uncertain-fill);
+  border-color: var(--certainty-uncertain-edge);
+  color: var(--rail-primary-current-ink);
+}
+
+/* The progress canvas masks the original wave. Use an opaque shade to avoid applying alpha twice. */
+:root[data-appearance='qing'] .desktop-tx-wave {
+  color: color-mix(in srgb, var(--text-secondary) 70%, var(--surface-bg));
+  transition: none;
+}
+
+/* The rail's paper tile is reserved for the active destination. */
+:root[data-appearance='qing'] .desktop-tx-add-paragraph {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+:root[data-appearance='qing'] .desktop-tx-add-paragraph:enabled:hover {
+  border-color: var(--mark-secondary);
+}

@@ -9,8 +9,12 @@ describe('buildPixsoPayload', () => {
       readFileSync(new URL('../design/jieyu-paper/pixso-variables.json', import.meta.url), 'utf8'),
     );
     expect(payload.variables['--desktop-tx-card-edge']?.values).toEqual({
-      亮色: '#DCDCDC', 暗色: '#393937',
+      亮色: '#DCDCDC', 暗色: '#393937', 青绿亮色: '#DCE2E3', 青绿暗色: '#39423E',
     });
+    expect(payload.variables['--meta'].values.青绿亮色).toBe('#59696D');
+    expect(payload.variables['--text-selection'].values.青绿暗色).toBe('#325B60');
+    expect(payload.variables['--selection'].values.青绿暗色).toBe('#343735');
+    expect(payload.variables['--tx-edit-halo'].values.青绿亮色).toBe('#00000000');
     for (const group of ['阴影', '阴影-暗色']) {
       expect(payload.effectStyles[`${group}/桌面语段选中 --desktop-tx-card-lift`]?.[0]).toMatchObject({
         type: 'DROP_SHADOW', offset: { x: 0, y: 2 }, radius: 5,

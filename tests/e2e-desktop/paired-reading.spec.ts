@@ -1,3 +1,4 @@
+import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -191,7 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         'aria-checked',
         'true',
       );
-      await expect(menu).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expectThemeColor(menu, 'background-color', '--surface-panel');
       await page.keyboard.press('Escape');
       await expect(view.getByRole('button', { name: 'one', exact: true })).toHaveCSS(
         'font-size',
@@ -275,9 +276,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(playingRow.getByRole('button', { name: /^(Play|播放)$/ })).toBeVisible();
       await expect(bar.locator('.desktop-tx-compact')).toHaveCount(0);
       await expect(page.locator('button.desktop-tx-header-fold')).toHaveCount(0);
-      await expect(playingRow.locator('.desktop-paired-reading__time')).toHaveCSS(
+      await expectThemeColor(playingRow.locator('.desktop-paired-reading__time'),
         'color',
-        'rgb(59, 53, 158)',
+        '--mark-secondary',
       );
       await page.screenshot({ path: test.info().outputPath('paired-reading-wide-playing.png') });
       await expect(audio).toHaveAttribute('data-paired-same-audio', 'true');
@@ -410,6 +411,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected.click();
       const translationCell = firstRow.getByRole('button', { name: 'Translated one', exact: true });
       await translationCell.click();
+      await expect(translationCell).toHaveCSS('outline-style', 'none');
       const sharedDelete = page.getByRole('dialog', { name: deleteSegment });
       for (const key of ['Delete', 'Backspace']) {
         await page.keyboard.press(key);
@@ -438,7 +440,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toBeFocused();
       await expect(firstRow.getByRole('button', { name: 'Translated one', exact: true })).toHaveCSS(
         'outline-style',
-        'none',
+        'solid',
       );
       const translatedBody = async () =>
         (
@@ -482,7 +484,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await expect(savedTranslation).toBeFocused();
-      await expect(savedTranslation).toHaveCSS('outline-style', 'none');
+      await expect(savedTranslation).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
       await expect(savedTranslation).toBeFocused();

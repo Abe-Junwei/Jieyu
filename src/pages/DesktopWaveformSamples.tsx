@@ -71,6 +71,16 @@ export function DesktopWaveformSamples({
     };
   }, [mediaUrl, start, end, needsSamples]);
 
+  // Repaint paused samples on palette changes without invalidating the audio window.
+  const [paletteRevision, setPaletteRevision] = useState(0);
+  useLayoutEffect(() => {
+    const observer = new MutationObserver(() => setPaletteRevision((value) => value + 1));
+    observer.observe(document.documentElement, {
+      attributeFilter: ['data-appearance', 'data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     if (!display || !covered || !canvas.current) return;
     const context = canvas.current.getContext('2d');
@@ -110,6 +120,7 @@ export function DesktopWaveformSamples({
     }
     context.stroke();
   }, [
+    paletteRevision,
     display,
     amplitudePeak,
     covered,

@@ -1,3 +1,4 @@
+import { expectThemeColor, themeColor } from './appearance-color';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -96,12 +97,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           { width, height, compact, font },
         );
       };
-      for (const theme of ['light', 'dark']) {
-        await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      for (const [palette, theme] of [
+        ['ink', 'light'],
+        ['ink', 'dark'],
+        ['qing', 'light'],
+        ['qing', 'dark'],
+      ] as const) {
+        await page.evaluate(
+          ([appearance, mode]) => {
+            const root = document.documentElement;
+            if (appearance === 'qing') root.dataset.appearance = appearance;
+            else root.removeAttribute('data-appearance');
+            root.dataset.theme = mode;
+          },
+          [palette, theme] as const,
+        );
         await size(400, 46);
         await card.click({ button: 'right', position: { x: 100, y: 10 } });
         await page.keyboard.press('Escape');
-        const selectionColor = theme === 'light' ? 'rgb(67, 56, 202)' : 'rgb(165, 160, 255)';
+        const selectionColor = await themeColor(card, '--tx-selection-anchor');
         await expect
           .poll(() => card.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
           .toBe(selectionColor);
@@ -130,12 +144,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           start: getComputedStyle(el).paddingInlineStart,
           end: getComputedStyle(el).paddingInlineEnd,
         }));
-        await page.screenshot({ path: test.info().outputPath(`row-${locale}-${theme}-read.png`) });
+        await page.screenshot({
+          path: test.info().outputPath(`row-${locale}-${palette}-${theme}-read.png`),
+        });
         await card.dblclick({ position: { x: 10, y: 10 } });
         const editor = card.locator('.timeline-annotation-input');
         await expect(editor).toBeVisible();
-        await expect(card).toHaveCSS('border-top-color', selectionColor);
-        await expect(card).toHaveCSS('outline-style', 'none');
+        await expectThemeColor(card, 'border-top-color', '--tx-edit-border');
+        await expect(card).toHaveCSS('outline-style', palette === 'qing' ? 'solid' : 'none');
+        if (palette === 'qing') {
+          await expectThemeColor(card, 'outline-color', '--focus-color');
+          await expect(card).toHaveCSS('outline-offset', '1px');
+        }
         await expect
           .poll(() => card.evaluate((el) => getComputedStyle(el).boxShadow))
           .toContain('inset');
@@ -154,7 +174,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(Math.abs(edit.x - read.x)).toBeLessThanOrEqual(1);
         const text = `naŋ kʰa ə̃ ${theme} edited`;
         await editor.fill(text);
-        await page.screenshot({ path: test.info().outputPath(`row-${locale}-${theme}-edit.png`) });
+        await page.screenshot({
+          path: test.info().outputPath(`row-${locale}-${palette}-${theme}-edit.png`),
+        });
         await editor.press('Tab');
         await expect
           .poll(
@@ -179,7 +201,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(note).toBeHidden();
         await expect(card).toHaveAttribute('aria-label', `Kala\n${text}`);
         await page.screenshot({
-          path: test.info().outputPath(`row-${locale}-${theme}-compact.png`),
+          path: test.info().outputPath(`row-${locale}-${palette}-${theme}-compact.png`),
         });
         await size(14, 28, true);
         await expect(card.locator('.timeline-annotation-content-mark')).toBeVisible();
@@ -190,7 +212,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await size(400, 80, false, 24);
         await expect(body).toHaveCSS('font-size', '24px');
         await expect(name).toBeVisible();
-        await page.screenshot({ path: test.info().outputPath(`row-${locale}-${theme}-large.png`) });
+        await page.screenshot({
+          path: test.info().outputPath(`row-${locale}-${palette}-${theme}-large.png`),
+        });
       }
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();

@@ -12,6 +12,10 @@ export type SettingsModalMessages = {
   tabData: string;
   tabAbout: string;
   // 外观 | Appearance
+  paletteLabel: string;
+  paletteInk: string;
+  paletteQing: string;
+  paletteUnsaved: string;
   themeLabel: string;
   themeLight: string;
   themeDark: string;
