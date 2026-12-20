@@ -539,6 +539,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletion.getByRole('button', { name: /^(Move to deleted|移入已删除)$/ }).click();
       await expect(deletion).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
+      // Reopening can restore the narrow window used for the 140% layout check.
+      // Use the docked project pane for the recycle-bin round trip.
+      await page.setViewportSize({ width: 1280, height: 800 });
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
       if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
       await page
@@ -546,7 +549,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
         .click();
       const restoreLabel = /^(Restore…|恢复…)$/;
-      const deletedDocument = page
+      const center = page.locator('.desktop-project-center');
+      await expect(center).toBeVisible();
+      const deletedDocument = center
         .locator('.project-center-item')
         .filter({ hasText: 'Synthetic document' });
       await deletedDocument.hover();
