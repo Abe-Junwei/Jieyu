@@ -117,7 +117,7 @@ jobs:
           VITE_DESKTOP_PROJECT_CLOSE_ENABLED: '1'
           VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '1'
           VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep 'participant profiles|participant local proof|participant proof playback|interlocutor assignment|desktop offline local reads|project close workflow|text languages (zh-CN|en-US)'
+        run: npm run test:e2e:desktop-project -- --grep 'participant profiles|participant local proof|participant project PNG|participant proof playback|interlocutor assignment|desktop offline local reads|project close workflow|text languages (zh-CN|en-US)'
       - name: Fieldwork metadata UI (previous layout, online enabled)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

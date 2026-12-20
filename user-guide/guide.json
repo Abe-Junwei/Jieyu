@@ -55,6 +55,7 @@
         "project-info-workspace",
         "participant-profiles",
         "participant-proof",
+        "participant-proof-png",
         "participant-proof-playback",
         "desktop-offline",
         "project-close"
@@ -1199,6 +1200,20 @@
         "src/pages/ParticipantProofPicker.tsx",
         "src/pages/ParticipantProofOptions.tsx",
         "src/db/desktop/participantProofImport.ts"
+      ]
+    },
+    {
+      "id": "participant-proof-png",
+      "testFile": "tests/e2e-desktop/participant-proof-png.spec.ts",
+      "testTitle": "participant project PNG ${locale}",
+      "flagKeys": [
+        "desktopParticipantsEnabled",
+        "desktopProjectInfoLayoutEnabled"
+      ],
+      "sourcePaths": [
+        "src/pages/ParticipantProofPicker.tsx",
+        "src/pages/ParticipantProofOptions.tsx",
+        "src/pages/ParticipantProfile.tsx"
       ]
     },
     {

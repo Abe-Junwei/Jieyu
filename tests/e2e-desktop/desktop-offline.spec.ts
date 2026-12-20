@@ -16,6 +16,7 @@ type Row = {
   id: string;
   speakerId: string | null;
   recipientIds: string[];
+  audience: string | null;
   startMs: number;
   endMs: number;
   text: string;
@@ -123,12 +124,76 @@ if (
         await menu(0, true);
         await entry(b).click();
         await expect(entry(b)).toBeChecked();
+        await entry(c).click();
+        await expect(entry(c)).toBeChecked();
+        const confirm = page.getByRole('button', { name: /^(确认改派|Confirm reassignment)$/ });
+        const first = async (
+          speakerId: string | null,
+          recipientIds: string[],
+          audience: string | null = null,
+        ) =>
+          expect
+            .poll(async () => {
+              const row = (await read())[0]!;
+              return [row.speakerId, [...row.recipientIds].sort(), row.audience];
+            })
+            .toEqual([speakerId, [...recipientIds].sort(), audience]);
+        await first(a, [b, c]);
+        await entry(a).click();
+        await expect(confirm).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(entry(a)).toBeFocused();
+        await first(a, [b, c]);
+        await entry(a).click();
+        await confirm.click();
+        await first(null, [b, c, a]);
+        await picker.locator('input').press('Escape');
+        await menu(0);
+        await entry(b).click();
+        await confirm.click();
+        await expect(label(0)).toHaveText('Lee');
+        await first(b, [c, a]);
+        await menu(0);
+        await entry(a).click();
+        await confirm.click();
+        await expect(label(0)).toHaveText('Ada');
+        await first(a, [c]);
+        await menu(0, true);
+        await picker.getByRole('menuitemradio', { name: /全体在场人员|Everyone present/ }).click();
+        await first(a, [], 'everyone');
+        await entry(b).click();
+        await first(a, [b]);
+        await entry(c).click();
+        await first(a, [b, c]);
+        await picker.getByRole('menuitem', { name: /清除受话人|Clear addressees/ }).click();
+        await first(a, []);
+        await entry(b).click();
+        await expect(entry(b)).toBeChecked();
         await picker.locator('input').press('Escape');
         await expect.poll(states).toEqual([
           [a, [b]],
           [null, []],
         ]);
         await expect(card(0).locator('[data-person-role="addressee"]')).toHaveText('Lee');
+        const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+        const selectPair = async () => {
+          await card(0).click();
+          await card(1).click({ modifiers: ['Shift'] });
+          await expect(page.locator('.selected-interlocutor-row')).toHaveCount(2);
+        };
+        await selectPair();
+        await speaker(1, a);
+        await expect.poll(states).toEqual([
+          [a, [b]],
+          [a, []],
+        ]);
+        await expect(label(1)).toHaveText('Ada');
+        await card(0).click();
+        await page.keyboard.press(mod + '+z');
+        await expect.poll(states).toEqual([
+          [a, [b]],
+          [null, []],
+        ]);
         await menu(1, true);
         await entry(a).click();
         await expect(entry(a)).toBeChecked();
@@ -136,9 +201,7 @@ if (
         await expect(card(1).locator('[data-person-role="addressee"]')).toHaveText('Ada');
         await speaker(1, b);
         await expect(label(1)).toHaveText('Lee');
-        await card(0).click();
-        await card(1).click({ modifiers: ['Shift'] });
-        await expect(page.locator('.selected-interlocutor-row')).toHaveCount(2);
+        await selectPair();
         await speaker(1, c);
         const unified = [
           [c, [b]],
@@ -147,7 +210,6 @@ if (
         await expect.poll(states).toEqual(unified);
         await expect(label(0)).toHaveText('Morgan');
         await card(0).click();
-        const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
         await page.keyboard.press(mod + '+z');
         await expect.poll(states).toEqual([
           [a, [b]],
