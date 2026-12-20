@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   LOCALE_PREFERENCE_STORAGE_KEY,
   detectLocale,
@@ -34,6 +34,14 @@ export function useDesktopShellPreferences() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(readInitialThemeMode);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
+
+  // Typography tokens resolve on :root, including those inherited by portal dialogs.
+  useLayoutEffect(() => {
+    const root = document.documentElement.style;
+    const previous = root.getPropertyValue('--ui-font-scale');
+    root.setProperty('--ui-font-scale', String(uiFontScale));
+    return () => root.setProperty('--ui-font-scale', previous);
+  }, [uiFontScale]);
 
   useEffect(() => {
     try {

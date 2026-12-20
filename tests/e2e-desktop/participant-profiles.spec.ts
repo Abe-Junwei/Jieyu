@@ -1,3 +1,4 @@
+import { checkConsentPicker, checkDirectory, setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -66,6 +67,8 @@ if (
           .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
           .click();
         await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+        await setFontScale(page, 140);
+        await expect(page.locator('.desktop-dashboard h1')).toHaveCSS('font-size', '28px');
         const sessionId = await restoreStartupSession(page);
         const { id: speakerId } = await desktopCall<{ id: string }>(
           page,
@@ -135,7 +138,13 @@ if (
           .click();
         const workspace = page.locator('.info-workspace');
         const button = (name: string) => page.getByRole('button', { name, exact: true });
-        await workspace.locator('#project-info-people-tab').click();
+        const navigation = workspace.locator(
+          '.info-heading select:visible, #project-info-people-tab:visible',
+        );
+        await expect(navigation).toBeVisible();
+        if (await navigation.evaluate((el) => el.tagName === 'SELECT'))
+          await navigation.selectOption('people');
+        else await navigation.click();
         const content = workspace.locator('.participant-content');
         const heading = content.getByRole('heading', { level: 2 });
         const submit = content.locator('[data-form-command=submit]');
@@ -146,6 +155,9 @@ if (
         const speaker = zh ? '发音人' : 'Speaker';
         const newProfile = button(zh ? '新建' : 'New');
         await expect(heading).toHaveText('Nima');
+        await checkDirectory(page, (width) =>
+          win.evaluate((w, n) => w.setContentSize(n, 960), width),
+        );
         await content.locator('.participant-materials summary').click();
         await expect(content.locator('.participant-materials table')).toContainText('Field notes');
         const columns = await content
@@ -180,6 +192,15 @@ if (
         await capturePanelThemes(picker, 'related-objects');
         await page.keyboard.press('Escape');
         await expect(picker).toBeHidden();
+        // Leave enough content above the consent controls to reposition them with the summary collapsed.
+        await content
+          .locator('summary')
+          .filter({ hasText: zh ? '地域背景' : 'Geographic background' })
+          .click();
+        await content
+          .locator('summary')
+          .filter({ hasText: zh ? '社会背景' : 'Social background' })
+          .click();
         const consent = content.getByRole('combobox', {
           name: zh ? '同意状态' : 'Consent status',
           exact: true,
@@ -188,6 +209,16 @@ if (
           .locator('summary')
           .filter({ hasText: zh ? '知情同意与授权' : 'Consent and permissions' })
           .click();
+        const method = content.getByRole('combobox', {
+          name: zh ? '同意方式' : 'Method',
+          exact: true,
+        });
+        await checkConsentPicker(consent);
+        await checkConsentPicker(method);
+        await setFontScale(page, 140);
+        await checkConsentPicker(consent);
+        await checkConsentPicker(method);
+        await setFontScale(page, 100);
         await consent.selectOption('withdrawn');
         const languages = content.locator('summary').filter({
           hasText: zh ? '语言背景' : 'Language background',
@@ -214,9 +245,23 @@ if (
         const link = page.getByRole('dialog', {
           name: zh ? '关联授权证明' : 'Link consent evidence',
         });
-        await link.getByRole('combobox').selectOption({ index: 1 });
+        const originalPicker = link.getByRole('combobox');
+        await originalPicker.selectOption({ index: 1 });
+        await link.getByRole('checkbox').check();
+        await link.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+        await expect(link).toBeHidden();
+        await expect(content.locator('.participant-proof-list')).toHaveCount(0);
+        await linkEvidence.click();
+        await expect(originalPicker).toHaveValue('');
+        await originalPicker.selectOption({ index: 1 });
+        await expect(link.getByRole('checkbox')).not.toBeChecked();
         await link.getByLabel(zh ? '开始时间' : 'Start time').fill('00:00:00.500');
-        await link.getByLabel(zh ? '结束时间' : 'End time').fill('00:00:01.250');
+        const end = link.getByLabel(zh ? '结束时间' : 'End time');
+        await end.fill('00:00:02.500');
+        await expect(end).toHaveAttribute('aria-invalid', 'true');
+        await capturePanelThemes(link, 'participant-proof-range-error');
+        await end.fill('00:00:01.250');
+        await expect(end).toHaveAttribute('aria-invalid', 'false');
         const apply = button(zh ? '应用到草稿' : 'Apply to draft');
         await expect(apply).toBeDisabled();
         await link.getByRole('checkbox').check();
@@ -386,9 +431,7 @@ if (
           );
         }
         await win.evaluate((w) => w.setContentSize(780, 820));
-        await page.locator('html').evaluate((el) => {
-          el.style.setProperty('--ui-font-scale', '1.4');
-        });
+        await setFontScale(page, 140);
         await content.locator('.directory-return').click();
         await workspace.locator('.directory-choice').filter({ hasText: 'River' }).first().click();
         await expect(heading).toHaveText('River');
@@ -405,9 +448,7 @@ if (
         await expect(submit).toBeVisible();
         await capturePanelThemes(workspace, 'participant-long');
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page
-          .locator('html')
-          .evaluate((el) => el.style.setProperty('--ui-font-scale', '1.25'));
+        await setFontScale(page, 125);
         const inset = await workspace.evaluate((el) => window.innerWidth - el.clientWidth);
         for (const width of [1328, 960, 748]) {
           await win.evaluate((w, outer) => w.setContentSize(outer, 800), width + inset);
@@ -431,6 +472,7 @@ if (
         await expect(alias).toHaveValue('River');
         await content.locator('.directory-return').press('Enter');
         await expect(workspace.locator('.directory-choice[aria-current=true]')).toBeFocused();
+        await setFontScale(page, 140);
         for (const w of app.windows())
           await (await app.browserWindow(w)).evaluate((w) => w.destroy());
         await app.close();
@@ -444,6 +486,9 @@ if (
         );
         const reopened = await app.firstWindow();
         const restored = await restoreStartupSession(reopened);
+        await expect(reopened.locator('.desktop-dashboard h1')).toHaveCSS('font-size', '28px');
+        await setFontScale(reopened, 100);
+        await expect(reopened.locator('.desktop-dashboard h1')).toHaveCSS('font-size', '20px');
         const first = await desktopCall<ParticipantDetail>(
           reopened,
           restored,

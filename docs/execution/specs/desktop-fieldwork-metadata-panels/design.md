@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -668,3 +668,12 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 [desktop-flow](../../../../.github/workflows/electron-smoke.yml)增加单独的开启场景，不影响原有关闭场景。按第 3 批环境将 `VITE_DESKTOP_DASHBOARD_V1_ENABLED` 设为 1，运行 `npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment'`。本地另开主题与焦点采集复核亮暗。旧入口分别在 Dashboard 1 和 0 下按表内名称筛选。使用指南见[人物档案](../../../../user-guide/src/getting-started.md#participants)和[会话人](../../../../user-guide/src/transcription-segments.md#interlocutors)。
 
 **放行边界**。本机自动化通过。原生输入法候选窗选词及真实研究语料未手测，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。系统输入法待在中文输入源下核对搜索框组词、方向键选词和 Enter 提交候选均不触发人物指派。保留公共布局默认开启、参与者和会话人入口默认关闭。格式 50、51 均不冻结。
+
+### 人物档案手测整改（2026-12-20）
+
+基线 fe95c3b39。按第 2 批复跑方法启用人物编辑，使用 macOS Electron 的中英文合成项目，采集亮暗与键盘焦点。见[桌面流程](../../../../tests/e2e-desktop/participant-profiles.spec.ts)及[尺寸和位置断言](../../../../tests/e2e-desktop/participant-layout.ts)。
+
+- **F-03**。从「设置」→「外观」选择手动字号。[桌面外壳](../../../../src/pages/useDesktopShellPreferences.ts)把生效值同步到根节点，字体变量和弹层共用这一值。140% 时首页项目标题为 28px，进入人物档案后化名框为 19.6px、高约 41px。回到 100% 为 14px、高 32px。重新设为 140% 并退出全部窗口和进程，同配置重启读到 28px 标题，改回 100% 恢复 20px。人物测试不再注入字号变量。
+- **UI-01**。720、780px 窗口显示单栏目录，900、1560px 窗口在默认、最窄、最宽分栏下检查。100% 与 140% 均核对搜索前、输入后、清空后的控件边界、右缘命中和横向溢出，未重现裁切。保留现有目录样式。
+- **UI-11**。原有「同意状态」「同意方式」默认选较大空间，即使下方足够仍会向上打开。[档案表单](../../../../src/styles/pages/desktop-language-directory.css)沿用研究记录选择器的向下优先规则。实测下方 300px 向下、100px 翻转，部分可见时按 End 可见最后一项，Esc 关闭。保持原生选择语义。选项黄色焦点框另归 UI-10，未改配色。
+- **证明现状**。选中项目原件后取消，再次打开无残留原件或敏感确认。两秒合成 WAV 的结束时间填 2.5 秒报错，改为 1.25 秒可继续，保留原有确认和应用到草稿步骤。此次只补现状回归，未实现本地添加或改变角色管理。
