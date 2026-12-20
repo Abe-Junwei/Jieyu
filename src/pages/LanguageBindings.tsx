@@ -1,6 +1,11 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { InfoSummary } from './ProjectInfoDetails';
 import { profileDisplayValue } from './LanguageProfileField';
-import { useId, useRef, useLayoutEffect } from 'react';
-import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
+import { useEffect, useId, useRef, useLayoutEffect, useState } from 'react';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -52,6 +57,52 @@ export function RoleChecks({
   );
 }
 
+function RoleRemovalNotice({ context, role }: { context: DirectoryContext; role: CreationRole }) {
+  const { host, sessionId, language, model } = context;
+  const { snapshot } = model;
+  const locale = useLocale();
+  const [count, setCount] = useState<number>();
+  useEffect(() => {
+    if (!snapshot) return;
+    let live = true;
+    const client = createDesktopClient({ desktopCall: host.desktopCall });
+    const members = (key: CreationRole) =>
+      snapshot[key === 'object' ? 'objectLanguages' : 'workingLanguages'].filter(
+        (row) => key !== role || row.languageId !== language.id,
+      );
+    void client
+      .getMetadataLanguageUses(sessionId, 'project', {
+        id: snapshot.id,
+        objectLanguages: members('object'),
+        workingLanguages: members('working'),
+      })
+      .then(
+        (uses) => {
+          if (live)
+            setCount(
+              uses.find((use) => use.role === role && use.languageId === language.id)
+                ?.manuscriptCount ?? 0,
+            );
+        },
+        () => {
+          // The general notice stays visible if the optional count is unavailable.
+        },
+      );
+    return () => {
+      live = false;
+    };
+  }, [host.desktopCall, sessionId, language.id, role, snapshot]);
+  const values = { name: context.label, role: t(locale, `app.workspace.${role}Languages`) };
+  return (
+    <p role="status" className="language-binding-hint language-role-hint">
+      <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
+      {count
+        ? tf(locale, 'app.directory.roleRetained', { ...values, count })
+        : tf(locale, 'app.directory.roleRemoved', values)}
+    </p>
+  );
+}
+
 export function LanguageBindings({
   context,
   adding,
@@ -64,8 +115,11 @@ export function LanguageBindings({
   const removed = useRef<Partial<Record<CreationRole, string | null>>>({});
   const container = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (model.validationAttempt)
-      container.current?.querySelector<HTMLInputElement>('input[aria-invalid=true]')?.focus();
+    if (!model.validationAttempt) return;
+    const invalid = container.current?.querySelector<HTMLInputElement>('input[aria-invalid=true]');
+    const group = invalid?.closest('details');
+    if (group) group.open = true;
+    invalid?.focus();
   }, [model.validationAttempt]);
   const entry = model.catalog.find((row) => row.draftId === language.id);
   if (!entry) return null;
@@ -94,64 +148,72 @@ export function LanguageBindings({
       return { ...previous, [role]: rows };
     });
   };
-  const manage = (
-    <PanelButton
-      variant="ghost"
-      disabled={model.recordOpen}
-      onClick={() => manageSchemes(language.id)}
-    >
-      {t(locale, 'app.directory.manageSchemes')}
-    </PanelButton>
-  );
   return (
     <div ref={container} className="language-bindings">
-      <FormSectionHeading>{t(locale, 'app.directory.role')}</FormSectionHeading>
-      <RoleChecks
-        checked={(role) => !!member(role)}
-        change={toggle}
-        locked={locked}
-        invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
-      />
-      {locked && <p>{t(locale, 'app.directory.hierarchyRole')}</p>}
-      <FormSectionHeading>{t(locale, 'app.directory.orthographies')}</FormSectionHeading>
-      {!choices.length && (
-        <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
-      )}
-      {active.length === 0 && (
-        <FormInlineRow title={t(locale, 'app.directory.noRole')} actions={manage}>
-          {choices.map((s) => dashboardTitle(s.name, locale)).join(' · ') || '—'}
-        </FormInlineRow>
-      )}
-      {active.map((role, index) => {
-        const label = t(locale, `app.workspace.${role}Languages`);
-        return (
-          <FormInlineRow title={label} key={role} actions={index === 0 && manage}>
-            <select
-              name={role + '-orthography'}
-              className="select-caret"
-              aria-label={label + ' · ' + t(locale, 'app.directory.orthographies')}
-              disabled={!choices.length}
-              value={member(role)?.orthographyId ?? ''}
-              onChange={(event) => {
-                const orthographyId = event.target.value || null;
-                model.setLists((previous) => ({
-                  ...previous,
-                  [role]: previous[role].map((row) =>
-                    row.language.draftId === language.id ? { ...row, orthographyId } : row,
-                  ),
-                }));
-              }}
-            >
-              <option value="">—</option>
-              {choices.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {dashboardTitle(s.name, locale)} · {s.scriptTag}
-                </option>
-              ))}
-            </select>
-          </FormInlineRow>
-        );
-      })}
+      <FormDisclosure
+        title={t(locale, 'app.directory.role')}
+        initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+        caption={active.map((role) => t(locale, `app.workspace.${role}Languages`)).join(' · ')}
+      >
+        <RoleChecks
+          checked={(role) => !!member(role)}
+          change={toggle}
+          locked={locked}
+          invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
+        />
+        {roles.map((role) =>
+          !member(role) &&
+          model.lists[role].length > 0 &&
+          model.snapshot?.[role === 'object' ? 'objectLanguages' : 'workingLanguages'].some(
+            (row) => row.languageId === language.id,
+          ) ? (
+            <RoleRemovalNotice key={role} context={context} role={role} />
+          ) : null,
+        )}
+        {locked && (
+          <p className="language-binding-hint language-role-hint">
+            <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
+            {t(locale, 'app.directory.hierarchyRole')}
+          </p>
+        )}
+      </FormDisclosure>
+      <div className="language-scheme-overview">
+        <FormDisclosure
+          title={t(locale, 'app.directory.orthographies')}
+          initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+          caption={choices.map((choice) => dashboardTitle(choice.name, locale)).join(' · ')}
+        >
+          {choices.length ? (
+            <ul>
+              {choices.map((scheme) => {
+                const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
+                return (
+                  <li key={scheme.id}>
+                    <span>
+                      {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
+                    </span>
+                    {defaults.length > 0 && (
+                      <span className="language-binding-hint">
+                        {t(locale, 'app.directory.schemeDefaultFor')}{' '}
+                        {defaults
+                          .map((role) => t(locale, `app.workspace.${role}Languages`))
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
+          )}
+          <div className="language-scheme-actions">
+            <PanelButton variant="ghost" disabled={model.recordOpen} onClick={manageSchemes}>
+              {t(locale, 'app.directory.manageSchemes')}
+            </PanelButton>
+          </div>
+        </FormDisclosure>
+      </div>
     </div>
   );
 }
@@ -173,6 +235,16 @@ export function LanguageSummary({
     .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
     .filter(Boolean);
   const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
+  if (featureFlags.desktopProjectInfoLayoutEnabled)
+    return (
+      <InfoSummary
+        rows={[
+          [t(locale, 'app.directory.role'), roles.join(' · ')],
+          [t(locale, 'app.info.classification'), classification.join(' · ')],
+          [t(locale, 'app.directory.orthographies'), tf(locale, 'app.info.schemes', { count })],
+        ]}
+      />
+    );
   return (
     <div className="directory-language-summary">
       <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>

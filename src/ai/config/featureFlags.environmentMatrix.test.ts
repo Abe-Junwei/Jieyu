@@ -23,6 +23,43 @@ describe('featureFlags environment matrix', () => {
   });
 
   it.each([
+    ['', '', true],
+    ['1', '0', false],
+    ['1', '1', true],
+    ['0', '1', false],
+  ] as const)('project layout with panels %s and layout %s', async (panels, layout, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: panels,
+      VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: layout,
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '',
+    });
+    expect(flags.desktopProjectInfoLayoutEnabled).toBe(expected);
+    expect(flags.desktopDistributionOnlineEnabled).toBe(expected);
+  });
+  it('keeps the distribution opt-out in the new workspace', async () => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '1',
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '0',
+    });
+    expect(flags.desktopDistributionOnlineEnabled).toBe(false);
+  });
+  it.each([
+    ['', '', true, true],
+    ['0', '', false, false],
+    ['false', '1', false, true],
+    ['1', '0', true, true],
+  ] as const)('fieldwork %s and project tabs %s', async (panels, tabs, fieldwork, tabbed) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: panels,
+      VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED: tabs,
+      VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '',
+    });
+    expect(flags.desktopFieldworkPanelsEnabled).toBe(fieldwork);
+    expect(flags.desktopProjectInfoTabsEnabled).toBe(tabbed);
+    expect(flags.desktopDistributionOnlineEnabled).toBe(fieldwork);
+  });
+
+  it.each([
     ['', true],
     ['true', true],
     ['false', false],

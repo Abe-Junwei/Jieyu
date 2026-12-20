@@ -58,10 +58,16 @@ export function FormActionButtons({
   const locale = useLocale();
   return (
     <>
-      <PanelButton variant="ghost" onClick={cancel} disabled={cancelDisabled}>
+      <PanelButton
+        data-form-command="cancel"
+        variant="ghost"
+        onClick={cancel}
+        disabled={cancelDisabled}
+      >
         {cancelTitle ?? t(locale, 'app.dashboard.cancel')}
       </PanelButton>
       <PanelButton
+        data-form-command="submit"
         type={onSave ? 'button' : 'submit'}
         onClick={onSave}
         form={form}

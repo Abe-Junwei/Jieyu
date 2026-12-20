@@ -11,7 +11,13 @@ import {
 } from './desktopDashboardDisplay';
 import { ProjectColumns } from './ProjectColumns';
 
-function ContentRows({ data }: { data: ProjectOverview }) {
+export function ContentRows({
+  data,
+  includeSummary = true,
+}: {
+  data: ProjectOverview;
+  includeSummary?: boolean;
+}) {
   const locale = useLocale();
   const counts = data.contentCounts;
   const names = (role: 'object' | 'working') =>
@@ -69,7 +75,7 @@ function ContentRows({ data }: { data: ProjectOverview }) {
   ];
   return (
     <div className="project-summary-rows">
-      {groups.map((group) => (
+      {groups.slice(includeSummary ? 0 : 1).map((group) => (
         <dl key={group[0]?.[0]}>
           {group.map(([label, value]) => (
             <div key={label}>

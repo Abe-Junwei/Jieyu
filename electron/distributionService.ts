@@ -75,6 +75,37 @@ export function distributionService(request: typeof fetch, requestTile = request
       throw Error('map service unavailable');
     }
   }
+  async function lookup(
+    config: PlaceSearchConfig,
+    locale: string,
+    params: { q: string; limit: string } | { lat: string; lon: string },
+  ): Promise<unknown> {
+    const url = new URL(
+      config.provider === 'locationiq' ? 'https://us1.locationiq.com/v1/search' : config.endpoint,
+    );
+    const reverse = 'lat' in params;
+    if (reverse) {
+      // Only derive a sibling on an explicit Nominatim-compatible search route.
+      if (!/\/search\/?$/.test(url.pathname)) throw Error('unsupported reverse endpoint');
+      url.pathname = url.pathname.replace(/\/search\/?$/, '/reverse');
+    }
+    if (Date.now() < nextQuery) throw Error('search rate limited');
+    nextQuery = Date.now() + 1100;
+    url.search = new URLSearchParams({
+      ...params,
+      format: 'json',
+      addressdetails: '1',
+      'accept-language': locale === 'zh-CN' ? 'zh-CN,zh,en' : 'en-US,en',
+      ...(config.provider === 'locationiq' ? { key: config.token } : {}),
+    }).toString();
+    const response = await fetchResponse(url.href, 'application/json');
+    if (response.status === 404 && config.provider === 'locationiq') return reverse ? null : [];
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json'))
+      throw Error('place search unavailable');
+    return response.json().catch(() => {
+      throw Error('invalid search response');
+    });
+  }
   return {
     async tile(connection: BasemapConnection, path: unknown) {
       if (typeof path !== 'string' || !/^\d{1,2}\/\d{1,6}\/\d{1,6}$/.test(path))
@@ -121,6 +152,41 @@ export function distributionService(request: typeof fetch, requestTile = request
       }
       return new Blob(chunks, { type }).arrayBuffer();
     },
+    async reverse(
+      config: PlaceSearchConfig | null,
+      latitude: unknown,
+      longitude: unknown,
+      locale: unknown,
+    ): Promise<PlaceSuggestion | null> {
+      if (!config) throw Error('place search is unavailable');
+      if (
+        typeof latitude !== 'number' ||
+        !(Math.abs(latitude) <= 90) ||
+        typeof longitude !== 'number' ||
+        !(Math.abs(longitude) <= 180) ||
+        (locale !== 'zh-CN' && locale !== 'en-US')
+      )
+        throw Error('invalid coordinates or locale');
+      const data = await lookup(validatePlaceSearchConfig(config), locale, {
+        lat: String(latitude),
+        lon: String(longitude),
+      });
+      if (!data || typeof data !== 'object' || !('display_name' in data)) return null;
+      const name = data.display_name;
+      if (typeof name !== 'string' || !name.trim() || /[\u0000-\u001f\u007f]/.test(name))
+        return null;
+      const address = 'address' in data && data.address;
+      const country =
+        address && typeof address === 'object' && 'country_code' in address && address.country_code;
+      // A reverse result describes a nearby object. Keep the user's exact point.
+      return {
+        description: name.trim(),
+        latitude,
+        longitude,
+        country_code:
+          typeof country === 'string' && /^[a-z]{2}$/i.test(country) ? country.toUpperCase() : null,
+      };
+    },
     async search(config: PlaceSearchConfig | null, raw: unknown, locale: unknown) {
       if (!config) throw Error('place search is unavailable');
       config = validatePlaceSearchConfig(config);
@@ -132,24 +198,7 @@ export function distributionService(request: typeof fetch, requestTile = request
         typeof locale !== 'string'
       )
         throw Error('invalid query');
-      if (Date.now() < nextQuery) throw Error('search rate limited');
-      nextQuery = Date.now() + 1100;
-      const url = new URL(
-        config.provider === 'locationiq' ? 'https://us1.locationiq.com/v1/search' : config.endpoint,
-      );
-      url.search = new URLSearchParams({
-        q: raw.trim(),
-        format: 'json',
-        addressdetails: '1',
-        limit: '5',
-        'accept-language': locale === 'zh-CN' ? 'zh-CN,zh,en' : 'en-US,en',
-        ...(config.provider === 'locationiq' ? { key: config.token } : {}),
-      }).toString();
-      const response = await fetchResponse(url.href, 'application/json');
-      if (response.status === 404 && config.provider === 'locationiq') return [];
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json'))
-        throw Error('place search unavailable');
-      const data: unknown = await response.json().catch(() => null);
+      const data = await lookup(config, locale, { q: raw.trim(), limit: '5' });
       if (!Array.isArray(data)) throw Error('invalid search response');
       const items: PlaceSuggestion[] = [];
       for (const row of data.slice(0, 5)) {

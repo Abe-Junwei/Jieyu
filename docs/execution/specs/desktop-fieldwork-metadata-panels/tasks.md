@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-18
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -11,8 +11,9 @@ depends_on:
 
 # f1／f2 面板任务
 
-> 项目信息页与四组单项面板均已确认采用。VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=1 启用 f1 和 f2a，默认关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
-完整设计采用记录、命令与运行证据见本文件在提交 dacf703e0 的记录。
+> 2026-12-18 用户确认新版项目信息布局默认开启。设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退原田野布局。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。原布局默认关闭联网入口。新版在语言分布详情可见时自动加载已选底图，未配置时默认 OSM，设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 可关闭。f2a 联合实施中，项目库格式见[模型任务](../desktop-fieldwork-metadata-model/tasks.md)。
+- [x] 2026-12-18 [七页签及人物管理](design.md#七页签与人物管理定稿)的[第 1 批公共布局联合验收](design.md#第-1-批联合验收2026-12-18)。中英文备注末行与回焦、参与者计数、窄窗正字法菜单及回退复验通过。新版默认启用，已接入独立桌面回归。人物管理与格式冻结另行确认。
+- [x] 2026-12-16 语言删除。合成项目验证引用、跳转、取消、保护、失败回滚和跨作用域撤销重做。见 language-removal.spec.ts、projectMetadata.test.ts 和 historyCoverage.edits.ts 的 detach 场景。编辑、撤销、重做分别重开会话读回目录、角色、层成员和正文。
 
 ## f2a 实施顺序
 按[模型 §30](../desktop-fieldwork-metadata-model/design.md#30-a2a-生产库增量与实施次序)和面板 §6.17–6.18 联合验收。
@@ -50,7 +51,7 @@ depends_on:
 - [ ] f2 命名桌面用例与 a2 联合验收，产品实现后补真实证据，全部完成按 ADR-0051 清理规格。
 ### f2b 外发与批量入口（2026-12-14）
 - [x] 2026-12-14 确认不新增通用分享功能，撤下四组分享预览，保留资料许可与实际外发、云端处理核对规则。见 design §6.12、§6.16。
-- [ ] 分别验收转写稿批量与资料批量，未选中的关联对象不得自动加入。
+- [ ] 分别验收转写稿批量与资料批量，未选中的关联对象不得自动加入。 同步执行[人物增量验收](design.md#人物增量验收)。
 ### f2c 必填字段（2026-12-14）
 - [x] 2026-12-14 用户定稿 f2c 转换设置与预览 308:1544。默认无附加字段，条件样例与默认流程分列。尚未实施。
 - [ ] 验无必填时不增步骤，跨页定位首错、单独修改后改统一值、引用失效、默认值为否或 0、取消零写入和生成后重开。对照模型 §27。

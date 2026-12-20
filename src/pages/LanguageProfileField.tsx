@@ -97,3 +97,31 @@ export function ProfileField({
     </FormField>
   );
 }
+
+export const mainProfileFields = [
+  'autonym',
+  'iso6393',
+  'glottocode',
+  'language_type',
+  'scope',
+  'modality',
+  'family',
+  'subfamily',
+  'branch',
+  'macroarea',
+  'macrolanguage',
+  'language_code',
+  'canonical_tag',
+  'iso6391',
+  'iso6392b',
+  'iso6392t',
+  'wikidata_id',
+];
+export const researchFields = [
+  'domains_json',
+  'official_status',
+  'countries_official_json',
+  'documentation_level',
+  'writing_systems_json',
+  'notes_json',
+];

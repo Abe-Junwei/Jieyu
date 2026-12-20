@@ -163,7 +163,7 @@
 }
 
 .context-menu-item:hover:not(:disabled):not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--surface-header) 90%, transparent);
+  background: var(--menu-item-hover, color-mix(in srgb, var(--surface-header) 90%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-soft) 60%, transparent);
 }
 .context-menu-item:hover:not(:disabled):not([aria-disabled='true'])
@@ -374,4 +374,14 @@ details:not([open]) > .desktop-action-menu {
   font-size: 12px;
   line-height: 17px;
   color: var(--text-secondary);
+}
+
+/* Long option labels must stay readable in the desktop menu. */
+.desktop-choice-menu .context-menu-item {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desktop-choice-menu .context-menu-item-selection-check-icon {
+  color: currentColor;
 }

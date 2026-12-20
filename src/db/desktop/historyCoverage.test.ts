@@ -466,6 +466,7 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     const method = entry.method;
     if (
       key === 'catalog.getLanguage|tile|desktop:distribution-tile' ||
+      key === 'catalog.getLanguage|reverse|desktop:distribution-reverse' ||
       key === 'catalog.getLanguage|search|desktop:distribution-search'
     ) {
       expect(entry.entry).toBe('desktop:distribution-' + entry.branch);

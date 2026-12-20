@@ -1,3 +1,4 @@
+import type { LanguageRemoval } from './languageRemoval';
 import type { LanguageEdit } from './languageProfile';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
@@ -1808,11 +1809,20 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
 
 function languageTarget(raw: unknown, profile = false) {
   const value = objectArg(raw);
-  knownKeys(value, profile ? ['id', 'expectedRevision', 'change'] : ['id', 'expectedRevision']);
+  knownKeys(
+    value,
+    profile ? ['id', 'expectedRevision', 'change'] : ['id', 'expectedRevision', 'confirmation'],
+  );
   const expectedRevision = requiredNumber(value.expectedRevision, 'expectedRevision');
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
     throw Error('invalid language revision');
-  return { id: configuredId(value.id, 'id'), expectedRevision };
+  return {
+    id: configuredId(value.id, 'id'),
+    expectedRevision,
+    ...(value.confirmation === undefined
+      ? {}
+      : { confirmation: requiredString(value.confirmation, 'confirmation') }),
+  };
 }
 function languageProfileEdit(raw: unknown) {
   const target = languageTarget(raw, true);
@@ -3004,6 +3014,15 @@ export const desktopOperations = {
   'assets.unlink': spec<'undoable', AssetLinkEdit, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetUnlink,
+  ),
+  'metadata.languageRemoval': spec<'read', { ids: string[] }, LanguageRemoval[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['ids']);
+      const ids = viewStrings(input.ids, 'ids');
+      if (ids.length === 0) throw Error('missing language ids');
+      return { ids };
+    },
   ),
   'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);

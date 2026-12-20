@@ -1,3 +1,5 @@
+import { capturePanelThemes } from './panel-theme-capture';
+import { fieldwork } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +35,11 @@ async function holdSourceReply(app: ElectronApplication) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork save recovery, conflict and source replacement ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED !== '1', 'Fieldwork UI is off');
+    test.skip(
+      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+      'Requires the dashboard harness',
+    );
+    test.skip(!fieldwork, 'Fieldwork UI is off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-fieldwork-'));
     const folder = join(root, 'project');
@@ -48,6 +54,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .locator('main')
         .getByRole('button', { name: /^(Open project…|打开项目…)$/ })
         .click();
+      await page.setViewportSize({ width: 800, height: 568 });
+      const settings = page.getByRole('button', { name: /^(设置|Settings)$/ });
+      await settings.click();
+      await expect(page.locator('.desktop-palette input[value="qing"]')).toBeChecked();
+      if (locale === 'en-US') {
+        await page.getByRole('button', { name: 'Manual', exact: true }).click();
+        await page.locator('.settings-font-scale-slider').press('End');
+      }
+      await page.keyboard.press('Escape');
       const session = await chosenSessionId(app);
       const card = page
         .locator('.dashboard-item')
@@ -105,10 +120,42 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const warning = dialog.locator('.transcription-toast').filter({
         hasText: /The save result is unconfirmed|保存结果尚未确认/,
       });
-      await warning.locator('.transcription-toast-close').click();
-      await expect(warning).toHaveCount(0);
-      await expect(check).toBeEnabled();
-      await check.click();
+      await expect(warning).toBeVisible();
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.dataset.theme === 'dark'))
+          .toBe(colorScheme === 'dark');
+        await page.screenshot({
+          path: test.info().outputPath('warning-' + colorScheme + '.png'),
+          animations: 'disabled',
+          scale: 'css',
+        });
+        const toastBox = (await warning.boundingBox())!;
+        const buttonBox = (await check.boundingBox())!;
+        expect(buttonBox.y + buttonBox.height).toBeLessThan(toastBox.y);
+        expect(toastBox.y + toastBox.height).toBeCloseTo(568 - 64, 0);
+        await check.click({ trial: true });
+      }
+      if (locale === 'zh-CN') {
+        // Start with a real key even if focus was restored to the former Save button.
+        await page.keyboard.press('Tab');
+        for (
+          let n = 0;
+          n < 20 && !(await check.evaluate((el) => el === document.activeElement));
+          n++
+        )
+          await page.keyboard.press('Tab');
+        await expect(check).toBeFocused();
+        await capturePanelThemes(dialog, 'metadata-recovery', { target: check, inset: false });
+        await expect(warning).toBeVisible();
+        await page.keyboard.press('Enter');
+      } else {
+        await warning.locator('.transcription-toast-close').click();
+        await expect(warning).toHaveCount(0);
+        await expect(check).toBeEnabled();
+        await check.click();
+      }
       const asset = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
       await asset.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       await expect(notes).toHaveValue('Second');
@@ -173,6 +220,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await asset.locator('#capture-startDate').fill('1996-02-29');
       await asset.locator('#capture-locationText').fill('合成地点 / Field A');
+      await asset.locator('#capture-latitude').fill('0.0000001');
+      await asset.locator('#capture-longitude').fill('-0.0000005');
       await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
       await expect(view).toBeFocused();
       await page.keyboard.press('Escape');
@@ -198,7 +247,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       await expect(reopened.locator('#capture-startDate')).toHaveValue('1996-02-29');
-      await expect(reopened.locator('#capture-locationText')).toHaveValue('合成地点 / Field A');
+      const place = reopened.locator('#capture-locationText');
+      await expect(place).toHaveValue('合成地点 / Field A');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
+      await place.fill('Field B');
+      await reopened
+        .getByRole('dialog', { name: /^(Asset information|资料信息)$/ })
+        .getByRole('button', { name: /^(Save|保存)$/ })
+        .click();
+      const sourceButton = restored.getByRole('button', {
+        name: /^(View source material|查看来源资料)$/,
+      });
+      await expect(sourceButton).toBeFocused();
+      await sourceButton.click();
+      await expect(place).toHaveValue('Field B');
+      await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');
+      await expect(reopened.locator('#capture-longitude')).toHaveValue('-0.0000005');
     } finally {
       for (const page of app.windows()) {
         const window = await app.browserWindow(page);

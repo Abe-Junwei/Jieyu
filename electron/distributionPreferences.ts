@@ -2,23 +2,66 @@ import { safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes } from 'node:crypto';
-import type { BasemapSummary, PlaceSearchSummary } from '../src/desktop/projectReadHost';
+import type {
+  BasemapConnection,
+  BasemapSummary,
+  PlaceSearchSummary,
+} from '../src/desktop/projectReadHost';
 import { secretStoreRefusal } from '../src/desktop/skeleton/desktopSecurity';
 import { osmTemplate, validateBasemap, validatePlaceSearchConfig } from './distributionService';
 
 const basemapKey = randomBytes(32);
-export function basemapPreferences(userData: string) {
-  return distributionPreferences(
+type Xyz = Extract<BasemapConnection, { provider: 'xyz' }>;
+type StoredMap = Xyz | { provider: 'osm'; savedXyz?: Xyz };
+
+// Only the main process can recover the template, which may contain a token.
+function storedMap(raw: unknown): StoredMap {
+  const active = validateBasemap(raw);
+  if (active.provider === 'osm' && raw && typeof raw === 'object' && 'savedXyz' in raw) {
+    const savedXyz = validateBasemap(raw.savedXyz);
+    if (savedXyz.provider !== 'xyz') throw Error('invalid saved basemap');
+    return { ...active, savedXyz };
+  }
+  return active;
+}
+export function basemapPreferences(userData: string, defaultOsm = false) {
+  const prefs = distributionPreferences<StoredMap, BasemapSummary>(
     userData,
     'basemap',
-    validateBasemap,
-    (config): BasemapSummary => ({
+    storedMap,
+    (config) => ({
       provider: config.provider,
       host: new URL(config.provider === 'osm' ? osmTemplate : config.template).host,
-      ...(config.provider === 'xyz' ? { attribution: config.attribution } : {}),
+      ...(config.provider === 'xyz'
+        ? { attribution: config.attribution }
+        : config.savedXyz
+          ? { savedXyzHost: new URL(config.savedXyz.template).host }
+          : {}),
       key: createHmac('sha256', basemapKey).update(JSON.stringify(config)).digest('hex'),
     }),
+    defaultOsm ? { provider: 'osm' } : null,
   );
+  return {
+    ...prefs,
+    async save(raw: unknown) {
+      if (raw === null) return prefs.save(null);
+      if (
+        defaultOsm &&
+        typeof raw === 'object' &&
+        'provider' in raw &&
+        (raw.provider === 'osm' || raw.provider === 'saved-xyz')
+      ) {
+        const current = await prefs.read();
+        const xyz = current?.provider === 'xyz' ? current : current?.savedXyz;
+        if (raw.provider === 'saved-xyz') {
+          if (!xyz) throw Error('no saved XYZ');
+          return prefs.save(xyz);
+        }
+        if (xyz) return prefs.save({ provider: 'osm', savedXyz: xyz });
+      }
+      return prefs.save(validateBasemap(raw));
+    },
+  };
 }
 
 export function placeSearchPreferences(userData: string) {
@@ -36,6 +79,7 @@ function distributionPreferences<Config, Summary extends object>(
   name: 'place-search' | 'basemap',
   validate: (raw: unknown) => Config,
   describe: (config: Config) => Summary,
+  fallback: Config | null = null,
 ) {
   const folder = path.join(userData, 'preferences');
   const file = path.join(folder, `${name}.bin`);
@@ -53,7 +97,7 @@ function distributionPreferences<Config, Summary extends object>(
     if (storedConfig !== undefined) return storedConfig;
     const version = revision;
     try {
-      if (!fs.existsSync(file)) return (storedConfig = null);
+      if (!fs.existsSync(file)) return (storedConfig = fallback);
       if (await storageRefusal()) return null;
       const { result } = await safeStorage.decryptStringAsync(fs.readFileSync(file));
       if (version !== revision) return read();
@@ -78,8 +122,8 @@ function distributionPreferences<Config, Summary extends object>(
         fs.rmSync(file, { force: true });
         revision++;
         temporaryConfig = null;
-        storedConfig = null;
-        return null;
+        storedConfig = fallback;
+        return summarize(fallback);
       }
       const config = validate(raw);
       const version = ++revision;

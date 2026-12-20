@@ -1,3 +1,4 @@
+import { useLanguageRemoval } from './useLanguageRemoval';
 import { useLayoutEffect, useState } from 'react';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { LanguageVarietyKind, ProfileChange } from '../app/desktopProjectReadPageAccess';
@@ -10,15 +11,16 @@ export type Draft = {
   kind: LanguageVarietyKind;
   name: string;
 };
-function varietyView({ model, language }: DirectoryContext) {
-  const children = model.nodes.filter((n) => n.parentId === language.id);
+function varietyView({ model, language, rootId }: DirectoryContext) {
+  const root = model.nodes.find((n) => n.id === rootId) ?? language;
+  const children = model.nodes.filter((n) => n.parentId === root.id);
   const dialects = children.filter((n) => n.varietyKind === 'dialect');
-  const parents = new Set([language.id, ...dialects.map((n) => n.id)]);
+  const parents = new Set([root.id, ...dialects.map((n) => n.id)]);
   const locals = model.nodes.filter(
     (n) => n.varietyKind === 'vernacular' && n.parentId && parents.has(n.parentId),
   );
   const visible = [...children.filter((n) => n.varietyKind !== 'vernacular'), ...locals];
-  return { children, dialects, locals, visible };
+  return { root, children, dialects, locals, visible };
 }
 
 export function useLanguageDraft(context: DirectoryContext, research: boolean) {
@@ -27,6 +29,14 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const [profileDirty, setProfileDirty] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
+  const { previewVarieties } = context;
+  useLayoutEffect(() => {
+    if (!research) previewVarieties?.({ drafts, removed });
+    return () => {
+      if (!research) previewVarieties?.(undefined);
+    };
+  }, [drafts, removed, previewVarieties, research]);
+  const removal = useLanguageRemoval(context, removed);
   const [validationAttempt, validate] = useState(0);
   const visible = (role: 'object' | 'working') =>
     lists[role].filter((row) => !removed.includes(row.language.draftId));
@@ -48,7 +58,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const save = (change: Extract<ProfileChange, { action: 'profile' }>) => {
     if (research) return context.save(change);
     const snapshot = model.snapshot;
-    if (!snapshot || !dirty || language.revision === undefined) return;
+    if (removal.disabled || !snapshot || !dirty || language.revision === undefined) return;
     const members = (role: 'object' | 'working') => {
       const rows = visible(role).map((row) => ({
         languageId: row.language.draftId,
@@ -56,7 +66,10 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
       }));
       const assigned = new Set(rows.map((row) => row.languageId));
       for (const draft of drafts) {
-        if (assigned.has(draft.parentId)) rows.push({ languageId: draft.id, orthographyId: null });
+        if (assigned.has(draft.parentId)) {
+          assigned.add(draft.id);
+          rows.push({ languageId: draft.id, orthographyId: null });
+        }
       }
       return rows;
     };
@@ -76,6 +89,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
         ? {
             removeLanguages: removed.map((id) => ({
               id,
+              ...removal.confirmation(id),
               expectedRevision: model.nodes.find((node) => node.id === id)!.revision!,
             })),
           }
@@ -97,6 +111,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     });
   };
   return {
+    removal,
     local: { ...context, model: local },
     save,
     dirty,
@@ -109,4 +124,20 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
       view: varietyView(context),
     },
   };
+}
+
+type Node = DirectoryContext['model']['nodes'][number];
+export function removedNames(
+  visible: Node[],
+  dialects: Node[],
+  removed: string[],
+  title: (n: Node) => string,
+) {
+  return visible
+    .filter((n) => removed.includes(n.id))
+    .map((n) => {
+      const dialect = dialects.find((d) => d.id === n.parentId);
+      return dialect ? title(dialect) + ' / ' + title(n) : title(n);
+    })
+    .join(' · ');
 }

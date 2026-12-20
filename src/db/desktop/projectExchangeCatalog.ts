@@ -1,3 +1,4 @@
+import { inlineCustomFields } from './inlineCustomFields';
 import { languageIdsOf } from './speakers';
 
 type Row = Record<string, unknown>;
@@ -7,18 +8,15 @@ function addIds(target: Set<string>, ...values: unknown[]): void {
   for (const value of values) if (typeof value === 'string') target.add(value);
 }
 
-export function projectManuscriptCatalog(tables: Tables): void {
+export function projectManuscriptCatalog(tables: Tables, scope: 'all' | 'used' = 'all') {
   const languages = new Set<string>();
   const orthographies = new Set<string>();
   const bridges = new Set<string>();
   const speakers = new Set<string>();
   const projectRoles = tables.project_languages ?? [];
   const catalog = new Map((tables.languages ?? []).map((row) => [row.id, row]));
-  const fieldDefinitions = new Set(
-    (tables.custom_field_definitions ?? [])
-      .filter((row) => row.field_type === 'ref')
-      .map((row) => row.id),
-  );
+  const definitions = new Map((tables.custom_field_definitions ?? []).map((row) => [row.id, row]));
+  const retained = new Set<unknown>();
 
   const dependencies = new Map([
     ['language', languages],
@@ -34,12 +32,24 @@ export function projectManuscriptCatalog(tables: Tables): void {
       if (ids) addIds(ids, targetId);
     }
   }
+  // Video shares only carry definitions used by the retained annotations and languages.
+  function includeDefinition(id: unknown) {
+    const field = definitions.get(id);
+    if (!field || (scope === 'used' && field.target_type === 'speaker')) return false;
+    if (!retained.has(id)) {
+      retained.add(id);
+      if (field.field_type === 'ref' && typeof field.default_value_json === 'string')
+        addReferences(JSON.parse(field.default_value_json));
+    }
+    return field.field_type === 'ref';
+  }
   function addFieldReferences(fields: unknown) {
     if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) return;
-    for (const [definitionId, value] of Object.entries(fields))
-      if (fieldDefinitions.has(definitionId)) addReferences(value);
+    for (const [id, value] of Object.entries(fields))
+      if (includeDefinition(id)) addReferences(value);
   }
 
+  if (scope === 'all') for (const id of definitions.keys()) includeDefinition(id);
   for (const name of [
     'manuscript_languages',
     'layer_languages',
@@ -56,23 +66,20 @@ export function projectManuscriptCatalog(tables: Tables): void {
   }
   for (const row of [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])])
     addIds(speakers, row.speaker_id);
-  for (const row of tables.lexemes ?? []) {
-    if (typeof row.jieyu_json !== 'string') continue;
-    const lexeme = JSON.parse(row.jieyu_json) as Row;
-    addFieldReferences(lexeme.customFields);
-    for (const fields of Object.values((lexeme.senseCustomFields ?? {}) as Row))
-      addFieldReferences(fields);
-  }
+  for (const table of ['units', 'lexemes'])
+    for (const row of tables[table] ?? [])
+      for (const fields of inlineCustomFields(row)) addFieldReferences(fields);
   const customValues = tables.custom_field_values ?? [];
   let previousCount = -1;
   const count = () => languages.size + orthographies.size + bridges.size + speakers.size;
   while (previousCount !== count()) {
     previousCount = count();
     for (const row of customValues) {
-      if (!fieldDefinitions.has(row.definition_id) || typeof row.value_json !== 'string') continue;
       const owners =
         typeof row.target_type === 'string' ? dependencies.get(row.target_type) : undefined;
-      if (!owners || owners.has(String(row.target_id))) addReferences(JSON.parse(row.value_json));
+      if (owners && !owners.has(String(row.target_id))) continue;
+      if (includeDefinition(row.definition_id) && typeof row.value_json === 'string')
+        addReferences(JSON.parse(row.value_json));
     }
     for (const row of tables.speakers ?? []) {
       if (!speakers.has(String(row.id)) || typeof row.language_ids_json !== 'string') continue;
@@ -126,6 +133,7 @@ export function projectManuscriptCatalog(tables: Tables): void {
       typeof row.target_type === 'string' ? dependencies.get(row.target_type) : undefined;
     return !owners || owners.has(String(row.target_id));
   });
+  return retained;
 }
 
 function keepIds(rows: Row[] | undefined, ids: Set<string>): Row[] {

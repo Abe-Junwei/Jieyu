@@ -1,3 +1,4 @@
+import { readLanguageRemoval } from './languageRemoval';
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
 import { editProjectRecord } from './projectRecordHistory';
@@ -695,6 +696,15 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['metadata.languageUses']['check']>,
     ) => metadataLanguageRemovalUses(ctx.db, readMetadata(ctx.db, input.kind, input.id), input),
+  },
+  'metadata.languageRemoval': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.languageRemoval']['check']>,
+    ) => {
+      const retiring = new Set(input.ids);
+      return input.ids.map((id) => readLanguageRemoval(ctx.db, id, retiring));
+    },
   },
   'project.metadata.get': {
     run: (

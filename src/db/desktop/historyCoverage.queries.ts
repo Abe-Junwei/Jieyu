@@ -24,6 +24,18 @@ const roles = {
 };
 
 export const coverageScenarios = {
+  'metadata.languageRemoval|references|desktop:call': (verify) => {
+    const f = fixture();
+    expect(() => f.call('metadata.languageRemoval', { ids: [languageId, languageId] })).toThrow(
+      'repeats ids',
+    );
+    expect(verify(readEffect(f, { ids: [languageId] }))).toMatchObject([
+      {
+        id: languageId,
+        uses: expect.arrayContaining([expect.objectContaining({ kind: 'layer', blocked: true })]),
+      },
+    ]);
+  },
   'metadata.languageUses|layer|desktop:call': (verify) => {
     const f = fixture();
     expect(() => f.call('metadata.varietyUses', {})).toThrow('unknown desktop call');

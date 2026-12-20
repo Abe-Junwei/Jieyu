@@ -329,15 +329,9 @@ function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record
         return ['manuscript', 'layer', 'unit', 'media'].includes(String(row.target_type));
     }
   });
-  projectManuscriptCatalog(tables);
-  const definitions = new Set(tables.custom_field_values.map((row) => row.definition_id));
-  for (const row of tables.languages ?? []) {
-    if (typeof row.custom_fields_json === 'string') {
-      for (const id of Object.keys(JSON.parse(row.custom_fields_json) as Row)) definitions.add(id);
-    }
-  }
-  tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter(
-    (row) => row.target_type !== 'speaker' && definitions.has(row.id),
+  const definitions = projectManuscriptCatalog(tables, 'used');
+  tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter((row) =>
+    definitions.has(row.id),
   );
   tables.custom_field_options = (tables.custom_field_options ?? []).filter((row) =>
     definitions.has(row.definition_id),
