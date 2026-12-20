@@ -1,9 +1,6 @@
 import { ensureProjectLanguage } from './catalog';
-import { useDiagnosticStore } from './diagnosticDelivery';
-import { strFromU8, unzipSync } from 'fflate';
 import {
   exportDesktopJym,
-  exportDesktopJyt,
   exportDesktopManuscriptJyt,
   importDesktopJym,
   importDesktopJyt,
@@ -2789,119 +2786,5 @@ it.each(['place', 'removePlace'] as const)(
     ).toMatchObject({
       profile: { places: after },
     });
-  },
-);
-
-it('rejects a stale preferred observation and retries the winner once across reopen', () => {
-  const f = fixture();
-  const read = () =>
-    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
-  const expectedRevision = read().revision;
-  const write = (source: string) =>
-    f.call('catalog.updateLanguage', {
-      id: 'lang',
-      expectedRevision,
-      operationId: source,
-      change: {
-        action: 'observation',
-        value: {
-          id: '',
-          kind: 'population',
-          year: 2025,
-          source,
-          is_preferred: 1,
-          values: { speaker_count_l1: 0 },
-        },
-      },
-    });
-  write('winner');
-  const after = read();
-  expect(() => write('stale')).toThrow('conflict');
-  write('winner');
-  expect(read()).toEqual(after);
-  expect(after.profile!.observations).toMatchObject([
-    { source: 'winner', is_preferred: 1, values: { speaker_count_l1: 0 } },
-  ]);
-  resetDesktopSessions();
-  const reopened = openDesktopSession(f.folder, [f.folder]);
-  expect(callDesktopSession(reopened.sessionId, 'catalog.getLanguage', { id: 'lang' })).toEqual(
-    after,
-  );
-});
-
-it.each(['jyt', 'selected', 'jym', 'backup'])(
-  'keeps current people and text origin when reopening %s, with private edit results only in backups',
-  (kind) => {
-    const f = fixture();
-    const { manuscript, layer } = f.make('Retired title');
-    f.update(f.read('manuscript', manuscript.id), 'Current title', 'rename-title');
-    const { id } = f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'Hello' });
-    const { speaker } = f.call<{ speaker: { id: string } }>('speakers.createAndAssign', {
-      name: 'Retired name',
-      unitIds: [id],
-      operationId: 'assign-person',
-    });
-    useDiagnosticStore(join(f.folder, 'diagnostic.sqlite'));
-    try {
-      f.call('speakers.patch', {
-        id: speaker.id,
-        operationId: 'rename-person',
-        name: { value: 'Current name', expectedRevision: 0 },
-        pseudonym: { value: 'Alias', expectedRevision: 0 },
-      });
-    } finally {
-      useDiagnosticStore(null);
-    }
-    const target = { unitId: id, textLayerId: layer.id };
-    for (const [index, addressee] of ['Previous listener', 'Current listener'].entries()) {
-      f.call('units.record.update', {
-        ...target,
-        baseline: f.call('units.record.get', target),
-        patch: { addressee },
-        operationId: `recipient-${index}`,
-      });
-    }
-    const receipts = () => f.db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id').all();
-    const diagnostics = f.db.prepare('SELECT * FROM diagnostic_deliveries').all();
-    expect(diagnostics).toHaveLength(1);
-    const people = f.call('speakers.list');
-    expect(people).toMatchObject([{ id: speaker.id, name: 'Current name', pseudonym: 'Alias' }]);
-    const original = receipts();
-    const bytes =
-      kind === 'selected'
-        ? exportDesktopManuscriptJyt(f.db, [manuscript.id])
-        : kind === 'jyt'
-          ? exportDesktopJyt(f.db)
-          : exportDesktopJym(f.db, f.folder, kind === 'backup' ? 'backup' : 'exchange');
-    expect(receipts()).toEqual(original);
-    const payload = strFromU8(unzipSync(bytes)['data/project.json']!);
-    for (const old of ['Retired name', 'Previous listener', 'Retired title']) {
-      expect(payload.includes(old)).toBe(kind === 'backup');
-    }
-    const dir = mkdtempSync(join(tmpdir(), 'jieyu-people-readback-'));
-    roots.push(dir);
-    const install = kind === 'jyt' || kind === 'selected' ? importDesktopJyt : importDesktopJym;
-    install(dir, bytes);
-    const session = openDesktopSession(dir, [dir]).sessionId;
-    expect(
-      requireDesktopSession(session).db.prepare('SELECT * FROM diagnostic_deliveries').all(),
-    ).toEqual(kind === 'backup' ? diagnostics : []);
-    expect(callDesktopSession(session, 'manuscripts.list', {})).toMatchObject([
-      { id: manuscript.id, title: { und: 'Current title' }, textOrigin: true },
-    ]);
-    expect(callDesktopSession(session, 'speakers.list', {})).toEqual(people);
-    expect(callDesktopSession(session, 'units.get', { id })).toMatchObject({
-      speakerId: speaker.id,
-    });
-    expect(callDesktopSession(session, 'units.record.get', target)).toMatchObject({
-      addressee: 'Current listener',
-    });
-    if (kind === 'backup') {
-      expect(
-        requireDesktopSession(session)
-          .db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id')
-          .all(),
-      ).toEqual(original);
-    }
   },
 );

@@ -8,11 +8,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
-import {
-  speakerAssignmentBasis,
-  type AssignmentSpeaker,
-  type AssignmentUnit,
-} from '../../src/desktop/speakerAssignmentBasis';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
@@ -80,41 +75,12 @@ export async function restoreStartupSession(page: Page): Promise<string> {
   return restored.sessionId;
 }
 
-export async function desktopCall<T>(
+export function desktopCall<T>(
   page: Page,
   sessionId: string,
   method: string,
   args: unknown,
 ): Promise<T> {
-  // Older fixture setup actions have no rendered selection. Capture it before dispatching them.
-  if (
-    ['speakers.assign', 'speakers.clear', 'speakers.createAndAssign'].includes(method) &&
-    typeof args === 'object' &&
-    args !== null &&
-    !('assignmentBasis' in args)
-  ) {
-    const edit = args as { unitIds: string[]; speakerId?: string };
-    const call = <R>(name: string, input: unknown = {}) =>
-      desktopCall<R>(page, sessionId, name, input);
-    const target = await call<AssignmentUnit>('units.get', { id: edit.unitIds[0] });
-    const manuscripts = await call<{ id: string }[]>('manuscripts.list');
-    for (const { id: manuscriptId } of manuscripts) {
-      const layers = await call<{ id: string }[]>('layers.list', { manuscriptId });
-      if (!layers.some((row) => row.id === target.layerId)) continue;
-      const units = await Promise.all(
-        layers.map((row) => call<AssignmentUnit[]>('units.list', { layerId: row.id })),
-      );
-      const speaker = (await call<AssignmentSpeaker[]>('speakers.list')).find(
-        (row) => row.id === edit.speakerId,
-      );
-      args = {
-        operationId: crypto.randomUUID(),
-        ...edit,
-        assignmentBasis: speakerAssignmentBasis(manuscriptId, edit.unitIds, units.flat(), speaker),
-      };
-      break;
-    }
-  }
   return page.evaluate(
     async (input) => {
       const host = (window as unknown as FlowWindow).jieyuDesktop;

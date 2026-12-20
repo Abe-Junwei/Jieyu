@@ -2,8 +2,8 @@ import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { openConfiguredFixture as oldFixture } from '../src/test/desktopConfiguredFixture';
-import * as baseline from '../src/db/desktop/schema';
+import type { openConfiguredFixture as oldFixture } from '../../src/test/desktopConfiguredFixture';
+import * as baseline from '../../src/db/desktop/schema';
 export const sentinel = 0x50524f42;
 export const ddl =
   baseline.DESKTOP_PROJECT_SCHEMA_SQL.replace(
@@ -106,7 +106,7 @@ BEGIN SELECT RAISE(ABORT,'identity conflict'); END;`,
 
 export const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 export const time = '2026-12-17T00:00:00.000Z';
-export function seedLayer(p: ReturnType<typeof oldFixture>, dir: string) {
+export function seed(p: ReturnType<typeof oldFixture>, dir: string) {
   const bytes = Buffer.from('synthetic');
   writeFileSync(join(dir, 'a.wav'), bytes);
   p.db
@@ -122,11 +122,6 @@ export function seedLayer(p: ReturnType<typeof oldFixture>, dir: string) {
     tierType: 'time-aligned',
     contentType: 'transcription',
   });
-  return { layer, manuscript };
-}
-
-export function seed(p: ReturnType<typeof oldFixture>, dir: string) {
-  const { layer } = seedLayer(p, dir);
   return [0, 1, 2, 3].map(
     (i) =>
       p.units.create({

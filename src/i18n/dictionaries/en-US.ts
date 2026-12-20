@@ -1603,8 +1603,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.laneConflict': "{name}'s locked row is taken",
   'app.desktopTranscription.speakerClear': 'Clear',
   'app.desktopTranscription.speakerCurrent': '{name}  current',
-  'app.desktopTranscription.speakerAssignmentStale':
-    'The segments or speaker have changed. Review them and select again.',
   'app.desktopTranscription.speakerOverlap': 'One speaker cannot overlap themselves',
   'app.desktopTranscription.styleMenu': 'Style',
   'app.desktopTranscription.layerStyle': 'Layer style',

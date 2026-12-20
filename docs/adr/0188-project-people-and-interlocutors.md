@@ -3,7 +3,7 @@ title: ADR 0188 - 项目人物与语段会话人
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-17
 source_of_truth: decision-record
 depends_on:
   - ./0164-layer-metadata-and-segment-records-format.md
@@ -27,8 +27,6 @@ depends_on:
 发言时长按人物与来源媒体对有效时间区间求并集，再跨媒体相加。语段数按业务语段去重，排除层派生重复。无时间的有效语段可以计数。文稿独立统计，不以各稿时长相加替代项目汇总。
 
 2026-12-17 补充决定。编号保留输入外观，按去首尾空白、Unicode NFKC 和不区分大小写的比较键判重，Ｐ００１、P001 与 p001 同号。共用语段的各层共享受话人，独立时间子段始终继承父段受话人，只有根段可编辑。仅有项目成员关系和项目角色不阻止删档。
-
-2026-12-18 补充决定。完整 a2b 在一个候选内设计，名单、会话人和证明授权按功能分批接入。自动编号不回收，删除或改号后允许手工复用已释放编号。旧号已被占用时阻止恢复冲突的整帧。正式结构清退已被关系取代的旧列。见[结构设计与隔离验证](../execution/specs/desktop-fieldwork-metadata-model/design.md#35-候选-51-正式结构设计)。此决定未批准冻结或变更生产格式。
 
 ## 保护与后果
 

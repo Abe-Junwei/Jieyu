@@ -115,7 +115,7 @@ it('refuses unknown cycles and does not defer a different layers/member referenc
   expect(() => insertProjectPayload(changed, snapshot(changed))).toThrow('table order is cyclic');
 });
 
-it('selected-manuscript packages retain text origin but exclude unknown receipts and other manuscripts', () => {
+it('selected-manuscript packages exclude project receipts and other manuscript language members', () => {
   const db = seeded();
   const receipt = db.prepare('INSERT INTO edit_receipts VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const [id, manuscriptId] of [
@@ -123,20 +123,10 @@ it('selected-manuscript packages retain text origin but exclude unknown receipts
     ['selected-op', 'm'],
     ['other-op', 'other'],
   ])
-    receipt.run(id, 'createText', 'a'.repeat(64), 'p', manuscriptId, '{}', 't');
-  receipt.run('future-op', 'futureKind', 'a'.repeat(64), 'p', 'm', '{}', 't');
-  receipt.run('future-asset', 'assets.future', 'a'.repeat(64), 'p', 'm', '{}', 't');
+    receipt.run(id, 'metadata', 'a'.repeat(64), 'p', manuscriptId, '{}', 't');
   const bytes = exportDesktopManuscriptJyt(db, ['m']);
   const data = JSON.parse(strFromU8(unzipSync(bytes)['data/project.json']!)) as { tables: Payload };
-  expect(data.tables.edit_receipts).toEqual([
-    expect.objectContaining({
-      kind: 'createText',
-      manuscript_id: 'm',
-      result_json: 'null',
-      digest: '0'.repeat(64),
-      operation_id: expect.not.stringMatching(/-op$/),
-    }),
-  ]);
+  expect(data.tables.edit_receipts?.map((row) => row.operation_id)).toEqual(['selected-op']);
   expect(data.tables.manuscript_languages?.map((row) => row.manuscript_id)).toEqual(['m', 'm']);
   expect(data.tables.layer_languages?.map((row) => row.language_id)).toEqual(['a', 'b']);
   expect(data.tables.project_languages).toHaveLength(3);

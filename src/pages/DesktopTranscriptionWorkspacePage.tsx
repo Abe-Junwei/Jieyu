@@ -288,7 +288,6 @@ function DesktopTranscriptionWorkspace() {
   });
   useSelectedTextDraft(read, draft, paired ? null : selectedUnit, locale);
   const laneChrome = useDesktopTranscriptionLaneController({
-    viewScope,
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
     manuscriptId: read.model?.manuscriptId ?? null,

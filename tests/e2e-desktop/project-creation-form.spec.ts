@@ -2,7 +2,7 @@ import { expectThemeColor } from './appearance-color';
 import { expectInlineChoices } from './inline-choice-layout';
 import { fieldwork, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
-import { capturePanelThemes } from './panel-theme-capture';
+import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { test, expect, type Locator } from '@playwright/test';
 import fs from 'node:fs';
@@ -1620,10 +1620,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(newLanguage).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           await newLanguage.hover();
           await expect(newLanguage).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-          await expect(newLanguage).toHaveCSS(
-            'background-color',
-            theme === 'light' ? 'rgb(245, 245, 245)' : /color\(srgb/,
-          );
+          if (theme === 'light')
+            await expectThemeColor(newLanguage, 'background-color', '--chrome-context-bg');
+          else await expect(newLanguage).toHaveCSS('background-color', /color\(srgb/);
           const hover = await newLanguage.evaluate(
             (button) => getComputedStyle(button).backgroundColor,
           );
@@ -1918,8 +1917,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await toggle.press('Tab');
         await page.keyboard.press('Shift+Tab');
         await expect(toggle).toBeFocused();
-        await expect(toggle).toHaveCSS('outline-style', 'solid');
-        await expect(toggle).toHaveCSS('outline-offset', '-1.5px');
+        await expectPanelFocus(toggle, true);
         await capturePanelThemes(schemeTree, 'directory-fold');
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await toggle.press('Space');
@@ -2188,10 +2186,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
                 path: test.info().outputPath('picker-' + theme + '.png'),
                 scale: 'css',
               });
-              await expect(picker.locator('option:focus-visible')).toHaveCSS(
-                'outline-offset',
-                '-1.5px',
-              );
+              await expectPanelFocus(picker.locator('option:focus-visible'), true);
               const options = await picker.locator('option').evaluateAll((nodes) =>
                 nodes.map((node) => {
                   const box = node.getBoundingClientRect();

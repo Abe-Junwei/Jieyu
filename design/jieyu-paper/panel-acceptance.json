@@ -527,17 +527,17 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-20T09:32:26.285Z",
+    "capturedAt": "2026-12-20T12:10:42.524Z",
     "light": {
-      "image": "36b3274eeee9418d",
+      "image": "8ef34d9ce440d214",
       "focused": 1
     },
     "dark": {
-      "image": "4432a269d2b06249",
+      "image": "f66f15f8eb6f6996",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1af9fa4426440df8"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "e43a29dfa027acf1"
     },
     "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
     "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
@@ -575,13 +575,13 @@
         "spec": "tests/e2e-desktop/timeline-playback.spec.ts",
         "keyboard": "播放中用键盘浏览，返回播放头后焦点恢复。单段、连续选区和跨小时试听都检查当前时间与焦点。",
         "error": "播放头位于空白时保留原选择，焦点回到滚屏按钮。无时间和不连续选区拒绝试听。",
-        "capturedAt": "2026-12-20T09:33:45.182Z",
+        "capturedAt": "2026-12-20T12:11:29.288Z",
         "light": {
-          "image": "6a2a17a6be68349a",
+          "image": "e6bb55e49787181d",
           "focused": 1
         },
         "dark": {
-          "image": "d803f2c4f611fdad",
+          "image": "f0a271fbd736301a",
           "focused": 1
         }
       }
@@ -1806,22 +1806,22 @@
     "error": "模拟旧基线草稿，复验冲突与放弃草稿"
   },
   {
-    "capturedAt": "2026-12-18T11:52:32.029Z",
+    "capturedAt": "2026-12-15T01:57:50.782Z",
     "scope": "edge-delete-segment",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "709d4cc900ed8b11"
+      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "0eb3032c192cf82b"
     },
     "light": {
-      "image": "f1a09b49354a056d",
+      "image": "b7d580917210e546",
       "focused": 2
     },
     "dark": {
-      "image": "6eaa392f3d160891",
+      "image": "add4b5b77c809775",
       "focused": 2
     },
-    "keyboard": "亮暗分别检查删除和取消两项焦点环，确认后关闭，使用键盘撤销并读回原段和译文。",
-    "error": "本次菜单改动验证旧指派被拒，删除确认框无行为变更，未重新注入删除故障。"
+    "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
+    "error": "片段删除失败后在原弹窗重试"
   },
   {
     "capturedAt": "2026-12-15T01:57:02.329Z",
@@ -2131,22 +2131,22 @@
     "error": "解除录音关联失败后重试"
   },
   {
-    "capturedAt": "2026-12-18T11:52:27.527Z",
+    "capturedAt": "2026-12-15T01:57:45.210Z",
     "scope": "create-and-assign-speaker",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "8b1d518cbeb0163d"
+      "src/pages/useDesktopTranscriptionSpeakerController.tsx": "e8c2204fbbedf174"
     },
     "light": {
-      "image": "a3c8ff6a3f4ef2b6",
+      "image": "0915613876b8b8ee",
       "focused": 2
     },
     "dark": {
-      "image": "126cbcfe34aae39f",
+      "image": "a6f704c468b8f403",
       "focused": 2
     },
-    "keyboard": "中英文亮暗逐项检查姓名框和取消按钮焦点，空姓名禁用提交。填名后提交关闭，键盘撤销重做核对三张卡片。",
-    "error": "控制器模拟过期，重试沿用原状态，切换视图关闭窗口。桌面验证指派过期提示及改名后重新选择。"
+    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
+    "error": "核对姓名输入自动焦点、边框和焦点环，创建并指派后重开"
   },
   {
     "capturedAt": "2026-12-12T13:28:17.769Z",

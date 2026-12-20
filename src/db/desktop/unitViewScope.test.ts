@@ -1,4 +1,3 @@
-import { readSpeakerAssignmentBasis } from './speakerAssign';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -118,11 +117,7 @@ it('rejects a hidden target without writing or consuming the preceding undo step
 });
 it('replays an assigned operation after its target leaves the filter, and rejects changed scope under the same id', () => {
   const f = setup();
-  const input = f.guard('speakers.clear', {
-    unitIds: [f.a.id],
-    operationId: 'clear-visible',
-    assignmentBasis: readSpeakerAssignmentBasis(f.db, { unitIds: [f.a.id] }),
-  });
+  const input = f.guard('speakers.clear', { unitIds: [f.a.id], operationId: 'clear-visible' });
   const first = f.call('speakers.clear', input);
   expect(f.read(f.a.id).speakerId).toBeNull();
   expect(f.call('speakers.clear', input)).toEqual(first);

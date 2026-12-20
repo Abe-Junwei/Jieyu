@@ -7,29 +7,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import * as baseline from '../src/db/desktop/schema';
-import { openProject as oldOpen } from '../src/db/desktop/openProject';
-import { openConfiguredFixture as oldFixture } from '../src/test/desktopConfiguredFixture';
-import { withEditReceipt } from '../src/db/desktop/editReceipts';
-import { importDesktopJym as oldImport } from '../src/db/desktop/projectExchange';
+import * as baseline from '../../src/db/desktop/schema';
+import { openProject as oldOpen } from '../../src/db/desktop/openProject';
+import { openConfiguredFixture as oldFixture } from '../../src/test/desktopConfiguredFixture';
+import { withEditReceipt } from '../../src/db/desktop/editReceipts';
+import { importDesktopJym as oldImport } from '../../src/db/desktop/projectExchange';
 
 let fixture: typeof oldFixture;
-let candidate: typeof import('../src/db/desktop/openProject');
-let backups: typeof import('../src/db/desktop/dailyBackup');
+let candidate: typeof import('../../src/db/desktop/openProject');
+let backups: typeof import('../../src/db/desktop/dailyBackup');
 beforeAll(async () => {
   expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(50);
   vi.resetModules();
-  vi.doMock('../src/db/desktop/schema', () => ({
+  vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: ddl,
     DESKTOP_PROJECT_USER_VERSION: sentinel,
   }));
-  fixture = (await import('../src/test/desktopConfiguredFixture')).openConfiguredFixture;
-  candidate = await import('../src/db/desktop/openProject');
-  backups = await import('../src/db/desktop/dailyBackup');
+  fixture = (await import('../../src/test/desktopConfiguredFixture')).openConfiguredFixture;
+  candidate = await import('../../src/db/desktop/openProject');
+  backups = await import('../../src/db/desktop/dailyBackup');
 });
 afterAll(() => {
-  vi.doUnmock('../src/db/desktop/schema');
+  vi.doUnmock('../../src/db/desktop/schema');
   vi.resetModules();
 });
 const roots: string[] = [];
