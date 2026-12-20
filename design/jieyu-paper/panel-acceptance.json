@@ -5163,27 +5163,27 @@
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
   },
   {
-    "scope": "info-usage-saved",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-17T13:25:00.072Z",
+    "scope": "participant-inline-actions",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-20T01:47:21.650Z",
     "light": {
-      "image": "0ed5d7e8ba841116",
-      "focused": 11
+      "image": "b27e5cef738c28d7",
+      "focused": 28
     },
     "dark": {
-      "image": "18a04f4f5e5e7672",
-      "focused": 11
+      "image": "23099cff270f91f0",
+      "focused": 28
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "e07662d4166cd12a"
+      "src/styles/pages/desktop-language-directory.css": "f85edbca12b41728"
     },
-    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
-    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
+    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。 人物同意状态和同意方式下拉用 End 滚至末项，Esc 关闭。",
+    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。 核对人物下拉剩余高度不足时翻转、中英文放大后边界及原生滚动。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。",
       "27ec9ebdb865eb98": "使用与研究记录的多行字段按内容增高。选择器与文本区共用表单子网格时顶对齐，避免下拉框被多行内容拉伸。起始高度、内边距、行高沿用公共 form-grid 输入规范。",
-      "ccea87a8af506a0d": "使用与研究记录的两项选择仍使用公共选择器。当前节优先向下打开，列表高度限制在可用空间内，低于 112px 时允许向上翻转。"
+      "0f9fc5e15cc6a6a5": "研究记录与人物档案沿用公共下拉控件及原生翻转，仅对长表单优先向下展开。保留 112px 最小可用高度，不足时翻转，列表按可用空间滚动。"
     },
     "related": [
       {
@@ -5303,6 +5303,32 @@
         "dark": {
           "image": "0cb3ca4357d88ebb",
           "focused": 16
+        }
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:25:00.072Z",
+        "light": {
+          "image": "0ed5d7e8ba841116",
+          "focused": 11
+        },
+        "dark": {
+          "image": "18a04f4f5e5e7672",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:46.941Z",
+        "light": {
+          "image": "507866c2329cf634",
+          "focused": 28
+        },
+        "dark": {
+          "image": "1dce732481b49bb6",
+          "focused": 28
         }
       }
     ]
@@ -5468,60 +5494,60 @@
   {
     "scope": "participant-profile",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T01:11:29.707Z",
+    "capturedAt": "2026-12-20T01:47:27.953Z",
     "light": {
-      "image": "f332116ed161964e",
+      "image": "29c5fc82866249fb",
       "focused": 19
     },
     "dark": {
-      "image": "1eedc5435fa5baa1",
+      "image": "5e591858a49cfb1c",
       "focused": 19
     },
     "files": {
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
       "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
-      "src/pages/ParticipantFieldsControls.tsx": "60d1239858aec26c",
+      "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536",
       "src/pages/ParticipantFieldsPreview.tsx": "2b7420dcdd6fa1a2",
       "src/pages/ParticipantProfile.tsx": "3dbbb33763dd54c6",
       "src/pages/ParticipantRoles.tsx": "317c0f2dc90a1d2d",
       "src/styles/pages/participant-workspace.css": "6b129b8c49961074",
       "src/styles/participantFields.css": "ba23ec85fc10a5b5"
     },
-    "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。",
-    "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。",
+    "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。 逐键输入 0.5，提交错误时定位指定年龄。目录分隔栏用 Home 和 End 调整宽度。",
+    "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。 单独的负号不能保存，修正后重启读回小数。授权证明时间超出原件时拦截，重新选择后敏感确认重置。",
     "related": [
       {
         "scope": "participant-profile",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:11:43.514Z",
+        "capturedAt": "2026-12-20T01:47:53.103Z",
         "light": {
-          "image": "d245e91e90c8aa20",
+          "image": "cb52e8902c52ef3b",
           "focused": 19
         },
         "dark": {
-          "image": "a59350b5b3793ade",
+          "image": "3bce3f1e84713887",
           "focused": 19
         }
       },
       {
         "scope": "participant-narrow",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:11:31.507Z",
+        "capturedAt": "2026-12-20T01:47:30.454Z",
         "light": {
           "image": "73b94ff41e77d3ba",
           "focused": 11
         },
         "dark": {
-          "image": "c450d7d3f8f158c5",
+          "image": "ebe958e674d7d21b",
           "focused": 11
         }
       },
       {
         "scope": "participant-narrow",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T01:11:45.250Z",
+        "capturedAt": "2026-12-20T01:47:55.774Z",
         "light": {
-          "image": "56cec42c24c4a472",
+          "image": "ffeeef0a55db467b",
           "focused": 11
         },
         "dark": {
@@ -5532,182 +5558,312 @@
       {
         "scope": "participant-create",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:58.089Z",
+        "capturedAt": "2026-12-20T01:47:27.271Z",
         "light": {
-          "image": "4e5121daf9de76b1",
+          "image": "8bc96905d7f8d88e",
           "focused": 27
         },
         "dark": {
-          "image": "e265423b2b191c88",
+          "image": "6dff5e6b27108b86",
           "focused": 27
-        }
-      },
-      {
-        "scope": "participant-roles",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:59.533Z",
-        "light": {
-          "image": "5532af9b01bb1e93",
-          "focused": 15
-        },
-        "dark": {
-          "image": "77ac490ac53b9584",
-          "focused": 15
-        }
-      },
-      {
-        "scope": "participant-materials",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:52.690Z",
-        "light": {
-          "image": "e4753ef2c86ee943",
-          "focused": 15
-        },
-        "dark": {
-          "image": "1ee596cd55b5a882",
-          "focused": 15
-        }
-      },
-      {
-        "scope": "participant-restricted",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:57.602Z",
-        "light": {
-          "image": "c6cd42030cce3819",
-          "focused": 8
-        },
-        "dark": {
-          "image": "ab789640925a137f",
-          "focused": 8
-        }
-      },
-      {
-        "scope": "participant-long",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:01.040Z",
-        "light": {
-          "image": "897dc6dc6f2b71e3",
-          "focused": 13
-        },
-        "dark": {
-          "image": "3a88e4748b4b13f9",
-          "focused": 13
-        }
-      },
-      {
-        "scope": "participant-proof",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:53.831Z",
-        "light": {
-          "image": "b2b51f4d14da90c6",
-          "focused": 6
-        },
-        "dark": {
-          "image": "a79b682af3b62282",
-          "focused": 6
-        }
-      },
-      {
-        "scope": "participant-preview",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:31:56.407Z",
-        "light": {
-          "image": "6b06208d7060d51a",
-          "focused": 2
-        },
-        "dark": {
-          "image": "77fdcb87fda88047",
-          "focused": 2
         }
       },
       {
         "scope": "participant-create",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:12.472Z",
+        "capturedAt": "2026-12-20T01:47:52.356Z",
         "light": {
-          "image": "38d22428bb04bf65",
+          "image": "18ef9aaa89be6475",
           "focused": 27
         },
         "dark": {
-          "image": "29ef4166fc3b221d",
+          "image": "4b06d6392f57eeb2",
           "focused": 27
         }
       },
       {
         "scope": "participant-roles",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:13.882Z",
+        "capturedAt": "2026-12-20T01:47:28.725Z",
         "light": {
-          "image": "6d773576abc32b84",
+          "image": "2259ba58e5ab9834",
           "focused": 15
         },
         "dark": {
-          "image": "a15a77b09348d649",
+          "image": "48c7e7dcdea35aaa",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "participant-roles",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:53.862Z",
+        "light": {
+          "image": "de6608455af3c36c",
+          "focused": 15
+        },
+        "dark": {
+          "image": "f7cf9392ae053ded",
           "focused": 15
         }
       },
       {
         "scope": "participant-materials",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:07.252Z",
+        "capturedAt": "2026-12-20T01:47:17.700Z",
         "light": {
-          "image": "7ac2e3a3153dcd8f",
-          "focused": 15
+          "image": "e4709f373ede6bc1",
+          "focused": 16
         },
         "dark": {
-          "image": "ea684d0f84aafb3e",
-          "focused": 15
+          "image": "1951b7edb5844698",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "participant-materials",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:43.223Z",
+        "light": {
+          "image": "59bd9be9aabaa415",
+          "focused": 16
+        },
+        "dark": {
+          "image": "b548101531b83bc7",
+          "focused": 16
         }
       },
       {
         "scope": "participant-restricted",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:11.985Z",
+        "capturedAt": "2026-12-20T01:47:26.777Z",
         "light": {
-          "image": "0db5ea63214fa214",
+          "image": "11d7f1832da4d8e6",
           "focused": 8
         },
         "dark": {
-          "image": "8c73c0b8a620985d",
+          "image": "11676233043088bf",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "participant-restricted",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:51.899Z",
+        "light": {
+          "image": "11938e441aa1fe54",
+          "focused": 8
+        },
+        "dark": {
+          "image": "d287aef64c7abbe6",
           "focused": 8
         }
       },
       {
         "scope": "participant-long",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:15.404Z",
+        "capturedAt": "2026-12-20T01:47:30.718Z",
         "light": {
-          "image": "a5489eba7b987204",
+          "image": "07a0b61ae68b082e",
           "focused": 13
         },
         "dark": {
-          "image": "25a7a8c0c6c3028b",
+          "image": "5b24be8b9607f66d",
+          "focused": 13
+        }
+      },
+      {
+        "scope": "participant-long",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:56.020Z",
+        "light": {
+          "image": "ef4d1a982bed2971",
+          "focused": 13
+        },
+        "dark": {
+          "image": "ea26a2585b70c383",
           "focused": 13
         }
       },
       {
         "scope": "participant-proof",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:08.313Z",
+        "capturedAt": "2026-12-20T01:47:22.577Z",
         "light": {
-          "image": "46d067efd42e1bef",
+          "image": "06e58ede2f35f75c",
           "focused": 6
         },
         "dark": {
-          "image": "f0d20d135c365fba",
+          "image": "a9695bef40c14ed9",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "participant-proof",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:47.829Z",
+        "light": {
+          "image": "1a498888d6d37f33",
+          "focused": 6
+        },
+        "dark": {
+          "image": "dca06844f4618d5b",
           "focused": 6
         }
       },
       {
         "scope": "participant-preview",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-19T03:32:10.857Z",
+        "capturedAt": "2026-12-20T01:47:25.154Z",
         "light": {
-          "image": "1f17277f8ee0f885",
+          "image": "2c1aae99f686026b",
           "focused": 2
         },
         "dark": {
-          "image": "96d9021efa9dff74",
+          "image": "f6bb5b62e5653d4a",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-preview",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:50.372Z",
+        "light": {
+          "image": "bac96339d054140e",
+          "focused": 2
+        },
+        "dark": {
+          "image": "46f61f0540531339",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "participant-years-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:25.820Z",
+        "light": {
+          "image": "706d599c577471c7",
+          "focused": 39
+        },
+        "dark": {
+          "image": "a8af93ad61cc9404",
+          "focused": 39
+        }
+      },
+      {
+        "scope": "participant-years-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:51.021Z",
+        "light": {
+          "image": "b225b678b22e9dc4",
+          "focused": 39
+        },
+        "dark": {
+          "image": "ef493926687dc2c3",
+          "focused": 39
+        }
+      },
+      {
+        "scope": "participant-proof-range-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:22.313Z",
+        "light": {
+          "image": "d5c432b0ec76fb22",
+          "focused": 5
+        },
+        "dark": {
+          "image": "991a71d02d503549",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "participant-proof-range-error",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:47.561Z",
+        "light": {
+          "image": "6f6d773547fe8d7b",
+          "focused": 5
+        },
+        "dark": {
+          "image": "83d60a7153c5f3dc",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "search-single",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:14.070Z",
+        "light": {
+          "image": "05ceac2a7afc4682",
+          "focused": 2
+        },
+        "dark": {
+          "image": "1a8130644c4d2956",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "search-single",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:39.555Z",
+        "light": {
+          "image": "58f2c0b873005f03",
+          "focused": 2
+        },
+        "dark": {
+          "image": "1fd07feae44bd0e0",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "search-min-900",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:14.672Z",
+        "light": {
+          "image": "486dc78fd2f86b55",
+          "focused": 2
+        },
+        "dark": {
+          "image": "e3aff6e5c8dca3e0",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "search-min-900",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:40.135Z",
+        "light": {
+          "image": "eb135ed29d839198",
+          "focused": 2
+        },
+        "dark": {
+          "image": "ff8da7f165816671",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "search-min-1560",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:15.202Z",
+        "light": {
+          "image": "ae8c5d5a55c9ae90",
+          "focused": 2
+        },
+        "dark": {
+          "image": "b617e6f458274e51",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "search-min-1560",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:40.654Z",
+        "light": {
+          "image": "eb135ed29d839198",
+          "focused": 2
+        },
+        "dark": {
+          "image": "ff8da7f165816671",
           "focused": 2
         }
       }
