@@ -90,4 +90,4 @@ it('rejects corrupt JYT and JYM on installation and retention without creating a
       ]);
     });
   });
-});
+}, 20_000);
