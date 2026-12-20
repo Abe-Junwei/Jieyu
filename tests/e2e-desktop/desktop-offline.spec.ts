@@ -163,6 +163,10 @@ if (
         await first(a, [], 'everyone');
         await entry(b).click();
         await first(a, [b]);
+        await picker.getByRole('menuitemradio', { name: /^(不明确|Unknown)$/ }).click();
+        await first(a, [], 'unknown');
+        await entry(b).click();
+        await first(a, [b]);
         await entry(c).click();
         await first(a, [b, c]);
         await picker.getByRole('menuitem', { name: /清除受话人|Clear addressees/ }).click();
@@ -176,6 +180,23 @@ if (
         ]);
         await expect(card(0).locator('[data-person-role="addressee"]')).toHaveText('Lee');
         const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+        await menu(0);
+        await picker
+          .getByRole('menuitem', {
+            name: /清除说话人|清除发话人|Clear speaker/i,
+          })
+          .click();
+        await expect(picker).toBeHidden();
+        await first(null, [b]);
+        const recipient = card(0).locator('[data-person-role="addressee"]');
+        await expect(recipient).toHaveText('Lee');
+        await recipient.focus();
+        await page.keyboard.press(mod + '+z');
+        await first(a, [b]);
+        await expect(label(0)).toHaveText('Ada');
+        await page.keyboard.press(mod + '+Shift+z');
+        await first(null, [b]);
+        await expect(recipient).toHaveText('Lee');
         const selectPair = async () => {
           await card(0).click();
           await card(1).click({ modifiers: ['Shift'] });
@@ -191,9 +212,11 @@ if (
         await card(0).click();
         await page.keyboard.press(mod + '+z');
         await expect.poll(states).toEqual([
-          [a, [b]],
+          [null, [b]],
           [null, []],
         ]);
+        await speaker(0, a);
+        await expect(label(0)).toHaveText('Ada');
         await menu(1, true);
         await entry(a).click();
         await expect(entry(a)).toBeChecked();
