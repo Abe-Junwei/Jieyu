@@ -3,7 +3,7 @@ title: 成果范围映射与安全发布 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-21
 source_of_truth: desktop-fieldwork-export-common-spec
 depends_on:
   - ./requirements.md
@@ -15,6 +15,7 @@ depends_on:
 
 **本文件是归属占位，不是技术定稿，不可据此开工。** 以下共用数据流、ADR、flag 文案只是约束背景；候选路径不是已批准接口。文档行数／治理通过不证明设计完整。
 
+- [ ] 先按 [ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 复核[许可授权与发布分享](tasks.md#许可授权与发布分享)的适用范围，再定下列成果投影和验收。
 - [ ] 明确 ExportPlan／ExportReport 与 SQLite 一致快照投影、对象／路径／引用映射和敏感排除／不完整确认的输入输出类型。
 - [ ] 验证授权目标、排他建新目录、文件发布、并发占用及失败残留状态；明确路径碰撞、Unicode、大小写和截短的确定性算法。
 - [ ] 将本片具体方案、被拒方案与理由、准确 DDL／接口／状态机、事务与读回、交换／备份、测试及适用精稿写实；相关 ADR 审阅并冻结后，方可改为可开工设计。

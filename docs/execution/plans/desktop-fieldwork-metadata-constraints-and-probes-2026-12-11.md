@@ -15,13 +15,13 @@ source_of_truth: execution-plan
 
 本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-每次冻结的退出条件)为准。
 
-本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。早期累计 SQL 和探针记录保留当时设计。a1／f1 已合入，候选 50、51 均未冻结。当前施工范围以[主路线图](解语-主路线图-master-roadmap-2026-06-01.md#1d-6-依赖与设计成熟度)和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-五批收尾合同)为准。f 无 DDL 不升版本。材料稳定编号归 b，区别于本片的人物编号。
+本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。早期累计 SQL 和探针记录保留当时设计。a1／f1 已合入，候选 50、51 均未冻结。新增许可授权和发布分享规则归切片 6。当前施工范围以[主路线图](解语-主路线图-master-roadmap-2026-06-01.md#1d-6-依赖与设计成熟度)和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-三批收尾合同)为准。f 无 DDL 不升版本。材料稳定编号归 b，区别于本片的人物编号。
 
 本页保存早期候选 DDL、约束责任和探针预期的单一文本；规格只链接，不复制另一份 SQL。P0 探针实施须先审阅本方案；探针通过只证明所覆盖的设计假设，不能替代生产入口、完整 SessionEdit 接线或 Electron 验收。字段与角色等产品选择沿综合研究已确认项，不新增共享采集实体或通用属性平台。
 
 ## 已确认的两步交付边界
 
-用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、敏感类别集合、词项复用及纠错、草稿新人物／词项、同类批量编辑及整批撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
+用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、词项复用及纠错、草稿新人物／词项、同类批量编辑及整批撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
 
 下文集合、批量、五表全量 DDL 和新历史类型属于第二步或累计合同，不是第一步开工清单。两步 DDL 子集、接口边界及探针分配见 §3.1／§7.3.1，a1 子集证据见 §9，剩余校验与集成仍待补齐；不得将完整提案直接作为 a1 实施规格。P11 已由用户确认 A：保留已提交数据与回执，接受进程中断后该步可能无法撤销；不新增持久撤销日志。用户已批准 a1 隔离探针，执行记录见 §9；后续 a2a、[a2b](../specs/desktop-fieldwork-metadata-model/design.md#20-a2b-冻结前复审) 和 [a2c](../specs/desktop-fieldwork-metadata-model/design.md#22-a2c-冻结前复审) 技术设计均已接受，具体进度看对应任务清单。本次仅定稿收尾方案。
 
@@ -232,7 +232,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 ## 5. 业务接口与动作的精确协议
 
-2026-12-21 按 [ADR-0194](../../adr/0194-fieldwork-rosters-and-permissions.md) 和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-五批收尾合同)限定下列候选接口。历史探针不扩大产品范围。单项编辑保留适用字段。批量只允许同项目同类显式选择，文稿限参与者与角色、体裁、关键词，资料另含采集日期、地点和实际语言。批量不允许扩展、创建身份、改证明或直接改授权。不得用单项接口循环模拟批量。
+2026-12-21 按 [ADR-0195](../../adr/0195-defer-fieldwork-permissions-to-export.md) 与 [ADR-0194](../../adr/0194-fieldwork-rosters-and-permissions.md) 和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-三批收尾合同)限定下列候选接口。历史探针不扩大产品范围。单项编辑保留适用字段。批量只允许同项目同类显式选择，文稿限参与者与角色、体裁、关键词，资料另含采集日期、地点和实际语言。批量不允许扩展、创建身份、改证明或直接改授权。不得用单项接口循环模拟批量。
 
 ### 5.1 读取
 
@@ -285,7 +285,7 @@ SQLite ABORT 只回退失败语句，所有约束错误须抛到最外 db.transa
 
 ### 5.5 撤销／重做
 
-第二批开工先确定下列共用历史和回执结构。第二批单项先接名单、角色与词项，第三批覆盖关联同意要求、敏感类别、分用途许可及其核实依据。第四批 A 实现多对象事务、共享回放及清除。回执按相同目标和关系记录结果，不写原件路径或私人说明。撤销只撤回本步新建且可安全撤回的身份，已发编号记录保留。重做恢复原 ID 与编号，冲突整步拒绝。
+第二批开工先确定下列共用历史和回执结构。第二批先接单个材料的名单、角色与词项，复用已有事务与历史保护。第三批 A 实现多对象事务、共享回放及清除。回执按相同目标和关系记录结果，不写原件路径或私人说明。撤销只撤回本步新建且可安全撤回的身份，已发编号记录保留。重做恢复原 ID 与编号，冲突整步拒绝。
 
 fieldworkBatch 保存受影响宿主的 before／after 自有值与关联 ID、单调 expectedRevision／generation、metadata 行身份、newTerms／newPeople 的创建前后及字段修订，不存源录音显示副本／人物化名渲染快照／二进制。修改资料的历史载荷另存 before／after 的 `assetFiles:[{assetId,file:{kind,id}}]` 作为文件持有凭据，仅身份不含磁盘路径；不能靠重放时才查询一个可能已被清除的资料找回文件身份。`frameId` 在所有参与 scope 中一致；scopes 至少含项目和被改稿件；修改资料再纳入 projectAssetUsage 的直接稿件／对齐原源、稿件附件及 unitText／unitAudio 归属稿件，词条／全局来源的影响保持项目 scope，按稳定 ID 去重。要求共享 frame 是各 scope 的当前可操作步骤，任一后改／历史修订冲突整步拒绝。
 
