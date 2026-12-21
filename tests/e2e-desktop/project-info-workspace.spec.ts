@@ -19,7 +19,9 @@ import { buildCreationTestApp } from './creation-test-app';
 if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`project information workspace ${locale}`, async ({}, testInfo) => {
-      const rules = process.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED === '1';
+      const rules = !/^(0|false)$/i.test(
+        process.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED?.trim() ?? '',
+      );
       const zh = locale === 'zh-CN';
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
       const output = path.resolve('tmp', 'info-' + randomUUID());

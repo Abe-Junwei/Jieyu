@@ -703,7 +703,7 @@ sh scripts/probe-1d6a2b-review.sh a2c
 
 ## 27. 共用语段的生成与回放
 
-2026-12-21 三批已实施，转换默认关闭。取代早期建段及逐段补字段方案。与[面板 §6.14](../desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)共同验收。
+2026-12-21 三批已实施，按用户决定默认开放规则编辑与文稿转换。取代早期建段及逐段补字段方案。与[面板 §6.14](../desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)共同验收。
 
 ### 27.1 规则与对象
 
@@ -752,7 +752,7 @@ B 是输入写法，按正常范围独立决定是否入包。不得仅凭来源
 
 ### 27.6 第二批本地验收
 
-2026-12-21，[开发增量 53](../../../adr/0199-orthography-conversion-format.md) 取代 §27.4 的探针状态，不迁移或冻结。用户已采用[转换预览](../desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)。文稿入口默认关闭。
+2026-12-21，[开发增量 53](../../../adr/0199-orthography-conversion-format.md) 取代 §27.4 的探针状态，不迁移或冻结。用户已采用[转换预览](../desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)。第二批验收时文稿入口默认关闭，现行设置见 §27。
 
 - [整层预览](../../../../src/db/desktop/conversionPreview.test.ts)与[生成事务](../../../../src/db/desktop/conversion.test.ts)验证两类输入、仅按所选语言转换、未选方案保留和 UTF-16 范围重建。面板 §6.13 四例在预览、写入、重做、关闭并重开桌面项目会话后分别读到 ʃb、Sha、ʃb ʃb、E。第 21 段有草稿时定位第二页，整层拒绝。
 - [转换](../../../../src/db/desktop/conversion.ts)按层名、目标方向、来源、字段和定义重算基线，真实回执仅存层 ID。B → C 直接关联 A，独立正文及范围按共享语段 ID 回读，宿主原行、预选和既有写法不改。末段失败、同号异意图、过期、后改和撤销后重试均有反例。重做恢复原 ID 和文字，复核宿主与当前必填定义及引用。会话重开只校验持久值与回执。

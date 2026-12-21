@@ -2600,11 +2600,8 @@ it('M1 keeps the selected language and its independent record through a cancelle
 });
 
 it('edits rule rows, checks samples, recovers one receipt and reopens an active table', async () => {
-  const before = featureFlags.desktopOrthographyRulesEnabled;
-  Object.assign(featureFlags, { desktopOrthographyRulesEnabled: true });
-  onTestFinished(() => {
-    Object.assign(featureFlags, { desktopOrthographyRulesEnabled: before });
-  });
+  expect(featureFlags.desktopOrthographyRulesEnabled).toBe(true);
+
   const f = workspaceFixture(false, true, true);
   const click = async (name: string) =>
     fireEvent.click(await screen.findByRole('button', { name }));

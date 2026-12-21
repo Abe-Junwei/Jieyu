@@ -105,7 +105,9 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await expect(
         page.getByRole('menuitem', { name: /添加正字法转写|Add orthographic transcription/ }),
       ).toBeVisible();
-      if (!['1', 'true'].includes(process.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED ?? '')) {
+      if (
+        /^(0|false)$/i.test(process.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED?.trim() ?? '')
+      ) {
         await expect(command).toHaveCount(0);
         return;
       }

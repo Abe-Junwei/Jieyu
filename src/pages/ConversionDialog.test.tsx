@@ -92,8 +92,8 @@ async function open(
   await screen.findByText('ʃa');
   return finish;
 }
-it('defaults off, preserves explicit zero and false, and rechecks after edits and stale previews', async () => {
-  expect(featureFlags.desktopOrthographyConversionEnabled).toBe(false);
+it('defaults on, preserves explicit zero and false, and rechecks after edits and stale previews', async () => {
+  expect(featureFlags.desktopOrthographyConversionEnabled).toBe(true);
   const submissions: ConversionInput[] = [];
   const finish = await open((method, input) => {
     if (method === 'layers.previewConversion')
