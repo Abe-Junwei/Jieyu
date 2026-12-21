@@ -10,6 +10,7 @@ import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { projectInfoLayout } from './fieldwork-flags';
 import {
   launch,
+  historyUiEnabled,
   desktopCall,
   stubFolderDialog,
   restoreStartupSession,
@@ -41,7 +42,7 @@ async function smallHeader(app: Awaited<ReturnType<typeof launch>>, locale: 'zh'
 }
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-if (projectInfoLayout)
+if (historyUiEnabled && projectInfoLayout)
   for (const direction of ['undo', 'redo'] as const) {
     test('project info cross-tab history ' + direction, async () => {
       const root = mkdtempSync(join(tmpdir(), 'jieyu-info-history-'));
@@ -205,7 +206,7 @@ if (projectInfoLayout)
     });
   }
 
-if (projectInfoLayout)
+if (historyUiEnabled && projectInfoLayout)
   test('project info history protects drafts and replays a language rename across restart', async () => {
     const root = mkdtempSync(join(tmpdir(), 'jieyu-rename-history-'));
     const folder = join(root, 'project');
