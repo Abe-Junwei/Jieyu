@@ -13,7 +13,7 @@ source_of_truth: execution-plan
 
 **2026-12-13** 恢复 a1／f1 联合设计，暂不实施。下文 12 月 11 日的运行与授权记录保留为历史，三平台结果以 §13.1 为准。
 
-本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-每次冻结的退出条件)为准。
+本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-各片格式验收条件)为准。
 
 本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。早期累计 SQL 和探针记录保留当时设计。a1／f1 已合入，候选 50、51 均未冻结。新增许可授权和发布分享规则归切片 6。当前施工范围以[主路线图](解语-主路线图-master-roadmap-2026-06-01.md#1d-6-依赖与设计成熟度)和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-三批收尾合同)为准。f 无 DDL 不升版本。材料稳定编号归 b，区别于本片的人物编号。
 

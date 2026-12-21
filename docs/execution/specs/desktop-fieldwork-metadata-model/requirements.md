@@ -13,7 +13,7 @@ source_of_truth: desktop-fieldwork-metadata-model-spec
 
 唯一归属：**当前规划批次 1d-6a：基础元数据字段与保存合同**。顺序只在[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)维护，a2 为 a2a、a2b、a2c 的统称，按实际格式变化逐片审阅并接通交换恢复，各步字段与入口联合验收。
 
-本页承接[研究与用户决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)、[代码复用索引](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)及[精确合同／证据](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md)。无旧项目迁移／历史兼容需求；旧格式拒绝且原字节保留。 2026-12-21 确认 D1 A、D2 A。50 以最后一个 50 提交验历史格式，后续业务修复在同一 51 基线复验。按[模型 §29.4](design.md#294-候选-50-与-51-冻结前验收)分别留证、依次核准。冻结与发布验收分开。
+本页承接[研究与用户决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)、[代码复用索引](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)及[精确合同／证据](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md)。无旧项目迁移／历史兼容需求；旧格式拒绝且原字节保留。 2026-12-21 确认 D1 A、D2 A。50 以最后一个 50 提交验历史格式，后续业务修复在同一 51 基线复验。按[模型 §29.4](design.md#294-候选-50-与-51-冻结前验收)分别留证。按 ADR-0154，开发期逐片技术验收，首发前统一冻结。50 归档、51 作为后续基线，均不再单独申请冻结。
 
 ## 范围审查
 

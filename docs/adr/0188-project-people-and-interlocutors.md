@@ -12,7 +12,7 @@ depends_on:
 
 # 项目人物与语段会话人
 
-2026-12-16 用户确认以下产品语义。2026-12-17 精稿已采用，兼容策略按 [ADR-0086](0086-desktop-release-scope-and-format-freeze.md) 严格拒开不兼容项目，含仅配置项目，不迁移。已切换候选结构。正式冻结仍待核准。
+2026-12-16 用户确认以下产品语义。2026-12-17 精稿已采用，兼容策略按 [ADR-0086](0086-desktop-release-scope-and-format-freeze.md) 严格拒开不兼容项目，含仅配置项目，不迁移。已切换候选结构。开发期按 ADR-0154 逐片技术验收。
 
 ## 统一身份
 
@@ -38,7 +38,7 @@ depends_on:
 
 ## 候选 51 放行边界（2026-12-21）
 
-沿 [ADR-0187](0187-project-language-directory-format.md) 的 D1 A、D2 A，先核准 50 才能正式冻结 51。本次仅验收。基线 `08cee60b9676e95e958b7cbba6dfb33bd8fd432c`，user_version 51、application_id 1247367242、DELETE 日志、无迁移器。69 表、642 列（含生成列）、60 个显式索引、72 个触发器。[候选记录](../../src/db/desktop/formatFreeze.record.json) 对应 schemaSha256 `f5fa9ffeb08fe6529ad0595a9709794e1ddbb9f35d5549feb3554c63e601cd9f`。
+沿 [ADR-0187](0187-project-language-directory-format.md) 的 D1 A、D2 A，50 的历史合同与 51 的现行业务均已验收。按 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 将 51 作为开发基线，首发前统一冻结。基线 `08cee60b9676e95e958b7cbba6dfb33bd8fd432c`，user_version 51、application_id 1247367242、DELETE 日志、无迁移器。69 表、642 列（含生成列）、60 个显式索引、72 个触发器。[候选记录](../../src/db/desktop/formatFreeze.record.json) 对应 schemaSha256 `f5fa9ffeb08fe6529ad0595a9709794e1ddbb9f35d5549feb3554c63e601cd9f`。
 
 - 在 50 上改 project、speakers、units、project_assets、manuscripts。按[模型 §35.1](../execution/specs/desktop-fieldwork-metadata-model/design.md#351-物理增量与宿主)新增 13 张关系表和 person_serials。年限与习得年龄支持非负小数。units.speaker_key 由库生成，不向其回写。manuscripts.import_retracted 仅可在已删除稿中置 1。[导入历史](../../src/db/desktop/annotationImportHistory.ts)与[恢复](../../src/db/desktop/projectExchangePayload.ts)在恢复删除状态时核对该标记，防止单独恢复已撤回的导入。
 - 新增索引 person_languages_reverse、project_roles_term、asset_people_reverse、asset_roles_term、manuscript_people_reverse、manuscript_roles_term、recipients_person、evidence_original、evidence_reverse、asset_terms_reverse、manuscript_terms_reverse。

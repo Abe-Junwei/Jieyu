@@ -12,7 +12,7 @@ depends_on:
 
 # ADR 0199 · 共用语段的转换格式边界
 
-本记录只承接 [ADR-0197](0197-orthography-shared-units.md) 和 [ADR-0198](0198-no-layer-access-rights.md) 已确认的决定。下述核查以候选 51 为基线。**未批准生产 DDL、分配新版本号、冻结格式或开放转换。** [模型 §27.4](../execution/specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 已验证撤销反例和持久化影响，a2b 冻结后才能落转换格式。
+本记录只承接 [ADR-0197](0197-orthography-shared-units.md) 和 [ADR-0198](0198-no-layer-access-rights.md) 已确认的决定。下述核查以候选 51 为基线。**未批准生产 DDL、分配新版本号、冻结格式或开放转换。** [模型 §27.4](../execution/specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 已验证撤销反例和持久化影响，按 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 以已验收的 51 为增量基线，转换 DDL 随实际变更单独审阅与验证，不等待正式冻结。
 
 ## 基线和拒绝边界
 
