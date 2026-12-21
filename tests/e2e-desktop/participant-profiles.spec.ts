@@ -1,7 +1,7 @@
 import { expectDisclosureMotion } from './motion-frames';
 import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
-import { createParticipantProject } from './participant-project';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import {
   checkConsentPicker,
   checkDirectory,
@@ -564,7 +564,7 @@ if (
           zh ? '翻译人' : 'Translator',
         );
         await alias.fill('River');
-        await workspace.locator('#project-info-basic-tab').click();
+        await chooseProjectInfoTab(page, 'basic');
         await button(zh ? '继续编辑' : 'Keep editing').click();
         await expect(alias).toHaveValue('River');
         await workspace.locator('.directory-choice').filter({ hasText: 'Nima' }).first().click();

@@ -1,4 +1,4 @@
-import { createParticipantProject } from './participant-project';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import { projectInfoLayout } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
@@ -99,7 +99,7 @@ if (
         await inspect(0, false);
         const people = async () => {
           await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
-          await page.locator('#project-info-people-tab').click();
+          await chooseProjectInfoTab(page, 'people');
           await expect(content).toBeVisible();
         };
         const content = page.locator('.participant-content');
