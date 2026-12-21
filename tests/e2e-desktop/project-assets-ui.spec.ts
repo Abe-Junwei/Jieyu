@@ -120,6 +120,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await expect(panel.locator('.desktop-asset-item').first()).toBeVisible();
       };
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await failCatalogRead();
+      // The tabs mount while the dashboard is still inert during a project switch.
+      await expect(page.locator('.desktop-dashboard')).toHaveAttribute('aria-busy', 'false');
       await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).press('ArrowRight');
       await expect(assetsTab).toBeFocused();
       await expect(assetsTab).toHaveAttribute('aria-selected', 'true');
