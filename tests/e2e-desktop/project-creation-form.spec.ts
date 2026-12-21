@@ -362,12 +362,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       const showProjectSidebar = async () => {
         await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
-        if (
-          await page
-            .locator('.app-side-pane')
-            .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
-        )
-          await page.locator('.app-left-rail-pane-toggle').click();
+        // Narrow overlays and docked panes keep separate preferences. Wait for both
+        // the renderer resize and React's switch to the docked pane before toggling.
+        await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280);
+        const pane = page.locator('.app-side-pane');
+        await expect(pane).toHaveCount(1);
+        await expect(pane).not.toHaveAttribute('tabindex', '-1');
+        const toggle = page.locator('.app-left-rail-pane-toggle');
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(pane).toHaveAttribute('aria-hidden', 'false');
       };
       await showProjectSidebar();
       await capturePanelThemes(page.locator('.app-side-pane'), 'project-info-sidebar');
