@@ -386,22 +386,22 @@
     ]
   },
   {
-    "scope": "layer-actions",
-    "spec": "tests/e2e-desktop/layer-records.spec.ts",
-    "capturedAt": "2026-12-15T12:14:06.463Z",
+    "scope": "conversion-settings",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-21T13:06:02.932Z",
     "light": {
-      "image": "ab934594c5e1e91f",
-      "focused": 13
+      "image": "9e49082431037816",
+      "focused": 6
     },
     "dark": {
-      "image": "b82a101308c07cdf",
-      "focused": 13
+      "image": "660e38c24d65f96b",
+      "focused": 6
     },
     "files": {
-      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "7ee3d0cbece95937"
+      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "34b83351768b119f"
     },
-    "keyboard": "打开图层菜单与播放菜单，检查亮暗焦点和 Esc 退出。",
-    "error": "菜单开关无独立校验，不延迟执行原有命令。",
+    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。打开图层菜单与播放菜单，检查亮暗焦点和 Esc 退出。",
+    "error": "本次重名后禁用预览，取消后返回。菜单开关无独立校验，不延迟执行原有命令。",
     "related": [
       {
         "scope": "playback-actions",
@@ -415,8 +415,37 @@
           "image": "cfe3419ac5cf4c73",
           "focused": 12
         }
+      },
+      {
+        "scope": "conversion-preview",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.934Z",
+        "light": {
+          "image": "1526b6bd6f719057",
+          "focused": 7
+        },
+        "dark": {
+          "image": "67d31fcd7511cdc0",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "layer-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:06.463Z",
+        "light": {
+          "image": "ab934594c5e1e91f",
+          "focused": 13
+        },
+        "dark": {
+          "image": "b82a101308c07cdf",
+          "focused": 13
+        }
       }
-    ]
+    ],
+    "exceptions": {
+      "4150db0fbc487732": "沿用新建层菜单的原生 menuitem，交由 MenuFlyout 统一处理焦点和键盘导航。"
+    }
   },
   {
     "scope": "motion-context",
@@ -530,7 +559,7 @@
       "src/components/layerActionPopover/LayerActionPopoverCreateContent.tsx": "9004e341e23712e3",
       "src/components/layerActionPopover/LayerActionPopoverDeleteContent.tsx": "f1cf06bc028a73c7",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataCoreSection.tsx": "7fc5ee6d042dff82",
-      "src/components/layerActionPopover/LayerActionPopoverEditMetadataGovernanceSection.tsx": "4fca35f9ecefea17",
+      "src/components/layerActionPopover/LayerActionPopoverEditMetadataGovernanceSection.tsx": "7709dab9d12de6d9",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataTranscriptionStructureSection.tsx": "3c28bbfbf016704e",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataTranslationStructureSection.tsx": "561a4693cea0d561",
       "src/components/transcription/LeftRailProjectHub.tsx": "bfb6633e24eb6641",
@@ -542,7 +571,9 @@
       "src/styles/panels/left-rail-project-hub.css": "76fa6bc17bd50903",
       "src/styles/panels/search-replace.css": "1de34fd83a738f59",
       "src/styles/panels/voice-agent.css": "c69aa6a654a0331e",
-      "src/components/WaveformToolbar.tsx": "5d24d0b7502b06c6"
+      "src/components/WaveformToolbar.tsx": "5d24d0b7502b06c6",
+      "src/components/layerActionPopover/LayerActionPopoverDialogContent.tsx": "b017ec09af8e2c8d",
+      "src/components/layerActionPopover/LayerActionPopoverEditMetadataContent.tsx": "881e5dae5a5e9c80"
     },
     "exceptions": {
       "99f903947bde27a1": "未开放的语音部件保留原按住说话按钮，取消与移出事件仅由格式化工具折行调整。",
@@ -3008,22 +3039,22 @@
     ]
   },
   {
-    "scope": "manuscript-custom-fields",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "scope": "conversion-preview",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCustomFields.tsx": "461a11df7ea27bec"
+      "src/components/desktop/DesktopCustomFields.tsx": "4b06dbea9cca18d4"
     },
-    "capturedAt": "2026-12-14T13:03:51.865Z",
+    "capturedAt": "2026-12-21T13:06:02.934Z",
     "light": {
-      "image": "cdf6413b2541b711",
-      "focused": 1
+      "image": "1526b6bd6f719057",
+      "focused": 7
     },
     "dark": {
-      "image": "14958e48ead4bee6",
-      "focused": 1
+      "image": "67d31fcd7511cdc0",
+      "focused": 7
     },
-    "keyboard": "真实稿件详情的可选自定义字段逐项聚焦。",
-    "error": "可选文本可输入并清空，随后同一稿件保存流程继续执行。",
+    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。真实稿件详情的可选自定义字段逐项聚焦。",
+    "error": "本次重名后禁用预览，取消后返回。可选文本可输入并清空，随后同一稿件保存流程继续执行。",
     "related": [
       {
         "scope": "manuscript-custom-fields",
@@ -3038,6 +3069,32 @@
           "focused": 1
         },
         "result": "中文用例同轮复走亮暗主题、相关键盘及错误路径。"
+      },
+      {
+        "scope": "manuscript-custom-fields",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-14T13:03:51.865Z",
+        "light": {
+          "image": "cdf6413b2541b711",
+          "focused": 1
+        },
+        "dark": {
+          "image": "14958e48ead4bee6",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "conversion-settings",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.932Z",
+        "light": {
+          "image": "9e49082431037816",
+          "focused": 6
+        },
+        "dark": {
+          "image": "660e38c24d65f96b",
+          "focused": 6
+        }
       }
     ]
   },
@@ -6750,22 +6807,22 @@
     }
   },
   {
-    "scope": "timeline-keyboard",
-    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-20T16:14:31.918Z",
+    "scope": "conversion-settings",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-21T13:06:02.932Z",
     "light": {
-      "image": "75e8f5fb304d7ee8",
-      "focused": 1
+      "image": "9e49082431037816",
+      "focused": 6
     },
     "dark": {
-      "image": "b4320edd2422bf39",
-      "focused": 1
+      "image": "660e38c24d65f96b",
+      "focused": 6
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "6536dd082a1e0985"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "d1768181c7c3e482"
     },
-    "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
-    "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
+    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
+    "error": "本次重名后禁用预览，取消后返回。延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
     "related": [
       {
         "scope": "motion-workspace",
@@ -6807,6 +6864,32 @@
         },
         "dark": {
           "image": "f0a271fbd736301a",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "conversion-preview",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.934Z",
+        "light": {
+          "image": "1526b6bd6f719057",
+          "focused": 7
+        },
+        "dark": {
+          "image": "67d31fcd7511cdc0",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "timeline-keyboard",
+        "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+        "capturedAt": "2026-12-20T16:14:31.918Z",
+        "light": {
+          "image": "75e8f5fb304d7ee8",
+          "focused": 1
+        },
+        "dark": {
+          "image": "b4320edd2422bf39",
           "focused": 1
         }
       }
@@ -6955,22 +7038,50 @@
     }
   },
   {
-    "scope": "timeline-recovery",
-    "spec": "tests/e2e-desktop/timeline-focus.spec.ts",
+    "scope": "conversion-settings",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "9141e566c3193a48"
+      "src/pages/DesktopTranscriptionLane.tsx": "3abf165330fa3ab4"
     },
-    "keyboard": "从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
-    "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。",
-    "capturedAt": "2026-12-20T09:16:40.522Z",
+    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
+    "error": "本次重名后禁用预览，取消后返回。按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。",
+    "capturedAt": "2026-12-21T13:06:02.932Z",
     "light": {
-      "image": "828b5cf975886966",
-      "focused": 1
+      "image": "9e49082431037816",
+      "focused": 6
     },
     "dark": {
-      "image": "d5234628710de5dd",
-      "focused": 1
-    }
+      "image": "660e38c24d65f96b",
+      "focused": 6
+    },
+    "related": [
+      {
+        "scope": "conversion-preview",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.934Z",
+        "light": {
+          "image": "1526b6bd6f719057",
+          "focused": 7
+        },
+        "dark": {
+          "image": "67d31fcd7511cdc0",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "timeline-recovery",
+        "spec": "tests/e2e-desktop/timeline-focus.spec.ts",
+        "capturedAt": "2026-12-20T09:16:40.522Z",
+        "light": {
+          "image": "828b5cf975886966",
+          "focused": 1
+        },
+        "dark": {
+          "image": "d5234628710de5dd",
+          "focused": 1
+        }
+      }
+    ]
   },
   {
     "scope": "project-create-varieties",
@@ -7880,5 +7991,43 @@
       "4b36bdc0a9fdf3ee": "窄窗试写和结果的 FormField 并排，去掉堆叠间距以对齐两框。",
       "f973f5834c9b8944": "窄窗样例移除按钮独占下一行，给三个文本框保留宽度，复用紧凑 PanelButton。"
     }
+  },
+  {
+    "scope": "conversion-preview",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-21T13:06:02.934Z",
+    "light": {
+      "image": "1526b6bd6f719057",
+      "focused": 7
+    },
+    "dark": {
+      "image": "67d31fcd7511cdc0",
+      "focused": 7
+    },
+    "files": {
+      "src/components/desktop/DesktopSingleReference.tsx": "9db23a206362ec22",
+      "src/pages/ConversionDialog.tsx": "e89a7c40a5e5202d",
+      "src/pages/ConversionPreviewBody.tsx": "88c8a7c2982a62d8",
+      "src/pages/ConversionSettings.tsx": "22c66ed9b8d16fb2",
+      "src/pages/useConversion.tsx": "28cd1ff9e77a65e6",
+      "src/styles/pages/conversion-dialog.css": "09b3c3f68462c4b9"
+    },
+    "keyboard": "Shift+F10 从文字层进入新建菜单，核对设置和预览的亮暗焦点。必填字段失效展开并定位首错。",
+    "error": "同名禁用预览，未提交可修正。丢失响应仅查询原操作，复核阻断页和过期提示。",
+    "related": [
+      {
+        "scope": "conversion-settings",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.932Z",
+        "light": {
+          "image": "9e49082431037816",
+          "focused": 6
+        },
+        "dark": {
+          "image": "660e38c24d65f96b",
+          "focused": 6
+        }
+      }
+    ]
   }
 ]

@@ -14,7 +14,6 @@ export type LayerMetadataUpdateInput = {
   dataCategory?: string;
   delimiter?: string;
   sortOrder?: number;
-  accessRights?: 'open' | 'restricted' | 'confidential';
   isDefault?: boolean;
   hostTranscriptionLayerIds?: string[];
   preferredHostTranscriptionLayerId?: string;

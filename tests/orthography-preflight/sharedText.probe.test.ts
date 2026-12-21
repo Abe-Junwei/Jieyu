@@ -75,26 +75,22 @@ function scenario() {
   return { f, generate, step, verify, state };
 }
 
-it('reproduces the existing shared-text rollback failure without publishing a history move', () => {
-  const { f, generate, step, verify, state } = scenario();
+it('removes only captured shared text and keeps original units on reopen', () => {
+  const { generate, step, verify, state, f } = scenario();
+  const before = state();
   const { id } = generate();
   verify(id);
-  const before = state();
-  const replay = vi.spyOn(history, 'replayLayerChange');
-  expect(() => step('undo', 'stock-undo')).toThrow();
-  expect(replay).toHaveBeenCalledTimes(1);
-  const frame = replay.mock.calls[0]![1];
-  expect(frame.changes.filter((x) => x.table === 'unit_texts')).toHaveLength(2);
-  expect(frame.changes.filter((x) => x.table === 'units')).toHaveLength(0);
-  expect(replay.mock.results[0]?.value).toMatchObject({
-    cause: { code: 'SQLITE_CONSTRAINT_FOREIGNKEY' },
-  });
-  expect(state()).toEqual(before);
+  step('undo', 'stock-undo');
   f.reopen();
-  verify(id);
+  expect(state()).toMatchObject({
+    source: before.source,
+    bodies: before.bodies,
+    ranges: before.ranges,
+    layers: before.layers,
+  });
 });
 
-it('isolates the missing delete, retries the same frame and restores stored rows after a failed redo', () => {
+it('retries the same frame and restores stored rows after a failed redo', () => {
   const { f, generate, step, verify, state } = scenario();
   const rows = () => {
     const { layers, links, members, bodies, ranges, source } = state();
@@ -105,19 +101,20 @@ it('isolates the missing delete, retries the same frame and restores stored rows
   verify(id);
   const generated = rows();
   expect(generated.ranges.length).toBe(baseline.ranges.length + 2);
-  const before = state();
-  expect(() => step('undo', 'retry-undo')).toThrow();
-  expect(state()).toEqual(before);
-  // Temporary diagnostic only. Limit deletion to the two known fixture rows.
   f.db.exec('CREATE TEMP TABLE probe_generated(id TEXT PRIMARY KEY,layer_id TEXT)');
   f.db
     .prepare(
       "INSERT INTO probe_generated SELECT id,layer_id FROM unit_texts WHERE layer_id=? AND id LIKE 'probe-%'",
     )
     .run(id);
-  f.db.exec(`CREATE TEMP TRIGGER probe_order BEFORE DELETE ON main.layers BEGIN
- DELETE FROM unit_texts WHERE layer_id=OLD.id AND id IN (SELECT id FROM probe_generated WHERE layer_id=OLD.id);
- END;`);
+  f.db.exec(
+    "CREATE TEMP TRIGGER probe_guard BEFORE DELETE ON main.unit_texts BEGIN SELECT RAISE(ABORT,'probe undo failure'); END;",
+  );
+  const before = state();
+  expect(() => step('undo', 'retry-undo')).toThrow();
+  expect(state()).toEqual(before);
+  f.db.exec('DROP TRIGGER temp.probe_guard');
+
   step('undo', 'retry-undo');
   expect(rows()).toEqual(baseline);
   assertProjectBusinessIntegrity(f.db);

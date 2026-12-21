@@ -566,6 +566,7 @@ function DesktopTranscriptionWorkspace() {
                     layers: read.model.layers,
                     links: read.model.links,
                     canCreatePoint: false,
+                    onConvert: layerActions.convert,
                     onCreate: layerActions.create,
                     onCreatePair: (kind, audioName, textName, sourceLayerId) =>
                       layerActions.createPair(
@@ -683,6 +684,7 @@ function DesktopTranscriptionWorkspace() {
                 layerDrag={layerActions.drag}
                 layerHosts
                 onLayerCommand={runLayerCommand}
+                onConvert={layerActions.convert}
                 onCreateLayer={layerActions.create}
                 onCreatePair={layerActions.createPair}
                 onCreateTranscription={() =>

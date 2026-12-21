@@ -49,7 +49,7 @@ export function ruleTable(rules: Record<string, unknown>, cases: unknown, form?:
     buckets.set(first, group);
   }
   for (const group of buckets.values()) group.sort((a, b) => b.key.length - a.key.length);
-  function evaluate(input: string) {
+  function evaluate(input: string, visit?: (start: number, end: number, matched: boolean) => void) {
     // Keep original offsets so an unmatched decomposed grapheme survives unchanged.
     const bounds = [...graphemeBoundaries(input)].sort((a, b) => a - b);
     let normalized = '';
@@ -63,6 +63,7 @@ export function ruleTable(rules: Record<string, unknown>, cases: unknown, form?:
       pos = 0,
       i = 0;
     while (i < bounds.length - 1) {
+      const start = bounds[i]!;
       const match = buckets
         .get(normalized[pos]!)
         ?.find(({ key }) => normalized.startsWith(key, pos) && ends.has(pos + key.length));
@@ -77,6 +78,7 @@ export function ruleTable(rules: Record<string, unknown>, cases: unknown, form?:
         pos += original.normalize().length;
         i++;
       }
+      visit?.(start, bounds[i]!, match !== undefined);
     }
     return { output: form != null && form !== 'none' ? out.normalize(form) : out, unmatched };
   }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T12:14:38.167Z",
-  "aggregate": "cf14272c08fc2c577f697fffdd7bd49a287f17fd5a58470bb7ed6a2de179204f",
+  "generatedAt": "2026-12-21T13:07:25.569Z",
+  "aggregate": "000a29ac240dd82dbbc90cce7a7581968cb889bcba333a521289e54afffc8973",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -32,6 +32,7 @@
     "src/styles/pages/analysis-workspace.css": "b5f642234a4dedce82b42241ad12b9f1b2785db0380b94740b37e7973a0dc96f",
     "src/styles/pages/annotation-workspace.css": "e297a8d8d011a41f6a5ffbbcc429a616f7fb214089569bba13da484217b5aa50",
     "src/styles/pages/app-shell-layout.css": "4dc31e2039bbe526936893f54435cecd23644d89c874fef0ef08c031f0df8849",
+    "src/styles/pages/conversion-dialog.css": "09b3c3f68462c4b9b0aba55be0e199e0e792f44738d17a86d922eb36985043fe",
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/dashboard-batch-selection.css": "c6d6c7b90895e556f077d4a71a847f7ac32b45018b22e081dc328e689fb2e4e4",
     "src/styles/pages/desktop-collection-state.css": "1d7de52555d7f6cd4ea9ad4e247c16cb4d60a4de87bcdad467f47a761ed66ba6",

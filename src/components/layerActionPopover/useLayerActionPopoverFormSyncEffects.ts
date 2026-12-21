@@ -57,7 +57,6 @@ export function useLayerActionPopoverFormSyncEffects(
     setDelimiter,
     setSortOrderInput,
     setEditingTierSnapshot,
-    setAccessRights,
     setIsDefaultLayer,
     setTranslationHostIds,
     setPreferredTranslationHostId,
@@ -114,7 +113,6 @@ export function useLayerActionPopoverFormSyncEffects(
         delimiter: '',
         sortOrderInput: editingLayer?.sortOrder !== undefined ? String(editingLayer.sortOrder) : '',
       });
-      setAccessRights(editingLayer?.accessRights ?? 'open');
       setIsDefaultLayer(Boolean(editingLayer?.isDefault));
       setSelectedParentLayerId(
         editingLayer?.layerType === 'transcription'
@@ -155,7 +153,6 @@ export function useLayerActionPopoverFormSyncEffects(
       delimiter: '',
       sortOrderInput: '',
     });
-    setAccessRights('open');
     setIsDefaultLayer(false);
     setTranslationLinkType('free');
   }, [
@@ -173,7 +170,6 @@ export function useLayerActionPopoverFormSyncEffects(
     locale,
     normalizedDefaultOrthographyId,
     pendingDefaultOrthographyIdRef,
-    setAccessRights,
     setAlias,
     setBridgeId,
     setConstraint,

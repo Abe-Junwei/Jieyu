@@ -43,6 +43,7 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
+  '53': 'af43968bbd67a81db4e183af1eb676f75cb3cbbb1c5dfcfbfc08bda56751294e',
   '52': 'a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407',
   '49': 'e3a067ab4179b592a9b875e6c75bbc7ce34e7df8cdeaf9b06692c9c5bc86b175',
   '50a': '6b72cd04c499bc1c68dc86dd3d098788ce7c920f51442b2a96b73cfbea352898',
@@ -119,7 +120,7 @@ function verify(folder: string, label: string, selected = false) {
         )
         .all(),
     ).toEqual([...record.tables].sort().map((name) => ({ name })));
-    if (rev === '50' || rev === '51' || rev === '52') {
+    if (rev === '50' || rev === '51' || version >= 52) {
       const columns = (
         db
           .prepare(
@@ -134,7 +135,7 @@ function verify(folder: string, label: string, selected = false) {
             .get(type) as { n: number }
         ).n;
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
-        rev === '50' ? [55, 555, 49, 57] : rev === '52' ? [69, 643, 61, 72] : [69, 642, 60, 72],
+        rev === '50' ? [55, 555, 49, 57] : version >= 52 ? [69, 643, 61, 72] : [69, 642, 60, 72],
       );
     }
     expect(db.prepare('SELECT id FROM manuscripts').all()).toHaveLength(selected ? 1 : 2);
@@ -255,8 +256,8 @@ it(
   },
   30000,
 );
-if (rev === '50' || rev === '51' || rev === '52') {
-  for (const label of rev === '52' ? ['51'] : [String(version - 1), rev + 'a'])
+if (rev === '50' || rev === '51' || version >= 52) {
+  for (const label of version >= 52 ? [String(version - 1)] : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
   it('rejects the previous real schema even with a current version header', () => {
     const dest = fresh();
@@ -276,9 +277,16 @@ if (rev === '50' || rev === '51' || rev === '52') {
   it('rejects altered columns and broken ownership without installing a database', () => {
     for (const [kind, path] of Object.entries(paths(rev))) {
       const install = kind === 'jyt' ? importDesktopJyt : importDesktopJym;
-      for (const key of ['unknown', 'missing', 'dangling']) {
+      for (const key of [
+        'unknown',
+        'missing',
+        'dangling',
+        ...(version >= 53 ? ['oldLayerColumn', 'missingSource'] : []),
+      ]) {
         const files = unzipSync(readFileSync(path));
         const data = JSON.parse(strFromU8(files['data/project.json']!));
+        if (key === 'oldLayerColumn') data.tables.layers[0].access_rights = 'restricted';
+        if (key === 'missingSource') delete data.tables.layers[0].conversion_source_json;
         if (key === 'unknown') data.tables.project[0].extra = 1;
         if (key === 'missing') delete data.tables.project[0].metadata_revision;
         if (key === 'dangling') data.tables.fieldwork_asset_languages[0].language_id = 'absent';

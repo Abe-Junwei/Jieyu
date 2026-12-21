@@ -1,3 +1,4 @@
+import { useConversion } from './useConversion';
 import { layerErrorText } from './desktopTranscriptionLayerCommands';
 import {
   createDesktopClient,
@@ -17,7 +18,8 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { useDesktopTranscriptionLayerDragController } from './useDesktopTranscriptionLayerDragController';
-import { readOrthographyRows, type LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
+import { readOrthographyRows } from './desktopOrthographyLabels';
+import type { LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
 type CreateLayer = ReturnType<typeof useDesktopLayerCreation>['create'];
 
 async function deletedLayerKeys(input: {
@@ -92,6 +94,7 @@ export function useDesktopTranscriptionLayerController(input: {
   );
   const latest = useRef(input);
   latest.current = input;
+  const conversion = useConversion(latest);
   const dragLayers = useMemo(
     () =>
       (input.layers ?? []).flatMap((layer) =>
@@ -229,7 +232,8 @@ export function useDesktopTranscriptionLayerController(input: {
     };
     return {
       error,
-      dialog: metadataDialog ?? creation.dialog,
+      dialog: metadataDialog ?? creation.dialog ?? conversion.dialog,
+      convert: conversion.open,
       editMetadata: (id: string) => latestOpenMetadata.current(id),
       createConfigured: (...args: Parameters<CreateLayer>) =>
         latestCreation.current.create(...args),
@@ -280,5 +284,5 @@ export function useDesktopTranscriptionLayerController(input: {
         }
       },
     };
-  }, [creation.dialog, drag, error, locale, metadataDialog, showFailure]);
+  }, [conversion, creation.dialog, drag, error, locale, metadataDialog, showFailure]);
 }

@@ -96,13 +96,13 @@ it('keeps trial IDs and recipient relationships intact when refusing trial proje
   });
 });
 
-it('rejects new 52 databases, JYT and JYM on the format 50 reader without disturbing the source', async () => {
+it('rejects new 53 databases, JYT and JYM on the format 50 reader without disturbing the source', async () => {
   const old = await readers50();
   const dir = folder(),
     p = openConfiguredFixture(dir);
   try {
     seed(p, dir);
-    expect(p.db.pragma('user_version', { simple: true })).toBe(52);
+    expect(p.db.pragma('user_version', { simple: true })).toBe(53);
     const { id } = p.speakers.create({ name: null });
     p.db.prepare('INSERT INTO unit_recipients SELECT id,? FROM units LIMIT 1').run(id);
     rejectPackages(p.db, dir, current, old.exchange);

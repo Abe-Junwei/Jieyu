@@ -1,0 +1,87 @@
+.conversion-body,
+.conversion-feedback {
+  --input-min-height: 32px;
+  --input-padding: 4px 10px;
+  --input-font-size: var(--type-body-reg-size);
+  --input-line-height: var(--type-body-reg-line);
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  overflow-wrap: anywhere;
+}
+.conversion-feedback {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.conversion-feedback > span {
+  flex: 1 1 120px;
+  margin-inline-end: auto;
+}
+.conversion-body > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.conversion-body .creation-custom-fields,
+.conversion-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.conversion-body .creation-custom-fields > :last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.conversion-body .dialog-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.conversion-language {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border-subtle);
+}
+.conversion-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.conversion-row > :first-child {
+  margin-inline-end: auto;
+}
+.conversion-note {
+  color: var(--text-secondary);
+}
+.conversion-error {
+  color: var(--state-danger-text);
+}
+.conversion-warning {
+  color: var(--state-warning-text);
+}
+.conversion-body table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.conversion-body :is(th, td) {
+  padding: 8px 4px;
+  border-block-end: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+.conversion-body mark {
+  color: var(--state-warning-text);
+  background: transparent;
+  text-decoration: underline dotted;
+}
+.conversion-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}

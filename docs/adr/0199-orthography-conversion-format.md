@@ -14,6 +14,14 @@ depends_on:
 
 本记录只承接 [ADR-0197](0197-orthography-shared-units.md) 和 [ADR-0198](0198-no-layer-access-rights.md) 已确认的决定。下述核查以候选 51 为基线。**前置阶段未分配版本。** [模型 §27.4](../execution/specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 已验证撤销反例和持久化影响，按 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 以已验收的 51 为增量基线，转换 DDL 随实际变更单独审阅与验证，不等待正式冻结。
 
+## 第二批开发增量 53
+
+用户采用另名及仅层必填稿并授权第二批。第一批已单独交付桥结构，第二批不能改写 52 的签名。复核主路线图后，a2c 按实际 DDL 从一次调整为两次，其他片不预占版本。以 52 为上一版，清退 layers.access_rights，新增可空的 layers.conversion_source_json。其他对象的权限不变。打开、恢复拒绝异版、伪造同版的结构漂移和旧层列，不就地改库，不冻结。
+
+[来源 v1](../../src/types/conversionSource.ts) 只保留输入层 ID、输入摘要、UTC 生成时间和逐语言单步方向。每项记录语言、两端方案和桥的 ID、两端及桥修订、规则及配置摘要。摘要为 SHA-256 十六进制小写。历史 ID 不设外键，不拉回已删除的输入层或桥。生成层持续依赖唯一宿主。转换回执 layerConversion 记录 layerId，复用现有操作号和意图摘要，撤销重做沿用会话内层快照。第三批另验交换及恢复全链。
+
+[格式矩阵](../../scripts/check-fieldwork-formats.sh) 固定 52 于 99ebd88f0，53 保持 69 表、643 列、61 索引、72 触发器。结构摘要 af43968bbd67a81db4e183af1eb676f75cb3cbbb1c5dfcfbfc08bda56751294e。已验 53 同版、拒绝 52 及伪造版本、拒绝包内多出的旧层列和缺失的来源列。前置核查所列 storagePortServiceLayerSegmentationText 转存的是语段正文自身字段，不是层元数据，保留原行为。
+
 ## 第一批开发增量 52
 
 用户采用第三稿并授权第一批。只增加 orthography_bridges.revision（默认 0，非负安全整数）、按来源和目标限定 active 的唯一索引，以及已预选活动桥不能退回 NULL 的触发器保护。新表格桥仅写 draft 或 active，旧引擎及空状态仅保留原预选语义，不升级为活动规则。沿用目录回执和项目历史，保存与重放复核目标规范化。旧库与异版包继续拒绝，不迁移、不冻结。层列清退及来源随层结构变更单独验收。

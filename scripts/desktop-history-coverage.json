@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "baselineCommit": "6578b2f22",
   "methods": {
+    "layers.convert": ["layers.convert|shared|desktop:call"],
+    "layers.previewConversion": ["layers.previewConversion|page|desktop:call"],
+    "layers.conversionOptions": ["layers.conversionOptions|source|desktop:call"],
     "analysis.accept": ["analysis.accept|graph|desktop:call"],
     "analysis.apply": ["analysis.apply|graph|desktop:call"],
     "analysis.import": ["analysis.import|graph|desktop:call"],
@@ -337,6 +340,33 @@
     "fieldwork.read": ["fieldwork.read|selection|desktop:call"]
   },
   "cases": {
+    "layers.convert|shared|desktop:call": {
+      "method": "layers.convert",
+      "branch": "shared",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.convert.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.conversion.ts"
+    },
+    "layers.previewConversion|page|desktop:call": {
+      "method": "layers.previewConversion",
+      "branch": "page",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.previewConversion.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.conversion.ts"
+    },
+    "layers.conversionOptions|source|desktop:call": {
+      "method": "layers.conversionOptions",
+      "branch": "source",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.conversionOptions.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.conversion.ts"
+    },
     "analysis.segmentWords|graph|desktop:call": {
       "method": "analysis.segmentWords",
       "branch": "graph",
@@ -3036,6 +3066,194 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/layerHistory.ts#replayLayerChange|domain-call:assertRestoredConversion": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerUndoGuard.ts#assertRestoredConversion|domain-call:assertDefinitionValue": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerUndoGuard.ts#assertRestoredConversion.fields|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerUndoGuard.ts#assertRestoredConversion|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerHistory.ts#replayLayerChange|sql:prepare:b94f48634e4c": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerHistory.ts#replayLayerChange|commit:run": {
+      "count": 8,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerHistory.ts#replayLayerChange|domain-call:assertRemovableLayer": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layerUndoGuard.ts#assertRemovableLayer|sql:prepare:c24c623906a7": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.labels.sourceInputName|domain-call:getLayer": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.lookup|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#assertRecoverableSchema|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#assertExistingProject|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/layers.ts#mapLayer.conversionSource|domain-call:parseConversionSource": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.convert.run|domain-call:rememberSessionEdit": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.convert.run.saved.done.layerId|domain-call:generateConversion": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.convert.run.saved.done|domain-call:captureLayerChange": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.convert.run.saved|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.previewConversion.run|domain-call:previewConversion": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.layers.conversionOptions.run|domain-call:conversionOptions": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.layerConversion|receipt:layers.convert": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreviewText.ts#previewUnit.outputBounds|domain-call:graphemeBoundaries": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreviewText.ts#previewUnit|domain-call:projectTextLanguages": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreviewText.ts#previewUnit.boundaries|domain-call:graphemeBoundaries": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreviewText.ts#previewUnit|domain-call:validateLanguageRanges": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreview.ts#selectTables|domain-call:ruleTable": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreview.ts#selectTables.bridge|domain-call:getBridge": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreview.ts#conversionPlan.row|domain-call:previewUnit": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreview.ts#readContent.ranges|domain-call:readTextLanguageRangesBatch": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversionPreview.ts#resolveSource|domain-call:pendingSourceAlignment": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion.ranges|domain-call:readTextLanguageRangesBatch": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion.range|sql:prepare:8a2637e8b36c": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion.insert|sql:prepare:0a682d077a1a": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion|sql:prepare:8edf5ee8f0f2": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion|commit:run": {
+      "count": 3,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion.source|domain-call:parseConversionSource": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#generateConversion.layer|domain-call:createLayer": {
+      "count": 1,
+      "cases": ["layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#evaluate.baseline|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#evaluate.invalidFields|domain-call:assertDefinitionValue": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#evaluate.definitions|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#evaluate.plan|domain-call:conversionPlan": {
+      "count": 1,
+      "cases": ["layers.previewConversion|page|desktop:call", "layers.convert|shared|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.directions.targetName|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.directions.sourceName|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.members.languageName|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.host|domain-call:getLayer": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.input|domain-call:getLayer": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#names|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
     "src/db/desktop/bridgeStore.ts#validate.table|domain-call:ruleTable": {
       "count": 1,
       "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
@@ -10130,6 +10348,9 @@
     }
   ],
   "handlers": {
+    "layers.convert": "CU withEditReceipt captureLayerChange generateConversion rememberSessionEdit",
+    "layers.previewConversion": "CR previewConversion",
+    "layers.conversionOptions": "CR conversionOptions",
     "analysis.accept": "FU editAnalysis acceptAnalysis",
     "analysis.apply": "FU editAnalysis applyAnalysis",
     "analysis.import": "FU editAnalysis importAnalysis",

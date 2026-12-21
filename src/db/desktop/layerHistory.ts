@@ -1,6 +1,7 @@
 import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
+import { assertRemovableLayer, assertRestoredConversion } from './layerUndoGuard';
 import { editDigest } from './editReceipts';
 
 type Db = InstanceType<typeof Database>;
@@ -152,22 +153,16 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
       );
       for (const change of affected) {
         const id = ids(change)[0];
-        const fields = rows(db, 'custom_field_values', edit.manuscriptId).filter(
-          (row) => row.target_id === id,
+        assertRemovableLayer(db, String(id));
+        const known = new Set(
+          edit.changes
+            .filter((c) => c.table === 'custom_field_values')
+            .map((c) => rowDigest(c[expected])),
         );
-        if (
-          fields.some(
-            (row) =>
-              !edit.changes.some(
-                (item) =>
-                  item.table === 'custom_field_values' &&
-                  rowDigest(row) === rowDigest(item[expected]),
-              ),
-          )
-        )
-          throw new Error('layer undo is stale');
+        for (const row of rows(db, 'custom_field_values', edit.manuscriptId))
+          if (row.target_id === id && !known.has(rowDigest(row)))
+            throw Error('layer undo is stale');
       }
-      // Keep unaffected layer rows in place; links can change the preferred host as a group.
       for (const change of edit.changes) {
         if (change[expected] === undefined) continue;
         if (change.table === 'units' || change.table === 'unit_texts' || change.table === 'points')
@@ -180,6 +175,18 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
           db.prepare('UPDATE layers SET is_default=0 WHERE id=?').run(...ids(change));
         }
       }
+      // A shared spelling owns text, never its host units. Only remove rows
+      // checked against the captured snapshot, after their ranges and before the layer.
+      for (const item of edit.changes)
+        if (
+          item.table === 'unit_texts' &&
+          item[result] === undefined &&
+          affected.some((layer) => layer[expected]?.id === item[expected]?.layer_id)
+        )
+          db.prepare('DELETE FROM unit_texts WHERE id=? AND layer_id=?').run(
+            ids(item)[0],
+            item[expected]!.layer_id,
+          );
       for (const change of affected)
         db.prepare('DELETE FROM layers WHERE id=?').run(...ids(change));
       const moving = edit.changes.filter((item) => item.table === 'units');
@@ -229,8 +236,14 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
           }
         }
       }
-      // The catalog can change independently between undo and redo. Check the
-      // restored default member after all layer rows are in place, including trash.
+      for (const item of edit.changes)
+        if (
+          item.table === 'layers' &&
+          item[expected] === undefined &&
+          typeof item[result]?.conversion_source_json === 'string'
+        )
+          assertRestoredConversion(db, String(item[result]!.id));
+      // Recheck the restored default against the independently editable catalog.
       const touched = new Set<string>();
       for (const change of edit.changes) {
         if (change.table === 'layers' || change.table === 'layer_languages')

@@ -185,6 +185,7 @@ import { createSpeaker, listSpeakers } from './speakers';
 import { createSource, patchSource, redeliverSource } from './sourceFields';
 import { previewPurge, purgeDefinition } from './customFieldPurge';
 import { clearLayerHosts, placeLayer, previewLayerHosts, setLayerHosts } from './layerHosts';
+import { conversionOptions, previewConversion, generateConversion } from './conversion';
 import { createLayer, listLayerLinks, listLayers } from './layers';
 import {
   deleteLayer,
@@ -450,6 +451,7 @@ const EDIT_METHODS = {
   deleteMany: 'units.deleteMany',
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
+  layerConversion: 'layers.convert',
   layerCreate: 'layers.create',
   layerMetadata: 'layers.metadata.update',
   'layers.setHosts': 'layers.setHosts',
@@ -810,6 +812,54 @@ const operationHandlers = {
         },
         () => recordLayerChange(ctx, manuscriptId, () => updateLayerMetadata(ctx.db, input)),
       );
+    },
+  },
+  'layers.conversionOptions': {
+    run: (ctx: ContractCtx, input: { inputLayerId: string }) =>
+      conversionOptions(ctx.db, input.inputLayerId),
+  },
+  'layers.previewConversion': {
+    run: (
+      ctx: ContractCtx,
+      {
+        page,
+        locateBlocked,
+        ...input
+      }: ReturnType<DesktopOperations['layers.previewConversion']['check']>,
+    ) => previewConversion(ctx.db, input, page, locateBlocked),
+  },
+  'layers.convert': {
+    run: (
+      ctx: ContractCtx,
+      { operationId, ...input }: ReturnType<DesktopOperations['layers.convert']['check']>,
+    ) => {
+      let undo: import('./layerHistory').LayerHistoryChange | undefined;
+      const saved = withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'layerConversion',
+          payload: input,
+          manuscriptId: () => input.manuscriptId,
+        },
+        () => {
+          const generated: string[] = [];
+          const done = captureLayerChange(
+            ctx.db,
+            input.manuscriptId,
+            () => {
+              const layerId = generateConversion(ctx.db, input);
+              generated.push(layerId);
+              return { layerId };
+            },
+            generated,
+          );
+          undo = done.undo;
+          return done.value;
+        },
+      );
+      if (undo) rememberSessionEdit(ctx.sessionId, { kind: 'layer', undo });
+      return { ...saved, undone: false };
     },
   },
   'layers.create': {

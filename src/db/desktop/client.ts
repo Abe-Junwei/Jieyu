@@ -570,6 +570,34 @@ export function createDesktopClient(
     ) => receipted(sessionId, 'manuscripts.createText', { title }, operationId),
     createManuscript: (sessionId: string, input: ManuscriptCreate) =>
       receipted(sessionId, 'manuscripts.create', { ...input }),
+    loadConversion: (sessionId: string, input: { inputLayerId: string }) =>
+      once(sessionId, 'layers.conversionOptions', input),
+    previewConversion: (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionInput,
+      page: number,
+      locateBlocked = false,
+    ) => once(sessionId, 'layers.previewConversion', { ...input, page, locateBlocked }),
+    commitConversion: (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionCommit,
+      operationId: string,
+    ) => once(sessionId, 'layers.convert', { ...input, operationId }),
+    queryConversion: async (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionCommit,
+      operationId: string,
+    ) => {
+      const receipt = await once(sessionId, 'units.inspectEdit', {
+        kind: 'layerConversion',
+        payload: input,
+        operationId,
+      });
+      if (receipt.status === 'conflict') throw Error('operation id conflict');
+      return receipt.status === 'committed'
+        ? (receipt.result as import('../../types/orthographyConversion').ConversionResult)
+        : null;
+    },
     createLayer: (sessionId: string, input: LayerCreate, operationId?: string) =>
       receipted(sessionId, 'layers.create', { ...input }, operationId),
     createUnit: (sessionId: string, input: UnitCreate) =>

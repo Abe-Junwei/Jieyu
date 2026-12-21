@@ -320,6 +320,27 @@ function stringMap(value: unknown, name: string): Record<string, string> {
   return out;
 }
 
+function conversionArgs(input: Record<string, unknown>) {
+  if (!Array.isArray(input.targets)) throw Error('invalid targets');
+  const targets = input.targets.map((item) => {
+    const o = objectArg(item);
+    knownKeys(o, ['languageId', 'targetId']);
+    return {
+      languageId: requiredString(o.languageId, 'languageId'),
+      targetId: requiredString(o.targetId, 'targetId'),
+    };
+  });
+  if (new Set(targets.map((t) => t.languageId)).size !== targets.length)
+    throw Error('duplicate conversion language');
+  if (typeof input.name !== 'string') throw Error('invalid name');
+  return {
+    inputLayerId: requiredString(input.inputLayerId, 'inputLayerId'),
+    manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+    name: input.name.trim(),
+    targets,
+    fieldValues: fieldValueMap(input.fieldValues),
+  };
+}
 function fieldValueMap(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('desktop call fieldValues must be an object');
@@ -2039,6 +2060,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'assets.import',
   'assets.unlink',
   'annotationImport',
+  'layerConversion',
   'layerCreate',
   'layerMetadata',
   'layers.setHosts',
@@ -3167,6 +3189,56 @@ export const desktopOperations = {
       };
     },
   ),
+  'layers.conversionOptions': spec<
+    'read',
+    { inputLayerId: string },
+    import('../../types/orthographyConversion').ConversionOptions
+  >('read', (input) => {
+    knownKeys(input, ['inputLayerId']);
+    return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
+  }),
+  'layers.previewConversion': spec<
+    'read',
+    import('../../types/orthographyConversion').ConversionInput & {
+      page: number;
+      locateBlocked: boolean;
+    },
+    import('../../types/orthographyConversion').ConversionPreview
+  >('read', (input) => {
+    knownKeys(input, [
+      'inputLayerId',
+      'manuscriptId',
+      'name',
+      'targets',
+      'fieldValues',
+      'page',
+      'locateBlocked',
+    ]);
+    const page = input.page;
+    if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
+      throw Error('invalid page');
+    return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
+  }),
+  'layers.convert': spec<
+    'undoable',
+    import('../../types/orthographyConversion').ConversionCommit & { operationId: string },
+    import('../../types/orthographyConversion').ConversionResult
+  >('undoable', (input) => {
+    knownKeys(input, [
+      'inputLayerId',
+      'manuscriptId',
+      'name',
+      'targets',
+      'fieldValues',
+      'baseline',
+      'operationId',
+    ]);
+    return {
+      ...conversionArgs(input),
+      operationId: requiredString(input.operationId, 'operationId'),
+      baseline: requiredString(input.baseline, 'baseline'),
+    };
+  }),
   'layers.create': spec<'undoable', LayerCreate & { operationId?: string }, Layer>(
     'undoable',
     checkLayerCreate,

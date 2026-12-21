@@ -74,10 +74,6 @@ export type LayerActionPopoverMessages = LayerActionLabels & {
   delimiterPlaceholder: string;
   sortOrderLabel: string;
   sortOrderPlaceholder: string;
-  accessRightsLabel: string;
-  accessRightsOpen: string;
-  accessRightsRestricted: string;
-  accessRightsConfidential: string;
   isDefaultLabel: string;
   aliasHint: string;
   confirmDelete: string;
@@ -155,16 +151,20 @@ const DEFAULT_LAYER_ACTION_POPOVER_CATALOG: LayerActionPopoverCatalog = {
   currentRestrictionTranslation: 'Current restriction: cannot create translation. ',
   currentRestrictionTranscription: 'Current restriction: cannot create transcription. ',
   requiredPrefix: 'Required: ',
-  deleteLayerConfirmMessage: 'Layer "{layerName}" contains {textCount} text entries and cannot be restored after deletion.',
+  deleteLayerConfirmMessage:
+    'Layer "{layerName}" contains {textCount} text entries and cannot be restored after deletion.',
   transcriptionCreateUnavailable: 'Unable to create transcription right now',
   translationCreateUnavailable: 'Unable to create translation right now',
-  translationLanguageRequired: 'Required: select a translation layer language first (custom languages require a code).',
-  transcriptionLanguageRequired: 'Required: select a transcription layer language first (custom languages require a code).',
+  translationLanguageRequired:
+    'Required: select a translation layer language first (custom languages require a code).',
+  transcriptionLanguageRequired:
+    'Required: select a transcription layer language first (custom languages require a code).',
   modalityLabel: 'Modality',
   modalityText: 'Text',
   modalityAudio: 'Audio',
   modalityMixed: 'Mixed',
-  translationBoundarySource: 'Boundary source: translation layers inherit the selected transcription boundary range.',
+  translationBoundarySource:
+    'Boundary source: translation layers inherit the selected transcription boundary range.',
   languageNameLabel: 'Language Name',
   languageAssetIdLabel: 'Language ID',
   languageAssetIdPlaceholder: 'Auto-generated if left empty',
@@ -179,20 +179,19 @@ const DEFAULT_LAYER_ACTION_POPOVER_CATALOG: LayerActionPopoverCatalog = {
   delimiterPlaceholder: 'Optional delimiter used by interop export',
   sortOrderLabel: 'Sort order',
   sortOrderPlaceholder: 'Optional integer order',
-  accessRightsLabel: 'Access rights',
-  accessRightsOpen: 'Open',
-  accessRightsRestricted: 'Restricted',
-  accessRightsConfidential: 'Confidential',
   isDefaultLabel: 'Set as default layer',
   aliasHint: 'Used to distinguish layers of the same language',
   confirmDelete: 'Confirm Delete',
   resetForm: 'Reset form',
   metadataLanguageRequired: 'Required: select a valid language before saving metadata.',
-  translationHostLayersRequired: 'Required: translation layer must keep at least one host transcription layer.',
-  transcriptionParentRequired: 'Required: select a parent transcription layer for dependent-boundary mode.',
+  translationHostLayersRequired:
+    'Required: translation layer must keep at least one host transcription layer.',
+  transcriptionParentRequired:
+    'Required: select a parent transcription layer for dependent-boundary mode.',
   sortOrderInvalid: 'Sort order must be a non-negative integer.',
   invalidLanguageCode: 'Language code must be a valid ISO 639-3 code.',
-  invalidOrthographySelection: 'The selected orthography is no longer available. Please choose another one.',
+  invalidOrthographySelection:
+    'The selected orthography is no longer available. Please choose another one.',
   orthographyContextTargetLanguage: 'Target layer language: {language}',
   orthographyContextLayerType: 'Layer type: {layerType}',
 };
@@ -202,7 +201,10 @@ export function getLayerActionPopoverMessages(locale: Locale): LayerActionPopove
   const labels = getLayerActionLabels(normalizedLocale);
   const catalog = {
     ...DEFAULT_LAYER_ACTION_POPOVER_CATALOG,
-    ...readMessageCatalog<Partial<LayerActionPopoverCatalog>>(normalizedLocale, 'msg.layerActionPopover.catalog'),
+    ...readMessageCatalog<Partial<LayerActionPopoverCatalog>>(
+      normalizedLocale,
+      'msg.layerActionPopover.catalog',
+    ),
   };
   const {
     autoLinkedParent,
@@ -215,8 +217,11 @@ export function getLayerActionPopoverMessages(locale: Locale): LayerActionPopove
     ...labels,
     ...rest,
     autoLinkedParent: (label) => formatCatalogTemplate(autoLinkedParent, { label }),
-    deleteLayerConfirmMessage: (layerName, textCount) => formatCatalogTemplate(deleteLayerConfirmMessage, { layerName, textCount }),
-    orthographyContextTargetLanguage: (language) => formatCatalogTemplate(orthographyContextTargetLanguage, { language }),
-    orthographyContextLayerType: (layerType) => formatCatalogTemplate(orthographyContextLayerType, { layerType }),
+    deleteLayerConfirmMessage: (layerName, textCount) =>
+      formatCatalogTemplate(deleteLayerConfirmMessage, { layerName, textCount }),
+    orthographyContextTargetLanguage: (language) =>
+      formatCatalogTemplate(orthographyContextTargetLanguage, { language }),
+    orthographyContextLayerType: (layerType) =>
+      formatCatalogTemplate(orthographyContextLayerType, { layerType }),
   };
 }

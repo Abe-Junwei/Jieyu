@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Production format 52. No schema or handler mocks, only synthetic projects.
+// Production format 53. No schema or handler mocks, only synthetic projects.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -17,7 +17,7 @@ import { transcriptionRole } from '../../src/db/desktop/__tests__/historyFixture
 
 function setup() {
   const f = fixture();
-  expect(f.db.pragma('user_version', { simple: true })).toBe(52);
+  expect(f.db.pragma('user_version', { simple: true })).toBe(53);
   const calls: string[] = [];
   let drop = '';
   const api = createDesktopClient({

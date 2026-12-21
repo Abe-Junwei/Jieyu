@@ -1,3 +1,4 @@
+import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
 import { assertPeopleIntegrity } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
@@ -16,6 +17,7 @@ export function assertProjectBusinessIntegrity(
   assertProjectAssetIntegrity(db, files);
   assertPeopleIntegrity(db);
   assertBridgeIntegrity(db);
+  assertConversionIntegrity(db);
   if (
     db
       .prepare(

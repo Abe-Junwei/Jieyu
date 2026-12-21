@@ -33,7 +33,6 @@ export function useLayerActionPopoverHandleSaveMetadata(
     participantId,
     dataCategory,
     delimiter,
-    accessRights,
     isDefaultLayer,
     setCreateFailureMessage,
     setIsLoading,
@@ -92,7 +91,6 @@ export function useLayerActionPopoverHandleSaveMetadata(
         dataCategory: dataCategory.trim(),
         delimiter: delimiter,
         ...(normalizedSortOrder !== null ? { sortOrder: normalizedSortOrder } : {}),
-        accessRights,
         isDefault: isDefaultLayer,
         ...(isEditingTranscriptionLayer
           ? {
@@ -125,7 +123,6 @@ export function useLayerActionPopoverHandleSaveMetadata(
       setIsLoading(false);
     }
   }, [
-    accessRights,
     actionMessages.genericActionFailed,
     actionMessages.metadataLanguageRequired,
     actionMessages.translationHostLayersRequired,

@@ -440,6 +440,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           links: props.links ?? [],
           scopeKey: `${props.sessionId}/${props.manuscriptId}/${props.selectedUnitIds.join(',')}`,
           canCreatePoint: props.hasAudio && !props.filterActive,
+          onConvert: props.onConvert,
           onCreate: props.onCreateLayer,
           onCreatePair: props.onCreatePair,
         };

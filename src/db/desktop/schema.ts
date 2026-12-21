@@ -3,7 +3,7 @@
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
 /** Candidate only. ADR-0199. No migration or release approval. */
-export const DESKTOP_PROJECT_USER_VERSION = 52;
+export const DESKTOP_PROJECT_USER_VERSION = 53;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -307,7 +307,10 @@ CREATE TABLE layers (
   participant_label TEXT CHECK (participant_label IS NULL OR length(trim(participant_label)) > 0),
   data_category TEXT CHECK (data_category IS NULL OR length(trim(data_category)) > 0),
   delimiter TEXT CHECK (delimiter IS NULL OR length(delimiter) > 0),
-  access_rights TEXT CHECK (access_rights IS NULL OR access_rights IN ('open', 'restricted', 'confidential')),
+  conversion_source_json TEXT CHECK (conversion_source_json IS NULL OR (
+    json_valid(conversion_source_json) AND json_type(conversion_source_json)='object'
+    AND tier_type='symbolic-association' AND content_type='transcription' AND modality='text'
+  )),
   is_default INTEGER NOT NULL DEFAULT 0 CHECK (
     is_default = 0 OR (is_default = 1 AND content_type = 'transcription'
                        AND tier_type = 'time-aligned' AND modality = 'text')

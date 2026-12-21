@@ -24,6 +24,7 @@ import { coverageScenarios as trees } from './historyCoverage.trees';
 import { coverageScenarios as times } from './historyCoverage.times';
 import { coverageScenarios as previews } from './historyCoverage.previews';
 import { coverageScenarios as points } from './historyCoverage.points';
+import { coverageScenarios as conversionEdits } from './historyCoverage.conversion';
 import { coverageScenarios as layerEdits } from './historyCoverage.layers';
 import { coverageScenarios as layerQueries } from './historyCoverage.layerQueries';
 import { coverageScenarios as cleanup } from './historyCoverage.cleanup';
@@ -442,6 +443,7 @@ const coverageScenarios = {
   ...previews,
   ...points,
   ...layerEdits,
+  ...conversionEdits,
   ...layerQueries,
   ...cleanup,
   ...repairs,

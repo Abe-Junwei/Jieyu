@@ -17,6 +17,7 @@ export type EditReceiptKind =
   | 'assets.import'
   | 'assets.unlink'
   | 'annotationImport'
+  | 'layerConversion'
   | 'layerCreate'
   | 'layerMetadata'
   | 'layers.setHosts'
@@ -277,6 +278,14 @@ export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): E
   if (row === undefined) return { status: 'not-submitted' };
   if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
   const result: unknown = JSON.parse(row.result_json);
+  if (input.kind === 'layerConversion') {
+    const layerId = (result as { layerId?: string })?.layerId;
+    if (typeof layerId !== 'string') return { status: 'conflict' };
+    const undone =
+      db.prepare('SELECT 1 FROM layers WHERE id=? AND deleted_at IS NULL').get(layerId) ===
+      undefined;
+    return { status: 'committed', result: { layerId, undone } };
+  }
   if (input.kind === 'speakerCreate') {
     const person = getSpeaker(db, (result as { id: string }).id);
     if (!person) return { status: 'conflict' };

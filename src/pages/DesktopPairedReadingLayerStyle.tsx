@@ -112,6 +112,13 @@ export function DesktopPairedReadingLayerStyle({
           }}
           create={{
             ...management.create,
+            inputId: layer.id,
+            onConvert: management.create.onConvert
+              ? (id) => {
+                  setPlace(null);
+                  management.create.onConvert?.(id);
+                }
+              : undefined,
             hostId: host?.id ?? null,
             hostName: host ? layerLabel(host.name, locale, host.id) : '',
             onCreate: (kind, label) => {
