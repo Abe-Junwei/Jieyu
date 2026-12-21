@@ -3,7 +3,7 @@ title: execution/plans 文档索引（自动生成）
 doc_type: execution-plans-index
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-21
 source_of_truth: execution-plan-index
 ---
 
@@ -16,14 +16,14 @@ source_of_truth: execution-plan-index
 
 | status | title | last_reviewed |
 | --- | --- | --- |
+| draft | [资料组织与存档代码核查及规格归属索引](./desktop-fieldwork-delivery-plan-2026-12-11.md) | 2026-12-21 |
+| draft | [1d-6a／f 精确约束与隔离事务探针方案](./desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md) | 2026-12-21 |
+| active | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md) | 2026-12-21 |
 | active | [1b-7 无录音文稿与逐段补时间实施规划](./1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md) | 2026-12-15 |
-| draft | [1d-6a／f 精确约束与隔离事务探针方案](./desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md) | 2026-12-14 |
 | draft | [田野材料的同意、访问与使用许可调研](./desktop-fieldwork-rights-research-2026-12-13.md) | 2026-12-14 |
 | draft | [桌面项目正字法管理的 ISO 标准与行业设计调研](./desktop-orthography-standards-research-2026-12-13.md) | 2026-12-14 |
-| active | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md) | 2026-12-14 |
 | draft | [桌面操作历史的自动登记与回放验证调研](./desktop-operation-history-coverage-research-2026-12-13.md) | 2026-12-13 |
 | draft | [田野资料命名、保管与存档综合方案](./desktop-automatic-file-naming-research-2026-12-11.md) | 2026-12-11 |
-| draft | [资料组织与存档代码核查及规格归属索引](./desktop-fieldwork-delivery-plan-2026-12-11.md) | 2026-12-11 |
 | draft | [通用备注撤销与正文载体保护适配方案](./desktop-note-history-adaptation-2026-12-11.md) | 2026-12-11 |
 | draft | [解语项目资料与转写稿组织方式调研](./desktop-project-content-organization-research-2026-12-06.md) | 2026-12-11 |
 | active | [关联新录音与工作区对齐方案](./desktop-source-replacement-plan-2026-12-07.md) | 2026-12-08 |
