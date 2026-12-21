@@ -72,12 +72,9 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
       desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer!.id });
     const textSnapshot = async () =>
       (await readUnits()).map(({ id, text, draftText }) => ({ id, text, draftText }));
-    const dismissPendingToast = () =>
-      page
-        .locator('.transcription-toast')
-        .filter({ hasText: 'Pending alignment started.' })
-        .locator('.transcription-toast-close')
-        .click();
+    // Resolve against the current window after reopening. The toast expires while IPC runs.
+    const pendingToast = () =>
+      page.locator('.transcription-toast').filter({ hasText: 'Pending alignment started.' });
     const before = await textSnapshot();
     expect(before.map(({ text }) => text)).toEqual(['one', 'two']);
     await stubFolderDialog(app, processed);
@@ -99,12 +96,13 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await expect(page.getByRole('menuitem', { name: /version/i })).toHaveCount(0);
     await picker.getByRole('radio', { name: /Processed clip.wav/ }).check();
     await picker.getByRole('button', { name: 'Change transcription media' }).click();
+    await expect(pendingToast()).toBeVisible();
     await expect.poll(pending).toMatchObject({
       targetAssetId: variant.asset.id,
       originalAssetId: original,
       offsetMs: 0,
     });
-    await dismissPendingToast();
+    await expect(pendingToast()).toHaveCount(0);
     const first = before[0]!;
     const card = page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first();
     const editor = card.locator('.timeline-annotation-input');
@@ -162,6 +160,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await trigger.click();
     await picker.getByRole('radio', { name: /take.wav/ }).check();
     await picker.getByRole('button', { name: 'Change transcription media' }).click();
+    await expect(pendingToast()).toBeVisible();
     const bar = page.getByTestId('source-alignment-bar');
     await expect(bar).toBeVisible();
     await expect(bar).toBeFocused({ timeout: 5000 });
@@ -169,7 +168,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await pending())?.offsetMs).toBe(20);
-    await dismissPendingToast();
+    await expect(pendingToast()).toHaveCount(0);
     const body = page.locator('.timeline-annotation-align-source').first();
     await body.click({ trial: true });
     const frame = (await body.boundingBox())!;
