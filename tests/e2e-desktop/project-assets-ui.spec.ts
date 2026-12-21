@@ -276,11 +276,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const assetCard = page.locator('.desktop-asset-item').first();
       await assetCard.click({ position: { x: 4, y: 4 } });
       await expect(assetCard).toBeFocused();
-      await assetCard.locator('.dashboard-entry-menu').hover();
-      await expect(page.locator('.jieyu-icon-tip')).toBeVisible();
+      const entryMenu = assetCard.locator('.dashboard-entry-menu');
+      const tip = page.locator('.jieyu-icon-tip').filter({ hasText: /^(Project actions|项目操作)$/ });
+      // Re-enter from the focused card if the native pointer left during the hover delay.
+      await expect(async () => {
+        await assetCard.hover({ position: { x: 4, y: 4 } });
+        await entryMenu.hover();
+        await expect(entryMenu).toHaveCSS('opacity', '1');
+        await expect(tip).toBeVisible({ timeout: 2500 });
+      }).toPass({ timeout: 10000 });
+      await expect(assetCard).toBeFocused();
       await expect(assetCard).toHaveCSS('box-shadow', 'none');
       await capturePanelThemes(assetCard, 'asset-card-actions');
-      const entryMenu = assetCard.locator('.dashboard-entry-menu');
       await entryMenu.press('Enter');
       const actions = page.getByRole('menu');
       await expect(actions.getByRole('menuitem').nth(3)).toBeVisible();
