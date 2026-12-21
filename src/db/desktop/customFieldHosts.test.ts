@@ -113,12 +113,14 @@ describe('custom field hosts', () => {
     expect(replaceSettings(db, 'p1', { characterVariantLines: 'keep' })).toEqual({
       characterVariantLines: 'keep',
     });
+    const reuse = {
+      name: { zh: '再来' },
+      sourceType: 'built-in-reviewed',
+      iso6393: 'eng',
+    } as const;
+    expect(() => ensureProjectLanguage(db, reuse)).toThrow('language choice required');
     expect(
-      ensureProjectLanguage(db, {
-        name: { zh: '再来' },
-        sourceType: 'built-in-reviewed',
-        iso6393: 'eng',
-      }).id,
+      ensureProjectLanguage(db, { ...reuse, intent: 'reuse', existingId: language.id }).id,
     ).toBe(language.id);
 
     expect(() => project.manuscripts.create({ title: { und: '新' }, mediaId: media.id })).toThrow(
