@@ -1,3 +1,4 @@
+import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
@@ -753,14 +754,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(count).toHaveCount(0);
             await expect(add).toHaveCSS('height', '32px');
             await expect(add).toHaveCSS('padding-right', '12px');
-            expect(
-              await add.evaluate((el) =>
-                Math.abs(
-                  el.parentElement!.getBoundingClientRect().right -
-                    el.getBoundingClientRect().right,
-                ),
-              ),
-            ).toBeLessThan(1);
+            await expectRecordAppendPosition(add, false);
+            await capturePanelThemes(workspace, 'info-usage-empty');
             await add.press('Enter');
             await expect(groups.locator('input[type=number]').first()).toBeFocused();
             await expect(add).toBeDisabled();
@@ -779,6 +774,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(current).toHaveCSS('font-size', '14px');
             await expect(current.locator('.directory-node')).toHaveCSS('font-size', '16px');
             await expect(current.locator('small')).toHaveCSS('font-size', '13px');
+            await expectRecordAppendPosition(add, true);
             await capturePanelThemes(workspace, 'info-usage-saved');
             const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
             await expect(add).toBeVisible();

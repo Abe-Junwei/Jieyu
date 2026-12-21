@@ -290,6 +290,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(asset.locator('#capture-startDate-error')).toContainText(
         /日期不存在|does not exist/,
       );
+      const dateError = asset.locator('#capture-startDate-error');
+      await expect(dateError).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(dateError).toHaveCSS('border-top-width', '0px');
+      await expect(dateError).toHaveCSS('padding-left', '0px');
+      await expect(captureDate).toHaveAttribute('aria-describedby', 'capture-startDate-error');
       await captureDate.focus();
       await capturePanelThemes(
         asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }),

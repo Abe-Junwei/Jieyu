@@ -331,12 +331,7 @@
 }
 .directory-tools {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  justify-content: flex-start;
 }
 .observation-table {
   border-collapse: collapse;
@@ -410,7 +405,7 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.directory-groups .directory-tools + form .dialog-field {
+.directory-groups form:has(+ .directory-tools) .dialog-field {
   scroll-margin-block: 84px;
 }
 .metric-scroll {

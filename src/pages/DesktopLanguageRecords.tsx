@@ -159,21 +159,12 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               title={t(locale, `app.directory.${k}`)}
               caption={rows.length ? count : ''}
             >
-              <div className="directory-tools">
+              {!inline && rows.length > 0 && (
                 <span>
-                  {!inline && count}
-                  {!inline && years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
+                  {count}
+                  {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
                 </span>
-                <PanelButton
-                  disabled={!!editing}
-                  variant="subtle"
-                  icon="Plus"
-                  id={'observation-' + k}
-                  onClick={() => open(k)}
-                >
-                  {t(locale, 'app.directory.addRecord')}
-                </PanelButton>
-              </div>
+              )}
               {inline && kind === k ? (
                 <ObservationEditor
                   key={version}
@@ -190,6 +181,17 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                   </fieldset>
                 )
               )}
+              <div className="directory-tools">
+                <PanelButton
+                  disabled={!!editing}
+                  variant="subtle"
+                  icon="Plus"
+                  id={'observation-' + k}
+                  onClick={() => open(k)}
+                >
+                  {t(locale, 'app.directory.addRecord')}
+                </PanelButton>
+              </div>
             </Section>
           );
         })}

@@ -646,9 +646,6 @@
   color: var(--text-primary);
   text-decoration: underline;
 }
-.info-workspace .directory-tools:has(> :only-child) {
-  justify-content: flex-end;
-}
 @container detail (width < 56em) {
   .place-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));

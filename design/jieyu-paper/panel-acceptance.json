@@ -5682,8 +5682,7 @@
       "focused": 2
     },
     "files": {
-      "src/pages/DesktopAssetSensitivity.tsx": "930d97981efad16e",
-      "src/styles/pages/desktop-project-assets.css": "1d8cfb1796effa9a"
+      "src/pages/DesktopAssetSensitivity.tsx": "930d97981efad16e"
     },
     "keyboard": "Shift+F10 从资料标题打开菜单，用 Esc 关闭弹窗。",
     "error": "目录刷新失败时类别待核实，重试后更新。同原件其他记录显示提示，不重复计数。",
@@ -8717,22 +8716,102 @@
     ]
   },
   {
-    "scope": "info-role-focus",
+    "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T15:24:00.618Z",
+    "capturedAt": "2026-12-21T23:43:12.085Z",
     "light": {
-      "image": "296e2225781eaf6f",
-      "focused": 22
+      "image": "f7f9b82d27984f6d",
+      "focused": 17
     },
     "dark": {
-      "image": "359fc1fc88ec2ce0",
-      "focused": 22
+      "image": "5918b930f0412dd0",
+      "focused": 17
     },
     "files": {
-      "src/styles/pages/project-info-workspace.css": "4be9064886eb2926"
+      "src/styles/pages/project-info-workspace.css": "1769c748a543b33b"
     },
-    "keyboard": "正字法角色选择框用 Space 展开，Esc 关闭，检查标题下的焦点阴影。切换工作语言和对象语言时核对默认开关。",
-    "error": "方案改名草稿未保存时默认开关禁用。恢复原名后可以操作。"
+    "keyboard": "四组的添加记录在标题或最后一条记录下方靠左。键盘新增、取消回到入口，窄栏保留表格滚动和编辑焦点。",
+    "error": "负数定位人数输入框，取消后保留原记录。编辑中禁止重复添加。",
+    "related": [
+      {
+        "scope": "info-role-focus",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:24:00.618Z",
+        "light": {
+          "image": "296e2225781eaf6f",
+          "focused": 22
+        },
+        "dark": {
+          "image": "359fc1fc88ec2ce0",
+          "focused": 22
+        }
+      },
+      {
+        "scope": "info-usage-empty",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.079Z",
+        "light": {
+          "image": "f8c6fa8ed673142c",
+          "focused": 10
+        },
+        "dark": {
+          "image": "bd92d1398eb1f9fe",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.083Z",
+        "light": {
+          "image": "e2727af39ea82eb4",
+          "focused": 12
+        },
+        "dark": {
+          "image": "61a590fdcae47d1c",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "info-usage-editor",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.077Z",
+        "light": {
+          "image": "497613670110184b",
+          "focused": 17
+        },
+        "dark": {
+          "image": "8fbe5654a50f63ec",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-edit-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.075Z",
+        "light": {
+          "image": "dc394a0d8a448632",
+          "focused": 10
+        },
+        "dark": {
+          "image": "86efbb114ddfab11",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.081Z",
+        "light": {
+          "image": "948c872de3dab455",
+          "focused": 8
+        },
+        "dark": {
+          "image": "56f01b3dc9c19ace",
+          "focused": 8
+        }
+      }
+    ]
   },
   {
     "files": {
@@ -8849,21 +8928,21 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "b20b131a8639cf57"
+      "src/pages/DesktopLanguageRecords.tsx": "3359afd9c919b9c5"
     },
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T23:30:05.890Z",
+    "capturedAt": "2026-12-21T23:43:12.085Z",
     "light": {
-      "image": "591402869b0da762",
+      "image": "f7f9b82d27984f6d",
       "focused": 17
     },
     "dark": {
-      "image": "2ed2247f26cf70f0",
+      "image": "5918b930f0412dd0",
       "focused": 17
     },
-    "keyboard": "四组在正文首行右侧提供添加记录，常规按钮 32px，左右内距 12px。键盘进入编辑、取消后恢复滚动与焦点。",
-    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
+    "keyboard": "四组的添加记录在标题或最后一条记录下方靠左。键盘新增、取消回到入口，窄栏保留表格滚动和编辑焦点。",
+    "error": "负数定位人数输入框，取消后保留原记录。编辑中禁止重复添加。",
     "related": [
       {
         "scope": "token-research",
@@ -8892,41 +8971,67 @@
         }
       },
       {
+        "scope": "info-usage-empty",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.079Z",
+        "light": {
+          "image": "f8c6fa8ed673142c",
+          "focused": 10
+        },
+        "dark": {
+          "image": "bd92d1398eb1f9fe",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.083Z",
+        "light": {
+          "image": "e2727af39ea82eb4",
+          "focused": 12
+        },
+        "dark": {
+          "image": "61a590fdcae47d1c",
+          "focused": 12
+        }
+      },
+      {
         "scope": "info-usage-editor",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T23:30:05.886Z",
+        "capturedAt": "2026-12-21T23:43:12.077Z",
         "light": {
-          "image": "8780f5f5a6d2c2eb",
+          "image": "497613670110184b",
           "focused": 17
         },
         "dark": {
-          "image": "1365cd4b68b717ee",
+          "image": "8fbe5654a50f63ec",
           "focused": 17
         }
       },
       {
         "scope": "info-edit-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T23:30:05.884Z",
+        "capturedAt": "2026-12-21T23:43:12.075Z",
         "light": {
-          "image": "5fc3654e71572036",
+          "image": "dc394a0d8a448632",
           "focused": 10
         },
         "dark": {
-          "image": "f19be5f618d5574c",
+          "image": "86efbb114ddfab11",
           "focused": 10
         }
       },
       {
         "scope": "info-usage-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T23:30:05.888Z",
+        "capturedAt": "2026-12-21T23:43:12.081Z",
         "light": {
-          "image": "9318007820c5ecbc",
+          "image": "948c872de3dab455",
           "focused": 8
         },
         "dark": {
-          "image": "59dec4cf4fe31e2c",
+          "image": "56f01b3dc9c19ace",
           "focused": 8
         }
       }
@@ -9070,58 +9175,84 @@
   },
   {
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "c20667cfdd638246"
+      "src/styles/pages/desktop-language-directory.css": "b02937ba8e204802"
     },
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:32:47.582Z",
+    "capturedAt": "2026-12-21T23:43:12.085Z",
     "light": {
-      "image": "bc8964727631336d",
+      "image": "f7f9b82d27984f6d",
       "focused": 17
     },
     "dark": {
-      "image": "85e14fe74767446a",
+      "image": "5918b930f0412dd0",
       "focused": 17
     },
-    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
-    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
+    "keyboard": "四组的添加记录在标题或最后一条记录下方靠左。键盘新增、取消回到入口，窄栏保留表格滚动和编辑焦点。",
+    "error": "负数定位人数输入框，取消后保留原记录。编辑中禁止重复添加。",
     "related": [
+      {
+        "scope": "info-usage-empty",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.079Z",
+        "light": {
+          "image": "f8c6fa8ed673142c",
+          "focused": 10
+        },
+        "dark": {
+          "image": "bd92d1398eb1f9fe",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.083Z",
+        "light": {
+          "image": "e2727af39ea82eb4",
+          "focused": 12
+        },
+        "dark": {
+          "image": "61a590fdcae47d1c",
+          "focused": 12
+        }
+      },
       {
         "scope": "info-usage-editor",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "capturedAt": "2026-12-21T23:43:12.077Z",
         "light": {
-          "image": "9edc67813f7271fd",
+          "image": "497613670110184b",
           "focused": 17
         },
         "dark": {
-          "image": "86ace5c96817923b",
+          "image": "8fbe5654a50f63ec",
           "focused": 17
         }
       },
       {
         "scope": "info-edit-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "capturedAt": "2026-12-21T23:43:12.075Z",
         "light": {
-          "image": "3e38eb69bc34bd85",
+          "image": "dc394a0d8a448632",
           "focused": 10
         },
         "dark": {
-          "image": "97e13f095f026c62",
+          "image": "86efbb114ddfab11",
           "focused": 10
         }
       },
       {
         "scope": "info-usage-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "capturedAt": "2026-12-21T23:43:12.081Z",
         "light": {
-          "image": "5d6900c6c3a78dbc",
+          "image": "948c872de3dab455",
           "focused": 8
         },
         "dark": {
-          "image": "46ffc37230d0a138",
+          "image": "56f01b3dc9c19ace",
           "focused": 8
         }
       }
@@ -9277,5 +9408,38 @@
         }
       }
     ]
+  },
+  {
+    "files": {
+      "src/styles/pages/desktop-project-assets.css": "6972ba3a6f72c720"
+    },
+    "scope": "capture-form",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T23:43:12.071Z",
+    "light": {
+      "image": "a23f7650c77d3d63",
+      "focused": 14
+    },
+    "dark": {
+      "image": "c5bdbeb0e4acee83",
+      "focused": 14
+    },
+    "related": [
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:43:12.068Z",
+        "light": {
+          "image": "09d0abf96a811451",
+          "focused": 2
+        },
+        "dark": {
+          "image": "08cb579f4d91caa5",
+          "focused": 2
+        }
+      }
+    ],
+    "keyboard": "采集日期失焦后显示错误，收起分组再保存会展开并回焦。更正闰日后重启读回。",
+    "error": "输入未完成时不提前报错。非法日期保留原值，字段提示无警告框背景和边框，换行后左对齐。"
   }
 ]

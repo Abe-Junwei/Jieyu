@@ -1,3 +1,4 @@
+import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
 import { expectThemeColor } from './appearance-color';
 import { expectInlineChoices } from './inline-choice-layout';
@@ -2366,8 +2367,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         ] as const) {
           {
             const add = editor.locator('#observation-' + kind);
-            if (!(await add.isVisible()))
-              await add.locator('xpath=ancestor::details').locator('summary').click();
+            const section = add.locator('xpath=ancestor::details');
+            if (!(await add.isVisible())) await section.locator('summary').click();
+            await expectRecordAppendPosition(add, source === 'B');
             await add.click();
           }
           await editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)').fill('2025');
