@@ -74,11 +74,11 @@ export async function ensureIso6393SeedsLoaded(): Promise<void> {
       if (!Array.isArray(rows) || rows.length === 0) {
         throw new Error('Invalid seed payload');
       }
-      iso639_3SeedsCache = rows.map(materializeIso639_3Seed);
-      iso639_3SeedMapCache = new Map(iso639_3SeedsCache.map((entry) => [entry.iso6393, entry] as const));
-      invalidateIso6393Derived?.();
+      hydrateIso6393SeedsFromRows(rows);
     } catch (error) {
-      log.warn('failed to load seed JSON; ISO name resolution will be limited until reload', { err: error });
+      log.warn('failed to load seed JSON; ISO name resolution will be limited until reload', {
+        err: error,
+      });
       iso639_3SeedsCache = [];
       iso639_3SeedMapCache = new Map();
       invalidateIso6393Derived?.();
@@ -89,10 +89,12 @@ export async function ensureIso6393SeedsLoaded(): Promise<void> {
   await iso6393LoadPromise;
 }
 
-/** Test-only: inject rows without going through fetch. */
-export function hydrateIso6393SeedsFromRowsForTests(rows: readonly Iso639_3SeedRow[]): void {
+/** Share seed hydration between renderer fetch and desktop files. */
+export function hydrateIso6393SeedsFromRows(rows: readonly Iso639_3SeedRow[]): void {
   iso639_3SeedsCache = rows.map(materializeIso639_3Seed);
-  iso639_3SeedMapCache = new Map(iso639_3SeedsCache.map((entry) => [entry.iso6393, entry] as const));
+  iso639_3SeedMapCache = new Map(
+    iso639_3SeedsCache.map((entry) => [entry.iso6393, entry] as const),
+  );
   invalidateIso6393Derived?.();
 }
 

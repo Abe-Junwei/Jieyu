@@ -19,6 +19,7 @@ import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { setImportLanguageCatalogRoot } from '../src/desktop/importLanguageCatalog';
 import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerWorkspaceViewIpc } from './workspaceViewIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
@@ -612,11 +613,13 @@ function registerIpc(ffmpeg: string | null): void {
     onProjectOpened(opened.sessionId);
     return rememberOpened(opened);
   });
+  const languageRoot = app.isPackaged
+    ? path.join(app.getAppPath(), 'dist/data/language-support')
+    : path.join(process.cwd(), 'public/data/language-support');
+  setImportLanguageCatalogRoot(languageRoot);
   registerProjectCreationIpc(
     app.getPath('userData'),
-    app.isPackaged
-      ? path.join(app.getAppPath(), 'dist/data/language-support')
-      : path.join(process.cwd(), 'public/data/language-support'),
+    languageRoot,
     trustedHelpSender,
     onProjectOpened,
     rememberOpened,

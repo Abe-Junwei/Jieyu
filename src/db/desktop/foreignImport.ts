@@ -13,6 +13,7 @@ import { insertManuscriptLanguages } from './projectLanguages';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { ensureImportLanguageCatalog } from '../../desktop/importLanguageCatalog';
 import { importFromEaf } from '../../services/eaf/eafImport';
 import { importFromFlextext } from '../../services/FlexService';
 import { importFromTextGrid } from '../../services/TextGridService';
@@ -729,6 +730,7 @@ function eafTiers(
   xml: string,
   file: string,
 ): { tiers: Tier[]; audio: string[]; unprojected: ImportNotice[] } {
+  ensureImportLanguageCatalog();
   const parsed = importFromEaf(xml);
   const unprojected = lossNotices(parsed.losses);
   for (const media of parsed.secondaryMedia ?? []) {
