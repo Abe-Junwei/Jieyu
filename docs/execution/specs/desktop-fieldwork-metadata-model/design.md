@@ -1330,3 +1330,9 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 - 候选 51 用 formatFreeze.test.ts 对照正式结构摘要、表和版本，校验不兼容库拒开与字节不变。projectMetadata.test.ts 核对停用活动桥、回收层改桥来源整笔回滚。fieldworkBatchAssets.test.ts 覆盖资料引用下取消最后角色、完整性检查和缺失角色时整步重做拒绝。历史注册门禁 265 方法、296 场景，0 待登记，0 违规。以上均为本地合成项目证据，未冻结格式。
 
 本地实施提交 `2509ccc49`。基于 2e2a03816 的扩大回归 78 文件 1068 项，补充正式结构、完整性与表单回归 8 文件 169 项。追加最后角色反例后，最终变更回归 15 文件 236 项。各组有重叠，不累计。historyCoverage.test.ts 单跑 385 项通过。独立复核发现的双端日期误定位已修复并复审通过。全量 CI、实体机输入及发布验收不在这些计数内。
+
+#### 三批本地补验（2026-12-21）
+
+- 正式候选 51 建合成库，沿用项目会话和实际表约束。projectMetadata.test.ts 中 joint closeout 分别验同 ISO 与无编码的同名节点、双角色默认值、两方案、跨语言错绑及删除拒绝、改名与回放、重开按 ID 读回。另验两个年份的 SQL 与 RPC 边界和旧文本身份键拒绝。生产 src 和 electron 未检出 dialects_json、vernaculars_json、variety_role 或 varietyRole 的读取。新建库证据不覆盖旧包迁移。
+- 反例为层绑定撤销后直接用 SQL 停用桥或换源，外键仍完整，原实现两例均错误允许重做。正常修改桥规则的入口不提供这两种操作。layerHistory.ts 在同一事务恢复层和语言成员后检查受影响层（含回收层）的桥状态和默认语言方案。修复后两例均拒绝，层和历史栈不动。还原有效桥后可重试并重开读回。fieldworkBatchAssets.test.ts 从外部引用出现前的基线核对最后角色保护。
+- 桌面表单联验见[面板记录](../desktop-fieldwork-metadata-panels/design.md#三批本机补验)。历史在同会话逐步撤销重做，关闭会话后核对持久值。格式冻结和同一干净发布候选上的复验仍按[共享检查](tasks.md#共享检查)执行。

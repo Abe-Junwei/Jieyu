@@ -706,7 +706,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 [desktop-flow](../../../../.github/workflows/electron-smoke.yml)增加单独的开启场景，不影响原有关闭场景。按第 3 批环境将 `VITE_DESKTOP_DASHBOARD_V1_ENABLED` 设为 1，运行 `npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment'`。本地另开主题与焦点采集复核亮暗。旧入口分别在 Dashboard 1 和 0 下按表内名称筛选。使用指南见[人物档案](../../../../user-guide/src/getting-started.md#participants)和[会话人](../../../../user-guide/src/transcription-segments.md#interlocutors)。
 
-**放行边界**。本机自动化通过。原生输入法候选窗选词及真实研究语料未手测，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。系统输入法待在中文输入源下核对搜索框组词、方向键选词和 Enter 提交候选均不触发人物指派。保留公共布局默认开启、参与者和会话人入口默认关闭。格式 50、51 均不冻结。
+**放行边界**。本机自动化通过。本批当时未手测原生输入法候选窗选词及真实研究语料，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。后续中文输入源组词、方向键与回车保护见[三批本机补验](#三批本机补验)。保留公共布局默认开启、参与者和会话人入口默认关闭。格式 50、51 均不冻结。
 
 ### 人物档案手测整改（2026-12-20）
 
@@ -848,7 +848,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 | FIELDWORK_PANELS 与 PARTICIPANTS 关闭 | Dashboard browse、project creation form 3 项，核对回退入口。 |
 | 主题与焦点复验 | JIEYU_PANEL_THEME_AUDIT=1 和 JIEYU_PANEL_FOCUS_AUDIT=1。批量中英与单项英文，更新 4 组指纹。独立检查 16 张列表、替换摘要、冲突截图，800×600、140% 字号下保留页脚与重读入口。桌面验证移除角色，移除整个人物另有组件反例。 |
 
-系统输入法候选窗、VoiceOver、跨平台、真实地图服务与发行包仍待专项验证。未改变功能开关默认值。
+系统输入法行为见下方补验，候选窗外观、VoiceOver、跨平台、真实地图服务与发行包仍待专项验证。未改变功能开关默认值。
 
 ### 三批本机补验
 
