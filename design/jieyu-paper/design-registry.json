@@ -553,7 +553,7 @@
     {
       "scope": "desktop/fieldwork-f2c-layer-only-review",
       "status": "candidate",
-      "basis": "2026-12-21 按 ADR-0197 与面板 §6.14 补第二批亮暗交互。沿用原文层语段，项目字段为示例。保留 308:1544 及常规预览。未实施。",
+      "basis": "2026-12-21 按 ADR-0197 与面板 §6.14 补第二批亮暗交互。沿用原文层语段，项目字段为示例。保留 308:1544 及常规预览。预览过期用警告色。新层字段采用 48px 公共表单折叠头，补收起待填和引用错误两种状态。未实施。",
       "question": "是否采用同宿主同目标另名提示、预览内仅补新层必填字段、字段修改后重新预览的交互？",
       "resumeWhen": "用户确认后再登记采用。核对主按钮交互和原型返回路径后才可签收开工门槛。",
       "nodes": [
@@ -578,7 +578,11 @@
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148160"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148231"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148277"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148323"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148323"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148513"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148595"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148674"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148756"}
       ]
     },
     {
