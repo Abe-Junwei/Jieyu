@@ -7396,7 +7396,6 @@
     "files": {
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
       "src/pages/DesktopProjectRow.tsx": "8e04a40419fa0736",
-      "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
       "src/pages/DesktopRecentProjectsPage.tsx": "846a473a6b6a5a2c",
       "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588",
       "src/pages/DesktopProjectClose.tsx": "e46f0b65f6a7bc33",
@@ -8192,5 +8191,23 @@
         "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。"
       }
     ]
+  },
+  {
+    "scope": "project-release-retry",
+    "spec": "tests/e2e-desktop/project-close.spec.ts",
+    "capturedAt": "2026-12-21T04:27:15.774Z",
+    "light": {
+      "image": "a647ba291397493c",
+      "focused": 1
+    },
+    "dark": {
+      "image": "9a3162cfbaf2cf64",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopProjectSidebar.tsx": "56fd20a6ad346e91"
+    },
+    "keyboard": "macOS 关闭窗口再激活后，焦点落在重试释放按钮。核对亮暗主题的焦点环。",
+    "error": "模拟锁释放失败，恢复后在新窗口重试，核对锁已解除并从最近项目重新打开，取得新会话。"
   }
 ]

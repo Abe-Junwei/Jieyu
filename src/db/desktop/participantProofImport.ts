@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { durationForImport } from './projectAssetProbe';
+import { assetPreviewDuration } from '../../desktop/mediaQualification';
+import { timingForImport } from './projectAssetProbe';
 import { createMedia } from './media';
 import { registration } from './mediaRegistrationHistory';
 import type { ParticipantEvidence } from './participantTypes';
@@ -63,8 +64,9 @@ function createOriginal(
   name: string,
   source: string | null,
 ): ProofImport {
-  const { digest, mediaQualification: probe } = candidate;
-  const duration = durationForImport(db, candidate);
+  const { digest } = candidate;
+  const timing = timingForImport(db, candidate);
+  const duration = assetPreviewDuration(timing);
   const relpath =
     duration !== undefined ? qualifiedMediaPath(candidate) : 'attachments/objects/' + digest;
   const owned = publishCopy(
@@ -104,7 +106,7 @@ function createOriginal(
   }
   db.prepare(
     'UPDATE project_assets SET display_name=?,source_text=?,media_qualification_status=? WHERE id=?',
-  ).run(name, source, probe?.status ?? null, assetId);
+  ).run(name, source, timing.mediaQualification?.status ?? null, assetId);
   const snapshot = getProjectAsset(db, assetId);
   if (snapshot.asset.display_name !== name || snapshot.asset.source_text !== source)
     throw Error('participant proof readback failed');

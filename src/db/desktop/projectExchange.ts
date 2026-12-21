@@ -498,13 +498,13 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
       insertProjectPayload(project.db, parsed.tables, parsed);
     } catch (error) {
       try {
-        project.close();
+        project.close('temporary');
       } catch {
         // The lock release is best-effort; the new file is still removed below.
       }
       throw error;
     }
-    project.close();
+    project.close('temporary');
   } catch (error) {
     for (const file of written) rmSync(file, { force: true });
     rmSync(target, { force: true });

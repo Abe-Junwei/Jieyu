@@ -559,3 +559,29 @@ it('choosing another project still works when the live project folder was moved 
   };
   expect(result.sessionId).not.toBe(opened.sessionId);
 });
+
+it('stops renewing an identity probe lock after a transient release failure and opens on retry', async () => {
+  const original = openDesktopSession(folder, [folder]);
+  const identity = callDesktopSession(original.sessionId, 'project.get', {});
+  resetDesktopSessions();
+  relocationPicker(async () => folder);
+  const canonical = await fs.realpath(folder);
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  try {
+    const remove = vi.spyOn(nodeFs, 'rmSync').mockImplementationOnce(() => {
+      throw Object.assign(Error('probe release'), { code: 'EIO' });
+    });
+    await expect(invoke('choose-existing-project', null)).rejects.toMatchObject({ code: 'EIO' });
+    remove.mockRestore();
+    expect(liveDesktopSession()).toBeNull();
+    const renew = vi.spyOn(nodeFs, 'utimesSync');
+    vi.advanceTimersByTime(PROJECT_LOCK_STALE_MS * 2);
+    expect(renew).not.toHaveBeenCalled();
+    expect(projectFolderLockedByThisProcess(canonical)).toBe(false);
+    const opened = (await invoke('choose-existing-project', null)) as { sessionId: string };
+    expect(callDesktopSession(opened.sessionId, 'project.get', {})).toEqual(identity);
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});

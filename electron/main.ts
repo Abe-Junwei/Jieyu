@@ -4,6 +4,7 @@ import {
   pendingProjectClose,
   projectTask,
   runProjectTask,
+  runStartupProjectTask,
 } from './projectClose';
 import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
@@ -92,6 +93,7 @@ import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile'
 import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
+  desktopSessionClosing,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -392,6 +394,8 @@ async function readStoredSecret(): Promise<string | null> {
 function handle<T extends unknown[]>(channel: string, listener: (...args: T) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: T) => {
     void event;
+    if (channel === 'desktop:restore-startup-project')
+      return runStartupProjectTask(() => listener(...args));
     if (channel.startsWith('desktop:')) return runProjectTask(() => listener(...args));
     return listener(...args);
   });
@@ -457,7 +461,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
   try {
     identity = readExistingProjectIdentity(folder);
   } finally {
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'temporary');
   }
   const opened = openPreparedDesktopSession(
     folder,
@@ -1146,6 +1150,7 @@ async function openWindow(): Promise<BrowserWindow> {
     void Promise.resolve(pendingProjectClose())
       .then(() => expireAndSweepAttachments(trashFile))
       .finally(() => {
+        if (desktopSessionClosing()) return; // The replacement renderer owns release retry.
         const abandoned = abandonDesktopSession();
         if (abandoned !== null) releaseDesktopMediaSession(abandoned);
       });

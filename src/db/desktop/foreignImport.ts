@@ -191,7 +191,7 @@ function resolvedRole(tier: Tier, roles: Map<string, Role> | undefined): Role | 
 function openOrReuse(folder: string, db: Sqlite | undefined): { db: Sqlite; release: () => void } {
   if (db !== undefined) return { db, release: () => undefined };
   const opened = openProject(folder);
-  return { db: opened.db, release: () => opened.close() };
+  return { db: opened.db, release: () => opened.close('temporary') };
 }
 
 function writeAnnotation(
