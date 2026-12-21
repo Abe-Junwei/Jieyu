@@ -78,6 +78,7 @@ function setup(
             detail={detail}
             initialRole=""
             back={null}
+            onCreate={vi.fn()}
             finish={finish}
             reset={() => {}}
             onParticipantEdit={onParticipantEdit}
@@ -94,6 +95,10 @@ function setup(
   return { finish, navigate };
 }
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+function manageRoles() {
+  click('More actions');
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Manage roles' }));
+}
 it('keeps unassigned profiles visible and stages role changes only on explicit application', async () => {
   const saves: ParticipantSave[] = [];
   const { finish } = setup(async (_session, method, args) => {
@@ -103,13 +108,14 @@ it('keeps unassigned profiles visible and stages role changes only on explicit a
   });
   click('More actions');
   expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    'Manage roles',
     'View materials',
     'Delete profile',
   ]);
   expect(screen.queryByText('Removed from project')).toBeNull();
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   for (const toggle of [false, true]) {
-    click('Manage roles');
+    manageRoles();
     if (toggle) {
       const box = screen.getByRole('checkbox', { name: 'Speaker' });
       fireEvent.click(box);
@@ -118,7 +124,7 @@ it('keeps unassigned profiles visible and stages role changes only on explicit a
     click('Apply to draft');
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   }
-  click('Manage roles');
+  manageRoles();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Speaker' }));
   click('Apply to draft');
   expect(screen.getByText('Unassigned')).toBeVisible();
@@ -178,7 +184,7 @@ it('distinguishes material-only roles from participation without a role and prot
     ],
   });
   expect(screen.getByText('Materials only')).toBeVisible();
-  click('Manage roles');
+  manageRoles();
   expect(screen.getByRole('checkbox', { name: 'Speaker' })).not.toBeChecked();
   click('Cancel');
   click('More actions');

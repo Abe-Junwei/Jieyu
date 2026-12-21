@@ -164,8 +164,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         if (participantsEnabled) {
           await expect(
             page
-              .locator('.participant-directory')
-              .getByRole('button', { name: zh ? '新建' : 'New', exact: true }),
+              .locator('.participant-empty-detail')
+              .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true }),
           ).toBeVisible();
           await capturePanelThemes(panel, 'qing-people');
           await win.evaluate((w) => w.setContentSize(740, 770));
@@ -175,13 +175,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await expect(page.locator('.participant-empty-single')).toBeVisible();
           await scene('people', 'people-narrow');
           await capturePanelThemes(panel, 'qing-people-narrow');
+          await page
+            .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true })
+            .click();
+          await page.locator('.participant-content [data-form-command=cancel]').click();
           await page.evaluate(() =>
             document.documentElement.style.removeProperty('--ui-font-scale'),
           );
           await win.evaluate((w) => w.setContentSize(1420, 900));
         } else {
           await expect(
-            page.getByRole('button', { name: zh ? '新建' : 'New', exact: true }),
+            page.getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true }),
           ).toHaveCount(0);
           await capturePanelThemes(panel, 'qing-readonly');
         }

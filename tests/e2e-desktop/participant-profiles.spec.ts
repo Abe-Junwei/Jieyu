@@ -169,7 +169,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         const code = content.getByLabel(zh ? '参与者编号' : 'Participant ID', { exact: true });
         const search = workspace.getByRole('searchbox');
         const speaker = zh ? '发音人' : 'Speaker';
-        const newProfile = button(zh ? '新建' : 'New');
+        const newProfile = content.getByRole('button', {
+          name: zh ? '新建参与者' : 'New participant',
+          exact: true,
+        });
+        await expect(newProfile).toBeVisible();
+        await expect(workspace.locator('.participant-directory header button')).toBeHidden();
+        await newProfile.click();
+        await expect(content.getByRole('checkbox', { checked: true })).toHaveCount(0);
+        await cancel.click();
         await expect(heading).toHaveText('Nima');
         await checkDirectory(page, (width) =>
           win.evaluate((w, n) => w.setContentSize(n, 960), width),
@@ -180,7 +188,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         const only = zh ? '仅参与材料' : 'Materials only';
         const translator = zh ? '翻译人' : 'Translator';
         await expect(content.locator('.participant-sub')).toContainText(translator);
-        await button(zh ? '管理角色' : 'Manage roles').click();
+        await more.click();
+        await page.getByRole('menuitem', { name: zh ? '管理角色' : 'Manage roles' }).click();
         const roleEditor = page.getByRole('dialog', {
           name: zh ? '管理项目角色' : 'Manage project roles',
         });
@@ -215,6 +224,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await more.click();
         const menu = page.getByRole('menu');
         await expect(menu.getByRole('menuitem')).toHaveText([
+          zh ? '管理角色' : 'Manage roles',
           zh ? '查看参与材料' : 'View materials',
           deleteTitle,
         ]);
@@ -546,7 +556,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await expect(content.getByRole('checkbox', { name: speaker, exact: true })).toBeChecked();
         await cancel.click();
         await expect(heading).toHaveText('Lin');
-        await button(zh ? '管理角色' : 'Manage roles').click();
+        await more.click();
+        await page.getByRole('menuitem', { name: zh ? '管理角色' : 'Manage roles' }).click();
         const roles = page.getByRole('dialog', {
           name: zh ? '管理项目角色' : 'Manage project roles',
         });

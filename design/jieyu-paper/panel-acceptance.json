@@ -439,82 +439,6 @@
     ]
   },
   {
-    "scope": "qing-people",
-    "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:03:06.055Z",
-    "light": {
-      "image": "681f139159454096",
-      "focused": 17
-    },
-    "dark": {
-      "image": "cdddc77a98e57987",
-      "focused": 17
-    },
-    "files": {
-      "src/pages/ParticipantWorkspace.tsx": "7bd37b9dc6af9cd8"
-    },
-    "keyboard": "目录搜索、新建操作可获焦，宽窄窗复用同一按钮。",
-    "error": "过滤无匹配可清空搜索，进入草稿时移除空态。",
-    "related": [
-      {
-        "scope": "material-error",
-        "spec": "tests/e2e-desktop/participant-material-recovery.spec.ts",
-        "light": {
-          "image": "a1359e94f0498e58",
-          "focused": 1
-        },
-        "dark": {
-          "image": "7b9712bdaf175eec",
-          "focused": 1
-        },
-        "capturedAt": "2026-12-20T10:06:07.612Z",
-        "keyboard": "窄窗详情重试恢复标题焦点，键盘可继续浏览。",
-        "error": "详情连续读取失败后可再次重试并恢复真实数据。",
-        "related": [
-          {
-            "scope": "participant-material-only",
-            "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-            "capturedAt": "2026-12-20T02:24:41.395Z",
-            "light": {
-              "image": "e2ccb37f9f24268e",
-              "focused": 16
-            },
-            "dark": {
-              "image": "0d88bc7198ead258",
-              "focused": 16
-            }
-          }
-        ]
-      },
-      {
-        "scope": "qing-people-narrow",
-        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:07.109Z",
-        "light": {
-          "image": "d951a76b5d2a2aae",
-          "focused": 9
-        },
-        "dark": {
-          "image": "06139cfa721908f3",
-          "focused": 9
-        }
-      },
-      {
-        "scope": "ink-people",
-        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:05.734Z",
-        "light": {
-          "image": "3ed982c79a44dbdf",
-          "focused": 17
-        },
-        "dark": {
-          "image": "0785d9fd971d0308",
-          "focused": 17
-        }
-      }
-    ]
-  },
-  {
     "scope": "qing-readonly",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
     "capturedAt": "2026-12-21T11:03:04.526Z",
@@ -6263,8 +6187,7 @@
     "files": {
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
       "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
-      "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536",
-      "src/styles/pages/participant-workspace.css": "b1355dbbd1619613"
+      "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536"
     },
     "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。 逐键输入 0.5，提交错误时定位指定年龄。目录分隔栏用 Home 和 End 调整宽度。",
     "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。 单独的负号不能保存，修正后重启读回小数。授权证明时间超出原件时拦截，重新选择后敏感确认重置。",
@@ -7728,8 +7651,7 @@
     },
     "capturedAt": "2026-12-20T10:06:08.525Z",
     "files": {
-      "src/pages/ParticipantMaterials.tsx": "43808fd3027bbfbe",
-      "src/pages/ParticipantProfile.tsx": "12c6d1a31db38f49"
+      "src/pages/ParticipantMaterials.tsx": "43808fd3027bbfbe"
     },
     "keyboard": "键盘进入材料区域、翻页和返回，页边界焦点移动到可用操作。",
     "error": "窄窗 140% 长英文材料，切页水平归位，恢复后读取六份材料。",
@@ -8776,6 +8698,165 @@
             }
           }
         ]
+      }
+    ]
+  },
+  {
+    "scope": "qing-people",
+    "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+    "capturedAt": "2026-12-21T11:25:34.765Z",
+    "light": {
+      "image": "f632d833fd1bfe4f",
+      "focused": 17
+    },
+    "dark": {
+      "image": "e8fd4b524c830260",
+      "focused": 17
+    },
+    "files": {
+      "src/pages/ParticipantEmpty.tsx": "c58b0a9cf75632c9"
+    },
+    "keyboard": "宽窄窗均可聚焦空态下方的新建参与者按钮。",
+    "error": "窄窗放大至 140% 新建并取消，返回名单。",
+    "related": [
+      {
+        "scope": "qing-people-narrow",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:25:35.266Z",
+        "light": {
+          "image": "c88ab3f0f48161b1",
+          "focused": 9
+        },
+        "dark": {
+          "image": "a122e52d1e10cefd",
+          "focused": 9
+        }
+      },
+      {
+        "scope": "ink-people",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:25:34.531Z",
+        "light": {
+          "image": "df4cfead8abf6d46",
+          "focused": 17
+        },
+        "dark": {
+          "image": "391cead28437072c",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "ink-people-narrow",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:25:35.055Z",
+        "light": {
+          "image": "46d6a6b1a98089e7",
+          "focused": 9
+        },
+        "dark": {
+          "image": "25de4a941d484a7c",
+          "focused": 9
+        }
+      }
+    ]
+  },
+  {
+    "scope": "participant-profile",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-21T11:25:51.170Z",
+    "light": {
+      "image": "70b58eebc02948a6",
+      "focused": 20
+    },
+    "dark": {
+      "image": "58f8e044b233f00e",
+      "focused": 20
+    },
+    "files": {
+      "src/pages/ParticipantProfile.tsx": "02ef8bf677655cbc",
+      "src/pages/ParticipantWorkspace.tsx": "c5b4abcb17bc5bd6",
+      "src/styles/pages/participant-workspace.css": "59e5c51f0a489640"
+    },
+    "keyboard": "详情首行新建，更多菜单支持键盘打开和 Esc 回焦。",
+    "error": "受限档案仍可新建，重复编号阻止创建，角色分组预选可取消。",
+    "related": [
+      {
+        "scope": "participant-more",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:40.889Z",
+        "light": {
+          "image": "6d94f73dce9701f3",
+          "focused": 3
+        },
+        "dark": {
+          "image": "82b809d1c39d7931",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "participant-roles",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:52.753Z",
+        "light": {
+          "image": "959f5533550de1e8",
+          "focused": 15
+        },
+        "dark": {
+          "image": "55e00988767d942f",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "participant-narrow",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:55.009Z",
+        "light": {
+          "image": "0be982339e4cdde9",
+          "focused": 11
+        },
+        "dark": {
+          "image": "3780a3bea9545d06",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "participant-restricted",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:49.887Z",
+        "light": {
+          "image": "e84b2e30dbd84dea",
+          "focused": 10
+        },
+        "dark": {
+          "image": "f31fba41f354819b",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "participant-create",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:50.447Z",
+        "light": {
+          "image": "4bce1ca5ac452ded",
+          "focused": 30
+        },
+        "dark": {
+          "image": "e7c423c3dc714659",
+          "focused": 30
+        }
+      },
+      {
+        "scope": "participant-long",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T11:25:55.279Z",
+        "light": {
+          "image": "637cfca96e7ce352",
+          "focused": 13
+        },
+        "dark": {
+          "image": "b22826cc4d6b51c0",
+          "focused": 13
+        }
       }
     ]
   }

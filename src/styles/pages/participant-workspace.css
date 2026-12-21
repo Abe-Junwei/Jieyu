@@ -103,6 +103,11 @@ aside.participant-directory summary .panel-button svg {
   width: 100%;
   justify-content: space-between;
 }
+@container project (width >= 800px) {
+  .participant-directory header .participant-line > .panel-button {
+    display: none;
+  }
+}
 .participant-role-dialog {
   --dialog-auto-width: 40rem;
 }

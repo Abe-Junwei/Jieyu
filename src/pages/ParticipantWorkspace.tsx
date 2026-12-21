@@ -1,4 +1,4 @@
-import { ParticipantEmpty } from './ParticipantEmpty';
+import { ParticipantCreateButton, ParticipantEmpty } from './ParticipantEmpty';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -173,6 +173,7 @@ export function ParticipantWorkspace(props: Props) {
     />
   );
   const title = t(locale, 'app.projectInfo.participants');
+  const onCreate = () => choose('all');
   const object = id ?? '';
   if (!memory.sections.has(object)) memory.sections.set(object, new Map());
   return (
@@ -192,9 +193,7 @@ export function ParticipantWorkspace(props: Props) {
                 {participantCount(locale, all.length)}
               </small>
             </h2>
-            <PanelButton variant="subtle" icon="Plus" onClick={() => choose('all')}>
-              {t(locale, 'app.participant.add')}
-            </PanelButton>
+            {!empty && <ParticipantCreateButton onCreate={onCreate} />}
           </div>
           <input
             className="input"
@@ -256,7 +255,7 @@ export function ParticipantWorkspace(props: Props) {
           {!rows.length && (
             <p>{t(locale, noMatch ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
           )}
-          {empty && <ParticipantEmpty narrow search={noMatch} />}
+          {empty && <ParticipantEmpty narrow search={noMatch} onCreate={onCreate} />}
         </div>
       </aside>
       <div
@@ -269,7 +268,7 @@ export function ParticipantWorkspace(props: Props) {
       >
         {!detail && back}
         {empty ? (
-          <ParticipantEmpty search={noMatch} />
+          <ParticipantEmpty search={noMatch} onCreate={onCreate} />
         ) : id === undefined ? (
           <p>{t(locale, query ? 'app.participant.noMatch' : 'app.participant.empty')}</p>
         ) : detail === undefined ? (
@@ -284,6 +283,7 @@ export function ParticipantWorkspace(props: Props) {
             <ParticipantProfile
               key={key}
               {...props}
+              onCreate={onCreate}
               back={back}
               detail={detail}
               initialRole={creating ?? ''}
