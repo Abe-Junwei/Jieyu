@@ -84,7 +84,7 @@ describe('fieldwork batch contract', () => {
       expect(() => check({ ...input, ...value })).toThrow();
     const add = { action: 'add', values: ['g'] };
     for (const patch of [
-      { languages: add },
+      { languages: { action: 'replace', values: ['g'] } },
       { capture: add },
       { location: add },
       { extensions: {} },

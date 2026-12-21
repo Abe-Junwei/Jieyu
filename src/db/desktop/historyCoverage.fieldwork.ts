@@ -4,7 +4,7 @@ import { fixture, linkSharedAsset } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import { edit } from './historyCoverage.edit';
 import type { BatchRead, BatchKind } from './fieldworkBatchTypes';
-function setup(kind: BatchKind) {
+function setup(kind: BatchKind, capture = false) {
   const f = fixture();
   const projectId = f.projectScope.slice(8);
   const ids =
@@ -38,6 +38,35 @@ function setup(kind: BatchKind) {
   };
   const scopes = [f.projectScope, f.a.scope, f.b.scope];
   if (kind === 'asset') scopes.push(f.c.scope);
+  if (capture) {
+    const languageId = 'synthetic-fixture-language';
+    const patch = {
+      languages: { action: 'add', values: [languageId] },
+      locationText: { action: 'set', value: 'Site' },
+      capturePeriod: {
+        startDate: { action: 'set', value: { value: '2026-06', precision: 'month' } },
+      },
+    };
+    const expected = {
+      languages: [{ languageId, orthographyId: null }],
+      location: 'Site',
+      date: '2026-06',
+    };
+    const c = edit(
+      f,
+      { projectId, kind, targets, patch, termRevisions: {} },
+      () =>
+        read().map((t) => ({
+          languages: t.languages,
+          location: t.capture?.locationText,
+          date: t.capture?.capturePeriod?.start.date?.value,
+        })),
+      [expected, expected],
+      scopes,
+      'fieldworkBatch',
+    );
+    return { f, c };
+  }
   const c = edit(
     f,
     params,
@@ -58,14 +87,19 @@ export const coverageScenarios = {
     };
     expect(verify(readEffect(f, input))).toEqual(f.call('fieldwork.read', input));
   },
+  'fieldwork.batch|capture|desktop:call': (verify) => {
+    const { f, c } = setup('asset', true);
+    const result = verify<unknown>(c.effect);
+    c.check(() => expect(f.call('fieldwork.batch', c.effect.input)).toEqual(result));
+  },
   'fieldwork.batch|asset|desktop:call': (verify) => {
     const { f, c } = setup('asset');
-    const result = verify(c.effect);
+    const result = verify<unknown>(c.effect);
     c.check(() => expect(f.call('fieldwork.batch', c.effect.input)).toEqual(result));
   },
   'fieldwork.batch|manuscript|desktop:call': (verify) => {
     const { f, c } = setup('manuscript');
-    const result = verify(c.effect);
+    const result = verify<unknown>(c.effect);
     c.check(() => expect(f.call('fieldwork.batch', c.effect.input)).toEqual(result));
   },
 } satisfies Record<string, (verify: VerifyCoverageEffect) => void | Promise<void>>;

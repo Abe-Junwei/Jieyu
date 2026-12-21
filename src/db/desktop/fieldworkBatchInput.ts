@@ -4,7 +4,9 @@ import type {
   BatchInput,
   BatchKind,
   BatchSelection,
+  BatchScalar,
 } from './fieldworkBatchTypes';
+import type { CaptureDate } from './capturePeriod';
 import type { MaterialPerson } from './materialTypes';
 
 export class BatchError extends Error {
@@ -105,6 +107,68 @@ function action<T>(
   if (values.length === 0) invalid();
   return { action: row.action, values };
 }
+function scalar<T>(raw: unknown, parse: (value: unknown) => T): BatchScalar<T> | undefined {
+  const row = record(raw, ['action', 'value']);
+  if (row.action === 'set') return { action: 'set', value: parse(row.value) };
+  if (Object.prototype.hasOwnProperty.call(row, 'value')) invalid();
+  if (row.action === 'keep') return undefined;
+  if (row.action === 'clear') return { action: 'clear' };
+  invalid();
+}
+function date(raw: unknown): CaptureDate {
+  const { value, precision } = record(raw, ['value', 'precision']);
+  if (
+    typeof value !== 'string' ||
+    (precision !== 'year' && precision !== 'month' && precision !== 'day')
+  )
+    invalid();
+  return { value, precision };
+}
+function assetFields(fields: Record<string, unknown>, patch: BatchInput['patch']) {
+  if ('languages' in fields) {
+    const change = action(fields.languages, ids);
+    if (change && change.action !== 'keep') {
+      if (change.action !== 'add') invalid();
+      patch.languages = { action: 'add', values: change.values };
+    }
+  }
+  if ('locationText' in fields) {
+    const change = scalar(fields.locationText, (v) =>
+      typeof v === 'string' && v.trim() !== '' && !v.includes('\0') ? v : invalid(),
+    );
+    if (change) patch.locationText = change;
+  }
+  if ('coordinates' in fields) {
+    const change = scalar(fields.coordinates, (v) => {
+      const { latitude, longitude } = record(v, ['latitude', 'longitude']);
+      if (
+        typeof latitude !== 'number' ||
+        typeof longitude !== 'number' ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+      )
+        invalid();
+      return { latitude, longitude };
+    });
+    if (change) patch.coordinates = change;
+  }
+  if ('capturePeriod' in fields) {
+    const input = record(fields.capturePeriod, ['startDate', 'endDate', 'range']);
+    const period: NonNullable<BatchInput['patch']['capturePeriod']> = {};
+    for (const key of ['startDate', 'endDate'] as const)
+      if (key in input) {
+        const change = scalar(input[key], date);
+        if (change) period[key] = change;
+      }
+    if ('range' in input) {
+      if (typeof input.range !== 'boolean') invalid();
+      period.range = input.range;
+    }
+    if (Object.keys(period).length > 0) patch.capturePeriod = period;
+  }
+}
 export function checkBatchInput(raw: unknown): BatchInput {
   const input = record(raw, [
     'projectId',
@@ -115,7 +179,13 @@ export function checkBatchInput(raw: unknown): BatchInput {
     'patch',
   ]);
   const patch: BatchInput['patch'] = {};
-  const fields = record(input.patch, ['people', 'genres', 'keywords']);
+  const base = ['people', 'genres', 'keywords'];
+  const asset = kind(input.kind) === 'asset';
+  const fields = record(
+    input.patch,
+    asset ? [...base, 'languages', 'capturePeriod', 'coordinates', 'locationText'] : base,
+  );
+  if (asset) assetFields(fields, patch);
   const used = new Set<string>();
   if (Object.prototype.hasOwnProperty.call(fields, 'people')) {
     const change = action(fields.people, people);

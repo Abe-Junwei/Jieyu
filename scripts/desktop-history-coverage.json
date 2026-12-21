@@ -331,7 +331,8 @@
     "materialTerms.remove": ["materialTerms.remove|unused|desktop:call"],
     "fieldwork.batch": [
       "fieldwork.batch|asset|desktop:call",
-      "fieldwork.batch|manuscript|desktop:call"
+      "fieldwork.batch|manuscript|desktop:call",
+      "fieldwork.batch|capture|desktop:call"
     ],
     "fieldwork.read": ["fieldwork.read|selection|desktop:call"]
   },
@@ -3021,6 +3022,15 @@
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.read.run",
       "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fieldwork.ts"
+    },
+    "fieldwork.batch|capture|desktop:call": {
+      "method": "fieldwork.batch",
+      "branch": "capture",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.batch.run",
+      "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.fieldwork.ts"
     }
@@ -9303,8 +9313,8 @@
       "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
     },
     "src/db/desktop/fieldworkBatchHistory.ts#advance|commit:run": {
-      "count": 1,
-      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+      "count": 3,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
     },
     "src/db/desktop/fieldworkBatchHistory.ts#verifyTarget|domain-call:same": {
       "count": 2,
@@ -9385,6 +9395,46 @@
     "src/db/desktop/projectAssetHistory.ts#replayAssetChange.unchanged|domain-call:linkContent": {
       "count": 2,
       "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/assetCapturePlan.ts#mergePeriod|domain-call:capturePeriod": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchPlan.ts#planBatchTarget.capture|domain-call:planAssetCapture": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/assetCapture.ts#mergeAssetCapture.next|domain-call:planAssetCapture": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#validateReferences|domain-call:checkLanguages": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#validateReferences|domain-call:values": {
+      "count": 4,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.selection|domain-call:planBatchTarget": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#increment|domain-call:same": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance|domain-call:writeAssetCapture": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance|sql:prepare:29fed5f52398": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance|sql:prepare:75f06113eba4": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
     }
   },
   "decisions": [

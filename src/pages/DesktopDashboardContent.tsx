@@ -1,3 +1,4 @@
+import type { DashboardSelection } from './useDashboardBatchSelection';
 import { DesktopDashboardEntry } from './DesktopDashboardEntry';
 import { Link } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
@@ -17,6 +18,7 @@ import {
 } from './desktopDashboardDisplay';
 
 export function DesktopDashboardContent({
+  selection,
   items,
   view,
   onOpen,
@@ -24,6 +26,7 @@ export function DesktopDashboardContent({
   host,
   sessionId,
 }: {
+  selection?: DashboardSelection | undefined;
   items: OverviewManuscript[];
   view: ProjectContentView;
   onOpen: (item: OverviewManuscript) => void;
@@ -82,7 +85,9 @@ export function DesktopDashboardContent({
       )}
       {view === 'list' && items.length > 0 && (
         <div className="dashboard-columns dashboard-manuscript-columns" aria-hidden="true">
-          <span>{t(locale, 'app.workspace.sort.title')}</span>
+          <span className={selection ? 'dashboard-batch-column' : undefined}>
+            {t(locale, 'app.workspace.sort.title')}
+          </span>
           <span>{t(locale, 'app.workspace.languagesAndRecording')}</span>
           <span>{t(locale, 'app.workspace.sort.activity')}</span>
           <span>{t(locale, 'app.workspace.progressColumn')}</span>
@@ -95,6 +100,7 @@ export function DesktopDashboardContent({
       >
         {items.map((item) => (
           <DesktopDashboardEntry
+            selection={selection}
             key={item.id}
             id={item.id}
             icon={

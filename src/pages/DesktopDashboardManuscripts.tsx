@@ -1,3 +1,5 @@
+import { dashboardTitle } from './desktopDashboardDisplay';
+import { useDashboardBatchSelection } from './useDashboardBatchSelection';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
 import { useRef, type Ref } from 'react';
@@ -27,6 +29,18 @@ export function DesktopDashboardManuscripts({
 }) {
   const locale = useLocale();
   const data = model.overview.data;
+  const batch = useDashboardBatchSelection({
+    host,
+    sessionId,
+    kind: 'manuscript',
+    filter: model.query,
+    select: (ids) =>
+      model.items
+        .filter((item) => ids.has(item.id))
+        .map((item) => ({ id: item.id, name: dashboardTitle(item.title, locale) })),
+    disabled: model.overview.isError || model.overview.isFetching,
+    refresh: model.overview.refetch,
+  });
   const collection = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -39,6 +53,7 @@ export function DesktopDashboardManuscripts({
         sort={model.sorts.manuscripts}
         onSort={(sort) => model.chooseSort('manuscripts', sort)}
       >
+        {batch.button}
         <PanelButton
           ref={createButton}
           size="compact"
@@ -51,6 +66,7 @@ export function DesktopDashboardManuscripts({
           {t(locale, 'app.workspace.newManuscript')}
         </PanelButton>
       </DesktopDashboardToolbar>
+      {batch.dialog}
       <div
         ref={collection}
         className="dashboard-collection"
@@ -65,6 +81,7 @@ export function DesktopDashboardManuscripts({
           scope={JSON.stringify([sessionId, model.view, model.query])}
           order={JSON.stringify(model.items.map((item) => item.id))}
         />
+        {batch.notice}
         <DesktopCollectionState
           query={model.overview}
           total={data?.manuscripts.length}
@@ -73,6 +90,7 @@ export function DesktopDashboardManuscripts({
         />
         {data && (
           <DesktopDashboardContent
+            selection={batch.selection}
             {...{ host, sessionId }}
             items={model.items}
             view={model.view}

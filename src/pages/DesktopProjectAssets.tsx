@@ -1,3 +1,4 @@
+import { useDashboardBatchSelection } from './useDashboardBatchSelection';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
 import { useToast } from '../contexts/ToastContext';
@@ -64,6 +65,18 @@ export function DesktopProjectAssets({
     const frame = requestAnimationFrame(() => importButton.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [model.choosing, model.candidate]);
+  const batch = useDashboardBatchSelection({
+    host,
+    sessionId,
+    kind: 'asset',
+    filter: JSON.stringify([kind, model.query, sort]),
+    select: (ids) =>
+      items
+        .filter((item) => ids.has(item.asset.id))
+        .map(({ asset }) => ({ id: asset.id, name: asset.display_name })),
+    disabled: model.choosing || model.catalog.isError || model.catalog.isFetching,
+    refresh: model.catalog.refetch,
+  });
   const collection = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<{
     item: AssetCatalogItem;
@@ -125,6 +138,7 @@ export function DesktopProjectAssets({
           </select>
         }
       >
+        {batch.button}
         <PanelButton
           ref={importButton}
           size="compact"
@@ -141,6 +155,7 @@ export function DesktopProjectAssets({
           {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
         </PanelButton>
       </DesktopDashboardToolbar>
+      {batch.dialog}
       <div
         ref={collection}
         className="dashboard-collection"
@@ -157,6 +172,7 @@ export function DesktopProjectAssets({
         />
         {model.choosing && <p role="status">{t(locale, 'app.assets.copyingHint')}</p>}
         {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
+        {batch.notice}
         <DesktopCollectionState
           assets
           query={model.catalog}
@@ -166,6 +182,7 @@ export function DesktopProjectAssets({
         />
         {model.catalog.data && (
           <DesktopAssetCollection
+            selection={batch.selection}
             refreshing={model.catalog.isFetching || model.catalog.isError}
             key={JSON.stringify([kind, model.query])}
             items={items}

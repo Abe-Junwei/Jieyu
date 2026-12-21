@@ -213,39 +213,6 @@
     }
   },
   {
-    "scope": "motion-transcripts",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-15T13:25:56.581Z",
-    "light": {
-      "image": "230462c8f2ab5440",
-      "focused": 11
-    },
-    "dark": {
-      "image": "faf6dc2c7593aa15",
-      "focused": 11
-    },
-    "files": {
-      "src/pages/DesktopDashboardManuscripts.tsx": "1808c9f4f5830753"
-    },
-    "keyboard": "切换资料和转写稿并检查焦点，验证标签容器持续挂载。",
-    "error": "切换本身无校验错误，资料读取失败由资料页展示。",
-    "related": [
-      {
-        "scope": "dashboard-tabs",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-15T13:26:00.380Z",
-        "light": {
-          "image": "14359e2c828f9218",
-          "focused": 1
-        },
-        "dark": {
-          "image": "e3df4a6151ae6dab",
-          "focused": 1
-        }
-      }
-    ]
-  },
-  {
     "scope": "dashboard-tabs",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "capturedAt": "2026-12-15T13:26:00.380Z",
@@ -1739,43 +1706,6 @@
     }
   },
   {
-    "scope": "asset-card-actions",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "files": {
-      "src/pages/DesktopDashboardEntry.tsx": "d90305d9ba41bd29"
-    },
-    "keyboard": "空白位置单击聚焦，标题 Space 不打开，Shift+F10 展开菜单，Esc 返回标题。",
-    "error": "复用资料导入重复文件场景，更多按钮无提交。",
-    "capturedAt": "2026-12-12T14:02:52.817Z",
-    "light": {
-      "image": "832b4dca5ad4d7b8",
-      "focused": 2
-    },
-    "dark": {
-      "image": "de8805816f24e024",
-      "focused": 2
-    },
-    "exceptions": {
-      "d6202654f93b1afb": "首页列表与卡片的公共标题使用 dashboard-item-title，单击和 Enter 打开，Space 不打开，焦点复用公共按钮细环。"
-    },
-    "related": [
-      {
-        "scope": "silent-card",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-12T13:56:19.903Z",
-        "light": {
-          "image": "54ccd740114aad1d",
-          "focused": 2
-        },
-        "dark": {
-          "image": "575d5c2ef100334d",
-          "focused": 2
-        },
-        "result": "与导入和建稿一致。"
-      }
-    ]
-  },
-  {
     "scope": "asset-toolbar",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "files": {
@@ -1822,24 +1752,6 @@
         "result": "键盘打开，Esc 返回排序按钮，再选择名称升序。"
       }
     ]
-  },
-  {
-    "scope": "manuscript-card-actions",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "files": {
-      "src/pages/DesktopDashboardContent.tsx": "eb28fe14f7482641"
-    },
-    "keyboard": "空白位置单击聚焦，标题 Space 不打开，Shift+F10 展开菜单，Esc 返回标题。",
-    "error": "仅展开或切换视图，无独立提交错误。",
-    "capturedAt": "2026-12-12T13:44:21.279Z",
-    "light": {
-      "image": "2ff211319b00094b",
-      "focused": 2
-    },
-    "dark": {
-      "image": "eb6eaf78cff550bd",
-      "focused": 2
-    }
   },
   {
     "scope": "layer-actions",
@@ -5570,7 +5482,6 @@
       "focused": 2
     },
     "files": {
-      "src/pages/DesktopProjectAssets.tsx": "ea3099c01d47816d",
       "src/pages/DesktopAssetSensitivity.tsx": "930d97981efad16e",
       "src/styles/pages/desktop-project-assets.css": "1d8cfb1796effa9a"
     },
@@ -6609,94 +6520,6 @@
     "exceptions": {
       "5189020e20cb5e03": "采用稿 406:202 将不可恢复的放弃与保存并列，危险操作使用面板底色与危险文字色细边框，主色填充留给保存并关闭。",
       "ccec2313555f1689": "同一放弃按钮悬停和键盘聚焦均使用危险状态底色，保留公共焦点框和不可用状态。"
-    }
-  },
-  {
-    "scope": "consent-card",
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T09:18:16.896Z",
-    "light": {
-      "image": "ba5e86d814a44d95",
-      "focused": 2
-    },
-    "dark": {
-      "image": "76f7fbb9ed643f6f",
-      "focused": 2
-    },
-    "files": {
-      "src/pages/DesktopAssetCollection.tsx": "6e0edc9e2d226fe8"
-    },
-    "keyboard": "Shift+F10 从资料标题打开菜单，用 Esc 关闭弹窗。",
-    "error": "目录刷新失败时类别待核实，重试后更新。同原件其他记录显示提示，不重复计数。",
-    "related": [
-      {
-        "scope": "consent-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:51.414Z",
-        "light": {
-          "image": "ab71038bbfd0a78e",
-          "focused": 2
-        },
-        "dark": {
-          "image": "2f409be4f9665d17",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-retained-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:24.486Z",
-        "light": {
-          "image": "68159b1d9ec2b449",
-          "focused": 2
-        },
-        "dark": {
-          "image": "07ed3587df86902f",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-retained-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:57.886Z",
-        "light": {
-          "image": "0539b1107d4bad7a",
-          "focused": 2
-        },
-        "dark": {
-          "image": "74c64f260eaf6c51",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-other-record",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:17.998Z",
-        "light": {
-          "image": "d263373e355c15c8",
-          "focused": 1
-        },
-        "dark": {
-          "image": "5e578c2c58a1c624",
-          "focused": 1
-        }
-      },
-      {
-        "scope": "consent-other-record",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:52.030Z",
-        "light": {
-          "image": "0fa94bdc274039bd",
-          "focused": 1
-        },
-        "dark": {
-          "image": "800942ffb54fcada",
-          "focused": 1
-        }
-      }
-    ],
-    "exceptions": {
-      "d6202654f93b1afb": "首页列表与卡片的公共标题使用 dashboard-item-title，单击和 Enter 打开，Space 不打开，焦点复用公共按钮细环。"
     }
   },
   {
@@ -7933,5 +7756,99 @@
     },
     "keyboard": "Enter 打开独立删除，核对选择、删除和取消的焦点。",
     "error": "删除来源仍在使用的体裁时显示错误，返回并保存文稿草稿。"
+  },
+  {
+    "scope": "batch-selection-manuscripts",
+    "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+    "capturedAt": "2026-12-21T05:20:52.012Z",
+    "light": {
+      "image": "464f7a81074afd93",
+      "focused": 14
+    },
+    "dark": {
+      "image": "d23f6cd35e7eb1fd",
+      "focused": 14
+    },
+    "files": {
+      "src/pages/DesktopDashboardManuscripts.tsx": "c275f4b3d4db6742",
+      "src/pages/DesktopDashboardContent.tsx": "4b493128039b89cb",
+      "src/pages/useDashboardBatchSelection.tsx": "88da0e68537df036"
+    },
+    "keyboard": "在稿件网格按空格勾选，取消后回到批量编辑按钮。",
+    "error": "未选择时入口禁用。取消保留勾选，选择消失的整组失效另有组件测试。"
+  },
+  {
+    "scope": "batch-selection-assets",
+    "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+    "capturedAt": "2026-12-21T05:20:52.010Z",
+    "light": {
+      "image": "d0e8a7a5bfd2e97d",
+      "focused": 15
+    },
+    "dark": {
+      "image": "e262e7f2d2efe7a4",
+      "focused": 15
+    },
+    "files": {
+      "src/pages/DesktopDashboardEntry.tsx": "69623867903c5576",
+      "src/pages/DesktopProjectAssets.tsx": "6fe5cdef6ad4ccd7",
+      "src/pages/DesktopAssetCollection.tsx": "bc9f9a4f1b0dc01e"
+    },
+    "keyboard": "资料列表用空格勾选第一行，核对勾选与打开按钮各自的焦点。",
+    "error": "零选择时禁用。联验资料被单项编辑后整批拒绝。"
+  },
+  {
+    "scope": "batch-replace",
+    "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+    "capturedAt": "2026-12-21T05:20:52.011Z",
+    "light": {
+      "image": "4ccbed2cdad40996",
+      "focused": 18
+    },
+    "dark": {
+      "image": "e741d1baf88ba011",
+      "focused": 18
+    },
+    "files": {
+      "src/pages/FieldworkBatchFields.tsx": "7ec2f2f745c8fe3d"
+    },
+    "keyboard": "空格选择人物和角色，展开替换摘要，Esc 后放弃并返回稿件网格。",
+    "error": "空替换不能保存，移除的角色按稿件列出，放弃后保留原角色。"
+  },
+  {
+    "scope": "batch-conflict",
+    "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+    "capturedAt": "2026-12-21T05:20:52.009Z",
+    "light": {
+      "image": "ac137ce4071549a1",
+      "focused": 2
+    },
+    "dark": {
+      "image": "1feefeac5551a8c2",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/FieldworkBatchDialog.tsx": "7fcce21c429fd251"
+    },
+    "keyboard": "冲突后焦点移至重新读取，保留地点草稿，核对页脚键盘焦点。",
+    "error": "保存前改写第二份资料，整批拒绝，重新读取后重新提交。丢失回复与首次查询后只查原操作号。"
+  },
+  {
+    "scope": "batch-place",
+    "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+    "capturedAt": "2026-12-21T05:20:52.023Z",
+    "light": {
+      "image": "7b90e1e3dcb14bf0",
+      "focused": 15
+    },
+    "dark": {
+      "image": "a125418962e3c27b",
+      "focused": 15
+    },
+    "files": {
+      "src/styles/pages/desktop-fieldwork-batch.css": "78a16959be10843f"
+    },
+    "keyboard": "放大字号检查地点与经纬度焦点，页面内滚动后页脚仍可用。",
+    "error": "非法日期与缺失经度禁用保存，修正后可以保存。"
   }
 ]

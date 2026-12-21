@@ -1,3 +1,5 @@
+import { writeAssetCapture, type AssetCapture } from './assetCapture';
+import type { LanguageSelection } from './projectLanguages';
 import { BatchError } from './fieldworkBatchInput';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
@@ -14,7 +16,12 @@ import { editHistory, type HistoryScope } from './sessionHistory';
 import { getProjectIdentity } from './projectIdentity';
 
 type Db = InstanceType<typeof Database>;
-type Side = { digest: string; assetFiles: { assetId: string; file: AssetFile }[] };
+type Side = {
+  capture: AssetCapture | null;
+  languages: LanguageSelection[];
+  digest: string;
+  assetFiles: { assetId: string; file: AssetFile }[];
+};
 type Target = BatchBasis & { material: MaterialChange; before: Side; after: Side };
 export type FieldworkBatchUndo = { projectId: string; targets: Target[]; scopes: HistoryScope[] };
 
@@ -37,7 +44,7 @@ function active(db: Db, target: MaterialTarget) {
       : db.prepare('SELECT 1 FROM manuscripts WHERE id=? AND deleted_at IS NULL');
   return query.get(target.id) !== undefined;
 }
-// Only the relation delta is writable. Fingerprint the rest without retaining private fields.
+// Keep writable fields and file IDs. Fingerprint the rest without retaining private fields.
 export function currentTarget(
   db: Db,
   target: MaterialTarget,
@@ -60,6 +67,8 @@ export function currentTarget(
       side: {
         digest: editDigest('manuscript', { ...own, source: source?.assetId }),
         assetFiles: [],
+        capture: null,
+        languages: [],
       },
     };
   }
@@ -78,7 +87,9 @@ export function currentTarget(
       languages,
     },
     side: {
-      digest: editDigest('asset', { own, capture, languages, links: links.map(linkContent) }),
+      digest: editDigest('asset', { own, links: links.map(linkContent) }),
+      capture: capture ?? null,
+      languages: languages ?? [],
       assetFiles: [{ assetId: id, file }],
     },
   };
@@ -90,8 +101,17 @@ export function checkBasis(actual: BatchBasis, expected: BatchBasis) {
   )
     throw Error('fieldwork target is stale');
 }
-export function advance(db: Db, target: MaterialTarget, basis: BatchBasis) {
-  if (basis.expectedRevision >= Number.MAX_SAFE_INTEGER)
+export function checkLanguages(db: Db, ids: string[]) {
+  for (const id of ids)
+    if (db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(id) === undefined)
+      throw new BatchError('MISSING_LANGUAGE', 'languages');
+}
+// Each actual capture insert, delete or update also advances metadata_revision via trigger.
+function increment(from: Side, to: Side) {
+  return same(from.capture, to.capture) ? 1 : 2;
+}
+export function advance(db: Db, target: MaterialTarget, basis: BatchBasis, from: Side, to: Side) {
+  if (basis.expectedRevision > Number.MAX_SAFE_INTEGER - increment(from, to))
     throw Error('metadata revision is exhausted');
   const statement =
     target.kind === 'asset'
@@ -110,16 +130,41 @@ export function advance(db: Db, target: MaterialTarget, basis: BatchBasis) {
     ).changes !== 1
   )
     throw Error('fieldwork target is stale');
+  if (target.kind === 'asset') {
+    writeAssetCapture(db, target.id, from.capture, to.capture);
+    const has = (side: Side, id: string) => side.languages.some((row) => row.languageId === id);
+    for (const { languageId } of from.languages)
+      if (!has(to, languageId)) {
+        if (
+          db
+            .prepare(
+              'DELETE FROM fieldwork_asset_languages WHERE asset_id=? AND language_id=? AND orthography_id IS NULL',
+            )
+            .run(target.id, languageId).changes !== 1
+        )
+          throw Error('fieldwork language is stale');
+      }
+    for (const { languageId } of to.languages)
+      if (!has(from, languageId)) {
+        db.prepare(
+          'INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES(?,?,NULL)',
+        ).run(target.id, languageId);
+      }
+  }
 }
 export function verifyTarget(
   db: Db,
   target: MaterialTarget,
   basis: BatchBasis,
+  from: Side,
   side: Side,
   relations: MaterialRelations,
 ) {
   const stored = currentTarget(db, target);
-  checkBasis(stored.row, { ...basis, expectedRevision: basis.expectedRevision + 1 });
+  checkBasis(stored.row, {
+    ...basis,
+    expectedRevision: basis.expectedRevision + increment(from, side),
+  });
   if (!same(stored.side, side) || !same(stored.row.relations, relations))
     throw Error('fieldwork readback failed');
   return stored;
@@ -145,19 +190,31 @@ export function replayFieldworkBatch(
     )
   )
     throw Error('fieldwork scope is stale');
+  const destination = forward ? 'after' : 'before';
+  const origin = forward ? 'before' : 'after';
   for (const t of targets) {
+    checkLanguages(
+      db,
+      t[destination].languages.map((row) => row.languageId),
+    );
     const current = currentTarget(db, t.material.target);
     checkBasis(current.row, t);
-    if (!matches(current, t, forward ? 'before' : 'after'))
-      throw Error('fieldwork content is stale');
+    if (!matches(current, t, origin)) throw Error('fieldwork content is stale');
   }
   for (const t of targets) {
     replayMaterial(db, t.material, forward, context);
-    advance(db, t.material.target, t);
+    advance(db, t.material.target, t, t[origin], t[destination]);
   }
-  const destination = forward ? 'after' : 'before';
+
   for (const t of targets) {
-    const { row } = verifyTarget(db, t.material.target, t, t[destination], t.material[destination]);
+    const { row } = verifyTarget(
+      db,
+      t.material.target,
+      t,
+      t[origin],
+      t[destination],
+      t.material[destination],
+    );
     t.expectedRevision = row.expectedRevision;
   }
 }
