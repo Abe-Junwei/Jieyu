@@ -2,13 +2,13 @@
   {
     "scope": "qing-welcome",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:48.509Z",
+    "capturedAt": "2026-12-21T10:53:00.119Z",
     "light": {
-      "image": "7560af0ee94c157f",
+      "image": "6b2e58650f7ec61e",
       "focused": 9
     },
     "dark": {
-      "image": "1995f38a0880d6e0",
+      "image": "44c6375f1c97661d",
       "focused": 9
     },
     "files": {
@@ -21,13 +21,13 @@
   {
     "scope": "qing-trash",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:49.357Z",
+    "capturedAt": "2026-12-21T10:53:00.936Z",
     "light": {
-      "image": "92fb0938a6a63dbd",
+      "image": "27d1cf37c65b4edb",
       "focused": 11
     },
     "dark": {
-      "image": "99b5416045356fbb",
+      "image": "b1e6b24820bbdee9",
       "focused": 11
     },
     "files": {
@@ -39,13 +39,13 @@
       {
         "scope": "qing-backup",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:41:49.088Z",
+        "capturedAt": "2026-12-21T10:53:00.670Z",
         "light": {
-          "image": "5ae0981d6d600783",
+          "image": "87de05b5de6dae81",
           "focused": 11
         },
         "dark": {
-          "image": "9dd92203c60b288d",
+          "image": "aba65c1918efcb32",
           "focused": 11
         }
       }
@@ -54,19 +54,20 @@
   {
     "scope": "qing-project",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:51.179Z",
+    "capturedAt": "2026-12-21T10:53:02.658Z",
     "light": {
-      "image": "29d62b6ddca1c39e",
+      "image": "b03679ca489ce375",
       "focused": 19
     },
     "dark": {
-      "image": "ebbf3bf4501f8312",
+      "image": "ac949f4d41660dd5",
       "focused": 19
     },
     "files": {
       "src/pages/DesktopDashboardManuscripts.tsx": "3cfa1f7564285008",
-      "src/pages/DesktopCollectionState.tsx": "d17d96bfad4f0a12",
-      "src/pages/DesktopDashboardPage.tsx": "92d03f6d5172b6aa"
+      "src/pages/DesktopCollectionState.tsx": "47cba5da22ee83b7",
+      "src/pages/DesktopDashboardPage.tsx": "92d03f6d5172b6aa",
+      "src/styles/pages/desktop-dashboard.css": "2362ae3db34e3d31"
     },
     "keyboard": "搜索、新建文稿和视图操作保留焦点环。",
     "error": "读取、失败与切换时不以空项目覆盖原状态。",
@@ -244,13 +245,13 @@
   {
     "scope": "qing-assets",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:51.463Z",
+    "capturedAt": "2026-12-21T10:53:02.925Z",
     "light": {
-      "image": "d505cb373fab57ba",
+      "image": "a129af81fcb306e5",
       "focused": 20
     },
     "dark": {
-      "image": "fabed67997726519",
+      "image": "30a222a8de34cd94",
       "focused": 20
     },
     "files": {
@@ -262,7 +263,7 @@
   {
     "scope": "qing-missing",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:51.946Z",
+    "capturedAt": "2026-12-21T10:53:03.376Z",
     "light": {
       "image": "ae5e51e3747e4174",
       "focused": 4
@@ -338,13 +339,13 @@
   {
     "scope": "qing-orthography",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:52.326Z",
+    "capturedAt": "2026-12-21T10:53:03.791Z",
     "light": {
-      "image": "3438a060dc33daab",
+      "image": "da35a9f16d281e33",
       "focused": 17
     },
     "dark": {
-      "image": "0a2d099a0760199e",
+      "image": "9e017e6056be5dd7",
       "focused": 17
     },
     "files": {
@@ -356,13 +357,13 @@
   {
     "scope": "qing-people",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:52.594Z",
+    "capturedAt": "2026-12-21T10:53:04.060Z",
     "light": {
-      "image": "9b702a157c26384e",
+      "image": "ee7fb191d394bacb",
       "focused": 17
     },
     "dark": {
-      "image": "4921b174c48a9b40",
+      "image": "cdddc77a98e57987",
       "focused": 17
     },
     "files": {
@@ -400,19 +401,32 @@
             }
           }
         ]
+      },
+      {
+        "scope": "qing-people-narrow",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T10:53:04.318Z",
+        "light": {
+          "image": "f72102aee120e2d1",
+          "focused": 9
+        },
+        "dark": {
+          "image": "06139cfa721908f3",
+          "focused": 9
+        }
       }
     ]
   },
   {
     "scope": "qing-readonly",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:40:58.845Z",
+    "capturedAt": "2026-12-21T10:53:33.909Z",
     "light": {
-      "image": "464a42da9114ff35",
+      "image": "fcdb66284e197066",
       "focused": 16
     },
     "dark": {
-      "image": "65e564237e900982",
+      "image": "903733fb3c95c85d",
       "focused": 16
     },
     "files": {
@@ -456,13 +470,13 @@
   {
     "scope": "qing-bridge",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:54.935Z",
+    "capturedAt": "2026-12-21T10:53:06.567Z",
     "light": {
-      "image": "a368028c4ca2cb8f",
+      "image": "569ea369bb50f5cc",
       "focused": 3
     },
     "dark": {
-      "image": "e051cb82ac5cfded",
+      "image": "88e162dea427e352",
       "focused": 3
     },
     "files": {
@@ -474,17 +488,17 @@
   {
     "scope": "qing-dictionary",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:53.658Z",
+    "capturedAt": "2026-12-21T10:53:05.388Z",
     "light": {
-      "image": "be89c42860837242",
+      "image": "863d5f36ddadf966",
       "focused": 7
     },
     "dark": {
-      "image": "cd3dd2d53bc3ae34",
+      "image": "54892f0bfa9ce153",
       "focused": 7
     },
     "files": {
-      "src/pages/DesktopLexiconPage.tsx": "1de417eec95586be"
+      "src/pages/DesktopLexiconPage.tsx": "6d116abbfaba4c85"
     },
     "keyboard": "词典搜索及新建词条可用键盘聚焦。",
     "error": "加载与编辑草稿期间不提示空词典。",
@@ -509,13 +523,13 @@
   {
     "scope": "qing-annotation",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:53.942Z",
+    "capturedAt": "2026-12-21T10:53:05.638Z",
     "light": {
-      "image": "f63673ebab49cd84",
+      "image": "80779218c53e0cf0",
       "focused": 5
     },
     "dark": {
-      "image": "93f75cb74f97df2e",
+      "image": "05c7cc5b95b4e437",
       "focused": 5
     },
     "files": {
@@ -527,26 +541,26 @@
       {
         "scope": "qing-closed",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:41:48.795Z",
+        "capturedAt": "2026-12-21T10:53:00.390Z",
         "light": {
-          "image": "fda68f2fd541d083",
+          "image": "f448aea56a032a00",
           "focused": 5
         },
         "dark": {
-          "image": "a76f4458aa806396",
+          "image": "54ceb240620ef344",
           "focused": 5
         }
       },
       {
         "scope": "qing-segments",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:41:55.957Z",
+        "capturedAt": "2026-12-21T10:53:07.588Z",
         "light": {
-          "image": "7cd5a22853ceb062",
+          "image": "9186581bed4ddc62",
           "focused": 6
         },
         "dark": {
-          "image": "0b426a559ba44b66",
+          "image": "2c93ed29c1db7fe1",
           "focused": 6
         }
       },
@@ -585,18 +599,18 @@
   {
     "scope": "qing-analysis",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:54.209Z",
+    "capturedAt": "2026-12-21T10:53:05.906Z",
     "light": {
-      "image": "d91ae51be3151c15",
+      "image": "b205c65ca8522b4e",
       "focused": 5
     },
     "dark": {
-      "image": "37a17cbb5a025f55",
+      "image": "3a2cb6fa5f86b0c2",
       "focused": 5
     },
     "files": {
       "src/pages/DesktopAnalysisPage.tsx": "bb9683dc9c3f7f51",
-      "src/styles/pages/desktop-project-read.css": "5a467888cc73d6bd"
+      "src/styles/pages/desktop-project-read.css": "7e7842f82e98f575"
     },
     "keyboard": "分析页面的导航控件保留焦点。",
     "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。"
@@ -604,13 +618,13 @@
   {
     "scope": "qing-query",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:54.612Z",
+    "capturedAt": "2026-12-21T10:53:06.248Z",
     "light": {
-      "image": "8bec24a85c98024e",
+      "image": "8e96385111de1c15",
       "focused": 12
     },
     "dark": {
-      "image": "81874cbb41a0d4e3",
+      "image": "055a03afec3a94a9",
       "focused": 12
     },
     "files": {
@@ -640,18 +654,18 @@
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:41:55.492Z",
+    "capturedAt": "2026-12-21T10:53:07.125Z",
     "light": {
-      "image": "83afe1556b56c0c0",
+      "image": "81e743ba25c3e0cf",
       "focused": 8
     },
     "dark": {
-      "image": "62acd6eb9de22bb4",
+      "image": "728c227c5caaa1ae",
       "focused": 8
     },
     "files": {
       "src/pages/DesktopNoAudioState.tsx": "cbd1a9aa2231074f",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "a8f0f06806c2777d"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "4c2b8741bbcd558e"
     },
     "keyboard": "导入与新建转写稿保持键盘可达。",
     "error": "无纯文本入口时仅提示导入录音，读入失败不显示空态。",
@@ -659,13 +673,13 @@
       {
         "scope": "qing-recording",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:41:00.537Z",
+        "capturedAt": "2026-12-21T10:53:36.138Z",
         "light": {
-          "image": "777c19209bf5e7a1",
+          "image": "70bf41bf19e3621c",
           "focused": 7
         },
         "dark": {
-          "image": "7a5331870505aa4b",
+          "image": "4aa06f40459873d4",
           "focused": 7
         }
       },
@@ -792,18 +806,18 @@
   {
     "scope": "audio-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "capturedAt": "2026-12-21T10:40:22.682Z",
+    "capturedAt": "2026-12-21T10:54:05.720Z",
     "light": {
-      "image": "80c48a75320274f2",
+      "image": "c9e673d6a8175918",
       "focused": 1
     },
     "dark": {
-      "image": "a669ba0034ca01bd",
+      "image": "e8eca0c3221903fb",
       "focused": 1
     },
     "files": {
       "src/pages/DesktopTranscriptionLane.tsx": "ab765d108526591b",
-      "src/styles/pages/desktop-transcription-workspace.css": "12b985c497e0c6ef"
+      "src/styles/pages/desktop-transcription-workspace.css": "ce5f8488b3bcd5af"
     },
     "keyboard": "空层下创建转写层按钮可获焦，执行后显示层名。",
     "error": "纯文本和录音分别验证，筛选隐藏层时不提示新建。",
@@ -811,13 +825,13 @@
       {
         "scope": "text-no-layers",
         "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-21T10:40:23.615Z",
+        "capturedAt": "2026-12-21T10:54:06.568Z",
         "light": {
-          "image": "a97f2ffe69cf209f",
+          "image": "35eaf89f9ea4812e",
           "focused": 1
         },
         "dark": {
-          "image": "0a59000ae1ba8cf1",
+          "image": "5ffa43245648d1e2",
           "focused": 1
         }
       },
@@ -8523,8 +8537,7 @@
     },
     "files": {
       "src/pages/DesktopDashboardProjects.tsx": "0ad3c2d9e60e40b9",
-      "src/pages/DesktopProjectRow.tsx": "f00cd694a7a38d79",
-      "src/styles/pages/desktop-dashboard.css": "3fecff287de0f294"
+      "src/pages/DesktopProjectRow.tsx": "f00cd694a7a38d79"
     },
     "keyboard": "亮暗依次检查已打开项目、最近项目及菜单、底部四个操作的可见焦点。切换项目后从首页二级按钮进入项目信息。",
     "error": "移除行内编辑按钮不引入新的错误分支。近期项目读取和关闭失败沿用关联验收，本次未复测。",

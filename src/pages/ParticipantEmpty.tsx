@@ -1,4 +1,4 @@
-import { QingEmpty } from '../components/QingEmpty';
+import { QingEmpty, QingEmptyLayout } from '../components/QingEmpty';
 import { t, useLocale } from '../i18n';
 import '../styles/pages/participant-empty.css';
 
@@ -18,10 +18,10 @@ export function ParticipantEmpty({
       {search ? (
         <QingEmpty scene="search" variant="people" width={width} copy />
       ) : readOnly ? (
-        <>
-          <QingEmpty scene="people" width={width} />
-          <div className="qing-empty-title">{t(locale, 'app.projectInfo.empty')}</div>
-        </>
+        <QingEmptyLayout
+          art={<QingEmpty scene="people" width={width} />}
+          title={t(locale, 'app.projectInfo.empty')}
+        />
       ) : narrow ? (
         <QingEmpty scene="people" width={width} variant="narrow" copy />
       ) : (

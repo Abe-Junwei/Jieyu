@@ -429,6 +429,20 @@ function DesktopTranscriptionWorkspace() {
   });
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   if (host === null) return <Navigate to="/" replace />;
+  const showTextEmpty = qing && !recordingLinked && !read.error && !read.selectionPending;
+  const createLayerButton = (
+    <PanelButton
+      variant="primary"
+      onClick={() =>
+        layerActions.create(
+          'transcription',
+          t(locale, 'app.desktopTranscription.contextLayerTranscription'),
+        )
+      }
+    >
+      {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
+    </PanelButton>
+  );
   return (
     <section
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
@@ -497,24 +511,16 @@ function DesktopTranscriptionWorkspace() {
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
                 <div className="desktop-tx-no-audio">
-                  {qing ? (
-                    !recordingLinked && !read.error && !read.selectionPending ? (
-                      <QingEmpty scene="layers" variant="text" copy />
-                    ) : null
+                  {showTextEmpty ? (
+                    <QingEmpty scene="layers" variant="text" copy>
+                      {createLayerButton}
+                    </QingEmpty>
                   ) : (
-                    <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
+                    <>
+                      {!qing && <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>}
+                      {createLayerButton}
+                    </>
                   )}
-                  <PanelButton
-                    variant="primary"
-                    onClick={() =>
-                      layerActions.create(
-                        'transcription',
-                        t(locale, 'app.desktopTranscription.contextLayerTranscription'),
-                      )
-                    }
-                  >
-                    {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
-                  </PanelButton>
                 </div>
               ) : (
                 <DesktopNoAudioState

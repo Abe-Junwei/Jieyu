@@ -1,4 +1,4 @@
-import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
+import { QingEmpty, QingEmptyLayout, useQingEmpty } from '../components/QingEmpty';
 import type { ReactNode } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
@@ -16,6 +16,13 @@ export function DesktopEmptyState({
   description: string;
   children?: ReactNode;
 }) {
+  if (useQingEmpty() && icon) {
+    return (
+      <QingEmptyLayout art={icon} title={title} hint={description}>
+        {children}
+      </QingEmptyLayout>
+    );
+  }
   return (
     <div className="desktop-empty-state">
       {icon}
@@ -70,7 +77,10 @@ export function DesktopCollectionState({
   const empty = assets ? 'app.assets.empty' : 'app.workspace.empty';
   const noResults = assets ? 'app.assets.noResults' : 'app.workspace.noResults';
   return (
-    <div className={illustrated ? 'desktop-empty-state' : 'desktop-collection-state'} role="status">
+    <div
+      className={illustrated ? 'qing-empty-collection' : 'desktop-collection-state'}
+      role="status"
+    >
       {filtered && total > 0 && (
         <span>
           {tf(locale, assets ? 'app.assets.matches' : 'app.workspace.matches', {

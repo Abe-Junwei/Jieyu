@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { t, useLocale } from '../i18n';
 import '../styles/components/qing-empty.css';
 
@@ -32,7 +32,35 @@ const art = import.meta.glob<string>('../assets/qing-empty/*.svg', {
   import: 'default',
 });
 
+export function QingEmptyLayout({
+  art,
+  title,
+  hint,
+  children,
+  className = '',
+}: {
+  art: ReactNode;
+  title: string;
+  hint?: string;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`qing-empty ${className}`}>
+      <div className="qing-empty-grid">
+        <div className="qing-empty-picture">{art}</div>
+        <h2 className="qing-empty-title">{title}</h2>
+        <div className="qing-empty-details">
+          {hint && <div className="qing-empty-hint">{hint}</div>}
+          {children && <div className="qing-empty-actions">{children}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Props = {
+  children?: ReactNode;
   scene: Scene;
   width?: number;
   className?: string;
@@ -44,6 +72,7 @@ type Props = {
 export function QingEmpty({
   scene,
   width = widths[scene],
+  children,
   className = '',
   copy,
   copyScene = scene,
@@ -66,10 +95,13 @@ export function QingEmpty({
   if (!copy) return illustration;
   const key = variant === 'people' ? 'peopleSearch' : (variant ?? copyScene);
   return (
-    <div className={`qing-empty ${className}`}>
-      {illustration}
-      <div className="qing-empty-title">{t(locale, `app.qingEmpty.${key}.title`)}</div>
-      <div className="qing-empty-hint">{t(locale, `app.qingEmpty.${key}.hint`)}</div>
-    </div>
+    <QingEmptyLayout
+      art={illustration}
+      className={className}
+      title={t(locale, `app.qingEmpty.${key}.title`)}
+      hint={t(locale, `app.qingEmpty.${key}.hint`)}
+    >
+      {children}
+    </QingEmptyLayout>
   );
 }

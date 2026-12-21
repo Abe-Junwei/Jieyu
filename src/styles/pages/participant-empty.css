@@ -1,12 +1,16 @@
-.participant-empty-single,
-.participant-empty-detail {
-  margin-block: auto;
-  padding: 24px 16px;
-  text-align: center;
-}
-
 .participant-empty-single {
   display: none;
+}
+
+.participant-empty-detail,
+.participant-empty-single,
+aside > div:has(> .participant-empty-single) {
+  flex: 1 0 auto;
+}
+
+.participant-empty-detail {
+  display: flex;
+  flex-direction: column;
 }
 
 @container project (width < 800px) {
@@ -14,6 +18,7 @@
     display: none;
   }
   .participant-empty-single {
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
 }

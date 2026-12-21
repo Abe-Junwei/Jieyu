@@ -24,6 +24,34 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await expect(art).toBeVisible();
           await expect(art).toHaveAttribute('alt', '');
           await art.evaluate((img: HTMLImageElement) => img.decode());
+          if (name === 'missing') {
+            await expect(page.getByRole('dialog').locator('.qing-empty')).toHaveCount(0);
+            return;
+          }
+          const layout = await art.evaluate((img) => {
+            const region = img.closest('.qing-empty')!;
+            const box = region.getBoundingClientRect();
+            const picture = img.getBoundingClientRect();
+            const title = region.querySelector('.qing-empty-title')!.getBoundingClientRect();
+            const hint = region.querySelector('.qing-empty-hint');
+            const actions = region.querySelector('.qing-empty-actions:not(:empty)');
+            return {
+              horizontal: picture.left + picture.width / 2 - box.left - box.width / 2,
+              vertical: title.top + title.height / 2 - box.top - box.height * 0.45,
+              gap: title.top - picture.bottom,
+              hint: hint && getComputedStyle(hint).paddingTop,
+              actions: actions && getComputedStyle(actions).marginTop,
+              overflow: region.scrollWidth - region.clientWidth,
+              height: box.height,
+            };
+          });
+          expect(Math.abs(layout.horizontal), name).toBeLessThan(1);
+          expect(Math.abs(layout.vertical), JSON.stringify(layout)).toBeLessThan(2);
+          expect(layout.gap).toBeCloseTo(12, 0);
+          if (layout.hint) expect(layout.hint).toBe('6px');
+          if (layout.actions) expect(layout.actions).toBe('20px');
+          expect(layout.overflow).toBe(0);
+          expect(layout.height).toBeGreaterThan(250);
         };
         const go = async (path: string) =>
           page.evaluate((route) => {
@@ -108,6 +136,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               .getByRole('button', { name: zh ? '新建' : 'New', exact: true }),
           ).toBeVisible();
           await capturePanelThemes(panel, 'qing-people');
+          await win.evaluate((w) => w.setContentSize(740, 770));
+          await page.evaluate(() =>
+            document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
+          );
+          await expect(page.locator('.participant-empty-single')).toBeVisible();
+          await scene('people');
+          await capturePanelThemes(panel, 'qing-people-narrow');
+          await page.evaluate(() =>
+            document.documentElement.style.removeProperty('--ui-font-scale'),
+          );
+          await win.evaluate((w) => w.setContentSize(1420, 900));
         } else {
           await expect(
             page.getByRole('button', { name: zh ? '新建' : 'New', exact: true }),

@@ -20,6 +20,11 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
 
   const qing = useQingEmpty();
   const showEmpty = shown.length === 0 && lexicon.entriesLoaded && !editing && !lexicon.error;
+  const createButton = (
+    <PanelButton type="button" onClick={lexicon.beginCreate}>
+      {t(locale, 'workspace.annotation.lexemeCreate')}
+    </PanelButton>
+  );
   if (qing && lexicon.sessionId === null) {
     return (
       <section className="desktop-project-read">
@@ -44,9 +49,13 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
       {!qing && shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
       {qing && showEmpty ? (
         query.trim() ? (
-          <QingEmpty scene="search" variant="generic" copy />
+          <QingEmpty scene="search" variant="generic" copy>
+            {createButton}
+          </QingEmpty>
         ) : (
-          <QingEmpty scene="dictionary" copy />
+          <QingEmpty scene="dictionary" copy>
+            {createButton}
+          </QingEmpty>
         )
       ) : null}
       <ul className="desktop-project-read-entries">
@@ -62,9 +71,7 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           </li>
         ))}
       </ul>
-      <PanelButton type="button" onClick={lexicon.beginCreate}>
-        {t(locale, 'workspace.annotation.lexemeCreate')}
-      </PanelButton>
+      {!(qing && showEmpty) && createButton}
       {editing ? (
         <>
           <input

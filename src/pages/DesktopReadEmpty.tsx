@@ -6,10 +6,9 @@ export function DesktopClosedProject() {
   const locale = useLocale();
   const link = <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>;
   return useQingEmpty() ? (
-    <div className="desktop-project-read-closed">
-      <QingEmpty scene="closed" copy />
+    <QingEmpty scene="closed" copy>
       {link}
-    </div>
+    </QingEmpty>
   ) : (
     link
   );
