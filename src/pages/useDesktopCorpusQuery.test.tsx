@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { QingEmptyContext } from '../components/QingEmpty';
+import { DesktopCorpusQueryPanel } from './DesktopCorpusQueryPanel';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useDesktopCorpusQuery } from './useDesktopCorpusQuery';
@@ -42,6 +44,29 @@ function item(unitId: string) {
 describe('useDesktopCorpusQuery (#406)', () => {
   beforeEach(() => {
     queryCorpus.mockReset();
+  });
+
+  it('shows Qing search artwork only for a successful empty query', async () => {
+    queryCorpus
+      .mockResolvedValueOnce({ items: [], hasMore: false })
+      .mockRejectedValueOnce(new Error('query'));
+    const host = { desktopCall: vi.fn() } as unknown as DesktopReadHost;
+    const view = render(
+      <QingEmptyContext.Provider value={true}>
+        <DesktopCorpusQueryPanel host={host} sessionId="session" onLocate={vi.fn()} />
+      </QingEmptyContext.Provider>,
+    );
+    const search = view.getByRole('button', { name: 'app.desktopRead.querySearch' });
+    expect(view.container.querySelector('[data-qing-empty]')).toBeNull();
+    fireEvent.click(search);
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-qing-empty="search"]')).toBeTruthy(),
+    );
+    fireEvent.click(search);
+    expect(view.container.querySelector('[data-qing-empty]')).toBeNull();
+    await view.findByRole('alert');
+    expect(view.container.querySelector('[data-qing-empty]')).toBeNull();
+    view.unmount();
   });
 
   it('loads more with the committed filters after the draft changes', async () => {

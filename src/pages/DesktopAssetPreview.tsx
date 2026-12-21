@@ -1,3 +1,4 @@
+import { QingEmpty } from '../components/QingEmpty';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -83,6 +84,7 @@ export function DesktopAssetPreview({
           </PanelButton>
         </>
       )}
+      {content?.status === 'missing' && !model.failed && <QingEmpty scene="missing" />}
       {content && content.status !== 'ready' && (
         <p role="alert">{t(locale, `app.assets.${content.status}`)}</p>
       )}

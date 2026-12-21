@@ -37,6 +37,7 @@ import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
+import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { TranscriptionParticipants } from './TranscriptionParticipants';
 import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls';
@@ -113,6 +114,7 @@ function DesktopTranscriptionWorkspace() {
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
+  const qing = useQingEmpty();
   const read = useDesktopProjectReadController(
     host,
     true,
@@ -495,7 +497,13 @@ function DesktopTranscriptionWorkspace() {
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
                 <div className="desktop-tx-no-audio">
-                  <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
+                  {qing ? (
+                    !recordingLinked && !read.error && !read.selectionPending ? (
+                      <QingEmpty scene="layers" variant="text" copy />
+                    ) : null
+                  ) : (
+                    <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
+                  )}
                   <PanelButton
                     variant="primary"
                     onClick={() =>
@@ -510,6 +518,12 @@ function DesktopTranscriptionWorkspace() {
                 </div>
               ) : (
                 <DesktopNoAudioState
+                  hideIllustration={Boolean(
+                    recordingLinked ||
+                    read.error ||
+                    read.selectionPending ||
+                    (read.sessionId !== null && !read.model),
+                  )}
                   onImport={untimed.newRecording}
                   {...(featureFlags.desktopTranscriptionUntimedEnabled
                     ? {
@@ -599,6 +613,7 @@ function DesktopTranscriptionWorkspace() {
                 manuscriptId={read.model?.manuscriptId ?? null}
                 layerId={read.model?.layerId ?? null}
                 layers={viewModel?.layers}
+                hideIllustration={Boolean(read.error || read.selectionPending)}
                 allLayers={read.model?.layers}
                 viewRevision={visible.revision}
                 filterActive={visible.applied}

@@ -99,3 +99,13 @@
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
+
+.desktop-project-read-closed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.desktop-project-read-query > .qing-empty {
+  align-self: stretch;
+}

@@ -19,6 +19,7 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
   const [languageId, setLanguageId] = useState<string | null>(null);
   const [orthographyId, setOrthographyId] = useState<string | null>(null);
   const [bridgeId, setBridgeId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(
@@ -38,6 +39,7 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
         nextLanguages.find((item) => item.id === preferred?.languageId) ?? nextLanguages[0] ?? null;
       const nextOrthographies =
         language === null ? [] : await api.listOrthographies(sessionId, language.id);
+      setLoaded(true);
       setSpeakers(nextSpeakers);
       setLanguages(nextLanguages);
       setBridges(nextBridges);
@@ -70,6 +72,7 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
   };
 
   return {
+    loaded,
     speakers,
     languages,
     orthographies,

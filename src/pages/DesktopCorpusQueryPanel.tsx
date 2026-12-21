@@ -1,3 +1,4 @@
+import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { CorpusQueryHit, CorpusTextSpan } from '../app/desktopProjectReadPageAccess';
@@ -12,6 +13,7 @@ export function DesktopCorpusQueryPanel(props: {
   onLocate: (manuscriptId: string, layerId: string, unitId: string) => void;
 }) {
   const locale = useLocale();
+  const qing = useQingEmpty();
   const query = useDesktopCorpusQuery(props.host, props.sessionId);
   return (
     <div className="desktop-project-read-query">
@@ -45,7 +47,13 @@ export function DesktopCorpusQueryPanel(props: {
       <PanelButton onClick={query.search}>{t(locale, 'app.desktopRead.querySearch')}</PanelButton>
       {query.error.length > 0 ? <p role="alert">{query.error}</p> : null}
       {query.searched && query.items.length === 0 && query.error.length === 0 ? (
-        <p>{t(locale, 'app.desktopRead.queryEmpty')}</p>
+        qing ? (
+          !query.pending ? (
+            <QingEmpty scene="search" variant="generic" copy />
+          ) : null
+        ) : (
+          <p>{t(locale, 'app.desktopRead.queryEmpty')}</p>
+        )
       ) : null}
       <div className="desktop-project-read-units">
         {query.items.map((item) => (

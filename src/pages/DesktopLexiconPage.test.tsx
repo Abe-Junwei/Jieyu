@@ -21,6 +21,7 @@ import {
 } from '../desktop/openProjectSession';
 import { readDesktopProjectHost, type DesktopReadHost } from '../desktop/projectReadHost';
 import { LocaleProvider } from '../i18n';
+import { QingEmptyContext } from '../components/QingEmpty';
 import { DesktopLexiconPage } from './DesktopLexiconPage';
 
 const queryStops: (() => void)[] = [];
@@ -68,19 +69,48 @@ function hostFor(): DesktopReadHost {
   };
 }
 
-function renderPage(initialEntries: string[] = ['/']) {
+function renderPage(initialEntries: string[] = ['/'], qing = false) {
   const host = readDesktopProjectHost();
   if (host === null) throw new Error('desktop host is missing');
   return render(
     <LocaleProvider locale="en-US">
       <MemoryRouter initialEntries={initialEntries}>
-        <DesktopLexiconPage host={host} />
+        <QingEmptyContext.Provider value={qing}>
+          <DesktopLexiconPage host={host} />
+        </QingEmptyContext.Provider>
       </MemoryRouter>
     </LocaleProvider>,
   );
 }
 
 describe('DesktopLexiconPage', () => {
+  it('offers only the project link in Qing when closed and keeps Ink actions', () => {
+    (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = hostFor();
+    const view = renderPage(['/'], true);
+    expect(view.container.querySelector('[data-qing-empty="closed"]')).toBeTruthy();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/desktop-project');
+    expect(screen.queryByRole('button', { name: 'New lexeme' })).toBeNull();
+    view.unmount();
+    expect(renderPage().container.querySelector('[data-qing-empty]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'New lexeme' })).toBeTruthy();
+  });
+
+  it('distinguishes a loaded empty dictionary from no matches and a draft in Qing', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'jieyu-desktop-lexicon-empty-'));
+    roots.push(folder);
+    rememberOpenProjectSession(openDesktopSession(folder, [folder]).sessionId);
+    (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = hostFor();
+    const { container } = renderPage(['/'], true);
+    expect(container.querySelector('[data-qing-empty]')).toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector('[data-qing-empty="dictionary"]')).toBeTruthy(),
+    );
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'abc' } });
+    expect(container.querySelector('[data-qing-empty="search"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New lexeme' }));
+    expect(container.querySelector('[data-qing-empty]')).toBeNull();
+  });
+
   it('edits a desktop lexeme and keeps the rest of the entry', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'jieyu-desktop-lexicon-'));
     roots.push(folder);

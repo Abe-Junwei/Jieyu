@@ -1,3 +1,4 @@
+import { qingEmptyEn } from './qingEmpty';
 import { projectCloseEn } from './projectClose';
 import { menuEn } from './interlocutorMenu';
 import { conflictEn } from './interlocutorConflict';
@@ -6,6 +7,7 @@ import { participantFieldEn } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  ...qingEmptyEn,
   ...projectCloseEn,
   ...menuEn,
   ...conflictEn,

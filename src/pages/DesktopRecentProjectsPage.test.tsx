@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QingEmptyContext } from '../components/QingEmpty';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -288,3 +289,26 @@ it.each([false, true])(
     ]);
   },
 );
+
+it('shows Qing welcome only after a successful empty read', async () => {
+  const api = host({ listRecentProjects: async () => ({ status: 'ok', entries: [] }) });
+  function Main() {
+    const actions = useDesktopRecentProjectsController(api, vi.fn());
+    return <DesktopRecentProjectsPage actions={actions} onCreate={vi.fn()} />;
+  }
+  const { container } = render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <MemoryRouter>
+          <QingEmptyContext.Provider value={true}>
+            <Main />
+          </QingEmptyContext.Provider>
+        </MemoryRouter>
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  expect(container.querySelector('[data-qing-empty]')).toBeNull();
+  await screen.findByRole('heading', { name: 'No recent projects' });
+  expect(container.querySelector('[data-qing-empty="welcome"]')).toBeTruthy();
+  expect(container.querySelector('[data-open-project]')).toBeEnabled();
+});

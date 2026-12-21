@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QingEmptyContext } from '../components/QingEmpty';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -79,7 +80,7 @@ function Location() {
     </output>
   );
 }
-function show(overrides: Partial<DesktopReadHost> = {}) {
+function show(overrides: Partial<DesktopReadHost> = {}, qing = false) {
   const sessionId = `dashboard-${++seq}`;
   rememberOpenProjectSession(sessionId);
   const host: DesktopReadHost = {
@@ -98,7 +99,9 @@ function show(overrides: Partial<DesktopReadHost> = {}) {
         <ToastProvider>
           <MemoryRouter>
             <Location />
-            <DesktopDashboardPage host={host} sessionId={sessionId} />
+            <QingEmptyContext.Provider value={qing}>
+              <DesktopDashboardPage host={host} sessionId={sessionId} />
+            </QingEmptyContext.Provider>
           </MemoryRouter>
         </ToastProvider>
       </LocaleProvider>
@@ -176,6 +179,7 @@ it('distinguishes a failed first read from a confirmed empty collection', async 
   fails = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('No transcripts yet')).toBeTruthy();
+  expect(document.querySelector('[data-qing-empty]')).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
@@ -233,4 +237,46 @@ it('closes a manuscript menu when a refreshed overview removes its target', asyn
   await app.client.invalidateQueries();
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   expect(screen.queryByText('Alpha')).toBeNull();
+});
+
+it.each([
+  ['project', 0],
+  ['transcript', 1],
+] as const)(
+  'shows the Qing %s illustration based on existing project materials',
+  async (scene, image) => {
+    const overview: ProjectOverview = {
+      ...data,
+      manuscripts: [],
+      recordings: { ...data.recordings, count: 0, missing: 0 },
+      contentCounts: { audio: 0, image, document: 0, other: 0, schemes: 1, places: 1 },
+    };
+    const { container } = show(
+      {
+        desktopCall: async (_id, method) => (method === 'project.overview' ? overview : []),
+      },
+      true,
+    );
+    expect(container.querySelector('[data-qing-empty]')).toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector('[data-qing-empty]')).toHaveAttribute(
+        'data-qing-empty',
+        scene,
+      ),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Project materials' }));
+    await waitFor(() => expect(container.querySelector('[data-qing-empty="assets"]')).toBeTruthy());
+  },
+);
+
+it('keeps the match count and restores content on Escape in Qing', async () => {
+  const { container } = show({}, true);
+  await screen.findByText('Alpha');
+  const input = screen.getByRole('textbox', { name: 'Search transcript titles' });
+  fireEvent.change(input, { target: { value: 'unknown' } });
+  expect(container.querySelector('[data-qing-empty="search"]')).toBeTruthy();
+  expect(screen.getByText('0/2 transcripts')).toBeTruthy();
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(container.querySelector('[data-qing-empty]')).toBeNull();
+  expect(screen.getByText('Alpha')).toBeTruthy();
 });

@@ -14,7 +14,7 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
   const locale = useLocale();
   const [search, setSearch] = useSearchParams();
   const [sessionId] = useState(readOpenProjectSession);
-  const [entries, setEntries] = useState<DesktopLexemeListItem[]>([]);
+  const [entries, setEntries] = useState<DesktopLexemeListItem[] | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [creating, setCreating] = useState(false);
   const [headword, setHeadword] = useState('');
@@ -150,7 +150,8 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
 
   return {
     sessionId,
-    entries,
+    entries: entries ?? [],
+    entriesLoaded: entries !== null,
     selectedId,
     creating,
     headword,

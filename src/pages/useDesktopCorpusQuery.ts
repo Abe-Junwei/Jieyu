@@ -52,10 +52,12 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
   const [hasMore, setHasMore] = useState(false);
   const [cursor, setCursor] = useState<CorpusQueryCursor | null>(null);
   const [committed, setCommitted] = useState<CorpusFilters | null>(null);
+  const [pending, setPending] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
 
   const run = (filters: CorpusFilters, nextCursor: CorpusQueryCursor | null) => {
+    setPending(true);
     setError('');
     void createDesktopClient({ desktopCall: host.desktopCall })
       .queryCorpus(sessionId, {
@@ -64,6 +66,7 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
         ...(nextCursor === null ? {} : { cursor: nextCursor }),
       })
       .then((page) => {
+        setPending(false);
         setSearched(true);
         setItems((current) => (nextCursor === null ? page.items : [...current, ...page.items]));
         setHasMore(page.hasMore);
@@ -81,6 +84,7 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
         });
       })
       .catch(() => {
+        setPending(false);
         setError(t(locale, 'app.desktopRead.queryFailed'));
       });
   };
@@ -101,6 +105,7 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
     items,
     hasMore,
     searched,
+    pending,
     error,
     search: () => {
       const next = draftFilters({ text, form, gloss, pos, lexemeId, senseId });

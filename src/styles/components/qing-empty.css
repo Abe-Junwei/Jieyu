@@ -1,0 +1,32 @@
+.qing-empty-art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] .qing-empty-art {
+  color-scheme: dark;
+}
+
+.qing-empty {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.qing-empty-title {
+  margin-top: 12px;
+  font-size: var(--type-sub-h-size);
+  font-weight: 600;
+  line-height: var(--type-sub-h-line);
+  color: var(--text-primary);
+}
+
+.qing-empty-hint {
+  margin-top: 6px;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  color: var(--text-secondary);
+}

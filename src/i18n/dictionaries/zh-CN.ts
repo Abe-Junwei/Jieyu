@@ -1,3 +1,4 @@
+import { qingEmptyZh } from './qingEmpty';
 import { projectCloseZh } from './projectClose';
 import { menuZh } from './interlocutorMenu';
 import { conflictZh } from './interlocutorConflict';
@@ -6,6 +7,7 @@ import { participantFieldZh } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
+  ...qingEmptyZh,
   ...projectCloseZh,
   ...menuZh,
   ...conflictZh,

@@ -1,8 +1,9 @@
+import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { DesktopClosedProject } from './DesktopReadEmpty';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
 import { filterDesktopLexemes } from './lexicon/desktopLexemeDraft';
@@ -17,12 +18,20 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   const shown = filterDesktopLexemes(lexicon.entries, query);
   const editing = lexicon.creating || lexicon.selectedId.length > 0;
 
+  const qing = useQingEmpty();
+  const showEmpty = shown.length === 0 && lexicon.entriesLoaded && !editing && !lexicon.error;
+  if (qing && lexicon.sessionId === null) {
+    return (
+      <section className="desktop-project-read">
+        <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
+        <DesktopClosedProject />
+      </section>
+    );
+  }
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
-      {lexicon.sessionId === null ? (
-        <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
-      ) : null}
+      {lexicon.sessionId === null ? <DesktopClosedProject /> : null}
       {lexicon.error.length > 0 ? <p role="alert">{lexicon.error}</p> : null}
       <input
         className="input"
@@ -32,7 +41,14 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           setQuery(event.currentTarget.value);
         }}
       />
-      {shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
+      {!qing && shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
+      {qing && showEmpty ? (
+        query.trim() ? (
+          <QingEmpty scene="search" variant="generic" copy />
+        ) : (
+          <QingEmpty scene="dictionary" copy />
+        )
+      ) : null}
       <ul className="desktop-project-read-entries">
         {shown.map((entry) => (
           <li key={entry.id}>

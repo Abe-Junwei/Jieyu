@@ -1,3 +1,4 @@
+import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
 import type { ReactNode } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
@@ -27,18 +28,23 @@ export function DesktopEmptyState({
 
 export function DesktopCollectionState({
   assets = false,
+  hasMaterials = false,
+  suppressIllustration = false,
   query,
   total,
   matches,
   filtered,
 }: {
   assets?: boolean;
+  hasMaterials?: boolean;
+  suppressIllustration?: boolean;
   query: { isFetching: boolean; isError: boolean; refetch: () => Promise<unknown> };
   total: number | undefined;
   matches: number;
   filtered: boolean;
 }) {
   const locale = useLocale();
+  const qing = useQingEmpty();
   if (query.isFetching)
     return (
       <p role="status" className="desktop-collection-state">
@@ -60,10 +66,11 @@ export function DesktopCollectionState({
       </div>
     );
   if (total === undefined || (!filtered && matches > 0)) return null;
+  const illustrated = qing && matches === 0 && !suppressIllustration;
   const empty = assets ? 'app.assets.empty' : 'app.workspace.empty';
   const noResults = assets ? 'app.assets.noResults' : 'app.workspace.noResults';
   return (
-    <div className="desktop-collection-state" role="status">
+    <div className={illustrated ? 'desktop-empty-state' : 'desktop-collection-state'} role="status">
       {filtered && total > 0 && (
         <span>
           {tf(locale, assets ? 'app.assets.matches' : 'app.workspace.matches', {
@@ -72,7 +79,14 @@ export function DesktopCollectionState({
           })}
         </span>
       )}
-      {matches === 0 && <span>{t(locale, total ? noResults : empty)}</span>}
+      {illustrated && total > 0 && (
+        <QingEmpty scene="search" variant={assets ? undefined : 'manuscripts'} copy />
+      )}
+      {illustrated && !total && assets && <QingEmpty scene="assets" copy />}
+      {illustrated && !total && !assets && (
+        <QingEmpty scene={hasMaterials ? 'transcript' : 'project'} copyScene="project" copy />
+      )}
+      {!illustrated && matches === 0 && <span>{t(locale, total ? noResults : empty)}</span>}
     </div>
   );
 }

@@ -21,12 +21,9 @@
   "entries": [
     {
       "scope": "desktop/qing-empty-illustrations",
-      "status": "deferred",
-      "basis": "2026-12-21 桌面端青绿空态候选，09A 为初稿留档。09D 以「语言」为引词绘制十六幅田野词卡，空项目采用拉丁语碑铭体 LINGVA，未打开项目采用西夏文「𗟲」，桥接采用旁遮普语的两种正字法，09B 参与者、09C 应用示例和 09E 正字法与桥接对照均引用 09D。用合成项目核对现状，详见 desktop-qing-appearance/design.md。未修改墨色或产品代码。",
-      "question": "是否采用 09D 的语言选词及图案、09E 的书写与转换区分、09B 参与者布局和 09C 场景文案？",
-      "resumeWhen": "用户确认采用范围后接入青绿桌面端，复核双主题、文字缩放、空状态切换和可访问性。",
+      "status": "current",
+      "basis": "2026-12-21 桌面端青绿空态定稿，09A 仅供历史比对。09D 以「语言」为引词绘制十六幅田野词卡，空项目采用拉丁语碑铭体 LINGVA，未打开项目采用西夏文「𗟲」，桥接采用旁遮普语的两种正字法，09B 参与者、09C 应用示例和 09E 正字法与桥接对照均引用 09D。用合成项目核对现状，详见 desktop-qing-appearance/design.md。仅青绿桌面端使用，墨色沿用原空态。",
       "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:1"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:414"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:668"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:1404"},

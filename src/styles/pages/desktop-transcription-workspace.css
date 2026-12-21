@@ -5672,3 +5672,18 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 :root[data-appearance='qing'] .desktop-tx-add-paragraph:enabled:hover {
   border-color: var(--mark-secondary);
 }
+
+.desktop-tx-no-audio:has([data-qing-empty]),
+.desktop-tx-no-layers:has([data-qing-empty]) {
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: safe center;
+}
+.desktop-tx-no-audio:has([data-qing-empty]) .desktop-empty-state {
+  flex: none;
+}
+.desktop-tx-no-layers__body:has([data-qing-empty]) {
+  position: static;
+  transform: none;
+  padding-block: var(--space-3);
+}

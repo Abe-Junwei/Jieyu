@@ -1,0 +1,19 @@
+.participant-empty-single,
+.participant-empty-detail {
+  margin-block: auto;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.participant-empty-single {
+  display: none;
+}
+
+@container project (width < 800px) {
+  p:has(+ .participant-empty-single) {
+    display: none;
+  }
+  .participant-empty-single {
+    display: block;
+  }
+}

@@ -1,3 +1,5 @@
+import { useQingEmpty } from '../components/QingEmpty';
+import { ParticipantEmpty } from './ParticipantEmpty';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -29,6 +31,7 @@ const fold = (s: string) => s.trim().normalize('NFKC').toLowerCase();
 export function ParticipantWorkspace(props: Props) {
   const { host, sessionId, directory, retry, leave, memory } = props;
   const locale = useLocale();
+  const qing = useQingEmpty();
   const [width, setWidth] = useLocalStorage<number | null>('jieyu.projectInfo.width.people', null);
   const [query, search] = useState(memory.query);
   const [selection, select] = useState<Selection>(memory.selection);
@@ -162,6 +165,8 @@ export function ParticipantWorkspace(props: Props) {
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
   if (!directory) return directory === null ? failed(reload) : loading;
+  const empty = qing && id === undefined && !props.editing;
+  const noMatch = qing ? all.length > 0 && !!query.trim() : !!query;
   const back = (
     <DirectoryReturn
       directoryRef={aside}
@@ -177,7 +182,7 @@ export function ParticipantWorkspace(props: Props) {
       catalog
       width={width ?? undefined}
       setWidth={setWidth}
-      narrowDetail={narrow || props.editing || creating !== null}
+      narrowDetail={!empty && (narrow || props.editing || creating !== null)}
     >
       <aside ref={aside} className="info-people participant-directory">
         <header>
@@ -251,8 +256,9 @@ export function ParticipantWorkspace(props: Props) {
             );
           })}
           {!rows.length && (
-            <p>{t(locale, query ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
+            <p>{t(locale, noMatch ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
           )}
+          {empty && <ParticipantEmpty narrow search={noMatch} />}
         </div>
       </aside>
       <div
@@ -264,7 +270,9 @@ export function ParticipantWorkspace(props: Props) {
         }}
       >
         {!detail && back}
-        {id === undefined ? (
+        {empty ? (
+          <ParticipantEmpty search={noMatch} />
+        ) : id === undefined ? (
           <p>{t(locale, query ? 'app.participant.noMatch' : 'app.participant.empty')}</p>
         ) : detail === undefined ? (
           loading

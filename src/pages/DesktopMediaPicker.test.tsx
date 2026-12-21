@@ -19,6 +19,8 @@ import { afterEach, expect, it } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
+import { QingEmptyContext } from '../components/QingEmpty';
+import { DesktopAssetPreview } from './DesktopAssetPreview';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 afterEach(cleanup);
 afterEach(forgetOpenProjectSession);
@@ -203,3 +205,35 @@ it('keeps catalog failures separate from empty results and retries in place', as
   await screen.findByRole('radio', { name: /Recording 001/ });
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it.each(['missing', 'corrupt'] as const)(
+  'illustrates only confirmed missing originals and keeps reconnect available (%s)',
+  async (status) => {
+    await preloadLocaleDictionary('en-US');
+    rememberOpenProjectSession('preview');
+    let reconnected = false;
+    render(
+      <LocaleProvider locale="en-US">
+        <QingEmptyContext.Provider value={true}>
+          <DesktopAssetPreview
+            host={{ ...host, desktopCall: async () => ({ ...items[0]!.content, status }) }}
+            sessionId="preview"
+            item={items[0]!}
+            onClose={() => {}}
+            onInfo={() => {}}
+            onReconnect={() => {
+              reconnected = true;
+            }}
+          />
+        </QingEmptyContext.Provider>
+      </LocaleProvider>,
+    );
+    expect(document.querySelector('[data-qing-empty]')).toBeNull();
+    await screen.findByRole('alert');
+    expect(Boolean(document.querySelector('[data-qing-empty="missing"]'))).toBe(
+      status === 'missing',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect original file' }));
+    expect(reconnected).toBe(true);
+  },
+);

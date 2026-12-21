@@ -2,7 +2,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { DesktopClosedProject, DesktopNoUnits } from './DesktopReadEmpty';
 import type { ContentNoteCategory } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { DesktopProjectReadSelection } from './DesktopProjectReadSelection';
@@ -126,9 +126,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.annotation.title')} />
-      {read.sessionId === null ? (
-        <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
-      ) : null}
+      {read.sessionId === null ? <DesktopClosedProject /> : null}
       {read.error || words.error || links.error ? (
         <p role="alert">{read.error || words.error || links.error}</p>
       ) : null}
@@ -153,7 +151,13 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
             }}
           />
           {read.model.units.length === 0 ? (
-            <p>{t(locale, 'workspace.annotation.emptyList')}</p>
+            <DesktopNoUnits
+              hasManuscripts={read.model.manuscripts.length > 0}
+              pendingOrFailed={
+                read.selectionPending || Boolean(read.error || words.error || links.error)
+              }
+              message={t(locale, 'workspace.annotation.emptyList')}
+            />
           ) : null}
           {selected === undefined ? null : (
             <div className="desktop-project-read-units desktop-project-read-details">

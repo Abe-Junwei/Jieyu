@@ -1,3 +1,5 @@
+import { useQingEmpty } from '../components/QingEmpty';
+import { ParticipantEmpty } from './ParticipantEmpty';
 import { useRef, useState } from 'react';
 import type { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
@@ -51,6 +53,7 @@ export function ProjectParticipants({
   retry: () => void;
 }) {
   const locale = useLocale();
+  const qing = useQingEmpty();
   const [width, setWidth] = useLocalStorage<number | null>('jieyu.projectInfo.width.people', null);
   const [query, search] = useState('');
   const [activeGroup, setActiveGroup] = useState('all');
@@ -87,8 +90,18 @@ export function ProjectParticipants({
     ) : (
       <span role="status">{t(locale, 'app.workspace.loading')}</span>
     );
+  const empty = qing && !current;
+  const noMatch = qing ? people.length > 0 && !!query.trim() : !!query;
+  const unmatched = qing
+    ? 'app.participant.noMatch'
+    : 'app.desktopTranscription.speakerDirectoryEmpty';
   return (
-    <ProjectColumns catalog width={width ?? undefined} setWidth={setWidth} narrowDetail={detail}>
+    <ProjectColumns
+      catalog
+      width={width ?? undefined}
+      setWidth={setWidth}
+      narrowDetail={!empty && detail}
+    >
       <aside className="info-people" ref={directory}>
         <header>
           <h2>
@@ -138,14 +151,8 @@ export function ProjectParticipants({
             </details>
           );
         })}
-        {!current && (
-          <p>
-            {t(
-              locale,
-              query ? 'app.desktopTranscription.speakerDirectoryEmpty' : 'app.projectInfo.empty',
-            )}
-          </p>
-        )}
+        {!current && <p>{t(locale, noMatch ? unmatched : 'app.projectInfo.empty')}</p>}
+        {empty && <ParticipantEmpty narrow readOnly search={noMatch} />}
       </aside>
       <div className="info-detail">
         <DirectoryReturn directoryRef={directory} scroll={scroll} back={() => show(false)} />
@@ -170,6 +177,8 @@ export function ProjectParticipants({
               />
             </FormDisclosure>
           </div>
+        ) : empty ? (
+          <ParticipantEmpty readOnly search={noMatch} />
         ) : (
           <h2>{title}</h2>
         )}
