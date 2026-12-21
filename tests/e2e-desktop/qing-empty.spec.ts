@@ -104,6 +104,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await go('/');
         await createParticipantProject(app, page, parent, zh);
         await scene('project');
+        const createLabel = zh ? '新建文稿' : 'New transcript';
+        await expect(page.getByRole('button', { name: createLabel, exact: true })).toBeVisible();
+        await expect(panel.locator('.qing-empty-hint:visible')).toContainText(createLabel);
         await capturePanelThemes(panel, 'qing-project');
         await page
           .getByRole('tab', { name: zh ? '项目资料' : 'Project materials', exact: true })

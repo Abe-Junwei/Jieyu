@@ -49,7 +49,7 @@ export const qingEmptyEn = {
   'app.qingEmpty.welcome.title': 'No recent projects',
   'app.qingEmpty.welcome.hint': 'Create a project or open an existing project folder.',
   'app.qingEmpty.project.title': 'No transcripts yet',
-  'app.qingEmpty.project.hint': 'Select “New manuscript” to start your first transcript.',
+  'app.qingEmpty.project.hint': 'Select “New transcript” to get started.',
   'app.qingEmpty.assets.title': 'No project materials yet',
   'app.qingEmpty.assets.hint': 'Import files to view and manage them here.',
   'app.qingEmpty.search.title': 'No matching project materials',
