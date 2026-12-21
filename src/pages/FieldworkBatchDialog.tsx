@@ -107,6 +107,8 @@ export function FieldworkBatchDialog(props: BatchProps) {
               data={data.read}
               options={data.options}
               draft={draft}
+              preview={preview}
+              targetName={names.get(preview?.target ?? '')}
               change={change}
             />
           </fieldset>

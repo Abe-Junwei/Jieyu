@@ -1,4 +1,5 @@
 import '../styles/pages/desktop-fieldwork.css';
+import { formatCaptureDate } from './desktopCaptureDraft';
 import { useState } from 'react';
 import { t, type Locale, useLocale } from '../i18n';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
@@ -11,6 +12,7 @@ import {
   type Draft,
   type Field,
   type Options,
+  type Preview,
 } from './fieldworkBatchDraft';
 export function fieldTitle(locale: Locale, key: Field) {
   const keys = {
@@ -98,20 +100,51 @@ function actions(key: Field): Action[] {
   if (key === 'people' || key === 'genres' || key === 'keywords') return ['keep', 'add', 'replace'];
   return ['keep', 'set', 'clear'];
 }
-export function FieldworkBatchFields(props: Props) {
+export function FieldworkBatchFields(
+  props: Props & { preview?: Preview | undefined; targetName?: string | undefined },
+) {
   const { draft, data, change, options } = props;
   const locale = useLocale();
+  const [blurred, touch] = useState<Partial<Record<Field, boolean>>>({});
+  const { preview, targetName } = props;
+  const invalid =
+    preview?.issue && preview.field && blurred[preview.field] ? preview.field : undefined;
   const text = (key: 'latitude' | 'longitude' | 'locationText' | 'startDate' | 'endDate') => (
     <input
       className="input"
       name={key}
+      aria-invalid={invalid === (key === 'latitude' || key === 'longitude' ? 'coordinates' : key)}
+      aria-describedby={
+        invalid === (key === 'latitude' || key === 'longitude' ? 'coordinates' : key)
+          ? 'batch-input-error'
+          : undefined
+      }
+      onBlur={() => {
+        if (key !== 'startDate' && key !== 'endDate') return;
+        touch((old) => ({
+          ...old,
+          [key]: true,
+          ...(preview?.issue === 'reversed' && preview.field ? { [preview.field]: true } : {}),
+        }));
+        const value = formatCaptureDate(draft[key]);
+        if (value !== draft[key]) change({ ...draft, [key]: value });
+      }}
       aria-label={
         key === 'latitude' || key === 'longitude'
           ? t(locale, `app.metadata.${key}`)
           : fieldTitle(locale, key)
       }
       value={draft[key]}
-      onChange={(e) => change({ ...draft, [key]: e.target.value })}
+      onChange={(e) => {
+        const field = key === 'latitude' || key === 'longitude' ? 'coordinates' : key;
+        if (
+          invalid !== field ||
+          (field === 'coordinates' && !draft.latitude && !draft.longitude) ||
+          (field !== 'coordinates' && !draft[key])
+        )
+          touch((old) => ({ ...old, [field]: false }));
+        change({ ...draft, [key]: e.target.value });
+      }}
     />
   );
   return (
@@ -136,12 +169,13 @@ export function FieldworkBatchFields(props: Props) {
                 id={'batch-' + key}
                 name={key}
                 value={action}
-                onChange={(e) =>
+                onChange={(e) => {
+                  touch((old) => ({ ...old, [key]: false }));
                   change({
                     ...draft,
                     actions: { ...draft.actions, [key]: e.target.value as Action },
-                  })
-                }
+                  });
+                }}
               >
                 {actions(key).map((op) => (
                   <option key={op} value={op}>
@@ -153,7 +187,13 @@ export function FieldworkBatchFields(props: Props) {
             {action !== 'keep' &&
               action !== 'clear' &&
               (key === 'coordinates' ? (
-                <div className="batch-coordinates">
+                <div
+                  className="batch-coordinates"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      touch((old) => ({ ...old, coordinates: true }));
+                  }}
+                >
                   <label className="dialog-field-label">
                     {t(locale, 'app.metadata.latitude')}
                     {text('latitude')}
@@ -173,6 +213,17 @@ export function FieldworkBatchFields(props: Props) {
               ) : (
                 <Choices {...props} field={key} />
               ))}
+            {key === invalid && preview?.issue && (
+              <p id="batch-input-error" className="dialog-field-error" role="alert">
+                {targetName}{' '}
+                {t(
+                  locale,
+                  preview.issue === 'invalidPair'
+                    ? 'app.batch.coordinatePair'
+                    : `app.metadata.${preview.issue}`,
+                )}
+              </p>
+            )}
           </div>
         );
       })}

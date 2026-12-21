@@ -2456,22 +2456,22 @@
     ]
   },
   {
-    "capturedAt": "2026-12-20T01:02:55.712Z",
+    "capturedAt": "2026-12-21T15:46:19.838Z",
     "light": {
-      "image": "c917e010264ff66f",
-      "focused": 18
+      "image": "74fd7a2dfa159e63",
+      "focused": 15
     },
     "dark": {
-      "image": "25d7f0af465599ed",
-      "focused": 18
+      "image": "18e9f26a15f5c316",
+      "focused": 15
     },
-    "scope": "fieldwork-asset",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "scope": "capture-form",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
     "files": {
-      "src/pages/DesktopCaptureFields.tsx": "33144a7822d49279"
+      "src/pages/DesktopCaptureFields.tsx": "10132c3573784072"
     },
-    "keyboard": "逐项聚焦语言、采集时间地点和页脚，保存后焦点回到查看来源资料。",
-    "error": "结束日期早于开始值时定位结束日期。仅填写纬度零时聚焦经度，补齐后保存并重开核对。",
+    "keyboard": "离开空日期再输入首位无错，离开坐标组才检查缺项。",
+    "error": "错误日期失焦提示，修正后清除，年月日按原精度读回。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
       "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
@@ -2491,6 +2491,32 @@
         "dark": {
           "image": "cb1550f50aa70a0f",
           "focused": 18
+        }
+      },
+      {
+        "scope": "fieldwork-asset",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-20T01:02:55.712Z",
+        "light": {
+          "image": "c917e010264ff66f",
+          "focused": 18
+        },
+        "dark": {
+          "image": "25d7f0af465599ed",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T15:46:19.836Z",
+        "light": {
+          "image": "8ca9fced9b8982c1",
+          "focused": 2
+        },
+        "dark": {
+          "image": "13a1edf708d4ddc5",
+          "focused": 2
         }
       }
     ]
@@ -7762,7 +7788,6 @@
       "focused": 10
     },
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "d94217a627247193",
       "src/pages/MaterialFields.tsx": "94cbb98074bcf32b"
     },
     "keyboard": "资料编辑中选择人物角色，Enter 打开建人和词项弹窗。保存后返回查看来源按钮。",
@@ -7914,22 +7939,22 @@
     "error": "零选择时禁用。联验资料被单项编辑后整批拒绝。"
   },
   {
-    "scope": "batch-assets",
+    "scope": "batch-date-error",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:34:43.947Z",
+    "capturedAt": "2026-12-21T15:46:51.283Z",
     "light": {
-      "image": "a8b614c5875478e4",
-      "focused": 15
+      "image": "5b84d9b2b7c7de0c",
+      "focused": 11
     },
     "dark": {
-      "image": "329f6ce9f2fb7162",
-      "focused": 15
+      "image": "cbcbfe3afce65ca3",
+      "focused": 11
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "eda1506cfa1f506a"
+      "src/pages/FieldworkBatchFields.tsx": "01cb6ee566967a0a"
     },
-    "keyboard": "直接选择资料语言并核对逐份对照，撤销重做和重开读回。",
-    "error": "无效日期和单侧坐标禁止保存。缺失的语言不允许提交。",
+    "keyboard": "按 Tab 触发格式、日历与逆序提示。保持不校验，零纬度组内移焦不提前报错。",
+    "error": "修正后立即清除，其他字段的输入不抹除已报错的日期，未补零的合法日期可以直接保存。",
     "related": [
       {
         "scope": "batch-manuscripts",
@@ -7956,26 +7981,67 @@
           "image": "2541a1e37b371b6f",
           "focused": 18
         }
+      },
+      {
+        "scope": "batch-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:34:43.947Z",
+        "light": {
+          "image": "a8b614c5875478e4",
+          "focused": 15
+        },
+        "dark": {
+          "image": "329f6ce9f2fb7162",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "batch-place",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:46:51.285Z",
+        "light": {
+          "image": "36a1bddef6e06841",
+          "focused": 15
+        },
+        "dark": {
+          "image": "3bd16e1780ad529a",
+          "focused": 15
+        }
       }
     ]
   },
   {
-    "scope": "batch-conflict",
+    "scope": "batch-assets",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:08:53.314Z",
+    "capturedAt": "2026-12-21T15:46:51.281Z",
     "light": {
-      "image": "35f24e740c1954da",
-      "focused": 2
+      "image": "5a6704842fb4e42c",
+      "focused": 15
     },
     "dark": {
-      "image": "e4fc5c1dfead7374",
-      "focused": 2
+      "image": "94717ccb0cab8ca2",
+      "focused": 15
     },
     "files": {
-      "src/pages/FieldworkBatchDialog.tsx": "6f1d1e3ef332ec8d"
+      "src/pages/FieldworkBatchDialog.tsx": "412ed419c451dc1e"
     },
-    "keyboard": "旧修订提交失败，焦点落在重新读取。重读后草稿保持，逐份表格重算。",
-    "error": "隔离项目并发修改一份资料，整批拒写，旧对照隐藏。模拟丢回执，查询原操作后恢复。"
+    "keyboard": "逐份核对预览，撤销重做并退出重开，读回规范日期和零纬度。",
+    "error": "无效日期或缺项坐标不可保存。并发修改先重载，保留本地输入。",
+    "related": [
+      {
+        "scope": "batch-conflict",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.314Z",
+        "light": {
+          "image": "35f24e740c1954da",
+          "focused": 2
+        },
+        "dark": {
+          "image": "e4fc5c1dfead7374",
+          "focused": 2
+        }
+      }
+    ]
   },
   {
     "scope": "batch-place",
@@ -8149,5 +8215,23 @@
     },
     "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
     "error": "同名不合并，项目内路径按层级连接，保留名称中的斜杠。"
+  },
+  {
+    "files": {
+      "src/pages/DesktopAssetForm.tsx": "5f469f11b8412504"
+    },
+    "scope": "capture-form",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T15:46:19.838Z",
+    "light": {
+      "image": "74fd7a2dfa159e63",
+      "focused": 15
+    },
+    "dark": {
+      "image": "18e9f26a15f5c316",
+      "focused": 15
+    },
+    "keyboard": "按 Tab 逐项定位，日期失焦后提示，复选框在减弱动画和普通动效下均有焦点。",
+    "error": "不合法的日期保留原文，重输合法闰日后保存，重新打开仍为规范日期。"
   }
 ]

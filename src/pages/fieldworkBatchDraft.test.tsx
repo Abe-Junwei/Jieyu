@@ -181,7 +181,9 @@ it.each([
   expect(previewBatch(data, draft, options)).toMatchObject({
     error: 'invalid',
     field,
-    target: 'a',
+    ...(startDate.includes('-') || endDate.includes('-')
+      ? { issue: 'invalidDate' }
+      : { issue: 'reversed', target: 'a' }),
   });
 });
 
@@ -208,3 +210,29 @@ it.each([true, false])(
     });
   },
 );
+
+it('normalizes batch endpoints, skips kept inputs and validates a zero pair', () => {
+  const { data, draft, options } = fixture();
+  draft.actions = { startDate: 'set', endDate: 'set', coordinates: 'set' };
+  Object.assign(draft, {
+    startDate: '2024-2',
+    endDate: '2024-2-29',
+    latitude: '0',
+    longitude: '0',
+  });
+  const read = () => previewBatch(data, draft, options);
+  expect(read().input?.patch).toMatchObject({
+    capturePeriod: {
+      startDate: { value: { precision: 'month', value: '2024-02' } },
+      endDate: { value: { precision: 'day', value: '2024-02-29' } },
+    },
+    coordinates: { value: { latitude: 0, longitude: 0 } },
+  });
+  draft.longitude = '181';
+  expect(read()).toMatchObject({ issue: 'invalidPair', field: 'coordinates' });
+  draft.actions.coordinates = 'keep';
+  draft.startDate = '2-29';
+  expect(read()).toMatchObject({ issue: 'dateFormat', field: 'startDate' });
+  draft.actions.startDate = 'keep';
+  expect(read().input).toBeDefined();
+});

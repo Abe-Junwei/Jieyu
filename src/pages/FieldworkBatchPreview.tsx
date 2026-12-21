@@ -102,6 +102,7 @@ export function BatchSummary({
 }) {
   const locale = useLocale();
   const changed = preview.changes.length;
+  if (preview.issue) return null;
   if (preview.error)
     return (
       <p role="alert">

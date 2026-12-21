@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FormField } from '../components/ui/FormField';
 import { t, useLocale } from '../i18n';
-import { type CaptureDraft, parseCapture } from './desktopCaptureDraft';
+import { type CaptureDraft, parseCapture, formatCaptureDate } from './desktopCaptureDraft';
 
 export function DesktopCaptureFields({
   draft,
@@ -12,17 +12,22 @@ export function DesktopCaptureFields({
   draft: CaptureDraft;
   onChange: (value: CaptureDraft) => void;
   disabled: boolean;
-  attempted: boolean;
+  attempted: number;
 }) {
   const locale = useLocale();
   const [blocked, setBlocked] = useState(false);
-  const [blurred, setBlurred] = useState<Partial<Record<keyof CaptureDraft, boolean>>>({});
+  const [feedback, setFeedback] = useState<{ attempt: number; field: keyof CaptureDraft | null }>({
+    attempt: 0,
+    field: null,
+  });
   const result = parseCapture(draft);
+  const issue = result.field ?? null;
+  const visible = attempted !== feedback.attempt || feedback.field === issue;
   function field(
     key: Exclude<keyof CaptureDraft, 'range'>,
     label: keyof CaptureDraft | 'date' | 'time' = key,
   ) {
-    const bad = 'error' in result && result.field === key && (attempted || blurred[key]);
+    const bad = 'error' in result && result.field === key && visible;
     const id = 'capture-' + key;
     const hint = key.endsWith('Date')
       ? 'YYYY / YYYY-MM / YYYY-MM-DD'
@@ -48,9 +53,21 @@ export function DesktopCaptureFields({
           disabled={disabled}
           aria-invalid={!!bad}
           aria-describedby={bad ? id + '-error' : hint ? id + '-hint' : undefined}
-          onBlur={() => setBlurred((old) => ({ ...old, [key]: true }))}
+          onBlur={() => {
+            if (key === 'latitude' || key === 'longitude') return;
+            if (
+              issue === key ||
+              (key === 'startDate' && 'error' in result && result.error === 'reversed')
+            )
+              setFeedback({ attempt: attempted, field: issue });
+            if (key === 'startDate' || key === 'endDate') {
+              const value = formatCaptureDate(draft[key]);
+              if (value !== draft[key]) onChange({ ...draft, [key]: value });
+            }
+          }}
           onChange={(event) => {
             setBlocked(false);
+            setFeedback({ attempt: attempted, field: visible ? issue : null });
             onChange({ ...draft, [key]: event.target.value });
           }}
         />
@@ -96,7 +113,14 @@ export function DesktopCaptureFields({
       {field('locationText')}
       <div role="group" aria-label={t(locale, 'app.metadata.coords')}>
         <div className="dialog-field-label">{t(locale, 'app.metadata.coords')}</div>
-        <div className="metadata-pair metadata-coordinates">
+        <div
+          className="metadata-pair metadata-coordinates"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget))
+              if (issue === 'latitude' || issue === 'longitude')
+                setFeedback({ attempt: attempted, field: issue });
+          }}
+        >
           {field('latitude')}
           {field('longitude')}
         </div>

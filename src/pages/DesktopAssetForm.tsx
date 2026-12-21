@@ -252,7 +252,7 @@ export function DesktopAssetForm({
                       disabled={disabled}
                       draft={model.capture}
                       onChange={model.setCapture}
-                      attempted={model.invalid}
+                      attempted={model.validationAttempt}
                     />
                   </>
                 )}

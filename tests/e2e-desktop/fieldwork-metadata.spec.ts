@@ -265,9 +265,41 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
       await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
-      await asset.locator('#capture-startDate').fill('1996-02-29');
+      const captureDate = asset.locator('#capture-startDate');
+      await captureDate.focus();
+      await captureDate.press('Tab');
+      await captureDate.fill('1');
+      await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
+      await captureDate.fill('1995-2-29');
+      await captureDate.press('Tab');
+      await expect(asset.locator('#capture-startDate-error')).toContainText(/日期不存在|does not exist/);
+      await captureDate.focus();
+      await capturePanelThemes(asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }), 'capture-date-error');
+      await captureDate.press('Tab');
+      await page.keyboard.press('Tab');
+      const rangeToggle = asset.locator('.metadata-range input').first();
+      await expect(rangeToggle).toBeFocused();
+      await expectPanelFocus(rangeToggle, false);
+      // Under reduced motion the 0.01ms transition still needs a paint before reading outlines.
+      for (const box of await asset.locator('input[type=checkbox]:visible:enabled').all()) {
+        await box.focus();
+        await expectPanelFocus(box, false);
+      }
+      await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+      await captureDate.focus();
+      await capturePanelThemes(asset, 'capture-form');
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+      await captureDate.fill('1996-2-29');
+      await expect(captureDate).toHaveValue('1996-2-29');
+      await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
+      await captureDate.press('Tab');
+      await expect(captureDate).toHaveValue('1996-02-29');
       await asset.locator('#capture-locationText').fill('合成地点 / Field A');
+      await asset.locator('#capture-latitude').focus();
+      await asset.locator('#capture-locationText').focus();
       await asset.locator('#capture-latitude').fill('0.0000001');
+      await asset.locator('#capture-longitude').focus();
+      await expect(asset.locator('#capture-longitude-error')).toHaveCount(0);
       await asset.locator('#capture-longitude').fill('-0.0000005');
       const rosterEnabled =
         locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';

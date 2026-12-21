@@ -1013,7 +1013,10 @@ export const enUSDictionary = {
   'app.metadata.range': 'Add end time',
   'app.metadata.clearEnd': 'Clear the end date and time first.',
   'app.metadata.unknownDate': 'Unknown',
-  'app.metadata.invalidDate': 'Use a valid YYYY, YYYY-MM or YYYY-MM-DD date.',
+  'app.metadata.dateFormat':
+    'Enter a year, year-month or full date, such as 2024, 2024-2 or 2024-2-9.',
+  'app.metadata.requiredDate': 'Enter a date or choose Keep.',
+  'app.metadata.invalidDate': 'This date does not exist. Check the year, month and day.',
   'app.metadata.invalidTime': 'Use a 24-hour time in HH, HH:mm or HH:mm:ss format.',
   'app.metadata.reversed': 'The end cannot precede the start.',
   'app.metadata.place': 'Location',
@@ -1160,6 +1163,7 @@ export const enUSDictionary = {
   'app.batch.missing': 'Some selections are unavailable. Update them or choose Keep.',
   'app.batch.incomplete':
     'Complete the selected fields. Add and Replace require at least one selection.',
+  'app.batch.coordinatePair': 'Enter both latitude (−90 to 90) and longitude (−180 to 180).',
   'app.batch.invalid': 'Check the dates, date ranges and coordinates.',
   'app.batch.field': 'Field',
   'app.batch.before': 'Before',
