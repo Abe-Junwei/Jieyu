@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import {
   launch,
+  historyUiEnabled,
   stubFolderDialog,
   restoreStartupSession,
   desktopCall,
@@ -277,7 +278,12 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const field = workspace.locator('input[name="name"]').first();
             const saved = await field.inputValue();
             const remove = workspace.locator('[data-delete-language]');
-            await expect(workspace.locator('.info-actions [aria-haspopup]')).toHaveCount(0);
+            const popups = workspace.locator('.info-actions [aria-haspopup]');
+            await expect(popups).toHaveCount(historyUiEnabled ? 1 : 0);
+            if (historyUiEnabled) {
+              await expect(popups).toHaveAttribute('aria-haspopup', 'dialog');
+              await expect(popups).toHaveAccessibleName(/^(Operation history|操作历史)/);
+            }
             await expect(remove).toHaveClass(/panel-button--danger-subtle/);
             await remove.click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();

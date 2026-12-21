@@ -12,6 +12,7 @@ import { DesktopProjectCreationDialog } from '../components/desktop/DesktopProje
 import { DesktopRecentProjectsPage } from './DesktopRecentProjectsPage';
 import { DesktopDashboardPage } from './DesktopDashboardPage';
 import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
+import { ProjectHistorySession } from './ProjectHistorySession';
 import { DesktopProjectSidebar } from './DesktopProjectSidebar';
 import { useDesktopProjectSidebarController } from './useDesktopProjectSidebarController';
 export function DesktopHomePage() {
@@ -39,8 +40,16 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
     [navigate],
   );
   const sidebar = useDesktopProjectSidebarController(host, session, opened);
+  const info =
+    featureFlags.desktopProjectInfoTabsEnabled && sidebar.info && !!sidebar.overview.data;
   return (
-    <>
+    <ProjectHistorySession
+      host={host}
+      sessionId={session}
+      projectId={sidebar.overview.data?.project.id}
+      info={info}
+      disabled={(!info && inCenter) || creating || sidebar.switching || sidebar.recent.busy}
+    >
       <DesktopProjectSidebar
         host={host}
         sessionId={session}
@@ -48,9 +57,7 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         onReturnToOverview={inCenter ? () => void navigate('/') : undefined}
         onCreate={() => setCreating(true)}
       />
-      {featureFlags.desktopProjectInfoTabsEnabled &&
-      sidebar.info &&
-      sidebar.overview.data ? null : inCenter ? (
+      {info ? null : inCenter ? (
         <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={sidebar.adopt} />
       ) : session === null ? (
         <DesktopRecentProjectsPage actions={sidebar.recent} onCreate={() => setCreating(true)} />
@@ -69,6 +76,6 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
           onClose={() => setCreating(false)}
         />
       )}
-    </>
+    </ProjectHistorySession>
   );
 }

@@ -1,3 +1,4 @@
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { readCardFormSelection, type FormTextSelection } from '../utils/desktopFormTextSelection';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
@@ -25,7 +26,7 @@ import {
   NO_CONFLICTS,
   openEdgeCall,
   rebaseTimeDraft,
-  runEdgeStack,
+  type StackResult,
   type StoredTimes,
 } from './desktopTranscriptionEdgeSession';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
@@ -92,7 +93,7 @@ export interface EdgeControllerInput {
   clearSelection: () => void;
   selectContextUnit?: (unitId: string, seek: boolean) => void;
   boundaryKeys?: boolean | undefined;
-  beforeStack?: (go: () => void) => void;
+  onStack?: ((action: 'undo' | 'redo') => void) | undefined;
   playheadMs: () => number | null;
   reload: () => Promise<void> | undefined;
   message: (kind: EdgeNoticeKind, time: string) => string;
@@ -277,17 +278,12 @@ export function createEdgeActions(ctx: {
     else if (result) await afterWrite(async () => undefined, 0);
   }
 
-  async function runStack(action: 'undo' | 'redo') {
-    if (action === 'undo' && live.current.blockHistoryUndo) return;
-    const current = call();
-    if (!current) return;
+  function applyStack(action: 'undo' | 'redo', result: StackResult) {
     const { sessionId, manuscriptId } = live.current;
-    const result = await runEdgeStack(current, manuscriptId, action);
-    if (sessionId !== live.current.sessionId || manuscriptId !== live.current.manuscriptId) return;
+    if (!sessionId) return;
     if (result === 'done') {
       edited.current = false;
       setUi((state) => ({ ...state, stale: null }));
-      await live.current.reload();
       return;
     }
     if (typeof result === 'object') {
@@ -297,7 +293,6 @@ export function createEdgeActions(ctx: {
       }));
       live.current.notify(live.current.message('stale', ''));
     }
-    if (result === 'unknown') live.current.notify(live.current.message('unknown', ''));
     if (result === 'failed') failed();
   }
 
@@ -313,6 +308,7 @@ export function createEdgeActions(ctx: {
       return;
     try {
       await current.api.dropHistory(current.sessionId, stale.request);
+      await emitDesktopDomainEvent({ type: 'history.moved', sessionId: current.sessionId });
       if (
         stale.sessionId !== live.current.sessionId ||
         stale.manuscriptId !== live.current.manuscriptId
@@ -542,7 +538,7 @@ export function createEdgeActions(ctx: {
 
   return {
     nudge,
-    runStack,
+    applyStack,
     dropStale,
     askDelete,
     flush,

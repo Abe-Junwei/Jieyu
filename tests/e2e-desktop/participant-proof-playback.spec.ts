@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { projectInfoLayout } from './fieldwork-flags';
-import { createParticipantProject } from './participant-project';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import { checkProofPlayback } from './participant-proof-playback';
 import {
   launch,
@@ -18,7 +18,7 @@ import { writeSilenceWav } from './manual-support';
 
 async function openConsent(page: Page) {
   await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
-  await page.locator('#project-info-people-tab').click();
+  await chooseProjectInfoTab(page, 'people');
   const content = page.locator('.participant-content');
   const add = content.getByRole('button', { name: /^(关联证明|Link evidence)$/ });
   if (!(await add.isVisible()))

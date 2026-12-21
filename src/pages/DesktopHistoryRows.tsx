@@ -12,11 +12,13 @@ export function DesktopHistoryRows({
   jump,
   usable,
   pending,
+  preview,
 }: {
   book: Summary;
   jump: ReturnType<typeof useDesktopHistoryJump>;
   usable: boolean;
   pending: boolean;
+  preview: (steps: number) => void;
 }) {
   const locale = useLocale();
   // Only the presentation is newest-first. Plans use the original writer order.
@@ -85,6 +87,19 @@ export function DesktopHistoryRows({
             data-reserve-detail={row?.kind === 'participant' && !detail ? true : undefined}
             className="desktop-history-row"
             tabIndex={active ? 0 : -1}
+            onFocus={() => preview(current - i)}
+            onBlur={() => preview(0)}
+            onPointerEnter={() => preview(current - i)}
+            onPointerLeave={() => {
+              const focused = list.current?.querySelector('button:focus');
+              const index =
+                focused && list.current
+                  ? Array.from(list.current.querySelectorAll('button')).indexOf(
+                      focused as HTMLButtonElement,
+                    )
+                  : -1;
+              preview(index < 0 ? 0 : current - index);
+            }}
             onClick={() =>
               usable &&
               jump.choose(row ? { kind: 'after', frameId: row.frameId } : { kind: 'initial' })

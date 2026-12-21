@@ -299,6 +299,7 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  history,
   hasMedia,
   sourceControl,
   followSlot,
@@ -312,6 +313,7 @@ export function DesktopPlaybackControls({
   compact: boolean;
   onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  history?: ReactNode;
   hasMedia: boolean;
   sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
@@ -319,9 +321,11 @@ export function DesktopPlaybackControls({
   videoOnly?: boolean;
 }) {
   if (!hasMedia)
-    return featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+    return history ||
+      (featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId) ? (
       <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-        {actions}
+        {featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId && actions}
+        {history}
       </div>
     ) : null;
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
@@ -455,6 +459,7 @@ export function DesktopPlaybackControls({
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}
       {actions}
+      {history}
     </div>
   );
 }

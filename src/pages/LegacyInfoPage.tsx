@@ -1,4 +1,5 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
+import { useContext, useState, type ReactNode, type RefObject } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import {
   DesktopProjectInfoPage,
@@ -36,6 +37,7 @@ export function LegacyInfoPage({
   save: () => void;
 }) {
   const locale = useLocale();
+  const history = useContext(ProjectHistoryContext);
   const loaded = !!model.snapshot;
   const idle = !model.recordOpen && !model.dirty && !model.unknown && !model.busy;
   const buttons = {
@@ -50,6 +52,7 @@ export function LegacyInfoPage({
   const directoryPanel =
     directory && tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
+        key={model.historyVersion}
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
         openDetail={tab === 'orthographies' && openSchemeDetail}
         manageSchemes={() => {
@@ -70,10 +73,13 @@ export function LegacyInfoPage({
       }}
       editing={model.recordOpen}
       actions={
-        <ProjectInfoTitleActions
-          name={loaded ? model.name : ''}
-          close={idle ? model.close : null}
-        />
+        <>
+          {history?.toolbar(blocksHistory(model), model.snapshot)}
+          <ProjectInfoTitleActions
+            name={loaded ? model.name : ''}
+            close={idle ? model.close : null}
+          />
+        </>
       }
       footer={
         !model.recordOpen && (

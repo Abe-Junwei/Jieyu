@@ -517,6 +517,17 @@ export function createDesktopClient(
       once(sessionId, 'history.readSummary', { scopeId }),
     getHistory: (sessionId: string, scopeId: HistoryScope) =>
       once(sessionId, 'history.state', { scopeId }),
+    inspectHistoryStep: (
+      sessionId: string,
+      direction: 'undo' | 'redo',
+      request: HistoryRequest,
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: EDIT_KINDS[direction === 'undo' ? 'history.undo' : 'history.redo'],
+        payload: { ...request },
+        operationId,
+      }),
     jumpHistory: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
       receipted(sessionId, 'history.jump', { ...request }, operationId),
     inspectHistoryJump: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
@@ -777,10 +788,31 @@ export function createDesktopClient(
       receipted(sessionId, 'units.undo', manuscriptId === undefined ? {} : { manuscriptId }),
     redoStep: (sessionId: string, manuscriptId?: string) =>
       receipted(sessionId, 'units.redo', manuscriptId === undefined ? {} : { manuscriptId }),
-    runHistoryStep: (sessionId: string, action: 'undo' | 'redo', manuscriptId: string | null) =>
-      receipted(sessionId, action === 'undo' ? 'units.undo' : 'units.redo', {
-        reportStale: true,
-        ...(manuscriptId === null ? {} : { manuscriptId }),
+    runHistoryStep: (
+      sessionId: string,
+      action: 'undo' | 'redo',
+      manuscriptId: string | null,
+      operationId?: string,
+    ) =>
+      receipted(
+        sessionId,
+        action === 'undo' ? 'units.undo' : 'units.redo',
+        {
+          reportStale: true,
+          ...(manuscriptId === null ? {} : { manuscriptId }),
+        },
+        operationId,
+      ),
+    inspectManuscriptStep: (
+      sessionId: string,
+      action: 'undo' | 'redo',
+      manuscriptId: string,
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: EDIT_KINDS[action === 'undo' ? 'units.undo' : 'units.redo'],
+        payload: { reportStale: true, manuscriptId },
+        operationId,
       }),
     saveAndNext: (sessionId: string, input: UnitNextInput, operationId?: string) =>
       receipted(sessionId, 'units.saveAndNext', { ...input }, operationId),

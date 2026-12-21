@@ -1,21 +1,28 @@
-.dashboard-history-bar {
+.history-tools {
   display: flex;
-  flex: 0 0 auto;
-  justify-content: flex-end;
+  flex: none;
   align-items: center;
-  min-height: 32px;
-  margin-top: auto;
-  margin-inline-end: calc(-1 * var(--space-4));
+  gap: var(--space-1);
+  margin-inline-start: auto;
 }
-
-.desktop-history-trigger {
+.history-actions {
+  margin-inline-start: auto;
+  flex: none;
+}
+.history-actions .history-tools {
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--border-subtle);
+}
+.history-tools .desktop-history-trigger {
+  margin-inline-start: var(--space-1);
+}
+.history-tools .icon-btn {
   --icon-btn-border: 0;
   --icon-btn-background: transparent;
   --icon-btn-height: 28px;
   --icon-btn-min-width: 28px;
   --icon-btn-border-radius: 4px;
   --icon-btn-hover-background: var(--gray-4);
-  margin-block: var(--space-1);
 }
 
 .desktop-history {
@@ -162,6 +169,9 @@
 }
 .desktop-history-hint::after {
   content: attr(data-busy);
+}
+.desktop-history-row[data-position='future'] .desktop-history-label {
+  color: var(--text-secondary);
 }
 .desktop-history-row[data-position='active'] {
   background: var(--gray-3);
