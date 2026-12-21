@@ -351,7 +351,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     featureFlags.desktopTranscriptionUntimedEnabled,
   );
   const mainId = props.layerId ?? '';
-  const navigation = useDesktopTimelineNavigation(props, tree, {
+  const { navigation, rowUnits } = useDesktopTimelineNavigation(props, tree, {
     textLayout: text.layout,
     focus,
     editing,
@@ -369,6 +369,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           unit,
           extend ? { shiftKey: true, metaKey: false, ctrlKey: false } : undefined,
           false,
+          extend ? rowUnits(layerId) : undefined,
         );
     },
   });
@@ -740,7 +741,12 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
             props.onLeave(() => {
               setFocus(card);
               setEditing(null);
-              props.onSelectUnit(hit ?? unit, modifiers);
+              props.onSelectUnit(
+                hit ?? unit,
+                modifiers,
+                true,
+                modifiers ? rowUnits(card.layerId) : undefined,
+              );
             });
           }}
           onEditBody={props.onEditBody}

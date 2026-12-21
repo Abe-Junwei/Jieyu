@@ -61,7 +61,12 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   onPreserveBody?: () => Promise<boolean>;
   timelineKeys?: ReturnType<typeof timelinePlayback>['keys'];
   revealTime?: (seconds: number) => void;
-  onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers, seek?: boolean) => void;
+  onSelectUnit: (
+    unit: DesktopPlaybackUnit,
+    modifiers?: SelectionModifiers,
+    seek?: boolean,
+    row?: readonly DesktopPlaybackUnit[],
+  ) => void;
   onSelectUnits: (units: readonly DesktopPlaybackUnit[]) => void;
   onClearSelection: () => void;
   onSeek: (seconds: number) => void;

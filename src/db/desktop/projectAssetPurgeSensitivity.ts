@@ -27,13 +27,16 @@ function protection(db: Db, assetId: string, sha256: string) {
     const book = books.get(`project/${project.id}`);
     if (!book) continue;
     for (const { edit } of [...book.undo, ...book.redo]) {
-      if (edit.kind !== 'projectAsset' || edit.undo.id === assetId) continue;
-      const undo = edit.undo;
-      if (
-        undo.registration?.media.sha256 === sha256 ||
-        (copies.has(undo.id) && (!undo.before || !undo.after))
-      )
-        return null;
+      if (edit.kind !== 'projectAsset' && edit.kind !== 'liftImport') continue;
+      const changes = edit.kind === 'liftImport' ? edit.undo.assets : [edit.undo];
+      for (const undo of changes) {
+        if (undo.id === assetId) continue;
+        if (
+          undo.registration?.media.sha256 === sha256 ||
+          (copies.has(undo.id) && (!undo.before || !undo.after))
+        )
+          return null;
+      }
     }
   }
   const keep: { id: string; category: string }[] = [];

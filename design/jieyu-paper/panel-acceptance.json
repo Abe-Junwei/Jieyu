@@ -7396,7 +7396,6 @@
     "files": {
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
       "src/pages/DesktopProjectRow.tsx": "8e04a40419fa0736",
-      "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
       "src/pages/DesktopRecentProjectsPage.tsx": "846a473a6b6a5a2c",
       "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588",
       "src/pages/DesktopProjectClose.tsx": "e46f0b65f6a7bc33",
@@ -7939,22 +7938,22 @@
     }
   },
   {
-    "scope": "timeline-keyboard",
-    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-20T16:14:31.918Z",
+    "scope": "mixed-translation-selection",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-21T04:21:39.221Z",
     "light": {
-      "image": "75e8f5fb304d7ee8",
+      "image": "d91e12621572b66b",
       "focused": 1
     },
     "dark": {
-      "image": "b4320edd2422bf39",
+      "image": "0f71bf25ea527cf3",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "6536dd082a1e0985"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "4b1a1caa8a4e5d0e"
     },
-    "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
-    "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。",
+    "keyboard": "在依附译文行按 Shift+右箭头，明暗主题下焦点均移到第二个可见段，状态栏显示选中两段。",
+    "error": "主层两段之间存在待对齐段。清空译文并重开项目后，待对齐段的译文与主层内容保持原值。",
     "related": [
       {
         "scope": "motion-workspace",
@@ -7998,6 +7997,21 @@
           "image": "f0a271fbd736301a",
           "focused": 1
         }
+      },
+      {
+        "scope": "timeline-keyboard",
+        "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+        "capturedAt": "2026-12-20T16:14:31.918Z",
+        "light": {
+          "image": "75e8f5fb304d7ee8",
+          "focused": 1
+        },
+        "dark": {
+          "image": "b4320edd2422bf39",
+          "focused": 1
+        },
+        "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
+        "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。"
       }
     ],
     "exceptions": {
@@ -8144,21 +8158,56 @@
     }
   },
   {
-    "scope": "timeline-recovery",
-    "spec": "tests/e2e-desktop/timeline-focus.spec.ts",
+    "scope": "mixed-translation-selection",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "9141e566c3193a48"
+      "src/pages/DesktopTranscriptionLane.tsx": "ffcdf33e20ae0b37"
     },
-    "keyboard": "从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
-    "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。",
-    "capturedAt": "2026-12-20T09:16:40.522Z",
+    "keyboard": "在依附译文行按 Shift+右箭头，明暗主题下焦点均移到第二个可见段，状态栏显示选中两段。",
+    "error": "主层两段之间存在待对齐段。清空译文并重开项目后，待对齐段的译文与主层内容保持原值。",
+    "capturedAt": "2026-12-21T04:21:39.221Z",
     "light": {
-      "image": "828b5cf975886966",
+      "image": "d91e12621572b66b",
       "focused": 1
     },
     "dark": {
-      "image": "d5234628710de5dd",
+      "image": "0f71bf25ea527cf3",
       "focused": 1
-    }
+    },
+    "related": [
+      {
+        "scope": "timeline-recovery",
+        "spec": "tests/e2e-desktop/timeline-focus.spec.ts",
+        "capturedAt": "2026-12-20T09:16:40.522Z",
+        "light": {
+          "image": "828b5cf975886966",
+          "focused": 1
+        },
+        "dark": {
+          "image": "d5234628710de5dd",
+          "focused": 1
+        },
+        "keyboard": "从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
+        "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。"
+      }
+    ]
+  },
+  {
+    "scope": "project-release-retry",
+    "spec": "tests/e2e-desktop/project-close.spec.ts",
+    "capturedAt": "2026-12-21T04:27:15.774Z",
+    "light": {
+      "image": "a647ba291397493c",
+      "focused": 1
+    },
+    "dark": {
+      "image": "9a3162cfbaf2cf64",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopProjectSidebar.tsx": "56fd20a6ad346e91"
+    },
+    "keyboard": "macOS 关闭窗口再激活后，焦点落在重试释放按钮。核对亮暗主题的焦点环。",
+    "error": "模拟锁释放失败，恢复后在新窗口重试，核对锁已解除并从最近项目重新打开，取得新会话。"
   }
 ]

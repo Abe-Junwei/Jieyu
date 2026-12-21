@@ -27,6 +27,7 @@ import {
   closeProjectSession,
   inspectProjectClose,
   pendingProjectClose,
+  runStartupProjectTask,
   projectTask,
 } from './projectClose';
 import * as media from './projectMedia';
@@ -252,3 +253,25 @@ it.each(['before', 'after'])(
     expect(f.call('units.get', { id: f.a.unit.id })).toMatchObject({ id: f.a.unit.id });
   },
 );
+
+it('reports partial release to a reactivated window even when the previous window closed mid-flight', async () => {
+  const f = fixture();
+  const saved = f.call('units.get', { id: f.a.unit.id });
+  const startup = vi.fn(() => ({ status: 'skipped' as const }));
+  const remove = vi.spyOn(fs, 'rmSync').mockImplementationOnce(() => {
+    throw Object.assign(Error('disk unavailable'), { code: 'EIO' });
+  });
+  const closing = close(f.sessionId);
+  const reactivated = runStartupProjectTask(startup);
+  expect(await closing).toEqual({ state: 'partial' });
+  remove.mockRestore();
+  const partial = { status: 'release-pending', sessionId: f.sessionId };
+  expect(await reactivated).toEqual(partial);
+  expect(await runStartupProjectTask(startup)).toEqual(partial);
+  expect(startup).not.toHaveBeenCalled();
+  await expect(projectTask(() => 1)()).rejects.toThrow(/closing/);
+  expect(await close(f.sessionId, false)).toEqual({ state: 'closed' });
+  expect(await runStartupProjectTask(startup)).toEqual({ status: 'skipped' });
+  await projectTask(() => f.reopen())();
+  expect(f.call('units.get', { id: f.a.unit.id })).toEqual(saved);
+});

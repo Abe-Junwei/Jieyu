@@ -71,7 +71,7 @@ export class WorkspaceViewStore {
         return { view, available: false };
       } finally {
         if (owned) await fs.rm(temporary, { force: true }).catch(() => undefined);
-        releaseProjectLock(folder);
+        releaseProjectLock(folder, 'temporary');
       }
     };
     const next = this.pending.then(run, run);

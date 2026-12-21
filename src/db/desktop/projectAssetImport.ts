@@ -1,10 +1,10 @@
 import { beginSourceStep } from './manuscriptDirectTextHistory';
-import { durationForImport } from './projectAssetProbe';
+import { timingForImport } from './projectAssetProbe';
 import { importTimedMedia, verifyFile, existingFile } from './projectAssetTimedImport';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import type Database from 'better-sqlite3';
-import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
+import { assetPreviewDuration, type DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { withEditReceipt } from './editReceipts';
 import { createMedia } from './media';
 import {
@@ -68,7 +68,8 @@ export function importProjectAsset(
           let assetId: string;
           let preserveProof = false;
           let saved;
-          const duration = durationForImport(db, candidate);
+          const timing = timingForImport(db, candidate);
+          const duration = assetPreviewDuration(timing);
           if (input.choice.kind === 'reuse') {
             before = getProjectAsset(db, input.choice.assetId);
             if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
@@ -135,7 +136,7 @@ export function importProjectAsset(
             (preserveProof ||
               (candidate.previewDurationSec !== undefined && before.asset.media_id !== null))
               ? before.asset.media_qualification_status
-              : (candidate.mediaQualification?.status ??
+              : (timing.mediaQualification?.status ??
                 before?.asset.media_qualification_status ??
                 null);
           db.prepare('UPDATE project_assets SET media_qualification_status=? WHERE id=?').run(

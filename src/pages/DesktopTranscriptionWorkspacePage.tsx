@@ -168,11 +168,14 @@ function DesktopTranscriptionWorkspace() {
     event?: SelectionModifiers,
     center = false,
     seek = true,
+    visibleRow?: readonly DesktopPlaybackUnit[],
   ) => {
-    const row = selectionRow(unit.id, units, viewModel?.layers, {
-      hasAudio: hasMedia,
-      playbackSeconds: playback.duration,
-    });
+    const row =
+      visibleRow ??
+      selectionRow(unit.id, units, viewModel?.layers, {
+        hasAudio: hasMedia,
+        playbackSeconds: playback.duration,
+      });
     const select = () => {
       selection.selectUnit(unit, event, row, seek);
       if (center) playback.centerUnit(unit);
@@ -631,9 +634,9 @@ function DesktopTranscriptionWorkspace() {
                 onPreserveBody={draft.persistForStructure}
                 timelineKeys={timelinePlayer.keys}
                 revealTime={playback.revealTime}
-                onSelectUnit={(unit, modifiers, seek) => {
+                onSelectUnit={(unit, modifiers, seek, row) => {
                   points.clearSelection();
-                  selectPlaybackUnit(unit, modifiers, false, seek);
+                  selectPlaybackUnit(unit, modifiers, false, seek, row);
                 }}
                 onSelectUnits={(picked) => {
                   points.clearSelection();
