@@ -83,6 +83,31 @@ export const coverageScenarios = {
     expect(read()).toEqual(languages);
     f.reopen();
     expect(read()).toEqual(languages);
+
+    // A shared text attachment can still bind an orthography. Exercise the
+    // media policy with a non-null scheme through replay and session reopen.
+    const languageId = languages[0]!.languageId;
+    const { id: orthographyId } = f.call<{ id: string }>('orthographies.create', {
+      languageId,
+      name: { und: 'Latin' },
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+    });
+    const bound = [{ languageId, orthographyId }];
+    f.call('assets.patch', {
+      ...input,
+      operationId: 'asset-language-scheme',
+      assetExpectedRevision: get().asset.metadata_revision,
+      assetExpectedGeneration: get().asset.lifecycle_generation,
+      patch: { languages: bound },
+    });
+    expect(read()).toEqual(bound);
+    f.call('history.undo', f.request(f.b.scope, 'undo', 'undo-asset-scheme'));
+    expect(read()).toEqual(languages);
+    f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-asset-scheme'));
+    expect(read()).toEqual(bound);
+    f.reopen();
+    expect(read()).toEqual(bound);
   },
   'assets.get|linked|desktop:call': (verify) => {
     const f = fixture(),
