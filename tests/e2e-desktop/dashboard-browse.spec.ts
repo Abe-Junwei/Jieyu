@@ -204,8 +204,6 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
     });
-    await page.keyboard.press('Escape');
-    await expect(toggle).toBeFocused();
     const home = page.getByRole('link', { name: 'Project', exact: true });
     const homeGroup = page.locator('.desktop-rail-subnav-host').filter({ has: home });
     await expect(homeGroup).toHaveCSS('height', '122px');
@@ -214,6 +212,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     const projectInfo = homeGroup.getByRole('button', { name: 'Project details', exact: true });
     await expect(page.getByRole('button', { name: /^Edit project / })).toHaveCount(0);
     await projectInfo.click();
+    await expect(page.locator('.dashboard-pane-backdrop')).toHaveCount(0, { timeout: 3000 });
     await expect(projectInfo).toHaveAttribute('aria-current', 'page');
     await expect(
       page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),

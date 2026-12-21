@@ -1,9 +1,12 @@
 import type { CloseEditor } from '../desktop/projectClose';
 import { DesktopProjectCloseDialog } from './DesktopProjectCloseDialog';
 import { DesktopProjectClose } from './DesktopProjectClose';
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
-import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
+import {
+  DismissTemporaryPaneContext,
+  useRegisterAppSidePane,
+} from '../contexts/AppSidePaneContext';
 import { DesktopRailSubnav } from './DesktopRailSubnav';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
@@ -30,6 +33,7 @@ export function DesktopProjectSidebar({
   const closeEditor = useRef<CloseEditor>(null);
   const leaveRef = useRef<((next: () => void) => void) | null>(null);
   const locale = useLocale();
+  const dismissPane = useContext(DismissTemporaryPaneContext);
   const project = model.overview.data?.project;
   const disabled = !sessionId || !project || model.switching || model.recent.busy;
   const disabledReason = !sessionId ? t(locale, 'app.center.noCurrentProject') : undefined;
@@ -84,6 +88,7 @@ export function DesktopProjectSidebar({
                 : 'overview'
         }
         onSelect={(id) => {
+          dismissPane?.();
           if (id === 'info') model.setInfo(true);
           else if (leaveRef.current) leaveRef.current(showOverview);
           else showOverview();

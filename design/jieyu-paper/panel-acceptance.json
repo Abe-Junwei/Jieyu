@@ -8138,7 +8138,7 @@
   {
     "scope": "project-release-retry",
     "spec": "tests/e2e-desktop/project-close.spec.ts",
-    "capturedAt": "2026-12-21T07:25:48.279Z",
+    "capturedAt": "2026-12-21T07:33:45.797Z",
     "light": {
       "image": "a647ba291397493c",
       "focused": 1
@@ -8148,7 +8148,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopProjectSidebar.tsx": "948e57bf1525c5bc"
+      "src/pages/DesktopProjectSidebar.tsx": "b38669b6a431fd9e"
     },
     "keyboard": "macOS 关闭窗口再激活后，焦点落在重试释放按钮。核对亮暗主题的焦点环。",
     "error": "模拟锁释放失败，恢复后在新窗口重试，核对锁已解除并从最近项目重新打开，取得新会话。"
@@ -8156,7 +8156,7 @@
   {
     "scope": "home-rail",
     "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
-    "capturedAt": "2026-12-21T07:25:38.947Z",
+    "capturedAt": "2026-12-21T07:33:36.714Z",
     "light": {
       "image": "99bdcd19fa6c19fe",
       "focused": 5
@@ -8166,11 +8166,11 @@
       "focused": 5
     },
     "files": {
-      "src/DesktopApp.tsx": "c86946a73986580d",
+      "src/DesktopApp.tsx": "2ee3a3a42aeb09b8",
       "src/styles/pages/app-shell-layout.css": "d0eef69165921263",
       "src/pages/DesktopHomePage.tsx": "dd50c30345a6dd81"
     },
-    "keyboard": "亮暗核对「项目」文件盒图标及左轨侧栏开关、项目概览、项目信息、帮助与设置的焦点。窄窗 Esc 收起临时侧栏，关闭项目信息后焦点回到信息按钮，从概览按钮返回时焦点留在概览。",
+    "keyboard": "亮暗核对「项目」文件盒图标及左轨侧栏开关、项目概览、项目信息、帮助与设置的焦点。窄窗 Esc 收起临时侧栏，关闭项目信息后焦点回到信息按钮，从概览按钮返回时焦点留在概览。960px 临时侧栏展开时直接点项目信息，遮罩消失，关闭后焦点回到信息入口。",
     "error": "未打开项目时两个二级按钮仍显示，均禁用并说明原因。打开后可用。在项目信息改名后点概览，继续编辑保留草稿和信息选中态，放弃修改后返回概览并显示转写稿。",
     "related": [
       {

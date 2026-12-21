@@ -16,7 +16,7 @@ import { DesktopRoute, DesktopUnavailable } from './components/DesktopRoute';
 import { JieyuIcon } from './components/ui/JieyuIcon';
 import { IconTipTrigger } from './components/ui/IconTip';
 import { AiPanelProvider } from './contexts/AiPanelContext';
-import { AppSidePaneProvider } from './contexts/AppSidePaneContext';
+import { AppSidePaneProvider, DismissTemporaryPaneContext } from './contexts/AppSidePaneContext';
 import { AssetPanelProvider, type AssetPanelContextValue } from './contexts/AssetPanelContext';
 import { LocaleProvider, t } from './i18n';
 import { JIEYU_ICON_NAV } from './utils/jieyuIcon';
@@ -269,7 +269,24 @@ export function DesktopApp() {
                           <Routes location={pane.location}>
                             <Route
                               path="/"
-                              element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
+                              element={
+                                <DesktopRoute
+                                  folder
+                                  desktop={() => (
+                                    <DismissTemporaryPaneContext.Provider
+                                      value={
+                                        pane.dashboardContextPane &&
+                                        pane.dashboardNarrow &&
+                                        !pane.isSidePaneCollapsed
+                                          ? () => pane.setIsSidePaneCollapsed(true)
+                                          : undefined
+                                      }
+                                    >
+                                      <DesktopHomePage />
+                                    </DismissTemporaryPaneContext.Provider>
+                                  )}
+                                />
+                              }
                             />
                             <Route
                               path="/desktop-project"
