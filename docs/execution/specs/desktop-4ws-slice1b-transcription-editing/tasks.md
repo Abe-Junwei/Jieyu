@@ -37,3 +37,5 @@ depends_on:
 - [x] [自动分段 #604](https://github.com/Abe-Junwei/Jieyu/issues/604) 与 [批量编辑 #566](https://github.com/Abe-Junwei/Jieyu/issues/566) 已关闭。#567 核销工作区自用观察，未决定批量编辑放量。
 - [ ] 对照[开关注册表](../../../../src/ai/config/featureFlags.ts)与[工程规范 §5.5](../../../../ENGINEERING.md#55-feature-flag-工作流)，分别核对工作区、自动分段和批量编辑。前两项默认开，批量编辑默认关，仍需独立的自用与默认值决定。各项稳定一个发布周期后再清理开关和分支。
 - [ ] [无录音文稿](../desktop-4ws-slice1b7-untimed-alignment/tasks.md#完成门)单独核销。退出前迁移工程合同、筛选设计、旧页台账、发布验收与路线图引用。[旧壳规格](../desktop-4ws-slice1-transcription-shell/tasks.md)另有未勾项，按 ADR-0051 分别核对，不联动删除。
+
+- [ ] 按 [ADR-0200](../../../adr/0200-desktop-fieldwork-review.md) P4、P5 复测拆分、层删除、引用保护与一步撤销。旧验收记录保留。

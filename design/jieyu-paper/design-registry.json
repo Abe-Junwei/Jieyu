@@ -543,6 +543,36 @@
       ]
     },
     {
+      "scope": "desktop/fieldwork-p1-p5-manual-review-20261221",
+      "status": "candidate",
+      "basis": "ADR-0200，基线 97b50f246 手测反馈。P6 复用现行项目关闭专项 05。",
+      "question": "是否采用 P1–P5 候选，尤其是 P3 先选目标正字法、再确认层名的布局？",
+      "resumeWhen": "用户看稿确认后再更新现行画面和实施，未确认前保留原稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13134"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13198"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13262"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13335"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13408"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13471"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13534"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13589"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13644"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13687"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13730"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13773"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:13816"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14037"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14257"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14481"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14537"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14593"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14645"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14697"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14746"}
+      ]
+    },
+    {
       "scope": "desktop/fieldwork-f2c-orthography-conversion-preview",
       "status": "current",
       "basis": "2026-12-14 用户定稿转换设置与预览。默认预览 308:1659、308:2068 无额外字段。共用原语段，逐段补填已退出。另名和层必填局部稿已采用，见面板 §6.14。",
