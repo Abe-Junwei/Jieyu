@@ -64,6 +64,11 @@ it('only applies the safe prefix after a separate decision and excludes unrelate
   expect(shared.nextElementSibling).toBe(start);
   fireEvent.keyDown(currentRow, { key: 'ArrowDown' });
   expect(shared).toHaveFocus();
+  expect(screen.getByText('Undo 1 step')).toBeVisible();
+  fireEvent.pointerEnter(start);
+  expect(screen.getByText('Undo 2 steps')).toBeVisible();
+  fireEvent.pointerLeave(start);
+  expect(screen.getByText('Undo 1 step')).toBeVisible();
   fireEvent.keyDown(shared, { key: 'ArrowUp' });
   expect(currentRow).toHaveFocus();
   await press(/Start of available/);

@@ -1,4 +1,4 @@
-import { createParticipantProject } from './participant-project';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
@@ -95,7 +95,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await inspect(0, false);
         const people = async () => {
           await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
-          await page.locator('#project-info-people-tab').click();
+          await chooseProjectInfoTab(page, 'people');
           await expect(content).toBeVisible();
         };
         const content = page.locator('.participant-content');

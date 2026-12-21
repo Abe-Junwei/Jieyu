@@ -27,6 +27,7 @@ import {
 } from './desktopTranscriptionSpeakerFilter';
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
+import { useTranscriptionHistory } from './useTranscriptionHistory';
 import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -95,7 +96,6 @@ function DesktopTranscriptionWorkspace() {
     : undefined;
   const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
-  const historyGate = useRef<((show: () => void) => void) | null>(null);
   const tierRef = useRef<HTMLDivElement | null>(null);
   const textWheelRef = useRef<HTMLDivElement | null>(null);
   const segmentMenuRef =
@@ -426,6 +426,19 @@ function DesktopTranscriptionWorkspace() {
     selectPlaybackUnitRef,
   });
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
+  const history = useTranscriptionHistory({
+    read,
+    host,
+    playback,
+    leave: filter.leaveRef.current,
+    disabled:
+      untimed.busy ||
+      read.selectionPending ||
+      draft.saving ||
+      draft.unknown ||
+      oralGate.current.holding,
+    blockUndo: !!sourceWaveProps.sourceAlign?.blockHistoryUndo,
+  });
   if (host === null) return <Navigate to="/" replace />;
   const createTranscription = () =>
     layerActions.create(
@@ -462,6 +475,7 @@ function DesktopTranscriptionWorkspace() {
             onToggleCompact={paired ? undefined : layerView.toggleCompact}
             sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
             actions={untimed.controls}
+            history={history.toolbar}
             videoOnly={videoOnly}
             followSlot={paired ? setFollowHost : undefined}
           />
@@ -667,7 +681,8 @@ function DesktopTranscriptionWorkspace() {
                   ? { onClearTime: timing.clear }
                   : {})}
                 waveStage={waveStage}
-                historyGate={historyGate}
+                historyGate={history.gate}
+                onStack={history.step}
                 segmentMenuRef={segmentMenuRef}
                 onAssociateAsset={associateAsset}
                 paired={paired}
@@ -713,12 +728,9 @@ function DesktopTranscriptionWorkspace() {
           </DesktopVideoWorkspace>
         </div>
       </div>
+      {history.recovery}
       <DesktopTranscriptionFeedback
-        {...{ locale, draft, read, host, playback, units }}
-        prepareHistory={(show) => {
-          if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
-            filter.leaveRef.current(() => historyGate.current?.(show));
-        }}
+        {...{ locale, draft, units }}
         outcome={textSave.outcome(draft.draft)}
         model={viewModel}
         selectedUnitId={selection.selectedUnitId}

@@ -6,9 +6,49 @@ import {
   type HistoryBook,
   type HistoryScope,
 } from './sessionHistory';
+import { catalogDetailTables as details, type CatalogUndo } from './catalogHistory';
+import type { MetadataUndo } from './projectMetadata';
 import { historyMaterialReader } from './historyMaterialSummary';
 import { historyPeopleReader } from './historyPeopleSummary';
 import { readStringMap } from './stringMap';
+
+// Only field categories cross the history summary boundary. Never return the snapshots.
+function catalogHistoryChange({ target, before, after }: CatalogUndo) {
+  if (target === 'orthography-bridge') return 'bridge' as const;
+  if (target === 'orthography') {
+    if (!before) return 'schemeAdded' as const;
+    if (!after) return 'schemeRemoved' as const;
+    return before.row.name_json !== after.row.name_json
+      ? ('schemeName' as const)
+      : ('scheme' as const);
+  }
+  if (!before) return 'languageAdded' as const;
+  if (!after) return 'languageRemoved' as const;
+  if (before.row.name_json !== after.row.name_json) return 'languageName' as const;
+  const changed = (name: (typeof details)[number]) => {
+    const i = details.indexOf(name);
+    return JSON.stringify(before.details[i]) !== JSON.stringify(after.details[i]);
+  };
+  if (changed('language_distribution_places')) return 'place' as const;
+  if (changed('language_observations')) return 'observation' as const;
+  return 'languageProfile' as const;
+}
+
+function metadataChange(undo: MetadataUndo) {
+  if (undo.profiles?.[0]) return catalogHistoryChange(undo.profiles[0]!);
+  if (undo.removals?.[0]) return 'languageRemoved' as const;
+  if (undo.registrations?.[0]) return catalogHistoryChange(undo.registrations[0]!);
+  const before = undo.before[0]!,
+    after = undo.after[0]!;
+  const project = before.kind === 'project';
+  if (JSON.stringify(before.title) !== JSON.stringify(after.title))
+    return project ? ('projectName' as const) : ('manuscriptName' as const);
+  if (before.description !== after.description)
+    return project ? ('projectDescription' as const) : ('manuscriptDescription' as const);
+  if (JSON.stringify(before.fieldValues) !== JSON.stringify(after.fieldValues))
+    return project ? ('projectFields' as const) : ('manuscriptFields' as const);
+  return project ? ('projectLanguages' as const) : ('manuscriptLanguages' as const);
+}
 
 export type HistoryTarget = { kind: 'initial' } | { kind: 'after'; frameId: string };
 export interface HistoryJumpRequest {
@@ -57,12 +97,19 @@ export function readHistorySummary(
       after = asset?.after?.asset.display_name;
     const segment = frame.segment;
     const people = peopleFor(frame.edit);
+    const change =
+      frame.edit.kind === 'metadata'
+        ? metadataChange(frame.edit.undo)
+        : frame.edit.kind === 'catalog'
+          ? catalogHistoryChange(frame.edit.undo)
+          : undefined;
     const material = asset && materialFor?.(asset.id);
     return {
       frameId: frame.frameId,
       kind: frame.edit.kind,
       scopeIds: [...frame.scopeIds],
       ...(people ? { people } : {}),
+      ...(change !== undefined ? { change } : {}),
       ...(segment !== undefined ? { segment } : {}),
       ...(asset
         ? {

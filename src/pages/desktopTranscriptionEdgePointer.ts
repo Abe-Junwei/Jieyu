@@ -43,6 +43,7 @@ export function bindEdgeKeys(read: {
     if (action === null) return;
     if (action === 'undo' || action === 'redo') {
       event.preventDefault();
+      if (event.repeat) return;
       if (action === 'undo') read.undo();
       else read.redo();
       return;

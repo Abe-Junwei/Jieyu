@@ -1,3 +1,4 @@
+import { useHistoryReload } from './useHistoryReload';
 import { useEffect, useRef, useState } from 'react';
 import type { Blocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -99,14 +100,16 @@ export function useDesktopMetadataController(
     } else adopt(next, entries);
   };
   const load = async (preserve?: { revision: number }) => {
-    if (pending.current) return;
+    if (pending.current) return false;
     pending.current = true;
     setBusy(true);
     setFailed(false);
     try {
       await refresh(preserve);
+      return true;
     } catch {
       if (current()) setFailed(preserve ?? true);
+      return false;
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -255,6 +258,7 @@ export function useDesktopMetadataController(
     conflict,
     leaving,
     dirty,
+    ...useHistoryReload(load, setSnapshot),
     load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
     recordOpen,

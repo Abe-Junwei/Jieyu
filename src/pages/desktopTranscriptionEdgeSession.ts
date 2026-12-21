@@ -154,9 +154,10 @@ export async function runEdgeStack(
   call: EdgeCall,
   manuscriptId: string | null,
   action: 'undo' | 'redo',
+  operationId: string,
 ): Promise<StackResult> {
   try {
-    const result = await call.api.runHistoryStep(call.sessionId, action, manuscriptId);
+    const result = await call.api.runHistoryStep(call.sessionId, action, manuscriptId, operationId);
     if ('stale' in result) return result;
     return 'done';
   } catch (error) {

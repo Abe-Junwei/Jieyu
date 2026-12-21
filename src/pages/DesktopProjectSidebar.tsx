@@ -1,3 +1,4 @@
+import { ProjectHistoryContext } from './ProjectHistorySession';
 import type { CloseEditor } from '../desktop/projectClose';
 import { DesktopProjectCloseDialog } from './DesktopProjectCloseDialog';
 import { DesktopProjectClose } from './DesktopProjectClose';
@@ -35,7 +36,9 @@ export function DesktopProjectSidebar({
   const locale = useLocale();
   const dismissPane = useContext(DismissTemporaryPaneContext);
   const project = model.overview.data?.project;
-  const disabled = !sessionId || !project || model.switching || model.recent.busy;
+  const history = useContext(ProjectHistoryContext);
+  const disabled =
+    !!history?.busy || !sessionId || !project || model.switching || model.recent.busy;
   const disabledReason = !sessionId ? t(locale, 'app.center.noCurrentProject') : undefined;
   const showOverview = () => {
     onReturnToOverview?.();

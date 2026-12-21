@@ -29,3 +29,11 @@ export async function createParticipantProject(
   await form.getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
 }
+
+export async function chooseProjectInfoTab(page: Page, tab: 'people' | 'basic') {
+  const navigation = page.locator(`.info-heading select:visible, #project-info-${tab}-tab:visible`);
+  await expect(navigation).toBeVisible();
+  if (await navigation.evaluate((el) => el.tagName === 'SELECT'))
+    await navigation.selectOption(tab);
+  else await navigation.click();
+}
