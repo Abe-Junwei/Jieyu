@@ -23,11 +23,19 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   const folder = join(root, 'project');
   cpSync(seed, folder, { recursive: true });
   rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
-  const app = await launch('input-history');
+  const profile = join(root, 'profile');
+  let app = await launch('input-history', profile);
   try {
     const page = await app.firstWindow();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const rejections = await page.evaluateHandle(() => {
+      const reasons: string[] = [];
+      window.addEventListener('unhandledrejection', (event) => {
+        reasons.push(event.reason instanceof Error ? event.reason.message : String(event.reason));
+      });
+      return reasons;
+    });
     await stubFolderDialog(app, folder);
     await page
       .locator('main')
@@ -70,6 +78,8 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await page.clock.install();
     const body = async () =>
       (await desktopCall<{ text: string }>(page, sessionId, 'units.get', { id: unitId })).text;
+    const draftTarget = { unitId, textLayerId: layerId };
+    const readDraft = () => desktopCall(page, sessionId, 'units.readTextDraft', draftTarget);
     const state = () =>
       desktopCall<ReturnType<typeof historyState>>(page, sessionId, 'history.state', {
         scopeId: `manuscript/${manuscriptId}`,
@@ -141,7 +151,9 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     expect(imeFrame.groupId).not.toBe(beforeIme.undo.at(-1)!.groupId);
     expect(imeFrame.operationIds).toHaveLength(1);
     expect(errors).toEqual([]);
-    await app.evaluate((electron) => {
+    // Also catch stale writes if the renderer handles their rejections.
+    const draftFailures = await app.evaluateHandle((electron) => {
+      const failures: string[] = [];
       const ipc = (
         electron as unknown as {
           ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
@@ -154,6 +166,14 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       });
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply = release;
       ipc._invokeHandlers.set('desktop:call', async (...args) => {
+        if (args[2] === 'units.putTextDraft') {
+          try {
+            return await original(...args);
+          } catch (error) {
+            failures.push(String(error));
+            throw error;
+          }
+        }
         const value = await original(...args);
         if (args[2] === 'units.updateText' && (args[3] as { text?: string }).text === 'draft') {
           await held;
@@ -161,6 +181,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
         }
         return value;
       });
+      return failures;
     });
     const beforeQueued = await state();
     await editor.fill('draft');
@@ -177,9 +198,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     );
     await page.clock.runFor(600);
     await expect.poll(body).toBe('AdraftB');
-    expect(
-      await desktopCall(page, sessionId, 'units.readTextDraft', { unitId, textLayerId: layerId }),
-    ).toBeNull();
+    expect(await readDraft()).toBeNull();
     expect((await state()).undo.length).toBe(beforeQueued.undo.length + 3);
     await editor.blur();
     for (const text of ['Adraft', 'draft', '你好']) {
@@ -198,20 +217,57 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await expect(editor).toBeVisible();
     await expect(editor).toHaveValue('你好');
     const beforeCancel = await state();
+    // Let SQLite round trips finish without racing the 500 ms idle save.
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
     await editor.fill('cancelled before autosave');
+    await expect.poll(readDraft).toMatchObject({
+      rawInput: 'cancelled before autosave',
+      baseBody: '你好',
+      matchesCurrent: true,
+    });
     await editor.press('Escape');
+    await expect.poll(readDraft).toBeNull();
+    await page.clock.resume();
     await page.clock.runFor(600);
     expect(await body()).toBe('你好');
     expect(await state()).toEqual(beforeCancel);
+    expect(await readDraft()).toBeNull();
+    await expect(editor).toHaveCount(0);
+
+    // Start a new history branch after undo. The cancelled draft must not reappear.
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('alphabc');
+    await annotation.getByText('alphabc', { exact: true }).click();
+    await expect(editor).toHaveValue('alphabc');
+    await editor.fill('after undo');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('after undo');
+    await editor.blur();
+    expect((await state()).redo).toEqual([]);
+    expect(await readDraft()).toBeNull();
+    expect(await rejections.jsonValue()).toEqual([]);
+    expect(await draftFailures.jsonValue()).toEqual([]);
+    expect(errors).toEqual([]);
+
+    await app.close();
+    app = await launch('input-history-reopen', profile);
+    const reopened = await app.firstWindow();
+    reopened.on('pageerror', (error) => errors.push(error.message));
+    const next = await restoreStartupSession(reopened);
+    expect(await desktopCall(reopened, next, 'units.get', { id: unitId })).toMatchObject({
+      text: 'after undo',
+    });
+    expect(await desktopCall(reopened, next, 'units.readTextDraft', draftTarget)).toBeNull();
     expect(errors).toEqual([]);
   } finally {
-    await app.evaluate((electron) => {
-      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
-      const host = electron as unknown as {
-        BrowserWindow: { getAllWindows: () => { destroy: () => void }[] };
-      };
-      for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
-    });
+    if (app.windows().length)
+      await app.evaluate((electron) => {
+        (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
+        const host = electron as unknown as {
+          BrowserWindow: { getAllWindows: () => { destroy: () => void }[] };
+        };
+        for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
+      });
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }
