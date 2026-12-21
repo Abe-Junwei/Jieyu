@@ -229,6 +229,30 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
           }
         }
       }
+      // The catalog can change independently between undo and redo. Check the
+      // restored default member after all layer rows are in place, including trash.
+      const touched = new Set<string>();
+      for (const change of edit.changes) {
+        if (change.table === 'layers' || change.table === 'layer_languages')
+          touched.add(String(ids(change)[0]));
+      }
+      if (
+        touched.size > 0 &&
+        db
+          .prepare(
+            `
+        SELECT 1 FROM layers l
+        LEFT JOIN layer_languages m ON m.layer_id=l.id AND m.language_id=l.language_id
+        LEFT JOIN orthography_bridges b ON b.id=l.bridge_id
+        WHERE l.id IN (SELECT value FROM json_each(?)) AND l.bridge_id IS NOT NULL
+          AND (b.id IS NULL OR coalesce(b.status,'active')<>'active'
+            OR b.source_orthography_id IS NOT m.orthography_id)
+        LIMIT 1
+      `,
+          )
+          .get(JSON.stringify([...touched])) !== undefined
+      )
+        throw new Error('layer bridge does not match its orthography');
       const stranded = db.prepare(`
         SELECT 1 FROM units
         WHERE units.layer_id = @host AND @layer <> @host

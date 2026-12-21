@@ -339,14 +339,17 @@ it('guards the last project role during asset use, integrity checks and shared r
     f.call<import('./metadataSnapshot').MetadataSnapshot>('project.metadata.get', {
       id: f.projectScope.slice(8),
     });
+  // The project form predates the competing reference to the same language.
+  const draft = snapshot();
   const input = request('attach-language', { languages: { action: 'add', values: [en] } });
   save(input);
   const before = snapshot();
+  expect(before).toEqual(draft);
   const saved = read();
   expect(() =>
     f.call('project.metadata.update', {
       id: before.id,
-      expectedRevision: before.revision,
+      expectedRevision: draft.revision,
       operationId: 'remove-last',
       patch: {
         title: 'Should roll back',

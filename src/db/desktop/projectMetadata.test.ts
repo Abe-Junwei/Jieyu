@@ -1,3 +1,4 @@
+import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import { ensureProjectLanguage } from './catalog';
 import { useDiagnosticStore } from './diagnosticDelivery';
 import { strFromU8, unzipSync } from 'fflate';
@@ -1885,6 +1886,254 @@ it('persists language places and restores both sides of a preferred-record switc
   );
 });
 
+it.each(['deactivate', 'change-source'] as const)(
+  'joint closeout blocks bridge %s after undo before a layer redo',
+  (action) => {
+    const f = fixture();
+    const made = f.make('Bridge guard');
+    const scope = 'manuscript/' + made.manuscript.id;
+    const scheme = (name: string) =>
+      f.call<{ id: string }>('orthographies.create', {
+        languageId: 'lang',
+        name: { und: name },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      }).id;
+    const source = scheme('Source'),
+      target = scheme('Target'),
+      other = scheme('Other');
+    const bridge = f.call<{ id: string }>('bridges.create', {
+      sourceOrthographyId: source,
+      targetOrthographyId: target,
+      engine: 'manual',
+      rules: {},
+    });
+    const id = made.layer.id;
+    const read = () =>
+      f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id });
+    f.call('layers.metadata.update', {
+      id,
+      baseline: read().baseline,
+      patch: { orthographyId: source, bridgeId: bridge.id },
+      operationId: 'use-bridge',
+    });
+    expect(() => f.db.prepare('DELETE FROM orthography_bridges WHERE id=?').run(bridge.id)).toThrow(
+      /FOREIGN KEY/i,
+    );
+    f.call('history.undo', f.request(scope, 'undo', 'undo-bridge'));
+    if (action === 'deactivate')
+      f.db.prepare("UPDATE orthography_bridges SET status='deprecated' WHERE id=?").run(bridge.id);
+    else
+      f.db
+        .prepare('UPDATE orthography_bridges SET source_orthography_id=? WHERE id=?')
+        .run(other, bridge.id);
+    const before = read(),
+      stack = f.state(scope);
+    // Simulate a package that restores its layer after importing an obsolete bridge.
+    const restore = f.db.transaction(() => {
+      f.db.prepare('UPDATE layer_languages SET orthography_id=? WHERE layer_id=?').run(source, id);
+      f.db.prepare('UPDATE layers SET bridge_id=? WHERE id=?').run(bridge.id, id);
+      if (action === 'change-source')
+        f.db
+          .prepare(
+            "UPDATE layers SET deleted_at='2026-01-01T00:00:00.000Z',retain_until='2026-01-15T00:00:00.000Z' WHERE id=?",
+          )
+          .run(id);
+      expect(f.db.pragma('foreign_key_check')).toEqual([]);
+      assertProjectBusinessIntegrity(f.db);
+    });
+    expect(restore).toThrow('invalid bridge references');
+    expect(read()).toEqual(before);
+    expect(() => f.call('history.redo', f.request(scope, 'redo', 'redo-bridge'))).toThrow();
+    expect(read()).toEqual(before);
+    expect(f.state(scope)).toEqual(stack);
+    f.db
+      .prepare("UPDATE orthography_bridges SET source_orthography_id=?, status='active' WHERE id=?")
+      .run(source, bridge.id);
+    f.call('history.redo', f.request(scope, 'redo', 'retry-valid-bridge'));
+    expect(read().metadata).toMatchObject({ bridgeId: bridge.id, orthographyId: source });
+    f.call('reopen');
+    expect(read().metadata).toMatchObject({ bridgeId: bridge.id, orthographyId: source });
+    assertProjectBusinessIntegrity(f.db);
+  },
+);
+it.each([
+  ['population', 'speaker_count_l1', 0],
+  ['vitality', 'aes_status', 'shifting'],
+] as const)('joint closeout enforces %s year bounds on SQL and RPC', (kind, column, metric) => {
+  const f = fixture();
+  const read = () =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+  const write = (year: unknown) =>
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision: read().revision,
+      operationId: crypto.randomUUID(),
+      change: {
+        action: 'observation',
+        value: { id: '', kind, year, is_preferred: 1, source: 'RPC', values: { [column]: metric } },
+      },
+    });
+  const direct = f.db.prepare(
+    'INSERT INTO language_observations (id,language_id,kind,year,is_preferred,source,' +
+      column +
+      ") VALUES (?,'lang',?,?,0,'SQL',?)",
+  );
+  for (const year of [null, 1, 9999]) {
+    direct.run(crypto.randomUUID(), kind, year, metric);
+    write(year);
+  }
+  const before = read(),
+    history = f.state('project/project');
+  for (const year of [0, 10000, 1.5]) {
+    expect(() => direct.run(crypto.randomUUID(), kind, year, metric)).toThrow();
+    expect(() => write(year)).toThrow();
+  }
+  expect(() => write('2000')).toThrow();
+  expect(read()).toEqual(before);
+  expect(f.state('project/project')).toEqual(history);
+  for (const source of ['RPC', 'SQL'])
+    expect(
+      before.profile!.observations.filter((x) => x.source === source).map((x) => x.year),
+    ).toEqual([9999, 1, null]);
+});
+it('joint closeout rejects textual variety keys at project and layer RPC boundaries', () => {
+  const f = fixture(),
+    { layer } = f.make('Text');
+  const original = f.read('project', 'project');
+  for (const key of ['dialects', 'vernaculars', 'dialects_json', 'vernaculars_json']) {
+    const request = f.input(original, 'Should not persist', 'legacy-' + key);
+    request.patch.objectLanguages = [{ ...original.objectLanguages[0]!, [key]: ['West'] }];
+    expect(() => f.call('project.metadata.update', request)).toThrow();
+  }
+  const read = () =>
+    f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id: layer.id });
+  const before = read();
+  for (const key of ['dialect', 'vernacular', 'varietyRole', 'variety_role']) {
+    expect(() =>
+      f.call('layers.metadata.update', {
+        id: layer.id,
+        baseline: before.baseline,
+        patch: { [key]: 'West' },
+        operationId: 'layer-' + key,
+      }),
+    ).toThrow();
+  }
+  expect(read()).toEqual(before);
+  expect(f.read('project', 'project')).toEqual(original);
+});
+it.each([true, false])(
+  'joint closeout keeps identical schemes on the chosen twin language (ISO=%s) across rename, replay and reopen',
+  (iso) => {
+    const f = fixture(),
+      scope = 'project/project';
+    const add = f.input(f.read('project', 'project'), 'Original', 'add-twins');
+    for (const draftId of ['first', 'second']) {
+      add.patch.newLanguages.push({
+        draftId,
+        definition: {
+          name: { und: 'Twin' },
+          sourceType: 'user-custom',
+          ...(iso ? { iso6393: 'eng' } : {}),
+        },
+      });
+      for (const list of [add.patch.objectLanguages, add.patch.workingLanguages])
+        list.push({ languageId: draftId, orthographyId: null });
+    }
+    const saved = f.call<MetadataSnapshot>('project.metadata.update', add);
+    const first = saved.objectLanguages[1]!.languageId,
+      second = saved.objectLanguages[2]!.languageId;
+    expect(first).not.toBe(second);
+    const scheme = (languageId: string) =>
+      f.call<{ id: string }>('orthographies.create', {
+        languageId,
+        name: { und: 'Latin' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      }).id;
+    const foreign = scheme(first),
+      a = scheme(second),
+      b = scheme(second);
+    expect(a).not.toBe(b);
+    const change = f.input(saved, 'Original', 'defaults');
+    change.patch.objectLanguages[2]!.orthographyId = a;
+    change.patch.workingLanguages[2]!.orthographyId = b;
+    const defaults = f.call<MetadataSnapshot>('project.metadata.update', change);
+    const made = f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+      title: { und: 'Dual' },
+      mode: 'text',
+      assetId: null,
+      layerName: { und: 'Text' },
+      defaultLanguageId: second,
+      objectLanguages: [{ languageId: second, orthographyId: a }],
+      workingLanguages: [{ languageId: second, orthographyId: b }],
+      newLanguages: [],
+      layerFieldValues: {},
+      operationId: 'make-dual',
+    });
+    const layer = f.call<Layer>('layers.create', {
+      manuscriptId: made.manuscript.id,
+      key: 'tx',
+      name: { und: 'Text' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+      languageId: second,
+      operationId: 'create-tx',
+    });
+    const read = () =>
+      f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id: layer.id });
+    const bind = (orthographyId: string) =>
+      f.call('layers.metadata.update', {
+        id: layer.id,
+        baseline: read().baseline,
+        patch: { orthographyId },
+        operationId: 'bind-' + orthographyId,
+      });
+    bind(b);
+    const prior = read(),
+      stack = f.state(scope);
+    expect(() => bind(foreign)).toThrow();
+    expect(() =>
+      f.call('orthographies.update', {
+        id: b,
+        remove: true,
+        expectedRevision: 0,
+        scriptTag: 'Latn',
+        operationId: 'delete-used',
+      }),
+    ).toThrow();
+    expect(read()).toEqual(prior);
+    expect(f.state(scope)).toEqual(stack);
+    const current = () =>
+      f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: second });
+    f.call('catalog.updateLanguage', {
+      id: second,
+      expectedRevision: current().revision,
+      operationId: 'rename-twin',
+      change: { action: 'profile', fields: {}, rename: { locale: 'und', value: 'Renamed' } },
+    });
+    for (const dir of ['undo', 'redo'] as const) {
+      f.call('history.' + dir, f.request(scope, dir, dir + '-twin'));
+      expect(current().name.und).toBe(dir === 'undo' ? 'Twin' : 'Renamed');
+      expect(read().metadata.orthographyId).toBe(b);
+    }
+    resetDesktopSessions();
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    expect(callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' })).toMatchObject({
+      objectLanguages: defaults.objectLanguages,
+      workingLanguages: defaults.workingLanguages,
+    });
+    expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: first })).toMatchObject({
+      name: { und: 'Twin' },
+    });
+    expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: second })).toMatchObject({
+      name: { und: 'Renamed' },
+    });
+    expect(callDesktopSession(sessionId, 'layers.metadata.get', { id: layer.id })).toMatchObject({
+      members: [{ languageId: second, orthographyId: b }],
+    });
+  },
+);
 it('registers two same-code nodes without merging, with atomic role undo and durable redo', () => {
   const f = fixture();
   const snapshot = f.read('project', 'project');
