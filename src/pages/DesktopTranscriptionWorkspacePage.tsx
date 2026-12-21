@@ -1,5 +1,4 @@
 import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
-import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -37,7 +36,7 @@ import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
-import { QingEmpty } from '../components/QingEmpty';
+import { DesktopEmptyLayers } from './DesktopEmptyLayers';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { TranscriptionParticipants } from './TranscriptionParticipants';
 import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls';
@@ -428,20 +427,11 @@ function DesktopTranscriptionWorkspace() {
   });
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   if (host === null) return <Navigate to="/" replace />;
-  const showTextEmpty = !recordingLinked && !read.error && !read.selectionPending;
-  const createLayerButton = (
-    <PanelButton
-      variant="primary"
-      onClick={() =>
-        layerActions.create(
-          'transcription',
-          t(locale, 'app.desktopTranscription.contextLayerTranscription'),
-        )
-      }
-    >
-      {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
-    </PanelButton>
-  );
+  const createTranscription = () =>
+    layerActions.create(
+      'transcription',
+      t(locale, 'app.desktopTranscription.contextLayerTranscription'),
+    );
   return (
     <section
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
@@ -509,15 +499,12 @@ function DesktopTranscriptionWorkspace() {
               featureFlags.desktopTranscriptionUntimedEnabled &&
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
-                <div className="desktop-tx-no-audio">
-                  {showTextEmpty ? (
-                    <QingEmpty scene="layers" variant="text" copy>
-                      {createLayerButton}
-                    </QingEmpty>
-                  ) : (
-                    createLayerButton
-                  )}
-                </div>
+                <DesktopEmptyLayers
+                  mode="text"
+                  locale={locale}
+                  showIllustration={!recordingLinked && !read.error && !read.selectionPending}
+                  onCreate={createTranscription}
+                />
               ) : (
                 <DesktopNoAudioState
                   hideIllustration={Boolean(
@@ -705,12 +692,7 @@ function DesktopTranscriptionWorkspace() {
                 onLayerCommand={runLayerCommand}
                 onCreateLayer={layerActions.create}
                 onCreatePair={layerActions.createPair}
-                onCreateTranscription={() =>
-                  layerActions.create(
-                    'transcription',
-                    t(locale, 'app.desktopTranscription.contextLayerTranscription'),
-                  )
-                }
+                onCreateTranscription={createTranscription}
                 lanes={laneChrome}
                 pointsApi={points}
                 audioTools={(layerId, unitId) => (

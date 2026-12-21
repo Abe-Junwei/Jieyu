@@ -153,12 +153,14 @@ export function ParticipantWorkspace(props: Props) {
     }
     reload();
   }
+  const onCreate = () => choose('all');
   const failed = (again: () => void) => (
-    <div role="alert">
+    <div role="alert" className="participant-line">
       {t(locale, 'app.workspace.firstLoadFailed')}
       <PanelButton variant="subtle" icon="RotateCcw" onClick={again}>
         {t(locale, 'app.directory.retry')}
       </PanelButton>
+      {directory && id != null && <ParticipantCreateButton onCreate={onCreate} />}
     </div>
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
@@ -173,7 +175,6 @@ export function ParticipantWorkspace(props: Props) {
     />
   );
   const title = t(locale, 'app.projectInfo.participants');
-  const onCreate = () => choose('all');
   const object = id ?? '';
   if (!memory.sections.has(object)) memory.sections.set(object, new Map());
   return (

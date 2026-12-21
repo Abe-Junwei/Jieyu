@@ -1,9 +1,7 @@
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
-import { QingEmpty } from '../components/QingEmpty';
-import { DesktopEmptyState } from './DesktopCollectionState';
-import { PanelButton } from '../components/ui/PanelButton';
+import { DesktopEmptyLayers } from './DesktopEmptyLayers';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
@@ -677,29 +675,12 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       {wavePreview}
       {waveEdges}
       {props.hasAudio && (props.layers ?? []).length === 0 ? (
-        <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
-          <div className="desktop-tx-no-layers__body">
-            <DesktopEmptyState
-              icon={emptyLayerList ? <QingEmpty scene="layers" /> : null}
-              title={t(
-                props.locale,
-                emptyLayerList
-                  ? 'app.qingEmpty.layers.title'
-                  : 'app.desktopTranscription.contextEmptyLayers',
-              )}
-              description={t(
-                props.locale,
-                emptyLayerList
-                  ? 'app.qingEmpty.layers.hint'
-                  : 'app.desktopTranscription.noLayerMessage',
-              )}
-            >
-              <PanelButton variant="primary" onClick={props.onCreateTranscription}>
-                {t(props.locale, 'transcription.laneHeader.layer.createTranscription')}
-              </PanelButton>
-            </DesktopEmptyState>
-          </div>
-        </div>
+        <DesktopEmptyLayers
+          mode="audio"
+          locale={props.locale}
+          showIllustration={emptyLayerList}
+          onCreate={props.onCreateTranscription}
+        />
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
           navigation={navigation}

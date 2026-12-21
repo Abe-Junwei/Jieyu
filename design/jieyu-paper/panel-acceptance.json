@@ -757,18 +757,18 @@
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:03:11.804Z",
+    "capturedAt": "2026-12-21T16:11:12.996Z",
     "light": {
-      "image": "81e743ba25c3e0cf",
+      "image": "90be7c282b0a568a",
       "focused": 8
     },
     "dark": {
-      "image": "728c227c5caaa1ae",
+      "image": "f052625a669eccc3",
       "focused": 8
     },
     "files": {
       "src/pages/DesktopNoAudioState.tsx": "cbd1a9aa2231074f",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "7b6a13a7ce2bde3a"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "af76f5a62a22e605"
     },
     "keyboard": "导入与新建转写稿保持键盘可达。",
     "error": "无纯文本入口时仅提示导入录音，读入失败不显示空态。",
@@ -922,7 +922,7 @@
   {
     "scope": "audio-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "capturedAt": "2026-12-21T11:07:06.053Z",
+    "capturedAt": "2026-12-21T16:10:41.479Z",
     "light": {
       "image": "c9e673d6a8175918",
       "focused": 1
@@ -932,8 +932,9 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "3acb51f561089d69",
-      "src/styles/pages/desktop-transcription-workspace.css": "ce5f8488b3bcd5af"
+      "src/pages/DesktopTranscriptionLane.tsx": "1ffd9ffd4a54c035",
+      "src/styles/pages/desktop-transcription-workspace.css": "ce5f8488b3bcd5af",
+      "src/pages/DesktopEmptyLayers.tsx": "a80614ca38d5cd4c"
     },
     "keyboard": "空层下创建转写层按钮可获焦，执行后显示层名。",
     "error": "纯文本和录音分别验证，筛选隐藏层时不提示新建。",
@@ -941,7 +942,7 @@
       {
         "scope": "text-no-layers",
         "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-21T11:07:07.301Z",
+        "capturedAt": "2026-12-21T16:10:41.448Z",
         "light": {
           "image": "35eaf89f9ea4812e",
           "focused": 1
@@ -1027,7 +1028,7 @@
       {
         "scope": "ink-audio-no-layers",
         "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-21T11:07:06.351Z",
+        "capturedAt": "2026-12-21T16:10:41.489Z",
         "light": {
           "image": "f66553ca95232afc",
           "focused": 1
@@ -6175,14 +6176,14 @@
   {
     "scope": "participant-profile",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T18:50:09.765Z",
+    "capturedAt": "2026-12-21T16:15:39.141Z",
     "light": {
-      "image": "4402599399a42958",
-      "focused": 21
+      "image": "70b58eebc02948a6",
+      "focused": 20
     },
     "dark": {
-      "image": "3f3c756c58a95631",
-      "focused": 21
+      "image": "58f8e044b233f00e",
+      "focused": 20
     },
     "files": {
       "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
@@ -6195,14 +6196,14 @@
       {
         "scope": "participant-profile",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T18:50:37.371Z",
+        "capturedAt": "2026-12-21T16:15:39.141Z",
         "light": {
-          "image": "73709cd154d62ecb",
-          "focused": 21
+          "image": "70b58eebc02948a6",
+          "focused": 20
         },
         "dark": {
-          "image": "64b56f0a2d787ff2",
-          "focused": 21
+          "image": "58f8e044b233f00e",
+          "focused": 20
         }
       },
       {
@@ -8763,7 +8764,7 @@
   {
     "scope": "participant-profile",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-21T11:25:51.170Z",
+    "capturedAt": "2026-12-21T16:15:39.141Z",
     "light": {
       "image": "70b58eebc02948a6",
       "focused": 20
@@ -8774,7 +8775,7 @@
     },
     "files": {
       "src/pages/ParticipantProfile.tsx": "02ef8bf677655cbc",
-      "src/pages/ParticipantWorkspace.tsx": "c5b4abcb17bc5bd6",
+      "src/pages/ParticipantWorkspace.tsx": "e3c0be3d2589b47c",
       "src/styles/pages/participant-workspace.css": "59e5c51f0a489640"
     },
     "keyboard": "详情首行新建，更多菜单支持键盘打开和 Esc 回焦。",
@@ -8857,6 +8858,20 @@
           "image": "b22826cc4d6b51c0",
           "focused": 13
         }
+      },
+      {
+        "scope": "participant-detail-failure",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-21T16:15:25.671Z",
+        "light": {
+          "image": "99077102a5023c29",
+          "focused": 2
+        },
+        "dark": {
+          "image": "249d371c9784a114",
+          "focused": 2
+        },
+        "result": "宽窗名单已加载，档案读取失败时可重试或新建。打开空白档案并取消后恢复原选择。"
       }
     ]
   }

@@ -157,7 +157,25 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         const navigation = workspace.locator(
           '.info-heading select:visible, #project-info-people-tab:visible',
         );
+        const failRead = (method: 'assets.catalog' | 'assets.uses' | 'participants.detail') =>
+          app.evaluate((main, op) => {
+            type Handler = (...args: unknown[]) => Promise<unknown>;
+            const calls = (
+              main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }
+            ).ipcMain._invokeHandlers;
+            const original = calls.get('desktop:call')!;
+            calls.set('desktop:call', async (...args) => {
+              if (args[2] !== op) return original(...args);
+              // Fail every read of the selected profile until the new-profile request.
+              if (op === 'participants.detail' && (args[3] as { id: string | null }).id !== null)
+                throw new Error('interrupted profile read');
+              calls.set('desktop:call', original);
+              if (op === 'participants.detail') return original(...args);
+              throw new Error('interrupted test usage read');
+            });
+          }, method);
         await expect(navigation).toBeVisible();
+        await failRead('participants.detail');
         if (await navigation.evaluate((el) => el.tagName === 'SELECT'))
           await navigation.selectOption('people');
         else await navigation.click();
@@ -173,6 +191,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           name: zh ? '新建参与者' : 'New participant',
           exact: true,
         });
+        const detailError = content.getByRole('alert');
+        await expect(detailError.getByRole('button', { name: /^(Retry|重试)$/ })).toBeVisible();
+        await expect(workspace.locator('.participant-directory .directory-choice').first()).toBeVisible();
+        await expect(newProfile).toBeVisible();
+        await capturePanelThemes(content, 'participant-detail-failure');
+        await newProfile.click();
+        await expect(code).toBeVisible();
+        await cancel.click();
+        await expect(heading).toHaveText('Nima');
         await expect(newProfile).toBeVisible();
         await expect(workspace.locator('.participant-directory header button')).toBeHidden();
         await newProfile.click();
@@ -782,19 +809,6 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await capturePanelThemes(dialog, 'consent-uses');
         await close();
         // A failed refresh must not present the cached count as current, or as zero.
-        const failRead = (method: 'assets.catalog' | 'assets.uses') =>
-          app.evaluate((main, op) => {
-            type Handler = (...args: unknown[]) => Promise<unknown>;
-            const calls = (
-              main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }
-            ).ipcMain._invokeHandlers;
-            const original = calls.get('desktop:call')!;
-            calls.set('desktop:call', async (...args) => {
-              if (!args.includes(op)) return original(...args);
-              calls.set('desktop:call', original);
-              throw new Error('interrupted test usage read');
-            });
-          }, method);
         await failRead('assets.uses');
         await openMenu(uses);
         await expect(dialog.getByRole('alert')).toBeVisible();

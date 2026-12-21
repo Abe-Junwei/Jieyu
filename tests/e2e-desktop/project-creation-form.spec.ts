@@ -603,9 +603,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: /^(Search transcript titles|搜索转写稿标题)$/,
       });
       await query.fill('no-such-transcript-072');
-      await expect(page.locator('#dashboard-manuscripts .desktop-collection-state')).toContainText(
-        /No matching transcripts|没有匹配的转写稿/,
-      );
+      await expect(
+        page.locator('#dashboard-manuscripts').getByRole('status').getByRole('heading', {
+          name: /^(No matching transcripts|没有匹配的转写稿)$/,
+        }),
+      ).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'manuscript-no-results');
       await query.press('Escape');
       await expect(query).toHaveValue('');

@@ -326,9 +326,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       ).toBeVisible();
       const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
       await search.fill('no-such-material-072');
-      await expect(page.locator('#dashboard-assets .desktop-collection-state')).toContainText(
-        /No matching project materials|没有匹配的项目资料/,
-      );
+      await expect(
+        page.locator('#dashboard-assets').getByRole('status').getByRole('heading', {
+          name: /^(No matching project materials|没有匹配的项目资料)$/,
+        }),
+      ).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'asset-no-results');
       await search.press('Escape');
       await expect(search).toHaveValue('');

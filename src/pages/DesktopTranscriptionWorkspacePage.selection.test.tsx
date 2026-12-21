@@ -352,7 +352,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
       return null;
     });
 
-    expect(screen.getByRole('heading', { name: '还没有层' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '还没有转写层' })).toBeTruthy();
     expect(screen.getByText('新建一个转写层后，可以在波形上拖出句段。')).toBeTruthy();
     expect(document.querySelector('.desktop-tx-lane')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '新建转写层' }));
