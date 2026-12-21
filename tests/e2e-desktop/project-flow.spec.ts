@@ -335,7 +335,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     expect(visibleStatus?.x).toBeGreaterThanOrEqual(recordingCard?.x ?? Infinity);
     await page.screenshot({ path: test.info().outputPath('oral-recording-controls.png') });
     if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       const leave = page.getByRole('dialog', { name: /^(This recording is still open|这段录音还没结束)$/ });
       await capturePanelThemes(leave, 'oral-leave');
       await leave.getByRole('button', { name: /^(Stay here|留在这里)$/ }).click();
@@ -2922,7 +2922,7 @@ test('panel audit opens text draft leave and conflict in the transcription works
     await card.click();
     await injectTextFault(app, 'before', 0);
     await card.locator('.timeline-annotation-input').fill('Draft audit text');
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     const leave = page.getByRole('dialog', { name: /^(This text is not saved yet|正文还没保存)$/ });
     await capturePanelThemes(leave, 'text-draft-leave');
     await leave.getByRole('button', { name: /^(Discard this edit|放弃这段修改)$/ }).click();
@@ -3973,7 +3973,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const first = originals[0];
     if (!first) throw new Error('fixture segment missing');
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: '' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const emptyOwner = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await expect(emptyOwner).toBeVisible();
@@ -4019,7 +4019,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
       }
       await page.screenshot({ path: test.info().outputPath(`orthography-${surface}-create.png`) });
       await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await waitForAudio(page);
     }
@@ -4033,7 +4033,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: first.text });
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: spelling.id, text: 'ka' });
     await desktopCall(page, sessionId, 'units.putTextDraft', { unitId: first.id, textLayerId: spelling.id, rawInput: 'kaa' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const rootCard = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await rootCard.click();
@@ -4053,7 +4053,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect.poll(async () => (await desktopCall<{ text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[0]).toMatchObject({ text: '', draftText: null });
     expect((await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId }))[0]?.text).toBe(first.text);
     // Prepare the structural fixture off the editor: it must not race its autosave or cached rows.
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
     const draftTarget = { unitId: first.id, textLayerId: spelling.id };
     const restored = await desktopCall<{ rawInput: string; matchesCurrent: boolean }>(page, sessionId, 'units.readTextDraft', draftTarget);
@@ -4896,7 +4896,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('dialog')).toContainText('Keyboard note');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).focus();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).focus();
         await note.hover();
         await expect(note).toHaveCSS('color', emphasized);
         await card.click({ button: 'right' });
@@ -5218,7 +5218,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dialog).toHaveCount(0);
       expect(await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).toMatchObject({startMs:1000,endMs:1200});
       await desktopCall(page, session, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const timed = before.find(unit => unit.text === 'two')!;
@@ -5230,7 +5230,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const merged = (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).find(unit => unit.text.includes('𠀀甲'))!;
       expect(merged).toMatchObject({startMs:null,endMs:null});
       await desktopCall(page, session, 'units.undo', {manuscriptId});
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       await documentAction(page, /^(Unlink recording|解除录音关联)$/);

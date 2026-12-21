@@ -28,6 +28,7 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const tool = search.get('center');
+  const inCenter = tool === 'recycle' || tool === 'backups';
   const opened = useCallback(
     (id: string) => {
       setCreating(false);
@@ -44,11 +45,12 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         host={host}
         sessionId={session}
         model={sidebar}
+        onReturnToOverview={inCenter ? () => void navigate('/') : undefined}
         onCreate={() => setCreating(true)}
       />
       {featureFlags.desktopProjectInfoTabsEnabled &&
       sidebar.info &&
-      sidebar.overview.data ? null : tool === 'recycle' || tool === 'backups' ? (
+      sidebar.overview.data ? null : inCenter ? (
         <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={sidebar.adopt} />
       ) : session === null ? (
         <DesktopRecentProjectsPage actions={sidebar.recent} onCreate={() => setCreating(true)} />

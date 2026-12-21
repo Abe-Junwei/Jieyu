@@ -17,7 +17,7 @@ import {
 import { writeSilenceWav } from './manual-support';
 
 async function openConsent(page: Page) {
-  await page.getByRole('button', { name: /^(编辑项目|Edit project) Fieldwork$/ }).click();
+  await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
   await page.locator('#project-info-people-tab').click();
   const content = page.locator('.participant-content');
   const add = content.getByRole('button', { name: /^(关联证明|Link evidence)$/ });

@@ -16,9 +16,9 @@ export function desktopPrimaryNav(locale: Locale): DesktopNavItem[] {
   return [
     {
       to: '/',
-      label: t(locale, 'app.nav.home'),
-      icon: 'Library',
-      summary: t(locale, 'app.nav.summary.home'),
+      label: t(locale, 'app.nav.project'),
+      icon: 'Archive',
+      summary: t(locale, 'app.nav.summary.project'),
     },
     {
       to: '/transcription',

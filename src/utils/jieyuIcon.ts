@@ -17,6 +17,7 @@ export type LeftRailNavIconName =
   | 'BookBookmark'
   | 'GitBranch'
   | 'Library'
+  | 'Archive'
   | 'Settings'
   | 'Package'
   | 'Layers';

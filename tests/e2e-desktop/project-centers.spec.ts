@@ -44,7 +44,7 @@ async function addThenDelete(page: Page, title: string) {
   await page.getByRole('radio', { name: 'No recording', exact: true }).check();
   await page.getByRole('button', { name: 'Create transcript', exact: true }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Project', exact: true }).click();
   await page.getByRole('button', { name: title, exact: true }).hover();
   await page.getByRole('button', { name: `Project actions ${title}`, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Move to recycle bin', exact: true }).click();
@@ -91,7 +91,12 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(
       page.getByRole('button', { name: 'Current project actions Center B', exact: true }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: 'Edit project Center A', exact: true }).click();
+    await page
+      .locator('.dashboard-current-project')
+      .getByRole('button', { name: 'Center A', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Project details', exact: true }).click();
     const projectInfo = page.getByRole('dialog');
     await expect(projectInfo.getByLabel('Name (required)', { exact: true })).toHaveValue(
       'Center A',
@@ -116,9 +121,7 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
     const session = await activeSession(page);
     const aBytes = readFileSync(join(parent, 'Center A', 'project.sqlite'));
-    await expect(
-      page.getByRole('button', { name: 'Edit project Center A', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Project details', exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('sidebar-edit-actions.png') });
     // Keep B registered while inactive. Explicit removal unregisters it under ADR-0177.
     await page

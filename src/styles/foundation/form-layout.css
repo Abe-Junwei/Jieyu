@@ -35,6 +35,11 @@
 .form-disclosure > summary > span:first-child {
   margin-inline-end: auto;
 }
+/* Reserve the same header space while native details animates the body. */
+.form-disclosure[open] > summary > .form-pending,
+.form-disclosure[open]:not([data-keep-caption]) > summary > .form-caption {
+  visibility: hidden;
+}
 .form-caption {
   color: var(--text-secondary);
   font-weight: 400;

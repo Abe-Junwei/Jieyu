@@ -570,7 +570,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletedDocument.hover();
       await deletedDocument.getByRole('button', { name: restoreLabel }).click();
       await page.getByRole('dialog').getByRole('button', { name: restoreLabel }).click();
-      await page.getByRole('button', { name: /^(Back to home|返回首页)$/ }).click();
+      await page.getByRole('button', { name: /^(Back to project|返回项目)$/ }).click();
       await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
       await expect(documentCard()).toBeVisible();
       expect(
@@ -754,7 +754,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
     await form.getByLabel('Transcript name (required)').fill('Silent direct');
     await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
     await expect(form).toHaveCount(0);
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('link', { name: 'Project', exact: true }).click();
     await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
     const silent = page.locator('.desktop-asset-item').filter({hasText:'Silent clip.webm'});
     await expect(silent.locator('[data-qualified=true]')).toHaveText('Ready for video annotation');
@@ -825,7 +825,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
           ? { width: 1440, height: 900 }
           : { width: 800, height: 568 },
       );
-      await page.getByRole('link', { name: 'Home', exact: true }).click();
+      await page.getByRole('link', { name: 'Project', exact: true }).click();
       await page.getByRole('tab', { name: 'Transcripts', exact: true }).click();
       await page
         .getByRole('button', { name: new RegExp(manuscript.title.und!) })

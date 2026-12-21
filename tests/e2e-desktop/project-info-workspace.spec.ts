@@ -1,3 +1,4 @@
+import { expectDisclosureMotion } from './motion-frames';
 import { setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
@@ -157,7 +158,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await setFontScale(page, 100);
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -186,6 +187,53 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await name.fill('Fieldwork II');
         const bar = workspace.locator('.form-action-bar');
         await expect(bar).toBeVisible();
+        const modules = workspace.locator('.info-module-list');
+        const sections = modules.locator('details');
+        await expect(sections).toHaveCount(6);
+        expect(
+          await sections.evaluateAll((nodes) =>
+            nodes
+              .slice(1)
+              .every(
+                (el, i) =>
+                  Math.abs(
+                    el.getBoundingClientRect().top - nodes[i]!.getBoundingClientRect().bottom,
+                  ) < 1,
+              ),
+          ),
+        ).toBe(true);
+        const languages = sections.first();
+        const participants = sections.nth(4);
+        await languages.locator('summary').click();
+        await expect(languages.locator('dd').first()).toContainText(zh ? '英语' : 'English');
+        await participants.locator('summary').press('Enter');
+        await expect(participants.locator('dd').first()).toHaveText(onePerson);
+        await expect(languages.locator('dl')).toBeVisible();
+        await expect(workspace.locator('#project-info-basic-tab')).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await expect(name).toHaveValue('Fieldwork II');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await modules.screenshot({
+          path: testInfo.outputPath('basic-expanded.png'),
+          animations: 'disabled',
+          scale: 'css',
+        });
+        await participants.locator('summary').press('Space');
+        await expect(participants).not.toHaveAttribute('open', '');
+        await expectDisclosureMotion(languages);
+        const workingFold = workspace.locator(
+          'details:has(> .form-disclosure-body > .info-working)',
+        );
+        const workingHeader = workingFold.locator('summary');
+        await workingHeader.evaluate((el) => (el.style.inlineSize = '190px'));
+        await expectDisclosureMotion(workingFold);
+        await expect(workingHeader.locator('.form-caption')).toBeVisible();
+        await expectDisclosureMotion(workingFold);
+        await expect(workingHeader.locator('.form-caption')).toBeHidden();
+        await workingHeader.evaluate((el) => el.style.removeProperty('inline-size'));
+        await name.focus();
         await capture('basic');
         await workspace.locator('#project-info-languages-tab').click();
         await expect(page.getByRole('dialog')).toBeVisible();

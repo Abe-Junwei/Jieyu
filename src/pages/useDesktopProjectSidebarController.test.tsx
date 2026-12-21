@@ -71,7 +71,7 @@ for (const fail of [false, true]) {
 }
 
 for (const fail of [false, true]) {
-  it(`opens information only for the selected project's adopted session, open failure=${fail}`, async () => {
+  it(`scopes project information to the current session, open failure=${fail}`, async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const opened: string[] = [];
     const target = {
@@ -114,7 +114,12 @@ for (const fail of [false, true]) {
     );
     await waitFor(() => expect(result.current.recent.busy).toBe(false));
     await waitFor(() => expect(result.current.currentPath).toBe('/field/current'));
-    act(() => result.current.openInfo(target));
+    act(() => result.current.setInfo(true));
+    expect(result.current.info).toBe(true);
+    act(() => result.current.setInfo(false));
+    await act(async () => {
+      await result.current.recent.open(target);
+    });
     expect(result.current.info).toBe(false);
     await waitFor(() => expect(result.current.recent.busy).toBe(false));
     if (fail) {
@@ -124,7 +129,9 @@ for (const fail of [false, true]) {
     } else {
       expect(opened).toEqual(['other-session']);
       rerender({ sessionId: 'other-session' });
-      await waitFor(() => expect(result.current.info).toBe(true));
+      expect(result.current.info).toBe(false);
+      act(() => result.current.setInfo(true));
+      expect(result.current.info).toBe(true);
       expect(result.current.currentPath).toBe(target.absolutePath);
       act(() => result.current.setInfo(false));
       expect(result.current.info).toBe(false);
@@ -157,6 +164,7 @@ it('restores retry release in a new window without adopting the closing session 
         sessionId={null}
         model={model}
         onCreate={() => undefined}
+        onReturnToOverview={() => undefined}
       />
     );
   }

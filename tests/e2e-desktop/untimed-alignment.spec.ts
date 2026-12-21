@@ -159,7 +159,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         layerId: layers[0]!.id,
         texts: Array.from({ length: 10 }, (_, i) => `scroll paragraph ${i}`),
       });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       const tier = page.locator('.desktop-tx-lane__body').first();
       await expect
@@ -226,7 +226,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press('Escape');
       await page.locator('.desktop-tx-context').getByRole('button', { name: /^Clip/ }).click();
 
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
       await page.getByRole('link', { name: transcription }).click();
       await documentAction(page, /^(New transcript|新建转写稿)$/);
@@ -486,7 +486,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         parentUnitId: original[0]!.id,
         texts: Array.from({ length: 30 }, (_, i) => `packed ${i}`),
       });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       await expect(
@@ -659,7 +659,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         timeMs: 1500,
         label: 'retained point',
       });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page
@@ -768,11 +768,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const module = await import(path);
         Reflect.set(module.featureFlags, 'desktopTranscriptionUntimedEnabled', false);
       }, '/src/ai/config/featureFlags.ts');
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
+      const workspace = page.getByTestId('desktop-transcription-workspace');
+      await expect(workspace).toHaveCount(0);
       await page.getByRole('link', { name: transcription }).click();
-      await expect(page.getByRole('button', { name: /^(Transcript|转写稿)$/ })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      // The context toggle and document menu share the Chinese label 转写稿.
+      await expect(
+        page.locator('.desktop-tx-context').getByRole('button', { name: /^(Transcripts|转写稿)$/ }),
+      ).toBeVisible();
+      await expect(workspace.locator('.desktop-tx-document-actions')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         page,
         session,
@@ -841,7 +847,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             text,
           }),
         );
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^1b7 split tree/ }).click();
@@ -1475,7 +1481,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         audioName: { und: 'Oral translation' },
         textName: { und: 'Oral text' },
       });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Mixed alignment layout/ }).click();
@@ -1650,7 +1656,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('dialog')
         .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
         .click();
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
       const centered = async (selector: string) => {
@@ -1751,7 +1757,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         { key: modeKey, id: layerId },
       );
       const refresh = async () => {
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         await page.getByRole('link', { name: transcription }).click();
       };
       await refresh();
@@ -1880,7 +1886,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         texts: ['无时间说话人测试'],
       });
       const refresh = async () => {
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         await page.getByRole('link', { name: transcription }).click();
       };
       await refresh();
@@ -1994,7 +2000,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         text: 'translation resize sample',
       });
       const refresh = async () => {
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         await expect(page.getByTestId('desktop-transcription-workspace')).toHaveCount(0);
         await page.getByRole('link', { name: transcription }).click();
         await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -2138,7 +2144,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         action: 'add',
         content: { und: 'Synthetic retained timing note' },
       });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       const tier = page.locator('.desktop-tx-lane__body').first();
       await expect(page.locator('.desktop-tx-lane').first()).toHaveCSS('height', '96px');
