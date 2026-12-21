@@ -4686,6 +4686,86 @@ test('context menu host creation uses the clicked layer preferred host', async (
   });
 });
 
+test('mixed timeline selection clears only the two visible translation cells', async () => {
+  await run1b4Window('mixed-translation', async ({ page, session, layerId }) => {
+    const read = (id: string) =>
+      desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: id });
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [(await read(layerId))[0]!.id], texts: ['pending'],
+    });
+    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-translation', name: { und: 'Translation' },
+      tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
+    });
+    for (const unit of await read(layerId))
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: unit.id, textLayerId: translation.id, text: 'translated ' + unit.text,
+      });
+    const original = await read(layerId);
+    const pending = (await read(translation.id))[1]!;
+    await open1b4(page);
+    const row = page.locator(`[data-layer-id="${translation.id}"] .timeline-annotation[data-unit-id]`);
+    await expect(row).toHaveCount(2);
+    await row.first().click();
+    await row.last().click({ modifiers: ['Shift'] });
+    await expect(page.getByTestId('desktop-transcription-status')).toContainText('2 segments selected');
+    await row.first().click();
+    await row.first().press('Shift+ArrowRight');
+    await expect(row.last()).toBeFocused();
+    await expect(row.last()).toHaveAccessibleDescription(/Selected: 2 segment/);
+    await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'mixed-translation-selection', {
+      target: row.last(),
+      inset: false,
+    });
+    await row.last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Clear “/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear this layer’s text and drafts' }).click();
+    await expect.poll(async () => (await read(translation.id)).map(unit => unit.text))
+      .toEqual(['', 'translated pending', '']);
+    expect((await read(translation.id))[1]).toEqual(pending);
+    expect(await read(layerId)).toEqual(original);
+  });
+});
+
+test('mixed timeline playback keys on pending and point buttons never activate the button', async () => {
+  await run1b4Window('mixed-playback', async ({ page, session, layerId }) => {
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    const units = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [units[0]!.id], texts: ['pending'],
+    });
+    const events = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-point', name: { und: 'Events' },
+      tierType: 'time-aligned', contentType: 'point',
+    });
+    await desktopCall(page, session, 'points.create', { layerId: events.id, timeMs: 180, label: 'Event' });
+    await open1b4(page);
+    const audio = page.locator('audio').first();
+    await audio.evaluate((el: HTMLAudioElement) => { el.muted = true; });
+    const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+    for (const selector of ['.desktop-tx-alignment-content', '.desktop-tx-pin__mark']) {
+      const card = page.locator(selector);
+      await page.keyboard.press('Tab');
+      await card.focus();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Shift+Space');
+      await expect(card).toBeFocused();
+      expect(await paused()).toBe(true);
+      await page.keyboard.press('Space');
+      await expect.poll(paused, { timeout: 3000 }).toBe(false);
+      await page.keyboard.press('Space');
+      await expect.poll(paused).toBe(true);
+      await expect(card).toBeFocused();
+      await expect(page.locator('.desktop-tx-alignment-editor,.desktop-tx-pin__input')).toHaveCount(0);
+    }
+  });
+});
+
 test('context menu waveform delete remains a unit delete on an active translation layer', async () => {
   await run1b4Window('context-delete', async ({ page, session, layerId }) => {
     const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;

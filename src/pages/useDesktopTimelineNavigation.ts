@@ -32,7 +32,7 @@ export function useDesktopTimelineNavigation(
     openEdit: (card: LayerCardRef, text: string, current: () => boolean) => void;
     stop: () => void;
   },
-): TimelineNavigation {
+) {
   const enabled = !props.paired;
   const { layers, units, layerId, duration, hasAudio } = props;
   const includePoints =
@@ -268,11 +268,12 @@ export function useDesktopTimelineNavigation(
     } else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
   }
 
-  return (layer, id, entryOnly) => {
+  const navigation: TimelineNavigation = (layer, id, entryOnly) => {
     if (!enabled) return;
     const card = lookup.get(textKey(layer, id));
     if (!card || (entryOnly && entry !== card)) return;
     return {
+      'data-timeline-target': '',
       tabIndex: entry === card ? 0 : -1,
       'aria-description': timelineDescription(props, card, current === card),
       onBlur: () => {
@@ -292,4 +293,8 @@ export function useDesktopTimelineNavigation(
       onKeyDownCapture: (e) => handle(e, card),
     };
   };
+  // Shared IDs do not imply shared visibility. Extend in the same order as keyboard navigation.
+  const rowUnits = (id: string) =>
+    rows.find((row) => row[0]?.layerId === id)?.map((card) => card.unit);
+  return { navigation, rowUnits };
 }
