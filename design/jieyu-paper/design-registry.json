@@ -553,8 +553,8 @@
     {
       "scope": "desktop/fieldwork-f2c-layer-only-review",
       "status": "candidate",
-      "basis": "2026-12-21 按 ADR-0197 与面板 §6.14 补第二批亮暗交互。沿用原文层语段，项目字段为示例。保留 308:1544 及常规预览。预览过期用警告色。新层字段采用 48px 公共表单折叠头，补收起待填和引用错误两种状态。未实施。",
-      "question": "是否采用同宿主同目标另名提示、预览内仅补新层必填字段、字段修改后重新预览的交互？",
+      "basis": "2026-12-21 按 ADR-0197 与面板 §6.14 补第二批亮暗交互。沿用原文层语段，项目字段为示例。保留 308:1544 及常规预览。预览过期用警告色。新层字段采用 48px 公共表单折叠头，补收起待填和引用错误两种状态。补充成功、待核实、失败、撤销和取消的反馈与返回路径。未实施。",
+      "question": "是否采用同宿主同目标另名提示、预览内仅补新层必填字段、字段修改后重新预览及生成反馈的交互？",
       "resumeWhen": "用户确认后再登记采用。核对主按钮交互和原型返回路径后才可签收开工门槛。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146999"},
@@ -582,7 +582,21 @@
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148513"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148595"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148674"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148756"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148756"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148845"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148874"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148957"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149027"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149097"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149120"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149136"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149152"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149181"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149264"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149334"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149404"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149427"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149443"}
       ]
     },
     {
