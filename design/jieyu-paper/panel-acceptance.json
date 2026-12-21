@@ -3368,18 +3368,18 @@
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/ObservationTable.tsx": "59bb389d079af07a"
+      "src/pages/ObservationTable.tsx": "03e0f62fab9f487f"
     },
-    "capturedAt": "2026-12-21T16:32:47.582Z",
+    "capturedAt": "2026-12-21T23:25:11.101Z",
     "light": {
-      "image": "bc8964727631336d",
+      "image": "f1fe442228cb4fbd",
       "focused": 17
     },
     "dark": {
-      "image": "85e14fe74767446a",
+      "image": "262fbb0bb8ff2961",
       "focused": 17
     },
-    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "keyboard": "操作列表头留空，中英文均可按无障碍列名定位。行内编辑与更多按钮可用键盘触发，窄窗取消后回到原记录。",
     "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
     "related": [
       {
@@ -3438,20 +3438,20 @@
       {
         "scope": "info-usage-editor",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "capturedAt": "2026-12-21T23:25:11.097Z",
         "light": {
-          "image": "9edc67813f7271fd",
+          "image": "7867fb15bd28dd92",
           "focused": 17
         },
         "dark": {
-          "image": "86ace5c96817923b",
+          "image": "62c41519141de27a",
           "focused": 17
         }
       },
       {
         "scope": "info-edit-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "capturedAt": "2026-12-21T23:25:11.095Z",
         "light": {
           "image": "3e38eb69bc34bd85",
           "focused": 10
@@ -3464,7 +3464,7 @@
       {
         "scope": "info-usage-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "capturedAt": "2026-12-21T23:25:11.099Z",
         "light": {
           "image": "5d6900c6c3a78dbc",
           "focused": 8

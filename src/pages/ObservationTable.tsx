@@ -52,7 +52,7 @@ export function ObservationTable({
               ) : (
                 <th scope="col">{t(locale, `app.directory.${kind}`)}</th>
               )}
-              <th scope="col">{t(locale, 'app.info.actions')}</th>
+              <th scope="col" aria-label={t(locale, 'app.info.actions')} />
             </tr>
           </thead>
           <tbody>

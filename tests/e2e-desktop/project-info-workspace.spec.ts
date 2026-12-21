@@ -812,7 +812,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const headers = table.getByRole('columnheader');
             await expect(headers).toHaveCount(6);
             await expect(headers.last()).toHaveAccessibleName(zh ? '操作' : 'Actions');
-            await expect(headers.last()).toHaveText(zh ? '操作' : 'Actions');
+            await expect(headers.last()).toHaveText('');
+            const populationActions = groups.locator('table[data-kind=population] thead th').last();
+            await expect(populationActions).toHaveText('');
+            await expect(populationActions).toHaveAccessibleName(zh ? '操作' : 'Actions');
             await expect(headers.last()).toBeVisible();
             await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '安全' : 'Safe');
             await expect(table.getByRole('cell').nth(2)).toHaveText(zh ? '受威胁' : 'Threatened');
