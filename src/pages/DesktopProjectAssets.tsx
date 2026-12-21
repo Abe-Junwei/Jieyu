@@ -30,6 +30,7 @@ import type { DashboardSort } from './dashboardSortOrder';
 import '../styles/pages/desktop-project-assets.css';
 
 export function DesktopProjectAssets({
+  switching,
   host,
   sessionId,
   view,
@@ -38,6 +39,7 @@ export function DesktopProjectAssets({
   onSort,
   onCreate,
 }: {
+  switching?: boolean;
   host: DesktopReadHost;
   sessionId: string;
   view: ProjectContentView;
@@ -158,6 +160,7 @@ export function DesktopProjectAssets({
         {model.choosing && <p role="status">{t(locale, 'app.assets.copyingHint')}</p>}
         {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
         <DesktopCollectionState
+          suppressIllustration={switching || model.choosing || model.chooseFailed}
           assets
           query={model.catalog}
           total={model.catalog.data?.length}

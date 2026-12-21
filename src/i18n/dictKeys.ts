@@ -1,3 +1,4 @@
+import { qingEmptyZh } from './dictionaries/qingEmpty';
 import { projectCloseZh } from './dictionaries/projectClose';
 import { menuZh } from './dictionaries/interlocutorMenu';
 import { conflictZh } from './dictionaries/interlocutorConflict';
@@ -8,6 +9,7 @@ import { participantFieldKeys } from './dictionaries/participantFields';
 // 2) at least 2 segments: <domain>.<name>[.<name>...]
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
+  ...(Object.keys(qingEmptyZh) as (keyof typeof qingEmptyZh)[]),
   ...(Object.keys(projectCloseZh) as (keyof typeof projectCloseZh)[]),
   ...(Object.keys(menuZh) as (keyof typeof menuZh)[]),
   ...(Object.keys(conflictZh) as (keyof typeof conflictZh)[]),

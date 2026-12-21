@@ -41,6 +41,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   sourceUnits: readonly { id: string; startMs: number | null; endMs: number | null }[] | undefined;
   units: readonly DesktopPlaybackUnit[];
+  hideIllustration?: boolean;
   hasAudio: boolean;
   duration: number;
   zoomPxPerSec: number;

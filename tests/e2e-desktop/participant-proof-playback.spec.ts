@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import { checkProofPlayback } from './participant-proof-playback';
 import {
@@ -29,11 +29,7 @@ async function openConsent(page: Page) {
   return { add, content };
 }
 
-if (
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout
-)
+if (participantsEnabled && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1')
   for (const [locale, format] of [
     ['zh-CN', 'mp4'],
     ['en-US', 'mp4'],

@@ -1,6 +1,6 @@
 import { expectDisclosureMotion } from './motion-frames';
 import { setFontScale } from './participant-layout';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -120,9 +120,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             operationId: randomUUID(),
           },
         );
-        const readOnly = !/^(1|true)$/i.test(
-          process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED?.trim() ?? '',
-        );
+        const readOnly = !participantsEnabled;
         if (readOnly) {
           const { id: manuscriptId } = await desktopCall<{ id: string }>(
             page,
@@ -369,6 +367,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 zh ? '只读' : 'Read only',
               );
               await expect(workspace.locator('.info-people header button')).toHaveCount(0);
+            } else {
+              const create = workspace.getByRole('button', {
+                name: zh ? '新建参与者' : 'New participant',
+                exact: true,
+              });
+              await expect(create).toBeVisible();
+              await expect(create).toBeEnabled();
             }
             await capturePanelThemes(workspace, 'info-workspace-people');
           }

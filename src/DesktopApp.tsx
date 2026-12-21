@@ -1,3 +1,4 @@
+import { QingEmptyContext } from './components/QingEmpty';
 import './styles/pages/desktop-help-updates.css';
 import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesController';
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
@@ -87,7 +88,7 @@ export function DesktopApp() {
     pane.setIsSidePaneCollapsed((prev) => !prev);
   };
 
-  return (
+  const shell = (
     <ErrorBoundary>
       <LocaleProvider locale={prefs.locale}>
         <ToastProvider>
@@ -417,5 +418,10 @@ export function DesktopApp() {
         </ToastProvider>
       </LocaleProvider>
     </ErrorBoundary>
+  );
+  return (
+    <QingEmptyContext.Provider value={prefs.appearanceControl.value === 'qing'}>
+      {shell}
+    </QingEmptyContext.Provider>
   );
 }

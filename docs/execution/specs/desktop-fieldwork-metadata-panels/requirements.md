@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 ---
 
@@ -11,7 +11,7 @@ source_of_truth: desktop-fieldwork-metadata-panels-spec
 
 > 2026-12-18 用户确认新版项目信息布局默认开启。设置 `VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED=0` 回退原田野布局。设置 `VITE_DESKTOP_FIELDWORK_PANELS_ENABLED=0` 可回退旧弹窗。新版在语言分布详情可见时自动加载底图，原田野布局默认关闭联网。设置 `VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED=0` 禁用在线地图及地名服务。库和包格式检查始终生效，a2a 格式 50 仍是候选。f2b、f2c 等各自切片。
 
-> 2026-12-19 第 2 批在新版布局的项目级「参与者」页签提供统一人物档案。设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1` 开启编辑、角色管理、语言能力、授权证明及材料统计。默认保留只读入口。共用候选 51 的建库、历史与交换合同，开关不改变格式校验。格式 50、51 均未冻结。见[第 2 批验收](design.md#第-2-批参与者与统一人物档案)。
+> 2026-12-21 新版项目信息的「参与者」页签默认开放新建、编辑、角色管理、语言能力、授权证明及材料统计。空名单也显示「新建」。设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=0` 回退只读名单。转写会话人仍默认关闭。共用候选 51 的建库、历史与交换合同，开关不改变格式校验。格式 50、51 均未冻结。见[第 2 批验收](design.md#第-2-批参与者与统一人物档案)。
 
 ## 第 7 批本地离线与授权片段
 

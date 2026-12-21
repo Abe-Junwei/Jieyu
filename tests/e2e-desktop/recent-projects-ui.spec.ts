@@ -63,8 +63,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.locator('main').getByRole('button', { name: openFolder, exact: true }),
       ).toBeEnabled();
-      const start = page.locator('.desktop-recent-projects .desktop-empty-state');
-      await expect(start.getByRole('heading')).toHaveText(/^(No recent projects|暂无最近项目)$/);
+      const start = page.locator('.desktop-recent-projects');
+      await expect(start.getByRole('heading', { level: 2 })).toHaveText(
+        /^(No recent projects|暂无最近项目)$/,
+      );
       await capturePanelThemes(page.locator('.desktop-recent-projects'), 'recent-empty');
       const empty = join(root, 'empty');
       mkdirSync(empty);

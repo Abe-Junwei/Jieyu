@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 
@@ -173,7 +173,7 @@ if (
         await edit();
         await usage.click();
         await expect(table).toContainText('200');
-        if (process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1') {
+        if (participantsEnabled) {
           const people = page.locator('#project-info-people-tab');
           await people.click();
           const alias = page

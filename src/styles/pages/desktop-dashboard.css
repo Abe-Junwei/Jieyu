@@ -215,6 +215,9 @@
   min-height: 0;
   overflow: auto;
 }
+.dashboard-collection:has(> .qing-empty-collection) .dashboard-grid:empty {
+  display: none;
+}
 .dashboard-grid {
   display: grid;
   list-style: none;

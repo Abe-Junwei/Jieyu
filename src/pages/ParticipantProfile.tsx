@@ -7,6 +7,7 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { FormActionBar } from '../components/ui/FormLayout';
 import { t, tf, useLocale } from '../i18n';
 import { InfoSummary } from './ProjectInfoDetails';
+import { ParticipantCreateButton } from './ParticipantEmpty';
 import { ParticipantFields } from './ParticipantFields';
 import {
   choiceLabel,
@@ -21,6 +22,7 @@ import '../styles/participantFields.css';
 
 type Props = ParticipantContext & {
   back: ReactNode;
+  onCreate: () => void;
   detail: ParticipantDetail;
   initialRole: string;
   finish: (id: string | null) => void;
@@ -102,11 +104,9 @@ export function ParticipantProfile(props: Props) {
           {props.back}
           <h2 tabIndex={-1}>{name}</h2>
           {fields.code !== name && <span>{fields.code}</span>}
+          {!fresh && <ParticipantCreateButton disabled={locked} onCreate={props.onCreate} />}
           {!fresh && !detail.restricted && (
             <>
-              <PanelButton variant="subtle" disabled={locked} onClick={() => show('roles')}>
-                {t(locale, 'app.participant.manage')}
-              </PanelButton>
               <PanelMoreButton
                 ref={trigger}
                 disabled={locked}
@@ -127,6 +127,7 @@ export function ParticipantProfile(props: Props) {
                     trigger.current?.focus();
                   }}
                   items={[
+                    { label: t(locale, 'app.participant.manage'), onClick: () => show('roles') },
                     { label: t(locale, 'app.participant.view'), onClick: materials },
                     {
                       label: t(locale, 'app.participant.delete'),

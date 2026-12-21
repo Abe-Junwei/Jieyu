@@ -1,3 +1,4 @@
+import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { DesktopDashboardViewSwitch } from './DesktopDashboardBrowseControls';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
@@ -36,6 +37,7 @@ export function DesktopProjectCenterPage({
   onOpened: (id: string) => void;
 }) {
   const locale = useLocale();
+  const qing = useQingEmpty();
   const navigate = useNavigate();
   const model = useDesktopProjectCenterController(host, onOpened, tool);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -133,7 +135,15 @@ export function DesktopProjectCenterPage({
         <>
           {model.items.length === 0 && !model.busy && unavailable.length === 0 && (
             <DesktopEmptyState
-              icon={<JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />}
+              icon={
+                qing ? (
+                  !model.operationFailed && (
+                    <QingEmpty scene={tool === 'recycle' ? 'trash' : 'backup'} />
+                  )
+                ) : (
+                  <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
+                )
+              }
               title={t(
                 locale,
                 tool === 'recycle'

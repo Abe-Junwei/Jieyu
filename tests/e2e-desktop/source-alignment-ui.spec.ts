@@ -71,7 +71,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(picker, 'source-alignment-media');
       await picker.getByRole('radio', { name: /take.wav/ }).check();
       await picker.getByRole('button', { name: text.change }).click();
+      // A live toast moves into the modal ahead of its footer, changing the Tab order.
+      const started = page.locator('.transcription-toast').filter({
+        hasText: locale === 'zh-CN' ? '已进入待对齐。' : 'Pending alignment started.',
+      });
+      await expect(started).toBeVisible();
       await expect(page.getByTestId('source-alignment-bar')).toBeVisible();
+      await expect(started).toHaveCount(0);
       await capturePanelThemes(page.getByTestId('source-alignment-bar'), 'source-alignment-bar');
       const cancel = page.getByTestId('source-alignment-cancel');
       // Record focus transitions without logging any project content or typed text.
@@ -111,6 +117,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       try {
         await cancel.click();
         const actions = page.getByRole('dialog').getByRole('button');
+        await expect(actions).toHaveCount(2);
         await expect(actions.first()).toBeFocused();
         await page.keyboard.press('Shift+Tab');
         await expect(actions.last()).toBeFocused();

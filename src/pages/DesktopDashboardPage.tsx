@@ -111,6 +111,7 @@ export function DesktopDashboardPage({
       <div className="dashboard-collection-nav">{tabs}</div>
       {tab === 'manuscripts' ? (
         <DesktopDashboardManuscripts
+          switching={switching}
           {...{ model, host, sessionId, createButton }}
           onInfo={setInfo}
           onCreate={() => {
@@ -120,6 +121,7 @@ export function DesktopDashboardPage({
         />
       ) : (
         <DesktopProjectAssets
+          switching={switching}
           {...{ host, sessionId }}
           view={model.view}
           onView={model.chooseView}

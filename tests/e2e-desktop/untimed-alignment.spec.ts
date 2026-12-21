@@ -2467,8 +2467,21 @@ test('desktop empty layer actions through the layer menu', async () => {
       await expect(empty).toBeVisible({timeout:5000});
       if (audio) await capturePanelThemes(empty, 'audio-no-layers');
       else await capturePanelThemes(empty, 'text-no-layers');
+      const original = await empty.innerText();
+      await page.evaluate(() => {
+        localStorage.setItem('jieyu-desktop-appearance-v1', 'ink');
+        window.dispatchEvent(new CustomEvent('jieyu-preferences-restored'));
+      });
+      await expect(empty.locator('img')).toHaveCount(0);
+      await expect(empty).toHaveText(original, { useInnerText: true });
+      if (audio) await capturePanelThemes(empty, 'ink-audio-no-layers');
+      else await capturePanelThemes(empty, 'ink-text-no-layers');
       await empty.getByRole('button').click();
       await expect(page.locator('.desktop-tx-layer-name').first()).toBeVisible();
+      await page.evaluate(() => {
+        localStorage.setItem('jieyu-desktop-appearance-v1', 'qing');
+        window.dispatchEvent(new CustomEvent('jieyu-preferences-restored'));
+      });
     }
   });
 });

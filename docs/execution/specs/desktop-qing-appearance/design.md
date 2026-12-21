@@ -3,7 +3,7 @@ title: 解语桌面双外观接入设计
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-qing-appearance-spec
 depends_on:
   - ./requirements.md
@@ -70,6 +70,29 @@ DesktopWaveformSamples.tsx 在绘制时读 getComputedStyle，布局副作用未
 - 组件与变量：复用 336:75932、340:5979、404:3486 和 336:85641 对应语义，颜色由 src/styles/tokens.css 单向导出。
 - 清退与引用：墨色仍在使用，保持原有稿件与引用。未覆盖远程文件。
 - 结案：主窗口已接入，余下视觉场景见[任务表](./tasks.md)。
+
+### 青绿空状态插画定稿（2026-12-21）
+
+- **范围**　用户已确认采用 09B–09E 西夏文版。青绿、墨色共用空态文案、定位、按钮布局与状态条件。仅青绿明暗模式显示插画。16 个 SVG 从 Pixso 主件导出，文字转轮廓，配色跟随应用明暗选择。图中加号、恢复箭头等均不可点击，图像不进入焦点顺序，读屏由现有状态文字承担。
+- **现状**　在本机 `136206e1d` 和 `819bedaa1` 附近的工作区核对，另有左轨与项目导航改动。本次只取内容区域。按 DesktopApp 路由、组件分支及空状态词条核查。中文 Electron 临时配置使用合成项目，先看首次进入与未打开项目，再建项目依次查看概览、资料、项目信息、全局中心、转写、标注、分析、语料、词典和目录路由。用 1420 × 900 和 740 × 770 核对参与者空名单及单栏。走查脚本与记录在本次本地工作目录 `2026-12-21/1d6/work/audit{,2,3}.spec.ts` 和同名日志，截图如 `latest-people.png`、`nomatch.png`、`narrow.png`。部分独立路由直接导航，未将其认定为常驻入口。
+- **初稿**　参考[组件页 09](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=336:85028)转写稿、空项目、录音、查找、文件缺失、首次使用。[09A](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:1)补参与者、项目资料、回收站、备份中心、正字法、词典、句段、转写层，现保留供比对。
+- **新版主件**　[09D 田野词卡](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:1404)沿用手记、波形、照片和访谈证等构图。以「语言」为引词，每个场景一种语言，按场景固定，不读取或推断项目语言。语系与语言名仅供审稿。16 个主件均为 360 × 230，暗色复用实例。使用 4:3 青绿模式 336:72346 与 336:72347 的 surface、fg-2、muted、accent、brand-tint，未修改变量。
+- **统一定位**　按用户确认的定位方案，两套外观的页面与面板以扣除导航、标题、工具栏、筛选及固定操作后的可用区域为准。横向中心 50%，标题中心位于高度 45%。插画向上排列，说明和随空态出现的操作向下排列。标题与插画间隔 12 px，说明与标题间隔 6 px，操作与说明间隔 20 px，按钮间隔 8 px。水平留白与上下最小留白 24 px，说明宽度最多 30em。完整空态统一使用 QingEmptyLayout，独立预览缺失图仍为 96 px，沿用原错误提示及操作栏。墨色不挂载插画，保留原有字体、颜色、按钮样式以及回收站和备份中心的小图标。未打开项目时词典只提供打开文件夹入口，档案只读时不提示新建。
+- **空间不足**　先随面板高度等比收缩插画，说明换行、按钮折行。上下最小空间无法满足时让标题偏移并允许滚动，保留原文和操作。中英文桌面用例核对标题纵向偏差小于 2 px、插画水平偏差小于 1 px、间距及无横向溢出，含 740 × 770、140% 字号的单栏参与者。
+- **参与者**　[09B](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:414)沿用 351:1194 的页签、搜索和新建操作，宽窗在详情区显示 184 px，单栏在搜索下方显示 160 px，空名单和搜索无匹配时在提示下方显示「＋ 新建参与者」。无匹配时使用查找并提示更换关键词，避免左右重复。只读不提示新建，草稿不覆盖。含英文大字局部样稿。
+- **应用**　[09C](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:668)展示 16 处图文节选。首次及空项目 200–240 px，页面 160–200 px，预览局部 96 px。项目已有其他资料但无稿件时用转写稿。无项目先提示打开，不同时显示空词典。无稿件与已有稿件无句段分开，标注和分析共用句段。正字法与桥接分别使用单词卡和双卡，独立路由不增加创建操作。语料须查询成功且无结果才用查找。回收站和备份按全局或单项目说明，保留取消筛选。文件缺失仅限原件已确认缺失，保留重新关联与错误提示。
+- **书写和转换**　[09E 并排对照](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:140793)左图为泰语 ภาษา，单张手写卡配铅笔和录音。正字法按当前语言判断空状态，沿用「新建正字法」。右图左侧为旁遮普语古木基文 ਬੋਲੀ，右侧为沙木基文 بولی。两张词卡共用一段波形，箭头表示[同一词](https://en.wiktionary.org/wiki/ਬੋਲੀ)在[两种书写系统间转换](https://learnpunjabi.org/pdf/COLING2012POSTERS062.pdf)。桥接目录按项目判断，展示转换用途，不暗示自动执行或双向无损转换。
+- **引词与取材**　按 09C 编号排列。根据用户反馈改用各语言有文献依据的本族文字，保留本来的正字法拼写，不以音标代替。16 个场景包含 13 个语系和 1 种孤立语言。02 的拉丁语和 14 的旁遮普语同属印欧语系，01 的汉语和 16 的西夏语同属汉藏语系。02、03、05、16 选用有文字资料的历史语言，图中的波形仅表示资料类型。部分引词兼有「话语」或「舌头」等义项，统一取[语言义](https://en.wiktionary.org/wiki/language/translations)。词形未经母语者或文献专家审校。
+  - 01–04　汉语甲骨文「言」、[拉丁语 lingua](https://dcc.dickinson.edu/sites/default/files/2Ovid-Amores1-Core-8.pdf#page=4)、[苏美尔语 𒅴](https://oracc.museum.upenn.edu/epsd2/cbd/sux/o0026868.html)、韩语 언어。01 手记右页用甲骨文「言」表示言语，依据[香港中文大学《汉语多功能字库》](https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/oraclePiece.php?piece=%E8%A8%80&sub=1)的释义，参照[甲骨文字形](https://commons.wikimedia.org/wiki/File:%E8%A8%80-oracle.svg)绘制矢量笔画。未采用未经核实的「語」字形。02 [空项目文件夹](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:41517)采用古罗马碑铭大写 [LINGVA](https://culturaclasica.com/lingualatina/textos/FamiliaRomanaCap2.pdf#page=6)，保留录音页与新建标记。03 胶片使用楔形文字，照片配[乌尔塔庙](https://smarthistory.org/ziggurat-of-ur/)的阶梯轮廓。
+  - 05–08　[古突厥语 𐱅𐰃𐰠](https://turk-tili.com/lexicon/til)、[蒙古语 ᠬᠡᠯᠡ](https://en.wiktionary.org/wiki/ᠬᠡᠯᠡ)、[格鲁吉亚语 ენა](https://en.wiktionary.org/wiki/ენა)、阿姆哈拉语 ቋንቋ。备份卷标按[传统蒙古文](https://www.w3.org/International/mlreq/)从上到下排列。
+  - 09–12　[爪哇语 ꦧꦱ](https://en.wiktionary.org/wiki/ꦧꦱ)、高棉语 ភាសា、[切罗基语 ᎦᏬᏂᎯᏍᏗ](https://en.wiktionary.org/wiki/ᎦᏬᏂᎯᏍᏗ)、[泰米尔语 மொழி](https://dictionary.cambridge.org/ta/dictionary/english-tamil/language)。麦克风上的四瓣纹参考[爪哇蜡染](https://www.indonesia.travel/id/id/destination/java/yogyakarta/batik-kawung)。句段图的波形置于整词下方。
+  - 13–16　泰语 ภาษา、旁遮普语的两种写法、[富拉语 𞤯𞤫𞤥𞤽𞤺𞤢𞤤](https://en.wiktionary.org/wiki/ɗemŋgal)、[西夏语 𗟲](https://en.wiktionary.org/wiki/%F0%97%9F%B2)。受访者气泡用[阿德拉姆字母](https://guides.library.yale.edu/c.php?g=1530945&p=11469493)从右向左书写。图中文字不作为参与者姓名、项目内容或可点击控件。
+  - [16 未打开项目](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=412:54757)的手记右页用西夏文「𗟲」（U+177F2）表示言语，采用 Noto Serif Tangut 字形。保留左页波形、书签和纸飞机。
+  - 02 采用 Cinzel 字形轮廓，03、05、06、07、09、11、14、15、16 采用 Noto 字形轮廓。上述主件在 Pixso 中保留隐藏的 Unicode 原文，避免导出缺字或连写断开。09D 标注语言、语系与文字名，不放入应用界面。
+- **排除**　地图与地点空表、人口录入、自定义字段、时间轴空轨、对读首段、未配译文、分析建议和编辑表单不遮挡。侧栏、历史、附件列表、每日备份小面板、选择器、设置和帮助等保留短句或小图标。默认不为加载、错误、位置失效、权限和恢复过程增加空数据插画。短窗优先保留文字与操作。
+- **证据**　回读 Pixso 09B–09E 共 76 个实例，全部关联主件。其中 40 个插画实例核对目标，16 个词卡主件共 695 处纯色填充与描边绑定变量。核对文字边界、缩放及导出，96 px 文件缺失图中的文字仅为装饰。静态导出含亮暗、窄窗及英文放大示例。原件缺失、单一录音入口、有录音无转写层等只核代码。以上为设计阶段证据。
+- **桌面运行**　macOS Electron 合成项目验证首次使用、未打开项目、空项目、资料、词典、正字法和桥接、回收站与备份中心。切换墨色后插画退出，切回青绿暗色后插画变色。参与者在 1420 × 900 与 740 × 770 下均在空态说明下方提供新建按钮，窄窗放大到 140% 后点击新建，草稿替代插画。创建合成档案 T08 后验证查询无匹配、清空搜索及重启读回。
+- **验证入口**　[空态流程](../../../../tests/e2e-desktop/qing-empty.spec.ts)以中英文合成项目覆盖首次、全局中心、项目、原件缺失、档案与目录、词典、语料查询及无句段等状态。中文回退配置另测只读参与者与仅录音入口。[空层流程](../../../../tests/e2e-desktop/untimed-alignment.spec.ts)用合成夹具覆盖英文录音和纯文本的空层与创建操作。明暗截图与控件焦点记录见 [面板验收](../../../../design/jieyu-paper/panel-acceptance.json)。部分路由使用测试导航，未做读屏或跨平台验收。
 
 ## 3. 模块落位
 

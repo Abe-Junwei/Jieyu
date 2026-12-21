@@ -1,8 +1,9 @@
+import { QingEmpty } from '../components/QingEmpty';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { DesktopClosedProject } from './DesktopReadEmpty';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
 import { filterDesktopLexemes } from './lexicon/desktopLexemeDraft';
@@ -17,12 +18,23 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   const shown = filterDesktopLexemes(lexicon.entries, query);
   const editing = lexicon.creating || lexicon.selectedId.length > 0;
 
+  const showEmpty = shown.length === 0 && lexicon.entriesLoaded && !editing && !lexicon.error;
+  const createButton = (
+    <PanelButton type="button" onClick={lexicon.beginCreate}>
+      {t(locale, 'workspace.annotation.lexemeCreate')}
+    </PanelButton>
+  );
+  if (lexicon.sessionId === null) {
+    return (
+      <section className="desktop-project-read">
+        <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
+        <DesktopClosedProject />
+      </section>
+    );
+  }
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
-      {lexicon.sessionId === null ? (
-        <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
-      ) : null}
       {lexicon.error.length > 0 ? <p role="alert">{lexicon.error}</p> : null}
       <input
         className="input"
@@ -32,7 +44,17 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           setQuery(event.currentTarget.value);
         }}
       />
-      {shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
+      {showEmpty ? (
+        query.trim() ? (
+          <QingEmpty scene="search" variant="generic" copy>
+            {createButton}
+          </QingEmpty>
+        ) : (
+          <QingEmpty scene="dictionary" copy>
+            {createButton}
+          </QingEmpty>
+        )
+      ) : null}
       <ul className="desktop-project-read-entries">
         {shown.map((entry) => (
           <li key={entry.id}>
@@ -46,9 +68,7 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           </li>
         ))}
       </ul>
-      <PanelButton type="button" onClick={lexicon.beginCreate}>
-        {t(locale, 'workspace.annotation.lexemeCreate')}
-      </PanelButton>
+      {!showEmpty && (lexicon.entriesLoaded || lexicon.error || editing) && createButton}
       {editing ? (
         <>
           <input

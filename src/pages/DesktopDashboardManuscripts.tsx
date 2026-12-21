@@ -12,6 +12,7 @@ import { DesktopDashboardToolbar } from './DesktopDashboardBrowseControls';
 
 export function DesktopDashboardManuscripts({
   model,
+  switching,
   host,
   sessionId,
   onInfo,
@@ -19,6 +20,7 @@ export function DesktopDashboardManuscripts({
   createButton,
 }: {
   model: ReturnType<typeof useDesktopDashboardController>;
+  switching?: boolean;
   host: DesktopReadHost;
   sessionId: string;
   onInfo: (item: OverviewManuscript) => void;
@@ -27,6 +29,7 @@ export function DesktopDashboardManuscripts({
 }) {
   const locale = useLocale();
   const data = model.overview.data;
+  const counts = data?.contentCounts;
   const collection = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -66,6 +69,14 @@ export function DesktopDashboardManuscripts({
           order={JSON.stringify(model.items.map((item) => item.id))}
         />
         <DesktopCollectionState
+          suppressIllustration={!!switching}
+          hasMaterials={Boolean(
+            data?.recordings.count ||
+            counts?.audio ||
+            counts?.image ||
+            counts?.document ||
+            counts?.other,
+          )}
           query={model.overview}
           total={data?.manuscripts.length}
           matches={model.items.length}

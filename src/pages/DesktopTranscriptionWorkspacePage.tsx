@@ -1,5 +1,4 @@
 import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
-import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -38,6 +37,7 @@ import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
+import { DesktopEmptyLayers } from './DesktopEmptyLayers';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { TranscriptionParticipants } from './TranscriptionParticipants';
 import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls';
@@ -440,6 +440,11 @@ function DesktopTranscriptionWorkspace() {
     blockUndo: !!sourceWaveProps.sourceAlign?.blockHistoryUndo,
   });
   if (host === null) return <Navigate to="/" replace />;
+  const createTranscription = () =>
+    layerActions.create(
+      'transcription',
+      t(locale, 'app.desktopTranscription.contextLayerTranscription'),
+    );
   return (
     <section
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
@@ -508,22 +513,20 @@ function DesktopTranscriptionWorkspace() {
               featureFlags.desktopTranscriptionUntimedEnabled &&
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
-                <div className="desktop-tx-no-audio">
-                  <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
-                  <PanelButton
-                    variant="primary"
-                    onClick={() =>
-                      layerActions.create(
-                        'transcription',
-                        t(locale, 'app.desktopTranscription.contextLayerTranscription'),
-                      )
-                    }
-                  >
-                    {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
-                  </PanelButton>
-                </div>
+                <DesktopEmptyLayers
+                  mode="text"
+                  locale={locale}
+                  showIllustration={!recordingLinked && !read.error && !read.selectionPending}
+                  onCreate={createTranscription}
+                />
               ) : (
                 <DesktopNoAudioState
+                  hideIllustration={Boolean(
+                    recordingLinked ||
+                    read.error ||
+                    read.selectionPending ||
+                    (read.sessionId !== null && !read.model),
+                  )}
                   onImport={untimed.newRecording}
                   {...(featureFlags.desktopTranscriptionUntimedEnabled
                     ? {
@@ -613,6 +616,7 @@ function DesktopTranscriptionWorkspace() {
                 manuscriptId={read.model?.manuscriptId ?? null}
                 layerId={read.model?.layerId ?? null}
                 layers={viewModel?.layers}
+                hideIllustration={Boolean(read.error || read.selectionPending)}
                 allLayers={read.model?.layers}
                 viewRevision={visible.revision}
                 filterActive={visible.applied}
@@ -703,12 +707,7 @@ function DesktopTranscriptionWorkspace() {
                 onLayerCommand={runLayerCommand}
                 onCreateLayer={layerActions.create}
                 onCreatePair={layerActions.createPair}
-                onCreateTranscription={() =>
-                  layerActions.create(
-                    'transcription',
-                    t(locale, 'app.desktopTranscription.contextLayerTranscription'),
-                  )
-                }
+                onCreateTranscription={createTranscription}
                 lanes={laneChrome}
                 pointsApi={points}
                 audioTools={(layerId, unitId) => (

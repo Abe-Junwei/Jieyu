@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 import { afterEach, describe, expect, it } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../test/desktopLayerFixture';
@@ -14,6 +14,7 @@ import {
 } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { LocaleProvider } from '../i18n';
+import { QingEmptyContext } from '../components/QingEmpty';
 import { DesktopAnalysisPage } from './DesktopAnalysisPage';
 
 const roots: string[] = [];
@@ -152,6 +153,38 @@ function submitSuggestion(sessionId: string, unitId: string, label: string): Lis
 }
 
 describe('DesktopAnalysisPage', () => {
+  it.each(['transcript', 'segments'])(
+    'uses the Qing %s guide according to manuscript availability',
+    async (scene) => {
+      const folder = mkdtempSync(join(tmpdir(), 'jieyu-desktop-analysis-empty-'));
+      roots.push(folder);
+      writeFileSync(join(folder, 'a.wav'), '');
+      const { sessionId } = openDesktopSession(folder, [folder]);
+      if (scene === 'segments') {
+        const media = callDesktopSession(sessionId, 'media.create', {
+          relpath: 'a.wav',
+          sha256: 'aa',
+          duration: 3,
+        }) as { id: string };
+        callDesktopSession(sessionId, 'manuscripts.create', {
+          title: { und: 'Manuscript' },
+          mediaId: media.id,
+        });
+      }
+      rememberOpenProjectSession(sessionId);
+      (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = hostFor([], []);
+      const { container } = render(
+        <QingEmptyContext.Provider value={true}>{page()}</QingEmptyContext.Provider>,
+      );
+      await waitFor(() =>
+        expect(container.querySelector('[data-qing-empty]')).toHaveAttribute(
+          'data-qing-empty',
+          scene,
+        ),
+      );
+    },
+  );
+
   it('accepts a real suggestion with the current credentials and reads it back after reopen', async () => {
     const { folder, sessionId, unitId } = openFolder();
     const suggestionRow = submitSuggestion(sessionId, unitId, 'past');

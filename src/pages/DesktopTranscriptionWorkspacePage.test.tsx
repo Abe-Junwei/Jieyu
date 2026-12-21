@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { QingEmptyContext } from '../components/QingEmpty';
+import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { ToastProvider } from '../contexts/ToastContext';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
@@ -55,6 +57,26 @@ function SidePaneProbe() {
 describe('DesktopTranscriptionWorkspacePage', () => {
   it('opens the transcription workspace unless the flag is forced off', () => {
     expect(featureFlags.desktopTranscriptionWorkspaceEnabled).toBe(true);
+  });
+
+  it('uses the available actions to choose a Qing transcription illustration', () => {
+    const start = (text: boolean, hide = false) => (
+      <LocaleProvider locale="zh-CN">
+        <QingEmptyContext.Provider value={true}>
+          <DesktopNoAudioState
+            onImport={vi.fn()}
+            {...(text ? { onNewText: vi.fn() } : {})}
+            hideIllustration={hide}
+          />
+        </QingEmptyContext.Provider>
+      </LocaleProvider>
+    );
+    const view = render(start(true));
+    expect(view.container.querySelector('[data-qing-empty="transcript"]')).toBeTruthy();
+    view.rerender(start(false));
+    expect(view.container.querySelector('[data-qing-empty="recording"]')).toBeTruthy();
+    view.rerender(start(false, true));
+    expect(view.container.querySelector('[data-qing-empty]')).toBeNull();
   });
 
   it('keeps the empty state when a legacy host exposes a sample opener', async () => {
