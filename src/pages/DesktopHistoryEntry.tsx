@@ -103,7 +103,7 @@ export function DesktopHistoryEntry(props: Props) {
           return (
             <IconTipButton
               key={action}
-              className="icon-btn history-step"
+              className="icon-btn"
               label={key ? name + ' · ' + key : name}
               disabled={blocked || (action === 'undo' && props.blockUndo) || !available?.[action]}
               onClick={async () => {

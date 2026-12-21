@@ -2991,7 +2991,7 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T14:53:33.158Z",
+    "capturedAt": "2026-12-21T16:12:24.412Z",
     "light": {
       "image": "29148ade2f7dfd93",
       "focused": 3
@@ -3002,7 +3002,7 @@
     },
     "files": {
       "src/styles/pages/desktop-operation-history.css": "297875b860ad0dae",
-      "src/pages/DesktopHistoryEntry.tsx": "536c9dc02c3acac9",
+      "src/pages/DesktopHistoryEntry.tsx": "e25a32a95fc69544",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
       "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
@@ -3027,13 +3027,13 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-20T05:53:29.004Z",
+        "capturedAt": "2026-12-21T16:12:24.412Z",
         "light": {
-          "image": "5b00b3bede9cca23",
+          "image": "29148ade2f7dfd93",
           "focused": 3
         },
         "dark": {
-          "image": "3049512154fae985",
+          "image": "e9d261dc883ae9c6",
           "focused": 3
         }
       },
@@ -3053,13 +3053,13 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T14:30:28.223Z",
+        "capturedAt": "2026-12-21T16:12:24.412Z",
         "light": {
-          "image": "c7088e03b5c374ce",
+          "image": "29148ade2f7dfd93",
           "focused": 3
         },
         "dark": {
-          "image": "e2cce9b66ca50477",
+          "image": "e9d261dc883ae9c6",
           "focused": 3
         }
       },
@@ -3092,9 +3092,9 @@
       {
         "scope": "history-tx-bar",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T14:53:32.356Z",
+        "capturedAt": "2026-12-21T16:12:23.749Z",
         "light": {
-          "image": "82d4d04e17080ae8",
+          "image": "52aa18bd6e16ef4c",
           "focused": 14
         },
         "dark": {
