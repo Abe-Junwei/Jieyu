@@ -113,7 +113,7 @@ source_of_truth: desktop-operation-history-spec
 
 ## 2026-12-21　共享历史 1A 的回放边界
 
-基于 be1d70221。DesktopHomePage 进入项目信息会卸载列表与旧键盘监听。ProjectHistorySession 放在首页路由内，统一处理项目页的 edgeKeyAction，转写工作区保留原有正文和编辑槽流程。新监听沿用已有键位映射和写入契约，不变更格式、默认开关和原生编辑菜单。
+基于 be1d70221。DesktopHomePage 进入项目信息会卸载列表与旧键盘监听。首页路由内的 ProjectHistorySession 提供上下文并渲染工具栏与弹窗。useProjectHistoryController 处理项目页的 edgeKeyAction、作用范围校验、撤销与重做、回执查证和编辑器读回，转写工作区保留原有正文和编辑槽流程。新监听沿用已有键位映射和写入契约，不变更格式、默认开关和原生编辑菜单。
 
 - 读栈后和提交前核对会话、页面、编辑状态及所有涉及范围的修订，复用 history.undo / history.redo。写结果未知保留原操作号和请求，inspectHistoryStep 只走 units.inspectEdit。确认后发布 history.moved，重读元数据并更新目录的加载代次。读回失败禁止编辑旧值，原页重试只读。
 - historyJump 在写者进程比较已有快照。每帧只回传一个主要变更类别，优先语言档案、移除、登记，再看名称、说明、自定义字段及语言配置。该类别是导航摘要，不替代整帧影响范围。沿用已采用面板 404:2653 的行序与定位，悬停和键盘焦点复用下方提示区显示步数。

@@ -8509,17 +8509,17 @@
   {
     "scope": "history-check-result",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-21T14:53:14.306Z",
+    "capturedAt": "2026-12-21T16:19:35.906Z",
     "light": {
       "image": "af83889a765730c4",
       "focused": 1
     },
     "dark": {
-      "image": "2ab3fbc5ef58d45a",
+      "image": "caa070b33c52b9dd",
       "focused": 1
     },
     "files": {
-      "src/pages/ProjectHistorySession.tsx": "0a5ecc2fdfff6622"
+      "src/pages/ProjectHistorySession.tsx": "f80ce67f2924288b"
     },
     "keyboard": "亮暗主题均核对查证焦点。弹窗期间再次按撤销不写入。",
     "error": "模拟单步回执和首次查证丢失，核验后只读更新。另测重读失败重试，修订只增一次。",
@@ -8527,7 +8527,7 @@
       {
         "scope": "history-check-result",
         "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-        "capturedAt": "2026-12-21T14:30:14.481Z",
+        "capturedAt": "2026-12-21T16:19:35.906Z",
         "light": {
           "image": "af83889a765730c4",
           "focused": 1
