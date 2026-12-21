@@ -1196,8 +1196,11 @@ it('round-trips layer language references and segment records through manuscript
   const bridgeId = f.call<{ id: string }>('bridges.create', {
     sourceOrthographyId: orthographyId,
     targetOrthographyId: orthography('Phonetic'),
-    engine: 'manual',
-    rules: {},
+    engine: 'table-map',
+    sourceRevision: 0,
+    targetRevision: 0,
+    status: 'active',
+    rules: { mappings: [{ from: 'a', to: 'b' }] },
   }).id;
   const layerId = made.layer.id;
   const view = f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', {
@@ -1905,8 +1908,11 @@ it.each(['deactivate', 'change-source'] as const)(
     const bridge = f.call<{ id: string }>('bridges.create', {
       sourceOrthographyId: source,
       targetOrthographyId: target,
-      engine: 'manual',
-      rules: {},
+      engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'active',
+      rules: { mappings: [{ from: 'a', to: 'b' }] },
     });
     const id = made.layer.id;
     const read = () =>

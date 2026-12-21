@@ -43,6 +43,7 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
+  '52': 'a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407',
   '49': 'e3a067ab4179b592a9b875e6c75bbc7ce34e7df8cdeaf9b06692c9c5bc86b175',
   '50a': '6b72cd04c499bc1c68dc86dd3d098788ce7c920f51442b2a96b73cfbea352898',
   '50': 'dfc9015c4111106db1bf9bb2e8ee3b10798ef09022e4011a7ed3aceceaa1a21a',
@@ -87,7 +88,7 @@ function build() {
         "INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES (?,'child','scheme')",
       ).run(main.assetId);
     }
-    if (version === 51) {
+    if (version >= 51) {
       db.exec(`INSERT INTO speakers(id,code,code_key,name,residence_years,school_years,created_at,updated_at)
     VALUES ('p','R','R','Example',1,12,'t','t');
     INSERT INTO person_languages(person_id,id,language_id,acquired_age) VALUES ('p','lang','child',5);`);
@@ -118,7 +119,7 @@ function verify(folder: string, label: string, selected = false) {
         )
         .all(),
     ).toEqual([...record.tables].sort().map((name) => ({ name })));
-    if (rev === '50' || rev === '51') {
+    if (rev === '50' || rev === '51' || rev === '52') {
       const columns = (
         db
           .prepare(
@@ -133,7 +134,7 @@ function verify(folder: string, label: string, selected = false) {
             .get(type) as { n: number }
         ).n;
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
-        rev === '50' ? [55, 555, 49, 57] : [69, 642, 60, 72],
+        rev === '50' ? [55, 555, 49, 57] : rev === '52' ? [69, 643, 61, 72] : [69, 642, 60, 72],
       );
     }
     expect(db.prepare('SELECT id FROM manuscripts').all()).toHaveLength(selected ? 1 : 2);
@@ -169,7 +170,7 @@ function verify(folder: string, label: string, selected = false) {
         db.prepare('SELECT language_id,orthography_id FROM fieldwork_asset_languages').all(),
       ).toEqual([{ language_id: 'child', orthography_id: 'scheme' }]);
     }
-    if (version === 51) {
+    if (version >= 51) {
       expect(
         db
           .prepare(
@@ -254,8 +255,8 @@ it(
   },
   30000,
 );
-if (rev === '50' || rev === '51') {
-  for (const label of [String(version - 1), rev + 'a'])
+if (rev === '50' || rev === '51' || rev === '52') {
+  for (const label of rev === '52' ? ['51'] : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
   it('rejects the previous real schema even with a current version header', () => {
     const dest = fresh();

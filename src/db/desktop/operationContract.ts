@@ -102,6 +102,7 @@ import type {
 } from './customFields';
 import type {
   BridgeCreate,
+  BridgeUpdate,
   LanguageEnsure,
   LanguageRegistration,
   OrthographyCreate,
@@ -947,27 +948,36 @@ function bridgeRules(value: unknown): Record<string, unknown> {
 }
 
 function bridgeCreate(input: Record<string, unknown>): BridgeCreate {
-  const sampleCases = input.sampleCases;
+  knownKeys(input, [
+    'engine',
+    'rules',
+    'status',
+    'sampleCases',
+    'sourceOrthographyId',
+    'targetOrthographyId',
+    'sourceRevision',
+    'targetRevision',
+    'fieldValues',
+    'definitionRevisions',
+  ]);
+  const rules = bridgeRules(input.rules);
+  if (input.engine !== 'table-map' || (input.status !== 'draft' && input.status !== 'active'))
+    throw Error('invalid bridge engine or status');
+  if ('sampleCases' in input && !Array.isArray(input.sampleCases))
+    throw Error('invalid bridge samples');
   return {
     sourceOrthographyId: requiredString(input.sourceOrthographyId, 'sourceOrthographyId'),
     targetOrthographyId: requiredString(input.targetOrthographyId, 'targetOrthographyId'),
-    engine: requiredString(input.engine, 'engine'),
-    rules: bridgeRules(input.rules),
-    ...(typeof input.sampleInput === 'string' ? { sampleInput: input.sampleInput } : {}),
-    ...(typeof input.sampleOutput === 'string' ? { sampleOutput: input.sampleOutput } : {}),
-    ...(Array.isArray(sampleCases)
-      ? {
-          sampleCases: sampleCases.map((item) => {
-            const record = objectArg(item);
-            const expectedOutput = record.expectedOutput;
-            return {
-              input: requiredString(record.input, 'input'),
-              ...(typeof expectedOutput === 'string' ? { expectedOutput } : {}),
-            };
-          }),
-        }
-      : {}),
+    sourceRevision: revisionOf(input.sourceRevision, 'sourceRevision'),
+    targetRevision: revisionOf(input.targetRevision, 'targetRevision'),
+    engine: input.engine,
+    status: input.status,
+    rules,
+    sampleCases: (input.sampleCases ?? []) as NonNullable<BridgeCreate['sampleCases']>,
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+    ...('definitionRevisions' in input
+      ? { definitionRevisions: revisionBasis(input.definitionRevisions) }
+      : {}),
   };
 }
 
@@ -4096,18 +4106,19 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'bridges.update': spec<
+  'bridges.update': spec<'undoable', BridgeUpdate & { operationId?: string }, ProjectBridge>(
     'undoable',
-    { operationId?: string; id: string; rules: Record<string, unknown> },
-    ProjectBridge
-  >('undoable', (input) => {
-    knownKeys(input, ['operationId', 'id', 'rules']);
-    return {
-      ...editOperationId(input),
-      id: requiredString(input.id, 'id'),
-      rules: bridgeRules(input.rules),
-    };
-  }),
+    (input) => {
+      const { id, operationId, expectedRevision, ...fields } = input;
+      return {
+        ...bridgeCreate(fields),
+        id: requiredString(id, 'id'),
+        expectedRevision: revisionOf(expectedRevision, 'expectedRevision'),
+        ...editOperationId({ operationId }),
+      };
+    },
+  ),
+
   'lexicon.saveEntry': spec<'undoable', LexemeSave & { operationId?: string }, ProjectLexeme>(
     'undoable',
     checkedEdit(lexemeSave),

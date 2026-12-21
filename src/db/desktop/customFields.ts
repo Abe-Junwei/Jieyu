@@ -599,13 +599,20 @@ export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
 }
 
 export function languageReferenceDefinitions(db: SqliteDatabase, id: string) {
+  return catalogReferenceDefinitions(db, id, 'language');
+}
+export function catalogReferenceDefinitions(
+  db: SqliteDatabase,
+  id: string,
+  target: 'language' | 'orthography-bridge',
+) {
   const matches = (value: unknown) =>
     (Array.isArray(value) ? value : [value]).some(
       (item: unknown) =>
         item !== null &&
         typeof item === 'object' &&
         'targetType' in item &&
-        item.targetType === 'language' &&
+        item.targetType === target &&
         'targetId' in item &&
         item.targetId === id,
     );
@@ -655,11 +662,18 @@ export function assertDefinitionRevisions(
 
 export function assertDefinitionValue(
   db: SqliteDatabase,
-  parsed: ParsedCustomFieldDefinition,
+  parsed: ParsedCustomFieldDefinition | CustomFieldDefinition,
   optionIds: readonly string[],
   value: unknown,
+  mode: 'write' | 'stored' = 'write',
 ): void {
-  assertCustomFieldValue(ruleOf(parsed, optionIds), value, (ref) => targetExists(db, ref));
+  // Stored references can outlive a target or point outside a scoped exchange.
+  // missingFields reports those separately. New writes still require a live target.
+  assertCustomFieldValue(
+    ruleOf(parsed, optionIds),
+    value,
+    (ref) => mode === 'stored' || targetExists(db, ref),
+  );
 }
 
 export function customFieldValueFingerprint(
@@ -706,6 +720,26 @@ export function readLocatedValue(
 }
 
 /** Called inside a host-create transaction. Does not fill defaults. */
+export function fillBridgeRequirements(
+  db: SqliteDatabase,
+  id: string,
+  values: Record<string, unknown>,
+  basis: { definitionId: string; revision: number }[],
+) {
+  const missing = missingFields(db, 'orthography-bridge', id);
+  if (missing.length !== Object.keys(values).length || basis.length !== missing.length)
+    throw Error('bridge field revision conflict');
+  for (const key of missing) {
+    const d = requireDefinition(db, key);
+    if (
+      !Object.hasOwn(values, key) ||
+      !basis.some((b) => b.definitionId === key && b.revision === d.revision)
+    )
+      throw Error('bridge field revision conflict');
+    storeFieldValue(db, d, 'orthography-bridge', id, values[key]);
+  }
+  return missing.length > 0;
+}
 export function writeRequiredFieldValues(
   db: SqliteDatabase,
   targetType: string,

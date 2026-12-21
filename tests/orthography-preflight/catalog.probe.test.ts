@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fixture } from '../../src/db/desktop/historyCoverage.fixture';
 import { assertProjectBusinessIntegrity } from '../../src/db/desktop/projectIntegrity';
 
-// Record what the candidate accepts today. Replace the permissive observations with
-// rejection checks when the reviewed format lands. All mutations use disposable projects.
-describe('a2c candidate 51 preflight', () => {
-  it('round-trips nullable legacy engines and admits duplicate enabled directions', () => {
+describe('a2c rules and host controls', () => {
+  it('keeps legacy preselection, blocks NULL bypass and competing activations', () => {
     const f = fixture();
     const scheme = (name: string) =>
       f.call<{ id: string }>('orthographies.create', {
@@ -16,48 +14,59 @@ describe('a2c candidate 51 preflight', () => {
       }).id;
     const sourceOrthographyId = scheme('Source'),
       targetOrthographyId = scheme('Target');
-    const bridge = (engine: string) =>
-      f.call<{ id: string }>('bridges.create', {
-        sourceOrthographyId,
-        targetOrthographyId,
-        engine,
-        rules: engine === 'table-map' ? { mappings: [{ from: 'a', to: 'b' }] } : {},
-      }).id;
-    const bridgeId = bridge('manual');
-    bridge('icu-rule');
-    bridge('table-map');
-    bridge('table-map');
+    const params = {
+      sourceOrthographyId,
+      targetOrthographyId,
+      engine: 'table-map',
+      rules: { mappings: [{ from: 'a', to: 'b' }] },
+      sourceRevision: 0,
+      targetRevision: 0,
+    };
+    for (const engine of ['manual', 'icu-rule']) {
+      expect(() => f.call('bridges.create', { ...params, engine, status: 'active' })).toThrow();
+      f.db
+        .prepare(
+          "INSERT INTO orthography_bridges (id,source_orthography_id,target_orthography_id,engine,rules_json,created_at,updated_at) VALUES (?,?,?,?,'{}','now','now')",
+        )
+        .run(engine, sourceOrthographyId, targetOrthographyId, engine);
+    }
     const id = f.a.unit.layerId;
-    f.call('layers.metadata.update', {
-      id,
-      baseline: f.call<{ baseline: string }>('layers.metadata.get', { id }).baseline,
-      patch: { orthographyId: sourceOrthographyId, bridgeId },
-      operationId: 'preselect',
-    });
+    const bind = (bridgeId: string) =>
+      f.call('layers.metadata.update', {
+        id,
+        baseline: f.call<{ baseline: string }>('layers.metadata.get', { id }).baseline,
+        patch: { orthographyId: sourceOrthographyId, bridgeId },
+        operationId: 'preselect-' + bridgeId,
+      });
+    bind('manual');
     expect(() =>
-      f.db.prepare("UPDATE orthography_bridges SET status='deprecated' WHERE id=?").run(bridgeId),
+      f.db.prepare("UPDATE orthography_bridges SET status='deprecated' WHERE id='manual'").run(),
     ).toThrow('layer bridge is in use');
-    // The same trigger treats NULL as active, even after an explicit activation.
-    const changeStatus = f.db.prepare('UPDATE orthography_bridges SET status=? WHERE id=?');
-    changeStatus.run('active', bridgeId);
-    changeStatus.run(null, bridgeId);
-    f.db.prepare("UPDATE orthography_bridges SET status='active' WHERE engine='table-map'").run();
+    const active = f.call<{ id: string }>('bridges.create', { ...params, status: 'active' });
+    bind(active.id);
+    const draft = f.call<{ id: string }>('bridges.create', { ...params, status: 'draft' });
+    expect(() =>
+      f.call('bridges.update', { ...params, id: draft.id, expectedRevision: 0, status: 'active' }),
+    ).toThrow(/UNIQUE/);
+    expect(() =>
+      f.call('bridges.update', { ...params, id: active.id, expectedRevision: 0, status: 'draft' }),
+    ).toThrow('layer bridge is in use');
+    expect(() =>
+      f.db.prepare('UPDATE orthography_bridges SET status=NULL WHERE id=?').run(active.id),
+    ).toThrow('layer bridge is in use');
     assertProjectBusinessIntegrity(f.db);
     f.reopen();
     expect(f.db.prepare('SELECT bridge_id FROM layers WHERE id=?').get(id)).toEqual({
-      bridge_id: bridgeId,
+      bridge_id: active.id,
     });
-    expect(
-      f.db
-        .prepare(
-          'SELECT engine,status,count(*) AS n FROM orthography_bridges GROUP BY engine,status ORDER BY engine',
-        )
-        .all(),
-    ).toEqual([
-      { engine: 'icu-rule', status: null, n: 1 },
-      { engine: 'manual', status: null, n: 1 },
-      { engine: 'table-map', status: 'active', n: 2 },
-    ]);
+    expect(f.call('bridges.list')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: active.id, status: 'active', referenced: true }),
+        expect.objectContaining({ id: draft.id, status: 'draft' }),
+        expect.objectContaining({ id: 'manual', status: null }),
+        expect.objectContaining({ id: 'icu-rule', status: null }),
+      ]),
+    );
   });
 
   it('permits creation without a host when there is no attached text', () => {

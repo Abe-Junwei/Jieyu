@@ -133,7 +133,7 @@ async function register() {
   return { f, id, other, witness, proof, speaker, recipient, manuscript, assetId, asset, interval };
 }
 
-it('round-trips one 51 project across scoped JYT, project JYM and two independent backup paths', async () => {
+it('round-trips one 52 project across scoped JYT, project JYM and two independent backup paths', async () => {
   const { f, id, other, witness, proof, speaker, recipient, manuscript, assetId, asset, interval } =
     await register();
   const originalEdits = edits(f.db),
@@ -144,7 +144,7 @@ it('round-trips one 51 project across scoped JYT, project JYM and two independen
   expect(originalSaves.map((r) => r.operation_id)).toEqual(['Excluded', 'Selected']);
   const verify = (db: Db, folder: string, kind: 'scoped' | 'exchange' | 'backup') => {
     const scoped = kind === 'scoped';
-    expect(db.pragma('user_version', { simple: true })).toBe(51);
+    expect(db.pragma('user_version', { simple: true })).toBe(52);
     expect(db.pragma('foreign_key_check')).toEqual([]);
     expect(getUnit(db, f.a.unit.id)).toMatchObject({
       text: 'Selected',

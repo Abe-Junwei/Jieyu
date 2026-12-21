@@ -93,27 +93,16 @@ export interface ProjectOrthography {
   sourceType: string;
 }
 
-export interface BridgeCreate {
-  sourceOrthographyId: string;
-  targetOrthographyId: string;
-  engine: string;
-  rules: Record<string, unknown>;
-  sampleInput?: string;
-  sampleOutput?: string;
-  sampleCases?: { input: string; expectedOutput?: string }[];
-  fieldValues?: Record<string, unknown>;
-}
-
-export interface ProjectBridge {
-  id: string;
-  sourceOrthographyId: string;
-  targetOrthographyId: string;
-  engine: string;
-  rules: Record<string, unknown>;
-  sampleInput: string | null;
-  sampleOutput: string | null;
-  sampleCases: { input: string; expectedOutput?: string }[];
-}
+import { assertBridgeIntegrity } from './bridgeStore';
+export {
+  getBridge,
+  listBridges,
+  createBridge,
+  updateBridge,
+  type ProjectBridge,
+  type BridgeCreate,
+  type BridgeUpdate,
+} from './bridgeStore';
 
 export function ensureProjectLanguage(
   db: SqliteDatabase,
@@ -304,56 +293,6 @@ export function createOrthography(
   return write();
 }
 
-export function getBridge(db: SqliteDatabase, id: string): ProjectBridge | null {
-  const row = db.prepare('SELECT id FROM orthography_bridges WHERE id = ?').get(id) as
-    { id: string } | undefined;
-  return row ? readBridge(db, id) : null;
-}
-
-export function createBridge(db: SqliteDatabase, input: BridgeCreate): ProjectBridge {
-  if (!['table-map', 'icu-rule', 'manual'].includes(input.engine)) {
-    throw new Error('bridge engine is invalid');
-  }
-  if (typeof input.rules !== 'object' || input.rules === null || Array.isArray(input.rules)) {
-    throw new Error('bridge rules must be an object');
-  }
-  if (
-    input.sourceOrthographyId === input.targetOrthographyId ||
-    db
-      .prepare(
-        'SELECT 1 FROM orthographies a JOIN orthographies b ON a.language_id=b.language_id WHERE a.id=? AND b.id=?',
-      )
-      .get(input.sourceOrthographyId, input.targetOrthographyId) === undefined
-  )
-    throw Error('bridge endpoints must be distinct schemes for one language');
-  const sampleCases = input.sampleCases ?? [];
-  if (!Array.isArray(sampleCases)) throw new Error('bridge samples must be a list');
-  const id = randomUUID();
-  const now = new Date().toISOString();
-  const write = db.transaction(() => {
-    db.prepare(
-      `INSERT INTO orthography_bridges (
-        id, source_orthography_id, target_orthography_id, engine, rules_json,
-        sample_input, sample_output, sample_cases_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      input.sourceOrthographyId,
-      input.targetOrthographyId,
-      input.engine,
-      JSON.stringify(input.rules),
-      input.sampleInput ?? null,
-      input.sampleOutput ?? null,
-      JSON.stringify(sampleCases),
-      now,
-      now,
-    );
-    writeRequiredFieldValues(db, 'orthography-bridge', id, input.fieldValues);
-    return readBridge(db, id);
-  });
-  return write();
-}
-
 export function listProjectLanguages(db: SqliteDatabase): ProjectLanguage[] {
   const rows = db.prepare('SELECT id FROM languages ORDER BY id').all() as { id: string }[];
   return rows.map((row) => {
@@ -477,44 +416,10 @@ export function updateOrthography(
       'UPDATE orthographies SET name_json=?,revision=revision+1,script_tag = ?, updated_at = ? WHERE id = ?',
     ).run(JSON.stringify(name), scriptTag, now, existing.id);
     afterWrite?.();
+    assertBridgeIntegrity(db, input.id);
     const stored = readOrthography(db, existing.id);
     if (stored.scriptTag !== scriptTag || JSON.stringify(stored.name) !== JSON.stringify(name)) {
       throw new Error('orthography update readback failed');
-    }
-    return stored;
-  });
-  return write();
-}
-
-export function listBridges(db: SqliteDatabase): ProjectBridge[] {
-  const rows = db.prepare('SELECT id FROM orthography_bridges ORDER BY id').all() as {
-    id: string;
-  }[];
-  return rows.map((row) => readBridge(db, row.id));
-}
-
-export function updateBridge(
-  db: SqliteDatabase,
-  input: { id: string; rules: Record<string, unknown> },
-  afterWrite?: () => void,
-): ProjectBridge {
-  if (typeof input.rules !== 'object' || input.rules === null || Array.isArray(input.rules)) {
-    throw new Error('bridge rules must be an object');
-  }
-  const write = db.transaction(() => {
-    const existing = getBridge(db, input.id);
-    if (!existing) throw new Error('bridge is missing');
-    if (JSON.stringify(existing.rules) === JSON.stringify(input.rules)) return existing;
-    const now = new Date().toISOString();
-    db.prepare('UPDATE orthography_bridges SET rules_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(input.rules),
-      now,
-      existing.id,
-    );
-    afterWrite?.();
-    const stored = getBridge(db, existing.id);
-    if (!stored || JSON.stringify(stored.rules) !== JSON.stringify(input.rules)) {
-      throw new Error('bridge update readback failed');
     }
     return stored;
   });
@@ -571,38 +476,6 @@ function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
     fields: schemeFields(db, id),
     scriptTag: row.script_tag,
     sourceType: metadata.catalogSource,
-  };
-}
-
-function readBridge(db: SqliteDatabase, id: string): ProjectBridge {
-  const row = db
-    .prepare(
-      `SELECT id, source_orthography_id, target_orthography_id, engine, rules_json,
-              sample_input, sample_output, sample_cases_json
-       FROM orthography_bridges WHERE id = ?`,
-    )
-    .get(id) as
-    | {
-        id: string;
-        source_orthography_id: string;
-        target_orthography_id: string;
-        engine: string;
-        rules_json: string;
-        sample_input: string | null;
-        sample_output: string | null;
-        sample_cases_json: string;
-      }
-    | undefined;
-  if (!row) throw new Error('bridge readback failed');
-  return {
-    id: row.id,
-    sourceOrthographyId: row.source_orthography_id,
-    targetOrthographyId: row.target_orthography_id,
-    engine: row.engine,
-    rules: JSON.parse(row.rules_json) as Record<string, unknown>,
-    sampleInput: row.sample_input,
-    sampleOutput: row.sample_output,
-    sampleCases: JSON.parse(row.sample_cases_json) as { input: string; expectedOutput?: string }[],
   };
 }
 

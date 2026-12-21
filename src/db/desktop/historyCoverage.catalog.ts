@@ -20,6 +20,9 @@ function paired() {
     sourceOrthographyId: source.id,
     targetOrthographyId: target.id,
     engine: 'table-map',
+    sourceRevision: 0,
+    targetRevision: 0,
+    status: 'draft',
     rules: { mappings: [{ from: 'a', to: 'b' }] },
   };
   return { f, source, target, params };
@@ -215,8 +218,9 @@ export const coverageScenarios = {
     const c = edit(f, params, () => list().length, list().length + 1);
     const created = verify(c.effect);
     expect(created).toMatchObject({ scriptTag: 'Latn' });
-    c.check(() => f.call('orthographies.create', c.effect.input));
     expect(list()).toContainEqual(created);
+    c.check(() => f.call('orthographies.create', c.effect.input));
+    expect(list()).toContainEqual({ ...(created as ProjectOrthography), revision: 1 });
   },
   'orthographies.update|script|desktop:call': (verify) => {
     const { f, source, params } = paired();
@@ -235,13 +239,15 @@ export const coverageScenarios = {
     expect(f.call('bridges.get', { id: bridge.id })).toEqual(bridge);
   },
   'bridges.create|new|desktop:call': (verify) => {
-    const { f, params } = paired();
+    const { f, params: input } = paired();
+    const { sourceRevision: _s, targetRevision: _t, ...params } = input;
     const list = () => f.call<ProjectBridge[]>('bridges.list');
-    const c = edit(f, params, () => list().length, 1);
+    const c = edit(f, input, () => list().length, 1);
     const created = verify(c.effect);
     expect(created).toMatchObject(params);
-    c.check(() => f.call('bridges.create', c.effect.input));
     expect(list()).toEqual([created]);
+    c.check(() => f.call('bridges.create', c.effect.input));
+    expect(list()).toEqual([{ ...(created as ProjectBridge), revision: 1 }]);
   },
   'bridges.update|rules|desktop:call': (verify) => {
     const { f, params } = paired(),
@@ -249,7 +255,7 @@ export const coverageScenarios = {
       rules = { mappings: [] };
     const c = edit(
       f,
-      { id, rules },
+      { ...params, id, expectedRevision: 0, rules },
       () => f.call<ProjectBridge>('bridges.get', { id }).rules,
       rules,
     );
@@ -296,8 +302,9 @@ export const coverageScenarios = {
     expect(f.call('bridges.get', { id: 'missing' })).toBeNull();
   },
   'bridges.list|project|desktop:call': (verify) => {
-    const { f, params } = paired(),
-      bridge = f.call<ProjectBridge>('bridges.create', params);
+    const { f, params: input } = paired(),
+      bridge = f.call<ProjectBridge>('bridges.create', input);
+    const { sourceRevision: _s, targetRevision: _t, ...params } = input;
     expect(verify(readEffect(f))).toEqual([bridge]);
     expect(f.call('bridges.get', { id: bridge.id })).toMatchObject(params);
   },
@@ -311,7 +318,7 @@ it('replays language and dependent orthography in binding order', () => {
     name: { und: 'Bound' },
     sourceType: 'user-custom',
   });
-  const added = f.call<ProjectOrthography>('orthographies.create', {
+  const initial = f.call<ProjectOrthography>('orthographies.create', {
     languageId: id,
     name: { und: 'Test' },
     scriptTag: 'Latn',
@@ -322,5 +329,7 @@ it('replays language and dependent orthography in binding order', () => {
   expect(f.call('catalog.getLanguage', { id })).toBeNull();
   f.call('history.redo', f.request(f.projectScope, 'redo', 'restore-language'));
   f.call('history.redo', f.request(f.projectScope, 'redo', 'restore-script'));
+  expect(initial.revision).toBe(0);
+  const added = { ...initial, revision: 1 };
   expect(f.call('orthographies.list', { languageId: id })).toEqual([added]);
 });

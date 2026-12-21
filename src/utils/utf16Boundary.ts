@@ -9,3 +9,14 @@ export function isUtf16Boundary(text: string, index: number): boolean {
     )
   );
 }
+
+export function graphemeBoundaries(body: string): Set<number> {
+  return new Set([
+    0,
+    body.length,
+    ...Array.from(
+      new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(body),
+      (x) => x.index,
+    ),
+  ]);
+}

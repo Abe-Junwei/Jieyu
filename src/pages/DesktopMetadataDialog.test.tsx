@@ -140,7 +140,8 @@ function fixture(
       const result = await callDesktopSession(session, method, args);
       if (
         drop &&
-        (method === 'orthographies.create' ||
+        (method === 'bridges.create' ||
+          method === 'orthographies.create' ||
           method === 'project.metadata.update' ||
           method === 'catalog.updateLanguage' ||
           method === 'manuscripts.createConfigured' ||
@@ -2596,4 +2597,75 @@ it('M1 keeps the selected language and its independent record through a cancelle
   m1Replay(f.sessionId, 'redo');
   expect(m1Language(f.sessionId, id).profile).toEqual(saved.profile);
   expect(m1Language(f.sessionId)).toEqual(first);
+});
+
+it('edits rule rows, checks samples, recovers one receipt and reopens an active table', async () => {
+  const before = featureFlags.desktopOrthographyRulesEnabled;
+  Object.assign(featureFlags, { desktopOrthographyRulesEnabled: true });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopOrthographyRulesEnabled: before });
+  });
+  const f = workspaceFixture(false, true, true);
+  const click = async (name: string) =>
+    fireEvent.click(await screen.findByRole('button', { name }));
+  const fill = (name: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  await screen.findByRole('button', { name: 'New orthography' });
+  fireEvent.click(document.querySelector('[data-remove-scheme]')!);
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Conversion rules' }));
+  await screen.findByText('No conversion rules for this orthography.');
+  await click('New rule set');
+  fill('Original 1', 's');
+  fill('Replace with 1', 'S');
+  await click('Add rule');
+  fill('Original 2', 'sh');
+  fill('Replace with 2', 'X');
+  await click('Actions for rule 2');
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Move up' }));
+  expect(screen.getByLabelText('Original 1')).toHaveValue('sh');
+  fill('Input', 'shs');
+  expect(screen.getByLabelText('Conversion result')).toHaveValue('XS');
+  await click('Add sample');
+  fill('Input 1', 'sh');
+  fill('Expected result 1', 'Y');
+  expect(screen.getByRole('button', { name: 'Save and activate' })).toBeDisabled();
+  f.loseResponse();
+  await click('Save draft');
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  expect(screen.getByLabelText('Original 1')).toBeDisabled();
+  f.allow();
+  fireEvent.click(retry);
+  await click('Edit');
+  fill('Expected result 1', 'X');
+  await click('Save and activate');
+  await screen.findByText('Active');
+  await click('Deactivate');
+  await screen.findByText('Draft');
+  await click('Edit');
+  await click('Save and activate');
+  await screen.findByText('Active');
+  await click('Back to orthographies');
+  fireEvent.click(
+    document.getElementById('project-info-general-tab') ??
+      screen.getByRole('tab', { name: 'Basic information' }),
+  );
+  await screen.findByDisplayValue('Original');
+  expect(f.read().title.und).toBe('Original');
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(reopened.sessionId, 'bridges.list', {})).toMatchObject([
+    {
+      status: 'active',
+      revision: 3,
+      rules: {
+        mappings: [
+          { from: 'sh', to: 'X' },
+          { from: 's', to: 'S' },
+        ],
+      },
+      sampleCases: [{ input: 'sh', expectedOutput: 'X' }],
+    },
+  ]);
 });

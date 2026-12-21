@@ -22,7 +22,7 @@ export function anonymousJyt(db: Db, ids: readonly string[]) {
   }
 }
 beforeAll(async () => {
-  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(51);
+  expect(baseline.DESKTOP_PROJECT_USER_VERSION).toBe(52);
   vi.resetModules();
   vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,

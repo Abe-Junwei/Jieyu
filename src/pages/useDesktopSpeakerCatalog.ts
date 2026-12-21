@@ -155,8 +155,35 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
         setError(t(locale, 'app.desktopRead.loadFailed'));
         return Promise.resolve();
       }
+      const b = bridges.find((v) => v.id === id);
+      const sourceRevision = orthographies.find((v) => v.id === b?.sourceOrthographyId)?.revision;
+      const targetRevision = orthographies.find((v) => v.id === b?.targetOrthographyId)?.revision;
+      if (
+        !b ||
+        b.engine !== 'table-map' ||
+        (b.status !== 'draft' && b.status !== 'active') ||
+        sourceRevision === undefined ||
+        targetRevision === undefined
+      ) {
+        fail(null);
+        return Promise.resolve();
+      }
       return createDesktopClient({ desktopCall: host.desktopCall })
-        .updateBridge(sessionId, { id, rules: parsed as Record<string, unknown> })
+        .updateBridge(sessionId, {
+          id,
+          expectedRevision: b.revision,
+          engine: 'table-map',
+          status: b.status,
+          sourceOrthographyId: b.sourceOrthographyId,
+          targetOrthographyId: b.targetOrthographyId,
+          sourceRevision,
+          targetRevision,
+          sampleCases: b.sampleCases.map((s) => ({
+            input: s.input,
+            expectedOutput: s.expectedOutput!,
+          })),
+          rules: parsed as Record<string, unknown>,
+        })
         .then(() =>
           load({
             speakerId: speakerId ?? undefined,

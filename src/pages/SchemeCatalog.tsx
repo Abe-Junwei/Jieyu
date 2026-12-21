@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { RulePanel, RuleActions } from './RulePanel';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { DesktopSchemes } from './DesktopSchemes';
 import { t, useLocale } from '../i18n';
@@ -18,6 +20,11 @@ export function SchemeCatalog({
   const { model, language, edit } = context;
   const schemes = model.schemes?.filter((s) => s.languageId === language.id);
 
+  const source = schemes.find((s) => s.id === selected) ?? schemes[0];
+  const enabled =
+    featureFlags.desktopProjectInfoLayoutEnabled && featureFlags.desktopOrthographyRulesEnabled;
+  if (enabled && source && context.editing.startsWith('rules'))
+    return <RulePanel {...{ source, context, schemes }} />;
   return (
     <>
       {!context.editing && (
@@ -41,6 +48,7 @@ export function SchemeCatalog({
               >
                 {t(locale, 'app.directory.newScheme')}
               </PanelButton>
+              {enabled && source && <RuleActions context={context} />}
             </div>
           </header>
           {!schemes.length && (

@@ -46,6 +46,7 @@ export function useDirectorySave(
         focus(detailRef, '[role=switch]');
         return 'saved';
       }
+      if (result?.rulesSaved) showToast(t(locale, `app.rules.${result.rulesSaved}`), 'success');
       saved(result);
       return 'saved';
     } catch (error) {
@@ -91,9 +92,11 @@ export function useDirectorySave(
             })
           : t(
               locale,
-              message.includes('language is in use')
-                ? 'app.directory.referenceBlocked'
-                : 'app.directory.failed',
+              editing.startsWith('rules') && /revision conflict|UNIQUE constraint/.test(message)
+                ? 'app.rules.stale'
+                : message.includes('language is in use')
+                  ? 'app.directory.referenceBlocked'
+                  : 'app.directory.failed',
             ),
       );
       focus(detailRef, '[role=alert]');

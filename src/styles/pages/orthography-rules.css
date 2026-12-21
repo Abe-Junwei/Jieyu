@@ -1,0 +1,168 @@
+.rule-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  container: rules / inline-size;
+}
+.rule-panel > .panel-button {
+  align-self: flex-start;
+}
+.rule-panel :is(h2, h3, p) {
+  margin: 0;
+}
+.rule-panel small,
+.rule-pair,
+.rule-case {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.rule-panel :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.rule-panel input[readonly] {
+  background: var(--gray-3);
+  border-color: var(--border-subtle);
+}
+.rule-panel [role='alert'],
+.rule-panel [data-failed='true'] {
+  color: var(--state-danger-text);
+}
+.rule-panel input[aria-invalid='true'] {
+  border-color: var(--state-danger-solid);
+}
+.rule-panel [data-failed='false'] {
+  color: var(--state-success-text);
+}
+.rule-panel table {
+  border-collapse: collapse;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.rule-panel :is(th, td) {
+  padding-block: 12px;
+  text-align: start;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.rule-panel td:last-child {
+  text-align: end;
+}
+.rule-panel td .panel-button {
+  margin-inline-start: 8px;
+}
+.rule-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 28px;
+  margin-block: 4px;
+}
+.rule-heading .panel-button {
+  margin-inline-start: auto;
+}
+.rule-direction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+.rule-direction > span {
+  line-height: 32px;
+}
+.rule-grid,
+.rule-case {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 24px minmax(0, 1fr) 58px;
+  column-gap: 12px;
+}
+.rule-grid {
+  padding-block: 20px;
+  border-block: 1px solid var(--border-subtle);
+  align-items: start;
+}
+.rule-maps,
+.rule-try {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.rule-maps {
+  grid-column: 1/5;
+}
+.rule-try {
+  grid-column: 5;
+  position: relative;
+}
+.rule-try::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -7px;
+  border-inline-start: 1px solid var(--border-subtle);
+}
+.rule-try h3 {
+  line-height: 28px;
+  margin-block: 4px;
+}
+.rule-try .dialog-field + .dialog-field {
+  margin-top: 18px;
+}
+.rule-pair {
+  display: grid;
+  grid-template-columns: 24px repeat(2, minmax(0, 1fr)) 24px;
+  gap: 12px;
+  align-items: center;
+}
+.rule-pair small {
+  grid-column: 2/-1;
+}
+.rule-case > :nth-child(4) {
+  grid-column: 5;
+}
+.rule-case .panel-button {
+  justify-self: end;
+}
+.rule-panel .form-action-bar > div:first-child {
+  margin-inline-end: auto;
+}
+.rule-panel .form-action-bar small {
+  margin-inline-start: 8px;
+}
+@container rules (width < 580px) {
+  .rule-maps,
+  .rule-try {
+    grid-column: 1/-1;
+  }
+  .rule-try {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rule-try h3 {
+    grid-column: 1/-1;
+  }
+  .rule-try .dialog-field + .dialog-field {
+    margin: 0;
+  }
+  .rule-try::before {
+    display: none;
+  }
+  .rule-case {
+    grid-template-columns: 18px repeat(3, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .rule-case > :nth-child(4) {
+    grid-column: 4;
+  }
+  .rule-case .panel-button {
+    grid-column: 1/-1;
+    margin-top: 6px;
+  }
+  .rule-panel .form-action-bar {
+    flex-wrap: wrap;
+  }
+}

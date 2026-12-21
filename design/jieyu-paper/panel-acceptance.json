@@ -3244,40 +3244,6 @@
     ]
   },
   {
-    "scope": "directory-characters",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "files": {
-      "src/pages/OrthographyCharacterList.tsx": "10278cf6d2bc86f0"
-    },
-    "capturedAt": "2026-12-15T11:56:13.144Z",
-    "light": {
-      "image": "3e76b7c45ecdc591",
-      "focused": 1
-    },
-    "dark": {
-      "image": "8fbcc9914f313f20",
-      "focused": 1
-    },
-    "keyboard": "字符预览的搜索框可用键盘操作，亮暗各检查焦点反馈。",
-    "error": "按字符过滤并验证无匹配时不显示原清单。",
-    "related": [
-      {
-        "scope": "directory-characters",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-15T11:56:13.126Z",
-        "light": {
-          "image": "54aeb93952acc733",
-          "focused": 1
-        },
-        "dark": {
-          "image": "be71b3da1d42acd7",
-          "focused": 1
-        },
-        "result": "英文亮暗主题和焦点复核。"
-      }
-    ]
-  },
-  {
     "scope": "info-vitality-columns",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
@@ -4379,9 +4345,7 @@
     "files": {
       "src/components/ui/FormSwitch.tsx": "14fa5b9d5244adee",
       "src/styles/foundation/form-switch.css": "27240f6552c6fd5b",
-      "src/pages/SchemeCatalog.tsx": "739c3f6b7146f42a",
-      "src/pages/SchemeDefaultSwitch.tsx": "3a104b6bd0f51aa9",
-      "src/pages/DesktopSchemes.tsx": "b8e9e0bf717504c6"
+      "src/pages/SchemeDefaultSwitch.tsx": "3a104b6bd0f51aa9"
     },
     "scope": "info-workspace-orthographies",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
@@ -7396,7 +7360,6 @@
       "focused": 14
     },
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "643f4476b2471874",
       "src/pages/LanguageBindings.tsx": "ed0086a5c8ecfa8c",
       "src/pages/LanguageDirectoryNavigation.tsx": "62ca00ffdb3bd17e"
     },
@@ -7850,5 +7813,72 @@
     },
     "keyboard": "放大字号检查地点与经纬度焦点，页面内滚动后页脚仍可用。",
     "error": "非法日期与缺失经度禁用保存，修正后可以保存。"
+  },
+  {
+    "scope": "rule-schemes",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T12:14:12.448Z",
+    "light": {
+      "image": "4d150bb8bad76347",
+      "focused": 22
+    },
+    "dark": {
+      "image": "8bdc20a97215827f",
+      "focused": 22
+    },
+    "files": {
+      "src/pages/DesktopLanguageDirectory.tsx": "7948ac7297751d66",
+      "src/pages/DesktopSchemes.tsx": "1bfc3b2cdd665a97",
+      "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
+      "src/pages/SchemeCatalog.tsx": "fc8c296231fc027d"
+    },
+    "keyboard": "项目语言目录与方案表单沿用原焦点序。切换英语方案后从更多进入转换规则，返回仍在正字法页。",
+    "error": "日语方案改名未保存时切换英语，选择继续编辑保留输入，取消恢复原名，再切换可读回英语方案字符。指定不存在的本机字体显示回退提示。"
+  },
+  {
+    "scope": "rule-list",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T12:14:13.633Z",
+    "light": {
+      "image": "d7338e4fe921b446",
+      "focused": 13
+    },
+    "dark": {
+      "image": "e251fc033a29b75a",
+      "focused": 13
+    },
+    "files": {
+      "src/pages/RulePanel.tsx": "9dd9df2e4d9d85f5"
+    },
+    "keyboard": "启用后列表的编辑、停用和返回按钮参与焦点检查。编辑后取消返回列表，再返回当前方案。",
+    "error": "样例不符时在编辑页阻止启用。更正后列表出现一条启用记录，重新编辑读回实际结果。"
+  },
+  {
+    "scope": "rule-editor",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T12:14:13.161Z",
+    "light": {
+      "image": "896c0c33ddc78a1d",
+      "focused": 26
+    },
+    "dark": {
+      "image": "b3bfa966c1290b33",
+      "focused": 26
+    },
+    "files": {
+      "src/pages/RuleEditor.tsx": "b0537239bea9fb90",
+      "src/styles/pages/orthography-rules.css": "dfd703d7b604c19a"
+    },
+    "keyboard": "从原文 Tab 至替换值，再到行菜单。Enter 展开菜单，Esc 回到该行更多按钮。",
+    "error": "输入 sha，预期 X 时启用禁用，修改为 Xa 后恢复，保存后重新打开读回 Xa。",
+    "exceptions": {
+      "89371ff98ddb22c5": "固定来源与计算结果可选择复制，复用 panel-input，用灰底及弱边框区分只读值。",
+      "b8be8f67b76e8f7a": "预期与实际不同的样例用危险色边框就近标出，保留 panel-input 的键盘焦点环。",
+      "d087eed17b805977": "列表编辑和停用并列使用公共 PanelButton，同行按钮间留 8 像素。",
+      "cd5be5c90b87467a": "规则及样例标题行的公共新增按钮右对齐，窄窗随标题换行。",
+      "843e013a01915a42": "第三稿试写区两组 FormField 垂直堆叠，留出两组输入之间的间距。",
+      "4b36bdc0a9fdf3ee": "窄窗试写和结果的 FormField 并排，去掉堆叠间距以对齐两框。",
+      "f973f5834c9b8944": "窄窗样例移除按钮独占下一行，给三个文本框保留宽度，复用紧凑 PanelButton。"
+    }
   }
 ]

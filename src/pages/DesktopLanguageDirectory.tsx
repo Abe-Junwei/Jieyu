@@ -129,7 +129,7 @@ export function DesktopLanguageDirectory({
     if (!key && !saved) layout?.leave.clear();
     if (key) setShowDetail(true);
     if (key === 'register') focus(detailRef, 'input[role=combobox]', nameSelector);
-    model.setRecordOpen(!!key);
+    model.setRecordOpen(!!key && key !== 'rules');
     setEditing(key);
     setFailure('');
   };
@@ -145,7 +145,8 @@ export function DesktopLanguageDirectory({
       if (result?.schemeId !== undefined) selectScheme(result.schemeId);
       if (deleting && neighbor) selectNode(neighbor);
       else if (result?.select) selectNode(result.select);
-      edit('', undefined, true);
+      edit(result?.rulesSaved ? 'rules' : '', undefined, true);
+      if (result?.rulesSaved) resetProfile((v) => v + 1);
       layout?.leave.resume();
     },
   );
@@ -217,6 +218,7 @@ export function DesktopLanguageDirectory({
               ...(next === detail.parentId ? [`[data-child="${CSS.escape(id)}"]`] : []),
               nameSelector,
             );
+            if (editing.startsWith('rules')) setEditing('');
             selectNode(next);
           },
           manageSchemes: () => {
@@ -266,6 +268,7 @@ export function DesktopLanguageDirectory({
           }
           const open = () => {
             setFailure('');
+            if (editing.startsWith('rules')) setEditing('');
             selectNode(next);
             if (catalog) selectDetail();
           };

@@ -80,8 +80,11 @@ describe('custom field hosts', () => {
     const bridge = createBridge(db, {
       sourceOrthographyId: orthography.id,
       targetOrthographyId: otherOrthography.id,
-      engine: 'manual',
-      rules: {},
+      engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'active',
+      rules: { mappings: [{ from: 'a', to: 'b' }] },
     });
     const hosts = [
       ['project', 'p1'],
@@ -160,8 +163,11 @@ describe('custom field hosts', () => {
       createBridge(db, {
         sourceOrthographyId: orthography.id,
         targetOrthographyId: otherOrthography.id,
-        engine: 'manual',
-        rules: {},
+        engine: 'table-map',
+        sourceRevision: 0,
+        targetRevision: 0,
+        status: 'active',
+        rules: { mappings: [{ from: 'a', to: 'b' }] },
       }),
     ).toThrow('orthography-bridge is missing a required field');
     expect(count(db, 'SELECT COUNT(*) AS n FROM manuscripts')).toBe(1);

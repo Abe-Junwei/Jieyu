@@ -1,3 +1,4 @@
+import { assertBridgeIntegrity } from './bridgeStore';
 import { assertPeopleIntegrity } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
 import { readCapturePeriod } from './capturePeriod';
@@ -14,6 +15,7 @@ export function assertProjectBusinessIntegrity(
 ): void {
   assertProjectAssetIntegrity(db, files);
   assertPeopleIntegrity(db);
+  assertBridgeIntegrity(db);
   if (
     db
       .prepare(

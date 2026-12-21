@@ -1,17 +1,34 @@
+import { buildOrthographyPreviewTextProps } from '../utils/layerDisplayStyle';
 import { comparableForm } from './annotation/annotationCharacterVariants';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { t, useLocale } from '../i18n';
 export function CharacterList({
   characters,
   order,
   variants,
+  font,
 }: {
   characters: string;
   order: string;
   variants: string;
+  font: string;
 }) {
   const locale = useLocale();
   const [query, setQuery] = useState('');
+  const [fallback, setFallback] = useState(false);
+  useEffect(() => {
+    setFallback(false);
+    if (!font || typeof FontFace === 'undefined') return;
+    let live = true;
+    // fonts.check alone reports success for a non-existent family via fallback.
+    const face = new FontFace('scheme-probe', 'local(' + JSON.stringify(font) + ')');
+    void face.load().catch(() => {
+      if (live) setFallback(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [font]);
   const groups = variants
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
@@ -33,7 +50,12 @@ export function CharacterList({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <p className="scheme-preview" aria-live="polite">
+      {fallback && <small role="status">{t(locale, 'app.rules.unavailable')}</small>}
+      <p
+        {...buildOrthographyPreviewTextProps(undefined, { fontFamily: font })}
+        className="scheme-preview"
+        aria-live="polite"
+      >
         {values.join(' ') || t(locale, 'app.directory.empty')}
       </p>
     </>

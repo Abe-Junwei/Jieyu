@@ -1,5 +1,6 @@
+import { assertBridgeIntegrity } from './bridgeStore';
 import { schemeReferences } from './orthographyProfile';
-import { hasLanguageReference } from './customFields';
+import { catalogReferenceDefinitions, hasLanguageReference } from './customFields';
 import type Database from 'better-sqlite3';
 import { editDigest, withEditReceipt } from './editReceipts';
 import { readHistory, editHistory, historyHoldsIds, rememberHistoryFrame } from './sessionHistory';
@@ -198,8 +199,8 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
       throw Error('catalog replay readback failed');
     return;
   }
-  if (fingerprint(snapshot(db, target, id)) !== fingerprint(expected))
-    throw new Error('catalog history is stale');
+  const live = snapshot(db, target, id);
+  if (fingerprint(live) !== fingerprint(expected)) throw new Error('catalog history is stale');
   if (
     target === 'language' &&
     !next &&
@@ -210,6 +211,12 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
     throw Error('metadata language is in use: ' + id);
   if (target === 'orthography' && !next && schemeReferences(db, id).length > 0)
     throw Error('scheme in use or stale');
+  if (
+    target === 'orthography-bridge' &&
+    !next &&
+    catalogReferenceDefinitions(db, id, target).length > 0
+  )
+    throw Error('bridge is in use');
   // Remove changed rows first so a preferred-record switch never hits a transient duplicate.
   const changed = details.map((_, i) => {
     const old = new Map(expected?.details[i]?.map((row) => [row.id, JSON.stringify(row)]));
@@ -224,6 +231,9 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
         db.prepare(`DELETE FROM ${detail} WHERE language_id=? AND id=?`).run(id, key);
     });
   if (!next) {
+    // Never reuse a revision observed on an abandoned edit branch.
+    if ((target === 'orthography-bridge' || target === 'orthography') && expected && live)
+      expected.row.revision = Number(live.row.revision) + 1;
     db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
       target,
       id,
@@ -234,8 +244,22 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
       insert(db, table, next.row);
       for (const field of next.fields) insert(db, 'custom_field_values', field);
     } else {
+      if (
+        target === 'orthography-bridge' &&
+        JSON.stringify(expected.fields) !== JSON.stringify(next.fields)
+      ) {
+        db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
+          target,
+          id,
+        );
+        for (const field of next.fields) insert(db, 'custom_field_values', field);
+      }
       const counter =
-        target === 'language' ? 'catalog_revision' : target === 'orthography' ? 'revision' : null;
+        target === 'language'
+          ? 'catalog_revision'
+          : target === 'orthography' || target === 'orthography-bridge'
+            ? 'revision'
+            : null;
       const columns = Object.keys(next.row).filter(
         (key) => key !== 'id' && key !== counter && next.row[key] !== expected.row[key],
       );
@@ -251,6 +275,8 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
       for (const row of rows) if (changed[index]!.has(row.id)) insert(db, details[index]!, row);
     });
   }
+  if (target === 'orthography' || target === 'orthography-bridge')
+    assertBridgeIntegrity(db, target === 'orthography' ? id : undefined);
   if (fingerprint(snapshot(db, target, id)) !== fingerprint(next))
     throw new Error('catalog replay readback failed');
 }

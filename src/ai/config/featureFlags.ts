@@ -191,6 +191,8 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
+  desktopOrthographyRulesEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED) === true,
   desktopParticipantsEnabled,
   desktopInterlocutorsEnabled:
     desktopParticipantsEnabled &&

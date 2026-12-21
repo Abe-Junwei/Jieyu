@@ -24,7 +24,12 @@ import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
 import type { UnitViewScope } from './operationContract';
 import type { UnitNotesInput } from './unitNotes';
-import type { BridgeCreate, LanguageRegistration, OrthographyCreate } from './catalog';
+import type {
+  BridgeCreate,
+  BridgeUpdate,
+  LanguageRegistration,
+  OrthographyCreate,
+} from './catalog';
 import type { EditInspection, EditReceiptKind } from './editReceipts';
 import type { DesktopOperations } from './operationContract';
 import type { LayerCreate } from './layers';
@@ -1057,8 +1062,8 @@ export function createDesktopClient(
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
     createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
       receipted(sessionId, 'orthographies.create', { ...input }, operationId),
-    createBridge: (sessionId: string, input: BridgeCreate) =>
-      receipted(sessionId, 'bridges.create', { ...input }),
+    createBridge: (sessionId: string, input: BridgeCreate, operationId?: string) =>
+      receipted(sessionId, 'bridges.create', { ...input }, operationId),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
     updateLanguage: (
@@ -1075,8 +1080,8 @@ export function createDesktopClient(
       operationId?: string,
     ) => receipted(sessionId, 'orthographies.update', { ...input }, operationId),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
-    updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
-      receipted(sessionId, 'bridges.update', input),
+    updateBridge: (sessionId: string, input: BridgeUpdate, operationId?: string) =>
+      receipted(sessionId, 'bridges.update', { ...input }, operationId),
     createSpeaker: (sessionId: string, input: { name: string | null; code?: string }) =>
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (

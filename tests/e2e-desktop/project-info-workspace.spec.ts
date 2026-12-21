@@ -19,6 +19,7 @@ import { buildCreationTestApp } from './creation-test-app';
 if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`project information workspace ${locale}`, async ({}, testInfo) => {
+      const rules = process.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED === '1';
       const zh = locale === 'zh-CN';
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
       const output = path.resolve('tmp', 'info-' + randomUUID());
@@ -892,6 +893,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               await editor.locator('[name=name]').fill(scheme);
               await editor.locator('[name=script]').fill('Latn');
               await editor.locator('[name=characters]').fill('a b c');
+              if (rules && scheme === 'Latin A')
+                await editor.locator('[name=font]').fill('Jieyu Missing Fixture Font');
               await bar.locator('[data-form-command=submit]').click();
               await expect(toggle).toBeEnabled();
             }
@@ -915,6 +918,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
             const inUse = workspace.locator('[data-remove-scheme]');
             await inUse.click();
+            if (rules)
+              await page
+                .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+                .click();
             const protection = workspace.locator('.form-delete-actions button');
             await expect(protection).toHaveCount(1);
             await expect(protection).toBeFocused();
@@ -930,9 +937,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(toggle).not.toBeChecked();
             await expect(bar).toHaveCount(0);
             const remove = workspace.locator('[data-remove-scheme]');
-            await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(0);
-            await expect(remove).toHaveClass(/panel-button--danger-subtle/);
+            await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(
+              rules ? 1 : 0,
+            );
+            await expect(remove).toHaveClass(rules ? /panel-more/ : /panel-button--danger-subtle/);
             await remove.click();
+            if (rules)
+              await page
+                .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+                .click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();
             await expect(cancelRemoval).toBeFocused();
             await cancelRemoval.click();
@@ -971,8 +984,81 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await picker.selectOption({ label: 'Latin A · Latn' });
             await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
             await expect(schemeName).toHaveValue('Latin A');
+            if (rules) {
+              await expect(
+                workspace.getByText(
+                  zh
+                    ? '未找到所选字体，已使用备用字体。'
+                    : 'Selected font unavailable. Using a fallback.',
+                ),
+              ).toBeVisible();
+              await expect(workspace.locator('.scheme-preview')).toHaveCSS(
+                'font-family',
+                /Jieyu Missing Fixture Font/,
+              );
+              await capturePanelThemes(workspace, 'rule-schemes');
+            }
             await picker.selectOption({ label: 'Latin B · Latn' });
             await expect(schemeName).toHaveValue('Latin B');
+            if (rules) {
+              await remove.click();
+              await page
+                .getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' })
+                .click();
+              const panel = workspace.locator('.rule-panel');
+              const act = (name: string) =>
+                panel.getByRole('button', { name, exact: true }).click();
+              await act(zh ? '新建规则' : 'New rule set');
+              const fields = panel.locator('.rule-pair input');
+              await fields.first().fill('sh');
+              await fields.first().press('Tab');
+              await expect(fields.nth(1)).toBeFocused();
+              await fields.nth(1).fill('X');
+              await fields.nth(1).press('Tab');
+              const actions = panel.locator('.rule-pair button[aria-haspopup=menu]');
+              await expect(actions).toBeFocused();
+              await actions.press('Enter');
+              await expect(page.getByRole('menu')).toBeVisible();
+              await page.keyboard.press('Escape');
+              await expect(actions).toBeFocused();
+              await panel.locator('.rule-try input').first().fill('sha');
+              await expect(panel.locator('.rule-try input').last()).toHaveValue('Xa');
+              await expect(panel.locator('.rule-try input').last()).toHaveCSS(
+                'font-family',
+                /Jieyu Missing Fixture Font/,
+              );
+              await act(zh ? '添加样例' : 'Add sample');
+              const samples = panel.locator('.rule-case input');
+              await samples.first().fill('sha');
+              await samples.nth(1).fill('X');
+              const activate = panel.getByRole('button', {
+                name: zh ? '保存并启用' : 'Save and activate',
+              });
+              await expect(activate).toBeDisabled();
+              await samples.nth(1).fill('Xa');
+              await expect(activate).toBeEnabled();
+              await expect
+                .poll(() =>
+                  workspace
+                    .locator('.directory-content')
+                    .evaluate((el) => el.scrollWidth - el.clientWidth),
+                )
+                .toBeLessThanOrEqual(1);
+              const bounds = await panel
+                .locator('.rule-pair input,.rule-case input,.rule-try input')
+                .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+              expect(bounds.slice(0, 2)).toEqual(bounds.slice(4, 6));
+              expect(bounds[2]).toBe(bounds[6]);
+              await capturePanelThemes(workspace, 'rule-editor');
+              await capture('rules-editor');
+              await activate.click();
+              await expect(panel.locator('tbody tr')).toHaveCount(1);
+              await capturePanelThemes(workspace, 'rule-list');
+              await act(zh ? '编辑' : 'Edit');
+              await expect(samples.last()).toHaveValue('Xa');
+              await act(zh ? '取消' : 'Cancel');
+              await act(zh ? '返回正字法' : 'Back to orthographies');
+            }
           }
           await capture(id);
         }
@@ -1007,10 +1093,35 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await capture('scheme-narrow-dark');
+        if (rules) {
+          await workspace.locator('.scheme-title select').selectOption({ label: 'Latin B · Latn' });
+          await workspace.locator('[data-remove-scheme]').click();
+          await page.getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' }).click();
+          const panel = workspace.locator('.rule-panel');
+          await panel.getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true }).click();
+          await expect(panel.locator('.rule-case input').last()).toHaveValue('Xa');
+          await capture('rules-narrow-dark');
+          expect(
+            await workspace
+              .locator('.directory-content')
+              .evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+          await panel.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
+          await panel
+            .getByRole('button', { name: zh ? '返回正字法' : 'Back to orthographies' })
+            .click();
+        }
+
         const remove = workspace.locator('[data-remove-scheme]');
-        await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(0);
-        await expect(remove).toHaveClass(/panel-button--danger-subtle/);
+        await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(
+          rules ? 1 : 0,
+        );
+        await expect(remove).toHaveClass(rules ? /panel-more/ : /panel-button--danger-subtle/);
         await remove.press('Enter');
+        if (rules)
+          await page
+            .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+            .click();
         const cancelRemoval = workspace.locator('.form-delete-actions button').first();
         await expect(cancelRemoval).toBeFocused();
         await cancelRemoval.click();

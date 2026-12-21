@@ -3036,6 +3036,78 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/bridgeStore.ts#validate.table|domain-call:ruleTable": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#assertBridgeIntegrity.d|domain-call:requireDefinition": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#assertBridgeIntegrity|domain-call:assertDefinitionValue": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist|commit:transaction": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist|commit:run": {
+      "count": 2,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist|sql:prepare:d02e47974470": {
+      "count": 1,
+      "cases": ["bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist.required|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist|sql:prepare:8564a6af3289": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/catalog.ts#updateOrthography.write|domain-call:assertBridgeIntegrity": {
+      "count": 1,
+      "cases": ["orthographies.update|script|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|domain-call:catalogReferenceDefinitions": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#replayCatalog|domain-call:assertBridgeIntegrity": {
+      "count": 1,
+      "cases": [
+        "bridges.create|new|desktop:call",
+        "bridges.update|rules|desktop:call",
+        "orthographies.update|script|desktop:call"
+      ]
+    },
+    "src/db/desktop/openProject.ts#assertExistingProject|domain-call:assertBridgeIntegrity": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#assertRecoverableSchema|domain-call:assertBridgeIntegrity": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertBridgeIntegrity": {
+      "count": 1,
+      "cases": ["bridges.create|new|desktop:call", "bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/textLanguageRanges.ts#mapTextLanguages.bounds|domain-call:graphemeBoundaries": {
+      "count": 1,
+      "cases": ["units.updateText|grouped|desktop:call"]
+    },
+    "src/db/desktop/textLanguageRanges.ts#mapTextLanguages.oldBounds|domain-call:graphemeBoundaries": {
+      "count": 1,
+      "cases": ["units.updateText|grouped|desktop:call"]
+    },
     "src/db/desktop/projectAssetHistoryHolds.ts#orderedAliases.books|domain-call:readHistory": {
       "count": 1,
       "cases": [
@@ -4515,7 +4587,7 @@
       "cases": ["materialTerms.remove|unused|desktop:call"]
     },
     "src/db/desktop/catalogHistory.ts#replayCatalog|commit:run": {
-      "count": 4,
+      "count": 5,
       "cases": [
         "catalog.ensureProjectDefinition|new|desktop:call",
         "catalog.updateLanguage|bound|desktop:call",
@@ -4537,7 +4609,7 @@
       ]
     },
     "src/db/desktop/catalogHistory.ts#replayCatalog|sql:prepare:bd9edf321629": {
-      "count": 1,
+      "count": 2,
       "cases": [
         "catalog.ensureProjectDefinition|new|desktop:call",
         "catalog.updateLanguage|bound|desktop:call",
@@ -9462,6 +9534,14 @@
     "src/db/desktop/fieldworkBatchHistory.ts#advance|sql:prepare:75f06113eba4": {
       "count": 1,
       "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#getBridge.bridge.missingRequired|domain-call:missingFields": {
+      "count": 1,
+      "cases": ["bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/bridgeStore.ts#persist.filled|domain-call:fillBridgeRequirements": {
+      "count": 1,
+      "cases": ["bridges.update|rules|desktop:call"]
     }
   },
   "decisions": [

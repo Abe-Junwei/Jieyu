@@ -12,7 +12,13 @@ depends_on:
 
 # ADR 0199 · 共用语段的转换格式边界
 
-本记录只承接 [ADR-0197](0197-orthography-shared-units.md) 和 [ADR-0198](0198-no-layer-access-rights.md) 已确认的决定。下述核查以候选 51 为基线。**未批准生产 DDL、分配新版本号、冻结格式或开放转换。** [模型 §27.4](../execution/specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 已验证撤销反例和持久化影响，按 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 以已验收的 51 为增量基线，转换 DDL 随实际变更单独审阅与验证，不等待正式冻结。
+本记录只承接 [ADR-0197](0197-orthography-shared-units.md) 和 [ADR-0198](0198-no-layer-access-rights.md) 已确认的决定。下述核查以候选 51 为基线。**前置阶段未分配版本。** [模型 §27.4](../execution/specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 已验证撤销反例和持久化影响，按 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 以已验收的 51 为增量基线，转换 DDL 随实际变更单独审阅与验证，不等待正式冻结。
+
+## 第一批开发增量 52
+
+用户采用第三稿并授权第一批。只增加 orthography_bridges.revision（默认 0，非负安全整数）、按来源和目标限定 active 的唯一索引，以及已预选活动桥不能退回 NULL 的触发器保护。新表格桥仅写 draft 或 active，旧引擎及空状态仅保留原预选语义，不升级为活动规则。沿用目录回执和项目历史，保存与重放复核目标规范化。旧库与异版包继续拒绝，不迁移、不冻结。层列清退及来源随层结构变更单独验收。
+
+[格式矩阵](../../scripts/check-fieldwork-formats.sh) 用历史提交及本批源码验证 49、50a、50、51a、51、52。52 保留 69 张表，共 643 列、61 个索引、72 个触发器，结构摘要为 a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407。矩阵中的 52 同版读回、异版拒绝及坏包检查通过。规则写入、撤重和跨稿引用另见[模型 §27.5](../execution/specs/desktop-fieldwork-metadata-model/design.md#275-第一批本地验收)。
 
 ## 基线和拒绝边界
 
@@ -27,7 +33,7 @@ depends_on:
 
 ## 前置实证与候选增量
 
-在 Node 24 运行 `npx vitest run tests/orthography-preflight/catalog.probe.test.ts`。探针用独立合成项目，经桌面接口建层、写文字、建桥和预选。异常状态用 SQL 注入，再查外键、[业务完整性](../../src/db/desktop/projectIntegrity.ts) 和重开读回。以下为现状观测，后续改约束时应将相应反例改为拒绝断言。
+在 Node 24 运行 `npx vitest run tests/orthography-preflight/catalog.probe.test.ts`。探针用独立合成项目，经桌面接口建层、写文字、建桥和预选。异常状态用 SQL 注入，再查外键、[业务完整性](../../src/db/desktop/projectIntegrity.ts) 和重开读回。以下是 51 的历史观测。52 已将涉桥约束反例改为拒绝断言，宿主与生成来源仍待后续阶段。
 
 - **桥。** [catalog.ts](../../src/db/desktop/catalog.ts) 的创建接受 table-map、manual 和 icu-rule，未写 status，允许单独样例列和对象形状的规则。更新只写规则与时间。实测 NULL 状态的 manual 可预选，改为 deprecated 时 [bridge_protect_layers](../../src/db/desktop/schema.ts) 拒绝，但 SQL 从 active 改回 NULL 未被拦截。两个同方向 table-map 同时置 active 却可重开。当前触发器、layerLanguages、layerHistory 和项目完整性都将 NULL 视为可保留预选。该兼容语义不可用作执行授权。禁止自动激活、推导逆向或改写旧引擎。保留预选引用的停用及换源保护，包括回收层，防止用回写 NULL 绕过停用保护。
 - **方向。** 方案已有 revision，桥尚无。按模型 §22.2 复核桥 revision（默认 0、非负安全整数）、桥及两端方案基线和同向唯一启用约束。可审阅以来源、目标方案 ID 为键且仅覆盖 active 的唯一索引。只执行显式启用、同语言不同方案且规则与样例校验通过的单步 table-map。新写入仅用 rules_json.mappings 与 sample_cases_json，排查 sample_input、sample_output、is_reversible 和方案 conversion_rules_json 等旁路。统一创建、更新、回放、打开、包恢复和并发启用校验。
