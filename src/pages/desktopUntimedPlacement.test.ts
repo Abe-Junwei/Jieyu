@@ -3,7 +3,6 @@ vi.mock('../ai/config/featureFlags', () => ({
   featureFlags: { desktopTranscriptionUntimedEnabled: true },
 }));
 import { describe, expect, it, vi } from 'vitest';
-import { textSplitPlan } from './desktopTranscriptionSplitContext';
 import { layerPlaybackUnits } from './desktopTranscriptionSpeakerFilter';
 import { characterSlices, placeSegments } from './desktopUntimedPlacement';
 
@@ -80,21 +79,6 @@ it('keeps every narrow-gap segment positive and inside the gap', () => {
     { id: 'c', startTime: 1.001, endTime: 1.002, timed: false },
   ]);
   expect(rows[1]?.startMs).toBeNull();
-});
-
-it('uses UTF-16 caret offsets without cutting a surrogate pair', () => {
-  expect(textSplitPlan({ source: '𠀀甲', caretIndex: 2, textLayerId: 'tx' })).toMatchObject({
-    ok: true,
-    cutIndex: 2,
-  });
-  expect(textSplitPlan({ source: '𠀀甲', caretIndex: 1, textLayerId: 'tx' })).toEqual({
-    ok: false,
-    reason: 'caret',
-  });
-  expect(textSplitPlan({ source: '𠀀甲', caretIndex: 3, textLayerId: 'tx' })).toEqual({
-    ok: false,
-    reason: 'caret',
-  });
 });
 
 it.each([false, true])('aligns associated text to host spans (hasAudio=%s)', (hasAudio) => {

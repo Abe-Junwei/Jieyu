@@ -220,3 +220,13 @@ it('locates a later draft and rejects the entire operation', () => {
   expect(() => send(commit('blocked'))).toThrow();
   expect(state()).toEqual(before);
 });
+
+it('returns the source orthography even when no active direction remains', () => {
+  const { f, input, bridgeId } = conversionFixture();
+  f.db.prepare('UPDATE layers SET bridge_id=NULL WHERE id=?').run(input.inputLayerId);
+  f.db.prepare("UPDATE orthography_bridges SET status='draft' WHERE id=?").run(bridgeId);
+  expect(f.call('layers.conversionOptions', { inputLayerId: input.inputLayerId })).toMatchObject({
+    members: [{ sourceName: { und: 'Alpha' } }],
+    directions: [],
+  });
+});

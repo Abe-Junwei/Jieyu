@@ -24,6 +24,18 @@ export const coverageScenarios = {
       layers: [{ layerId, body: 'A' }],
     });
     expect(f.call('units.get', { id: unitId })).toMatchObject({ text: 'A', endMs: 1000 });
+    const field = f.call<{ id: string }>('customFields.createDefinition', {
+      targetType: 'unit',
+      name: { und: 'Required' },
+      fieldType: 'boolean',
+      required: true,
+      defaultValue: false,
+    });
+    const preview = f.call('units.splitPreview', { unitId, time: 500 });
+    expect(preview).toMatchObject({ missingRightFields: [] });
+    expect(
+      f.db.prepare('SELECT 1 FROM custom_field_values WHERE definition_id=?').get(field.id),
+    ).toBeUndefined();
   },
   'units.mergePreview|adjacent|desktop:call': (verify) => {
     const { f, left, right } = pair(),

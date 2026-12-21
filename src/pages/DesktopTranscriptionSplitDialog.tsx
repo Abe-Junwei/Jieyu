@@ -1,9 +1,7 @@
+import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormField } from '../components/ui/FormField';
-import { DesktopTextLanguagePreview } from '../components/desktop/DesktopTextLanguagePreview';
-import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
-import { SplitRecordFields } from './DesktopRecordTransformFields';
-import type { SplitRecordChoice } from '../app/desktopProjectReadPageAccess';
+import { validDesktopField, validDesktopFields } from './desktopCustomFieldDraft';
+import type { SplitTextPreview } from '../app/desktopProjectReadPageAccess';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -16,42 +14,24 @@ export function DesktopTranscriptionSplitDialog(props: {
   confirmDisabled?: boolean;
   error?: string;
   preview: SplitTextPreview;
-  activeLayerId: string;
-  cutIndex: number;
-  untimed?: boolean;
+  desktopCall: (sessionId: string, method: string, args: unknown) => Promise<unknown>;
+  sessionId: string;
+  retry: boolean;
   clearAlignment?: boolean | undefined;
   onCancel: () => void;
-  onConfirm: (
-    cuts: FormalCut[],
-    childSplitIndex?: number,
-    recordChoices?: SplitRecordChoice[],
-    recipientSide?: SplitRecordChoice['side'],
-  ) => void;
+  onConfirm: (values?: Record<string, Record<string, unknown>>) => void;
 }) {
-  const [recipientSide, chooseRecipient] = useState<SplitRecordChoice['side']>();
-  const records = props.preview.recordFields ?? [];
-  const [recordSides, setRecordSides] = useState<SplitRecordChoice['side'][]>([]);
-  const [childBoundary, setChildBoundary] = useState<string>('');
-  const missingRecordSide =
-    (!!props.preview.recipientSelection && !recipientSide) ||
-    records.some((_, index) => !recordSides[index]);
-  const children = props.untimed ? (props.preview.children ?? []) : [];
-  const [cuts, setCuts] = useState<Record<string, string>>({
-    [props.activeLayerId]: String(props.cutIndex),
-  });
-  const invalid = props.preview.layers.some((row) => {
-    const value = cuts[row.layerId] ?? '';
-    return value !== '' && (!/^\d+$/.test(value) || Number(value) > row.body.length);
-  });
-  const conflict = props.preview.layers.some(
-    (row) => row.draft !== null && (row.baseBody !== row.body || row.draftNeedsReview),
-  );
+  const [values, change] = useState<Record<string, Record<string, unknown>>>({});
+  const defs = props.preview.missingRightFields ?? [];
+  const targets = props.preview.missingRightUnits ?? [];
+  const complete =
+    !defs.length ||
+    (targets.length > 0 &&
+      targets.every(({ unitId }) => validDesktopFields(defs, values[unitId] ?? {})));
   return (
     <ModalPanel
-      hideCloseButton
       isOpen
-      compact
-      className="desktop-tx-orthography-dialog"
+      closeDisabled={props.disabled}
       bodyClassName="desktop-tx-orthography-form"
       title={t(
         props.locale,
@@ -59,99 +39,35 @@ export function DesktopTranscriptionSplitDialog(props: {
           ? 'app.desktopTranscription.clearSplitTitle'
           : 'app.desktopTranscription.splitTitle',
       )}
-      closeLabel={t(props.locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
-      closeDisabled={props.disabled}
       footer={
         <>
-          <PanelButton disabled={props.disabled} autoFocus type="button" onClick={props.onCancel}>
+          <PanelButton
+            type="button"
+            variant="subtle"
+            disabled={props.disabled}
+            onClick={props.onCancel}
+          >
             {t(props.locale, 'app.desktopTranscription.cancel')}
           </PanelButton>
           <PanelButton
             type="button"
             variant="primary"
-            disabled={
-              props.confirmDisabled ||
-              invalid ||
-              conflict ||
-              (!props.disabled && missingRecordSide) ||
-              (children.length > 0 && childBoundary === '')
-            }
-            onClick={() =>
-              props.onConfirm(
-                props.preview.layers.map((row) => ({
-                  layerId: row.layerId,
-                  cutIndex: cuts[row.layerId] ? Number(cuts[row.layerId]) : row.body.length,
-                })),
-                children.length ? Number(childBoundary) : undefined,
-                records.length === 0
-                  ? undefined
-                  : records.flatMap(({ unitId, layerId, field }, index) => {
-                      const side = recordSides[index];
-                      return side ? [{ unitId, layerId, field, side }] : [];
-                    }),
-                recipientSide,
-              )
-            }
+            disabled={props.confirmDisabled || (!props.retry && !complete)}
+            onClick={() => props.onConfirm(defs.length ? values : undefined)}
           >
             {t(
               props.locale,
-              props.clearAlignment
-                ? 'app.desktopTranscription.clearSplitAction'
-                : 'app.desktopTranscription.splitTitle',
+              props.retry
+                ? 'app.desktopRead.leaveRetry'
+                : props.clearAlignment
+                  ? 'app.desktopTranscription.clearSplitAction'
+                  : 'app.desktopTranscription.splitSegment',
             )}
           </PanelButton>
         </>
       }
     >
-      {missingRecordSide && (
-        <p role="status">{t(props.locale, 'app.desktopTranscription.splitChooseRecordSide')}</p>
-      )}
-      {props.preview.recipientSelection && (
-        <FormField label={t(props.locale, 'workspace.annotation.addressee')}>
-          <select
-            disabled={props.disabled}
-            value={recipientSide ?? ''}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (value === 'left' || value === 'right' || value === 'both') chooseRecipient(value);
-            }}
-          >
-            <option value="" disabled>
-              {t(props.locale, 'app.desktopTranscription.recordChoose')}
-            </option>
-            <option value="left">
-              {t(props.locale, 'app.desktopTranscription.splitChildLeft')}
-            </option>
-            <option value="right">
-              {t(props.locale, 'app.desktopTranscription.splitChildRight')}
-            </option>
-            <option value="both">
-              {t(props.locale, 'app.desktopTranscription.splitRecordBoth')}
-            </option>
-          </select>
-        </FormField>
-      )}
-      <SplitRecordFields
-        locale={props.locale}
-        fields={records}
-        values={recordSides}
-        setValue={(index, side) =>
-          setRecordSides((previous) => {
-            const next = [...previous];
-            next[index] = side;
-            return next;
-          })
-        }
-        disabled={props.disabled === true}
-        layerNames={Object.fromEntries([
-          ...(props.preview.retainedTimes ?? []).map(({ layerId, layerName }) => [
-            layerId,
-            layerName,
-          ]),
-          ...props.preview.layers.map(({ layerId, name }) => [layerId, name]),
-        ])}
-      />
       {props.clearAlignment ? (
         <section className="desktop-tx-clear-split-impact">
           <p>{t(props.locale, 'app.desktopTranscription.clearSplitExplain')}</p>
@@ -167,110 +83,41 @@ export function DesktopTranscriptionSplitDialog(props: {
           </ul>
         </section>
       ) : null}
-      <fieldset className="desktop-tx-split-fields" disabled={props.disabled}>
-        {props.preview.layers.map((row) => (
-          <section key={row.layerId}>
-            <h3>{layerLabel(row.name, props.locale, row.layerId)}</h3>
-            <FormField label={t(props.locale, 'app.desktopTranscription.officialText')}>
-              <input readOnly value={row.body} />
-            </FormField>
-            {row.draft === null ? null : (
-              <FormField label={t(props.locale, 'app.desktopTranscription.unsavedDraft')}>
-                <input readOnly value={row.draft} />
-              </FormField>
-            )}
-            <FormField label={t(props.locale, 'app.desktopTranscription.splitPoint')}>
-              <input
-                type="number"
-                min={0}
-                max={row.body.length}
-                step={1}
-                value={cuts[row.layerId] ?? ''}
-                onChange={(event) =>
-                  setCuts((current) => ({ ...current, [row.layerId]: event.target.value }))
-                }
+      {defs.length > 0 && (
+        <>
+          <p className="desktop-tx-layer-delete__note">
+            {t(props.locale, 'app.desktopTranscription.splitMissing')}
+          </p>
+          {targets.map(({ unitId, layerName, text }) => (
+            <fieldset key={unitId} className="desktop-tx-split-fields" disabled={props.disabled}>
+              {targets.length > 1 && (
+                <legend>
+                  {layerLabel(layerName, props.locale, '')}
+                  {text && ' · ' + text}
+                </legend>
+              )}
+              <DesktopCustomFields
+                host={{ desktopCall: props.desktopCall }}
+                sessionId={props.sessionId}
+                definitions={defs}
+                values={values[unitId] ?? {}}
+                onChange={(next) => change((prev) => ({ ...prev, [unitId]: next }))}
+                disabled={!!props.disabled}
+                validationAttempt={0}
+                disclosureErrors={defs
+                  .filter(
+                    (def) =>
+                      values[unitId]?.[def.id] !== undefined &&
+                      !validDesktopField(def, values[unitId]?.[def.id]),
+                  )
+                  .map((def) => def.id)}
+                inlineErrors
               />
-            </FormField>
-            {row.languageRanges?.length
-              ? (
-                  [
-                    [
-                      'app.desktopTranscription.languageSplitLeft',
-                      0,
-                      Number(cuts[row.layerId] ?? row.body.length),
-                    ],
-                    [
-                      'app.desktopTranscription.languageSplitRight',
-                      Number(cuts[row.layerId] ?? row.body.length),
-                      row.body.length,
-                    ],
-                  ] as const
-                ).map(([label, from, to]) => (
-                  <DesktopTextLanguagePreview
-                    key={label}
-                    label={t(props.locale, label)}
-                    original={row.body}
-                    body={row.body}
-                    ranges={row.languageRanges!}
-                    forms={row.formRanges}
-                    names={row.languageNames ?? {}}
-                    defaultId={row.defaultLanguageId ?? ''}
-                    locale={props.locale}
-                    from={from}
-                    to={to}
-                  />
-                ))
-              : null}
-          </section>
-        ))}
-        {children.length ? (
-          <section>
-            <FormField label={t(props.locale, 'app.desktopTranscription.childSplitBoundary')}>
-              <select
-                value={childBoundary}
-                onChange={(event) => setChildBoundary(event.target.value)}
-              >
-                <option value="">
-                  {t(props.locale, 'app.desktopTranscription.childSplitChoose')}
-                </option>
-                {Array.from({ length: children.length + 1 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i} / {children.length}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <ol>
-              {children.map((child, i) => (
-                <li key={child.id}>
-                  {childBoundary === ''
-                    ? ''
-                    : t(
-                        props.locale,
-                        i < Number(childBoundary)
-                          ? 'app.desktopTranscription.splitChildLeft'
-                          : 'app.desktopTranscription.splitChildRight',
-                      )}
-                  : {child.text || child.id}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
-      </fieldset>
-      {props.error ? (
-        <p className="panel-feedback panel-feedback--error" role="alert">
-          {props.error}
-        </p>
-      ) : null}
-      <p>
-        {t(
-          props.locale,
-          conflict
-            ? 'app.desktopTranscription.draftConflict'
-            : 'app.desktopTranscription.splitDraftKept',
-        )}
-      </p>
+            </fieldset>
+          ))}
+        </>
+      )}
+      {props.error && <p role="alert">{props.error}</p>}
     </ModalPanel>
   );
 }

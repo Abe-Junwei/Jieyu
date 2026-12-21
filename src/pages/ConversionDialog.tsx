@@ -13,7 +13,7 @@ import type {
   ConversionOptions,
 } from '../types/orthographyConversion';
 import { validDesktopField } from './desktopCustomFieldDraft';
-import { defaults, labels, selected } from './conversionLabels';
+import { defaults, labels, suggestName, nameIssue, settingsStatus } from './conversionLabels';
 import { labelOf } from './desktopOrthographyLabels';
 import { ConversionSettings } from './ConversionSettings';
 import { ConversionPreviewBody } from './ConversionPreviewBody';
@@ -53,6 +53,7 @@ export function ConversionDialog({
   const [error, setError] = useState('');
   const [pending, setPending] = useState<Operation | null>(null);
   const [busy, setBusy] = useState(false);
+  const renamed = useRef(false);
   const lock = useRef(false);
   const outstanding = useRef<Operation | null>(null);
   const alive = useRef(true);
@@ -67,10 +68,7 @@ export function ConversionDialog({
   }, [dismiss, toastKey]);
   const client = createDesktopClient({ desktopCall: call });
   const clean = { ...input, name: input.name.trim().normalize() };
-  const conflicts = selected(options, input).some((d) =>
-    d.existingNames.some((n) => n.trim().normalize() === clean.name),
-  );
-  const nameError = !clean.name ? l('required') : conflicts ? l('nameConflict') : '';
+  const nameError = nameIssue(clean, options, locale);
   const errors: string[] = [];
   let missing = 0;
   const stale = error === 'stale';
@@ -104,6 +102,10 @@ export function ConversionDialog({
     setInput(draft);
     setError('');
   };
+  const configure = (draft: ConversionInput, available = options) => {
+    if (draft.name !== input.name) renamed.current = true;
+    change(renamed.current ? draft : suggestName(draft, available, locale));
+  };
   async function run(task: () => Promise<void>) {
     if (lock.current || !alive.current) return;
     lock.current = true;
@@ -128,7 +130,11 @@ export function ConversionDialog({
         ),
       );
       if (targets.length !== clean.targets.length) {
-        setInput({ ...clean, targets });
+        const fallback = defaults(manuscriptId, inputLayerId, fresh, locale);
+        configure(
+          { ...input, targets: fresh.members.length === 1 ? fallback.targets : targets },
+          fresh,
+        );
         setView(null);
         setError('lost');
         return;
@@ -219,11 +225,7 @@ export function ConversionDialog({
       ? l(error)
       : result
         ? l('count', { host, count: result.total })
-        : nameError
-          ? l('rename')
-          : !input.targets.length
-            ? l('select')
-            : l('shared', { name: host });
+        : l(settingsStatus(input, options, nameError));
   return (
     <ModalPanel
       isOpen
@@ -232,6 +234,7 @@ export function ConversionDialog({
         if (!frozen) close();
       }}
       closeDisabled={frozen}
+      className="conversion-dialog"
       bodyClassName="conversion-body"
       footerClassName="conversion-feedback"
       footer={
@@ -248,7 +251,7 @@ export function ConversionDialog({
           >
             {status}
           </span>
-          <PanelButton disabled={frozen} onClick={close}>
+          <PanelButton variant="subtle" disabled={frozen} onClick={close}>
             {t(locale, 'app.desktopTranscription.cancel')}
           </PanelButton>
           <PanelButton variant="primary" disabled={disabled} onClick={go}>
@@ -282,7 +285,7 @@ export function ConversionDialog({
           <ConversionSettings
             options={options}
             input={input}
-            change={change}
+            change={configure}
             error={nameError}
             layers={layers}
           />

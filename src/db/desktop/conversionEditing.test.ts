@@ -239,3 +239,55 @@ it.each(['text', 'time'] as const)('protects a later %s draft from deletion repl
   f.reopen();
   read[kind]();
 });
+
+it('keeps every spelling, draft and marked range on the left while inheriting people on both sides', () => {
+  const { f, a, b, id, check, list, move, speakerId, recipientIds } = setup();
+  f.db
+    .prepare(
+      "INSERT INTO unit_text_language_ranges(id,text_id,layer_id,start_utf16,end_utf16,state,language_id) SELECT 'kept',id,layer_id,0,2,'confirmed','synthetic-fixture-language' FROM unit_texts WHERE unit_id=? AND layer_id=?",
+    )
+    .run(id, b);
+  const target = { unitId: id, textLayerId: b };
+  f.call('units.record.update', {
+    ...target,
+    operationId: 'r',
+    baseline: f.call('units.record.get', target),
+    patch: { actualForm: 'new', ungrammatical: 'suspect', targetForm: 'target' },
+  });
+  f.call('units.putTextDraft', { ...target, rawInput: 'editing', baseBody: 'Aʃ' });
+  const args = { unitId: id, time: 500 };
+  const { baseline } = f.call<{ baseline: string }>('units.splitPreview', args);
+  const { left, right } = f.call<{ left: Unit; right: Unit }>('units.split', { ...args, baseline });
+  const verify = () => {
+    check(['A', ''], ['Aʃ', '']);
+    for (const row of list(a)) expect(row).toMatchObject({ speakerId, recipientIds });
+    expect(
+      f.db.prepare('SELECT unit_id,raw_input FROM unit_text_drafts WHERE layer_id=?').get(b),
+    ).toEqual({ unit_id: left.id, raw_input: 'editing' });
+    expect(
+      f.db
+        .prepare(
+          "SELECT unit_id FROM unit_texts WHERE id=(SELECT text_id FROM unit_text_language_ranges WHERE id='kept')",
+        )
+        .get(),
+    ).toEqual({ unit_id: left.id });
+    const record = (unitId: string) => f.call('units.record.get', { unitId, textLayerId: b });
+    expect(record(left.id)).toMatchObject({
+      actualForm: 'new',
+      targetForm: 'target',
+      ungrammatical: 'suspect',
+    });
+    expect(record(right.id)).toMatchObject({
+      actualForm: null,
+      targetForm: null,
+      ungrammatical: false,
+    });
+  };
+  verify();
+  move('undo');
+  check(['A'], ['Aʃ']);
+  move('redo');
+  verify();
+  f.reopen();
+  verify();
+});

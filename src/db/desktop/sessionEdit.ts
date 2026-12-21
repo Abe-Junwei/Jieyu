@@ -1196,9 +1196,10 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
           }),
       ...(undo.time === null ? {} : { time: undo.time }),
       operationId: undo.operationId,
-      textLayerId: undo.textLayerId,
-      cutIndex: undo.cutIndex,
-      rawInput: undo.rawInput,
+      rightFieldValues: undo.rightFieldValues,
+      ...(undo.automatic
+        ? {}
+        : { textLayerId: undo.textLayerId, cutIndex: undo.cutIndex, rawInput: undo.rawInput }),
       presets: undo.presets,
       ...(undo.recipientSide === undefined
         ? {}

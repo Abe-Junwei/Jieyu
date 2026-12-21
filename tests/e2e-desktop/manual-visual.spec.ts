@@ -62,14 +62,14 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     const card = (id: string) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${id}"]`).first();
     await expect(card(ids[0]!)).toContainText('今天');
     await page.evaluate(() => document.fonts.ready);
-    async function capture(name: string, locator?: ReturnType<Page['locator']>, region?: { x: number; y: number; width: number; height: number }) {
-      const bounds = region ?? (locator ? await locator.boundingBox() : await page.locator('main.app-main').boundingBox());
+    async function capture(name: string, locator?: ReturnType<Page['locator']>) {
+      const bounds = locator ? await locator.boundingBox() : await page.locator('main.app-main').boundingBox();
       if (!bounds) throw new Error(`Capture bounds missing: ${name}`);
       const clip = { x: Math.max(0, Math.floor(bounds.x)), y: Math.max(0, Math.floor(bounds.y)), width: Math.ceil(bounds.width), height: Math.ceil(bounds.height) };
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
       clip.width = Math.min(clip.width, viewport.width - clip.x);
       clip.height = Math.min(clip.height, viewport.height - clip.y);
-      if (!locator && !region) {
+      if (!locator) {
         const row = await card(ids[0]!).boundingBox();
         clip.height = Math.min(clip.height, (row?.y ?? 320) + (row?.height ?? 50) - clip.y + 24);
       }
@@ -121,19 +121,15 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     await expect(page.getByTestId('desktop-wave-menu')).toBeVisible();
     await capture('transcription-wave-menu', page.getByTestId('desktop-wave-menu'));
     await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-    const split = page.getByRole('dialog');
-    await expect(split).toBeVisible();
-    await split.getByRole('spinbutton').fill('1');
-    await capture('transcription-split-preview', split);
-    await split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
     await expect(card(ids[0]!)).toHaveCount(0);
     await expect.poll(async () => (await call<unknown[]>('units.list', { layerId })).length).toBe(units.length + 2);
-    const halves = (await call<{ id: string; startMs: number }[]>('units.list', { layerId })).filter(row => row.startMs < 400);
-    const boxes = await Promise.all(halves.map(row => card(row.id).boundingBox()));
-    if (boxes.some(box => box === null)) throw new Error('Split result cards missing');
-    const left = Math.min(...boxes.map(box => box!.x));
-    const right = Math.max(...boxes.map(box => box!.x + box!.width));
-    await capture('transcription-split-result', undefined, { x: left, y: boxes[0]!.y, width: right - left, height: boxes[0]!.height });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const halves = (await call<{ id: string; text: string; startMs: number }[]>('units.list', { layerId }))
+      .filter(row => row.startMs < 400)
+      .sort((a, b) => a.startMs - b.startMs);
+    expect(halves.map(row => row.text)).toEqual(['今天', '']);
+    await expect(card(halves[0]!.id)).toContainText('今天');
+    await expect(card(halves[1]!.id)).toBeVisible();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(card(ids[0]!)).toContainText('今天');
     await card(ids[0]!).click();

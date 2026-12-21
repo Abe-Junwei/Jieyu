@@ -13,7 +13,18 @@ interface SideLayer {
   tierType?: string;
   parentId: string | null;
   sortOrder?: number;
-  units: readonly { layerId: string; textId: string | null }[];
+  points?: readonly unknown[];
+  units: readonly { layerId: string; textId: string | null; draftText?: string | null }[];
+}
+
+/** Shared layers expose their host's units even if no local text is stored. */
+export function layerContentCount(layer: Pick<SideLayer, 'id' | 'units' | 'points'>) {
+  return (
+    (layer.points?.length ?? 0) +
+    layer.units.filter(
+      (unit) => unit.layerId === layer.id || unit.textId !== null || unit.draftText != null,
+    ).length
+  );
 }
 
 interface SideModel {
@@ -65,10 +76,7 @@ export function DesktopTranscriptionSidePane(props: {
         tierType: layer.tierType,
         parentId: layer.parentId,
         ...(layer.sortOrder === undefined ? {} : { sortOrder: layer.sortOrder }),
-        // A translation layer lists its host's units; only its own units or stored texts are content.
-        contentCount: layer.units.filter(
-          (unit) => unit.layerId === layer.id || unit.textId !== null,
-        ).length,
+        contentCount: layerContentCount(layer),
       }))}
       links={(model?.links ?? []).map((link) => ({
         layerId: link.layerId,

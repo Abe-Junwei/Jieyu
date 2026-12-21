@@ -2186,29 +2186,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(characterPreview.locator('.scheme-preview')).toHaveText('b');
         await characterSearch.fill('z');
         await expect(characterPreview.locator('.scheme-preview')).not.toContainText('a b c');
-        const setDefault = action(zh ? '设为默认' : 'Set default');
+        await expect(action(zh ? '设为默认' : 'Set default')).toHaveCount(0);
         const workingRole = zh ? '工作语言' : 'Working languages';
-        await setDefault.click();
-        await expect(editor.getByRole('radio').first()).toBeFocused();
-        await expectInlineChoices(editor.locator('.language-role-checks .panel-radio'), 3);
-        await capturePanelThemes(editor, 'directory-scheme-default');
-        await editor.getByRole('radio', { name: workingRole }).check();
-        await cancel();
-        await expect(setDefault).toBeFocused();
-        const defaultRoles = editor.locator('.directory-content dd').nth(1);
-        await expect(defaultRoles).toHaveText('—');
-        await setDefault.click();
-        await editor.getByRole('radio', { name: workingRole }).check();
-        await setDefault.click();
-        await expect(defaultRoles).toHaveText(workingRole);
+        await expect(editor.locator('.directory-content dd').nth(1)).toHaveText('—');
         await editor.getByRole('tab').nth(1).click();
         const bindings = editor.locator('.language-bindings');
+        const workingDefault = bindings.locator('select[name=workingDefault]');
+        await workingDefault.selectOption({ label: 'Field script · Latn' });
+        await capturePanelThemes(editor, 'directory-scheme-default');
+        await saveLanguage.click();
+        await expect(saveLanguage).toHaveCount(0);
         const schemeRow = bindings.getByRole('listitem').filter({ hasText: 'Field script' });
         const manage = bindings.getByRole('button', {
           name: zh ? '管理正字法' : 'Manage orthographies',
         });
         await expect(schemeRow).toContainText(workingRole);
-        await expect(bindings.locator('select')).toHaveCount(0);
+        await expect(bindings.locator('select')).toHaveCount(2);
         await bindings.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await capturePanelThemes(bindings, 'directory-bindings');
         const bindingSections = bindings.locator('summary');
@@ -2735,7 +2728,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(checks).toHaveCount(2);
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).toBeChecked();
-        await expect(details.locator('.language-bindings select')).toHaveCount(0);
+        await expect(details.locator('.language-bindings select')).toHaveCount(2);
         await expect(
           details
             .locator('.language-bindings')

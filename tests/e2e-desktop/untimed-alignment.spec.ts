@@ -598,7 +598,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
         .toMatchObject({ startMs: null, endMs: null });
       await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
-      // Media-backed pending rows use their own editor; both split entry points retain its caret.
+      // Media-backed pending rows use their own editor; both entry points ignore the caret.
       const pendingRow = page.locator(
         `.desktop-tx-alignment-list li[data-unit-id="${pending.id}"]`,
       );
@@ -606,25 +606,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const pendingEditor = pendingRow.locator('textarea');
       await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
       await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      const beforeSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const checkSplit = async () => {
+        await expect
+          .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId }))
+          .toHaveLength(beforeSplit.length + 1);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      };
       await pendingEditor.press('ControlOrMeta+Shift+s');
-      const splitDialog = page.getByRole('dialog');
-      await capturePanelThemes(splitDialog, 'untimed-split');
-      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享句段)$/);
-      await splitDialog
-        .getByRole('button', { name: /^(Cancel|取消)$/ })
-        .last()
-        .click();
-      await pendingEditor.focus();
-      await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
-      await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      await checkSplit();
+      await page.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId }))
+        .toHaveLength(beforeSplit.length);
       await pendingRow.click({ button: 'right', position: { x: 10, y: 10 } });
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-      const beforeSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享句段)$/);
-      await splitDialog
-        .getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ })
-        .click();
-      await expect(splitDialog).toHaveCount(0);
+      await checkSplit();
       const afterSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const oldIds = new Set(beforeSplit.map((unit) => unit.id));
       expect(
@@ -636,8 +634,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             endMs: unit.endMs,
           })),
       ).toEqual([
-        { text: pending.text.slice(0, 7), startMs: null, endMs: null },
-        { text: pending.text.slice(7), startMs: null, endMs: null },
+        { text: pending.text, startMs: null, endMs: null },
+        { text: '', startMs: null, endMs: null },
       ]);
     });
   });
@@ -808,7 +806,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
-  test(`1b7 caret split previews an explicit child boundary and restores all children on undo ${locale}`, async () => {
+  test(`1b7 direct split keeps untimed children on the left and restores all children on undo ${locale}`, async () => {
     await fixture(locale, async ({ page, app, session }) => {
       const ms = await desktopCall<{ id: string }>(page, session, 'manuscripts.createText', {
         title: { und: '1b7 split tree' },
@@ -852,28 +850,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await editor.press('Home');
       await editor.press('ArrowRight');
       await editor.press('ArrowRight');
-      await editor.press('ControlOrMeta+Shift+s');
-      const dialog = page.getByRole('dialog');
-      await expect(dialog).toContainText('child left');
-      await expect(dialog).toContainText('child right');
-      const action = dialog.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ });
-      await expect(action).toBeDisabled();
-      await dialog.getByRole('combobox').selectOption('1');
       await loseReply(app, 'units.split', true);
-      await action.click();
-      await expect(dialog.getByRole('alert')).toBeVisible();
-      await expect(dialog.getByRole('combobox')).toBeDisabled();
+      await editor.press('ControlOrMeta+Shift+s');
+      const retry = page.getByRole('button', { name: /^(Retry save|重试保存)$/ });
+      await expect(retry).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await faultState(app, true);
-      await action.click();
-      await expect(dialog).toHaveCount(0);
+      await retry.click();
+      await expect(retry).toHaveCount(0);
       const split = await desktopCall<Unit[]>(page, session, 'units.list', {
         layerId: rootLayer.id,
       });
-      expect(split.map((row) => row.text)).toEqual(['ab', 'cd']);
+      expect(split.map((row) => row.text)).toEqual(['abcd', '']);
       expect(split.every((row) => row.startMs === null && row.endMs === null)).toBe(true);
-      for (const [i, child] of children.entries())
+      for (const child of children)
         expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
-          parentUnitId: split[i]!.id,
+          parentUnitId: split[0]!.id,
         });
       await page
         .locator('.desktop-tx-bar')
@@ -933,10 +925,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await pastedEditor.press('Home');
       for (let i = 0; i < 6; i++) await pastedEditor.press('ArrowRight');
       await pastedEditor.press('ControlOrMeta+Shift+s');
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ })
-        .click();
+      await expect
+        .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id }))
+        .toHaveLength(5);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(
         (await desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id })).map((row) => [
@@ -946,8 +937,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toEqual([
         ['child left', root.id],
         ['', root.id],
-        ['pasted', root.id],
-        [' child', root.id],
+        ['pasted child', root.id],
+        ['', root.id],
         ['child right', root.id],
       ]);
     });
@@ -2377,12 +2368,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await action.click();
       await expect(dialog.getByRole('alert')).toBeVisible();
       await faultState(app, true);
-      await action.click();
+      await dialog.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
       await expect(dialog).toHaveCount(0);
       const split = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       expect(split.slice(0, 2).map((u) => [u.text, u.startMs, u.endMs])).toEqual([
-        [before[0]!.text.slice(0, 1), null, null],
-        [before[0]!.text.slice(1), null, null],
+        [before[0]!.text, null, null],
+        ['', null, null],
       ]);
       await page.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');

@@ -112,50 +112,6 @@
       "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
-      "imageId": "transcription-split-preview",
-      "articleId": "transcription-segments",
-      "scenarioId": "transcription-visual-capture",
-      "file": "images/transcription-split-preview.png",
-      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
-      "locale": "zh-CN",
-      "theme": "light",
-      "viewport": {
-        "width": 1280,
-        "height": 900
-      },
-      "clip": {
-        "x": 360,
-        "y": 272,
-        "width": 560,
-        "height": 356
-      },
-      "sha256": "0552dda1bf7e57253d423b25409786827dfaadb88151a5f0b1f4a06ad5328e4d",
-      "bytes": 46349,
-      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
-    },
-    {
-      "imageId": "transcription-split-result",
-      "articleId": "transcription-segments",
-      "scenarioId": "transcription-visual-capture",
-      "file": "images/transcription-split-result.png",
-      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
-      "locale": "zh-CN",
-      "theme": "light",
-      "viewport": {
-        "width": 1280,
-        "height": 900
-      },
-      "clip": {
-        "x": 432,
-        "y": 316,
-        "width": 170,
-        "height": 46
-      },
-      "sha256": "2c336ef0f6cf84e06100e6365f75aa43cc38b32063bd212ca296777bcdafe9a8",
-      "bytes": 2143,
-      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
-    },
-    {
       "imageId": "transcription-selection-menu",
       "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",

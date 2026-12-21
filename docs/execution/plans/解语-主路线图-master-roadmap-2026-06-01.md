@@ -109,7 +109,7 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 | 第二批（已实施） | [面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段) 已采用，补齐亮暗四条主按钮跳转。[模型 §27.6](../specs/desktop-fieldwork-metadata-model/design.md#276-第二批本地验收) 已验原始层和已有写法输入、共用语段、仅层必填、来源、回执、失败回滚、一步撤重和重开。开发增量 53，不冻结。转换仅在隔离验收显式启用。 |
 | 第三批（已实施） | [模型 §27.7](../specs/desktop-fieldwork-metadata-model/design.md#277-第三批本地验收) 联验共享编辑、统计、删除、历史跳回、同版本 JYT／JYM 和备份恢复、M5／M6 及规模。桌面范围见[面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)。已批准默认开放，发布候选验收单列。 |
 
-**手测后修订（待确认设计，未实施）**　[ADR-0200](../../adr/0200-desktop-fieldwork-review.md) 记录 P1 统一正字法目录、P2 样例校验、P3 转换设置改稿、P4 直接拆分、P5 层直接删除可撤销且不进回收站、P6 默认开放关闭项目。#739 已排除层，仍须统一删除入口。先审[面板候选](../specs/desktop-fieldwork-metadata-panels/design.md#手测调整候选)，确认后再实施及[复验](../specs/desktop-fieldwork-metadata-model/design.md#手测调整验收)。不改变格式、发布或下一阶段状态。
+**手测后修订（2026-12-22 本地实施与独立复核通过）**　[ADR-0200](../../adr/0200-desktop-fieldwork-review.md) 记录 P1 统一正字法目录、P2 样例校验、P3 转换设置改稿、P4 直接拆分、P5 层直接删除可撤销且不进回收站、P6 默认开放关闭项目。层不进回收站。新层名默认取目标正字法原名。见[面板定稿与桌面验收](../specs/desktop-fieldwork-metadata-panels/design.md#手测调整定稿)和[写入及重开验证](../specs/desktop-fieldwork-metadata-model/design.md#手测调整验收)。不改变格式、发布或下一阶段状态。
 
 2026-12-21 第三批验收及独立复审通过后，用户批准立即默认开放正字法转换规则和文稿转换，提前切换两项界面开关。构建时仍可分别关闭，见[面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)。原有手工添加正字法转写与已存文字的读写不受影响。
 

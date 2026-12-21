@@ -1010,3 +1010,243 @@ it('rejects an assigned interval under 10 ms or outside the recording', () => {
     endMs: null,
   });
 });
+
+it('uses 0 and false for right required fields, blocks stale plans and replays the captured values after default changes', () => {
+  const { sessionId } = open();
+  const { unitId, manuscriptId } = seed(sessionId);
+  const db = requireDesktopSession(sessionId).db;
+  const field = (fieldType: string, defaultValue: unknown, left: unknown) => {
+    const { id } = callDesktopSession(sessionId, 'customFields.createDefinition', {
+      targetType: 'unit',
+      name: { und: fieldType },
+      required: true,
+      fieldType,
+      defaultValue,
+    }) as { id: string };
+    setFieldValue(db, {
+      definitionId: id,
+      targetType: 'unit',
+      targetId: unitId,
+      value: left,
+      expectedRevision: 1,
+    });
+    return id;
+  };
+  const count = field('number', 0, 3);
+  const args = { unitId, time: 1000 };
+  const preview = () =>
+    callDesktopSession(sessionId, 'units.splitPreview', args) as {
+      baseline: string;
+      missingRightFields: unknown[];
+    };
+  const before = preview();
+  const flag = field('boolean', false, true);
+  expect(() =>
+    callDesktopSession(sessionId, 'units.split', { ...args, baseline: before.baseline }),
+  ).toThrow('split base changed');
+  const { baseline, missingRightFields } = preview();
+  expect(missingRightFields).toEqual([]);
+  expect(() =>
+    callDesktopSession(sessionId, 'units.split', {
+      ...args,
+      baseline,
+      rightFieldValues: { [unitId]: { [count]: 42 } },
+    }),
+  ).toThrow('split base changed');
+  const { left, right } = callDesktopSession(sessionId, 'units.split', { ...args, baseline }) as {
+    left: { id: string };
+    right: { id: string };
+  };
+  const check = (session: string) => {
+    const read = (id: string, def: string) =>
+      requireDesktopSession(session)
+        .db.prepare(
+          "SELECT value_json FROM custom_field_values WHERE target_type='unit' AND target_id=? AND definition_id=?",
+        )
+        .get(id, def);
+    expect(read(left.id, count)).toEqual({ value_json: '3' });
+    expect(read(left.id, flag)).toEqual({ value_json: 'true' });
+    expect(read(right.id, count)).toEqual({ value_json: '0' });
+    expect(read(right.id, flag)).toEqual({ value_json: 'false' });
+  };
+  check(sessionId);
+  callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+  db.prepare(
+    "UPDATE custom_field_definitions SET default_value_json='8',revision=revision+1 WHERE id=?",
+  ).run(count);
+  callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+  check(sessionId);
+  const dir = desktopSessionFolder(sessionId);
+  closeDesktopSession(sessionId);
+  check(openDesktopSession(dir, [dir]).sessionId);
+});
+
+it('asks for a replacement when a reference default is stale and rechecks it before writing', () => {
+  const { sessionId } = open();
+  const { unitId, layerId } = seed(sessionId);
+  const db = requireDesktopSession(sessionId).db;
+  const other = callDesktopSession(sessionId, 'units.create', {
+    layerId,
+    startMs: 2000,
+    endMs: 3000,
+    text: 'ref',
+  }) as { id: string };
+  const value = { targetType: 'unit', targetId: other.id };
+  const { id } = callDesktopSession(sessionId, 'customFields.createDefinition', {
+    targetType: 'unit',
+    name: { und: 'link' },
+    required: true,
+    fieldType: 'ref',
+    targetTypes: ['unit'],
+    cardinality: 'one',
+    defaultValue: value,
+  }) as { id: string };
+  setFieldValue(db, {
+    definitionId: id,
+    targetType: 'unit',
+    targetId: unitId,
+    value,
+    expectedRevision: 1,
+  });
+  const args = { unitId, time: 1000 };
+  const preview = () =>
+    callDesktopSession(sessionId, 'units.splitPreview', args) as {
+      baseline: string;
+      missingRightFields: unknown[];
+    };
+  const prior = preview();
+  const missing = { targetType: 'unit', targetId: 'missing' };
+  db.prepare('UPDATE custom_field_definitions SET default_value_json=? WHERE id=?').run(
+    JSON.stringify(missing),
+    id,
+  );
+  const { baseline, missingRightFields } = preview();
+  expect(missingRightFields).toMatchObject([{ id }]);
+  expect(() =>
+    callDesktopSession(sessionId, 'units.split', { ...args, baseline: prior.baseline }),
+  ).toThrow('split base changed');
+  const run = (replacement: unknown) =>
+    callDesktopSession(sessionId, 'units.split', {
+      ...args,
+      baseline,
+      rightFieldValues: { [unitId]: { [id]: replacement } },
+    });
+  expect(() => run(missing)).toThrow();
+  expect(() => run({ targetType: 'unit', targetId: unitId })).toThrow();
+  expect(callDesktopSession(sessionId, 'units.get', { id: unitId })).toMatchObject({
+    text: '原文句子',
+    endMs: 2000,
+  });
+  expect(run(value)).toMatchObject({ right: { text: '' } });
+});
+
+it('preserves pre-existing missing values and fills each new right half independently across undo, redo and reopen', () => {
+  const { sessionId } = open();
+  const { unitId, layerId, manuscriptId } = seed(sessionId);
+  const call = (method: string, input: unknown) => callDesktopSession(sessionId, method, input);
+  const layer = call('layers.create', {
+    manuscriptId,
+    key: 'child',
+    name: { und: 'child' },
+    tierType: 'time-subdivision',
+    contentType: 'transcription',
+    hosts: [{ hostLayerId: layerId }],
+  }) as { id: string };
+  const child = call('units.create', {
+    layerId: layer.id,
+    parentUnitId: unitId,
+    startMs: 200,
+    endMs: 1800,
+    text: 'child text',
+  }) as { id: string };
+  const { id } = call('customFields.createDefinition', {
+    targetType: 'unit',
+    fieldType: 'text',
+    name: { und: 'required' },
+    required: true,
+  }) as { id: string };
+  const count = (active: string) =>
+    requireDesktopSession(active).db.prepare('SELECT count(*) AS n FROM units').get();
+  const args = { unitId, time: 1000 };
+  const preview = call(
+    'units.splitPreview',
+    args,
+  ) as import('./unitSplitTextPlan').SplitTextPreview;
+  expect(preview.missingRightUnits).toMatchObject([
+    { unitId, text: '原文句子' },
+    { unitId: child.id, layerName: { und: 'child' }, text: 'child text' },
+  ]);
+  // Cancel by abandoning the preview. A partial submission must also leave both originals untouched.
+  expect(count(sessionId)).toEqual({ n: 2 });
+  const { baseline } = preview;
+  const one = { [unitId]: { [id]: 'root-right' } };
+  expect(() => call('units.split', { ...args, baseline, rightFieldValues: one })).toThrow(
+    'unit is missing a required field',
+  );
+  expect(count(sessionId)).toEqual({ n: 2 });
+  expect(call('units.splitPreview', args)).toEqual(preview);
+  const rightFieldValues = { ...one, [child.id]: { [id]: 'child-right' } };
+  call('units.split', { ...args, baseline, rightFieldValues });
+  const check = (active: string) => {
+    const read = (target: string) =>
+      requireDesktopSession(active)
+        .db.prepare(
+          "SELECT u.start_ms AS start,v.value_json AS val FROM units u LEFT JOIN custom_field_values v ON u.id=v.target_id AND v.target_type='unit' AND v.definition_id=? WHERE u.layer_id=? ORDER BY u.start_ms",
+        )
+        .all(id, target);
+    expect(read(layerId)).toEqual([
+      { start: 0, val: null },
+      { start: 1000, val: '"root-right"' },
+    ]);
+    expect(read(layer.id)).toEqual([
+      { start: 200, val: null },
+      { start: 1000, val: '"child-right"' },
+    ]);
+  };
+  check(sessionId);
+  call('units.undo', { manuscriptId });
+  expect(count(sessionId)).toEqual({ n: 2 });
+  expect(call('units.get', { id: child.id })).toMatchObject({
+    parentUnitId: unitId,
+    text: 'child text',
+  });
+  call('units.redo', { manuscriptId });
+  check(sessionId);
+  const dir = desktopSessionFolder(sessionId);
+  closeDesktopSession(sessionId);
+  check(openDesktopSession(dir, [dir]).sessionId);
+});
+
+it('does not turn a live left reference into a missing one when the referenced source disappears', () => {
+  const { sessionId } = open();
+  const { unitId, layerId } = seed(sessionId);
+  const other = callDesktopSession(sessionId, 'units.create', {
+    layerId,
+    startMs: 2000,
+    endMs: 3000,
+    text: 'ref',
+  }) as { id: string };
+  const { id } = callDesktopSession(sessionId, 'customFields.createDefinition', {
+    targetType: 'unit',
+    name: { und: 'link' },
+    required: true,
+    fieldType: 'ref',
+    targetTypes: ['unit'],
+    cardinality: 'one',
+    defaultValue: { targetType: 'unit', targetId: other.id },
+  }) as { id: string };
+  setFieldValue(requireDesktopSession(sessionId).db, {
+    definitionId: id,
+    targetType: 'unit',
+    targetId: unitId,
+    value: { targetType: 'unit', targetId: unitId },
+    expectedRevision: 1,
+  });
+  expect(() => callDesktopSession(sessionId, 'units.split', { unitId, time: 1000 })).toThrow(
+    'unit is missing a required field',
+  );
+  expect(callDesktopSession(sessionId, 'units.get', { id: unitId })).toMatchObject({
+    text: '原文句子',
+    endMs: 2000,
+  });
+});

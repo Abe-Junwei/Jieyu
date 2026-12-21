@@ -9,6 +9,7 @@ import {
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
+  waitForAudio,
   clipLayer,
 } from './project-flow.fixtures';
 
@@ -117,6 +118,11 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       });
       await expect(modal).toBeVisible();
       const name = modal.getByRole('textbox');
+      const target = modal.getByRole('combobox');
+      await expect(target).toBeFocused();
+      await expect(modal.getByRole('checkbox')).toHaveCount(0);
+      await expect(name).toHaveValue('校订写法');
+      await target.press('Tab');
       await expect(name).toBeFocused();
       const initial = await name.inputValue();
       const ime = await page.context().newCDPSession(page);
@@ -188,6 +194,60 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await command.click();
       await expect(modal).toContainText(zh ? '请另取层名' : 'Choose a different name');
       await modal.getByRole('button', { name: /^(取消|Cancel)$/ }).click();
+      if (scale) return;
+      const spelling = page.locator('.desktop-tx-layer-label').filter({ hasText: initial }).first();
+      const remove = async (source: boolean) => {
+        const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
+        await (source ? label : spelling).press('Shift+F10');
+        await menu.getByRole('button', { name: /^(层|Layer)$/ }).click();
+        await page.getByRole('menuitem', { name: /^(删除|Delete)$/ }).click();
+      };
+      await remove(true);
+      const blocked = page.getByRole('dialog', { name: /无法删除|Cannot delete/ });
+      await expect(blocked).toContainText(initial);
+      await expect(blocked.getByRole('button', { name: /^(删除|Delete)$/ })).toHaveCount(0);
+      await capturePanelThemes(blocked, 'layer-source-protection');
+      await page.keyboard.press('Escape');
+      await remove(false);
+      const removal = page.getByRole('dialog', { name: /^(删除「|Delete “)/ });
+      await expect(removal).toContainText(/回收站|recycle bin/);
+      await capturePanelThemes(removal, 'layer-spelling-delete');
+      await removal.getByRole('button', { name: /^(删除|Delete)$/ }).click();
+      await expect(spelling).toHaveCount(0);
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(spelling).toBeVisible();
+      await call('customFields.createDefinition', {
+        name: { und: '右段次数' },
+        fieldType: 'number',
+        targetType: 'unit',
+        required: true,
+      });
+      const list = () => call<{ id: string; text: string }[]>('units.list', { layerId });
+      const before = await list();
+      const second = before.find((row) => row.text === 'two')!;
+      const media = page.locator('audio, video[data-testid="desktop-sync-video"]');
+      await waitForAudio(page, media);
+      const split = async () => {
+        await media.evaluate((el) => {
+          (el as HTMLMediaElement).currentTime = 0.6;
+        });
+        await expect(page.getByText('00:00:00.600', { exact: true }).first()).toBeVisible();
+        await label.press('ControlOrMeta+Shift+s');
+      };
+      await split();
+      const missing = page.getByRole('dialog', { name: /补充右段信息|Complete the right segment/ });
+      await capturePanelThemes(missing, 'split-right-fields');
+      const confirm = missing.getByRole('button', { name: /^(Split segment|拆分句段)$/ });
+      await expect(confirm).toBeDisabled();
+      await page.keyboard.press('Escape');
+      expect(await list()).toEqual(before);
+      await split();
+      await missing.getByRole('spinbutton').fill('0');
+      await confirm.click();
+      await expect(missing).toHaveCount(0);
+      await expect.poll(list).toHaveLength(before.length + 1);
+      const at = before.findIndex((row) => row.id === second.id);
+      expect((await list()).slice(at, at + 2).map((row) => row.text)).toEqual(['two', '']);
     } finally {
       await app.close();
       rmSync(copy, { force: true, recursive: true });

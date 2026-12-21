@@ -277,7 +277,6 @@ function DesktopTranscriptionWorkspace() {
     textLayerId,
     viewRevision: visible.revision,
     units: splitUnits,
-    draft: draft.draft,
     desktopCall: host?.desktopCall,
     hasAudio: hasMedia,
     playheadSec: getTranscriptionPlaybackClockSnapshot,

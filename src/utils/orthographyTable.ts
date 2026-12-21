@@ -85,9 +85,7 @@ export function ruleTable(rules: Record<string, unknown>, cases: unknown, form?:
   const sampleCases = cases.map((value) => pair(value, 'input', 'expectedOutput'));
   const results = sampleCases.map((s) => evaluate(s.input));
   const actual = results.map((r) => r.output);
-  const valid =
-    mappings.length > 0 &&
-    actual.every((s, i) => s.length > 0 && s === sampleCases[i]!.expectedOutput);
+  const valid = mappings.length > 0 && actual.every((s, i) => s === sampleCases[i]!.expectedOutput);
   return {
     rules: { mappings },
     sampleCases,

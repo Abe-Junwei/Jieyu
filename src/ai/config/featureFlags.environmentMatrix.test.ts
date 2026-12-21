@@ -23,6 +23,15 @@ describe('featureFlags environment matrix', () => {
   });
 
   it.each([
+    ['', true],
+    ['0', false],
+    ['false', false],
+    ['1', true],
+  ] as const)('project close %s', async (value, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({ VITE_DESKTOP_PROJECT_CLOSE_ENABLED: value });
+    expect(flags.desktopProjectCloseEnabled).toBe(expected);
+  });
+  it.each([
     ['', '', true],
     ['1', '0', false],
     ['1', '1', true],

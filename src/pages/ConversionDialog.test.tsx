@@ -28,7 +28,7 @@ const options: ConversionOptions = {
       bridgeId: 'b',
       preferred: true,
       normalization: 'none',
-      existingNames: ['音标层'],
+      existingNames: ['音标'],
     },
   ],
 };
@@ -48,7 +48,7 @@ const result: ConversionPreview = {
   unmatched: 1,
   rows: [{ unitId: 'unit', before: 'sha', after: 'ʃa', unmatched: [{ start: 2, end: 3 }] }],
   compatibility: false,
-  existingNames: ['音标层'],
+  existingNames: ['音标'],
   hostLayerId: 'host',
   definitions: [],
   invalidFields: [],
@@ -57,7 +57,7 @@ const result: ConversionPreview = {
 const button = (name: string) => screen.getByRole('button', { name });
 beforeAll(() => preloadLocaleDictionary('zh-CN'));
 afterEach(cleanup);
-async function open(
+function mount(
   call: (method: string, input: ConversionInput) => unknown,
   refresh = () => options,
   initial = options,
@@ -85,6 +85,14 @@ async function open(
       </QueryClientProvider>
     </LocaleProvider>,
   );
+  return finish;
+}
+async function open(
+  call: (method: string, input: ConversionInput) => unknown,
+  refresh = () => options,
+  initial = options,
+) {
+  const finish = mount(call, refresh, initial);
   expect(button('预览转换')).toBeDisabled();
   fireEvent.change(screen.getByLabelText('新层名称（必填）'), { target: { value: '复校' } });
   if (initial.members.length > 1) fireEvent.click(screen.getByRole('checkbox', { name: '乙' }));
@@ -313,4 +321,88 @@ it('opens the first blocked page and allows reviewing adjacent pages without sna
     { page: 0, locateBlocked: true },
     { page: 0, locateBlocked: false },
   ]);
+});
+
+it('uses the target name until manually renamed, even after returning from preview', async () => {
+  const initial = {
+    ...options,
+    directions: [
+      ...options.directions,
+      {
+        ...options.directions[0]!,
+        targetId: 'C',
+        targetName: { zh: '校订写法' },
+        preferred: false,
+        existingNames: [],
+      },
+    ],
+  };
+  mount(
+    () => result,
+    () => initial,
+    initial,
+  );
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByText('甲')).toBeNull();
+  const target = screen.getByRole('combobox');
+  const name = screen.getByRole('textbox');
+  expect(name).toHaveValue('音标');
+  expect(screen.getByText(/已有「音标」/)).toBeVisible();
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.change(target, { target: { value: 'C' } });
+  expect(name).toHaveValue('校订写法');
+  expect(button('预览转换')).toBeEnabled();
+  fireEvent.change(name, { target: { value: ' ' } });
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.change(name, { target: { value: '复校' } });
+  fireEvent.click(button('预览转换'));
+  await screen.findByText('校订 → 复校');
+  fireEvent.click(button('修改设置'));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'B' } });
+  expect(screen.getByRole('textbox')).toHaveValue('复校');
+});
+
+it('shows the source scheme and guidance when no rule is available', () => {
+  const initial = {
+    ...options,
+    members: [{ ...member, sourceName: { zh: '田野记音' } }],
+    directions: [],
+  };
+  mount(vi.fn(), () => initial, initial);
+  expect(screen.getByText('田野记音')).toBeVisible();
+  expect(screen.getByText(/为田野记音启用转换规则/)).toBeVisible();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(button('预览转换')).toBeDisabled();
+});
+
+it('requires a language selection and keeps unselected languages anonymous in preview', async () => {
+  const other = { languageName: { zh: '乙' }, languageId: 'b' };
+  const initial = {
+    ...options,
+    members: [member, other],
+    directions: [
+      ...options.directions,
+      {
+        ...options.directions[0]!,
+        ...other,
+        targetId: 'D',
+        targetName: { zh: '校订写法' },
+        preferred: false,
+        existingNames: [],
+      },
+    ],
+  };
+  mount(
+    () => result,
+    () => initial,
+    initial,
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: '甲' }));
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: '乙' }));
+  expect(screen.getByRole('textbox')).toHaveValue('校订写法');
+  fireEvent.click(button('预览转换'));
+  await screen.findByText(/未选语言保留原文/);
+  expect(screen.queryByText(/甲/)).toBeNull();
+  expect(screen.queryByText(/乙/)).toBeNull();
 });

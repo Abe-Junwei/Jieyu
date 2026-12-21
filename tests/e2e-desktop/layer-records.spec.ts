@@ -167,7 +167,7 @@ async function verifyHostPreview(
   );
 }
 
-async function verifySplitPreview(
+async function verifyDirectSplit(
   page: Page,
   sessionId: string,
   target: {
@@ -182,6 +182,15 @@ async function verifySplitPreview(
     (el as HTMLMediaElement).currentTime = 0.6;
   });
   await expect(page.getByText('00:00:00.600', { exact: true }).first()).toBeVisible();
+  const rows = () =>
+    desktopCall<{ id: string; text: string }[]>(page, sessionId, 'units.list', {
+      layerId: target.textLayerId,
+    });
+  const before = await rows();
+  const original = before.findIndex((row) => row.id === target.unitId);
+  const people = await desktopCall<{ recipientIds: string[] }>(page, sessionId, 'units.get', {
+    id: target.unitId,
+  });
   await page
     .locator(
       `[data-layer-id="${target.textLayerId}"] .timeline-annotation[data-unit-id="${target.unitId}"]`,
@@ -189,31 +198,22 @@ async function verifySplitPreview(
     .first()
     .click({ button: 'right', position: { x: 5, y: 5 } });
   await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-  const split = page.getByRole('dialog', { name: /^(Split shared segment|拆分共享句段)$/ });
-  await capturePanelThemes(split, 'split-shared');
-  const recordChoices = split.locator('.desktop-tx-record-fields select');
-  await expect(recordChoices.first()).toHaveCSS('padding-inline-start', '10px');
-  await expect(recordChoices.first()).toHaveCSS('padding-right', '34px');
-  await expect(recordChoices.first()).toHaveCSS('background-image', /url/);
-  const confirm = split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ });
-  const read = () => desktopCall(page, sessionId, 'units.record.get', target);
-  await split.getByRole('combobox', { name: addressee }).selectOption('left');
-  await split.getByRole('combobox', { name: /Grammar mark|语法标记/ }).selectOption('right');
-  await expect(confirm).toBeEnabled();
-  const changed = await desktopCall(page, sessionId, 'units.record.update', {
-    ...target,
-    baseline: await read(),
-    patch: { targetForm: 'changed during preview' },
-    operationId: 'edit-during-split-preview',
-  });
-  await confirm.click();
-  await expect(split.getByRole('alert')).toContainText(/The segment changed|语段已更改/);
-  await expect(split.getByRole('combobox', { name: /changed during preview/ })).toBeVisible();
-  await expect(split.getByRole('combobox', { name: addressee })).toHaveValue('');
-  await expect(confirm).toBeDisabled();
-  expect(await read()).toEqual(changed);
-  await page.keyboard.press('Escape');
-  await expect(split).toBeHidden();
+  await expect.poll(rows).toHaveLength(before.length + 1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const pair = (await rows()).slice(original, original + 2);
+  expect(pair.map((row) => row.text)).toEqual([before[original]!.text, '']);
+  for (const [index, row] of pair.entries()) {
+    expect(await desktopCall(page, sessionId, 'units.get', { id: row.id })).toMatchObject({
+      recipientIds: people.recipientIds,
+    });
+    expect(
+      await desktopCall(page, sessionId, 'units.record.get', { ...target, unitId: row.id }),
+    ).toMatchObject({ ungrammatical: index === 0 });
+  }
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect
+    .poll(async () => (await rows()).map((row) => row.id))
+    .toEqual(before.map((row) => row.id));
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -458,7 +458,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await page.getByRole('button', { name: /^(Timeline view|时间轴视图)$/ }).click();
         }
         await mergeRecordInWorkspace(page, sessionId, layerId);
-        await verifySplitPreview(page, sessionId, target);
+        await verifyDirectSplit(page, sessionId, target);
         const formState = () =>
           desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true });
         // A blank body still offers the review action through the segment's context menu.

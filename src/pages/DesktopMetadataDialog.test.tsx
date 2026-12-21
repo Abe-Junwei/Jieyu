@@ -891,21 +891,28 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     fireEvent.click(screen.getByText('Writing sample'));
     fill('Find characters in this orthography', 'ɑ');
     expect(screen.getByText('a')).toBeVisible();
-    await click('Set default');
-    fireEvent.click(screen.getByLabelText('Both'));
-    await click('Set default');
-    await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).not.toBeNull());
-    await screen.findByRole('button', { name: 'New orthography' });
+    expect(screen.queryByRole('button', { name: 'Set default' })).toBeNull();
     tab('Project languages');
-    const schemeRow = (await screen.findByText(/Practical · Latn/)).closest('li');
-    expect(schemeRow).toHaveTextContent('Default for Object languages · Working languages');
+    const choice = (await screen.findByLabelText('Object language default')) as HTMLSelectElement;
+    const value = choice.options[1]!.value;
+    fireEvent.change(choice, { target: { value } });
+    fill('Working language default', value);
+    await click('Save language');
+    await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).toBe(value));
+    const schemeRow = await screen.findByText(/Practical · Latn/, { selector: 'li span' });
+    expect(schemeRow.closest('li')).toHaveTextContent(
+      'Default for Object languages · Working languages',
+    );
     await click('Manage orthographies');
     expect(await screen.findByRole('note')).toHaveTextContent('Project defaults');
-    await click('Clear default');
-    fireEvent.click(screen.getByRole('radio', { name: 'Working languages' }));
-    await click('Clear default');
-    await waitFor(() => expect(f.read().workingLanguages[1]!.orthographyId).toBeNull());
     await screen.findByText('b a c');
+    tab('Project languages');
+    fireEvent.change(await screen.findByLabelText('Working language default'), {
+      target: { value: '' },
+    });
+    await click('Save language');
+    await waitFor(() => expect(f.read().workingLanguages[1]!.orthographyId).toBeNull());
+    await screen.findByLabelText('Working language default');
     tab('Population and use');
     const add = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
     fireEvent.click(add);
@@ -1328,7 +1335,7 @@ it('keeps orthography rows inert and opens management only via the dedicated act
       const before = f.read();
       const tab = screen.getByRole('tab', { name: 'Project languages' });
       fireEvent.click(tab);
-      const rows = await screen.findAllByText(/Script [AB] · Latn/);
+      const rows = await screen.findAllByText(/Script [AB] · Latn/, { selector: 'li span' });
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(row.closest('button,a,[tabindex]')).toBeNull();
@@ -1881,41 +1888,51 @@ it('enters population directly, cancels a draft, then persists zero after reopen
   });
 });
 
-it('switches only the displayed role, clears it, and reopens independent defaults', async () => {
-  const f = workspaceFixture(false, true, true);
+async function editDefaults() {
   await screen.findByDisplayValue('Original');
-  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
-  const toggle = await screen.findByRole('switch', { name: 'Default' });
-  const role = screen.getByRole('combobox', { name: 'Project language roles' });
-  const select = screen.getByRole('combobox', { name: 'Orthographies' }) as HTMLSelectElement;
-  const [a, b] = Array.from(select.options, (o) => o.value);
-  const check = async (checked: boolean) => {
-    await waitFor(() => {
-      expect(toggle).toBeEnabled();
-      expect(toggle).toHaveAttribute('aria-checked', String(checked));
-    });
-  };
+  fireEvent.click(document.getElementById('project-info-languages-tab')!);
+  const object = (await screen.findByLabelText('Object language default')) as HTMLSelectElement;
+  const working = screen.getByLabelText('Working language default');
+  const [, a, b] = Array.from(object.options, (o) => o.value);
+  const section = object.closest('details')!;
+  if (!section.open) fireEvent.click(section.querySelector('summary')!);
+  fireEvent.change(object, { target: { value: b } });
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+  return { a, b, object, working, save };
+}
+it('discards both role defaults on language cancel without writing to the project', async () => {
+  const f = workspaceFixture(false, true, true);
+  const initial = f.read();
+  const { a, working } = await editDefaults();
+  fireEvent.change(working, { target: { value: a } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.getByLabelText('Object language default')).toHaveValue(''));
+  expect(screen.getByLabelText('Working language default')).toHaveValue('');
+  expect(f.read()).toEqual(initial);
+});
+it('sets defaults per role in Project languages only and reopens independent defaults', async () => {
+  const f = workspaceFixture(false, true, true);
+  const { a, b, working, save } = await editDefaults();
+  fireEvent.change(working, { target: { value: a } });
+  expect(f.read().objectLanguages[0]?.orthographyId).toBeNull();
+  save();
+  await waitFor(() => expect(f.read().workingLanguages[0]?.orthographyId).toBe(a));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull());
   const revision = f.read().revision;
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  const select = await screen.findByRole('combobox', { name: 'Orthographies' });
+  expect(screen.getByRole('heading', { name: 'Language directory' })).toBeVisible();
+  expect(document.querySelectorAll('.directory-choice[data-node=language]')).toHaveLength(1);
+  expect(screen.queryByRole('switch')).toBeNull();
   fireEvent.change(select, { target: { value: b } });
-  expect(f.read().revision).toBe(revision);
-  fireEvent.click(toggle);
-  await check(true);
-  expect(f.read().objectLanguages[0]?.orthographyId).toBe(b);
-  expect(f.read().workingLanguages[0]?.orthographyId).toBeNull();
-  fireEvent.change(role, { target: { value: 'workingLanguages' } });
-  await check(false);
-  fireEvent.click(toggle);
-  await check(true);
+  expect(document.querySelector('.scheme-profile')).toHaveTextContent(
+    'Default forObject languages',
+  );
   fireEvent.change(select, { target: { value: a } });
-  await check(false);
-  fireEvent.click(toggle);
-  await check(true);
-  expect(f.read().workingLanguages[0]?.orthographyId).toBe(a);
-  fireEvent.click(toggle);
-  await check(false);
-  expect(f.read().workingLanguages[0]?.orthographyId).toBeNull();
-  fireEvent.click(toggle);
-  await check(true);
+  expect(document.querySelector('.scheme-profile')).toHaveTextContent(
+    'Default forWorking languages',
+  );
+  expect(f.read().revision).toBe(revision);
   resetDesktopSessions();
   const reopened = openDesktopSession(f.folder, [f.folder]);
   expect(
@@ -1925,52 +1942,33 @@ it('switches only the displayed role, clears it, and reopens independent default
     workingLanguages: [{ orthographyId: a }],
   });
 });
-it('recovers a lost switch receipt without flipping twice', async () => {
-  const f = workspaceFixture(true, true, true);
-  await screen.findByDisplayValue('Original');
-  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
-  const toggle = await screen.findByRole('switch');
-  fireEvent.click(toggle);
-  const retry = await screen.findByRole('button', { name: 'Retry' });
-  expect(toggle).toBeDisabled();
-  const revision = f.read().revision;
-  f.allow();
-  fireEvent.click(retry);
-  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
-  expect(f.read().revision).toBe(revision);
-});
-it('locks a stale default switch until readback succeeds', async () => {
+it.each(['lost response', 'stale readback'])(
+  'recovers a default save after %s without writing twice',
+  async (failure) => {
+    const f = workspaceFixture(false, true, true);
+    const { save, b, object } = await editDefaults();
+    if (failure === 'lost response') f.loseResponse();
+    else f.interruptRefresh();
+    save();
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    if (object.isConnected) expect(object).toBeDisabled();
+    const revision = f.read().revision;
+    f.allow();
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull());
+    await waitFor(() => expect(screen.getByLabelText('Object language default')).toHaveValue(b));
+    expect(f.read().revision).toBe(revision);
+  },
+);
+it('does not overwrite competing project edits when saving defaults', async () => {
   const f = workspaceFixture(false, true, true);
-  await screen.findByDisplayValue('Original');
-  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
-  const toggle = await screen.findByRole('switch');
-  f.interruptRefresh();
-  fireEvent.click(toggle);
-  const retry = await screen.findByRole('button', { name: 'Retry' });
-  expect(toggle).toBeDisabled();
-  const revision = f.read().revision;
-  fireEvent.click(retry);
-  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
-  expect(toggle).toBeEnabled();
-  expect(f.read().revision).toBe(revision);
-});
-it('reloads competing project edits without overwriting them from the switch', async () => {
-  const f = workspaceFixture(false, true, true);
-  await screen.findByDisplayValue('Original');
-  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
-  const toggle = await screen.findByRole('switch');
+  const { save } = await editDefaults();
   f.renameExternally();
-  fireEvent.click(toggle);
-  const latest = await screen.findByRole('button', { name: 'Load latest content' });
-  expect(toggle).toBeDisabled();
+  save();
+  await screen.findAllByText('Could not save. Check the fields and the latest revision.');
   expect(f.read().objectLanguages[0]?.orthographyId).toBeNull();
-  fireEvent.click(latest);
-  await waitFor(() => expect(toggle).toBeEnabled());
-  fireEvent.click(toggle);
-  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
   expect(f.read().title.und).toBe('External name');
 });
-
 it('confirms the intended place, keeps the draft on cancel and reopens only surviving places', async () => {
   const f = workspaceFixture();
   await screen.findByDisplayValue('Original');
@@ -2625,8 +2623,21 @@ it('edits rule rows, checks samples, recovers one receipt and reopens an active 
   fill('Input', 'shs');
   expect(screen.getByLabelText('Conversion result')).toHaveValue('XS');
   await click('Add sample');
+  expect(screen.queryByText('1 failed')).toBeNull();
+  expect(screen.queryByText('1 passed')).toBeNull();
+  expect(screen.getByLabelText('Conversion result')).toHaveValue('XS');
+  await click('Save draft');
+  expect(screen.getByLabelText('Input 1')).toHaveFocus();
+  await screen.findByText('Enter sample text or remove the sample.');
   fill('Input 1', 'sh');
+  expect(screen.getByLabelText('Actual result 1')).toHaveValue('X');
+  fireEvent.blur(screen.getByLabelText('Input 1'), {
+    relatedTarget: screen.getByLabelText('Expected result 1'),
+  });
   fill('Expected result 1', 'Y');
+  expect(screen.queryByText('1 failed')).toBeNull();
+  fireEvent.blur(screen.getByLabelText('Expected result 1'));
+  expect(screen.getByText('1 failed')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Save and activate' })).toBeDisabled();
   f.loseResponse();
   await click('Save draft');
@@ -2636,6 +2647,18 @@ it('edits rule rows, checks samples, recovers one receipt and reopens an active 
   fireEvent.click(retry);
   await click('Edit');
   fill('Expected result 1', 'X');
+  fireEvent.blur(screen.getByLabelText('Expected result 1'));
+  expect(screen.getByText('1 passed')).toBeVisible();
+  await click('Add sample');
+  expect(screen.getByText('1 passed')).toBeVisible();
+  expect(screen.getByLabelText('Actual result 1')).toHaveValue('X');
+  fill('Replace with 2', '');
+  fill('Input 2', 's');
+  fireEvent.blur(screen.getByLabelText('Input 2'));
+  expect(screen.getByText('2 passed')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Save and activate' })).toBeEnabled();
+  await click('Remove 2');
+  fill('Replace with 2', 'S');
   await click('Save and activate');
   await screen.findByText('Active');
   await click('Deactivate');

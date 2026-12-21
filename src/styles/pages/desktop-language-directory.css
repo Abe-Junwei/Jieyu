@@ -453,14 +453,10 @@
 .directory aside header {
   justify-content: space-between;
 }
-.directory .panel-checkbox,
-.language-role-checks .panel-radio {
+.directory .panel-checkbox {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-.language-role-checks .panel-radio input {
-  margin: 0;
 }
 
 .directory-place-row {

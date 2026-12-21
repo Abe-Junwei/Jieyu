@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../contexts/ToastContext';
 import { textKey } from './desktopTranscriptionTextKey';
@@ -18,39 +18,13 @@ const unit = {
 };
 
 describe('splitOpen', () => {
-  it('cuts the active layer at the editor caret', () => {
-    expect(
-      splitOpen({
-        ...unit,
-        caret: { layerId: 'tx', unitId: 'u', index: 2, source: '原文句子' },
-      }),
-    ).toEqual({ ok: true, textLayerId: 'tx', source: '原文句子', cutIndex: 2 });
+  it('accepts a valid time without a text offset', () => {
+    expect(splitOpen(unit)).toEqual({ ok: true });
   });
-
-  it('keeps the whole active text on the left when this unit has no caret', () => {
-    expect(splitOpen({ ...unit, caret: null })).toEqual({
-      ok: true,
-      textLayerId: 'tx',
-      source: '原文句子',
-      cutIndex: 4,
-    });
-  });
-
-  it('uses the caret layer and its text, not the layer that became active later', () => {
-    expect(
-      splitOpen({
-        ...unit,
-        activeLayerId: 'tl',
-        activeSource: '后来的层',
-        caret: { layerId: 'tx', unitId: 'u', index: 1, source: '原文句子' },
-      }),
-    ).toEqual({ ok: true, textLayerId: 'tx', source: '原文句子', cutIndex: 1 });
-  });
-
   it('says the playhead is outside before it says the cut is too close', () => {
-    expect(splitOpen({ ...unit, timeMs: 2000, caret: null }).ok).toBe(false);
-    expect(splitOpen({ ...unit, timeMs: 2000, caret: null })).toMatchObject({ reason: 'outside' });
-    expect(splitOpen({ ...unit, timeMs: 5, caret: null })).toMatchObject({ reason: 'too-close' });
+    expect(splitOpen({ ...unit, timeMs: 2000 }).ok).toBe(false);
+    expect(splitOpen({ ...unit, timeMs: 2000 })).toMatchObject({ reason: 'outside' });
+    expect(splitOpen({ ...unit, timeMs: 5 })).toMatchObject({ reason: 'too-close' });
   });
 });
 
@@ -94,7 +68,6 @@ function mount(overrides: {
             ...(overrides.timed === undefined ? {} : { timed: overrides.timed }),
           },
         ],
-        draft: overrides.draft ?? null,
         desktopCall: desktopCall as (
           sessionId: string,
           method: string,
@@ -122,7 +95,6 @@ it('clears an active filter and previews the split only after the full view rend
         textLayerId: 'tx',
         viewRevision: props.revision,
         units: [segment],
-        draft: null,
         desktopCall,
         playheadSec: () => 0.5,
         reload: async () => undefined,
@@ -146,14 +118,17 @@ it('clears an active filter and previews the split only after the full view rend
 describe('split ask', () => {
   afterEach(() => cleanup());
 
-  it('previews even a single layer when it has text', async () => {
+  it('directly splits a populated segment after preflight', async () => {
     const { result, desktopCall, reload } = mount({});
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
-    expect(result.current.dialog).not.toBeNull();
-    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual(['units.splitPreview']);
-    expect(reload).not.toHaveBeenCalled();
+    expect(result.current.dialog).toBeNull();
+    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual([
+      'units.splitPreview',
+      'units.split',
+    ]);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('splits empty text immediately and reloads', async () => {
@@ -164,13 +139,13 @@ describe('split ask', () => {
     expect(desktopCall).toHaveBeenCalledWith(
       's',
       'units.split',
-      expect.objectContaining({ time: 500, rawInput: '', cutIndex: 0 }),
+      expect.objectContaining({ time: 500, baseline: 'base' }),
     );
     expect(result.current.dialog).toBeNull();
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('previews a draft even when the official text is empty', async () => {
+  it('does not submit a draft when splitting empty official text', async () => {
     const { result, desktopCall } = mount({
       text: '',
       draft: { unitId: textKey('tx', 'u'), text: '新的句子' },
@@ -178,12 +153,15 @@ describe('split ask', () => {
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
-    expect(result.current.dialog).not.toBeNull();
-    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual(['units.splitPreview']);
+    expect(result.current.dialog).toBeNull();
+    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual([
+      'units.splitPreview',
+      'units.split',
+    ]);
   });
 });
 
-it('1b7 untimed splitting uses the caret text layer and body, including a linked spelling longer than the host', async () => {
+it('ignores the caret and keeps linked spellings intact in untimed splits', async () => {
   const field = document.createElement('textarea');
   const row = document.createElement('div');
   row.dataset.layerId = 'tl';
@@ -201,7 +179,6 @@ it('1b7 untimed splitting uses the caret text layer and body, including a linked
           layerId: 'tl',
           name: { und: 'Translation' },
           body: 'translated body',
-          draft: null,
           baseBody: null,
         },
       ],
@@ -212,9 +189,12 @@ it('1b7 untimed splitting uses the caret text layer and body, including a linked
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
-    render(result.current.dialog);
-    expect(screen.getAllByRole('spinbutton')[1]).toHaveValue(7);
-    expect(screen.getAllByRole('spinbutton')[0]).toHaveValue(null);
+    expect(result.current.dialog).toBeNull();
+    expect(desktopCall).toHaveBeenLastCalledWith('s', 'units.split', {
+      unitId: 'u',
+      baseline: 'basis',
+      operationId: expect.any(String),
+    });
   } finally {
     row.remove();
     cleanup();

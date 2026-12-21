@@ -101,21 +101,41 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
     (b) => b.id !== row?.id && b.targetOrthographyId === id && b.status === 'active',
   );
   const form = target?.fields?.normalization;
+  const [editingSample, setEditingSample] = useState<number>();
+  const [missing, setMissing] = useState<RuleSample>();
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const table = useMemo(() => {
     try {
-      return ruleTable({ mappings: maps }, samples, form);
+      const complete = samples.filter((sample) => sample.input !== '');
+      const compiled = ruleTable({ mappings: maps }, complete, form);
+      let index = 0;
+      const actual = samples.map((sample) => (sample.input ? compiled.actual[index++] : undefined));
+      return { ...compiled, actual };
     } catch {
       return null;
     }
   }, [maps, samples, form]);
-  const failed = samples.filter(
-    (s, i) => !table?.actual[i] || table.actual[i] !== s.expectedOutput,
-  ).length;
+  const checked = (i: number) => editingSample !== i && table?.actual[i] !== undefined;
+  const mismatch = (sample: RuleSample, i: number) =>
+    checked(i) && table?.actual[i] !== sample.expectedOutput;
+  const failed = samples.filter(mismatch).length;
+  const count = samples.filter((_, i) => checked(i)).length;
+  const editSample = (index: number, patch: Partial<RuleSample>) => {
+    setEditingSample(index);
+    change(samples.map((v, j) => (index === j ? { ...v, ...patch } : v)));
+  };
   const trialResult = table?.evaluate(trial);
   const result = trialResult?.output;
   const hint = (count?: number) =>
     count ? <small>{tf(locale, 'app.rules.unmatched', { count: String(count) })}</small> : null;
   const submit = (status: 'active' | 'draft') => {
+    setEditingSample(undefined);
+    const first = samples.findIndex((s) => !s.input);
+    setMissing(samples[first]);
+    if (first !== -1) {
+      inputs.current[first]?.focus();
+      return;
+    }
     check((n) => n + 1);
     if (
       !target ||
@@ -251,10 +271,10 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
       <div className="rule-heading">
         <h3>{t(locale, 'app.rules.samples')}</h3>
         {hint(table?.unmatched)}
-        {samples.length > 0 && (
+        {count > 0 && (
           <small role="status" data-failed={!!failed}>
             {tf(locale, failed ? 'app.rules.failed' : 'app.rules.passed', {
-              count: String(failed || samples.length),
+              count: String(failed || count),
             })}
           </small>
         )}
@@ -275,27 +295,31 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
         </div>
       )}
       {samples.map((s, i) => (
-        <div key={i} className="rule-case">
+        <div
+          key={i}
+          className="rule-case"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setEditingSample(undefined);
+          }}
+        >
           <span>{i + 1}</span>
           <input
-            required
+            ref={(node) => {
+              inputs.current[i] = node;
+            }}
+            aria-required="true"
+            aria-invalid={missing === s}
             className="panel-input"
             aria-label={label('input', i)}
             value={s.input}
-            onChange={(e) =>
-              change(samples.map((v, j) => (i === j ? { ...v, input: e.target.value } : v)))
-            }
+            onChange={(e) => editSample(i, { input: e.target.value })}
           />
           <input
             className="panel-input"
             aria-label={label('expected', i)}
-            aria-invalid={!table?.actual[i] || s.expectedOutput !== table.actual[i]}
+            aria-invalid={mismatch(s, i)}
             value={s.expectedOutput}
-            onChange={(e) =>
-              change(
-                samples.map((v, j) => (i === j ? { ...v, expectedOutput: e.target.value } : v)),
-              )
-            }
+            onChange={(e) => editSample(i, { expectedOutput: e.target.value })}
           />
           <input
             className="panel-input"
@@ -307,12 +331,18 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
             variant="subtle"
             size="compact"
             aria-label={t(locale, 'app.directory.delete') + ' ' + (i + 1)}
-            onClick={() => change(samples.filter((_, j) => i !== j))}
+            onClick={() => {
+              setEditingSample(undefined);
+              change(samples.filter((_, j) => i !== j));
+            }}
           >
             {t(locale, 'app.directory.delete')}
           </PanelButton>
         </div>
       ))}
+      {missing && samples.includes(missing) && (
+        <p role="alert">{t(locale, 'app.rules.missingSample')}</p>
+      )}
       {!table && attempt > 0 && <p role="alert">{t(locale, 'app.rules.invalid')}</p>}
       {required.length > 0 && (
         <DesktopCustomFields

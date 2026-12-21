@@ -42,12 +42,18 @@ export function conversionOptions(db: Db, id: string): ConversionOptions {
   if (!host || host.manuscriptId !== input.manuscriptId) throw Error('invalid conversion host');
   const rows = db
     .prepare(
-      `SELECT m.language_id,l.name_json,m.orthography_id FROM layer_languages m JOIN languages l ON l.id=m.language_id WHERE m.layer_id=? ORDER BY m.sort_order`,
+      `SELECT m.language_id,l.name_json,m.orthography_id,o.name_json AS source_name FROM layer_languages m JOIN languages l ON l.id=m.language_id LEFT JOIN orthographies o ON o.id=m.orthography_id WHERE m.layer_id=? ORDER BY m.sort_order`,
     )
-    .all(id) as { language_id: string; name_json: string; orthography_id: string | null }[];
+    .all(id) as {
+    language_id: string;
+    name_json: string;
+    source_name: string | null;
+    orthography_id: string | null;
+  }[];
   const members = rows.map((r) => ({
     languageId: r.language_id,
     languageName: readStringMap(r.name_json),
+    ...(r.source_name === null ? {} : { sourceName: readStringMap(r.source_name) }),
   }));
   const choices =
     db.prepare(`SELECT a.name_json AS src,b.name_json AS dest,b.id,t.id AS bridge,b.normalization_json AS norm,t.id IS x.bridge_id AS preferred

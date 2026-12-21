@@ -314,7 +314,7 @@
     "units.setCertainty": ["units.setCertainty|manual|desktop:call"],
     "units.setManySkipProcessing": ["units.setManySkipProcessing|mixed|desktop:call"],
     "units.setSkipProcessing": ["units.setSkipProcessing|independent|desktop:call"],
-    "units.split": ["units.split|cut|desktop:call"],
+    "units.split": ["units.split|cut|desktop:call", "units.split|direct|desktop:call"],
     "units.splitPreview": ["units.splitPreview|body|desktop:call"],
     "units.undo": ["units.undo|undo|desktop:call"],
     "units.undoText": ["units.undoText|undo|desktop:call"],
@@ -1656,6 +1656,15 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.notes.ts"
+    },
+    "units.split|direct|desktop:call": {
+      "method": "units.split",
+      "branch": "direct",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.split.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
     },
     "units.split|cut|desktop:call": {
       "method": "units.split",
@@ -3066,6 +3075,66 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/unitSplitFields.ts#splitFieldPlan.definitions|domain-call:requireDefinition": {
+      "count": 1,
+      "cases": ["units.splitPreview|body|desktop:call", "units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplitFields.ts#splitFieldPlan|domain-call:assertDefinitionValue": {
+      "count": 1,
+      "cases": ["units.splitPreview|body|desktop:call"]
+    },
+    "src/db/desktop/unitSplitFields.ts#rightValues|domain-call:assertDefinitionValue": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/conversion.ts#conversionOptions.members.sourceName|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["layers.conversionOptions|source|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write.splitIds|domain-call:splitTargets": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write.splitIds|domain-call:unitTreeTimes": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write.priorMissing|domain-call:missingFields": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write.rightFieldValues|domain-call:rightValues": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitUnit.write|domain-call:missingFields": {
+      "count": 2,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitOne|commit:run": {
+      "count": 15,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitOne|sql:prepare:8b39ceb3c3da": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitOne|sql:prepare:2c2681e48a52": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitOne|domain-call:writeUnitFieldValues": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplitTextPlan.ts#splitTextPreview.tree|domain-call:unitTreeTimes": {
+      "count": 1,
+      "cases": ["units.splitPreview|body|desktop:call"]
+    },
+    "src/db/desktop/unitSplitTextPlan.ts#splitTextPreview.fields|domain-call:splitFieldPlan": {
+      "count": 1,
+      "cases": ["units.splitPreview|body|desktop:call"]
+    },
     "src/db/desktop/unitEdges.ts#treeStillMatches|domain-call:readRemovedUnit": {
       "count": 1,
       "cases": [

@@ -36,7 +36,11 @@ export type ConversionOptions = {
   sourceLabels?: { source: Record<string, string>; target: Record<string, string> }[];
   sourceInputName?: Record<string, string>;
   source?: import('./conversionSource').ConversionSource | null;
-  members: { languageId: string; languageName: Record<string, string> }[];
+  members: {
+    sourceName?: Record<string, string>;
+    languageId: string;
+    languageName: Record<string, string>;
+  }[];
   inputName: Record<string, string>;
   hostName: Record<string, string>;
   updatedAt: string;

@@ -340,10 +340,6 @@
 .info-workspace .scheme-title {
   flex: 0 1 320px;
 }
-.info-workspace .scheme-profile .directory-language-heading > select {
-  max-width: 100%;
-  width: auto;
-}
 .info-workspace .scheme-catalog {
   position: sticky;
   top: 0;

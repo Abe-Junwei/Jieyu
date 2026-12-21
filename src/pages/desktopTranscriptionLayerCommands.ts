@@ -153,7 +153,7 @@ export function layerCommandItems(input: {
   ) {
     items.push({ id: 'hosts', label: t(input.locale, 'app.desktopTranscription.layerHostsMenu') });
   }
-  const blocked = orthographyDeletionBlocked(layer.id, input.layers, input.links);
+  const blocked = layerDeletionImpact(layer.id, input.layers, input.links).dependents.length > 0;
   const disabled = blocked
     ? { disabledReason: t(input.locale, 'app.desktopTranscription.orthographyDeleteBlocked') }
     : {};
@@ -168,7 +168,6 @@ export function layerCommandItems(input: {
     });
   }
   items.push({
-    ...disabled,
     id: 'delete',
     label: t(input.locale, 'app.desktopTranscription.layerDelete'),
     danger: true,
@@ -239,23 +238,39 @@ export function layerCreateParams(input: {
   };
 }
 
-export function orthographyDeletionBlocked(
-  layerId: string,
-  layers: readonly {
+/** Match descendantIds across both parent and host edges, including shared children. */
+export function layerDeletionImpact<
+  T extends {
     id: string;
+    parentId?: string | null;
     contentType?: string;
     tierType?: string | undefined;
     modality?: string | undefined;
-  }[],
-  links: readonly { layerId: string; hostLayerId: string }[],
-): boolean {
-  return layers.some(
+  },
+>(id: string, layers: readonly T[], links: readonly { layerId: string; hostLayerId: string }[]) {
+  const children = new Map<string, Set<string>>();
+  const add = (parent: string, child: string) => {
+    const group = children.get(parent) ?? new Set<string>();
+    group.add(child);
+    children.set(parent, group);
+  };
+  for (const layer of layers) if (layer.parentId) add(layer.parentId, layer.id);
+  for (const link of links) add(link.hostLayerId, link.layerId);
+  const affected = new Set([id]);
+  for (const parent of affected)
+    for (const child of children.get(parent) ?? []) affected.add(child);
+  const linked = new Set(
+    links.filter((link) => affected.has(link.hostLayerId)).map((link) => link.layerId),
+  );
+  const dependents = layers.filter(
     (layer) =>
+      layer.id !== id &&
+      linked.has(layer.id) &&
       layer.contentType === 'transcription' &&
       layer.tierType === 'symbolic-association' &&
-      layer.modality !== 'audio' &&
-      links.some((link) => link.layerId === layer.id && link.hostLayerId === layerId),
+      layer.modality !== 'audio',
   );
+  return { childrenCount: affected.size - 1, dependents };
 }
 
 export interface HostsInput {

@@ -143,7 +143,7 @@ it('explains the anchor deletion block and does not offer translation relations 
   expect(
     layerCommandItems({ ...input, layerId: 'ipa' }).find((row) => row.id === 'delete')
       ?.disabledReason,
-  ).toContain('请先删除');
+  ).toBeUndefined();
   expect(
     layerCommandItems({ ...input, layerId: 'spelling' }).some((row) => row.id === 'hosts'),
   ).toBe(false);

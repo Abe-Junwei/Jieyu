@@ -41,11 +41,6 @@ export function useDirectorySave(
       const result = await write(operationId);
       setRetrySave(null);
       await model.refreshDirectory(result?.revision ?? snapshot.revision);
-      if (result?.switched) {
-        model.setRecordOpen(false);
-        focus(detailRef, '[role=switch]');
-        return 'saved';
-      }
       if (result?.rulesSaved) showToast(t(locale, `app.rules.${result.rulesSaved}`), 'success');
       saved(result);
       return 'saved';

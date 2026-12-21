@@ -24,7 +24,8 @@ import {
   replayClearAlignment,
   type ClearAlignmentUndo,
 } from './unitAlignment';
-import { splitTextPreview, checkUntimedSplit } from './unitSplitTextPlan';
+import { unitTreeTimes } from './unitTimeTree';
+import { splitTextPreview, checkUntimedSplit, splitTargets } from './unitSplitTextPlan';
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
 import { temporaryOrder } from './unitOrder';
 import { checkFormalCuts, type FormalCut } from './unitSplitTextPlan';
@@ -37,7 +38,8 @@ import {
   analysisGraphNodeIds,
   readAnalysisMaterial,
 } from './analysisCandidates';
-import { missingFields } from './customFields';
+import { rightValues } from './unitSplitFields';
+import { missingFields, writeUnitFieldValues } from './customFields';
 import { textAudioCount } from './unitTextAudios';
 import { assertUnitTextRoleFree, readStoredUnit, type Unit } from './units';
 import {
@@ -51,8 +53,6 @@ import {
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
-const MIN_SPLIT_MS = 10;
-
 export interface UnitSplitPreset {
   oldId: string;
   leftId: string;
@@ -60,6 +60,8 @@ export interface UnitSplitPreset {
 }
 
 export interface UnitSplitUndo {
+  automatic: boolean;
+  rightFieldValues: Record<string, Record<string, unknown>>;
   recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearedAlignment?: ClearAlignmentUndo;
@@ -134,6 +136,7 @@ interface TextRow {
 }
 
 export interface UnitSplitInput {
+  rightFieldValues?: Record<string, Record<string, unknown>>;
   recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearAlignment?: boolean;
@@ -153,6 +156,8 @@ export interface UnitSplitInput {
 }
 
 interface SplitAccum {
+  automatic: boolean;
+  rightFieldValues: Record<string, Record<string, unknown>>;
   recordChoices: SplitRecordChoice[];
   operationId: string;
   time: number | null;
@@ -178,25 +183,43 @@ export function splitUnit(
   const write = db.transaction(() => {
     rejectPendingUnitEdit(db, input.unitId);
     let root = liveUnit(db, input.unitId);
+    // Explicit text operations retain their own history protocol. A plain split never edits text.
+    const automatic =
+      input.cutIndex === undefined &&
+      input.rawInput === undefined &&
+      input.formalCuts === undefined &&
+      input.childSplitIndex === undefined &&
+      input.recordChoices === undefined &&
+      input.recipientSide === undefined;
+    if (
+      input.baseline !== undefined &&
+      input.baseline !== splitTextPreview(db, root.id, input.time).baseline
+    )
+      throw Error('split base changed');
+    if (input.rightFieldValues !== undefined && input.baseline === undefined && !input.presets)
+      throw Error('split base changed');
+    const splitIds = splitTargets(unitTreeTimes(db, [root.id]), root.id, input.time);
+    // A field added after creation can leave a historical gap. Only newly broken
+    // requirements block the retained left half. Every new right half must be complete.
+    const priorMissing = new Map(
+      splitIds.map((id) => [id, new Set(missingFields(db, 'unit', id))]),
+    );
+    const rightFieldValues =
+      input.presets && input.rightFieldValues
+        ? input.rightFieldValues
+        : rightValues(db, splitIds, input.rightFieldValues);
     const recordChoices = input.recordChoices ?? [];
     const selection = readRecipients(db, root.id);
     const owns =
       selection.parentUnitId === null &&
       (selection.audience !== null || selection.recipientIds.length > 0);
-    if (owns !== (input.recipientSide !== undefined))
+    if (!automatic && owns !== (input.recipientSide !== undefined))
       throw Error('split recipient choice required');
-    if (
-      (owns || recordChoices.length > 0) &&
-      input.baseline !== splitTextPreview(db, root.id, input.time).baseline
-    )
+    if (!automatic && (owns || recordChoices.length > 0) && input.baseline === undefined)
       throw new Error('split record base changed');
     let clearedAlignment: ClearAlignmentUndo | undefined;
     if (input.clearAlignment === true) {
-      if (
-        input.time !== undefined ||
-        input.baseline === undefined ||
-        splitTextPreview(db, root.id).baseline !== input.baseline
-      )
+      if (input.time !== undefined || input.baseline === undefined)
         throw new Error('split base changed');
       const owner = db
         .prepare(
@@ -216,21 +239,19 @@ export function splitUnit(
       AND layers.tier_type = 'symbolic-association' AND layers.modality = 'text' LIMIT 1`,
       )
       .get(root.layer_id);
-    if (sharedOrthography !== undefined && input.formalCuts === undefined) {
+    if (!automatic && sharedOrthography !== undefined && input.formalCuts === undefined) {
       throw new Error('shared split requires confirmation');
     }
     if (input.time === undefined) {
-      checkUntimedSplit(
-        db,
-        root,
-        input.childSplitIndex,
-        input.clearAlignment === true ? splitTextPreview(db, root.id).baseline : input.baseline,
-      );
-    } else if (root.start_ms === null || root.end_ms === null) {
-      throw new Error('split point is outside the unit');
-    } else {
-      assertMargins(root.start_ms, root.end_ms, input.time);
-      assertDescendants(db, root.id, input.time);
+      if (automatic && (root.start_ms !== null || root.end_ms !== null))
+        throw Error('timed unit needs a time split');
+      if (!automatic)
+        checkUntimedSplit(
+          db,
+          root,
+          input.childSplitIndex,
+          input.clearAlignment === true ? splitTextPreview(db, root.id).baseline : input.baseline,
+        );
     }
     const textLayerId = input.textLayerId ?? root.layer_id;
     const formal =
@@ -246,15 +267,16 @@ export function splitUnit(
             input.time,
             input.presets !== undefined,
           );
-    const source =
-      formal === undefined
+    const source = automatic
+      ? (textsOf(db, root.id).find((t) => t.layer_id === root.layer_id)?.body ?? '')
+      : formal === undefined
         ? sourceText(db, root.id, textLayerId, input.rawInput, input.presets !== undefined)
         : (formal.layers.find((row) => row.layerId === textLayerId)?.body ?? '');
     const formalIndex = input.formalCuts?.find((row) => row.layerId === textLayerId)?.cutIndex;
     const cutIndex = formalIndex ?? input.cutIndex ?? source.length;
     if (
       !isUtf16Boundary(source, cutIndex) ||
-      (input.time === undefined && (cutIndex <= 0 || cutIndex >= source.length))
+      (!automatic && input.time === undefined && (cutIndex <= 0 || cutIndex >= source.length))
     )
       throw new Error('split text point is outside the text');
     const place = manuscriptOf(db, root.id);
@@ -268,6 +290,8 @@ export function splitUnit(
       requested.unshift({ oldId: root.id, leftId: input.leftId, rightId: input.rightId });
     }
     const accum: SplitAccum = {
+      automatic,
+      rightFieldValues,
       operationId,
       recordChoices,
       ...(input.childSplitIndex === undefined ? {} : { childSplitIndex: input.childSplitIndex }),
@@ -289,6 +313,15 @@ export function splitUnit(
       parentLeft: root.parent_unit_id,
       parentRight: root.parent_unit_id,
     });
+    for (const { oldId, leftId, rightId } of accum.presets) {
+      const prior = priorMissing.get(oldId);
+      if (
+        !prior ||
+        missingFields(db, 'unit', leftId).some((id) => !prior.has(id)) ||
+        missingFields(db, 'unit', rightId).length > 0
+      )
+        throw Error('unit is missing a required field');
+    }
     if (owns) {
       if (input.recipientSide !== 'right') writeRecipients(db, split.leftId, selection);
       if (input.recipientSide !== 'left') writeRecipients(db, split.rightId, selection);
@@ -319,6 +352,8 @@ export function splitUnit(
       left,
       right,
       undo: {
+        automatic,
+        rightFieldValues,
         ...(clearedAlignment ? { clearedAlignment } : {}),
         operationId,
         manuscriptId: place.manuscriptId,
@@ -411,7 +446,11 @@ function splitOne(
   const preset = presetFor(accum.requested, unit.id);
   const removed = readRemovedUnit(db, unit.id);
   accum.removed.push(removed);
-  accum.textDrafts.push(...textDraftsOf(db, unit.id));
+  const drafts = textDraftsOf(db, unit.id);
+  if (accum.automatic)
+    for (const draft of drafts)
+      sourceText(db, unit.id, draft.layer_id, undefined, accum.requested.length > 0);
+  accum.textDrafts.push(...drafts);
   accum.saveReceipts.push(...receiptsOf(db, unit.id));
   const texts = textsOf(db, unit.id);
   const transcription = texts.find(
@@ -472,7 +511,10 @@ function splitOne(
     now,
   });
   writeMaps(db, accum.operationId, unit.id, leftId, rightId, now);
-  if (accum.formalCuts !== undefined && accum.removed.length === 1) {
+  if (accum.automatic) {
+    // Keep text identities and dependent records, including drafts and ranges, intact.
+    db.prepare('UPDATE unit_texts SET unit_id=? WHERE unit_id=?').run(leftId, unit.id);
+  } else if (accum.formalCuts !== undefined && accum.removed.length === 1) {
     for (const row of texts) {
       const index =
         accum.formalCuts.find((item) => item.layerId === row.layer_id)?.cutIndex ?? row.body.length;
@@ -486,7 +528,8 @@ function splitOne(
       );
     }
   } else moveTexts(db, leftId, rightId, texts, cut, now);
-  writeSplitRecords(db, removed, leftId, rightId, accum.recordChoices, splitTextId);
+  if (!accum.automatic)
+    writeSplitRecords(db, removed, leftId, rightId, accum.recordChoices, splitTextId);
   moveDrafts(
     db,
     unit.id,
@@ -495,7 +538,7 @@ function splitOne(
     cut.textLayerId,
     unit.start_ms,
     unit.end_ms,
-    cut.consumeTextDraft !== false,
+    !accum.automatic && cut.consumeTextDraft !== false,
   );
   db.prepare('UPDATE text_save_receipts SET unit_id = ? WHERE unit_id = ?').run(leftId, unit.id);
   if (!keepGraph && unit.analysis_graph_json !== null) {
@@ -525,19 +568,21 @@ function splitOne(
     leftId,
     unit.id,
   );
-  copyUnitFields(db, unit.id, leftId, rightId);
+  db.prepare(
+    "UPDATE custom_field_values SET target_id=? WHERE target_type='unit' AND target_id=?",
+  ).run(leftId, unit.id);
+  writeUnitFieldValues(db, rightId, accum.rightFieldValues[unit.id]);
   for (const [index, child] of children.entries()) {
     const row = liveUnit(db, child.id);
-    if (textOnly) {
+    if (textOnly || row.start_ms === null || row.end_ms === null) {
       accum.reparents.push({ id: row.id, parentId: unit.id });
       db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(
-        index < (accum.childSplitIndex ?? 0) ? leftId : rightId,
+        accum.automatic || !textOnly || index < (accum.childSplitIndex ?? 0) ? leftId : rightId,
         row.id,
       );
       continue;
     }
-    if (row.start_ms === null || row.end_ms === null)
-      throw new Error('unit has an untimed descendant');
+
     if (accum.time !== null && row.end_ms <= accum.time) {
       accum.reparents.push({ id: row.id, parentId: unit.id });
       db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(leftId, row.id);
@@ -759,32 +804,6 @@ function moveDrafts(
   }
 }
 
-function copyUnitFields(db: SqliteDatabase, oldId: string, leftId: string, rightId: string): void {
-  const rows = db
-    .prepare(
-      `SELECT definition_id, value_json, updated_at
-       FROM custom_field_values WHERE target_type = 'unit' AND target_id = ?`,
-    )
-    .all(oldId) as { definition_id: string; value_json: string; updated_at: string }[];
-  const insert = db.prepare(
-    `INSERT INTO custom_field_values (definition_id, target_type, target_id, value_json, updated_at)
-     VALUES (?, 'unit', ?, ?, ?)`,
-  );
-  for (const row of rows) {
-    insert.run(row.definition_id, leftId, row.value_json, row.updated_at);
-    insert.run(row.definition_id, rightId, row.value_json, row.updated_at);
-  }
-  db.prepare(`DELETE FROM custom_field_values WHERE target_type = 'unit' AND target_id = ?`).run(
-    oldId,
-  );
-  if (
-    missingFields(db, 'unit', leftId).length > 0 ||
-    missingFields(db, 'unit', rightId).length > 0
-  ) {
-    throw new Error('unit is missing a required field');
-  }
-}
-
 function sourceText(
   db: SqliteDatabase,
   unitId: string,
@@ -816,32 +835,6 @@ function assertTimeDrafts(
   for (const row of rows) {
     if (row.edge === 'start' && row.base_ms !== startMs) throw new Error('time draft conflicts');
     if (row.edge === 'end' && row.base_ms !== endMs) throw new Error('time draft conflicts');
-  }
-}
-
-function assertDescendants(db: SqliteDatabase, unitId: string, time: number): void {
-  const rows = db
-    .prepare(
-      `WITH RECURSIVE kids AS (
-         SELECT id, start_ms, end_ms FROM units WHERE parent_unit_id = ?
-         UNION ALL
-         SELECT units.id, units.start_ms, units.end_ms
-         FROM units JOIN kids ON units.parent_unit_id = kids.id
-       )
-       SELECT start_ms, end_ms FROM kids`,
-    )
-    .all(unitId) as { start_ms: number | null; end_ms: number | null }[];
-  for (const row of rows) {
-    if (row.start_ms === null || row.end_ms === null) {
-      throw new Error('unit has an untimed descendant');
-    }
-    if (row.start_ms < time && row.end_ms > time) assertMargins(row.start_ms, row.end_ms, time);
-  }
-}
-
-function assertMargins(startMs: number, endMs: number, time: number): void {
-  if (time - startMs < MIN_SPLIT_MS || endMs - time < MIN_SPLIT_MS) {
-    throw new Error('split point is outside the unit');
   }
 }
 
