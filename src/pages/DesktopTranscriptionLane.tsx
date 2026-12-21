@@ -1,7 +1,7 @@
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
-import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
+import { QingEmpty } from '../components/QingEmpty';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
@@ -64,11 +64,8 @@ import { speakerMenuProps } from './desktopSpeakerLanes';
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
 export type { WaveSkip, WaveCreate } from './desktopTranscriptionLaneProps';
 export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
-  const showLayersArt =
-    useQingEmpty() &&
-    !props.hideIllustration &&
-    props.allLayers?.length === 0 &&
-    !props.filterActive;
+  const emptyLayerList =
+    !props.hideIllustration && props.allLayers?.length === 0 && !props.filterActive;
   const toast = useToast();
   const [editing, setEditing] = useState<LayerCardRef | null>(null);
   useEffect(() => {
@@ -683,16 +680,16 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
           <div className="desktop-tx-no-layers__body">
             <DesktopEmptyState
-              icon={showLayersArt ? <QingEmpty scene="layers" /> : null}
+              icon={emptyLayerList ? <QingEmpty scene="layers" /> : null}
               title={t(
                 props.locale,
-                showLayersArt
+                emptyLayerList
                   ? 'app.qingEmpty.layers.title'
                   : 'app.desktopTranscription.contextEmptyLayers',
               )}
               description={t(
                 props.locale,
-                showLayersArt
+                emptyLayerList
                   ? 'app.qingEmpty.layers.hint'
                   : 'app.desktopTranscription.noLayerMessage',
               )}

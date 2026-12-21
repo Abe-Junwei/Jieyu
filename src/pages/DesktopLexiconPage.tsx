@@ -1,4 +1,4 @@
-import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
+import { QingEmpty } from '../components/QingEmpty';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
@@ -18,14 +18,13 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   const shown = filterDesktopLexemes(lexicon.entries, query);
   const editing = lexicon.creating || lexicon.selectedId.length > 0;
 
-  const qing = useQingEmpty();
   const showEmpty = shown.length === 0 && lexicon.entriesLoaded && !editing && !lexicon.error;
   const createButton = (
     <PanelButton type="button" onClick={lexicon.beginCreate}>
       {t(locale, 'workspace.annotation.lexemeCreate')}
     </PanelButton>
   );
-  if (qing && lexicon.sessionId === null) {
+  if (lexicon.sessionId === null) {
     return (
       <section className="desktop-project-read">
         <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
@@ -36,7 +35,6 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
-      {lexicon.sessionId === null ? <DesktopClosedProject /> : null}
       {lexicon.error.length > 0 ? <p role="alert">{lexicon.error}</p> : null}
       <input
         className="input"
@@ -46,8 +44,7 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           setQuery(event.currentTarget.value);
         }}
       />
-      {!qing && shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
-      {qing && showEmpty ? (
+      {showEmpty ? (
         query.trim() ? (
           <QingEmpty scene="search" variant="generic" copy>
             {createButton}
@@ -71,7 +68,7 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
           </li>
         ))}
       </ul>
-      {!(qing && showEmpty) && createButton}
+      {!showEmpty && (lexicon.entriesLoaded || lexicon.error || editing) && createButton}
       {editing ? (
         <>
           <input

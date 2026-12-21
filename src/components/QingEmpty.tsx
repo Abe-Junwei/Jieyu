@@ -32,6 +32,7 @@ const art = import.meta.glob<string>('../assets/qing-empty/*.svg', {
   import: 'default',
 });
 
+// Both palettes share the copy, actions and title anchor. Only Qing mounts the SVG.
 export function QingEmptyLayout({
   art,
   title,
@@ -80,8 +81,7 @@ export function QingEmpty({
 }: Props) {
   const enabled = useQingEmpty();
   const locale = useLocale();
-  if (!enabled) return null;
-  const illustration = (
+  const illustration = enabled ? (
     <img
       className={`qing-empty-art ${copy ? '' : className}`}
       data-qing-empty={scene}
@@ -91,7 +91,7 @@ export function QingEmpty({
       width={width}
       height={Math.round((width * 230) / 360)}
     />
-  );
+  ) : null;
   if (!copy) return illustration;
   const key = variant === 'people' ? 'peopleSearch' : (variant ?? copyScene);
   return (

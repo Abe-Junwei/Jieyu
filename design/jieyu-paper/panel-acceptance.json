@@ -2,9 +2,9 @@
   {
     "scope": "qing-welcome",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:00.119Z",
+    "capturedAt": "2026-12-21T11:02:58.005Z",
     "light": {
-      "image": "6b2e58650f7ec61e",
+      "image": "085ad834d19462a9",
       "focused": 9
     },
     "dark": {
@@ -13,15 +13,30 @@
     },
     "files": {
       "src/DesktopApp.tsx": "0a64e96dc0ef9578",
-      "src/pages/DesktopRecentProjectsPage.tsx": "436dafe89e40b5ce"
+      "src/pages/DesktopRecentProjectsPage.tsx": "ff626ca9918b84e7"
     },
     "keyboard": "首页新建、打开按钮可获焦。",
-    "error": "已有最近记录、项目不可用时不显示首次使用插画。"
+    "error": "已有最近记录、项目不可用时不显示首次使用插画。",
+    "related": [
+      {
+        "scope": "ink-welcome",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:02:57.774Z",
+        "light": {
+          "image": "e540147163776472",
+          "focused": 9
+        },
+        "dark": {
+          "image": "9cde373fda249563",
+          "focused": 9
+        }
+      }
+    ]
   },
   {
     "scope": "qing-trash",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:00.936Z",
+    "capturedAt": "2026-12-21T11:02:59.969Z",
     "light": {
       "image": "27d1cf37c65b4edb",
       "focused": 11
@@ -39,7 +54,7 @@
       {
         "scope": "qing-backup",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:53:00.670Z",
+        "capturedAt": "2026-12-21T11:02:59.334Z",
         "light": {
           "image": "87de05b5de6dae81",
           "focused": 11
@@ -48,15 +63,28 @@
           "image": "aba65c1918efcb32",
           "focused": 11
         }
+      },
+      {
+        "scope": "ink-trash",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:02:59.725Z",
+        "light": {
+          "image": "23a4d6a72c6635de",
+          "focused": 11
+        },
+        "dark": {
+          "image": "4a29efe906056e8c",
+          "focused": 11
+        }
       }
     ]
   },
   {
     "scope": "qing-project",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:02.658Z",
+    "capturedAt": "2026-12-21T11:03:02.731Z",
     "light": {
-      "image": "b03679ca489ce375",
+      "image": "a10f94b523391540",
       "focused": 19
     },
     "dark": {
@@ -65,7 +93,7 @@
     },
     "files": {
       "src/pages/DesktopDashboardManuscripts.tsx": "3cfa1f7564285008",
-      "src/pages/DesktopCollectionState.tsx": "47cba5da22ee83b7",
+      "src/pages/DesktopCollectionState.tsx": "767b07fefa00a116",
       "src/pages/DesktopDashboardPage.tsx": "92d03f6d5172b6aa",
       "src/styles/pages/desktop-dashboard.css": "2362ae3db34e3d31"
     },
@@ -239,15 +267,28 @@
             }
           }
         ]
+      },
+      {
+        "scope": "ink-project",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:02.468Z",
+        "light": {
+          "image": "d5f36402d049d9c0",
+          "focused": 19
+        },
+        "dark": {
+          "image": "2d3acf92e87ea839",
+          "focused": 19
+        }
       }
     ]
   },
   {
     "scope": "qing-assets",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:02.925Z",
+    "capturedAt": "2026-12-21T11:03:03.290Z",
     "light": {
-      "image": "a129af81fcb306e5",
+      "image": "9e4db5a79d54febc",
       "focused": 20
     },
     "dark": {
@@ -258,19 +299,34 @@
       "src/pages/DesktopProjectAssets.tsx": "a2ec48ea2547f835"
     },
     "keyboard": "项目资料页签和导入按钮可获焦。",
-    "error": "支持区分零资料与筛选未命中，导入后出现资料卡。"
+    "error": "支持区分零资料与筛选未命中，导入后出现资料卡。",
+    "related": [
+      {
+        "scope": "ink-assets",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:03.045Z",
+        "light": {
+          "image": "9872b63cce5e98c5",
+          "focused": 20
+        },
+        "dark": {
+          "image": "d75d6a4de443e0fb",
+          "focused": 20
+        }
+      }
+    ]
   },
   {
     "scope": "qing-missing",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:03.376Z",
+    "capturedAt": "2026-12-21T11:03:04.494Z",
     "light": {
       "image": "ae5e51e3747e4174",
-      "focused": 4
+      "focused": 3
     },
     "dark": {
       "image": "3bb968109f0f7659",
-      "focused": 4
+      "focused": 3
     },
     "files": {
       "src/pages/DesktopAssetPreview.tsx": "3b80e6a7d24ba018"
@@ -333,15 +389,28 @@
             }
           }
         ]
+      },
+      {
+        "scope": "ink-missing",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:04.110Z",
+        "light": {
+          "image": "63a8062cff40dbe9",
+          "focused": 4
+        },
+        "dark": {
+          "image": "eea5306990f1978f",
+          "focused": 3
+        }
       }
     ]
   },
   {
     "scope": "qing-orthography",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:03.791Z",
+    "capturedAt": "2026-12-21T11:03:05.353Z",
     "light": {
-      "image": "da35a9f16d281e33",
+      "image": "13c4818e64aea8c2",
       "focused": 17
     },
     "dark": {
@@ -349,17 +418,32 @@
       "focused": 17
     },
     "files": {
-      "src/pages/SchemeCatalog.tsx": "73e42b1d5a5fd9fc"
+      "src/pages/SchemeCatalog.tsx": "26126bb640631a8a"
     },
     "keyboard": "语言树与新建正字法保留键盘焦点。",
-    "error": "按语言判断空状态，其他语言的方案不占当前列表。"
+    "error": "按语言判断空状态，其他语言的方案不占当前列表。",
+    "related": [
+      {
+        "scope": "ink-orthography",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:05.054Z",
+        "light": {
+          "image": "bb827c2026f4817a",
+          "focused": 17
+        },
+        "dark": {
+          "image": "4e0336cbc390c5ef",
+          "focused": 17
+        }
+      }
+    ]
   },
   {
     "scope": "qing-people",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:04.060Z",
+    "capturedAt": "2026-12-21T11:03:06.055Z",
     "light": {
-      "image": "ee7fb191d394bacb",
+      "image": "681f139159454096",
       "focused": 17
     },
     "dark": {
@@ -367,7 +451,7 @@
       "focused": 17
     },
     "files": {
-      "src/pages/ParticipantWorkspace.tsx": "5610183cb943c93f"
+      "src/pages/ParticipantWorkspace.tsx": "7bd37b9dc6af9cd8"
     },
     "keyboard": "目录搜索、新建操作可获焦，宽窄窗复用同一按钮。",
     "error": "过滤无匹配可清空搜索，进入草稿时移除空态。",
@@ -405,14 +489,27 @@
       {
         "scope": "qing-people-narrow",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:53:04.318Z",
+        "capturedAt": "2026-12-21T11:03:07.109Z",
         "light": {
-          "image": "f72102aee120e2d1",
+          "image": "d951a76b5d2a2aae",
           "focused": 9
         },
         "dark": {
           "image": "06139cfa721908f3",
           "focused": 9
+        }
+      },
+      {
+        "scope": "ink-people",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:05.734Z",
+        "light": {
+          "image": "3ed982c79a44dbdf",
+          "focused": 17
+        },
+        "dark": {
+          "image": "0785d9fd971d0308",
+          "focused": 17
         }
       }
     ]
@@ -420,9 +517,9 @@
   {
     "scope": "qing-readonly",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:33.909Z",
+    "capturedAt": "2026-12-21T11:03:04.526Z",
     "light": {
-      "image": "fcdb66284e197066",
+      "image": "0b8a410d3b2633f0",
       "focused": 16
     },
     "dark": {
@@ -430,7 +527,7 @@
       "focused": 16
     },
     "files": {
-      "src/pages/ProjectParticipants.tsx": "ab39a05c24c3f0a3"
+      "src/pages/ProjectParticipants.tsx": "10109eb64e8dd155"
     },
     "keyboard": "只读回退保留搜索输入框的焦点。",
     "error": "显式关闭档案编辑后不提供新建提示和按钮。",
@@ -464,15 +561,28 @@
             }
           }
         ]
+      },
+      {
+        "scope": "ink-readonly",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:04.135Z",
+        "light": {
+          "image": "2aa4a5492960130a",
+          "focused": 16
+        },
+        "dark": {
+          "image": "8214bed9d2dc88d0",
+          "focused": 16
+        }
       }
     ]
   },
   {
     "scope": "qing-bridge",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:06.567Z",
+    "capturedAt": "2026-12-21T11:03:10.984Z",
     "light": {
-      "image": "569ea369bb50f5cc",
+      "image": "05e751a8c4e575ab",
       "focused": 3
     },
     "dark": {
@@ -483,22 +593,37 @@
       "src/pages/DesktopCatalogPage.tsx": "962a9a93356b84aa"
     },
     "keyboard": "独立目录沿用导航控件焦点，图像不进入 Tab 顺序。",
-    "error": "目录读取失败不显示无规则插画。"
+    "error": "目录读取失败不显示无规则插画。",
+    "related": [
+      {
+        "scope": "ink-bridge",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:10.721Z",
+        "light": {
+          "image": "35e66e4146f9745b",
+          "focused": 3
+        },
+        "dark": {
+          "image": "cd78d57f6a354c2f",
+          "focused": 3
+        }
+      }
+    ]
   },
   {
     "scope": "qing-dictionary",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:05.388Z",
+    "capturedAt": "2026-12-21T11:03:08.521Z",
     "light": {
-      "image": "863d5f36ddadf966",
+      "image": "8531e8fd86e90cab",
       "focused": 7
     },
     "dark": {
-      "image": "54892f0bfa9ce153",
+      "image": "a3d294a0b32c8663",
       "focused": 7
     },
     "files": {
-      "src/pages/DesktopLexiconPage.tsx": "6d116abbfaba4c85"
+      "src/pages/DesktopLexiconPage.tsx": "0987d2dda17c43f7"
     },
     "keyboard": "词典搜索及新建词条可用键盘聚焦。",
     "error": "加载与编辑草稿期间不提示空词典。",
@@ -517,23 +642,36 @@
           "image": "627d716fbd5a8366",
           "focused": 3
         }
+      },
+      {
+        "scope": "ink-dictionary",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:08.281Z",
+        "light": {
+          "image": "1c6951cc2b7c9579",
+          "focused": 7
+        },
+        "dark": {
+          "image": "979ea79fb033477b",
+          "focused": 7
+        }
       }
     ]
   },
   {
     "scope": "qing-annotation",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:05.638Z",
+    "capturedAt": "2026-12-21T11:03:09.023Z",
     "light": {
-      "image": "80779218c53e0cf0",
+      "image": "a9c070f50dee3e64",
       "focused": 5
     },
     "dark": {
-      "image": "05c7cc5b95b4e437",
+      "image": "2cc2b5622db27f2b",
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopAnnotationPage.tsx": "af962b8d343b6705"
+      "src/pages/DesktopAnnotationPage.tsx": "62262b63d935d4fb"
     },
     "keyboard": "保留标注与文稿选择的焦点顺序。",
     "error": "区分未打开项目、没有稿件与稿内尚无句段。",
@@ -541,9 +679,9 @@
       {
         "scope": "qing-closed",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:53:00.390Z",
+        "capturedAt": "2026-12-21T11:02:58.580Z",
         "light": {
-          "image": "f448aea56a032a00",
+          "image": "c2975ceadcd5e82d",
           "focused": 5
         },
         "dark": {
@@ -554,13 +692,13 @@
       {
         "scope": "qing-segments",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:53:07.588Z",
+        "capturedAt": "2026-12-21T11:03:12.701Z",
         "light": {
-          "image": "9186581bed4ddc62",
+          "image": "0653ea6628bea11e",
           "focused": 6
         },
         "dark": {
-          "image": "2c93ed29c1db7fe1",
+          "image": "1451342eb95d11ca",
           "focused": 6
         }
       },
@@ -593,43 +731,71 @@
             }
           }
         ]
+      },
+      {
+        "scope": "ink-annotation",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:08.787Z",
+        "light": {
+          "image": "031014ecb1dddf1d",
+          "focused": 5
+        },
+        "dark": {
+          "image": "0db346e6bd161384",
+          "focused": 5
+        }
       }
     ]
   },
   {
     "scope": "qing-analysis",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:05.906Z",
+    "capturedAt": "2026-12-21T11:03:09.663Z",
     "light": {
-      "image": "b205c65ca8522b4e",
+      "image": "a140ac9d24b0cca9",
       "focused": 5
     },
     "dark": {
-      "image": "3a2cb6fa5f86b0c2",
+      "image": "f25cd5e2680d0596",
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopAnalysisPage.tsx": "bb9683dc9c3f7f51",
+      "src/pages/DesktopAnalysisPage.tsx": "583a376c18560ea6",
       "src/styles/pages/desktop-project-read.css": "7e7842f82e98f575"
     },
     "keyboard": "分析页面的导航控件保留焦点。",
-    "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。"
+    "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。",
+    "related": [
+      {
+        "scope": "ink-analysis",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:09.349Z",
+        "light": {
+          "image": "251f998d38846aea",
+          "focused": 5
+        },
+        "dark": {
+          "image": "5c29a2444ff9857d",
+          "focused": 5
+        }
+      }
+    ]
   },
   {
     "scope": "qing-query",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:06.248Z",
+    "capturedAt": "2026-12-21T11:03:10.440Z",
     "light": {
-      "image": "8e96385111de1c15",
+      "image": "2c6c0c13e79e6295",
       "focused": 12
     },
     "dark": {
-      "image": "055a03afec3a94a9",
+      "image": "67a871f62436e1aa",
       "focused": 12
     },
     "files": {
       "src/pages/DesktopCorpusPage.tsx": "c6f23932c3d7b6c1",
-      "src/pages/DesktopCorpusQueryPanel.tsx": "0eac219f23882e18"
+      "src/pages/DesktopCorpusQueryPanel.tsx": "f906b23f331fbdab"
     },
     "keyboard": "查询表单、查询按钮焦点可见。",
     "error": "未查询及查询失败均不显示查找插画。",
@@ -648,13 +814,26 @@
         },
         "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
         "error": "实测查询测试句段，本次未注入检索服务故障"
+      },
+      {
+        "scope": "ink-query",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:10.164Z",
+        "light": {
+          "image": "cf5cd88cc877b6e4",
+          "focused": 12
+        },
+        "dark": {
+          "image": "87c93dd2f06acda2",
+          "focused": 12
+        }
       }
     ]
   },
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T10:53:07.125Z",
+    "capturedAt": "2026-12-21T11:03:11.804Z",
     "light": {
       "image": "81e743ba25c3e0cf",
       "focused": 8
@@ -665,7 +844,7 @@
     },
     "files": {
       "src/pages/DesktopNoAudioState.tsx": "cbd1a9aa2231074f",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "4c2b8741bbcd558e"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "7b6a13a7ce2bde3a"
     },
     "keyboard": "导入与新建转写稿保持键盘可达。",
     "error": "无纯文本入口时仅提示导入录音，读入失败不显示空态。",
@@ -673,9 +852,9 @@
       {
         "scope": "qing-recording",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T10:53:36.138Z",
+        "capturedAt": "2026-12-21T11:03:07.851Z",
         "light": {
-          "image": "70bf41bf19e3621c",
+          "image": "89fcdad960f27a7a",
           "focused": 7
         },
         "dark": {
@@ -800,13 +979,26 @@
           "b5765e9d1cccd4f7": "经纬度越界或缺少一轴时，在该轴数字底线显示公共错误色，保留原值和同轴错误说明，不增加外框。",
           "43a9ec6168bda66c": "研究记录多行框沿用公共表单外观，自动增高最多占窗口高度的 35%，超长内容在框内滚动，给固定标题和保存栏留出空间。"
         }
+      },
+      {
+        "scope": "ink-transcription",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:11.570Z",
+        "light": {
+          "image": "ebf75213381168a2",
+          "focused": 8
+        },
+        "dark": {
+          "image": "bb333c9e03f50c8e",
+          "focused": 8
+        }
       }
     ]
   },
   {
     "scope": "audio-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "capturedAt": "2026-12-21T10:54:05.720Z",
+    "capturedAt": "2026-12-21T11:07:06.053Z",
     "light": {
       "image": "c9e673d6a8175918",
       "focused": 1
@@ -816,7 +1008,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "ab765d108526591b",
+      "src/pages/DesktopTranscriptionLane.tsx": "3acb51f561089d69",
       "src/styles/pages/desktop-transcription-workspace.css": "ce5f8488b3bcd5af"
     },
     "keyboard": "空层下创建转写层按钮可获焦，执行后显示层名。",
@@ -825,7 +1017,7 @@
       {
         "scope": "text-no-layers",
         "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-21T10:54:06.568Z",
+        "capturedAt": "2026-12-21T11:07:07.301Z",
         "light": {
           "image": "35eaf89f9ea4812e",
           "focused": 1
@@ -907,6 +1099,19 @@
             "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。"
           }
         ]
+      },
+      {
+        "scope": "ink-audio-no-layers",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "capturedAt": "2026-12-21T11:07:06.351Z",
+        "light": {
+          "image": "f66553ca95232afc",
+          "focused": 1
+        },
+        "dark": {
+          "image": "93b9de231a62bbee",
+          "focused": 1
+        }
       }
     ]
   },

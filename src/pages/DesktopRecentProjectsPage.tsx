@@ -30,6 +30,7 @@ export function DesktopRecentProjectsPage({
         <p>{t(locale, 'app.dashboard.subtitle')}</p>
       </DesktopPageHeader>
       <DesktopEmptyState
+        centered={!actions.busy && !actions.unavailable}
         icon={firstUse && <QingEmpty scene="welcome" />}
         title={t(locale, firstUse ? 'app.center.noRecent' : 'app.center.chooseProject')}
         description={t(locale, 'app.dashboard.empty')}

@@ -37,7 +37,7 @@ import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useSelectedTextDraft, useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
 import { textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
-import { QingEmpty, useQingEmpty } from '../components/QingEmpty';
+import { QingEmpty } from '../components/QingEmpty';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { TranscriptionParticipants } from './TranscriptionParticipants';
 import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls';
@@ -114,7 +114,6 @@ function DesktopTranscriptionWorkspace() {
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
-  const qing = useQingEmpty();
   const read = useDesktopProjectReadController(
     host,
     true,
@@ -429,7 +428,7 @@ function DesktopTranscriptionWorkspace() {
   });
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   if (host === null) return <Navigate to="/" replace />;
-  const showTextEmpty = qing && !recordingLinked && !read.error && !read.selectionPending;
+  const showTextEmpty = !recordingLinked && !read.error && !read.selectionPending;
   const createLayerButton = (
     <PanelButton
       variant="primary"
@@ -516,10 +515,7 @@ function DesktopTranscriptionWorkspace() {
                       {createLayerButton}
                     </QingEmpty>
                   ) : (
-                    <>
-                      {!qing && <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>}
-                      {createLayerButton}
-                    </>
+                    createLayerButton
                   )}
                 </div>
               ) : (

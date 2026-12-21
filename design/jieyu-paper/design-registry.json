@@ -22,7 +22,7 @@
     {
       "scope": "desktop/qing-empty-illustrations",
       "status": "current",
-      "basis": "2026-12-21 桌面端青绿空态定稿，09A 仅供历史比对。09D 以「语言」为引词绘制十六幅田野词卡，空项目采用拉丁语碑铭体 LINGVA，未打开项目采用西夏文「𗟲」，桥接采用旁遮普语的两种正字法，09B 参与者、09C 应用示例和 09E 正字法与桥接对照均引用 09D。用合成项目核对现状，详见 desktop-qing-appearance/design.md。仅青绿桌面端使用，墨色沿用原空态。",
+      "basis": "2026-12-21 桌面端青绿空态定稿，09A 仅供历史比对。09D 以「语言」为引词绘制十六幅田野词卡，空项目采用拉丁语碑铭体 LINGVA，未打开项目采用西夏文「𗟲」，桥接采用旁遮普语的两种正字法，09B 参与者、09C 应用示例和 09E 正字法与桥接对照均引用 09D。用合成项目核对现状，详见 desktop-qing-appearance/design.md。插画仅用于青绿。墨色共用空态文案、定位和操作布局，保留原有字体、配色与控件。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:414"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:668"},

@@ -1,4 +1,3 @@
-import { useQingEmpty } from '../components/QingEmpty';
 import { ParticipantEmpty } from './ParticipantEmpty';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -31,7 +30,6 @@ const fold = (s: string) => s.trim().normalize('NFKC').toLowerCase();
 export function ParticipantWorkspace(props: Props) {
   const { host, sessionId, directory, retry, leave, memory } = props;
   const locale = useLocale();
-  const qing = useQingEmpty();
   const [width, setWidth] = useLocalStorage<number | null>('jieyu.projectInfo.width.people', null);
   const [query, search] = useState(memory.query);
   const [selection, select] = useState<Selection>(memory.selection);
@@ -165,8 +163,8 @@ export function ParticipantWorkspace(props: Props) {
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
   if (!directory) return directory === null ? failed(reload) : loading;
-  const empty = qing && id === undefined && !props.editing;
-  const noMatch = qing ? all.length > 0 && !!query.trim() : !!query;
+  const empty = id === undefined && !props.editing;
+  const noMatch = all.length > 0 && !!query.trim();
   const back = (
     <DirectoryReturn
       directoryRef={aside}

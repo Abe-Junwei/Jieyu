@@ -42,7 +42,6 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
             <DesktopNoUnits
               hasManuscripts={read.model.manuscripts.length > 0}
               pendingOrFailed={read.selectionPending || Boolean(read.error || review.error)}
-              message={t(locale, 'workspace.analysis.emptyUnits')}
             />
           ) : null}
           {selected === undefined || review.view === null ? null : (

@@ -84,7 +84,7 @@ function renderPage(initialEntries: string[] = ['/'], qing = false) {
 }
 
 describe('DesktopLexiconPage', () => {
-  it('offers only the project link in Qing when closed and keeps Ink actions', () => {
+  it('offers only the project link in both appearances when closed', () => {
     (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = hostFor();
     const view = renderPage(['/'], true);
     expect(view.container.querySelector('[data-qing-empty="closed"]')).toBeTruthy();
@@ -92,7 +92,8 @@ describe('DesktopLexiconPage', () => {
     expect(screen.queryByRole('button', { name: 'New lexeme' })).toBeNull();
     view.unmount();
     expect(renderPage().container.querySelector('[data-qing-empty]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'New lexeme' })).toBeTruthy();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/desktop-project');
+    expect(screen.queryByRole('button', { name: 'New lexeme' })).toBeNull();
   });
 
   it('distinguishes a loaded empty dictionary from no matches and a draft in Qing', async () => {

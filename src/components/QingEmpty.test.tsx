@@ -38,7 +38,9 @@ it('mounts the full set of decorative artwork only while Qing is active', () => 
     </LocaleProvider>
   );
   const { container, rerender, queryByRole } = render(view(false));
-  expect(container.childElementCount).toBe(0);
+  expect(container.querySelector('img')).toBeNull();
+  const inkText = container.textContent;
+  expect(inkText).toContain('Open a project first');
   rerender(view(true));
   expect(queryByRole('img')).toBeNull();
   const images = Array.from(container.querySelectorAll('img'));
@@ -48,8 +50,9 @@ it('mounts the full set of decorative artwork only while Qing is active', () => 
     expect(image.getAttribute('src')).toBeTruthy();
     expect(image.getAttribute('alt')).toBe('');
   }
-  expect(container.textContent).toContain('Open a project first');
+  expect(container.textContent).toBe(inkText);
   expect(container.textContent).not.toContain('app.qingEmpty');
   rerender(view(false));
-  expect(container.childElementCount).toBe(0);
+  expect(container.querySelector('img')).toBeNull();
+  expect(container.textContent).toBe(inkText);
 });

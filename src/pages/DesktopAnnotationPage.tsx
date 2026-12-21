@@ -156,7 +156,6 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
               pendingOrFailed={
                 read.selectionPending || Boolean(read.error || words.error || links.error)
               }
-              message={t(locale, 'workspace.annotation.emptyList')}
             />
           ) : null}
           {selected === undefined ? null : (

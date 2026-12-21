@@ -19,32 +19,52 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         const win = await app.browserWindow(page);
         await win.evaluate((w) => w.setContentSize(1420, 900));
         const panel = page.locator('body');
-        const scene = async (name: string) => {
+        const appearance = async (value: 'ink' | 'qing') => {
+          await page.evaluate((next) => {
+            localStorage.setItem('jieyu-desktop-appearance-v1', next);
+            window.dispatchEvent(new CustomEvent('jieyu-preferences-restored'));
+          }, value);
+          await expect(page.locator('html[data-appearance="qing"]')).toHaveCount(
+            value === 'qing' ? 1 : 0,
+          );
+        };
+        const scene = async (name: string, scope = name) => {
           const art = panel.locator(`img[data-qing-empty="${name}"]:visible`);
           await expect(art).toBeVisible();
           await expect(art).toHaveAttribute('alt', '');
           await art.evaluate((img: HTMLImageElement) => img.decode());
           if (name === 'missing') {
             await expect(page.getByRole('dialog').locator('.qing-empty')).toHaveCount(0);
+            await appearance('ink');
+            await expect(art).toHaveCount(0);
+            await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+            await capturePanelThemes(page.getByRole('dialog'), 'ink-missing');
+            await appearance('qing');
             return;
           }
-          const layout = await art.evaluate((img) => {
-            const region = img.closest('.qing-empty')!;
-            const box = region.getBoundingClientRect();
-            const picture = img.getBoundingClientRect();
-            const title = region.querySelector('.qing-empty-title')!.getBoundingClientRect();
-            const hint = region.querySelector('.qing-empty-hint');
-            const actions = region.querySelector('.qing-empty-actions:not(:empty)');
-            return {
-              horizontal: picture.left + picture.width / 2 - box.left - box.width / 2,
-              vertical: title.top + title.height / 2 - box.top - box.height * 0.45,
-              gap: title.top - picture.bottom,
-              hint: hint && getComputedStyle(hint).paddingTop,
-              actions: actions && getComputedStyle(actions).marginTop,
-              overflow: region.scrollWidth - region.clientWidth,
-              height: box.height,
-            };
-          });
+          const empty = panel.locator('.qing-empty:visible');
+          const measure = () =>
+            empty.evaluate((region) => {
+              const box = region.getBoundingClientRect();
+              const picture = region.querySelector('img')?.getBoundingClientRect();
+              const title = region.querySelector('.qing-empty-title')!.getBoundingClientRect();
+              const hint = region.querySelector('.qing-empty-hint');
+              const actions = region.querySelector('.qing-empty-actions:not(:empty)');
+              return {
+                copy: region.textContent,
+                center: getComputedStyle(region).textAlign,
+                horizontal: picture
+                  ? picture.left + picture.width / 2 - box.left - box.width / 2
+                  : 0,
+                vertical: title.top + title.height / 2 - box.top - box.height * 0.45,
+                gap: picture ? title.top - picture.bottom : null,
+                hint: hint && getComputedStyle(hint).paddingTop,
+                actions: actions && getComputedStyle(actions).marginTop,
+                overflow: region.scrollWidth - region.clientWidth,
+                height: box.height,
+              };
+            });
+          const layout = await measure();
           expect(Math.abs(layout.horizontal), name).toBeLessThan(1);
           expect(Math.abs(layout.vertical), JSON.stringify(layout)).toBeLessThan(2);
           expect(layout.gap).toBeCloseTo(12, 0);
@@ -52,6 +72,18 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           if (layout.actions) expect(layout.actions).toBe('20px');
           expect(layout.overflow).toBe(0);
           expect(layout.height).toBeGreaterThan(250);
+          await appearance('ink');
+          await expect(panel.locator('img[data-qing-empty]')).toHaveCount(0);
+          const ink = await measure();
+          expect(ink.copy).toBe(layout.copy);
+          expect(ink.center).toBe('center');
+          expect(ink.hint).toBe(layout.hint);
+          expect(ink.actions).toBe(layout.actions);
+          expect(ink.overflow).toBe(0);
+          expect(Math.abs(ink.vertical), JSON.stringify(ink)).toBeLessThan(2);
+          await capturePanelThemes(panel, 'ink-' + scope);
+          await appearance('qing');
+          await expect(art).toBeVisible();
         };
         const go = async (path: string) =>
           page.evaluate((route) => {
@@ -128,7 +160,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await scene('orthography');
         await capturePanelThemes(panel, 'qing-orthography');
         await chooseTab('people');
-        await scene('people');
+        await scene('people', participantsEnabled ? 'people' : 'readonly');
         if (participantsEnabled) {
           await expect(
             page
@@ -141,7 +173,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
           );
           await expect(page.locator('.participant-empty-single')).toBeVisible();
-          await scene('people');
+          await scene('people', 'people-narrow');
           await capturePanelThemes(panel, 'qing-people-narrow');
           await page.evaluate(() =>
             document.documentElement.style.removeProperty('--ui-font-scale'),
@@ -157,18 +189,18 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await scene('dictionary');
         await capturePanelThemes(panel, 'qing-dictionary');
         await go('/annotation');
-        await scene('transcript');
+        await scene('transcript', 'annotation');
         await capturePanelThemes(panel, 'qing-annotation');
         await go('/analysis');
         await expect(
           page.getByRole('heading', { name: zh ? '分析' : 'Analysis', exact: true }).first(),
         ).toBeVisible();
-        await scene('transcript');
+        await scene('transcript', 'analysis');
         await capturePanelThemes(panel, 'qing-analysis');
         await go('/corpus');
         await expect(panel.locator('[data-qing-empty="search"]')).toHaveCount(0);
         await page.getByRole('button', { name: zh ? '查询语料' : 'Search corpus' }).click();
-        await scene('search');
+        await scene('search', 'query');
         await capturePanelThemes(panel, 'qing-query');
         await go('/assets/orthography-bridges');
         await scene('bridge');
@@ -181,7 +213,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await capturePanelThemes(panel, 'qing-recording');
           return;
         }
-        await scene('transcript');
+        await scene('transcript', 'transcription');
         await capturePanelThemes(panel, 'qing-transcription');
         await page
           .getByTestId('desktop-no-audio')
