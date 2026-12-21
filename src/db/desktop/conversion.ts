@@ -6,7 +6,7 @@ import type {
   ConversionInput,
   ConversionPreview,
 } from '../../types/orthographyConversion';
-import { conversionPlan } from './conversionPreview';
+import { conversionPageSize, conversionPlan } from './conversionPreview';
 import { parseConversionSource } from './conversionSource';
 import { assertDefinitionValue, listDefinitions } from './customFields';
 import { editDigest } from './editReceipts';
@@ -103,8 +103,8 @@ export function conversionOptions(db: Db, id: string): ConversionOptions {
   };
 }
 
-function evaluate(db: Db, input: ConversionInput) {
-  const plan = conversionPlan(db, input);
+function evaluate(db: Db, input: ConversionInput, detailPage: number) {
+  const plan = conversionPlan(db, input, detailPage);
   const definitions = listDefinitions(db).filter((d) => d.targetType === 'layer' && d.required);
   const invalidFields = definitions
     .filter((d) => {
@@ -135,7 +135,9 @@ function evaluate(db: Db, input: ConversionInput) {
     input,
     definitions,
     existingNames,
-    plan,
+    // The source digest covers every input row, including its ranges and time.
+    // Keep per-grapheme display offsets out of the canonical dependency hash.
+    plan: { ...plan, rows: undefined },
   });
   return { plan, baseline, definitions, invalidFields, existingNames, blocked } as const;
 }
@@ -146,10 +148,10 @@ export function previewConversion(
   requested: number,
   locateBlocked = false,
 ): ConversionPreview {
-  const { plan, ...summary } = evaluate(db, input);
+  const { plan, ...summary } = evaluate(db, input, requested);
   const { hostLayerId, compatibility, hits, unmatched, rows } = plan;
   const index = rows.findIndex((row) => row.blocked !== undefined);
-  const page = locateBlocked && index >= 0 ? Math.floor(index / 20) : requested;
+  const page = locateBlocked && index >= 0 ? Math.floor(index / conversionPageSize) : requested;
   return {
     ...summary,
     page,
@@ -159,13 +161,15 @@ export function previewConversion(
     hits,
     unmatched,
     total: rows.length,
-    rows: rows.slice(page * 20, page * 20 + 20),
+    rows: rows
+      .slice(page * conversionPageSize, (page + 1) * conversionPageSize)
+      .map(({ ranges: _ranges, ...row }) => row),
   };
 }
 
 /** Called inside the receipt transaction. Never trust renderer-supplied output. */
 export function generateConversion(db: Db, { baseline, ...input }: ConversionCommit) {
-  const checked = evaluate(db, input);
+  const checked = evaluate(db, input, -1);
   if (checked.baseline !== baseline || checked.invalidFields.length > 0 || checked.blocked !== null)
     throw Error('conversion preview stale');
   const { plan } = checked;

@@ -1,3 +1,5 @@
+import { assertConversionIntegrity } from './conversionSource';
+import { purgeLayerFields } from './layerPurgeFields';
 import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import { earliestPurgeAt } from './retention';
@@ -331,6 +333,7 @@ export function restoreLayer(
       if (layerId !== id) assertRestoreParent(db, layerId, ids);
       clear.run(now, layerId);
     }
+    assertConversionIntegrity(db);
     return readBack(db, id);
   });
   return write();
@@ -691,6 +694,7 @@ export function purgeDeletedLayer(
       )
       .get(members);
     if (held !== undefined) throw new Error('layer is held by associated files');
+    purgeLayerFields(db, members);
     purgeLayers(db, ids);
     return { id };
   })();

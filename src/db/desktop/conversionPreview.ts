@@ -10,6 +10,7 @@ import { pendingSourceAlignment } from './sourceAlignmentGuard';
 import { readTextLanguageRangesBatch } from './textLanguageWrite';
 
 type Db = InstanceType<typeof Database>;
+export const conversionPageSize = 20;
 export interface ConversionPlan {
   hostLayerId: string;
   sourceLayerId: string;
@@ -98,7 +99,11 @@ function readContent(db: Db, plan: ConversionPlan) {
   return { units, recipients, ranges };
 }
 
-export function conversionPlan(db: Db, input: ConversionInput): ConversionPlan {
+export function conversionPlan(
+  db: Db,
+  input: ConversionInput,
+  detailPage?: number,
+): ConversionPlan {
   const plan: ConversionPlan = {
     hostLayerId: '',
     sourceLayerId: input.inputLayerId,
@@ -123,6 +128,7 @@ export function conversionPlan(db: Db, input: ConversionInput): ConversionPlan {
   plan.sourceDigest = digest([source, units, recipients, [...ranges]]);
   const members = new Set(source.members.map((m) => m.languageId));
   plan.blocked = null;
+  let blockedPage: number | undefined;
   for (const unit of units) {
     const row = previewUnit(
       unit,
@@ -131,10 +137,26 @@ export function conversionPlan(db: Db, input: ConversionInput): ConversionPlan {
       plan.defaultLanguageId,
       tables,
     );
+
     plan.rows.push({ ...row, startMs: unit.startMs });
     plan.hits += row.matched.length;
     plan.unmatched += row.unmatched.length;
     plan.blocked ??= row.blocked ?? null;
+    // Keep offsets for the requested page and for automatic blocker navigation.
+    if (detailPage !== undefined) {
+      const page = Math.floor((plan.rows.length - 1) / conversionPageSize);
+      if (row.blocked !== undefined) blockedPage ??= page;
+      if (
+        plan.rows.length % conversionPageSize === 0 &&
+        page !== detailPage &&
+        page !== blockedPage
+      ) {
+        for (const item of plan.rows.slice(-conversionPageSize)) {
+          item.matched = [];
+          item.unmatched = [];
+        }
+      }
+    }
   }
   if (plan.hits === 0 && !plan.rows.some((r) => r.after !== r.before))
     plan.blocked ??= plan.unmatched > 0 ? 'noChange' : 'empty';

@@ -1268,7 +1268,9 @@ function redoAssign(
 }
 
 function unitFromTree(tree: RemovedUnit): Unit {
-  const text = tree.texts.find((row) => row.role === 'transcription')?.body ?? '';
+  const host = tree.texts.find(
+    (row) => row.layer_id === tree.unit.layer_id && row.role === 'transcription',
+  );
   return {
     id: tree.unit.id,
     layerId: tree.unit.layer_id,
@@ -1281,8 +1283,8 @@ function unitFromTree(tree: RemovedUnit): Unit {
     startMs: tree.unit.start_ms,
     endMs: tree.unit.end_ms,
     sortOrder: tree.unit.sort_order,
-    text,
-    textId: tree.texts.find((row) => row.role === 'transcription')?.id ?? null,
+    text: host?.body ?? '',
+    textId: host?.id ?? null,
     draftText: null,
     createdAt: tree.unit.created_at,
     updatedAt: tree.unit.updated_at,

@@ -3066,6 +3066,54 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/unitEdges.ts#treeStillMatches|domain-call:readRemovedUnit": {
+      "count": 1,
+      "cases": [
+        "units.create|timed|desktop:call",
+        "units.delete|tree|desktop:call",
+        "units.delete|spelling|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitEdges.ts#treeStillMatches.content.{ texts, textLanguages }|domain-call:unitTreeContentState": {
+      "count": 1,
+      "cases": [
+        "units.create|timed|desktop:call",
+        "units.delete|tree|desktop:call",
+        "units.delete|spelling|desktop:call"
+      ]
+    },
+    "src/db/desktop/unitMerge.ts#mergeUnits.write|domain-call:resolveUnitTextContext": {
+      "count": 2,
+      "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportManuscript|single|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/layerStructure.ts#purgeDeletedLayer|domain-call:purgeLayerFields": {
+      "count": 1,
+      "cases": ["layers.delete|purge|desktop:call"]
+    },
+    "src/db/desktop/layerStructure.ts#restoreLayer.write|domain-call:assertConversionIntegrity": {
+      "count": 1,
+      "cases": ["layers.restore|soft|desktop:call"]
+    },
+    "src/db/desktop/layerPurgeFields.ts#purgeLayerFields|sql:prepare:f604cc8a3518": {
+      "count": 1,
+      "cases": ["layers.delete|purge|desktop:call"]
+    },
+    "src/db/desktop/layerPurgeFields.ts#purgeLayerFields|sql:prepare:26b01a8c3651": {
+      "count": 1,
+      "cases": ["layers.delete|purge|desktop:call"]
+    },
+    "src/db/desktop/layerPurgeFields.ts#purgeLayerFields|commit:run": {
+      "count": 1,
+      "cases": ["layers.delete|purge|desktop:call"]
+    },
     "src/db/desktop/layerHistory.ts#replayLayerChange|domain-call:assertRestoredConversion": {
       "count": 1,
       "cases": ["layers.convert|shared|desktop:call"]

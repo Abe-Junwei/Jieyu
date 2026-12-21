@@ -1,3 +1,4 @@
+import { assertConversionIntegrity } from './conversionSource';
 import {
   analysisGraphFingerprint,
   type AnalysisGraphPayload,
@@ -565,6 +566,7 @@ function snapshot(
 ): Record<string, Row[]> {
   assertProjectAssetIntegrity(db);
   assertPeopleIntegrity(db);
+  assertConversionIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) {
     // Diagnostic delivery summaries can reference people outside the exported manuscript.
