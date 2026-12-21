@@ -362,8 +362,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               );
               await expect(workspace.locator('.info-people header button')).toHaveCount(0);
             } else {
-              const create = workspace.locator('.info-people header').getByRole('button', {
-                name: zh ? '新建' : 'New',
+              const create = workspace.getByRole('button', {
+                name: zh ? '新建参与者' : 'New participant',
                 exact: true,
               });
               await expect(create).toBeVisible();
