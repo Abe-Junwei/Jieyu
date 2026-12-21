@@ -335,6 +335,8 @@
   overflow-wrap: anywhere;
 }
 .info-workspace .scheme-profile .directory-language-heading {
+  /* Leave room for the shared 3px focus shadow below the sticky catalog. */
+  padding-block-start: var(--space-1);
   justify-content: flex-start;
 }
 .info-workspace .scheme-title {

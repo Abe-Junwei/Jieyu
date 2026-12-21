@@ -168,6 +168,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           }
         }
         // Pixel assertions below use the 100% design size, independent of display scaling.
+        await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
+        await page
+          .locator(
+            zh ? '.desktop-palette input[value="qing"]' : '.desktop-palette input[value="ink"]',
+          )
+          .check();
+        await page.keyboard.press('Escape');
         await setFontScale(page, 100);
         await page
           .getByRole('button', {
@@ -222,6 +229,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         );
         await bar.locator('button').last().click();
         await expect(bar).toHaveCount(0);
+        let recordFont = 0;
         for (const id of ['languages', 'orthographies', 'distribution', 'usage', 'people']) {
           const tab = workspace.locator('#project-info-' + id + '-tab');
           if (id === 'distribution') expect(await tiles.jsonValue()).toHaveLength(0);
@@ -242,6 +250,36 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             );
             const field = workspace.locator('input[name="name"]').first();
             const saved = await field.inputValue();
+            const code = workspace.locator('input[name=glottocode]');
+            const existing = 'test1234';
+            await code.fill(existing);
+            await workspace.locator('[data-form-command=submit]').click();
+            await expect(workspace.locator('[data-form-command=submit]')).toBeHidden();
+            await expect(code).toHaveValue(existing);
+            await workspace
+              .getByRole('button', { name: zh ? '新建语言' : 'New language', exact: true })
+              .click();
+            await code.fill(existing);
+            const occupied = workspace.getByRole('status').filter({ hasText: 'Glottocode' });
+            await expect(occupied).toContainText(saved);
+            const submit = workspace.locator('[data-form-command=submit]');
+            await expect(submit).toBeDisabled();
+            await code.focus();
+            await capturePanelThemes(workspace, 'info-glotto-occupied');
+            const warning = await occupied.evaluate((el) => {
+              const probe = document.createElement('span');
+              probe.style.color = 'var(--state-warning-text)';
+              el.append(probe);
+              const result = getComputedStyle(probe).color;
+              probe.remove();
+              return result;
+            });
+            await expect.soft(occupied).toHaveCSS('color', warning, { timeout: 600 });
+            await code.fill('');
+            await expect(occupied).toHaveCount(0);
+            await expect(submit).toBeEnabled();
+            await workspace.locator('[data-form-command=cancel]').click();
+            await expect(field).toHaveValue(saved);
             const remove = workspace.locator('[data-delete-language]');
             await expect(workspace.locator('.info-actions [aria-haspopup]')).toHaveCount(0);
             await expect(remove).toHaveClass(/panel-button--danger-subtle/);
@@ -712,6 +750,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(count).toHaveCount(0);
             const usageSummary = workspace.locator('.info-summary');
             await expect(usageSummary).toContainText('200');
+            const current = workspace.locator('.directory-choice[aria-current=true]');
+            await expect(current).toHaveCSS('font-size', '14px');
+            await expect(current.locator('.directory-node')).toHaveCSS('font-size', '16px');
+            await expect(current.locator('small')).toHaveCSS('font-size', '13px');
             await capturePanelThemes(workspace, 'info-usage-saved');
             const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
             const add = page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' });
@@ -719,6 +761,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
             ).toHaveCount(0);
             await more.click();
+            recordFont = await page
+              .getByRole('menuitem')
+              .first()
+              .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
             await add.click();
             await expect(count).toHaveValue('');
             await bar.locator('[data-form-command=cancel]').click();
@@ -830,7 +876,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await win.evaluate((w) => w.setContentSize(800, 600));
             const scale = await page.locator('html').evaluate((el) => {
               const previous = el.style.getPropertyValue('--ui-font-scale');
-              el.style.setProperty('--ui-font-scale', '1.4');
+
               return previous;
             });
             await note.fill((zh ? '田野调查备注' : 'Field notes').repeat(400));
@@ -930,6 +976,35 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await protection.press('Enter');
             await expect(inUse).toBeFocused();
             await expect(toggle).toBeChecked();
+            await role.focus();
+            await role.press('Space');
+            await expect(
+              workspace.locator('.directory-language-heading > select:open'),
+            ).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(role).toBeFocused();
+            const catalog = workspace.locator('.scheme-catalog');
+            const scroller = workspace.locator('.directory-content');
+            await scroller.evaluate((el) => {
+              el.scrollTop = 0;
+            });
+            await capturePanelThemes(workspace, 'info-role-focus');
+            const gap = async () =>
+              (await role.boundingBox())!.y -
+              (await catalog.boundingBox())!.y -
+              (await catalog.boundingBox())!.height;
+            expect.soft(await gap()).toBeGreaterThanOrEqual(3);
+            await expect(role).not.toHaveCSS('box-shadow', 'none');
+            await toggle.focus();
+            await scroller.evaluate((el) => {
+              el.scrollTop = 24;
+            });
+            await page.keyboard.press('Shift+Tab');
+            await expect(role).toBeFocused();
+            await expect.soft.poll(gap, { timeout: 900 }).toBeGreaterThanOrEqual(3);
+            await scroller.evaluate((el) => {
+              el.scrollTop = 0;
+            });
             await role.selectOption('workingLanguages');
             await expect(toggle).not.toBeChecked();
             await capturePanelThemes(workspace, 'info-default-off');
@@ -1069,6 +1144,47 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await expect(workspace.getByText('Field note', { exact: false }).first()).toBeVisible();
         await capture('custom');
         await capturePanelThemes(workspace, 'info-workspace-custom');
+        await workspace.locator('.info-heading .icon-btn').last().click();
+        await setFontScale(page, 140);
+        const pane = page.locator('.app-left-rail-pane-toggle');
+        if ((await pane.getAttribute('aria-expanded')) === 'false') await pane.click();
+        await page
+          .getByRole('button', {
+            name: zh ? '编辑项目 Fieldwork II' : 'Edit project Fieldwork II',
+            exact: true,
+          })
+          .click();
+        const choosePage = async (tab: 'usage' | 'basic') => {
+          const compact = workspace.locator('.info-heading select');
+          await expect(workspace.locator('.info-heading')).toBeVisible();
+          if (await compact.isVisible()) await compact.selectOption(tab);
+          else await workspace.locator('#project-info-' + tab + '-tab').click();
+        };
+        await choosePage('usage');
+        const english = workspace
+          .locator('.directory-choice')
+          .filter({ hasText: zh ? '英语' : 'English' })
+          .first();
+        await english.click();
+        const population = workspace.locator('.metric-table[data-kind=population]');
+        await expect(population).toBeVisible({ timeout: 5000 });
+        await capture('usage-140');
+        const px = async (target: typeof english) =>
+          target.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect.soft(await px(workspace.locator('.info-title h2'))).toBeCloseTo(22.4);
+        expect.soft(await px(english)).toBeCloseTo(19.6);
+        expect.soft(await px(english.locator('.directory-node'))).toBeCloseTo(22.4);
+        expect.soft(await px(english.locator('small'))).toBeCloseTo(18.2);
+        expect.soft(await px(population.locator('thead th').first())).toBeCloseTo(18.2);
+        expect
+          .soft(await px(population.locator('.observation-actions button').first()))
+          .toBeCloseTo(18.2);
+        await population.locator('[aria-haspopup=menu]').first().click();
+        const recordAction = page.getByRole('menuitem').first();
+        await expect(recordAction).toBeVisible();
+        expect.soft(await px(recordAction)).toBeCloseTo(recordFont * 1.4);
+        await page.keyboard.press('Escape');
+        await choosePage('basic');
         await win.evaluate((w) => w.setContentSize(800, 600));
         await workspace.locator('.info-heading select').selectOption('usage');
         await workspace.locator('.directory-choice').first().click();
@@ -1076,7 +1192,6 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await capture('narrow');
         await page.locator('html').evaluate((el) => {
           el.dataset.theme = 'dark';
-          el.style.setProperty('--ui-font-scale', '1.4');
         });
         await capture('narrow-dark');
         expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

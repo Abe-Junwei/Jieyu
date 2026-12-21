@@ -74,6 +74,9 @@
   line-height: 1.6;
   margin: 0;
 }
+.directory .language-code-occupied {
+  color: var(--state-warning-text);
+}
 .directory-child-editor > p,
 .form-delete-confirmation > p,
 .scheme-catalog > p {

@@ -3742,8 +3742,7 @@
     "files": {
       "src/components/ui/FormLayout.tsx": "78be7079cb2d1ccb",
       "src/pages/ProjectBasicInfo.tsx": "e509138a67d02dbf",
-      "src/pages/ProjectInfoDetails.tsx": "076309f395317a64",
-      "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0"
+      "src/pages/ProjectInfoDetails.tsx": "076309f395317a64"
     },
     "keyboard": "英文单人摘要显示 1 person。项目名称修改后切页签，Esc 回到名称，Tab 进入位置。中英文 140% 字号复核工作语言选项。",
     "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
@@ -4149,22 +4148,23 @@
     "error": "带草稿切换语言时拦截跳转，保留草稿后可取消回到原值。"
   },
   {
-    "scope": "participant-inline-actions",
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T01:47:21.650Z",
+    "scope": "info-glotto-occupied",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:24:00.610Z",
     "light": {
-      "image": "b27e5cef738c28d7",
-      "focused": 28
+      "image": "c7bd51e7a99e4e9e",
+      "focused": 13
     },
     "dark": {
-      "image": "23099cff270f91f0",
-      "focused": 28
+      "image": "64c36f3d88979812",
+      "focused": 13
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "f85edbca12b41728"
+      "src/styles/pages/desktop-language-directory.css": "3b77d800a3f6e8cc",
+      "src/components/desktop/LanguageIdentityChoice.tsx": "ea893c08a7c88007"
     },
-    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。 人物同意状态和同意方式下拉用 End 滚至末项，Esc 关闭。",
-    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。 核对人物下拉剩余高度不足时翻转、中英文放大后边界及原生滚动。",
+    "keyboard": "新建语言时在 Glottocode 输入框检查中英、亮暗主题焦点。警告紧邻输入框。",
+    "error": "已占用代码显示原语言名并禁用保存。清空后提示消失，恢复可提交，取消回到原语言。",
     "exceptions": {
       "1f375aa14923c2f3": "项目语言角色和默认正字法范围是相同行内选项，复用 panel-checkbox、panel-radio 及公共间距 space-2。",
       "2db61103715105e5": "默认范围的单行选项跟随文字行高居中，去掉公共多行单选项为首行预留的上边距。",
@@ -4323,6 +4323,19 @@
         },
         "dark": {
           "image": "1dce732481b49bb6",
+          "focused": 28
+        }
+      },
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:21.650Z",
+        "light": {
+          "image": "b27e5cef738c28d7",
+          "focused": 28
+        },
+        "dark": {
+          "image": "23099cff270f91f0",
           "focused": 28
         }
       }
@@ -7366,8 +7379,7 @@
       "focused": 11
     },
     "files": {
-      "src/pages/DesktopLanguageRegistration.tsx": "a55842833848a8c1",
-      "src/components/desktop/LanguageIdentityChoice.tsx": "d584a631da56c024"
+      "src/pages/DesktopLanguageRegistration.tsx": "a55842833848a8c1"
     },
     "keyboard": "核对目录登记表单的操作和输入焦点。",
     "error": "无效代码阻止提交，组件用例另验占用提示和确认去码。",
@@ -8074,5 +8086,23 @@
         }
       }
     ]
+  },
+  {
+    "scope": "info-role-focus",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:24:00.618Z",
+    "light": {
+      "image": "296e2225781eaf6f",
+      "focused": 22
+    },
+    "dark": {
+      "image": "359fc1fc88ec2ce0",
+      "focused": 22
+    },
+    "files": {
+      "src/styles/pages/project-info-workspace.css": "4be9064886eb2926"
+    },
+    "keyboard": "正字法角色选择框用 Space 展开，Esc 关闭，检查标题下的焦点阴影。切换工作语言和对象语言时核对默认开关。",
+    "error": "方案改名草稿未保存时默认开关禁用。恢复原名后可以操作。"
   }
 ]

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T15:10:09.917Z",
-  "aggregate": "4a186c72adda80cc84327c98ad0ffa4d66eba6fec2e4563be830a022dd7ab798",
+  "generatedAt": "2026-12-21T15:19:56.752Z",
+  "aggregate": "ecfd89ae037779c23bda0e0e738d0608a1a34a5be0af620e82cacfcd891c1aa5",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -40,7 +40,7 @@
     "src/styles/pages/desktop-fieldwork-batch.css": "0164b5d6cc6bce179cfc9cc44818b9fbe01c20c08871eb4754257282f7bc7e84",
     "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd10dd3745dab7fd0c5d41d62b226364d9eb1edde655f2bcdf9",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "f85edbca12b4172818abba4e95e98b5f83797fbb650c7621538afeb28affd514",
+    "src/styles/pages/desktop-language-directory.css": "3b77d800a3f6e8ccef3d62f31413a709e9ca71e544cfeaddfb68145ef601bc59",
     "src/styles/pages/desktop-media-picker.css": "db1e6173b4a94cf99f4fc2402d92c350bf87d06f2bf99b53d41db9e6d84e7560",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "0996c40147c54eb412745e7940f7bf5907a9da23239af642098b268e435ebb9b",
@@ -66,7 +66,7 @@
     "src/styles/pages/orthography-rules.css": "dfd703d7b604c19afb525e82ceb3afb4eb08d73d4c65b7e01284e66b8891908d",
     "src/styles/pages/participant-workspace.css": "b1355dbbd16196139927a3cf995d26947eb357e2897cdbcc56f99c85a9db7c60",
     "src/styles/pages/project-custom-fields.css": "acc41907c585d272d30692818dc7d553ba0f1c0df280ea106cebe607d83f6f97",
-    "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0e044c430f23f2f1a645e273cd269cf3f493a69b9d27eb1f5",
+    "src/styles/pages/project-info-workspace.css": "4be9064886eb2926df980964207afd34e8df2393c00fd234738cdfa30c7b4e80",
     "src/styles/pages/selected-interlocutors.css": "a1d548f8602cf9b573522f8a03efb6ee5bf2afa287d74f97cb537490c54360c5",
     "src/styles/pages/timeline/time-ruler.css": "6c5598715002cd59253adef0ea21595925ae3ccf1665381e42485f584270621e",
     "src/styles/pages/timeline/timeline-a11y.css": "3e0cd93cae83f98f4dc552159e7a4a0856d0b55587dd64e1e039bc29949f1b80",
