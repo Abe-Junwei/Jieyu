@@ -13,6 +13,8 @@ depends_on:
 
 > 收尾按[§47](#47-三批收尾合同)与 [ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md)。早期提案、探针与候选验证保留原范围。涉及新增许可授权与发布分享限制的设计、M4 和对应格式前置均已后移，既有保护继续生效。
 
+> 当前候选 50、51 的冻结前验收以[§29.4](#294-候选-50-与-51-冻结前验收)为准。§29.1、§30、§33–46 的版本及进度仅指当时基线。
+
 > 2026-12-18 格式前置验收与结构设计见 [§34–36](#34-候选-50-前置验收复核)，切换准备见 [§45](#45-候选-51-生产联合切换准备)，候选分支的正式入口及验证见 [§46](#46-候选-51-生产联合切换)。格式 50、51 均未冻结。人物格式按 §35，取代早期匿名专号、旧列占位及名单宿主提案。
 >
 > 2026-12-16 修订见[项目人物与语段会话人实施提案](#31-项目人物与语段会话人实施提案)。冲突处按新增产品决定规划，旧正文仍记录当前实施或既有稿件依据。新稿尚未采用。
@@ -134,7 +136,7 @@ metadata 扩展说明，仅资产扩展采集快照及 metadata 行身份，不�
 
 **a2a 目录和引用。** 新格式移除 layers.dialect、vernacular、variety_role 及其联合 CHECK，保留 project_languages 角色关系，移除该表与 languages 的 dialects_json、vernaculars_json。人物 speakers.dialect 仍是个人描述。以 language_id 为唯一绑定身份，祖先不自动取得角色。移除 [projectIntegrity](../../../../src/db/desktop/projectIntegrity.ts) 的旧列表成员和 JSON 元素检查，替换为逐节点检查双角色至少其一、父节点有效、无环、稿件角色属于项目、层成员属于稿件可选集合、方案归属正确。建库和导入均验。清退 layerVarietyRename 对文本的级联、layerMetadata 变体补丁、metadataSnapshot 旧键、项目建改与层表单、历史回放及包列集中的旧身份。旧请求拒绝，旧格式沿既有规则拒绝，不按字符串迁移。[catalog](../../../../src/db/desktop/catalog.ts) 的 findLanguage 不得按 ISO 返回唯一身份，显式新建即分配新 ID。此片交付节点、方案修订与资料语言。§11.3 映射按 §29 留到对应阶段。
 
-**桥引用从 a2a 起保护。** 保留 layers.bridge_id 为用户在层属性中选择的默认出站转换桥，只用于预选。沿 [layerLanguages](../../../../src/db/desktop/layerLanguages.ts) 检查 active 与来源方案等于层默认方案。改默认时需显式清除或换为匹配桥。删除、停用、改源前反查活动层、回收层和历史持有，有引用拒绝并列出。生成层一律 bridge_id=NULL，来源摘要不是活动引用。导入先映射两端再映射桥和层，重验外键。
+**桥引用从 a2a 起保护。** 保留 layers.bridge_id 为用户在层属性中选择的默认出站转换桥，只用于预选。沿 [layerLanguages](../../../../src/db/desktop/layerLanguages.ts) 按既有预选兼容规则检查 active 或 NULL 与来源方案等于层默认方案。改默认时需显式清除或换为匹配桥。删除、停用、改源前反查活动层、回收层和历史持有，有引用拒绝并列出。生成层一律 bridge_id=NULL，来源摘要不是活动引用。导入先映射两端再映射桥和层，重验外键。
 
 **a2b 人物与材料。** 本轮交付独立名单、多角色、词项及批量编辑。保留既有身份、证明、原件持有、来源切换、许可清理和备份恢复保护。新规则按 §26 后移。
 
@@ -758,7 +760,7 @@ B 是输入写法，按正常范围独立决定是否入包。不得仅凭来源
 
 ### 29.1 基线与复验
 
-远端 main 为 d2860f0d9（#782），与工作分支基线 ca8d49b91 的差异仅为教程流程及其检查。复验用前者的 git archive、macOS ARM64、Node 24.11.1 和已有依赖，合成数据，无真实项目。当前 [库记录](../../../../src/db/desktop/formatFreeze.record.json) 为 user_version 49、application_id 1247367242、journal_mode delete、无迁移器。
+远端 main 为 d2860f0d9（#782），与工作分支基线 ca8d49b91 的差异仅为教程流程及其检查。复验用前者的 git archive、macOS ARM64、Node 24.11.1 和已有依赖，合成数据，无真实项目。当时的库记录为 user_version 49、application_id 1247367242、journal_mode delete、无迁移器。
 
 原六套 62 项通过，但 projectIntegrity 与 textLanguages 混有交换或备份用例，撤回将其全数计为本地证据的结论。a2a 本地基线按 §30.4 单独统计。
 
@@ -779,15 +781,46 @@ B 是输入写法，按正常范围独立决定是否入包。不得仅凭来源
 3. **核准后固定版本。** 对照格式 ADR、库版本、应用标识、DDL 摘要、表及列集和拒绝规则，用 [formatFreeze](../../../../src/db/desktop/formatFreeze.test.ts) 与实际建库重开交叉核对。通过前不分配正式版本，不提前写入后片列。
 4. **联合退出另记。** 各片运行 M1–M3、M5–M6 中相应场景，M8 在 Electron 合成项目核对双语、亮暗、宽窄、焦点、迟到响应、草稿与开关关闭后的数据保护。静态精稿、候选脚本和格式冻结本身不替代运行验收。跨项目合并仍归 1d-6g。
 
+### 29.4 候选 50 与 51 冻结前验收
+
+2026-12-21，macOS 27.3 arm64、Node 24.11.1、SQLite 3.54.1。仅合成数据。D1 A 对 §29.3 第 2 项作一次限定。各版本的源库、打包、安装、重开使用各自固定提交的生产实现。50 只核定其历史存储能力，旧 ensure 仍按 ISO 查找，ADR-0196 的最新业务行为在 51 验收。D2 A 将本机格式验收与发布候选验收分开。§29.3 第 3 项的正式核准尚未执行。
+
+**F01–F09 结构及恢复。** 在具有下列历史提交的仓库运行 `bash scripts/check-fieldwork-formats.sh`。[脚本](../../../../scripts/check-fieldwork-formats.sh)用 git archive 加载各版本，[用例](../../../../tests/format-preflight/history.ts)固定五份 DDL 摘要，逐库查记录、实际头、表名、外键和重开值。列数含生成列，索引只计显式定义。见 [ADR-0187](../../../adr/0187-project-language-directory-format.md) 和 [ADR-0188](../../../adr/0188-project-people-and-interlocutors.md)。
+
+| 生产代码基线 | 验收结果 |
+| --- | --- |
+| 49 ca8d49b91、初版 50 155ddd25b、整数 51 f5a4e698a | 各 1 项，分别创建含两稿的合成库，关闭重开，按原版本导出并恢复四类包 |
+| 50 5cd5ac2b3 | 10 文件 154 项通过，含历史回归与 5 项交叉检查。55 表、555 列、49 索引、57 触发器。49 库及包拒绝。初版 50 库结构不同，包缺 variety_kind，均拒绝 |
+| 51 08cee60b9 | 5 项交叉检查通过。69 表、642 列、60 索引、72 触发器。50 库及包拒绝。整数 51 库拒绝，符合现行列和值约束的旧整数包可恢复，重开读回居住 1、受教育 12、习得年龄 5 |
+
+- 四类为 JYT 单稿、JYM 整库交换、完整备份、每日备份。各自装入独立空目录再开库。核对单稿排除另一稿、主稿与语段 ID、正文，以及 50 起的同码父子、方案、零坐标和未知年份零识字率。每日备份按版本隔离，验证旧版不出现在新列表且按日期无法恢复，另将旧每日备份字节直接交给新导入器验证拒绝。同号初版 50 也不出现在可恢复列表。
+- 两个目标版本均验证真实上一版库改大版本头仍被拒绝。拒绝旧库和旧包后逐字节核对原件，拒绝安装后目标为空。四类包分别加入未知列、移除必需列或制造悬空语言引用，均拒绝安装。反例初次限定错误信息时，悬空引用先被业务校验拦截，按实际错误复验。探针类型检查发现桌面 Statement 未公开 pluck，改用结果行读取。未修改任何生产读写规则。
+
+**F04、F10–F12 业务基线 08cee60b9。** 各组有交集，不累计。历史撤销重做在本次会话内，关闭后核持久结果和回执。
+
+- `node scripts/check-desktop-people-candidate.mjs` 51 文件 943 项通过。旧字段零命中。覆盖真实 50 夹具、人物、互斥、受话范围、导入撤回、冲突、写锁、进程中断、重投、历史跳转及恢复。候选套件含隔离测试，不能将其全部视作生产入口。
+- Vitest 定向 27 文件 254 项通过。目录与身份、父草稿、单项及批量材料、文件持有、追加语言后另行绑定方案的撤销保护、桥预选及面板回归。旧桥空状态等仅记录现状。另验资料、证明、原件、文件锁 14 文件 199 项，包括音频错绑、原件替换和恢复。
+- [同项目联验](../../../../tests/format-preflight/current51.test.ts)包含在 27 文件内。真实桌面会话保存人物、证明、材料关系、语言、词项和语段，重开后分四路恢复。每个目标再关闭、重开会话。核对身份、名单、角色、证明字节、回执集合及发号。单稿剔除无关稿与证明，保留 P002、P003 占号，下次自动发 P001。整库和两类备份均从 P004 继续。含受限原件的另一稿不能直接导出。
+- [Electron M1、M2、M3、M8](../desktop-fieldwork-metadata-panels/design.md#冻结前桌面复验)按当前业务基线定向复跑。完整安装包、平台、真实地图、系统读屏等保持原待办。
+
+复跑定向回归时，在本次验收提交使用 Bash 展开下列路径。若以后修改了业务代码，须重验受影响路径。
+
+```bash
+npx vitest run --no-cache --maxWorkers=3 tests/format-preflight/current51.test.ts tests/orthography-preflight/catalog.probe.test.ts src/db/desktop/{fieldworkBatch*,language*,material*,catalog,customFieldHosts,projectCreation,participantExchange,participantHistory,layerHosts,layerStructure,unitTextLayers}.test.ts src/pages/{DesktopMetadataDialog,MaterialFields,MaterialSource,ParticipantMaterials,fieldworkBatchDraft,projectLanguagePaths,useDashboardBatchSelection,LanguageMetadataWorkspacePage}.test.tsx
+npx vitest run --no-cache --maxWorkers=2 src/db/desktop/{projectAsset*,participantProof*,projectLock.process}.test.ts
+```
+
+**F13–F14 本机冻结前验收通过。** 独立审查 PASS。初审指出仅验证父子关系不足以证明同码读回。补两行 ISO、方案归属、每日备份列表与按日拒绝断言后，审查者重新运行全部五个历史基线与 51 同项目四路恢复，均通过。Electron 由实施方定向运行，审查者核对记录。文档治理、变更、架构与类型检查通过。历史门禁覆盖 265 个方法、296 个登记场景，零违规。先单独确认 50，再单独确认 51。本次不切换版本、开关或发布状态，不进入转换第一批。
+
 ## 30. a2a 生产库增量与实施次序
 
-2026-12-14。对照 [格式记录](../../../../src/db/desktop/formatFreeze.record.json)、[候选建库](../../../../src/db/desktop/schema.ts) 与面板 §6.17、§6.18。基线 49 共 52 表。本地候选 50 已修改 4 张表的列定义，新增 3 张关系表，共 55 表。[ADR-0187](../../../adr/0187-project-language-directory-format.md) 记录列集和出口。以新建库验证，生产格式仍待核准。
+2026-12-14。对照当时的格式记录和候选建库代码与面板 §6.17、§6.18。基线 49 共 52 表。本地候选 50 已修改 4 张表的列定义，新增 3 张关系表，共 55 表。[ADR-0187](../../../adr/0187-project-language-directory-format.md) 记录列集和出口。以新建库验证，生产格式仍待核准。
 
 ### 30.1 逐表差异
 
 | 宿主 | 拟写入生产格式的差异 | 保留与检查 |
 | --- | --- | --- |
-| languages | 增加可空 parent_id → languages.id、catalog_revision。genus 改为 family。删除下述 19 个旧列。为 parent_id 建索引，languages_iso6393 保留非空过滤，取消唯一性 | ID 非空稳定，Glottocode 保持唯一。新增时查自指、缺父和祖先环。学术谱系、角色和材料引用按各自字段保存。沿用 name_json、autonym、classification_path、subfamily、branch 及 §8.2 其余专业列 |
+| languages | 增加可空 parent_id → languages.id、catalog_revision。最终候选另含子节点可选 variety_kind。genus 改为 family。删除下述 19 个旧列。为 parent_id 建索引，languages_iso6393 保留非空过滤，取消唯一性 | ID 非空稳定，Glottocode 保持唯一。新增时查自指、缺父和祖先环。学术谱系、角色和材料引用按各自字段保存。沿用 name_json、autonym、classification_path、subfamily、branch 及 §8.2 其余专业列 |
 | project_languages | 去掉 dialects_json、vernaculars_json | 沿用项目、角色、语言的复合主键及角色内 sort_order。默认方案沿用现有复合外键，双角色改两行同事务，不增设全局默认列 |
 | layers | 去掉 dialect、vernacular、variety_role 及联合检查 | 保留 language_id、layer_languages、bridge_id 与正文语言范围。保留 speakers.dialect。未改动的文稿和层不随项目默认项更新 |
 | orthographies | 增加 revision，和 catalog_revision 一样采用非负安全整数，默认 0 | 复用 (id,language_id) 唯一键。示例字符、规范化、排序、字体及变体按 §8.2 分列或合并指定 JSON 键。保留未知配置，不启用第二套转换规则。桥修订与生成来源留给 a2c |
@@ -912,7 +945,7 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 
 ## 34 候选 50 前置验收复核
 
-2026-12-18，macOS arm64，Node 24.11.1。以 7ba0c5b8d 为基线，复验本节所在提交的代码与合成项目。生产表列无变动，仍为候选 50，55 表，应用标识 1247367242，DELETE 日志。精确摘要及列集沿用[候选记录](../../../../src/db/desktop/formatFreeze.record.json)。本节只记录本地前置验证，不核准冻结。
+2026-12-18，macOS arm64，Node 24.11.1。以 7ba0c5b8d 为基线，复验本节所在提交的代码与合成项目。生产表列无变动，仍为候选 50，55 表，应用标识 1247367242，DELETE 日志。精确摘要及列集见该历史提交的候选记录。本节只记录本地前置验证，不核准冻结。
 
 | 范围 | 同批验证及读回 |
 | --- | --- |
@@ -946,7 +979,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 | asset_people、asset_roles、manuscript_people、manuscript_roles | 名单主键 (owner_id,person_id)，角色再加 role。外键保护成员、人物及角色类别，按人物和角色分别建反向索引。材料、文稿各持独立名单，以宿主 metadata_revision、lifecycle_generation 保护。文稿只存手工项，显示时与语段说话人、指定受话人按 ID 并集。来源带入只复制选中角色差集，换源不覆盖既有角色或转移授权。 |
 | units、unit_recipients | 保留 speaker_id，移除 addressee，增加 audience、interlocutor_revision。根段 audience 为 everyone 或 unknown 时无子表行。NULL 且无行表示未指定，有行表示指定集合。关系主键 (unit_id,person_id)，反向索引 (person_id,unit_id)。子段无私有受话范围。speaker_key 是虚拟生成列，用延迟复合外键约束父子说话人一致，不进入包的可写列。 |
 | speakers 同意与 speaker_consent_evidence | consent_status 仅 NULL、granted、refused、withdrawn，另有 consent_date、consent_method、consent_conditions、consent_note。访问受限和匿名不再作为同意值。证明主键 (speaker_id,asset_id)，反查资产。original_sha256 绑定原件，start_ms、end_ms 同空或表示合法半开区间，口述定位需可验证原件时长。被引用原件禁止回收、替换或清除。 |
-| project_assets、asset_sensitivity、manuscripts | 资料保留 sharing_allowed、access_text，增加 cloud_processing。敏感类别用 (asset_id,category) 去重，限 consent、identity、confidential-agreement。文稿增加 direct_text 和 cloud_processing。云端用途为 unknown、allow、deny，默认 unknown。只有直接新建纯文字且无来源的稿件能设独立许可，绑定或对齐来源时同事务失去资格并清空许可，解绑不自动回升。 |
+| project_assets、asset_sensitivity、manuscripts | 资料保留 sharing_allowed、access_text，增加 cloud_processing。敏感类别用 (asset_id,category) 去重，限 consent、identity、confidential-agreement。文稿增加 direct_text、cloud_processing 和 import_retracted。后者默认 0，仅在已删除稿可为 1，导入撤回与包恢复按 ADR-0191 处理。云端用途为 unknown、allow、deny，默认 unknown。只有直接新建纯文字且无来源的稿件能设独立许可，绑定或对齐来源时同事务失去资格并清空许可，解绑不自动回升。 |
 
 词项与名单直接关联资料、文稿，沿用现有 fieldwork_metadata 的采集信息归属，不引入第二份采集记录。自定义值沿用 custom_field_definitions 与 custom_field_values，限定 speaker 目标和定义修订。layers.participant_label 仍是 ADR-0164 的描述字段，不解析为人物键。层锁、语段、名单、证明及自定义引用统一反查，回收中的宿主和未释放历史也在保护范围内。a2c 的桥修订和转换来源不进入本片。
 

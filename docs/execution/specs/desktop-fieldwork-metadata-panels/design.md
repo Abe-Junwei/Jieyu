@@ -872,3 +872,16 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 - M2、M8。project-info-workspace.spec.ts 中英 Electron 通过。英语与日语各有 Latin A，切换时验证草稿保护、取消和保存，重启核对两组语言与方案 ID。800×600 暗色 140% 核对人口与使用、正字法、地点字段和键盘回焦。projectLanguagePaths.test.tsx 验音频无方案，视频换语言取消保留，确认仅清目标行。数据库另验持久绑定。层记录两项初跑因新版首页无旧入口超时，按模型验收配置关闭 Dashboard V1，层记录及跨视图徽标中英 4 项通过。
 - 场景 65。在隔离 Electron 会话使用 macOS 鼠须管简体输入法。受话人搜索中实按 ada，组合期间方向下、回车和空格有系统组合事件。分别确认 ada 和「阿达」，焦点留在搜索框，匹配项未勾选，语段与历史相同。对照中组合已结束后再按独立回车会正常指派。未单独截验系统候选浮窗，按用户要求未开启 VoiceOver。
 - 线上路径。本机 HTTPS 回环调用 distributionService，核对 XYZ 字节、署名配置、429 通用错误、冷却期间拦截、重试、查询编码和零纬度逆查。仅用合成查询。真实瓦片、地名、供应商限流与署名留发布前。应用内字号和焦点测试不覆盖安装包的系统剪贴板与手动缩放。
+
+### 冻结前桌面复验
+
+2026-12-21，业务提交 08cee60b9，macOS arm64，合成项目。首轮因指南缺 vitepress 停在构建，离线补齐指南依赖后复跑。使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep` 定向执行。下表开关省略 VITE_DESKTOP_ 前缀及 _ENABLED 后缀。仅影响测试进程。
+
+| 测试配置 | 本机结果 |
+| --- | --- |
+| PARTICIPANTS 开，DISTRIBUTION_ONLINE 关 | M1、M2、M3、M8 双语 10 项通过。project information workspace、project creation varieties persist、code-less language registration、fieldwork batch selection、fieldwork save recovery。覆盖材料换源、冲突、批量回放和重开 |
+| PROJECT_INFO_LAYOUT、PARTICIPANTS、DISTRIBUTION_ONLINE 关 | language removal、project language directory and role bindings、fieldwork save recovery 双语 6 项通过。关闭编辑后重启核对原名单和关键词 |
+| FIELDWORK_PANELS、PARTICIPANTS、DISTRIBUTION_ONLINE 关 | Dashboard browse、project creation form 共 3 项通过 |
+| PARTICIPANTS 和 DISTRIBUTION_ONLINE 开，测试替换瓦片、搜索和逆查响应 | project information workspace 双语 2 项重跑通过，覆盖地图选点、进程重启、同名方案、窄窗暗色和键盘焦点。此分支的重启断言单列，不计为新增场景 |
+
+M1–M3 业务与重开交叉证据见[模型 §29.4](../desktop-fieldwork-metadata-model/design.md#294-候选-50-与-51-冻结前验收)。系统输入法沿用上方证据。未验收 VoiceOver、候选窗外观、真实地图服务、正式安装包或其他平台。
