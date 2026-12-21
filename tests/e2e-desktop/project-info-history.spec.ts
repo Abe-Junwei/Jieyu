@@ -15,6 +15,31 @@ import {
   restoreStartupSession,
 } from './project-flow.fixtures';
 
+async function smallHeader(app: Awaited<ReturnType<typeof launch>>, locale: 'zh' | 'en') {
+  const page = await app.firstWindow();
+  const win = await app.browserWindow(page);
+  const width = await page.evaluate(() => window.innerWidth);
+  await win.evaluate((w) => w.setContentSize(800, 600));
+  const root = page.locator('html');
+  const scale = await root.evaluate((el) => {
+    const previous = el.style.getPropertyValue('--ui-font-scale');
+    el.style.setProperty('--ui-font-scale', '1.4');
+    return previous;
+  });
+  const header = page.locator('.info-heading');
+  await expect(header.locator('select')).toBeVisible();
+  await expect(header.locator('.desktop-history-trigger')).toBeInViewport({ ratio: 1 });
+  await expect(header.locator('button').last()).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => header.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  if (locale === 'zh') await capturePanelThemes(header, 'history-zh-narrow');
+  else await capturePanelThemes(header, 'history-en-narrow');
+  await root.evaluate((el, value) => el.style.setProperty('--ui-font-scale', value), scale);
+  await win.evaluate((w, width) => w.setContentSize(width, 900), width);
+  await expect(header.getByRole('tab').first()).toBeVisible();
+}
+
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 if (projectInfoLayout)
   for (const direction of ['undo', 'redo'] as const) {
@@ -74,6 +99,41 @@ if (projectInfoLayout)
         const initial = direction === 'undo' ? 'Revised title' : 'Synthetic flow project';
         const result = direction === 'undo' ? 'Synthetic flow project' : 'Revised title';
         await expect(name).toHaveValue(initial);
+        const tools = page.locator('.info-heading .history-tools');
+        const undo = tools.getByRole('button', { name: /^Undo/ });
+        const redo = tools.getByRole('button', { name: /^Redo/ });
+        const history = tools.getByRole('button', { name: /^Operation history/ });
+        await expect(history).toBeInViewport();
+        if (direction === 'undo') {
+          await expect(redo).toBeDisabled();
+          await expect(undo).toBeEnabled();
+          await capturePanelThemes(page.locator('.info-heading'), 'history-heading');
+          await smallHeader(app, 'en');
+          await undo.click();
+          await expect(name).toHaveValue(result);
+          await expect(undo).toBeDisabled();
+          await redo.click();
+          await expect(name).toHaveValue(initial);
+          await history.click();
+          const panel = page.getByRole('dialog', { name: 'Operation history' });
+          await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+          await panel.getByRole('button', { name: /Start of available history/ }).click();
+          await expect(name).toHaveValue(result);
+          await page.keyboard.press('Escape');
+          await expect(history).toBeFocused();
+          await redo.click();
+          await expect(name).toHaveValue(initial);
+        }
+        if (direction === 'undo') {
+          await tools.locator('..').getByRole('button', { name: 'Close', exact: true }).click();
+          const home = page.locator('.dashboard-header');
+          await home.getByRole('button', { name: /^Undo/ }).click();
+          await expect(home.getByRole('heading')).toHaveText(result);
+          await home.getByRole('button', { name: /^Redo/ }).click();
+          await expect(home.getByRole('heading')).toHaveText(initial);
+          await page.getByRole('button', { name: 'Project details', exact: true }).click();
+          await expect(name).toHaveValue(initial);
+        }
         for (const tab of [
           'languages',
           'orthographies',
@@ -193,7 +253,13 @@ if (projectInfoLayout)
       });
       expect(summary.rows.at(-1)?.change).toBe('languageName');
       expect(JSON.stringify(summary.rows)).not.toContain('东岸甲');
+      const toolbar = page.locator('.info-heading .history-tools');
+      await expect(toolbar.getByRole('button', { name: /^(撤销|Undo)/ })).toBeEnabled();
       await field.fill('未保存的输入');
+      await expect(toolbar.getByRole('button', { name: /^(撤销|Undo)/ })).toBeDisabled();
+      await expect(
+        toolbar.getByRole('button', { name: /^(操作历史|Operation history)/ }),
+      ).toBeDisabled();
       await expect(save).toBeEnabled();
       await tab.focus();
       await expect(tab).toBeFocused();
@@ -213,6 +279,7 @@ if (projectInfoLayout)
       expect(await read()).toBe('Synthetic language');
       await expect(field).toHaveValue('Synthetic language', { timeout: 5000 });
       await capturePanelThemes(page.locator('.project-info-page'), 'history-language');
+      await smallHeader(app, 'zh');
       expect((await state()).redo.at(-1)?.frameId).toBe(frameId);
       await tab.press(mod + '+Shift+z');
       await expect(field).toHaveValue('东岸甲');

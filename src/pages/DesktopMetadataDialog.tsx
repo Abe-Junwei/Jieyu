@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { ProjectHistoryContext } from './ProjectHistorySession';
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
@@ -91,16 +91,7 @@ export function DesktopMetadataDialog({
   const [editingParticipant, setEditingParticipant] = useState(false);
   const history = useContext(ProjectHistoryContext);
   useImperativeHandle(page ? history?.editor : null, () => ({
-    blocked:
-      !model.snapshot ||
-      model.dirty ||
-      model.recordOpen ||
-      editingParticipant ||
-      model.busy ||
-      model.unknown ||
-      model.failed ||
-      !!model.conflict ||
-      model.leaving,
+    blocked: blocksHistory(model, editingParticipant),
     refresh: model.reloadHistory,
     dirty:
       model.dirty || model.recordOpen || editingParticipant || model.unknown || !!model.conflict,

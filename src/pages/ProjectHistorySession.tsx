@@ -1,3 +1,6 @@
+import { DesktopHistoryEntry } from './DesktopHistoryEntry';
+import { featureFlags } from '../ai/config/featureFlags';
+import type { useDesktopMetadataController } from './useDesktopMetadataController';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import {
@@ -28,10 +31,48 @@ type Attempt = {
   operationId: string;
 };
 type Editor = { dirty: boolean; blocked: boolean; refresh: () => Promise<void> };
+export function blocksHistory(
+  model: ReturnType<typeof useDesktopMetadataController>,
+  editing = false,
+) {
+  return (
+    !model.snapshot ||
+    model.dirty ||
+    model.recordOpen ||
+    editing ||
+    model.busy ||
+    model.unknown ||
+    model.failed ||
+    !!model.conflict ||
+    model.leaving
+  );
+}
 export const ProjectHistoryContext = createContext<{
   editor: RefObject<Editor | null>;
+  toolbar: (blocked: boolean, version: unknown) => ReactNode;
   busy: boolean;
 } | null>(null);
+
+// Keep the row target while focus moves from a manuscript to its toolbar commands.
+function useDashboardTarget(dashboard: boolean, sessionId: string | null) {
+  const [target, setTarget] = useState<string>();
+  useLayoutEffect(() => {
+    setTarget(undefined);
+    if (!dashboard) return;
+    const track = (event: Event) => {
+      const el = event.target;
+      if (!(el instanceof Element) || el.closest('.history-tools,[role="dialog"]')) return;
+      setTarget(el.closest<HTMLElement>('[data-manuscript-id]')?.dataset.manuscriptId);
+    };
+    document.addEventListener('focusin', track);
+    document.addEventListener('pointerdown', track, true);
+    return () => {
+      document.removeEventListener('focusin', track);
+      document.removeEventListener('pointerdown', track, true);
+    };
+  }, [dashboard, sessionId]);
+  return dashboard ? target : undefined;
+}
 
 export function ProjectHistorySession({
   host,
@@ -51,6 +92,10 @@ export function ProjectHistorySession({
   const locale = useLocale();
   const { showToast } = useToast();
   const editor = useRef<Editor>(null);
+  const manuscript = useDashboardTarget(!info, sessionId);
+  const selectedScope: HistoryScope = manuscript
+    ? `manuscript/${manuscript}`
+    : `project/${projectId}`;
   const [blockedProof, setBlockedProof] = useState(false);
   const [unknown, setUnknown] = useState<Attempt | null>(null);
   const unresolved = unknown?.sessionId === sessionId ? unknown : null;
@@ -61,17 +106,18 @@ export function ProjectHistorySession({
   const client = createDesktopClient({ desktopCall: host.desktopCall });
   const active = (id: string) =>
     live.current && current.current.sessionId === id && readOpenProjectSession() === id;
+  const refreshEditor = async () => {
+    if (!current.current.info || !editor.current) return;
+    if (editor.current.dirty) throw Error('Unsaved changes');
+    await editor.current.refresh();
+  };
   const refresh = async (id: string) => {
     let ok = await emitDesktopDomainEvent({ type: 'history.moved', sessionId: id });
     if (!active(id)) return;
-    if (current.current.info && editor.current) {
-      if (editor.current.dirty) ok = false;
-      else
-        try {
-          await editor.current.refresh();
-        } catch {
-          ok = false;
-        }
+    try {
+      await refreshEditor();
+    } catch {
+      ok = false;
     }
     if (!ok && active(id)) showToast(t(locale, 'app.history.refresh'), 'warning');
   };
@@ -119,6 +165,10 @@ export function ProjectHistorySession({
         frame.scopeIds.map((id) => (id === scopeId ? book : client.getHistory(sessionId, id))),
       );
       if (!valid()) return;
+      if (books.some((book) => book[action].at(-1)?.frameId !== frame.frameId)) {
+        showToast(t(locale, 'app.history.failed'), 'warning');
+        return;
+      }
       const request = {
         scopeId,
         frameId: frame.frameId,
@@ -152,11 +202,7 @@ export function ProjectHistorySession({
     // Chromium can undo a blurred field even when the project command is blocked.
     event.preventDefault();
     if (event.repeat) return;
-    const manuscriptId =
-      !info && event.target instanceof Element
-        ? event.target.closest<HTMLElement>('[data-manuscript-id]')?.dataset.manuscriptId
-        : undefined;
-    void move(action, manuscriptId ? `manuscript/${manuscriptId}` : `project/${projectId}`);
+    void move(action, selectedScope);
   });
   useLayoutEffect(() => {
     live.current = true;
@@ -167,11 +213,24 @@ export function ProjectHistorySession({
       window.removeEventListener('keydown', listener);
     };
   }, [onKey]);
+  const toolbar = (blocked: boolean, version: unknown) =>
+    featureFlags.desktopOperationHistoryV1Enabled && sessionId && projectId ? (
+      <DesktopHistoryEntry
+        key={sessionId}
+        host={host}
+        sessionId={sessionId}
+        scopeId={selectedScope}
+        version={version}
+        disabled={blocked || disabled || busy || !!unresolved}
+        step={move}
+        refresh={refreshEditor}
+      />
+    ) : null;
   const closeProofBlock = () => {
     if (!unresolved) setBlockedProof(false);
   };
   return (
-    <ProjectHistoryContext.Provider value={{ editor, busy }}>
+    <ProjectHistoryContext.Provider value={{ editor, busy, toolbar }}>
       {children}
       <ModalPanel
         isOpen={blockedProof || !!unresolved}

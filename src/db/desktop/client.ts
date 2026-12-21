@@ -788,10 +788,31 @@ export function createDesktopClient(
       receipted(sessionId, 'units.undo', manuscriptId === undefined ? {} : { manuscriptId }),
     redoStep: (sessionId: string, manuscriptId?: string) =>
       receipted(sessionId, 'units.redo', manuscriptId === undefined ? {} : { manuscriptId }),
-    runHistoryStep: (sessionId: string, action: 'undo' | 'redo', manuscriptId: string | null) =>
-      receipted(sessionId, action === 'undo' ? 'units.undo' : 'units.redo', {
-        reportStale: true,
-        ...(manuscriptId === null ? {} : { manuscriptId }),
+    runHistoryStep: (
+      sessionId: string,
+      action: 'undo' | 'redo',
+      manuscriptId: string | null,
+      operationId?: string,
+    ) =>
+      receipted(
+        sessionId,
+        action === 'undo' ? 'units.undo' : 'units.redo',
+        {
+          reportStale: true,
+          ...(manuscriptId === null ? {} : { manuscriptId }),
+        },
+        operationId,
+      ),
+    inspectManuscriptStep: (
+      sessionId: string,
+      action: 'undo' | 'redo',
+      manuscriptId: string,
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: EDIT_KINDS[action === 'undo' ? 'units.undo' : 'units.redo'],
+        payload: { reportStale: true, manuscriptId },
+        operationId,
       }),
     saveAndNext: (sessionId: string, input: UnitNextInput, operationId?: string) =>
       receipted(sessionId, 'units.saveAndNext', { ...input }, operationId),

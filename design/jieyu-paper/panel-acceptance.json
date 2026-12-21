@@ -2384,7 +2384,6 @@
     "scope": "playback-button",
     "spec": "tests/e2e-desktop/playback-button.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "b29d5d2c6916a848",
       "src/styles/tokens.css": "0305cd5bd667d067"
     },
     "keyboard": "跳转键 Shift+Tab 返回播放键，按主题核对 1.5px 外框及 2px 偏移。",
@@ -2992,24 +2991,24 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T14:30:28.223Z",
+    "capturedAt": "2026-12-21T14:53:33.158Z",
     "light": {
-      "image": "c7088e03b5c374ce",
+      "image": "29148ade2f7dfd93",
       "focused": 3
     },
     "dark": {
-      "image": "e2cce9b66ca50477",
+      "image": "e9d261dc883ae9c6",
       "focused": 3
     },
     "files": {
-      "src/styles/pages/desktop-operation-history.css": "b6087efd269ceff6",
-      "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
+      "src/styles/pages/desktop-operation-history.css": "297875b860ad0dae",
+      "src/pages/DesktopHistoryEntry.tsx": "536c9dc02c3acac9",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
-      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
     },
-    "keyboard": "检查关闭、范围及行内焦点。↓ 聚焦上一步预告撤销，Enter 跳回，悬停可重做行预告步数。Esc 关闭后焦点回到转写入口。",
-    "error": "当前步骤不可重复执行。撤销后检查正文消失、可重做行和步数，再点回原文，核对读回值。",
+    "keyboard": "聚焦历史行预告步数，Enter 跳回，悬停未来行可见重做步数。Esc 归还顶部时钟焦点。",
+    "error": "撤销创建稿件后仍能在原面板重做。转写底栏无重复按钮。",
     "related": [
       {
         "scope": "history-confirm",
@@ -3049,6 +3048,58 @@
         "dark": {
           "image": "815c5fa7d4c77533",
           "focused": 3
+        }
+      },
+      {
+        "scope": "operation-history",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:30:28.223Z",
+        "light": {
+          "image": "c7088e03b5c374ce",
+          "focused": 3
+        },
+        "dark": {
+          "image": "e2cce9b66ca50477",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "history-redo",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:33.545Z",
+        "light": {
+          "image": "3e679689f98e4258",
+          "focused": 3
+        },
+        "dark": {
+          "image": "4fb18b4341a64ed8",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "history-tx-tools",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.035Z",
+        "light": {
+          "image": "19043379125f9987",
+          "focused": 2
+        },
+        "dark": {
+          "image": "0864f12094a9b94e",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "history-tx-bar",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.356Z",
+        "light": {
+          "image": "82d4d04e17080ae8",
+          "focused": 14
+        },
+        "dark": {
+          "image": "25f73d898102c346",
+          "focused": 14
         }
       }
     ]
@@ -7089,22 +7140,23 @@
   {
     "scope": "history-dashboard",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-21T14:30:12.839Z",
+    "capturedAt": "2026-12-21T14:53:11.215Z",
     "light": {
-      "image": "7c8a5c9cec6962cb",
+      "image": "f1b18cd1fabb5e5d",
       "focused": 23
     },
     "dark": {
-      "image": "b50f6c24db336cd9",
+      "image": "e650510acc60ede3",
       "focused": 23
     },
     "files": {
-      "src/pages/DesktopDashboardPage.tsx": "79a8d32c0a81b286",
+      "src/pages/DesktopDashboardPage.tsx": "c9a0e8df5a81d79a",
       "src/pages/DesktopProjectSidebar.tsx": "84d2dec4a573b420",
-      "src/pages/DesktopHomePage.tsx": "9876c08e98bf88aa"
+      "src/pages/DesktopHomePage.tsx": "9876c08e98bf88aa",
+      "src/styles/pages/desktop-dashboard.css": "d2d806ef4a08d816"
     },
-    "keyboard": "首页与侧栏两种主题各检查 23 个焦点位置。通过项目信息进入六个标签进行双向回放。",
-    "error": "首页未引入错误控件。切页后丢失操作回执通过会话弹窗查证，详情重读失败只重试读取。",
+    "keyboard": "亮暗首页与侧栏各检查 23 个焦点。聚焦稿件行后点顶部撤销，失焦后按快捷键重做，核对同一正文。",
+    "error": "共享帧被稿件新编辑阻断时项目撤销禁用。历史可打开查看相关范围。",
     "related": [
       {
         "scope": "participant-proof-blocked",
@@ -7143,6 +7195,19 @@
         "dark": {
           "image": "9a3162cfbaf2cf64",
           "focused": 1
+        }
+      },
+      {
+        "scope": "history-dashboard",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:30:12.839Z",
+        "light": {
+          "image": "7c8a5c9cec6962cb",
+          "focused": 23
+        },
+        "dark": {
+          "image": "b50f6c24db336cd9",
+          "focused": 23
         }
       }
     ]
@@ -7946,22 +8011,22 @@
     }
   },
   {
-    "scope": "mixed-translation-selection",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
-    "capturedAt": "2026-12-21T04:21:39.221Z",
+    "scope": "history-tx-bar",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
+    "capturedAt": "2026-12-21T14:53:32.356Z",
     "light": {
-      "image": "d91e12621572b66b",
-      "focused": 1
+      "image": "82d4d04e17080ae8",
+      "focused": 14
     },
     "dark": {
-      "image": "0f71bf25ea527cf3",
-      "focused": 1
+      "image": "25f73d898102c346",
+      "focused": 14
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "4b1a1caa8a4e5d0e"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1e9de4cb9fdf9a7e"
     },
-    "keyboard": "在依附译文行按 Shift+右箭头，明暗主题下焦点均移到第二个可见段，状态栏显示选中两段。",
-    "error": "主层两段之间存在待对齐段。清空译文并重开项目后，待对齐段的译文与主层内容保持原值。",
+    "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
+    "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
     "related": [
       {
         "scope": "motion-workspace",
@@ -8020,6 +8085,45 @@
         },
         "keyboard": "Tab 进入原文，向右方向键同步选中第二段。亮暗核对 1.5px 实线和 2px 偏移，编辑退出及菜单关闭后检查焦点。",
         "error": "延迟原文准备响应，先跨至译文再返回，旧响应不能抢回编辑。输入法 229 的 Esc 不取消输入。"
+      },
+      {
+        "scope": "mixed-translation-selection",
+        "spec": "tests/e2e-desktop/project-flow.spec.ts",
+        "capturedAt": "2026-12-21T04:21:39.221Z",
+        "light": {
+          "image": "d91e12621572b66b",
+          "focused": 1
+        },
+        "dark": {
+          "image": "0f71bf25ea527cf3",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "history-tx-tools",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.035Z",
+        "light": {
+          "image": "19043379125f9987",
+          "focused": 2
+        },
+        "dark": {
+          "image": "0864f12094a9b94e",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "history-tx-receipt",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.653Z",
+        "light": {
+          "image": "0f505ea25b95650d",
+          "focused": 1
+        },
+        "dark": {
+          "image": "6db586b17cb1799f",
+          "focused": 1
+        }
       }
     ],
     "exceptions": {
@@ -8166,21 +8270,21 @@
     }
   },
   {
-    "scope": "mixed-translation-selection",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "scope": "history-tx-bar",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "ffcdf33e20ae0b37"
+      "src/pages/DesktopTranscriptionLane.tsx": "f5f5d55643ecc70b"
     },
-    "keyboard": "在依附译文行按 Shift+右箭头，明暗主题下焦点均移到第二个可见段，状态栏显示选中两段。",
-    "error": "主层两段之间存在待对齐段。清空译文并重开项目后，待对齐段的译文与主层内容保持原值。",
-    "capturedAt": "2026-12-21T04:21:39.221Z",
+    "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
+    "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
+    "capturedAt": "2026-12-21T14:53:32.356Z",
     "light": {
-      "image": "d91e12621572b66b",
-      "focused": 1
+      "image": "82d4d04e17080ae8",
+      "focused": 14
     },
     "dark": {
-      "image": "0f71bf25ea527cf3",
-      "focused": 1
+      "image": "25f73d898102c346",
+      "focused": 14
     },
     "related": [
       {
@@ -8197,6 +8301,45 @@
         },
         "keyboard": "从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
         "error": "按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。"
+      },
+      {
+        "scope": "mixed-translation-selection",
+        "spec": "tests/e2e-desktop/project-flow.spec.ts",
+        "capturedAt": "2026-12-21T04:21:39.221Z",
+        "light": {
+          "image": "d91e12621572b66b",
+          "focused": 1
+        },
+        "dark": {
+          "image": "0f71bf25ea527cf3",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "history-tx-tools",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.035Z",
+        "light": {
+          "image": "19043379125f9987",
+          "focused": 2
+        },
+        "dark": {
+          "image": "0864f12094a9b94e",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "history-tx-receipt",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.653Z",
+        "light": {
+          "image": "0f505ea25b95650d",
+          "focused": 1
+        },
+        "dark": {
+          "image": "6db586b17cb1799f",
+          "focused": 1
+        }
       }
     ]
   },
@@ -8253,8 +8396,7 @@
     },
     "files": {
       "src/pages/DesktopDashboardProjects.tsx": "0ad3c2d9e60e40b9",
-      "src/pages/DesktopProjectRow.tsx": "f00cd694a7a38d79",
-      "src/styles/pages/desktop-dashboard.css": "3fecff287de0f294"
+      "src/pages/DesktopProjectRow.tsx": "f00cd694a7a38d79"
     },
     "keyboard": "亮暗依次检查已打开项目、最近项目及菜单、底部四个操作的可见焦点。切换项目后从首页二级按钮进入项目信息。",
     "error": "移除行内编辑按钮不引入新的错误分支。近期项目读取和关闭失败沿用关联验收，本次未复测。",
@@ -8294,38 +8436,173 @@
   {
     "scope": "history-language",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-21T14:30:21.057Z",
+    "capturedAt": "2026-12-21T14:53:20.641Z",
     "light": {
-      "image": "5773eb2967e9acf0",
-      "focused": 12
+      "image": "7d85cbe4a36d0d72",
+      "focused": 14
     },
     "dark": {
-      "image": "ae143faf05483536",
-      "focused": 12
+      "image": "143bf103d40b0dab",
+      "focused": 14
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "3411931ca06b847a",
-      "src/pages/ProjectInfoWorkspace.tsx": "364f415fa37fd579"
+      "src/pages/DesktopMetadataDialog.tsx": "4f1651b0dc991414",
+      "src/pages/ProjectInfoWorkspace.tsx": "c6feeee3000d60c7"
     },
-    "keyboard": "项目语言标签聚焦后按 ⌘Z、⇧⌘Z，在同一语言上核对名称与焦点。亮暗各检查 12 个焦点位置。",
-    "error": "名称有未保存修改时不执行项目撤销，取消草稿后可回放。重启读回保存结果。"
+    "keyboard": "项目语言聚焦标签按 ⌘Z 和 ⇧⌘Z，英文基本信息点两个箭头和历史时钟，Esc 返回时钟。800×600 和 140% 时核对两种语言的操作区。",
+    "error": "修改名称时撤销和历史时钟禁用。取消草稿后可回放，重启读回新名称和语言关系。",
+    "related": [
+      {
+        "scope": "history-language",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:30:21.057Z",
+        "light": {
+          "image": "5773eb2967e9acf0",
+          "focused": 12
+        },
+        "dark": {
+          "image": "ae143faf05483536",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "history-heading",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:11.556Z",
+        "light": {
+          "image": "a43c957eb5473f63",
+          "focused": 4
+        },
+        "dark": {
+          "image": "9a219b8dc7680d66",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "history-en-narrow",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:11.855Z",
+        "light": {
+          "image": "e98b7301ce9333a6",
+          "focused": 4
+        },
+        "dark": {
+          "image": "a7215a01d81a5284",
+          "focused": 4
+        }
+      },
+      {
+        "scope": "history-zh-narrow",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:20.884Z",
+        "light": {
+          "image": "9a6579f2255d509e",
+          "focused": 4
+        },
+        "dark": {
+          "image": "64e5b1f3242c3184",
+          "focused": 4
+        }
+      }
+    ]
   },
   {
     "scope": "history-check-result",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-21T14:30:14.481Z",
+    "capturedAt": "2026-12-21T14:53:14.306Z",
     "light": {
       "image": "af83889a765730c4",
       "focused": 1
     },
     "dark": {
-      "image": "caa070b33c52b9dd",
+      "image": "2ab3fbc5ef58d45a",
       "focused": 1
     },
     "files": {
-      "src/pages/ProjectHistorySession.tsx": "68b4f7f4e47c647a"
+      "src/pages/ProjectHistorySession.tsx": "0a5ecc2fdfff6622"
     },
-    "keyboard": "亮暗两种主题检查唯一可聚焦的查证按钮。弹窗中再次按 ⌘Z 不重复写入，查证后恢复表单。",
-    "error": "模拟撤销或重做回执丢失，查证后读取已提交名称，修订号仅增加一次。另测重读失败后只读重试。"
+    "keyboard": "亮暗主题均核对查证焦点。弹窗期间再次按撤销不写入。",
+    "error": "模拟单步回执和首次查证丢失，核验后只读更新。另测重读失败重试，修订只增一次。",
+    "related": [
+      {
+        "scope": "history-check-result",
+        "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+        "capturedAt": "2026-12-21T14:30:14.481Z",
+        "light": {
+          "image": "af83889a765730c4",
+          "focused": 1
+        },
+        "dark": {
+          "image": "caa070b33c52b9dd",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "history-tx-bar",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
+    "capturedAt": "2026-12-21T14:53:32.356Z",
+    "light": {
+      "image": "82d4d04e17080ae8",
+      "focused": 14
+    },
+    "dark": {
+      "image": "25f73d898102c346",
+      "focused": 14
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "4f63033c7b575f54"
+    },
+    "keyboard": "转写播放栏末端为独立撤销、重做和历史，核对按钮焦点和可达性。",
+    "error": "新建无音频稿件撤销后保留历史面板，重做后恢复编辑入口。",
+    "related": [
+      {
+        "scope": "history-tx-tools",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.035Z",
+        "light": {
+          "image": "19043379125f9987",
+          "focused": 2
+        },
+        "dark": {
+          "image": "0864f12094a9b94e",
+          "focused": 2
+        }
+      }
+    ]
+  },
+  {
+    "scope": "history-tx-receipt",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
+    "capturedAt": "2026-12-21T14:53:32.653Z",
+    "light": {
+      "image": "0f505ea25b95650d",
+      "focused": 1
+    },
+    "dark": {
+      "image": "6db586b17cb1799f",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/useTranscriptionHistory.tsx": "4c616636baec813f"
+    },
+    "keyboard": "核实按钮可从键盘聚焦，期间快捷键不穿透。重新读取后可正常重做。",
+    "error": "丢失转写撤销答复与首次查证答复，再次核实只查原请求，栈状态不变。",
+    "related": [
+      {
+        "scope": "history-tx-bar",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:53:32.356Z",
+        "light": {
+          "image": "82d4d04e17080ae8",
+          "focused": 14
+        },
+        "dark": {
+          "image": "25f73d898102c346",
+          "focused": 14
+        }
+      }
+    ]
   }
 ]

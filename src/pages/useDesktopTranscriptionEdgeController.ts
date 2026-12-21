@@ -12,8 +12,6 @@ import {
 
 export type { ShownPreview };
 
-const runImmediately = (go: () => void) => go();
-
 export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput) {
   const live = useRef(input);
   live.current = input;
@@ -55,11 +53,9 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
         edge: () => (live.current.boundaryKeys === false ? null : uiRef.current.edge),
         canCycle: () => live.current.boundaryKeys !== false,
         undo: () => {
-          if (live.current.blockHistoryUndo) return;
-          (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('undo'));
+          if (!live.current.blockHistoryUndo) live.current.onStack?.('undo');
         },
-        redo: () =>
-          (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('redo')),
+        redo: () => live.current.onStack?.('redo'),
         remove: (id) => void actions.askDelete(id),
         cycle: (id) => actions.cycle(id),
         nudge: (selected, delta) => void actions.nudge(selected, delta),

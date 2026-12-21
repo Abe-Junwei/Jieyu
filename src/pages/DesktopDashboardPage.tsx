@@ -1,6 +1,5 @@
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
-import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { ProjectHistoryContext } from './ProjectHistorySession';
 import { useContext, useRef, useState } from 'react';
@@ -66,7 +65,11 @@ export function DesktopDashboardPage({
       inert={switching}
       aria-busy={switching || model.overview.isFetching}
     >
-      <DesktopPageHeader className="dashboard-header" title={title}>
+      <DesktopPageHeader
+        className="dashboard-header"
+        title={title}
+        action={history?.toolbar(!data || switching, data)}
+      >
         {data && (
           <>
             <dl className="dashboard-language-summary">
@@ -127,16 +130,6 @@ export function DesktopDashboardPage({
             setCreating(true);
           }}
         />
-      )}
-      {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
-        <footer className="dashboard-history-bar" inert={history?.busy}>
-          <DesktopHistoryEntry
-            key={sessionId}
-            host={host}
-            sessionId={sessionId}
-            scopeId={`project/${data.project.id}`}
-          />
-        </footer>
       )}
       {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
         <DesktopManuscriptAttachments

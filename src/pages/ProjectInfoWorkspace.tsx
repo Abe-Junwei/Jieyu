@@ -1,4 +1,4 @@
-import { ProjectHistoryContext } from './ProjectHistorySession';
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useContext } from 'react';
 import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -126,7 +126,7 @@ export function ProjectInfoWorkspace({
     if (!el || typeof ResizeObserver === 'undefined') return;
     const measure = () =>
       setCompact(
-        el.clientWidth <
+        el.clientWidth - (el.querySelector('.history-tools')?.clientWidth ?? 0) <
           ((locale === 'en-US' ? 1160 : 840) * parseFloat(getComputedStyle(el).fontSize)) / 14,
       );
     const observer = new ResizeObserver(measure);
@@ -193,15 +193,18 @@ export function ProjectInfoWorkspace({
                   ))}
                 </select>
               )}
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t(locale, 'app.dashboard.close')}
-                disabled={disabled}
-                onClick={() => go('close')}
-              >
-                <JieyuIcon name="X" />
-              </button>
+              <div className="info-actions history-actions">
+                {history?.toolbar(blocksHistory(model, editingParticipant), model.snapshot)}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t(locale, 'app.dashboard.close')}
+                  disabled={disabled}
+                  onClick={() => go('close')}
+                >
+                  <JieyuIcon name="X" />
+                </button>
+              </div>
             </>
           }
         />

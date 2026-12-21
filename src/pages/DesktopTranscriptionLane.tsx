@@ -105,12 +105,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     hasMedia: props.hasAudio,
     snapEnabled: snap,
     boundaryKeys: !props.paired,
-    beforeStack: (go) =>
-      props.onLeave(() => {
-        // The next edit must prepare against the revision restored by history.
-        setEditing(null);
-        go();
-      }),
+    onStack: props.onStack,
     zoomPxPerSec: props.zoomPxPerSec,
     selectedUnitId: child?.id ?? props.selectedUnitId,
     selectedUnitIds: props.selectedUnitIds,
@@ -170,7 +165,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     void edges.prepareHistory().then((ready) => {
       if (!ready) return;
       setEditing(null);
-      show();
+      show(edges.applyStack);
     });
   });
   useImperativeHandle(props.segmentMenuRef, () => edges.openMenu, [edges.openMenu]);

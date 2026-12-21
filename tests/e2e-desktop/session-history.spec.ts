@@ -1,3 +1,4 @@
+import { interruptSave } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
@@ -256,7 +257,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
     const enabled = historyUiEnabled;
     if (enabled) {
       await expect(
-        page.locator('.dashboard-history-bar').getByRole('button', { name: /^Operation history/ }),
+        page.locator('.dashboard-header').getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toContainText('Project');
@@ -300,7 +301,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expect(
         page
-          .getByTestId('desktop-transcription-status')
+          .getByTestId('desktop-playback-bar')
           .getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
       await entry.click();
@@ -447,12 +448,58 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await panel.getByRole('button', { name: 'View related history' }).click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Clip', exact: true }).click({ timeout: 5000 });
+      const clipRow = page.getByRole('button', { name: 'Clip', exact: true });
+      const home = page.locator('.dashboard-header .history-tools');
+      const homeUndo = home.getByRole('button', { name: /^Undo/ });
+      await clipRow.focus();
+      await expect(homeUndo).toBeEnabled();
+      await page.locator('.dashboard-header h1').click();
+      await expect(homeUndo).toBeDisabled();
+      await clipRow.focus();
+      await homeUndo.click();
+      await expect(home.getByRole('button', { name: /^Redo/ })).toBeEnabled();
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }))
+        .toMatchObject({ text: 'Later' });
+      expect((await project()).current).toBe(snapshot.current);
+      await clipRow.click({ timeout: 5000 });
       await expect(
         page
-          .getByTestId('desktop-transcription-status')
+          .getByTestId('desktop-playback-bar')
           .getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
+      const bar = page.getByTestId('desktop-playback-bar');
+      const tools = bar.locator('.history-tools');
+      await expect(
+        page.getByTestId('desktop-transcription-status').locator('.history-tools'),
+      ).toHaveCount(0);
+      const undo = tools.getByRole('button', { name: /^Undo/ });
+      const redo = tools.getByRole('button', { name: /^Redo/ });
+      await expect(undo).toBeEnabled();
+      await expect(redo).toBeDisabled();
+      await capturePanelThemes(tools, 'history-tx-tools');
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1620, 900));
+      await page.mouse.move(2, 2);
+      await expect(undo).toBeInViewport({ ratio: 1 });
+      await capturePanelThemes(bar, 'history-tx-bar');
+      await interruptSave(app, 'after', 'units.undo');
+      await undo.click();
+      const check = page.getByRole('button', { name: 'Check result' });
+      await expect(check).toBeVisible();
+      await capturePanelThemes(panel, 'history-tx-receipt');
+      const once = await call('history.state', { scopeId });
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await check.click();
+      await expect(redo).toBeEnabled();
+      expect(await call('history.state', { scopeId })).toEqual(once);
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await redo.click();
+      await expect(redo).toBeDisabled();
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }))
+        .toMatchObject({ text: 'Later' });
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       const current = panel.locator('[aria-current="step"]');
