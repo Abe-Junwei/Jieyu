@@ -163,3 +163,69 @@ it('keeps generated code suffixes distinct from user-entered names', () => {
   ]);
   expect(new Set([...paths.values()].map((node) => node.path)).size).toBe(3);
 });
+
+it('scopes video schemes to language IDs and preserves the other binding through cancel and confirm', async () => {
+  const { sessionId, host } = setup();
+  const video: DesktopReadHost = {
+    ...host,
+    desktopCall: async (id, method, input) =>
+      method === 'assets.inspect'
+        ? { previewKind: 'video' }
+        : callDesktopSession(id, method, input),
+  };
+  const scheme = (languageId: string) =>
+    (
+      callDesktopSession(sessionId, 'orthographies.create', {
+        languageId,
+        name: { und: 'Practical' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      }) as { id: string }
+    ).id;
+  const a = scheme('common-AA'),
+    b = scheme('common-AB'),
+    root = scheme('root');
+  const rows = [
+    { languageId: 'common-AA', orthographyId: a },
+    { languageId: 'root', orthographyId: root },
+  ];
+  const change = vi.fn(),
+    confirm = vi.fn();
+  const ui = (pending: { from: string; to: string } | null) => (
+    <LocaleProvider locale="en-US">
+      <DesktopAssetLanguages
+        host={video}
+        sessionId={sessionId}
+        assetId="video"
+        rows={rows}
+        pending={pending}
+        confirm={confirm}
+        change={change}
+        disabled={false}
+      />
+    </LocaleProvider>
+  );
+  const view = render(ui(null));
+  const language = await screen.findByRole('combobox', { name: /Select language .*#common-AA/ });
+  const spelling = screen.getByRole('combobox', { name: /Orthographies .*#common-AA/ });
+  expect(spelling).toHaveValue(a);
+  expect(Array.from((spelling as HTMLSelectElement).options, (o) => o.value)).toEqual(['', a]);
+  expect(a).not.toEqual(b);
+  const pending = { from: 'common-AA', to: 'common-AB' };
+  const switchLanguage = () => {
+    fireEvent.change(language, { target: { value: pending.to } });
+    expect(confirm).toHaveBeenLastCalledWith(pending);
+    view.rerender(ui(pending));
+    expect(screen.getByRole('alert')).toHaveTextContent(/common-AA.*common-AB/);
+  };
+  switchLanguage();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep original language' }));
+  expect(confirm).toHaveBeenLastCalledWith(null);
+  expect(change).not.toHaveBeenCalled();
+  view.rerender(ui(null));
+  expect(spelling).toHaveValue(a);
+  switchLanguage();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
+  expect(change).toHaveBeenCalledWith([{ languageId: 'common-AB', orthographyId: null }, rows[1]]);
+  expect(confirm).toHaveBeenLastCalledWith(null);
+});

@@ -1758,7 +1758,9 @@ it('reloads the catalog after a conflict and preserves working language order on
   expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['language', extra]);
 });
 
-function addWorkingLanguage(context: ReturnType<typeof workspaceFixture>) {
+function addWorkingLanguage(
+  context: Pick<ReturnType<typeof workspaceFixture>, 'sessionId' | 'read'>,
+) {
   const extra = (
     callDesktopSession(context.sessionId, 'catalog.ensureProjectDefinition', {
       iso6393: 'zho',
@@ -2267,4 +2269,331 @@ it('corrects a stale inline registration while keeping its parent project draft'
       id: f.read().objectLanguages.at(-1)!.languageId,
     }),
   ).toMatchObject({ name: { und: 'River' }, glottocode: 'rive1235' });
+});
+
+function m1Call<T>(session: string, method: string, args: unknown) {
+  return callDesktopSession(session, method, args) as T;
+}
+function m1Language(session: string, id = 'language') {
+  return m1Call<import('../db/desktop/catalog').ProjectLanguage>(session, 'catalog.getLanguage', {
+    id,
+  });
+}
+function m1Write(session: string, change: import('../db/desktop/languageProfile').ProfileChange) {
+  m1Call(session, 'catalog.updateLanguage', {
+    id: 'language',
+    expectedRevision: m1Language(session).revision,
+    operationId: crypto.randomUUID(),
+    change,
+  });
+}
+function m1Replay(session: string, direction: 'undo' | 'redo') {
+  const scopeId = 'project/project';
+  const state = (scopeId: string) =>
+    m1Call<ReturnType<typeof import('../db/desktop/sessionHistory').historyState>>(
+      session,
+      'history.state',
+      { scopeId },
+    );
+  const frame = state(scopeId)[direction].at(-1)!;
+  m1Call(session, 'history.' + direction, {
+    scopeId,
+    operationId: crypto.randomUUID(),
+    frameId: frame.frameId,
+    revisions: Object.fromEntries(frame.scopeIds.map((s) => [s, state(s).revision])),
+  });
+}
+it('M1 isolates a pending project title while switching preferred population, editing domains and navigating both languages', () =>
+  withDirectory(
+    async (f) => {
+      const read = () => m1Language(f.sessionId).profile!;
+      const initial = read();
+      const project = f.read();
+      const island = project.workingLanguages[1]!.languageId;
+      const islandBefore = m1Language(f.sessionId, island);
+      const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+      const button = async (name: string | RegExp) =>
+        fireEvent.click(await screen.findByRole('button', { name }));
+      fireEvent.change(await screen.findByDisplayValue('Original'), {
+        target: { value: 'Parent draft' },
+      });
+      tab('Population and use');
+      const edit = () => button(/Edit · 2025 · Alt population/);
+      await edit();
+      fireEvent.change(screen.getByLabelText('Year (optional)'), { target: { value: '2022' } });
+      await button('Cancel');
+      expect(read()).toEqual(initial);
+      const alt = initial.observations.find((r) => r.source === 'Alt population')!;
+      await edit();
+      fireEvent.change(screen.getByLabelText('Year (optional)'), { target: { value: '2022' } });
+      await button('Save record');
+      await button(/Edit · 2022 · Alt population/);
+      expect(read().observations.find((r) => r.id === alt.id)).toEqual({ ...alt, year: 2022 });
+      fireEvent.change(screen.getByLabelText('Year (optional)'), { target: { value: '2025' } });
+      await button('Save record');
+      await edit();
+      expect(read()).toEqual(initial);
+      fireEvent.click(screen.getByLabelText('Preferred for this year'));
+      await button('Save record');
+      await waitFor(() =>
+        expect(read().observations.find((r) => r.source === 'Alt population')?.is_preferred).toBe(
+          1,
+        ),
+      );
+      const preferred = read();
+      expect(preferred.observations).toHaveLength(12);
+      for (const r of preferred.observations) {
+        const prior = initial.observations.find((o) => o.id === r.id)!;
+        expect(r).toEqual({
+          ...prior,
+          is_preferred:
+            r.kind === 'population' && r.year === 2025
+              ? Number(r.source === 'Alt population')
+              : prior.is_preferred,
+        });
+      }
+      fireEvent.click(screen.getByText('Use and documentation', { selector: 'summary span' }));
+      fireEvent.click(document.getElementById('research-edit')!);
+      fireEvent.change(screen.getByLabelText('Domains'), { target: { value: 'Home' } });
+      await button('Save');
+      await waitFor(() => expect(read().fields.domains_json).toBe('["Home"]'));
+      const saved = read();
+      expect(saved.observations).toEqual(preferred.observations);
+      await button('Island');
+      await screen.findByRole('button', { name: 'Karang' });
+      expect(screen.queryByText('2025 Alt population')).toBeNull();
+      await button('Karang');
+      await screen.findByText('2025 Alt population');
+      tab('Basic information');
+      expect(await screen.findByDisplayValue('Parent draft')).toBeVisible();
+      expect(f.read()).toEqual(project);
+      cleanup();
+      for (const [direction, data] of [
+        ['undo', preferred],
+        ['undo', initial],
+        ['redo', preferred],
+        ['redo', saved],
+      ] as const) {
+        m1Replay(f.sessionId, direction);
+        expect(read()).toEqual(data);
+        expect(m1Language(f.sessionId, island)).toEqual(islandBefore);
+      }
+      resetDesktopSessions();
+      const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+      expect(m1Language(sessionId).profile).toEqual(saved);
+      expect(m1Language(sessionId, island)).toEqual(islandBefore);
+      expect(
+        callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' }),
+      ).toMatchObject({ title: project.title, workingLanguages: project.workingLanguages });
+    },
+    (session) => {
+      const project = m1Call<MetadataSnapshot>(session, 'project.metadata.get', { id: 'project' });
+      m1Call(session, 'project.metadata.update', {
+        id: 'project',
+        expectedRevision: project.revision,
+        operationId: 'island',
+        patch: {
+          objectLanguages: project.objectLanguages,
+          workingLanguages: [
+            ...project.workingLanguages,
+            { languageId: 'island', orthographyId: null },
+          ],
+          newLanguages: [
+            {
+              draftId: 'island',
+              definition: { name: { und: 'Island' }, sourceType: 'user-custom' },
+            },
+          ],
+        },
+      });
+      for (const [kind, key, value] of [
+        ['population', 'speaker_count_l1', 0],
+        ['vitality', 'aes_status', 'shifting'],
+        ['transmission', 'intergenerational_transmission', 'all_ages'],
+        ['literacy', 'literacy_rate', 100],
+      ] as const) {
+        for (const [prefix, year, is_preferred] of [
+          ['First', 2025, 1],
+          ['Alt', 2025, 0],
+          ['Unknown', null, 1],
+        ] as const) {
+          m1Write(session, {
+            action: 'observation',
+            value: {
+              kind,
+              id: '',
+              year,
+              is_preferred,
+              source: prefix + ' ' + kind,
+              values: { [key]: kind === 'population' && prefix === 'Alt' ? 123 : value },
+            },
+          });
+        }
+      }
+    },
+  ));
+
+it('M1 keeps coincident pins, rows and the editing draft keyed by place ID through replay and reopen', async () => {
+  // Substitute only the WebGL renderer. The real map component builds and wires the markers.
+  vi.doMock('maplibre-gl', () => ({
+    addProtocol: vi.fn(),
+    removeProtocol: vi.fn(),
+    setWorkerUrl: vi.fn(),
+    NavigationControl: class {},
+    Map: class {
+      container: HTMLElement;
+      constructor(opts: { container: HTMLElement }) {
+        this.container = opts.container;
+      }
+      on = vi.fn();
+      addControl = vi.fn();
+      fitBounds = vi.fn();
+      remove = vi.fn();
+      once(_event: string, ready: () => void) {
+        ready();
+      }
+    },
+    LngLatBounds: class {
+      extend = vi.fn();
+      isEmpty = () => false;
+    },
+    Marker: class {
+      button: HTMLButtonElement;
+      constructor(opts: { element: HTMLButtonElement; draggable: boolean }) {
+        this.button = opts.element;
+        this.button.dataset.drag = String(opts.draggable);
+      }
+      setLngLat(coords: number[]) {
+        this.button.dataset.coordinates = coords.join(',');
+        return this;
+      }
+      addTo(map: { container: HTMLElement }) {
+        map.container.append(this.button);
+        return this;
+      }
+      on = vi.fn();
+      remove() {
+        this.button.remove();
+      }
+    },
+  }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      ready: () => void;
+      constructor(notify: () => void) {
+        this.ready = notify;
+      }
+      observe(node: HTMLElement) {
+        if (node.matches('.distribution-map-panel')) {
+          Object.defineProperty(node, 'clientWidth', { value: 640 });
+          this.ready();
+        }
+      }
+      disconnect = vi.fn();
+    },
+  );
+  onTestFinished(() => {
+    vi.doUnmock('maplibre-gl');
+    vi.unstubAllGlobals();
+  });
+  Object.assign(featureFlags, {
+    desktopProjectInfoLayoutEnabled: true,
+    desktopDistributionOnlineEnabled: true,
+  });
+  const f = fixture(false, false, false, undefined, (session) => {
+    for (const description of ['North', 'South'])
+      m1Write(session, {
+        action: 'place',
+        value: { id: '', description, country_code: 'CN', latitude: 12, longitude: 123 },
+      });
+  });
+  f.host.mapTile = async () => new ArrayBuffer(0);
+  f.host.getBasemap = async () => ({ provider: 'osm', host: 'example.test', key: 'fixture' });
+  await screen.findByDisplayValue('Original');
+  const before = m1Language(f.sessionId);
+  const [north, south] = before.profile!.places;
+  const pin = (id: string) => document.getElementById('map-place-' + id)!;
+  const row = (id: string) => document.getElementById('place-' + id)!;
+  fireEvent.click(screen.getByRole('tab', { name: 'Language distribution' }));
+  await waitFor(() => expect(pin(south!.id)).toHaveAttribute('data-coordinates', '123,12'));
+  expect(pin(north!.id)).toHaveAttribute('data-coordinates', '123,12');
+  fireEvent.click(pin(south!.id));
+  expect(row(south!.id)).toHaveFocus();
+  expect(row(south!.id)).toHaveAttribute('aria-current', 'true');
+  fireEvent.keyDown(row(north!.id), { key: 'Enter' });
+  expect(pin(north!.id)).toHaveAttribute('aria-pressed', 'true');
+  expect(pin(south!.id)).toHaveAttribute('aria-pressed', 'false');
+  expect(m1Language(f.sessionId)).toEqual(before);
+  fireEvent.click(within(row(south!.id)).getByRole('button', { name: /Edit/ }));
+  expect(pin(south!.id)).toHaveAttribute('data-drag', 'true');
+  expect(pin(north!.id)).toHaveAttribute('data-drag', 'false');
+  fireEvent.change(screen.getByLabelText('Place name or description'), {
+    target: { value: 'South bank' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save place' }));
+  await waitFor(() => expect(row(south!.id)).toHaveTextContent('South bank'));
+  const saved = m1Language(f.sessionId).profile!;
+  expect(saved.places).toEqual([north, { ...south, description: 'South bank' }]);
+  cleanup();
+  m1Replay(f.sessionId, 'undo');
+  expect(m1Language(f.sessionId).profile).toEqual(before.profile);
+  m1Replay(f.sessionId, 'redo');
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(m1Language(sessionId).profile).toEqual(saved);
+});
+
+it('M1 keeps the selected language and its independent record through a cancelled role change, conflict and undo', async () => {
+  Object.assign(featureFlags, { desktopProjectInfoLayoutEnabled: true });
+  const f = fixture(false, false, false, undefined, (sessionId) =>
+    addWorkingLanguage({
+      sessionId,
+      read: () => m1Call<MetadataSnapshot>(sessionId, 'project.metadata.get', { id: 'project' }),
+    }),
+  );
+  await screen.findByDisplayValue('Original');
+  const id = f.read().workingLanguages[1]!.languageId;
+  const before = m1Language(f.sessionId, id);
+  const first = m1Language(f.sessionId);
+  const role = () => screen.getByRole('checkbox', { name: 'Chinese' });
+  const usage = () => fireEvent.click(screen.getByRole('tab', { name: 'Population and use' }));
+  fireEvent.click(role());
+  usage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+  expect(role()).not.toBeChecked();
+  expect(f.read().workingLanguages[1]!.languageId).toBe(id);
+  usage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Chinese/ }));
+  const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  await waitFor(() => expect(count()).toBeVisible());
+  fireEvent.change(count(), { target: { value: '120' } });
+  fireEvent.click(document.querySelector('[data-form-command=submit]')!);
+  await waitFor(() => expect(m1Language(f.sessionId, id).profile!.observations).toHaveLength(1));
+  const saved = m1Language(f.sessionId, id);
+  expect(saved.profile!.observations[0]!.values.speaker_count_l1).toBe(120);
+  expect(m1Language(f.sessionId)).toEqual(first);
+  fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+  expect(role()).toBeChecked();
+  fireEvent.click(role());
+  f.renameExternally();
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Load latest content' }));
+  await screen.findByDisplayValue('External name');
+  expect(role()).toBeChecked();
+  usage();
+  await waitFor(() =>
+    expect(document.querySelector('.observation-table')).toHaveTextContent('120'),
+  );
+  expect(m1Language(f.sessionId, id)).toEqual(saved);
+  cleanup();
+  m1Replay(f.sessionId, 'undo');
+  expect(f.read().title.und).toBe('Original');
+  expect(m1Language(f.sessionId, id).profile).toEqual(saved.profile);
+  m1Replay(f.sessionId, 'undo');
+  expect(m1Language(f.sessionId, id).profile).toEqual(before.profile);
+  m1Replay(f.sessionId, 'redo');
+  expect(m1Language(f.sessionId, id).profile).toEqual(saved.profile);
+  expect(m1Language(f.sessionId)).toEqual(first);
 });

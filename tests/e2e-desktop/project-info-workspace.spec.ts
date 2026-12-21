@@ -942,6 +942,37 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(toggle).toBeChecked();
             await role.selectOption('objectLanguages');
             await expect(toggle).not.toBeChecked();
+            const englishChoice = workspace
+              .locator('.directory-choice')
+              .filter({ hasText: zh ? '英语' : 'English' })
+              .first();
+            const japanese = workspace
+              .locator('.directory-choice')
+              .filter({ hasText: zh ? '日语' : 'Japanese' })
+              .first();
+            await japanese.click();
+            await workspace.locator('[data-create-scheme]').click();
+            await schemeName.fill('Latin A');
+            await workspace.locator('.scheme-editor [name=script]').fill('Latn');
+            await workspace.locator('.scheme-editor [name=characters]').fill('x y z');
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(workspace.locator('.scheme-preview')).toHaveText('x y z');
+            await schemeName.fill('Unsaved Japanese scheme');
+            await englishChoice.click();
+            await page
+              .getByRole('dialog')
+              .getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' })
+              .click();
+            await expect(schemeName).toHaveValue('Unsaved Japanese scheme');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(schemeName).toHaveValue('Latin A');
+            await englishChoice.click();
+            const picker = workspace.locator('.scheme-title select');
+            await picker.selectOption({ label: 'Latin A · Latn' });
+            await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
+            await expect(schemeName).toHaveValue('Latin A');
+            await picker.selectOption({ label: 'Latin B · Latn' });
+            await expect(schemeName).toHaveValue('Latin B');
           }
           await capture(id);
         }
@@ -1053,6 +1084,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             metadata.objectLanguages.find((row) => row.languageId === binding.languageId)
               ?.orthographyId,
           ).toBeNull();
+          const twins = await Promise.all(
+            metadata.objectLanguages.map(async ({ languageId }) => {
+              const rows = await desktopCall<
+                { id: string; languageId: string; name: Record<string, string> }[]
+              >(reopened, restored, 'orthographies.list', { languageId });
+              return rows.filter((item) => Object.values(item.name).includes('Latin A'));
+            }),
+          );
+          expect(twins.flat()).toHaveLength(2);
+          expect(new Set(twins.flat().map((row) => row.languageId)).size).toBe(2);
+          expect(new Set(twins.flat().map((row) => row.id)).size).toBe(2);
           const languages = await Promise.all(
             metadata.objectLanguages.map(({ languageId }) =>
               desktopCall<{
