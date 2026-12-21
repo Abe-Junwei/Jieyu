@@ -769,10 +769,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         Reflect.set(module.featureFlags, 'desktopTranscriptionUntimedEnabled', false);
       }, '/src/ai/config/featureFlags.ts');
       await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
+      const workspace = page.getByTestId('desktop-transcription-workspace');
+      await expect(workspace).toHaveCount(0);
       await page.getByRole('link', { name: transcription }).click();
-      await expect(page.getByRole('button', { name: /^(Transcript|转写稿)$/ })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      // The context toggle and document menu share the Chinese label 转写稿.
+      await expect(
+        page.locator('.desktop-tx-context').getByRole('button', { name: /^(Transcripts|转写稿)$/ }),
+      ).toBeVisible();
+      await expect(workspace.locator('.desktop-tx-document-actions')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         page,
         session,
