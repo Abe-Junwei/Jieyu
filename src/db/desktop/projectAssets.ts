@@ -218,6 +218,13 @@ export function assertAssetTarget(db: Sqlite, target: AssetTarget): void {
     throw new Error('asset target is missing or unavailable');
 }
 
+export function linkContent({
+  revision: _revision,
+  updated_at: _time,
+  ...link
+}: ProjectAssetLinkRow) {
+  return link;
+}
 export function assetLinkManuscript(_db: Sqlite, link: ProjectAssetLinkRow): string | null {
   return link.manuscript_id;
 }

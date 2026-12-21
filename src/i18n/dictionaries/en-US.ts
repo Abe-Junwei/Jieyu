@@ -1132,6 +1132,7 @@ export const enUSDictionary = {
   'app.participant.toDraft': 'Apply to draft',
   'app.participant.reminder': 'Save the profile after applying. Material roles stay unchanged.',
   'app.history.kind.speaker': 'Edit speaker directory',
+  'app.history.kind.fieldworkBatch': 'Edit material details in bulk',
   'app.history.kind.projectAsset': 'Edit project material',
   'app.history.kind.manuscriptCreate': 'Create manuscript',
   'app.history.kind.metadata': 'Edit details',

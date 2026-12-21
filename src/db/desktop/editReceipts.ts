@@ -54,6 +54,7 @@ export type EditReceiptKind =
   | 'skip'
   | 'skipMany'
   | 'languageEnsure'
+  | 'fieldworkBatch'
   | 'materialTermUpdate'
   | 'languageUpdate'
   | 'orthographyCreate'

@@ -1,6 +1,14 @@
+import type { SessionEdit } from './sessionEdit';
 import { assetFileOf } from './projectAssets';
 import type { AssetFile } from './projectAssetReferences';
 import { readHistory, readCommittedHistory } from './sessionHistory';
+
+export function batchFiles(edit: Extract<SessionEdit, { kind: 'fieldworkBatch' }>) {
+  return edit.undo.targets.flatMap(({ before, after }) => [
+    ...before.assetFiles,
+    ...after.assetFiles,
+  ]);
+}
 
 // The registration will be the next redo in this project. Aliases already
 // undone on that same stack can only follow it. Never ignore live rows, other
@@ -22,6 +30,14 @@ function orderedAliases(sessionId: string, assetId: string, mediaId: string) {
     const followers = new Set<string>();
     for (const frame of [...book.redo].reverse()) {
       const edit = frame.edit;
+      if (edit.kind === 'fieldworkBatch') {
+        const uses = batchFiles(edit).filter(
+          ({ file }) => file.kind === 'media' && file.id === mediaId,
+        );
+        if (uses.length > 0 && uses.every(({ assetId }) => aliases.has(assetId)))
+          followers.add(frame.frameId);
+        continue;
+      }
       if (edit.kind === 'participant') {
         const uses = edit.undo.proofFiles.filter(
           (file) => file.kind === 'media' && file.id === mediaId,
@@ -58,6 +74,13 @@ export function historyHoldsAsset(
     for (const book of books.values())
       for (const frame of [...book.undo, ...book.redo]) {
         if (sessionId === activeSessionId && followers?.has(frame.frameId) === true) continue;
+        if (
+          frame.edit.kind === 'fieldworkBatch' &&
+          batchFiles(frame.edit).some(
+            ({ file: held }) => held.kind === file.kind && held.id === file.id,
+          )
+        )
+          return true;
         if (
           frame.edit.kind === 'participant' &&
           frame.edit.undo.proofFiles.some((p) => {

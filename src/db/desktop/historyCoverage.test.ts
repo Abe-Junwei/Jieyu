@@ -1,3 +1,4 @@
+import { coverageScenarios as fieldwork } from './historyCoverage.fieldwork';
 import { coverageScenarios as participants } from './historyCoverage.participants';
 import { readAssetCapture } from './assetCapture';
 import { exportDesktopJyt, importDesktopJyt } from './projectExchange';
@@ -418,6 +419,7 @@ const coverageScenarios = {
   ...assets,
   ...links,
   ...speakers,
+  ...fieldwork,
   ...participants,
   ...recordings,
   ...manuscripts,

@@ -1,3 +1,4 @@
+import { retargetBatch } from './fieldworkBatchHistory';
 import { writeRelations } from './materialRelations';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
 import type { MaterialChange } from './materialRelations';
@@ -238,6 +239,9 @@ export function retargetMetadataHistory(
   scopes: HistoryScope[],
 ): void {
   const touched = new Set(scopes);
+  for (const scope of touched)
+    if (scope.startsWith('manuscript/'))
+      retargetBatch(db, sessionId, { kind: 'manuscript', id: scope.slice(11) });
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of [...book.undo, ...book.redo]) {

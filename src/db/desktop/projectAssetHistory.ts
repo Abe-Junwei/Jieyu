@@ -1,3 +1,5 @@
+import { retargetBatch } from './fieldworkBatchHistory';
+import { retargetMetadataHistory } from './projectMetadata';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
 import type { MaterialChange } from './materialRelations';
 import {
@@ -28,7 +30,7 @@ import {
   assetFileOf,
   readAssetSnapshot,
   type AssetSnapshot,
-  type ProjectAssetLinkRow,
+  linkContent,
 } from './projectAssets';
 import {
   queueUnreferencedAttachment,
@@ -50,9 +52,6 @@ export interface AssetUndo {
   affectsLifecycle: boolean;
   affectsInformation: boolean;
   retainedUnlinks: string[];
-}
-function linkContent({ revision: _revision, updated_at: _time, ...link }: ProjectAssetLinkRow) {
-  return link;
 }
 function content(value: AssetSnapshot | null) {
   if (!value) return null;
@@ -276,6 +275,7 @@ function sameCycleContent(value: AssetSnapshot | null) {
 }
 /** Retarget only after a successful history replay; content fingerprints still reject later edits. */
 export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: string): void {
+  retargetBatch(db, sessionId, { kind: 'asset', id: assetId });
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? [])
     for (const frame of [...book.undo, ...book.redo]) {
@@ -311,6 +311,14 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
 }
 
 export function retargetEditAssetHistory(db: Sqlite, sessionId: string, edit: SessionEdit): void {
+  if (edit.kind === 'fieldworkBatch') {
+    const manuscripts: HistoryScope[] = [];
+    for (const t of edit.undo.targets) {
+      if (t.material.target.kind === 'asset') retargetAssetHistory(db, sessionId, t.id);
+      else manuscripts.push(`manuscript/${t.id}`);
+    }
+    if (manuscripts.length > 0) retargetMetadataHistory(db, sessionId, manuscripts);
+  }
   if (edit.kind === 'participant')
     for (const item of edit.undo.imports) retargetAssetHistory(db, sessionId, item.change.id);
   if (edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, edit.undo.id);

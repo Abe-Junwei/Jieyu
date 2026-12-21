@@ -1031,6 +1031,7 @@ export const DICT_KEYS = [
   'app.participant.toDraft',
   'app.participant.reminder',
   'app.history.kind.speaker',
+  'app.history.kind.fieldworkBatch',
   'app.history.kind.projectAsset',
   'app.history.kind.manuscriptCreate',
   'app.history.kind.metadata',

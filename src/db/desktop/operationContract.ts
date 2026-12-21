@@ -1,3 +1,4 @@
+import type { BatchSelection, BatchInput, BatchRead, BatchResult } from './fieldworkBatchTypes';
 import type { MaterialOptions, MaterialTarget } from './materialTypes';
 import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
 import type {
@@ -234,16 +235,18 @@ function readUnitViewScope(value: unknown): UnitViewScope {
 function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
+  scope: 'unit' | 'none' = 'unit',
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
     output: undefined as O,
     check: (input) => {
+      const guard: UnitViewGuard = {};
+      if (scope === 'none') return { ...check(input), ...guard };
       const { viewScope, expectedAffectedUnitIds, viewBasis, ...body } = input;
       if (viewScope === undefined) {
         if (expectedAffectedUnitIds !== undefined || viewBasis !== undefined)
           throw new Error('viewScope is required');
-        const guard: UnitViewGuard = {};
         return { ...check(body), ...guard };
       }
       const parsed = readUnitViewScope(viewScope);
@@ -2094,6 +2097,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'historyUndo',
   'historyRedo',
   'languageEnsure',
+  'fieldworkBatch',
   'materialTermUpdate',
   'languageUpdate',
   'orthographyCreate',
@@ -4846,6 +4850,16 @@ export const desktopOperations = {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
+  ),
+  'fieldwork.read': spec<'read', BatchSelection, BatchRead>(
+    'read',
+    inputChecks.checkBatchSelection,
+    'none',
+  ),
+  'fieldwork.batch': spec<'undoable', BatchInput, BatchResult>(
+    'undoable',
+    inputChecks.checkBatchInput,
+    'none',
   ),
   'material.options': spec<'read', MaterialTarget, MaterialOptions>('read', (input) => {
     knownKeys(input, ['kind', 'id']);

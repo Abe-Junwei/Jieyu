@@ -1,3 +1,4 @@
+export { checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
 import { checkMaterialEdit } from './materialInput';
 export { checkMaterialEdit };
 import { isParticipantYears } from '../../desktop/participantYears';

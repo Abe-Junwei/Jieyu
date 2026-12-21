@@ -9,6 +9,7 @@ export function edit<T>(
   value: T,
   scopes: HistoryScope[] = [f.projectScope],
   kind:
+    | 'fieldworkBatch'
     | 'metadata'
     | 'projectAsset'
     | 'participant'

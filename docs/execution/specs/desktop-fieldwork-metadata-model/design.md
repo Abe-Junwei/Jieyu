@@ -1266,7 +1266,7 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 
 ## 47. 三批收尾合同
 
-2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。第一批已实施，第二批单个材料已实施，第三批尚未启动。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
+2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。第一批已实施，第二批单个材料已实施，第三批 A 已接入多目标事务与共享历史，第三批 B 尚未启动。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
 
 ### 第一批　目录与引用
 
@@ -1304,6 +1304,8 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 ### 第三批 A　多对象写入和历史
 
 同一项目、同类、显式 ID，关联对象不自动加入写集。按技术附件 §5.5 的作用域登记一帧 `fieldworkBatch`。核对第二批名单、角色、词项的前后差异与回执，未修改关系不得重写。所有目标通过权限、代次和修订检查后同事务写入并读回。无变化不发帧，同号同意图只取原回执。覆盖文件持有和释放、回收清除、跨作用域 retarget、非相邻历史与末项失败。保留 P11 的进程边界。
+
+2026-12-21 已接入 `fieldwork.read` 与 `fieldwork.batch`。仅接受已有名单、角色及词项的保持、追加或非空替换。未改变的目标也检查修订和代次。只给实际改动的宿主写入时间和修订，关联稿件仅参与回放保护。回执保留操作结果，重开后不恢复会话历史。见 [事务与回放用例](../../../../src/db/desktop/fieldworkBatch.test.ts)和[文件持有用例](../../../../src/db/desktop/fieldworkBatchHolds.test.ts)。
 
 ### 第三批 B　批量字段白名单
 

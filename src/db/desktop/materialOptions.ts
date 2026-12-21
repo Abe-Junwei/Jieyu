@@ -19,18 +19,7 @@ function identity(db: Db, target: MaterialTarget) {
 export function materialOptions(db: Db, target: MaterialTarget): MaterialOptions {
   const current = identity(db, target);
   if (!current) throw Error('material is missing');
-  const rows = db
-    .prepare(
-      'SELECT id,kind,label,revision,is_builtin FROM participant_terms ORDER BY kind,name_key,id',
-    )
-    .all() as (Omit<MaterialTerm, 'builtin'> & { is_builtin: number })[];
-  const terms: MaterialTerm[] = rows.map(({ is_builtin, ...row }) => ({
-    ...row,
-    builtin: is_builtin === 1,
-  }));
-  for (const id of participantRoles)
-    if (!terms.some((t) => t.id === id))
-      terms.push({ id, label: id, revision: 0, kind: 'role', builtin: true });
+  const terms = materialTerms(db);
   const result: MaterialOptions = {
     terms,
     timeline: [],
@@ -72,4 +61,20 @@ export function materialOptions(db: Db, target: MaterialTarget): MaterialOptions
     }));
   }
   return result;
+}
+
+export function materialTerms(db: Db) {
+  const rows = db
+    .prepare(
+      'SELECT id,kind,label,revision,is_builtin FROM participant_terms ORDER BY kind,name_key,id',
+    )
+    .all() as (Omit<MaterialTerm, 'builtin'> & { is_builtin: number })[];
+  const terms: MaterialTerm[] = rows.map(({ is_builtin, ...row }) => ({
+    ...row,
+    builtin: is_builtin === 1,
+  }));
+  for (const id of participantRoles)
+    if (!terms.some((t) => t.id === id))
+      terms.push({ id, label: id, revision: 0, kind: 'role', builtin: true });
+  return terms;
 }

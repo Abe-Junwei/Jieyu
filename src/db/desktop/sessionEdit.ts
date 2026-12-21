@@ -1,3 +1,8 @@
+import {
+  retargetBatch,
+  replayFieldworkBatch,
+  type FieldworkBatchUndo,
+} from './fieldworkBatchHistory';
 import { replayParticipant, type ParticipantUndo } from './participantWrite';
 import { replayAnalysis, type AnalysisUndo } from './analysisHistory';
 import { replayProjectRecord, type ProjectRecordUndo } from './projectRecordHistory';
@@ -26,7 +31,7 @@ import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
 
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
-import { historyHoldsAsset } from './projectAssetHistoryHolds';
+import { batchFiles, historyHoldsAsset } from './projectAssetHistoryHolds';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
 import {
   metadataScope,
@@ -137,6 +142,7 @@ export type SessionEdit =
   | { kind: 'projectRecord'; undo: ProjectRecordUndo }
   | { kind: 'analysis'; undo: AnalysisUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
+  | { kind: 'fieldworkBatch'; undo: FieldworkBatchUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
@@ -228,6 +234,10 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
       );
+    case 'fieldworkBatch':
+      return batchFiles(edit)
+        .filter(({ file }) => file.kind === 'attachment')
+        .map(({ file }) => file.id);
     case 'projectAsset':
       return [edit.undo.before, edit.undo.after].flatMap((value) =>
         value?.asset.file_id != null ? [value.asset.file_id] : [],
@@ -316,6 +326,8 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.manuscriptId;
     case 'manuscriptCreate':
       return edit.undo.manuscriptId;
+    case 'fieldworkBatch':
+      return edit.undo.targets[0]!.id;
     case 'metadata':
       return edit.undo.after[0]!.id;
     case 'language':
@@ -536,13 +548,23 @@ export function retargetGeneration(
   kind: SessionEdit['kind'],
 ): void {
   const row = db
-    .prepare('SELECT generation, lifecycle_generation, asset_id FROM manuscripts WHERE id = ?')
+    .prepare(
+      'SELECT generation, lifecycle_generation, asset_id, deleted_at FROM manuscripts WHERE id = ?',
+    )
     .get(manuscriptId) as
-    { generation: number; lifecycle_generation: number; asset_id: string | null } | undefined;
+    | {
+        generation: number;
+        lifecycle_generation: number;
+        asset_id: string | null;
+        deleted_at: string | null;
+      }
+    | undefined;
   if (!row) return;
   const book = editHistory().books.get(sessionId)?.get(manuscriptScope(manuscriptId));
   if (!book) return;
   for (const frame of book.undo) stampGeneration(db, frame.edit, row.generation);
+  if ((kind === 'manuscriptLifecycle' || kind === 'mediaLifecycle') && row.deleted_at === null)
+    retargetBatch(db, sessionId, { kind: 'manuscript', id: manuscriptId }, true);
   // A reversed source change restores the same binding with a newer lifecycle token.
   // Keep ordinary drafts, metadata revisions and unrelated lifecycle changes stale.
   if (
@@ -552,6 +574,7 @@ export function retargetGeneration(
     kind !== 'sourceAlignmentComplete'
   )
     return;
+  retargetBatch(db, sessionId, { kind: 'manuscript', id: manuscriptId }, true);
   for (const { edit } of [...book.undo, ...book.redo]) {
     if (edit.kind !== 'metadata') continue;
     for (const item of [...edit.undo.before, ...edit.undo.after]) {
@@ -574,6 +597,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'projectRecord':
     case 'analysis':
     case 'liftImport':
+    case 'fieldworkBatch':
     case 'projectAsset':
       return;
     case 'manuscriptCreate':
@@ -696,6 +720,9 @@ export function applyUndo(
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
+      return [];
+    case 'fieldworkBatch':
+      replayFieldworkBatch(db, edit.undo, false, context);
       return [];
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false, context);
@@ -831,6 +858,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);
+      return { value: [], edit };
+    case 'fieldworkBatch':
+      replayFieldworkBatch(db, edit.undo, true, context);
       return { value: [], edit };
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true, context);

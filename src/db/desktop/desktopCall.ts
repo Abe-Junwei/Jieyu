@@ -1,3 +1,4 @@
+import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
 import { materialOptions } from './materialOptions';
 import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
@@ -398,6 +399,7 @@ const EDIT_METHODS = {
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
   languageEnsure: 'catalog.ensureProjectDefinition',
+  fieldworkBatch: 'fieldwork.batch',
   materialTermUpdate: 'materialTerms.remove',
   languageUpdate: 'catalog.updateLanguage',
   orthographyCreate: 'orthographies.create',
@@ -1998,6 +2000,14 @@ const operationHandlers = {
   'sources.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
       redeliverSource(ctx.db, input.operationId),
+  },
+  'fieldwork.read': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['fieldwork.read']['check']>) =>
+      readFieldworkBatch(ctx.db, input),
+  },
+  'fieldwork.batch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['fieldwork.batch']['check']>) =>
+      editFieldworkBatch(ctx.db, ctx.sessionId, input),
   },
   'materialTerms.remove': {
     run: (

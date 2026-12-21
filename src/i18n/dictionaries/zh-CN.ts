@@ -1052,6 +1052,7 @@ export const zhCNDictionary = {
   'app.participant.toDraft': '应用到草稿',
   'app.participant.reminder': '应用后，请在人物档案中保存。材料角色保持不变。',
   'app.history.kind.speaker': '编辑人物名册',
+  'app.history.kind.fieldworkBatch': '批量编辑材料信息',
   'app.history.kind.projectAsset': '编辑项目资料',
   'app.history.kind.manuscriptCreate': '创建文稿',
   'app.history.kind.metadata': '修改基本信息',

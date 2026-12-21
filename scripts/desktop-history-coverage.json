@@ -328,7 +328,12 @@
       "participants.save|delete|desktop:call"
     ],
     "material.options": ["material.options|source|desktop:call"],
-    "materialTerms.remove": ["materialTerms.remove|unused|desktop:call"]
+    "materialTerms.remove": ["materialTerms.remove|unused|desktop:call"],
+    "fieldwork.batch": [
+      "fieldwork.batch|asset|desktop:call",
+      "fieldwork.batch|manuscript|desktop:call"
+    ],
+    "fieldwork.read": ["fieldwork.read|selection|desktop:call"]
   },
   "cases": {
     "analysis.segmentWords|graph|desktop:call": {
@@ -2991,6 +2996,33 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "fieldwork.batch|asset|desktop:call": {
+      "method": "fieldwork.batch",
+      "branch": "asset",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.batch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fieldwork.ts"
+    },
+    "fieldwork.batch|manuscript|desktop:call": {
+      "method": "fieldwork.batch",
+      "branch": "manuscript",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.batch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fieldwork.ts"
+    },
+    "fieldwork.read|selection|desktop:call": {
+      "method": "fieldwork.read",
+      "branch": "selection",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.read.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fieldwork.ts"
     }
   },
   "writerCases": {
@@ -9149,6 +9181,210 @@
         "assets.patch|roster|desktop:call",
         "manuscripts.metadata.update|roster|desktop:call"
       ]
+    },
+    "src/db/desktop/fieldworkBatch.ts#readFieldworkBatch.{ projectId, kind, ids }|domain-call:checkBatchSelection": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#readFieldworkBatch|commit:transaction": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#readFieldworkBatch|domain-call:requireProject": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#readFieldworkBatch.targets|domain-call:currentTarget": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#readFieldworkBatch.termRevisions|domain-call:materialTerms": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#validateReferences.terms|domain-call:materialTerms": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.selection.{ row, side }|domain-call:currentTarget": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit|domain-call:batchScopes": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.changes|domain-call:same": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.scopes|domain-call:batchScopes": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.written.material|domain-call:writeRelations": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.written|domain-call:same": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.written|domain-call:advance": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.targets.stored|domain-call:verifyTarget": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#editFieldworkBatch.input|domain-call:checkBatchInput": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#editFieldworkBatch|boundary:withHistoryTransaction": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#editFieldworkBatch|domain-call:requireProject": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#editFieldworkBatch|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#requireProject|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#batchScopes.scopes|domain-call:targetScopes": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#batchScopes|domain-call:rejectDisabledSourceEdit": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#batchScopes|domain-call:rejectPendingSourceEdit": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#currentTarget.side.digest|domain-call:editDigest": {
+      "count": 2,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#currentTarget.{ asset, relations, capture, languages, links }|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#currentTarget.file|domain-call:assetFileOf": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#currentTarget|domain-call:assertAssetFileReady": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance.statement|sql:prepare:ff0add31157b": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance.statement|sql:prepare:e20c6d118e26": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#advance|commit:run": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#verifyTarget|domain-call:same": {
+      "count": 2,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#matches|domain-call:same": {
+      "count": 2,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#replayFieldworkBatch|domain-call:same": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#replayFieldworkBatch|domain-call:replayMaterial": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#retargetBatch.book|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#retargetBatch.book|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.fieldworkBatch|receipt:fieldwork.batch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.read.run|domain-call:readFieldworkBatch": {
+      "count": 1,
+      "cases": ["fieldwork.read|selection|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.fieldwork.batch.run|domain-call:editFieldworkBatch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/materialHistory.ts#targetScopes.uses|domain-call:projectAssetUsage": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#retargetAssetHistory|domain-call:retargetBatch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#retargetEditAssetHistory|domain-call:retargetMetadataHistory": {
+      "count": 1,
+      "cases": ["fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#retargetMetadataHistory|domain-call:retargetBatch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#fileIdsOf|domain-call:batchFiles": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#retargetGeneration|domain-call:retargetBatch": {
+      "count": 2,
+      "cases": ["fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayFieldworkBatch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayFieldworkBatch": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit|domain-call:same": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchHistory.ts#currentTarget.snapshot|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange.unchanged|domain-call:linkContent": {
+      "count": 2,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
     }
   },
   "decisions": [
@@ -9999,7 +10235,9 @@
     "participants.detail": "CR participantDetail",
     "participants.save": "CU withEditReceipt saveParticipant assetScope",
     "material.options": "CR materialOptions",
-    "materialTerms.remove": "EU removeMaterialTerm"
+    "materialTerms.remove": "EU removeMaterialTerm",
+    "fieldwork.batch": "EU editFieldworkBatch",
+    "fieldwork.read": "ER readFieldworkBatch"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

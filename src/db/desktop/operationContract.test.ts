@@ -57,6 +57,9 @@ describe('desktop operation contract', () => {
     expect(
       readFileSync(fileURLToPath(new URL('./materialInput.ts', import.meta.url)), 'utf8'),
     ).not.toMatch(/node:|better-sqlite3|^import (?!type )/m);
+    expect(
+      readFileSync(fileURLToPath(new URL('./fieldworkBatchInput.ts', import.meta.url)), 'utf8'),
+    ).not.toMatch(/node:|better-sqlite3|^import (?!type )/m);
     const years = readFileSync(
       fileURLToPath(new URL('../../desktop/participantYears.ts', import.meta.url)),
       'utf8',
@@ -201,6 +204,8 @@ describe('desktop operation contract', () => {
       'units.setCertainty',
       'notes.editUnits',
       'materialTerms.remove',
+      'fieldwork.read',
+      'fieldwork.batch',
       'material.options',
       'participants.directory',
       'participants.detail',

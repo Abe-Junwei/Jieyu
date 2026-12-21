@@ -1,3 +1,4 @@
+import type { BatchSelection, BatchInput } from './fieldworkBatchTypes';
 import type { MaterialTarget } from './materialTypes';
 import type { ParticipantSave } from './participantTypes';
 import type { UnitTextBasis } from './unitTextIdentity';
@@ -84,6 +85,7 @@ type EditMethod =
   | 'speakers.assign'
   | 'speakers.clear'
   | 'catalog.ensureProjectDefinition'
+  | 'fieldwork.batch'
   | 'materialTerms.remove'
   | 'catalog.updateLanguage'
   | 'orthographies.create'
@@ -200,6 +202,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
   'catalog.ensureProjectDefinition': 'languageEnsure',
+  'fieldwork.batch': 'fieldworkBatch',
   'materialTerms.remove': 'materialTermUpdate',
   'catalog.updateLanguage': 'languageUpdate',
   'orthographies.create': 'orthographyCreate',
@@ -1080,6 +1083,16 @@ export function createDesktopClient(
       sessionId: string,
       input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
+    readFieldworkBatch: (sessionId: string, input: BatchSelection) =>
+      once(sessionId, 'fieldwork.read', input),
+    editFieldworkBatch: (sessionId: string, input: BatchInput) =>
+      receipted(sessionId, 'fieldwork.batch', structuredClone(input), input.operationId),
+    inspectFieldworkBatch: (sessionId: string, input: BatchInput) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'fieldworkBatch',
+        operationId: input.operationId,
+        payload: input,
+      }),
     materialTerms: {
       remove: (
         sessionId: string,
