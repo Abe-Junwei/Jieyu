@@ -4,7 +4,7 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { type BatchProps, useFieldworkBatchController } from './useFieldworkBatchController';
-import { FieldworkBatchFields, BatchSummary } from './FieldworkBatchFields';
+import { FieldworkBatchFields, BatchSummary, fieldTitle } from './FieldworkBatchFields';
 import '../styles/pages/desktop-fieldwork-batch.css';
 export function FieldworkBatchDialog(props: BatchProps) {
   const locale = useLocale();
@@ -77,7 +77,7 @@ export function FieldworkBatchDialog(props: BatchProps) {
         {state === 'loading' && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {(state === 'conflict' || state === 'failed') && (
           <div className="batch-error" role="alert">
-            {model.conflict}{' '}
+            {model.conflict.name} {model.conflict.field && fieldTitle(locale, model.conflict.field)}{' '}
             {t(locale, state === 'failed' ? 'app.workspace.loadFailed' : 'app.batch.conflict')}{' '}
             <PanelButton
               ref={reload}

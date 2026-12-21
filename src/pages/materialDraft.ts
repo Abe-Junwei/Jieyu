@@ -1,3 +1,4 @@
+import { replacementTerms } from '../app/desktopProjectReadPageAccess';
 import type {
   MaterialEdit,
   MaterialOptions,
@@ -65,13 +66,14 @@ export function materialPatch(
 ): MaterialEdit | undefined {
   if (key(initial) === key(draft)) return undefined;
   const ids = usedTerms(draft);
+  const expected = replacementTerms(initial, draft);
   return {
     ...draft,
     newPeople: draft.newPeople.filter((p) => draft.people.some((r) => r.personId === p.draftId)),
     newTerms: draft.newTerms.filter((term) => ids.has(term.draftId)),
     termRevisions: Object.fromEntries(
       terms
-        .filter((term) => ids.has(term.id))
+        .filter((term) => expected.has(term.id))
         .map((term) => [term.id, draft.termRevisions[term.id] ?? term.revision]),
     ),
   };
@@ -88,4 +90,13 @@ export function personLabels(locale: Locale, draft: MaterialEdit, people: Partic
 }
 export function previewBasis(options: MaterialOptions, origin: 'timeline' | 'source') {
   return JSON.stringify([options.revision, options.generation, options[origin]]);
+}
+
+export function materialFailure(
+  locale: Locale,
+  error: unknown,
+  fallback: 'app.metadata.failed' | 'app.assets.saveFailed',
+) {
+  const stale = error instanceof Error && error.message.includes('material definition changed');
+  return t(locale, stale ? 'app.material.definitionStale' : fallback);
 }

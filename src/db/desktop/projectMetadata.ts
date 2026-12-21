@@ -1,5 +1,5 @@
 import { retargetBatch } from './fieldworkBatchHistory';
-import { writeRelations } from './materialRelations';
+import { writeRelations, materialReceipt } from './materialRelations';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
 import type { MaterialChange } from './materialRelations';
 import { detachLanguageUses, replayLayerDetach, type LayerDetach } from './languageDetach';
@@ -174,12 +174,15 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
-      if (undo.before[0]!.revision === undo.after[0]!.revision) return undo.after[0]!;
+      const result = undo.material
+        ? { ...undo.after[0]!, materialReceipt: materialReceipt(undo.material) }
+        : undo.after[0]!;
+      if (undo.before[0]!.revision === undo.after[0]!.revision) return result;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),
         ...(undo.material ? materialScopes(db, undo.material) : []),
       ]);
-      return undo.after[0]!;
+      return result;
     },
   );
 }

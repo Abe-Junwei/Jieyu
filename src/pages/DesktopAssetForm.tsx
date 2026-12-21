@@ -301,7 +301,7 @@ export function DesktopAssetForm({
               />
             </FormField>
           ))}
-        {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
+        {model.failed && <p role="alert">{model.failed}</p>}
         {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
           <div role="alert">

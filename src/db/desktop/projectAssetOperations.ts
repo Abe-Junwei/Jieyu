@@ -1,4 +1,4 @@
-import { writeRelations } from './materialRelations';
+import { writeRelations, materialReceipt } from './materialRelations';
 import { suspendDirectText, type DirectTextChange } from './manuscriptDirectText';
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
@@ -80,7 +80,8 @@ function edit(
           material,
         );
       }
-      return getProjectAsset(db, input.assetId);
+      const result = getProjectAsset(db, input.assetId);
+      return material ? { ...result, materialReceipt: materialReceipt(material) } : result;
     },
   );
 }

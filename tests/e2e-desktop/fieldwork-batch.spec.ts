@@ -135,7 +135,7 @@ if (
         await dialog.locator('details').last().locator('summary').click();
         await expect(dialog.locator('details').last().locator('p')).toHaveCount(2);
         await expect(dialog.locator('details').last().locator('p').first()).toContainText(
-          /移除|Remove/,
+          /移除角色|Remove roles/,
         );
         await dialog.locator('details').last().locator('p').last().scrollIntoViewIfNeeded();
         await capturePanelThemes(dialog, 'batch-replace');

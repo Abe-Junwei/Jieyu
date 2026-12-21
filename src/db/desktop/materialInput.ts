@@ -45,7 +45,7 @@ export function checkMaterialEdit(value: unknown): MaterialEdit {
     genres: ids(data.genres),
     keywords: ids(data.keywords),
     newPeople: array(data.newPeople).map((raw) => {
-      const row = record(raw, ['draftId', 'pseudonym', 'fieldValues']);
+      const row = record(raw, ['draftId', 'pseudonym', 'fieldValues', 'definitionRevisions']);
       return {
         draftId: id(row.draftId),
         pseudonym:
@@ -53,6 +53,7 @@ export function checkMaterialEdit(value: unknown): MaterialEdit {
             ? row.pseudonym.trim()
             : invalid(),
         fieldValues: record(row.fieldValues),
+        definitionRevisions: revisions(row.definitionRevisions),
       };
     }),
     newTerms: array(data.newTerms).map((raw) => {
@@ -66,11 +67,15 @@ export function checkMaterialEdit(value: unknown): MaterialEdit {
         label: id(row.label),
       };
     }),
-    termRevisions: Object.fromEntries(
-      Object.entries(record(data.termRevisions)).map(([key, n]) => [
-        id(key),
-        typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : invalid(),
-      ]),
-    ),
+    termRevisions: revisions(data.termRevisions),
   };
+}
+
+function revisions(value: unknown) {
+  return Object.fromEntries(
+    Object.entries(record(value)).map(([key, n]) => [
+      id(key),
+      typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : invalid(),
+    ]),
+  );
 }

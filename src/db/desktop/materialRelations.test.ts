@@ -24,7 +24,7 @@ function setup() {
       { personId: reused.id, roles: [] },
       { personId: 'new', roles: ['speaker', 'recordist', 'role'] },
     ],
-    newPeople: [{ draftId: 'new', pseudonym: 'Alias', fieldValues: {} }],
+    newPeople: [{ draftId: 'new', pseudonym: 'Alias', fieldValues: {}, definitionRevisions: {} }],
     newTerms: [
       { draftId: 'g', label: 'Narrative', kind: 'genre' },
       { draftId: 'k', label: 'Narrative', kind: 'keyword' },
@@ -32,7 +32,7 @@ function setup() {
     ],
     genres: ['g'],
     keywords: ['k'],
-    termRevisions: {},
+    termRevisions: { speaker: 0, recordist: 0 },
   };
   const write = (e = edit, t = target) => f.db.transaction(() => writeRelations(f.db, t, e))();
   const step = (change: MaterialChange, undo = true) =>
@@ -51,6 +51,10 @@ it('preserves reused membership, protects required values and restores original 
   expect(() => write()).toThrow();
   expect(checkSerials(f.db).high).toBe(1);
   edit.newPeople[0]!.fieldValues = { [field.id]: 'value' };
+  edit.newPeople[0]!.definitionRevisions = { [field.id]: field.revision + 1 };
+  expect(() => write()).toThrow();
+  expect(checkSerials(f.db).high).toBe(1);
+  edit.newPeople[0]!.definitionRevisions = { [field.id]: field.revision };
   const change = write();
   const { id, state } = change.newPeople[0]!;
   expect(state.data).toMatchObject({
@@ -95,6 +99,7 @@ it('rejects duplicates, wrong kinds and orphan creations without allocating code
       ...edit,
       people: [{ personId, roles: [] }],
       newPeople: [],
+      termRevisions: {},
       newTerms: [{ draftId: 'g', kind: 'genre', label: 'ＮＡＲＲＡＴＩＶＥ' }],
       keywords: [],
     },

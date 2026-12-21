@@ -7651,18 +7651,18 @@
   {
     "scope": "material-asset",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T04:45:08.543Z",
+    "capturedAt": "2026-12-21T05:41:57.088Z",
     "light": {
-      "image": "123e73f2248019df",
+      "image": "954b45c2ebff5700",
       "focused": 10
     },
     "dark": {
-      "image": "7b02ef64625b5fda",
+      "image": "1e12578340e00714",
       "focused": 10
     },
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "2c5b070973882812",
-      "src/pages/MaterialFields.tsx": "7e7a3494a3ad06bc"
+      "src/pages/DesktopAssetForm.tsx": "d94217a627247193",
+      "src/pages/MaterialFields.tsx": "94cbb98074bcf32b"
     },
     "keyboard": "资料编辑中选择人物角色，Enter 打开建人和词项弹窗。保存后返回查看来源按钮。",
     "error": "资料与稿件分别维护角色和词项，拒绝删除仍由来源使用的体裁。"
@@ -7688,7 +7688,7 @@
   {
     "scope": "material-quick",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T04:45:06.777Z",
+    "capturedAt": "2026-12-21T05:41:56.146Z",
     "light": {
       "image": "bfbbe09b2d18b133",
       "focused": 3
@@ -7698,7 +7698,7 @@
       "focused": 3
     },
     "files": {
-      "src/pages/MaterialQuickPerson.tsx": "4ea2689bf245dd22"
+      "src/pages/MaterialQuickPerson.tsx": "d3fde2ec9cc97e33"
     },
     "keyboard": "Enter 打开快速建人，录入化名，应用到草稿后返回表单。",
     "error": "组件测试取消后不单独写入，缺少必填字段时保存拒绝。"
@@ -7800,17 +7800,17 @@
   {
     "scope": "batch-replace",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T05:20:52.011Z",
+    "capturedAt": "2026-12-21T05:39:54.036Z",
     "light": {
-      "image": "4ccbed2cdad40996",
+      "image": "2726d6fde4629eb7",
       "focused": 18
     },
     "dark": {
-      "image": "e741d1baf88ba011",
+      "image": "bdb166806acdc0a3",
       "focused": 18
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "7ec2f2f745c8fe3d"
+      "src/pages/FieldworkBatchFields.tsx": "28c15ca1be879dad"
     },
     "keyboard": "空格选择人物和角色，展开替换摘要，Esc 后放弃并返回稿件网格。",
     "error": "空替换不能保存，移除的角色按稿件列出，放弃后保留原角色。"
@@ -7818,17 +7818,17 @@
   {
     "scope": "batch-conflict",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T05:20:52.009Z",
+    "capturedAt": "2026-12-21T05:39:54.903Z",
     "light": {
-      "image": "ac137ce4071549a1",
+      "image": "43f439af3de48e92",
       "focused": 2
     },
     "dark": {
-      "image": "1feefeac5551a8c2",
+      "image": "738c514c383d3674",
       "focused": 2
     },
     "files": {
-      "src/pages/FieldworkBatchDialog.tsx": "7fcce21c429fd251"
+      "src/pages/FieldworkBatchDialog.tsx": "44f6b30558c3de1c"
     },
     "keyboard": "冲突后焦点移至重新读取，保留地点草稿，核对页脚键盘焦点。",
     "error": "保存前改写第二份资料，整批拒绝，重新读取后重新提交。丢失回复与首次查询后只查原操作号。"

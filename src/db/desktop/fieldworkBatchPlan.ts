@@ -1,3 +1,4 @@
+import { BatchError } from './fieldworkBatchInput';
 import type { BatchInput, BatchRead, BatchScalar, BatchAction } from './fieldworkBatchTypes';
 import type { MaterialRelations } from './materialTypes';
 import type { CapturePatch } from './assetCapture';
@@ -28,6 +29,18 @@ function scalar<T>(change?: BatchScalar<T>) {
   if (change?.action === 'set') return change.value;
   return change?.action === 'clear' ? null : undefined;
 }
+function invalidEndpoint(period: CapturePatch['capturePeriod']) {
+  if (period?.startDate && period.endDate !== undefined) {
+    // Both endpoints changed. An invalid start takes precedence. Otherwise the end
+    // either fails calendar validation or precedes the start.
+    try {
+      planAssetCapture(null, { capturePeriod: { startDate: period.startDate } });
+    } catch {
+      return 'startDate';
+    }
+  }
+  return period?.endDate !== undefined || period?.startDate === undefined ? 'endDate' : 'startDate';
+}
 export function planBatchTarget(row: BatchRead['targets'][number], patch: BatchInput['patch']) {
   const single: CapturePatch = {};
   const locationText = scalar(patch.locationText),
@@ -43,7 +56,15 @@ export function planBatchTarget(row: BatchRead['targets'][number], patch: BatchI
     if (endDate !== undefined) single.capturePeriod.endDate = endDate;
     if (period.range !== undefined) single.capturePeriod.range = period.range;
   }
-  const capture = planAssetCapture(row.capture ?? null, single);
+  let capture: ReturnType<typeof planAssetCapture>;
+  try {
+    capture = planAssetCapture(row.capture ?? null, single);
+  } catch {
+    throw new BatchError(
+      'INVALID_PATCH',
+      'patch.capturePeriod.' + invalidEndpoint(single.capturePeriod),
+    );
+  }
   const languages = [...(row.languages ?? [])];
   const known = new Set(languages.map((l) => l.languageId));
   for (const languageId of values(patch.languages)) {

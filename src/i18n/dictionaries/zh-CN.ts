@@ -1038,7 +1038,8 @@ export const zhCNDictionary = {
   'app.batch.incomplete': '请补全所选字段。追加或替换至少需要选择一项。',
   'app.batch.invalid': '请检查日期、日期范围和坐标。',
   'app.batch.impact': '将修改 {changed} 项，{same} 项保持原值',
-  'app.batch.removed': '移除',
+  'app.batch.removed': '移除人物',
+  'app.batch.removedRoles': '移除角色',
   'app.batch.conflict': '未保存。请重新读取并核对变更，草稿和选择已保留。',
   'app.batch.reload': '重新读取',
   'app.batch.discard': '丢弃这次批量修改？',
@@ -1075,6 +1076,8 @@ export const zhCNDictionary = {
   'app.material.delete': '删除词项',
   'app.material.retained': '词项已变化，或仍被项目、回收站或历史记录使用。',
   'app.material.unknown': '删除结果待核对，请检查后再继续。',
+  'app.material.definitionStale':
+    '人物必填字段已变化。草稿已保留，请移除待建人物，按最新字段重新填写。',
   'app.material.stale': '材料或来源已变化，请重新核对后再选择。',
   'app.participant.toDraft': '应用到草稿',
   'app.participant.reminder': '应用后，请在人物档案中保存。材料角色保持不变。',

@@ -1118,7 +1118,8 @@ export const enUSDictionary = {
     'Complete the selected fields. Add and Replace require at least one selection.',
   'app.batch.invalid': 'Check the dates, date ranges and coordinates.',
   'app.batch.impact': '{changed} will change, {same} unchanged',
-  'app.batch.removed': 'Remove',
+  'app.batch.removed': 'Remove people',
+  'app.batch.removedRoles': 'Remove roles',
   'app.batch.conflict':
     'Nothing saved. Reload to review changes. Your draft and selection are preserved.',
   'app.batch.reload': 'Reload',
@@ -1159,6 +1160,8 @@ export const enUSDictionary = {
   'app.material.delete': 'Delete term',
   'app.material.retained': 'The term changed or is still used in the project, trash or history.',
   'app.material.unknown': 'Check the deletion result before continuing.',
+  'app.material.definitionStale':
+    'Required participant fields changed. Your draft is preserved. Remove pending participants and create them again with the updated fields.',
   'app.material.stale': 'The material or source changed. Review it before selecting again.',
   'app.participant.toDraft': 'Apply to draft',
   'app.participant.reminder': 'Save the profile after applying. Material roles stay unchanged.',

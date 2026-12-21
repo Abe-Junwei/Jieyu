@@ -38,9 +38,11 @@ it('preserves the accepted source and manual roles through an independent source
         people: [{ personId: 'draft', roles: ['speaker'] }],
         genres: [],
         keywords: [],
-        newPeople: [{ draftId: 'draft', pseudonym: 'River', fieldValues: {} }],
+        newPeople: [
+          { draftId: 'draft', pseudonym: 'River', fieldValues: {}, definitionRevisions: {} },
+        ],
         newTerms: [],
-        termRevisions: {},
+        termRevisions: { speaker: 0 },
       },
     ),
   )().after.people[0]!;

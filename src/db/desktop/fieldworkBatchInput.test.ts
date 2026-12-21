@@ -124,3 +124,16 @@ describe('fieldwork batch contract', () => {
     expect(calls).toEqual(['fieldwork.batch', 'units.inspectEdit']);
   });
 });
+it('reports failing patch fields', () => {
+  for (const field of [
+    'coordinates',
+    'languages',
+    'people',
+    'genres',
+    'keywords',
+    'locationText',
+    'capturePeriod',
+  ]) {
+    expect(() => check({ ...input, patch: { [field]: null } })).toThrow('patch.' + field);
+  }
+});

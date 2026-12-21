@@ -964,7 +964,9 @@ it('retries the same scheme operation after losing both the commit and inspectio
   });
   try {
     const f = fixture(true);
-    await screen.findByDisplayValue('Original');
+    fireEvent.change(await screen.findByDisplayValue('Original'), {
+      target: { value: 'Discard me' },
+    });
     fireEvent.click(screen.getByRole('tab', { name: 'Orthographies' }));
     fireEvent.click(await screen.findByRole('button', { name: 'New orthography' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Unique scheme' } });
@@ -986,6 +988,22 @@ it('retries the same scheme operation after losing both the commit and inspectio
     fireEvent.click(retry);
     await screen.findByRole('heading', { name: 'Unique scheme' });
     expect(schemes()).toHaveLength(1);
+    const saved = schemes();
+    fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
+    expect(await screen.findByDisplayValue('Discard me')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
+    expect(f.read().title.und).toBe('Original');
+    cleanup();
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
+    ).toMatchObject({ title: { und: 'Original' } });
+    expect(
+      callDesktopSession(reopened.sessionId, 'orthographies.list', { languageId: 'language' }),
+    ).toEqual(saved);
   } finally {
     Object.assign(featureFlags, {
       desktopProjectInfoTabsEnabled: tabs,

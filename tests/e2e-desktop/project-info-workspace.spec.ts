@@ -937,6 +937,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(cancelRemoval).toBeFocused();
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
+            await role.selectOption('workingLanguages');
+            await toggle.press('Space');
+            await expect(toggle).toBeChecked();
+            await role.selectOption('objectLanguages');
+            await expect(toggle).not.toBeChecked();
           }
           await capture(id);
         }
@@ -1023,12 +1028,31 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           const reopened = await app.firstWindow();
           const restored = await restoreStartupSession(reopened);
           const project = await desktopCall<{ id: string }>(reopened, restored, 'project.get', {});
-          const metadata = await desktopCall<{ objectLanguages: { languageId: string }[] }>(
-            reopened,
-            restored,
-            'project.metadata.get',
-            { id: project.id },
+          type Binding = { languageId: string; orthographyId: string | null };
+          const metadata = await desktopCall<{
+            objectLanguages: Binding[];
+            workingLanguages: Binding[];
+          }>(reopened, restored, 'project.metadata.get', { id: project.id });
+          const schemes = await Promise.all(
+            metadata.workingLanguages.map(async (binding) => {
+              const catalog = await desktopCall<{ id: string; name: Record<string, string> }[]>(
+                reopened,
+                restored,
+                'orthographies.list',
+                { languageId: binding.languageId },
+              );
+              return catalog
+                .filter((item) => Object.values(item.name).includes('Latin B'))
+                .map((item) => ({ binding, item }));
+            }),
           );
+          expect(schemes.flat()).toHaveLength(1);
+          const { binding, item } = schemes.flat()[0]!;
+          expect(binding.orthographyId).toBe(item.id);
+          expect(
+            metadata.objectLanguages.find((row) => row.languageId === binding.languageId)
+              ?.orthographyId,
+          ).toBeNull();
           const languages = await Promise.all(
             metadata.objectLanguages.map(({ languageId }) =>
               desktopCall<{

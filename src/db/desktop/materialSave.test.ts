@@ -15,13 +15,20 @@ function setup() {
     people: [{ personId: 'new', roles: ['speaker', 'translator'] }],
     genres: ['genre'],
     keywords: [],
-    newPeople: [{ draftId: 'new', pseudonym: 'A private pseudonym', fieldValues: {} }],
+    newPeople: [
+      {
+        draftId: 'new',
+        pseudonym: 'A private pseudonym',
+        fieldValues: {},
+        definitionRevisions: {},
+      },
+    ],
     newTerms: [{ draftId: 'genre', kind: 'genre', label: 'My genre' }],
-    termRevisions: {},
+    termRevisions: { speaker: 0, translator: 0 },
   };
-  const save = (patch: MaterialEdit) => {
+  const request = (patch: MaterialEdit) => {
     const { revision, objectLanguages, workingLanguages, lifecycleGeneration } = get();
-    return f.call<MetadataSnapshot>('manuscripts.metadata.update', {
+    return {
       id,
       expectedRevision: revision,
       expectedGeneration: lifecycleGeneration,
@@ -33,9 +40,11 @@ function setup() {
         newLanguages: [],
         material: patch,
       },
-    });
+    };
   };
-  return { f, get, options, save, material };
+  const save = (patch: MaterialEdit) =>
+    f.call<MetadataSnapshot>('manuscripts.metadata.update', request(patch));
+  return { f, get, options, save, material, request };
 }
 it('does not retarget an unrelated project revision when undoing a shared manuscript roster', () => {
   const { f, material, save } = setup();
@@ -88,7 +97,12 @@ it('keeps manuscript and asset registrations independent and rejects a stale und
     .run(saved.relations!.genres[0]!);
   expect(() => f.call('history.undo', f.request(f.projectScope, 'undo', 'stale'))).toThrow(/stale/);
   expect(f.histories()).toEqual(frames);
-  expect(read()).toEqual(saved);
+  const { materialReceipt, ...snapshot } = saved;
+  expect(materialReceipt).toMatchObject({
+    people: { new: { id: person.personId, revisions: { code: 0 } } },
+    terms: { genre: saved.relations!.genres[0] },
+  });
+  expect(read()).toEqual(snapshot);
   f.reopen();
   expect(options().source!.people).toEqual([person]);
 });
@@ -157,4 +171,50 @@ it('only copies explicit timeline selections and never changes segment assignmen
     speakerId,
     recipientIds: [recipient],
   });
+});
+
+it('returns original identities and initial field revisions on retry after reopen, including reused terms', () => {
+  const { f, request, material, get } = setup();
+  const input = request(material);
+  const send = (data: typeof input) =>
+    f.call<MetadataSnapshot>('manuscripts.metadata.update', data);
+  const result = send(input);
+  const { people, genres } = result.relations!;
+  const id = people[0]!.personId;
+  expect(result.materialReceipt).toEqual({
+    people: { new: { id, revisions: readState(f.db, id)!.stamp.revisions } },
+    terms: { genre: genres[0] },
+  });
+  const serial = checkSerials(f.db);
+  f.reopen();
+  expect(send(input)).toEqual(result);
+  expect(checkSerials(f.db)).toEqual(serial);
+  expect(get().relations).toEqual(result.relations);
+  const same = request({ ...material, people, newPeople: [], termRevisions: { [genres[0]!]: 0 } });
+  same.operationId = 'reuse';
+  const reused = send(same);
+  expect(reused.materialReceipt).toEqual({ people: {}, terms: { genre: genres[0] } });
+  expect(reused.revision).toBe(result.revision);
+  f.reopen();
+  expect(send(same)).toEqual(reused);
+});
+
+it('checks removed term revisions and rejects extraneous keys without checking untouched fields', () => {
+  const { f, request, material, get, save } = setup();
+  const first = save(material);
+  const { people, genres } = first.relations!;
+  const id = genres[0]!;
+  const remove = (termRevisions: Record<string, number>) =>
+    f.call('manuscripts.metadata.update', {
+      ...request({ people, genres: [], keywords: [], newPeople: [], newTerms: [], termRevisions }),
+      operationId: 'remove',
+    });
+  f.db.prepare('UPDATE participant_terms SET revision=revision+1 WHERE id=?').run(id);
+  expect(() => remove({})).toThrow();
+  expect(() => remove({ [id]: 0 })).toThrow();
+  expect(() => remove({ [id]: 1, speaker: 0 })).toThrow();
+  expect(get().relations).toEqual(first.relations);
+  remove({ [id]: 1 });
+  f.reopen();
+  expect(get().relations).toEqual({ people, genres: [], keywords: [] });
 });

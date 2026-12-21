@@ -41,7 +41,12 @@ export function MaterialQuickPerson({
             variant="primary"
             onClick={() => {
               if (!validDesktopFields(definitions, values)) return validate((n) => n + 1);
-              apply({ draftId: crypto.randomUUID(), pseudonym: alias.trim(), fieldValues: values });
+              apply({
+                draftId: crypto.randomUUID(),
+                pseudonym: alias.trim(),
+                fieldValues: values,
+                definitionRevisions: Object.fromEntries(definitions.map((d) => [d.id, d.revision])),
+              });
             }}
           >
             {t(locale, 'app.participant.toDraft')}

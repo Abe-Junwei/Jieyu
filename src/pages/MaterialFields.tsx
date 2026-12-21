@@ -143,7 +143,9 @@ function Editor({
               size="compact"
               icon="Plus"
               disabled={locked}
-              onClick={() => create(true)}
+              onClick={async () => {
+                if (await load()) create(true);
+              }}
             >
               {t(locale, 'app.material.quick')}
             </PanelButton>

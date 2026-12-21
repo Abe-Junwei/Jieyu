@@ -47,6 +47,24 @@ function setup(kind: BatchKind, capture = false) {
         startDate: { action: 'set', value: { value: '2026-06', precision: 'month' } },
       },
     };
+    const before = read();
+    expect(() =>
+      f.call('fieldwork.batch', {
+        projectId,
+        kind,
+        targets,
+        operationId: 'invalid-range',
+        termRevisions: {},
+        patch: {
+          capturePeriod: {
+            ...patch.capturePeriod,
+            range: true,
+            endDate: { action: 'set', value: { value: '2026-02-30', precision: 'day' } },
+          },
+        },
+      }),
+    ).toThrow(/patch\.capturePeriod\.endDate/);
+    expect(read()).toEqual(before);
     const expected = {
       languages: [{ languageId, orthographyId: null }],
       location: 'Site',

@@ -14,7 +14,14 @@ import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { useToast } from '../contexts/ToastContext';
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { displayPerson, termLabel } from './materialDraft';
-import { initialDraft, activeFields, previewBatch, type Options } from './fieldworkBatchDraft';
+import {
+  batchFailure,
+  type Field,
+  initialDraft,
+  activeFields,
+  previewBatch,
+  type Options,
+} from './fieldworkBatchDraft';
 export type BatchProps = {
   host: DesktopReadHost;
   sessionId: string;
@@ -45,6 +52,7 @@ async function loadData(
     genres: new Map(),
     keywords: new Map(),
     languages: new Map(),
+    aliases: new Map(),
   };
   for (const term of terms) {
     if (read.termRevisions[term.id] !== term.revision) throw Error('term changed');
@@ -57,7 +65,10 @@ async function loadData(
     const paths = projectLanguagePaths(nodes, locale);
     for (const { languageId } of [...metadata.objectLanguages, ...metadata.workingLanguages]) {
       const node = paths.get(languageId);
-      if (node) options.languages.set(languageId, node.path);
+      if (node) {
+        options.languages.set(languageId, node.path);
+        options.aliases.set(languageId, node.aliases);
+      }
     }
   }
   return { read, options };
@@ -71,7 +82,7 @@ export function useFieldworkBatchController(props: BatchProps) {
   const [state, set] = useState<'loading' | 'ready' | 'failed' | 'saving' | 'conflict' | 'unknown'>(
     'loading',
   );
-  const [conflict, locate] = useState('');
+  const [conflict, locate] = useState<{ name?: string | undefined; field?: Field | undefined }>({});
   const [leaving, leave] = useState(false);
   const request = useRef<{ attempt?: BatchInput; token?: symbol }>({});
   const locked = state === 'saving' || state === 'unknown';
@@ -82,9 +93,11 @@ export function useFieldworkBatchController(props: BatchProps) {
     [sessionId],
   );
   const identify = useCallback(
-    (e: unknown) =>
-      locate(items.find((item) => e instanceof Error && e.message.includes(item.id))?.name ?? ''),
-    [items],
+    (e: unknown) => {
+      const { field, target } = batchFailure(e, kind);
+      locate({ name: items.find((item) => item.id === target)?.name, field });
+    },
+    [items, kind],
   );
   const reload = useCallback(async () => {
     const token = Symbol();
@@ -95,7 +108,7 @@ export function useFieldworkBatchController(props: BatchProps) {
       if (live(token)) {
         setData(result);
         set('ready');
-        locate('');
+        locate({});
       }
     } catch (e) {
       if (live(token)) {

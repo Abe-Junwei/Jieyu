@@ -66,18 +66,36 @@ export function languagePaths(nodes: readonly LanguageNode[], separator = ' / ')
   }
 
   const paths = new Map<string, LanguagePath>();
-  for (const [id, chain] of chains) {
+  // Resolve parents first so descendants inherit the same disambiguated label.
+  // A user name may already contain a generated code or short ID.
+  const occupied = new Set<string>();
+  const ordered = [...chains.entries()].sort(
+    ([a, left], [b, right]) => left.length - right.length || (a < b ? -1 : a > b ? 1 : 0),
+  );
+  for (const [id, chain] of ordered) {
     const parts = chain.map((entry) => labels.get(entry.id)!);
+    const base = labels.get(id)!;
+    let path = parts.join(separator);
+    let length = Math.min(6, id.length);
+    while (occupied.has(normalize(path))) {
+      const suffix = id.slice(0, length) + (length > id.length ? '-' + (length - id.length) : '');
+      const label = base + ' · #' + suffix;
+      labels.set(id, label);
+      parts[parts.length - 1] = label;
+      path = parts.join(separator);
+      length++;
+    }
+    occupied.add(normalize(path));
     paths.set(id, {
       id,
       aliases: byId.get(id)!.aliases ?? [],
       label: labels.get(id)!,
-      path: parts.join(separator),
+      path,
       parts,
       root: chain[0]!.id,
     });
   }
-  return paths;
+  return new Map([...byId.keys()].map((id) => [id, paths.get(id)!]));
 }
 
 export function matchesLanguage(query: string, terms: readonly string[]) {

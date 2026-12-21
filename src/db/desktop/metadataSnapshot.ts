@@ -12,6 +12,7 @@ import {
 type SqliteDatabase = InstanceType<typeof Database>;
 export type MetadataKind = 'project' | 'manuscript';
 export interface MetadataSnapshot {
+  materialReceipt?: import('./materialTypes').MaterialReceipt;
   relations?: MaterialRelations;
   kind: MetadataKind;
   id: string;

@@ -69,6 +69,7 @@ export function writeAssetLanguages(db: Sqlite, id: string, rows: AssetLanguage[
   return true;
 }
 export interface AssetSnapshot {
+  materialReceipt?: import('./materialTypes').MaterialReceipt;
   relations?: MaterialRelations;
   languages?: AssetLanguage[];
   capture?: AssetCapture | null;

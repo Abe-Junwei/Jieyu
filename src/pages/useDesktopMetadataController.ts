@@ -16,6 +16,7 @@ import {
   metadataFieldsChanged,
   languageUseError,
 } from './desktopMetadataDraft';
+import { materialFailure } from './materialDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { useToast } from '../contexts/ToastContext';
@@ -194,7 +195,7 @@ export function useDesktopMetadataController(
         } catch {
           /* Keep the original form on read failure. */
         }
-        if (current()) setErrorText(t(locale, 'app.metadata.failed'));
+        if (current()) setErrorText(materialFailure(locale, error, 'app.metadata.failed'));
       }
     } finally {
       pending.current = false;

@@ -12,6 +12,7 @@ import {
   desktopCall,
   launch,
   rememberChosenSession,
+  restoreStartupSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
 
@@ -71,11 +72,53 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const id = (await card.getAttribute('data-manuscript-id'))!;
       const read = () =>
         desktopCall<MetadataSnapshot>(page, session, 'manuscripts.metadata.get', { id });
+      // Seed through the public API before opening an editor without roster controls.
+      const hidden = process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '0';
+      if (hidden) {
+        const { id: personId } = await desktopCall<{ id: string }>(
+          page,
+          session,
+          'speakers.create',
+          {
+            name: 'Hidden participant',
+            operationId: randomUUID(),
+          },
+        );
+        const base = await read();
+        await desktopCall(page, session, 'manuscripts.metadata.update', {
+          id,
+          operationId: randomUUID(),
+          expectedRevision: base.revision,
+          expectedGeneration: base.lifecycleGeneration,
+          patch: {
+            title: 'Take',
+            objectLanguages: base.objectLanguages,
+            workingLanguages: base.workingLanguages,
+            newLanguages: [],
+            material: {
+              people: [{ personId, roles: ['speaker'] }],
+              genres: [],
+              keywords: ['kw'],
+              newPeople: [],
+              newTerms: [{ draftId: 'kw', kind: 'keyword', label: 'Hidden keyword' }],
+              termRevisions: { speaker: 0 },
+            },
+          },
+        });
+      }
       const initial = await read();
+      if (hidden) {
+        expect(initial.relations?.people).toHaveLength(1);
+        expect(initial.relations?.keywords).toHaveLength(1);
+      }
       await card.click({ button: 'right' });
       const details = locale === 'zh-CN' ? /^转写稿信息$/ : /^Transcript details$/;
       await page.getByRole('menuitem', { name: details }).click();
       const dialog = page.getByRole('dialog', { name: details });
+      if (hidden) {
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByText(/^(Participants and terms|参与者与词项)$/)).toHaveCount(0);
+      }
       const notes = dialog.locator('#metadata-description');
       const view = dialog.getByRole('button', { name: /^(View source material|查看来源资料)$/ });
       const saveGo = page.getByRole('button', { name: /^(Save and continue|保存后前往)$/ });
@@ -320,6 +363,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await reopened.getByRole('menuitem', { name: nextDetails }).click();
       const restored = reopened.getByRole('dialog', { name: nextDetails });
       await expect(restored.locator('#metadata-description')).toHaveValue(longNote);
+      if (hidden) {
+        const current = await desktopCall<MetadataSnapshot>(
+          reopened,
+          await restoreStartupSession(reopened),
+          'manuscripts.metadata.get',
+          { id },
+        );
+        expect(current.description).toBe(longNote);
+        expect(current.relations).toEqual(initial.relations);
+      }
       if (rosterEnabled) {
         // desktop-selector-locale: This branch reopens the English project in zh-CN.
         await restored.locator('summary').filter({ hasText: '参与者与词项' }).click();

@@ -154,3 +154,12 @@ it('uses codes before ID hints, preserves parent distinctions and terminates on 
   expect(paths.get('C')?.path).toBe('Root · aaa · abcd1235 / Child');
   expect(paths.get('D')?.path).toBe('Loop');
 });
+
+it('keeps generated code suffixes distinct from user-entered names', () => {
+  const paths = languagePaths([
+    { id: 'x', label: 'River', iso6393: 'abc' },
+    { id: 'y', label: 'River', iso6393: 'def' },
+    { id: 'z', label: 'River · abc' },
+  ]);
+  expect(new Set([...paths.values()].map((node) => node.path)).size).toBe(3);
+});

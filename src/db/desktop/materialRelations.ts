@@ -111,6 +111,7 @@ export type MaterialChange = {
   after: MaterialRelations;
   newPeople: ReturnType<typeof createPerson>[];
   newTerms: ReturnType<typeof replayTerms>;
+  termIds: Record<string, string>;
   basis: ReturnType<typeof termBasis>;
 };
 
@@ -133,7 +134,7 @@ export function writeRelations(db: Db, target: MaterialTarget, edit: MaterialEdi
     if (!people.includes(entry.draftId)) stale();
     return createPerson(db, entry);
   });
-  const { resolve, newTerms, complete } = termResolver(db, edit);
+  const { resolve, newTerms, complete } = termResolver(db, edit, before);
   const members = edit.people.map((p) => ({
     personId: newPeople.find((person) => person.draftId === p.personId)?.id ?? p.personId,
     roles: sorted(p.roles.map((id) => resolve(id, 'role'))),
@@ -143,7 +144,7 @@ export function writeRelations(db: Db, target: MaterialTarget, edit: MaterialEdi
     genres: sorted(edit.genres.map((id) => resolve(id, 'genre'))),
     keywords: sorted(edit.keywords.map((id) => resolve(id, 'keyword'))),
   };
-  complete();
+  const termIds = complete();
   apply(db, target, before, after);
   return {
     target,
@@ -151,6 +152,7 @@ export function writeRelations(db: Db, target: MaterialTarget, edit: MaterialEdi
     after,
     newPeople,
     newTerms,
+    termIds,
     basis: termBasis(db, [before, after], newTerms),
   };
 }
@@ -190,4 +192,16 @@ export function replayRelations(
   };
   if (!undo) apply(db, target, before, after);
   return result;
+}
+
+export function materialReceipt(change: MaterialChange) {
+  return {
+    people: Object.fromEntries(
+      change.newPeople.map(({ draftId, id, state }) => [
+        draftId,
+        { id, revisions: state.stamp.revisions },
+      ]),
+    ),
+    terms: change.termIds,
+  } satisfies import('./materialTypes').MaterialReceipt;
 }

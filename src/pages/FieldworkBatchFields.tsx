@@ -1,9 +1,11 @@
 import '../styles/pages/desktop-fieldwork.css';
+import { matchesLanguage } from '../desktop/languagePaths';
 import { useState } from 'react';
 import { t, tf, type Locale, useLocale } from '../i18n';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
 import {
   fields,
+  fieldKey,
   present,
   type Action,
   type Choice,
@@ -40,12 +42,14 @@ function Choices({ field, draft, options, change }: Props & { field: Exclude<Cho
   const visible = available(field, draft[field]).filter(
     ([id, label]) =>
       draft[field].includes(id) ||
-      label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+      (field === 'languages'
+        ? matchesLanguage(query, [label, ...(options.aliases.get(id) ?? [])])
+        : label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),
   );
   return (
     <div className="batch-options">
       {field === 'languages' && <small>{t(locale, 'app.batch.languageNote')}</small>}
-      {options[field].size > 8 && (
+      {(field === 'languages' || options[field].size > 8) && (
         <input
           className="input"
           aria-label={t(locale, 'app.batch.filter')}
@@ -117,11 +121,11 @@ export function FieldworkBatchFields(props: Props) {
     <>
       {fields.slice(0, data.kind === 'asset' ? fields.length : 3).map((key) => {
         const action = draft.actions[key] ?? 'keep';
-        const current = data.targets.map((row) => present(row, key, options) ?? '');
+        const current = data.targets.map((row) => fieldKey(row, key));
         const value =
           new Set(current).size > 1
             ? t(locale, 'app.batch.mixed')
-            : current[0] || t(locale, 'app.batch.empty');
+            : present(data.targets[0]!, key, options) || t(locale, 'app.batch.empty');
         return (
           <div key={key} className="batch-field">
             <div className="batch-line">
@@ -183,7 +187,8 @@ export function BatchSummary({ preview, names }: { preview: Preview; names: Map<
   if (preview.error)
     return (
       <p role="alert">
-        {names.get(preview.target ?? '')} {t(locale, `app.batch.${preview.error}`)}
+        {names.get(preview.target ?? '')} {preview.field && fieldTitle(locale, preview.field)}{' '}
+        {t(locale, `app.batch.${preview.error}`)}
       </p>
     );
   return (
@@ -193,10 +198,16 @@ export function BatchSummary({ preview, names }: { preview: Preview; names: Map<
         <p key={row.id}>
           <strong>{names.get(row.id)}</strong> ·{' '}
           {row.fields.map((key) => fieldTitle(locale, key)).join(' / ')}
-          {row.removed.length > 0 && (
+          {row.removedPeople.length > 0 && (
             <>
               <br />
-              {t(locale, 'app.batch.removed')} {row.removed.join(' / ')}
+              {t(locale, 'app.batch.removed')} {row.removedPeople.join(' / ')}
+            </>
+          )}
+          {row.removedRoles.length > 0 && (
+            <>
+              <br />
+              {t(locale, 'app.batch.removedRoles')} {row.removedRoles.join(' / ')}
             </>
           )}
         </p>

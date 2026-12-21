@@ -1216,6 +1216,22 @@ it('round-trips layer language references and segment records through manuscript
     patch,
     operationId: 'pack-layer',
   });
+  // The same database guards apply to replay, including layers in the recycle bin.
+  const otherScheme = orthography('Replacement');
+  const use = f.call('layers.metadata.get', { id: layerId });
+  expect(() =>
+    f.db.prepare("UPDATE orthography_bridges SET status='deprecated' WHERE id=?").run(bridgeId),
+  ).toThrow('layer bridge is in use');
+  const changeRecycled = f.db.transaction(() => {
+    f.db
+      .prepare('UPDATE layers SET deleted_at=?,retain_until=? WHERE id=?')
+      .run('2026-01-01T00:00:00.000Z', '2026-02-01T00:00:00.000Z', layerId);
+    f.db
+      .prepare('UPDATE orthography_bridges SET source_orthography_id=? WHERE id=?')
+      .run(otherScheme, bridgeId);
+  });
+  expect(changeRecycled).toThrow('layer bridge is in use');
+  expect(f.call('layers.metadata.get', { id: layerId })).toEqual(use);
   const style = {
     id: layerId,
     displayFont: null,
@@ -3116,3 +3132,126 @@ it.each([true, false])(
     ).toMatchObject({ objectLanguages: choose.patch.objectLanguages });
   },
 );
+
+it('M1 keeps four preferred series and unknown years isolated through a source switch, usage replay and reopen', () => {
+  const f = fixture();
+  const read = () =>
+    f.call<import('./catalog').ProjectLanguage>('catalog.getLanguage', { id: 'lang' });
+  const save = (change: import('./languageProfile').ProfileChange) =>
+    f.call('catalog.updateLanguage', {
+      id: 'lang',
+      expectedRevision: read().revision,
+      operationId: crypto.randomUUID(),
+      change,
+    });
+  const fields = {
+    family: 'Family',
+    subfamily: 'Sub',
+    branch: 'Branch',
+    classification_path: 'Family / Sub / Branch',
+    iso6393: 'abc',
+    glottocode: 'abcd1234',
+    autonym: 'River',
+    language_type: 'living',
+    scope: 'individual',
+    modality: 'spoken',
+    macroarea: 'Eurasia',
+    documentation_level: 'fair',
+    official_status: 'regional',
+    domains_json: '["School"]',
+    countries_official_json: '["CN"]',
+    writing_systems_json: '["Latn"]',
+    notes_json: '{"und":"Field notes"}',
+    canonical_tag: 'abc',
+    language_code: 'local',
+    iso6391: 'aa',
+    iso6392b: 'aaa',
+    iso6392t: 'aaa',
+    wikidata_id: 'Q1',
+    macrolanguage: 'xyz',
+  };
+  save({
+    action: 'profile',
+    fields,
+    abbreviation: 'R',
+    searchAliasChanges: [{ id: null, alias: 'Valley' }],
+  });
+  expect(read().profile!.fields).toEqual(fields);
+  const series = [
+    ['population', 'speaker_count_l1', 0],
+    ['vitality', 'aes_status', 'shifting'],
+    ['transmission', 'intergenerational_transmission', 'all_ages'],
+    ['literacy', 'literacy_rate', 100],
+  ] as const;
+  for (const [kind, key, metric] of series) {
+    for (const [year, source, is_preferred] of [
+      [2025, 'A', 1],
+      [2025, 'B', 0],
+      [null, 'C', 1],
+    ] as const) {
+      save({
+        action: 'observation',
+        value: {
+          id: '',
+          kind,
+          source,
+          year,
+          is_preferred,
+          values: {
+            [key]: metric,
+            ...(kind === 'population' ? { speaker_count_l2: 45, speaker_trend: 'stable' } : {}),
+            ...(kind === 'vitality' ? { egids: '6b', endangerment_level: 'vulnerable' } : {}),
+          },
+        },
+      });
+    }
+  }
+  const before = read().profile!;
+  const preferred = () =>
+    read()
+      .profile!.observations.filter((r) => r.is_preferred === 1)
+      .map((r) => [r.kind, r.source])
+      .sort();
+  expect(preferred()).toEqual(
+    series
+      .flatMap(([kind]) => [
+        [kind, 'A'],
+        [kind, 'C'],
+      ])
+      .sort(),
+  );
+  const second = before.observations.find((r) => r.kind === 'population' && r.source === 'B')!;
+  save({
+    action: 'observation',
+    value: { ...second, is_preferred: 1, values: { speaker_count_l1: 122 } },
+  });
+  expect(preferred()).toEqual(
+    series
+      .flatMap(([kind]) => [
+        [kind, kind === 'population' ? 'B' : 'A'],
+        [kind, 'C'],
+      ])
+      .sort(),
+  );
+  const switched = read().profile!;
+  save({ action: 'profile', fields: { domains_json: '["Home"]' } });
+  const final = read().profile!;
+  expect(final.observations).toEqual(switched.observations);
+  expect(final.fields.domains_json).toBe('["Home"]');
+  for (const [direction, expected] of [
+    ['undo', switched],
+    ['undo', before],
+    ['redo', switched],
+    ['redo', final],
+  ] as const) {
+    f.call('history.' + direction, f.request('project/project', direction, crypto.randomUUID()));
+    expect(read().profile).toEqual(expected);
+  }
+  save({ action: 'profile', fields: {}, rename: { locale: 'und', value: 'Renamed' } });
+  expect(read().profile).toEqual(final);
+  resetDesktopSessions();
+  const opened = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(opened.sessionId, 'catalog.getLanguage', { id: 'lang' })).toMatchObject(
+    { id: 'lang', profile: final },
+  );
+});

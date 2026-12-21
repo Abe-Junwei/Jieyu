@@ -131,8 +131,10 @@ it('rejects a stale source preview, merges chosen roles and keeps them through a
 it('discards temporary people and terms without submitting a separate operation', async () => {
   const f = await fixture();
   fireEvent.click(button('Quick create'));
-  fireEvent.click(button('Apply to draft'));
-  expect(f.read()?.newPeople).toMatchObject([{ pseudonym: '', fieldValues: {} }]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
+  expect(f.read()?.newPeople).toMatchObject([
+    { pseudonym: '', fieldValues: {}, definitionRevisions: {} },
+  ]);
   fireEvent.click(button('New keyword'));
   fireEvent.change(screen.getByRole('textbox', { name: 'New keyword' }), {
     target: { value: 'River' },

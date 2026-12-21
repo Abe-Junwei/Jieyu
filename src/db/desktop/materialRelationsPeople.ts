@@ -28,6 +28,11 @@ export function createPerson(db: Db, entry: MaterialEdit['newPeople'][number]) {
   const { draftId, pseudonym, fieldValues } = entry;
   const definitions = required(db);
   if (
+    Object.keys(entry.definitionRevisions).length !== definitions.length ||
+    definitions.some(({ id, revision }) => entry.definitionRevisions[id] !== revision)
+  )
+    throw Error('material definition changed');
+  if (
     typeof pseudonym !== 'string' ||
     fieldValues === null ||
     Array.isArray(fieldValues) ||

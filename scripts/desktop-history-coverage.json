@@ -9400,7 +9400,34 @@
       "count": 1,
       "cases": ["fieldwork.batch|capture|desktop:call"]
     },
-    "src/db/desktop/fieldworkBatchPlan.ts#planBatchTarget.capture|domain-call:planAssetCapture": {
+    "src/db/desktop/fieldworkBatchPlan.ts#invalidEndpoint|domain-call:planAssetCapture": {
+      "count": 1,
+      "cases": ["fieldwork.batch|capture|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.written|domain-call:replacementTerms": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#termResolver.expected|domain-call:replacementTerms": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#edit.result|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#edit.materialReceipt|domain-call:materialReceipt": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateMetadata.result.materialReceipt|domain-call:materialReceipt": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|roster|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatchPlan.ts#planBatchTarget|domain-call:planAssetCapture": {
       "count": 1,
       "cases": ["fieldwork.batch|capture|desktop:call"]
     },

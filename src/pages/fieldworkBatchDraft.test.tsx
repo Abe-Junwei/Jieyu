@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
-import { initialDraft, previewBatch, type Options } from './fieldworkBatchDraft';
+import { batchFailure, initialDraft, previewBatch, type Options } from './fieldworkBatchDraft';
 import { FieldworkBatchFields } from './FieldworkBatchFields';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
 beforeAll(() => preloadLocaleDictionary('en-US'));
@@ -16,6 +16,7 @@ function fixture() {
     roles: new Map([['r', 'Translator']]),
     genres: new Map([['g', 'Story']]),
     keywords: new Map(),
+    aliases: new Map(),
     languages: new Map([['l', 'English']]),
   };
   const data: BatchRead = {
@@ -43,21 +44,32 @@ it('counts only actual changes and omits kept fields and their term revisions', 
   draft.languages = ['l'];
   draft.genres = ['g'];
   const preview = previewBatch(data, draft, options);
-  expect(preview.changes).toEqual([{ id: 'b', removed: [], fields: ['languages'] }]);
+  expect(preview.changes).toEqual([
+    { id: 'b', removedPeople: [], removedRoles: [], fields: ['languages'] },
+  ]);
   expect(preview.input?.termRevisions).toEqual({});
   expect(preview.input?.patch).not.toHaveProperty('genres');
 });
 it('describes removed roles per target and never accepts an empty replacement', () => {
   const { draft, data, options } = fixture();
   draft.actions.people = 'replace';
-  expect(previewBatch(data, draft, options).error).toBe('incomplete');
+  expect(previewBatch(data, draft, options)).toMatchObject({
+    field: 'people',
+    error: 'incomplete',
+  });
   draft.people = ['p', 'q'];
-  expect(previewBatch(data, draft, options).changes.map((c) => c.removed)).toEqual([
+  expect(previewBatch(data, draft, options).changes.map((c) => c.removedRoles)).toEqual([
     ['River · Translator'],
     ['River · Translator'],
   ]);
+  draft.people = ['q'];
+  expect(previewBatch(data, draft, options).changes[0]).toMatchObject({
+    removedPeople: ['River'],
+    removedRoles: [],
+  });
+  draft.people = ['p', 'q'];
   draft.roles.set('p', ['r']);
-  expect(previewBatch(data, draft, options).changes[0]?.removed).toEqual([]);
+  expect(previewBatch(data, draft, options).changes[0]?.removedRoles).toEqual([]);
 });
 it('locates reversed dates and sends explicit clears only', () => {
   const { data, options, draft } = fixture();
@@ -99,4 +111,86 @@ it('normalizes absent capture values and lets a user remove vanished choices aft
   expect(missing).toHaveLength(2);
   fireEvent.click(missing[1]!);
   expect(props.draft.genres).toEqual(['g']);
+});
+
+it('compares the IDs of identically rendered keyword collections', () => {
+  const props = fixture();
+  const { options, draft, data } = props;
+  options.keywords = new Map([
+    ['a', 'North'],
+    ['b', 'South'],
+    ['c', 'North · South'],
+  ]);
+  data.targets[0]!.relations.keywords = ['a', 'b'];
+  data.targets[1]!.relations.keywords = ['c'];
+  data.termRevisions.c = 0;
+  draft.actions.keywords = 'replace';
+  draft.keywords = ['c'];
+  render(
+    <LocaleProvider locale="en-US">
+      <FieldworkBatchFields {...props} change={() => {}} />
+    </LocaleProvider>,
+  );
+  expect(screen.getAllByText('Multiple values')).toHaveLength(2);
+  expect(previewBatch(data, draft, options).changes).toMatchObject([
+    { id: 'a', fields: ['keywords'] },
+  ]);
+});
+it.each([3, 9])(
+  'filters %i languages using shared aliases without changing the displayed path',
+  (count) => {
+    const props = fixture();
+    props.draft.actions.languages = 'add';
+    for (let i = 1; i < count; i++) props.options.languages.set(String(i), 'Hill / ' + i);
+    props.options.aliases = new Map([
+      ['1', ['Ｒiver']],
+      ['2', ['river']],
+    ]);
+    render(
+      <LocaleProvider locale="en-US">
+        <FieldworkBatchFields {...props} change={() => {}} />
+      </LocaleProvider>,
+    );
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'River' } });
+    expect(screen.getAllByRole('checkbox').map((n) => n.closest('label')?.textContent)).toEqual([
+      'Hill / 1',
+      'Hill / 2',
+    ]);
+  },
+);
+
+it('reads exact IDs and fields across the IPC error wrapper', () => {
+  const error = new Error(
+    'Error invoking remote method: BatchError: ' +
+      JSON.stringify({
+        code: 'INVALID_PATCH',
+        fieldPath: 'patch.capturePeriod.endDate',
+        target: { kind: 'asset', id: 'abc' },
+      }),
+  );
+  expect(batchFailure(error, 'asset')).toEqual({ target: 'abc', field: 'endDate' });
+  expect(batchFailure(new Error('asset abc failed'), 'asset')).toEqual({});
+});
+it.each([
+  ['2020', '2023-02-29', 'endDate'],
+  ['2023-02-29', '2025', 'startDate'],
+  ['2025', '2020', 'endDate'],
+  ['2025', '', 'startDate'],
+  ['', '2018', 'endDate'],
+])('locates invalid or reversed %s to %s', (startDate, endDate, field) => {
+  const { data, draft, options } = fixture();
+  data.targets[0]!.capture!.capturePeriod = {
+    start: { date: { precision: 'year', value: '2019' }, time: null },
+    end: { date: { precision: 'year', value: '2023' }, time: null },
+    estimated: false,
+    timeZone: null,
+  };
+  draft.actions = { startDate: startDate ? 'set' : 'keep', endDate: endDate ? 'set' : 'keep' };
+  draft.startDate = startDate;
+  draft.endDate = endDate;
+  expect(previewBatch(data, draft, options)).toMatchObject({
+    error: 'invalid',
+    field,
+    target: 'a',
+  });
 });

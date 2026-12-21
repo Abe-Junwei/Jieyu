@@ -1,3 +1,4 @@
+import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import { expect, it } from 'vitest';
 import { ensureProjectLanguage } from './catalog';
 import { fixture, linkSharedAsset } from './historyCoverage.fixture';
@@ -301,3 +302,75 @@ it.each(['jyt', 'jym', 'backup'] as const)(
     }
   },
 );
+it('reports the edited endpoint and target when a range cannot be saved', () => {
+  const { ids, single, save, request, read } = setup();
+  single(
+    ids[0]!,
+    { capturePeriod: { startDate: year('2019'), endDate: year('2023'), range: true } },
+    'prime',
+  );
+  const before = read();
+  const startDate = { action: 'set' as const, value: year('2025') };
+  const endDate = { action: 'set' as const, value: year('2018') };
+  for (const [period, field] of [
+    [{ startDate }, 'startDate'],
+    [{ endDate }, 'endDate'],
+    [{ startDate, endDate }, 'endDate'],
+    [
+      { startDate, endDate: { action: 'set', value: { precision: 'day', value: '2023-02-29' } } },
+      'endDate',
+    ],
+  ] as const) {
+    expect(() =>
+      save(request('invalid-range', { capturePeriod: { ...period, range: true } })),
+    ).toThrow(
+      expect.objectContaining({
+        fieldPath: 'patch.capturePeriod.' + field,
+        target: { kind: 'asset', id: ids[0] },
+      }),
+    );
+  }
+  expect(read()).toEqual(before);
+});
+
+it('guards the last project role during asset use, integrity checks and shared redo', () => {
+  const { f, read, request, save, step } = setup();
+  const snapshot = () =>
+    f.call<import('./metadataSnapshot').MetadataSnapshot>('project.metadata.get', {
+      id: f.projectScope.slice(8),
+    });
+  const input = request('attach-language', { languages: { action: 'add', values: [en] } });
+  save(input);
+  const before = snapshot();
+  const saved = read();
+  expect(() =>
+    f.call('project.metadata.update', {
+      id: before.id,
+      expectedRevision: before.revision,
+      operationId: 'remove-last',
+      patch: {
+        title: 'Should roll back',
+        objectLanguages: before.objectLanguages.filter((r) => r.languageId !== en),
+        workingLanguages: before.workingLanguages,
+        newLanguages: [],
+      },
+    }),
+  ).toThrow('language is in use');
+  expect(snapshot()).toEqual(before);
+  const remove = () => f.db.prepare('DELETE FROM project_languages WHERE language_id=?').run(en);
+  expect(
+    f.db.transaction(() => {
+      remove();
+      assertProjectBusinessIntegrity(f.db);
+    }),
+  ).toThrow('invalid project language references');
+  expect(snapshot()).toEqual(before);
+  expect(read()).toEqual(saved);
+  step('undo', 'undo-language');
+  remove();
+  const history = f.histories(),
+    rows = read();
+  expect(() => step('redo', 'blocked-redo')).toThrow(/MISSING_LANGUAGE/);
+  expect(f.histories()).toEqual(history);
+  expect(read()).toEqual(rows);
+});

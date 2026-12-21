@@ -6,7 +6,7 @@ import { readHistory, rememberHistoryFrame, withHistoryTransaction } from './ses
 import { materialTerms } from './materialOptions';
 import { writeRelations } from './materialRelations';
 import { same } from './participantWriteRelations';
-import type { MaterialTerm } from './materialTypes';
+import { replacementTerms, type MaterialTerm } from './materialTypes';
 import type { BatchSelection, BatchRead, BatchInput, BatchResult } from './fieldworkBatchTypes';
 import { BatchError, checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
 import {
@@ -68,8 +68,9 @@ function commit(db: Db, sessionId: string, input: BatchInput): BatchResult {
     let next: ReturnType<typeof planBatchTarget>;
     try {
       next = planBatchTarget(row, patch);
-    } catch {
-      throw new BatchError('INVALID_PATCH', 'capturePeriod', target);
+    } catch (error) {
+      if (error instanceof BatchError) throw new BatchError(error.code, error.fieldPath, target);
+      throw error;
     }
     if (next.capture && side.capture === null) next.capture.id = randomUUID();
     const destination = { ...side, capture: next.capture, languages: next.languages };
@@ -93,12 +94,11 @@ function commit(db: Db, sessionId: string, input: BatchInput): BatchResult {
     changes.map((t) => t.target),
   );
   const written = changes.map(({ target, after, before, basis, side, destination }) => {
-    const material = writeRelations(db, target, {
-      ...after,
-      newPeople: [],
-      newTerms: [],
-      termRevisions,
-    });
+    const edit = { ...after, newPeople: [], newTerms: [], termRevisions: {} };
+    edit.termRevisions = Object.fromEntries(
+      [...replacementTerms(before, edit)].map((id) => [id, termRevisions[id]]),
+    );
+    const material = writeRelations(db, target, edit);
     if (!same(before, material.before)) throw Error('fieldwork target is stale');
     advance(db, target, basis, side, destination);
     return material;

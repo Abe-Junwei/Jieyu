@@ -352,48 +352,67 @@ it.each(['lexeme'] as const)(
   },
 );
 
-it('stages a participant, role and term, then reopens the saved asset without granting project roles', async () => {
-  const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
-  Object.assign(featureFlags, {
-    desktopParticipantsEnabled: true,
-    desktopFieldworkPanelsEnabled: true,
-  });
-  onTestFinished(() => {
-    Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
-  });
-  const f = await fixture();
-  const imported = show(f, { kind: 'import', candidate: f.candidate });
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
-  await waitFor(() => expect(imported.closed()).toBe(true));
-  imported.unmount();
-  const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
-  const edit = show(f, { kind: 'edit', assetId });
-  fireEvent.click(await screen.findByText('Participants and terms'));
-  fireEvent.click(await screen.findByRole('button', { name: 'Quick create' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Pseudonym (optional)' }), {
-    target: { value: 'River' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
-    target: { value: 'speaker' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'New genre' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'New genre' }), {
-    target: { value: 'Narrative' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
-  expect(f.call('participants.directory')).toEqual([]);
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(edit.closed()).toBe(true));
-  edit.unmount();
-  f.call('reopen');
-  const result = f.call<AssetSnapshot>('assets.get', { assetId }).relations!;
-  expect(result.genres).toHaveLength(1);
-  expect(result.people).toEqual([{ personId: expect.any(String), roles: ['speaker'] }]);
-  expect(f.call('participants.directory')).toMatchObject([
-    { id: result.people[0]!.personId, pseudonym: 'River', code: expect.any(String) },
-  ]);
-  expect(
-    requireDesktopSession(f.sessionId).db.prepare('SELECT * FROM project_roles').all(),
-  ).toEqual([]);
-});
+it.each([false, true])(
+  'stages an asset participant, preserving the draft on definition conflict and reopening on success (stale=%s)',
+  async (stale) => {
+    const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+    Object.assign(featureFlags, {
+      desktopParticipantsEnabled: true,
+      desktopFieldworkPanelsEnabled: true,
+    });
+    onTestFinished(() => {
+      Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
+    });
+    const f = await fixture();
+    const imported = show(f, { kind: 'import', candidate: f.candidate });
+    fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+    await waitFor(() => expect(imported.closed()).toBe(true));
+    imported.unmount();
+    const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
+    const edit = show(f, { kind: 'edit', assetId });
+    fireEvent.click(await screen.findByText('Participants and terms'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quick create' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Pseudonym (optional)' }), {
+      target: { value: 'River' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
+      target: { value: 'speaker' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'New genre' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New genre' }), {
+      target: { value: 'Narrative' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
+    expect(f.call('participants.directory')).toEqual([]);
+    if (stale) {
+      const { createDefinition } = await import('../db/desktop/customFields');
+      createDefinition(requireDesktopSession(f.sessionId).db, {
+        targetType: 'speaker',
+        name: { und: 'Status' },
+        fieldType: 'text',
+        required: true,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await screen.findByText(/Required participant fields changed/);
+      expect(edit.closed()).toBe(false);
+      expect(screen.getByRole('button', { name: /Remove.*River/ })).toBeEnabled();
+      expect(f.call('participants.directory')).toEqual([]);
+      expect(f.call<AssetSnapshot>('assets.get', { assetId }).relations!.genres).toEqual([]);
+      return;
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(edit.closed()).toBe(true));
+    edit.unmount();
+    f.call('reopen');
+    const result = f.call<AssetSnapshot>('assets.get', { assetId }).relations!;
+    expect(result.genres).toHaveLength(1);
+    expect(result.people).toEqual([{ personId: expect.any(String), roles: ['speaker'] }]);
+    expect(f.call('participants.directory')).toMatchObject([
+      { id: result.people[0]!.personId, pseudonym: 'River', code: expect.any(String) },
+    ]);
+    expect(
+      requireDesktopSession(f.sessionId).db.prepare('SELECT * FROM project_roles').all(),
+    ).toEqual([]);
+  },
+);

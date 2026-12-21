@@ -30,12 +30,12 @@ const material = {
   people: [{ personId: 'new', roles: ['speaker', 'translator'] }],
   genres: ['g'],
   keywords: ['k'],
-  newPeople: [{ draftId: 'new', pseudonym: 'River', fieldValues: {} }],
+  newPeople: [{ draftId: 'new', pseudonym: 'River', fieldValues: {}, definitionRevisions: {} }],
   newTerms: [
     { draftId: 'g', kind: 'genre', label: 'Narrative' },
     { draftId: 'k', kind: 'keyword', label: 'Fall' },
   ],
-  termRevisions: {},
+  termRevisions: { speaker: 0, translator: 0 },
 };
 function counts(rows?: import('./materialTypes').MaterialRelations) {
   return [

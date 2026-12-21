@@ -1,3 +1,4 @@
+import { materialFailure } from './materialDraft';
 import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
 import { captureDraft, parseCapture } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -10,7 +11,6 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { assetInformation } from './desktopAssetDisplay';
-
 import {
   initialAssetInformation,
   buildAssetFormAttempt,
@@ -45,7 +45,7 @@ export function useDesktopAssetFormController(
     source.kind === 'import' ? (source.candidate.duplicates[0]?.id ?? null) : null,
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<AssetDetails | null>(null);
@@ -67,7 +67,7 @@ export function useDesktopAssetFormController(
     setFields(next);
     setBaseline(next);
     setConflict(null);
-    setFailed(false);
+    setFailed(undefined);
   };
   const load = async () => {
     if (source.kind === 'import' || pending.current) return;
@@ -155,7 +155,7 @@ export function useDesktopAssetFormController(
       refreshed ? 'asset-form-success' : undefined,
     );
   };
-  const inspect = async (saved: AssetFormAttempt) => {
+  const inspect = async (saved: AssetFormAttempt, error?: unknown) => {
     const result = await client.inspectAssetEdit(sessionId, {
       ...saved,
       kind: saved.kind === 'assets.reconnect' ? 'assets.import' : saved.kind,
@@ -166,7 +166,7 @@ export function useDesktopAssetFormController(
       keepCandidate.current = false;
       setUnknown(false);
       attempt.current = null;
-      setFailed(true);
+      setFailed(materialFailure(locale, error, 'app.assets.saveFailed'));
       if (source.kind === 'edit' && snapshot) {
         // The receipt already proves no write; a failed advisory refresh cannot make it unknown.
         const latest = await client.getProjectAsset(sessionId, source.assetId).catch(() => null);
@@ -211,7 +211,7 @@ export function useDesktopAssetFormController(
     keepCandidate.current = true;
     pending.current = true;
     setBusy(true);
-    setFailed(false);
+    setFailed(undefined);
     setLeaving(false);
     try {
       const result =
@@ -221,10 +221,10 @@ export function useDesktopAssetFormController(
             ? await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId)
             : await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
       if (current()) await complete(result);
-    } catch {
+    } catch (error) {
       if (current()) {
         try {
-          await inspect(saved);
+          await inspect(saved, error);
         } catch {
           if (current()) setUnknown(true);
         }
