@@ -1,3 +1,4 @@
+export type * from '../db/desktop/materialTypes';
 /** Desktop folder reader for pages. Pages cannot import `../db`. */
 export type { LanguageRemoval } from '../db/desktop/languageRemoval';
 export type { Manuscript, ManuscriptDeletePreview } from '../db/desktop/manuscripts';

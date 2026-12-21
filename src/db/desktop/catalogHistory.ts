@@ -2,11 +2,12 @@ import { schemeReferences } from './orthographyProfile';
 import { hasLanguageReference } from './customFields';
 import type Database from 'better-sqlite3';
 import { editDigest, withEditReceipt } from './editReceipts';
-import { editHistory, historyHoldsIds, rememberHistoryFrame } from './sessionHistory';
+import { readHistory, editHistory, historyHoldsIds, rememberHistoryFrame } from './sessionHistory';
 import { getProjectIdentity } from './projectIdentity';
 
 type Db = InstanceType<typeof Database>;
 const tables = {
+  'material-term': 'participant_terms',
   language: 'languages',
   orthography: 'orthographies',
   'orthography-bridge': 'orthography_bridges',
@@ -22,6 +23,7 @@ type Target = keyof typeof tables;
 type Row = Record<string, string | number | null>;
 type Snapshot = { row: Row; details: Row[][]; fields: Row[] };
 export interface CatalogUndo {
+  sessionId?: string;
   id: string;
   target: Target;
   before: Snapshot | null;
@@ -39,11 +41,14 @@ function snapshot(db: Db, target: Target, id: string): Snapshot | null {
               db.prepare(`SELECT * FROM ${table} WHERE language_id=? ORDER BY id`).all(id) as Row[],
           )
         : [],
-    fields: db
-      .prepare(
-        'SELECT * FROM custom_field_values WHERE target_type=? AND target_id=? ORDER BY definition_id',
-      )
-      .all(target, id) as Row[],
+    fields:
+      target === 'material-term'
+        ? []
+        : (db
+            .prepare(
+              'SELECT * FROM custom_field_values WHERE target_type=? AND target_id=? ORDER BY definition_id',
+            )
+            .all(target, id) as Row[]),
   };
 }
 export function registrationSnapshot(
@@ -56,6 +61,7 @@ export function registrationSnapshot(
   return { id, target, before: null, after };
 }
 type CatalogKind =
+  | 'materialTermUpdate'
   | 'languageEnsure'
   | 'languageUpdate'
   | 'orthographyCreate'
@@ -85,17 +91,69 @@ export function editCatalog<T extends { id: string }>(
     });
     if (kind === 'languageEnsure' && !inserted) return result;
     const after = snapshot(db, target, result.id);
-    if ((after === null) !== (input.remove === true)) throw new Error('catalog readback failed');
+    if ((after === null) !== (input.remove === true || kind === 'materialTermUpdate'))
+      throw new Error('catalog readback failed');
     if (editDigest('catalog', { value: before }) !== editDigest('catalog', { value: after })) {
       const project = getProjectIdentity(db);
       if (!project) throw new Error('project is missing');
       rememberHistoryFrame(
         sessionId,
-        { kind: 'catalog', undo: { id: result.id, target, before, after } },
+        {
+          kind: 'catalog',
+          undo: {
+            id: result.id,
+            target,
+            before,
+            after,
+            ...(target === 'material-term' ? { sessionId } : {}),
+          },
+        },
         [`project/${project.id}`],
       );
     }
     return result;
+  });
+}
+// Include recycled owners: they retain their roster and tags until permanent purge.
+function deleteUnusedTerm(
+  db: Db,
+  id: string,
+  sessionId: string,
+  expectedRevision: number,
+  own?: CatalogUndo,
+) {
+  if (
+    db
+      .prepare(
+        `SELECT 1 FROM project_roles WHERE role=@id
+    UNION ALL SELECT 1 FROM asset_roles WHERE role=@id
+    UNION ALL SELECT 1 FROM manuscript_roles WHERE role=@id
+    UNION ALL SELECT 1 FROM asset_terms WHERE term_id=@id
+    UNION ALL SELECT 1 FROM manuscript_terms WHERE term_id=@id LIMIT 1`,
+      )
+      .get({ id }) !== undefined
+  )
+    throw Error('material term in use');
+  for (const scope of readHistory().books.get(sessionId)?.keys() ?? [])
+    if (historyHoldsIds(sessionId, scope, new Set([id]), own))
+      throw Error('material term history is in use');
+  if (
+    db
+      .prepare('DELETE FROM participant_terms WHERE id=? AND revision=? AND is_builtin=0')
+      .run(id, expectedRevision).changes !== 1
+  )
+    throw Error('material term conflict');
+}
+
+export function removeMaterialTerm(
+  db: Db,
+  sessionId: string,
+  input: { operationId: string; id: string; expectedRevision: number },
+) {
+  const { id, expectedRevision } = input;
+  return editCatalog(db, sessionId, 'materialTermUpdate', 'material-term', input, () => {
+    deleteUnusedTerm(db, id, sessionId, expectedRevision);
+    return { id };
   });
 }
 function insert(
@@ -119,6 +177,27 @@ export function replayCatalog(db: Db, undo: CatalogUndo, forward: boolean) {
     table = tables[target];
   const expected = forward ? undo.before : undo.after,
     next = forward ? undo.after : undo.before;
+  if (target === 'material-term') {
+    const row = undo.before?.row;
+    if (!row || row.is_builtin !== 0 || typeof row.revision !== 'number')
+      throw Error('material term conflict');
+    if (forward) {
+      const current = snapshot(db, target, id);
+      if (fingerprint(current) !== fingerprint(expected) || current?.row.revision !== row.revision)
+        throw Error('material term conflict');
+      if (undo.sessionId === undefined) throw Error('material term conflict');
+      deleteUnusedTerm(db, id, undo.sessionId, row.revision, undo);
+    } else {
+      row.revision++;
+      insert(db, table, row);
+    }
+    if (
+      editDigest('catalog', { value: snapshot(db, target, id) }) !==
+      editDigest('catalog', { value: next })
+    )
+      throw Error('catalog replay readback failed');
+    return;
+  }
   if (fingerprint(snapshot(db, target, id)) !== fingerprint(expected))
     throw new Error('catalog history is stale');
   if (

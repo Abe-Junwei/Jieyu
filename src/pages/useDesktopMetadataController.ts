@@ -96,7 +96,8 @@ export function useDesktopMetadataController(
   const languageFields = existingCreationFields(name, lists, catalog);
   const dirty =
     snapshot !== null &&
-    ((description.trim() ? description : null) !== snapshot.description ||
+    (!!draft.material ||
+      (description.trim() ? description : null) !== snapshot.description ||
       name !== dashboardTitle(snapshot.title, locale) ||
       metadataFieldsChanged(snapshot, languageFields, fieldValues));
   const blocker = useRef<Blocker>(null);
@@ -133,12 +134,23 @@ export function useDesktopMetadataController(
       reveal?.(invalid);
       return 'invalid' as const;
     }
-    const input = metadataUpdateInput(snapshot, languageFields, name, description, fieldValues);
-    const attempt = { ...input, operationId: globalThis.crypto.randomUUID() };
-    request.current = attempt;
+    const base = metadataUpdateInput(snapshot, languageFields, name, description, fieldValues);
+    const input = draft.material
+      ? { ...base, patch: { ...base.patch, material: draft.material } }
+      : base;
     pending.current = true;
     setBusy(true);
     try {
+      if (kind === 'manuscript' && draft.material) {
+        const fresh = await draft.refreshSource();
+        if (!fresh) {
+          setLeaving(false);
+          return 'conflict' as const;
+        }
+        input.expectedGeneration = fresh.lifecycleGeneration!;
+      }
+      const attempt = { ...input, operationId: globalThis.crypto.randomUUID() };
+      request.current = attempt;
       const saved = await (kind === 'project'
         ? client.updateProjectMetadata(sessionId, input, attempt.operationId)
         : client.updateManuscriptMetadata(sessionId, input, attempt.operationId));

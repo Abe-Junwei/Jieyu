@@ -5645,65 +5645,6 @@
     ]
   },
   {
-    "scope": "consent-info",
-    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-20T09:18:18.995Z",
-    "light": {
-      "image": "342b9c967019595e",
-      "focused": 15
-    },
-    "dark": {
-      "image": "686711c6c82dd64a",
-      "focused": 15
-    },
-    "files": {
-      "src/pages/DesktopAssetForm.tsx": "390976ffeadf2e8e"
-    },
-    "keyboard": "核对资料信息的键盘焦点、关闭及重开后关联人数。",
-    "error": "目录刷新失败时，详情独立重读并显示已解除关联，保留敏感标识。",
-    "related": [
-      {
-        "scope": "consent-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:52.642Z",
-        "light": {
-          "image": "cf6a1a59a0660a47",
-          "focused": 15
-        },
-        "dark": {
-          "image": "7d4cad76dfcd936d",
-          "focused": 15
-        }
-      },
-      {
-        "scope": "consent-retained-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:22.654Z",
-        "light": {
-          "image": "15ebc14ccc8447a8",
-          "focused": 15
-        },
-        "dark": {
-          "image": "66fd8dcf8e6234e4",
-          "focused": 15
-        }
-      },
-      {
-        "scope": "consent-retained-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T09:18:56.075Z",
-        "light": {
-          "image": "6c03ba46ed976b8e",
-          "focused": 15
-        },
-        "dark": {
-          "image": "0c8874400a4ec4ab",
-          "focused": 15
-        }
-      }
-    ]
-  },
-  {
     "scope": "consent-uses",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
     "capturedAt": "2026-12-20T09:18:20.521Z",
@@ -7434,8 +7375,7 @@
       "focused": 12
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "d8137e138f6598f1",
-      "src/pages/desktopMetadataSections.tsx": "938a90d1b69735a2"
+      "src/pages/DesktopMetadataDialog.tsx": "d8137e138f6598f1"
     },
     "keyboard": "检查来源入口、文稿字段与返回后的键盘焦点。",
     "error": "选择继续编辑保留说明草稿，放弃更改恢复保存值。",
@@ -7884,5 +7824,114 @@
         }
       }
     ]
+  },
+  {
+    "scope": "material-asset",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:08.543Z",
+    "light": {
+      "image": "123e73f2248019df",
+      "focused": 10
+    },
+    "dark": {
+      "image": "7b02ef64625b5fda",
+      "focused": 10
+    },
+    "files": {
+      "src/pages/DesktopAssetForm.tsx": "2c5b070973882812",
+      "src/pages/MaterialFields.tsx": "7e7a3494a3ad06bc"
+    },
+    "keyboard": "资料编辑中选择人物角色，Enter 打开建人和词项弹窗。保存后返回查看来源按钮。",
+    "error": "资料与稿件分别维护角色和词项，拒绝删除仍由来源使用的体裁。"
+  },
+  {
+    "scope": "material-manuscript",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:10.743Z",
+    "light": {
+      "image": "c76df724f1efbf44",
+      "focused": 12
+    },
+    "dark": {
+      "image": "ba373debb5aa5e2c",
+      "focused": 12
+    },
+    "files": {
+      "src/pages/desktopMetadataSections.tsx": "b269d76073830d70"
+    },
+    "keyboard": "Enter 打开来源名单，带入后核对文稿保存及重开。",
+    "error": "中断保存时保留输入，外部换源时拒绝迟到的旧来源响应。"
+  },
+  {
+    "scope": "material-quick",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:06.777Z",
+    "light": {
+      "image": "bfbbe09b2d18b133",
+      "focused": 3
+    },
+    "dark": {
+      "image": "83b131de91d1b3ad",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/MaterialQuickPerson.tsx": "4ea2689bf245dd22"
+    },
+    "keyboard": "Enter 打开快速建人，录入化名，应用到草稿后返回表单。",
+    "error": "组件测试取消后不单独写入，缺少必填字段时保存拒绝。"
+  },
+  {
+    "scope": "material-term",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:07.543Z",
+    "light": {
+      "image": "a18c47e1acb50f64",
+      "focused": 3
+    },
+    "dark": {
+      "image": "41e267d20822b217",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/MaterialTermPicker.tsx": "4b3b62078d091ad7"
+    },
+    "keyboard": "Enter 打开新建体裁，核对文本框和底部操作焦点。",
+    "error": "组件测试同名时只能复用，已选项不能重复加入。"
+  },
+  {
+    "scope": "material-preview",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:10.122Z",
+    "light": {
+      "image": "d22315704e7f9c51",
+      "focused": 1
+    },
+    "dark": {
+      "image": "6a472e9376f4de32",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/MaterialPreview.tsx": "1ceb82a6c73cbc2b"
+    },
+    "keyboard": "Tab 遍历人物、角色及页脚按钮，检查各焦点环。空格取消和重选角色。",
+    "error": "未勾人物前不能单选其角色，组件测试另验来源过期。"
+  },
+  {
+    "scope": "material-correction",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T04:45:09.323Z",
+    "light": {
+      "image": "4cf35a3d40812397",
+      "focused": 3
+    },
+    "dark": {
+      "image": "6ca17656d039b661",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/MaterialTermRemoval.tsx": "8e052b21b04280b6"
+    },
+    "keyboard": "Enter 打开独立删除，核对选择、删除和取消的焦点。",
+    "error": "删除来源仍在使用的体裁时显示错误，返回并保存文稿草稿。"
   }
 ]

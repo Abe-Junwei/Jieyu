@@ -30,7 +30,11 @@
     "assets.linkPatch": ["assets.linkPatch|purpose|desktop:call"],
     "assets.list": ["assets.list|deleted|desktop:call"],
     "assets.manuscriptAttachments": ["assets.manuscriptAttachments|linked|desktop:call"],
-    "assets.patch": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"],
+    "assets.patch": [
+      "assets.patch|shared|desktop:call",
+      "assets.patch|languages|desktop:call",
+      "assets.patch|roster|desktop:call"
+    ],
     "assets.preview": ["assets.preview|grant|desktop:call"],
     "assets.previewDelete": ["assets.previewDelete|linked|desktop:call"],
     "assets.previewPurge": ["assets.previewPurge|deleted|desktop:call"],
@@ -170,7 +174,10 @@
     "manuscripts.list": ["manuscripts.list|active|desktop:call"],
     "manuscripts.listDeleted": ["manuscripts.listDeleted|retained|desktop:call"],
     "manuscripts.metadata.get": ["manuscripts.metadata.get|switch|desktop:call"],
-    "manuscripts.metadata.update": ["manuscripts.metadata.update|title|desktop:call"],
+    "manuscripts.metadata.update": [
+      "manuscripts.metadata.update|title|desktop:call",
+      "manuscripts.metadata.update|roster|desktop:call"
+    ],
     "manuscripts.previewDelete": ["manuscripts.previewDelete|linked|desktop:call"],
     "manuscripts.previewSourceAlignmentCompletion": [
       "manuscripts.previewSourceAlignmentCompletion|pending|desktop:call"
@@ -319,7 +326,9 @@
       "participants.save|edit|desktop:call",
       "participants.save|clearRoles|desktop:call",
       "participants.save|delete|desktop:call"
-    ]
+    ],
+    "material.options": ["material.options|source|desktop:call"],
+    "materialTerms.remove": ["materialTerms.remove|unused|desktop:call"]
   },
   "cases": {
     "analysis.segmentWords|graph|desktop:call": {
@@ -2946,6 +2955,42 @@
       "expectedPolicy": "read",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.queries.ts"
+    },
+    "material.options|source|desktop:call": {
+      "method": "material.options",
+      "branch": "source",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.material.options.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "materialTerms.remove|unused|desktop:call": {
+      "method": "materialTerms.remove",
+      "branch": "unused",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.materialTerms.remove.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "assets.patch|roster|desktop:call": {
+      "method": "assets.patch",
+      "branch": "roster",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
+    },
+    "manuscripts.metadata.update|roster|desktop:call": {
+      "method": "manuscripts.metadata.update",
+      "branch": "roster",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.metadata.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.participants.ts"
     }
   },
   "writerCases": {
@@ -4424,15 +4469,8 @@
       ]
     },
     "src/db/desktop/catalogHistory.ts#replayCatalog|domain-call:editDigest": {
-      "count": 4,
-      "cases": [
-        "catalog.ensureProjectDefinition|new|desktop:call",
-        "catalog.updateLanguage|bound|desktop:call",
-        "orthographies.create|new|desktop:call",
-        "orthographies.update|script|desktop:call",
-        "bridges.create|new|desktop:call",
-        "bridges.update|rules|desktop:call"
-      ]
+      "count": 2,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
     },
     "src/db/desktop/catalogHistory.ts#replayCatalog|commit:run": {
       "count": 4,
@@ -8714,6 +8752,403 @@
     "src/desktop/skeleton/projectLock.ts#removeOwnedLock|file:rmSync": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/materialHistory.ts#replayMaterial|domain-call:replayRelations": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialHistory.ts#materialScopes.uses|domain-call:projectAssetUsage": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialOptions.ts#materialOptions.people|domain-call:readRelations": {
+      "count": 1,
+      "cases": ["material.options|source|desktop:call"]
+    },
+    "src/db/desktop/materialRelations.ts#readRelations|sql:prepare:ebc973c56924": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#readRelations.terms|sql:prepare:73e09ed74711": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|commit:run": {
+      "count": 6,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:f2b6690e9145": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:82ac353ab595": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:96d13820fd56": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:8a971e403b97": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:7a46fd4eaedd": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|sql:prepare:fc323a644d4f": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#apply|domain-call:same": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#writeRelations.newPeople|domain-call:createPerson": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#writeRelations.{ resolve, newTerms, complete }|domain-call:termResolver": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#writeRelations.basis|domain-call:termBasis": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#materialHeld|domain-call:readHistory": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#replayRelations|domain-call:same": {
+      "count": 2,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#replayRelations|domain-call:termBasis": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#replayRelations.result.newPeople|domain-call:replayPeople": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelations.ts#replayRelations.result.newTerms|domain-call:replayTerms": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#required|domain-call:listDefinitions": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#createPerson.data|domain-call:draft": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#createPerson.state|domain-call:storeState": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople.serial|domain-call:serialOf": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople.serial|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|domain-call:checkSerials": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|domain-call:same": {
+      "count": 3,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|domain-call:readState": {
+      "count": 2,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|domain-call:applyRelations": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|domain-call:isPersonReferenced": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|commit:run": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople|sql:prepare:6f632dbc01a5": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsPeople.ts#replayPeople.restored|domain-call:storeState": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#insert|commit:run": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#insert|sql:prepare:43993ac388c3": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#insert|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#insert|domain-call:same": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#termResolver.resolve.prior|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#termResolver.resolve|domain-call:provisionRoles": {
+      "count": 2,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#termResolver.resolve|domain-call:applyTerms": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#replayTerms|domain-call:same": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#replayTerms|commit:run": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#replayTerms|sql:prepare:d07f310ace27": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/materialRelationsTerms.ts#replayTerms|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/catalogHistory.ts#deleteUnusedTerm|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#deleteUnusedTerm|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#deleteUnusedTerm|commit:run": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/catalogHistory.ts#deleteUnusedTerm|sql:prepare:954fa4ea1921": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.materialTermUpdate|receipt:materialTerms.remove": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.materialTerms.remove.run|domain-call:removeMaterialTerm": {
+      "count": 1,
+      "cases": ["materialTerms.remove|unused|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.material.options.run|domain-call:materialOptions": {
+      "count": 1,
+      "cases": ["material.options|source|desktop:call"]
+    },
+    "src/db/desktop/desktopInputChecks.ts#checkAssetPatch|domain-call:checkMaterialEdit": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.relations|domain-call:readRelations": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|roster|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#rememberAssetChange|domain-call:materialScopes": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:replayMaterial": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#edit.material|domain-call:writeRelations": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectAssets.ts#readAssetSnapshot.relations|domain-call:readRelations": {
+      "count": 1,
+      "cases": ["assets.patch|roster|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:writeRelations": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|roster|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateMetadata|domain-call:materialScopes": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|roster|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:replayMaterial": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|roster|desktop:call"]
+    },
+    "src/db/desktop/materialRelations.ts#materialHeld|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/personSerials.ts#reserveCode.serial|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
+    },
+    "src/db/desktop/personSerials.ts#verifyCodes|domain-call:codeKey": {
+      "count": 1,
+      "cases": [
+        "assets.patch|roster|desktop:call",
+        "manuscripts.metadata.update|roster|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -9562,7 +9997,9 @@
     "exchange.previewImport": "DR previewForeignFile previewExchangePath",
     "participants.directory": "CR participantDirectory",
     "participants.detail": "CR participantDetail",
-    "participants.save": "CU withEditReceipt saveParticipant assetScope"
+    "participants.save": "CU withEditReceipt saveParticipant assetScope",
+    "material.options": "CR materialOptions",
+    "materialTerms.remove": "EU removeMaterialTerm"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

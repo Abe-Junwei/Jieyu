@@ -817,4 +817,11 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 - `project-creation-form.spec.ts` 检查对象与工作语言共享草稿、跨父路径、同路径重名、明确新建和复用、键盘返回及退出重开。中英文新建项目覆盖窄窗和放大。`language-registration.spec.ts` 验无编码同名节点和重试，`language-removal.spec.ts` 验引用与撤销。
 - `project-info-workspace.spec.ts` 在两种语言界面保存并重开核对别名、扩展值与节点身份。资料、文稿、层、人物与引用选择结合 `projectLanguagePaths.test.tsx` 核对辅助名称及选中 ID。内置参考库只提供 ISO，共用 Glottocode 使用合成候选验证，另验提交前被占用。
-- 自动化核对亮暗主题、键盘焦点和可访问名称。系统读屏、真实输入法、跨平台设备、真实地图服务与发行包仍归联合退出或发布验收。第二批未启动。
+- 自动化核对亮暗主题、键盘焦点和可访问名称。系统读屏、真实输入法、跨平台设备、真实地图服务与发行包仍归联合退出或发布验收。
+
+### 第二批单项面板验收
+
+2026-12-21 在田野面板开启且 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1` 时开放「参与者与词项」。参与者编辑默认关闭。建稿无新增步骤。资料与已保存的转写稿共用 [MaterialFields](../../../../src/pages/MaterialFields.tsx)。删除未使用的词项独立生效，遇到未知结果只能按原操作号明确重试。
+
+- `MaterialFields.test.tsx` 核对手填、取消、时间轴显式选择、空来源、预览过期和角色差集。`MaterialSource.test.tsx` 通过换源接口从 A 切换到 B，保存重开后保留已加入的发音人和手动补充的翻译角色。只有来源身份改变、代次恰好增加一次且其他内容与修订全部一致时才能更新保存基线。
+- `fieldwork-metadata.spec.ts` 使用合成项目验证保存中断、来源迟到响应、快速建人、体裁、拒绝删除在用词项、带入和重开。英文窄窗放大核对亮暗主题与键盘操作。真实输入法与读屏留联合验收，第三批未启动。

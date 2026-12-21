@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareAssetCandidate, describeAssetCandidate } from './projectAssetCandidates';
 import { desktopSessionEpoch } from './projectSession';
-import { fixture, tempFolder } from './historyCoverage.fixture';
+import { fixture, tempFolder, linkSharedAsset } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import { edit } from './historyCoverage.edit';
 import type { ParticipantDetail, ParticipantRow } from './participantTypes';
@@ -26,7 +26,91 @@ function setup() {
   return { f, detail, list, seed };
 }
 
+const material = {
+  people: [{ personId: 'new', roles: ['speaker', 'translator'] }],
+  genres: ['g'],
+  keywords: ['k'],
+  newPeople: [{ draftId: 'new', pseudonym: 'River', fieldValues: {} }],
+  newTerms: [
+    { draftId: 'g', kind: 'genre', label: 'Narrative' },
+    { draftId: 'k', kind: 'keyword', label: 'Fall' },
+  ],
+  termRevisions: {},
+};
+function counts(rows?: import('./materialTypes').MaterialRelations) {
+  return [
+    rows?.people.length,
+    rows?.people[0]?.roles.length,
+    rows?.genres.length,
+    rows?.keywords.length,
+  ];
+}
 export const coverageScenarios = {
+  'assets.patch|roster|desktop:call': (verify) => {
+    const f = fixture();
+    const { assetId, get } = linkSharedAsset(f);
+    const {
+      metadata_revision: assetExpectedRevision,
+      lifecycle_generation: assetExpectedGeneration,
+    } = get().asset;
+    const c = edit(
+      f,
+      { assetId, assetExpectedRevision, assetExpectedGeneration, patch: { material } },
+      () => counts(get().relations),
+      [1, 2, 1, 1],
+      [f.projectScope, f.a.scope, f.b.scope],
+      'projectAsset',
+    );
+    const result = verify(c.effect);
+    c.check(() => expect(f.call('assets.patch', c.effect.input)).toEqual(result));
+    expect(get().relations).toEqual((result as import('./projectAssets').AssetSnapshot).relations);
+  },
+  'manuscripts.metadata.update|roster|desktop:call': (verify) => {
+    const f = fixture(),
+      id = f.a.scope.slice(11);
+    const get = () =>
+      f.call<import('./metadataSnapshot').MetadataSnapshot>('manuscripts.metadata.get', { id });
+    const {
+      revision: expectedRevision,
+      lifecycleGeneration: expectedGeneration,
+      objectLanguages,
+      workingLanguages,
+    } = get();
+    const c = edit(
+      f,
+      {
+        id,
+        expectedRevision,
+        expectedGeneration,
+        patch: { objectLanguages, workingLanguages, newLanguages: [], material },
+      },
+      () => counts(get().relations),
+      [1, 2, 1, 1],
+      [f.a.scope, f.projectScope],
+      'metadata',
+    );
+    const result = verify(c.effect);
+    c.check(() => expect(f.call('manuscripts.metadata.update', c.effect.input)).toEqual(result));
+    expect(get().relations).toEqual(
+      (result as import('./metadataSnapshot').MetadataSnapshot).relations,
+    );
+  },
+
+  'material.options|source|desktop:call': (verify) => {
+    const f = fixture();
+    const id = f.a.scope.slice(11);
+    const current = f.call<import('./metadataSnapshot').MetadataSnapshot>(
+      'manuscripts.metadata.get',
+      { id },
+    );
+    expect(verify(readEffect(f, { kind: 'manuscript', id }))).toMatchObject({
+      revision: current.revision,
+      generation: current.lifecycleGeneration,
+      source: { people: [] },
+      timeline: [],
+      terms: expect.arrayContaining([expect.objectContaining({ id: 'speaker' })]),
+    });
+  },
   'participants.directory|roles|desktop:call': (verify) => {
     const { f, seed } = setup(),
       id = seed();

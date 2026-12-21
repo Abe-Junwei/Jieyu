@@ -1,3 +1,4 @@
+import { materialOptions } from './materialOptions';
 import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
 import { proofReplayFiles } from './participantProofFiles';
@@ -11,7 +12,7 @@ import { editAnalysis } from './analysisHistory';
 import { editLexicon } from './lexiconHistory';
 import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
-import { editCatalog } from './catalogHistory';
+import { editCatalog, removeMaterialTerm } from './catalogHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
@@ -397,6 +398,7 @@ const EDIT_METHODS = {
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
   languageEnsure: 'catalog.ensureProjectDefinition',
+  materialTermUpdate: 'materialTerms.remove',
   languageUpdate: 'catalog.updateLanguage',
   orthographyCreate: 'orthographies.create',
   orthographyUpdate: 'orthographies.update',
@@ -1996,6 +1998,16 @@ const operationHandlers = {
   'sources.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
       redeliverSource(ctx.db, input.operationId),
+  },
+  'materialTerms.remove': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['materialTerms.remove']['check']>,
+    ) => removeMaterialTerm(ctx.db, ctx.sessionId, input),
+  },
+  'material.options': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['material.options']['check']>) =>
+      materialOptions(ctx.db, input),
   },
   'participants.directory': { run: (ctx: ContractCtx) => participantDirectory(ctx.db) },
   'participants.detail': {

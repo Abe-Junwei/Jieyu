@@ -1,4 +1,4 @@
-import { capturePanelThemes } from './panel-theme-capture';
+import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { fieldwork } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
@@ -208,7 +208,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         (globalThis as Held).releaseSource!();
       });
       await expect(view).toBeFocused();
-      await expect(dialog.locator('.metadata-source')).toContainText(other.source!.displayName);
+      await expect(
+        dialog.locator('.metadata-source').filter({
+          has: page.getByRole('button', { name: /^(View source material|查看来源资料)$/ }),
+        }),
+      ).toContainText(other.source!.displayName);
       const changedSource = dialog.locator('.toast-warning').filter({
         hasText: /The source has changed|来源已变化/,
       });
@@ -222,10 +226,83 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await asset.locator('#capture-locationText').fill('合成地点 / Field A');
       await asset.locator('#capture-latitude').fill('0.0000001');
       await asset.locator('#capture-longitude').fill('-0.0000005');
+      const rosterEnabled =
+        locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';
+      const roster = (scope: typeof asset) =>
+        scope
+          .locator('details')
+          .filter({ has: page.locator('summary').filter({ hasText: 'Participants and terms' }) })
+          .last();
+      if (rosterEnabled) {
+        const fields = roster(asset);
+        await fields.locator('summary').first().click();
+        await fields.getByRole('button', { name: 'Quick create' }).press('Enter');
+        const quick = page.getByRole('dialog', { name: 'Quick create' });
+        await quick.getByRole('textbox', { name: 'Pseudonym (optional)' }).fill('River');
+        await capturePanelThemes(quick, 'material-quick');
+        await quick.getByRole('button', { name: 'Apply to draft' }).click();
+        const role = fields.getByRole('combobox', { name: 'Material role' });
+        await role.selectOption('speaker');
+        await role.selectOption('translator');
+        await fields.getByRole('button', { name: 'New genre' }).press('Enter');
+        const genre = page.getByRole('dialog', { name: 'New genre' });
+        await genre.getByRole('textbox').fill('Narrative');
+        await capturePanelThemes(genre, 'material-term');
+        await genre.getByRole('button', { name: 'Apply to draft' }).click();
+        await expect(fields).toContainText('Narrative');
+        await capturePanelThemes(fields, 'material-asset');
+      }
       await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
       await expect(view).toBeFocused();
-      await page.keyboard.press('Escape');
+      if (rosterEnabled) {
+        const fields = roster(dialog);
+        await fields.locator('summary').first().click();
+        await fields.getByRole('button', { name: 'Delete unused term' }).press('Enter');
+        const remove = page.getByRole('dialog', { name: 'Delete unused term' });
+        await remove.getByRole('combobox').selectOption({ index: 1 });
+        await remove.getByRole('button', { name: 'Delete term', exact: true }).click();
+        await expect(remove.getByRole('alert')).toBeVisible();
+        await capturePanelThemes(remove, 'material-correction');
+        await remove.getByRole('button', { name: 'Cancel' }).click();
+        await fields.getByRole('button', { name: 'From source' }).press('Enter');
+        const previewDialog = page.getByRole('dialog', { name: 'From source' });
+        await previewDialog.getByRole('checkbox', { name: /River/ }).check();
+        await expect(previewDialog.getByRole('checkbox', { checked: true })).toHaveCount(3);
+        const checks = previewDialog.getByRole('checkbox');
+        await checks.first().press('Tab');
+        await expect(checks.nth(1)).toBeFocused();
+        await checks.nth(1).press('Space');
+        await expect(checks.nth(1)).not.toBeChecked();
+        await checks.nth(1).press('Space');
+        await expect(checks.nth(1)).toBeChecked();
+        // Check each focus ring after an actual keyboard transition, including both roles.
+        for (const item of [
+          checks.nth(1),
+          checks.nth(2),
+          previewDialog.getByRole('button', { name: 'Cancel' }),
+          previewDialog.getByRole('button', { name: 'Add to draft' }),
+          checks.first(),
+        ]) {
+          await expect(item).toBeFocused();
+          await expectPanelFocus(item, false);
+          await page.keyboard.press('Tab');
+        }
+        await capturePanelThemes(previewDialog, 'material-preview', {
+          target: checks.nth(1),
+          inset: false,
+        });
+        await previewDialog.getByRole('button', { name: 'Add to draft' }).click();
+        await expect(fields).toContainText('River');
+        await capturePanelThemes(fields, 'material-manuscript');
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+      } else await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
+      if (rosterEnabled)
+        expect((await read()).relations).toEqual({
+          people: [{ personId: expect.any(String), roles: ['speaker', 'translator'] }],
+          genres: [],
+          keywords: [],
+        });
       await app.close();
       const nextLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
       const nextDetails = nextLocale === 'zh-CN' ? /^转写稿信息$/ : /^Transcript details$/;
@@ -243,6 +320,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await reopened.getByRole('menuitem', { name: nextDetails }).click();
       const restored = reopened.getByRole('dialog', { name: nextDetails });
       await expect(restored.locator('#metadata-description')).toHaveValue(longNote);
+      if (rosterEnabled) {
+        // desktop-selector-locale: This branch reopens the English project in zh-CN.
+        await restored.locator('summary').filter({ hasText: '参与者与词项' }).click();
+        await expect(restored).toContainText('River');
+      }
       await expect(restored.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);

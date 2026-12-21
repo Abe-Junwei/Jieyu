@@ -1,3 +1,4 @@
+import type { MaterialTarget } from './materialTypes';
 import type { ParticipantSave } from './participantTypes';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { LayerDefaultRestore } from './layerStructure';
@@ -83,6 +84,7 @@ type EditMethod =
   | 'speakers.assign'
   | 'speakers.clear'
   | 'catalog.ensureProjectDefinition'
+  | 'materialTerms.remove'
   | 'catalog.updateLanguage'
   | 'orthographies.create'
   | 'orthographies.update'
@@ -198,6 +200,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
   'catalog.ensureProjectDefinition': 'languageEnsure',
+  'materialTerms.remove': 'materialTermUpdate',
   'catalog.updateLanguage': 'languageUpdate',
   'orthographies.create': 'orthographyCreate',
   'orthographies.update': 'orthographyUpdate',
@@ -1077,6 +1080,15 @@ export function createDesktopClient(
       sessionId: string,
       input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
+    materialTerms: {
+      remove: (
+        sessionId: string,
+        input: { id: string; expectedRevision: number },
+        operationId?: string,
+      ) => receipted(sessionId, 'materialTerms.remove', input, operationId),
+    },
+    materialOptions: (sessionId: string, target: MaterialTarget) =>
+      once(sessionId, 'material.options', { ...target }),
     participantDirectory: (sessionId: string) => once(sessionId, 'participants.directory', {}),
     participantDetail: (sessionId: string, id: string | null) =>
       once(sessionId, 'participants.detail', { id }),

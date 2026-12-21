@@ -1,3 +1,4 @@
+import { MaterialFields } from './MaterialFields';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
@@ -235,6 +236,17 @@ export function DesktopAssetForm({
                       confirm={model.setBinding}
                       change={model.setLanguages}
                       disabled={disabled}
+                    />
+                    <MaterialFields
+                      host={host}
+                      sessionId={sessionId}
+                      disabled={disabled}
+                      target={{ kind: 'asset', id: model.snapshot!.asset.id }}
+                      revision={model.snapshot!.asset.metadata_revision}
+                      generation={model.snapshot!.asset.lifecycle_generation}
+                      initial={model.snapshot!.relations}
+                      edit={model.material}
+                      change={model.setMaterial}
                     />
                     <DesktopCaptureFields
                       disabled={disabled}

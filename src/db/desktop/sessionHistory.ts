@@ -61,6 +61,7 @@ export function historyHoldsIds(
   sessionId: string,
   scope: HistoryScope,
   ids: ReadonlySet<string>,
+  excluding?: object | string,
 ): boolean {
   const book = readHistory().books.get(sessionId)?.get(scope);
   if (!book) return false;
@@ -72,7 +73,9 @@ export function historyHoldsIds(
       (Object.keys(value).some((key) => ids.has(key)) || Object.values(value).some(mentionsId))
     );
   };
-  return [...book.undo, ...book.redo].some(({ edit }) => mentionsId(edit));
+  return [...book.undo, ...book.redo].some(
+    ({ edit, frameId }) => frameId !== excluding && edit.undo !== excluding && mentionsId(edit),
+  );
 }
 
 export function resetHistory(): void {

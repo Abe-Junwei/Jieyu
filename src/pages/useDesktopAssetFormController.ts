@@ -1,3 +1,4 @@
+import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
 import { captureDraft, parseCapture } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +30,7 @@ export function useDesktopAssetFormController(
   const locale = useLocale();
   const { showToast } = useToast();
   const initial = initialAssetInformation(source);
+  const [material, setMaterial] = useState<MaterialEdit>();
   const [fields, setFields] = useState(initial);
   const [association, setAssociation] = useState(
     source.kind === 'import' ? (source.association ?? null) : null,
@@ -58,6 +60,7 @@ export function useDesktopAssetFormController(
   const adopt = (value: AssetDetails) => {
     const next = assetInformation(value.asset);
     setSnapshot(value);
+    setMaterial(undefined);
     setBinding(null);
     setLanguages(value.languages ?? []);
     setCapture(captureDraft(value.capture));
@@ -102,6 +105,7 @@ export function useDesktopAssetFormController(
   const captureChanged =
     captureEnabled && JSON.stringify(capture) !== JSON.stringify(captureDraft(snapshot?.capture));
   const dirty =
+    !!material ||
     languageChanged ||
     captureChanged ||
     source.kind !== 'edit' ||
@@ -200,6 +204,7 @@ export function useDesktopAssetFormController(
       fields,
       reuse,
     );
+    if (material && saved.kind === 'assets.patch') saved.payload.patch.material = material;
     if (languageChanged && saved.kind === 'assets.patch') saved.payload.patch.languages = languages;
     if (parsed && saved.kind === 'assets.patch') Object.assign(saved.payload.patch, parsed.patch);
     attempt.current = saved;
@@ -244,6 +249,8 @@ export function useDesktopAssetFormController(
   };
   return {
     fields,
+    material,
+    setMaterial,
     captureEnabled,
     binding,
     setBinding,

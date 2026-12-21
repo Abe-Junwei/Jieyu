@@ -1,3 +1,4 @@
+import { MaterialFields } from './MaterialFields';
 import { LanguageDraftConflict } from '../components/desktop/DesktopCreationLanguageRegistration';
 import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
@@ -65,6 +66,20 @@ export function desktopMetadataSections({
             onChange={(event) => model.setDescription(event.target.value)}
           />
         </FormField>
+      )}
+      {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
+        <MaterialFields
+          host={host}
+          sessionId={sessionId}
+          disabled={disabled}
+          target={{ kind, id: model.snapshot.id }}
+          revision={model.snapshot.revision}
+          generation={model.snapshot.lifecycleGeneration!}
+          initial={model.snapshot.relations}
+          refreshSource={model.refreshSource}
+          edit={model.material}
+          change={model.setMaterial}
+        />
       )}
       {kind === 'project' && (
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">

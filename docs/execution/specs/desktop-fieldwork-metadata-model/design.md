@@ -1266,7 +1266,7 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 
 ## 47. 三批收尾合同
 
-2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。第一批已实施，第二、三批尚未启动。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
+2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。第一批已实施，第二批单个材料已实施，第三批尚未启动。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
 
 ### 第一批　目录与引用
 
@@ -1293,6 +1293,13 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 - 重做恢复原 ID、编号和对应关系。占号或失权须拒绝，不另建替代者。重投原操作只返回原回执。转写区“新建并指派”的既有撤销语义保持不变。
 - 共用历史记录需包含每个材料的稳定 ID、种类、变更前后自有值与关联、预期修订与生命周期代次、创建身份与修订、共享步骤和作用域、前后文件身份。仅持有必要文件标识，避免把原件、私密显示文本或路径写入历史摘要。
 - 第二批在现有单项历史中记录一个目标的关系差异、创建身份和必要持有。第三批 A 复用同一目标载荷，扩展多目标事务与共享回放。不迁移单项 RPC 或现有历史。回放后仅更新本步已验证的修订依据，普通后续编辑不得自动视为同一基线。
+
+#### 第二批单项验证
+
+2026-12-21 已接入 `assets.patch` 和 `manuscripts.metadata.update`。宿主快照保留修订、代次和原有文件身份。[关系差异](../../../../src/db/desktop/materialRelations.ts)关联单个目标及本次新建的人物与词项，回执返回已保存的 ID。关系写入不触发宿主修订，沿用宿主单次保存更新。共享作用域用于保护历史顺序，文稿回放仅重定位实际写入的元数据目标。未引入批量操作或更改格式。
+
+- `historyCoverage.participants.ts` 在公开入口核对操作号重试、共享步骤、撤销、重做和重开。新增人物按原编号恢复，已发编号保留。另见 `materialRelations.test.ts` 的后改、外部引用、必填扩展与重做冲突。
+- `materialSave.test.ts` 验证同值修订冲突、权限字段拒绝、失败整步回滚、资料与稿件独立，以及 JYT、JYM、备份安装后关闭重开读回。独立纠错沿用目录历史，见 `materialTermRemoval.test.ts`。
 
 ### 第三批 A　多对象写入和历史
 

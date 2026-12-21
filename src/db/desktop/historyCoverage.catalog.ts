@@ -52,6 +52,19 @@ function edit<T>(f: ReturnType<typeof fixture>, args: object, read: () => T, val
   };
 }
 export const coverageScenarios = {
+  'materialTerms.remove|unused|desktop:call': (verify) => {
+    const f = fixture();
+    f.db
+      .prepare(
+        "INSERT INTO participant_terms(id,kind,label,name_key) VALUES ('unused','genre','Unused','unused')",
+      )
+      .run();
+    const read = () =>
+      f.db.prepare("SELECT label FROM participant_terms WHERE id='unused'").get() ?? null;
+    const c = edit(f, { id: 'unused', expectedRevision: 0 }, read, null);
+    expect(verify(c.effect)).toEqual({ id: 'unused' });
+    c.check(() => f.call('materialTerms.remove', c.effect.input));
+  },
   'catalog.ensureProjectDefinition|new|desktop:call': (verify) => {
     const f = fixture(),
       params = {

@@ -1,3 +1,4 @@
+import type { MaterialOptions, MaterialTarget } from './materialTypes';
 import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
 import type {
   AssignmentChange,
@@ -1878,7 +1879,7 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     'newLanguages',
     'newOrthographies',
     'fieldValues',
-    ...(project ? ['languageProfile', 'removeLanguages'] : []),
+    ...(project ? ['languageProfile', 'removeLanguages'] : ['material']),
   ]);
   if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
     throw Error('invalid language removals');
@@ -1889,6 +1890,9 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.material === undefined
+        ? {}
+        : { material: inputChecks.checkMaterialEdit(patch.material) }),
       ...(patch.languageProfile === undefined
         ? {}
         : { languageProfile: languageProfileEdit(patch.languageProfile) }),
@@ -2090,6 +2094,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'historyUndo',
   'historyRedo',
   'languageEnsure',
+  'materialTermUpdate',
   'languageUpdate',
   'orthographyCreate',
   'orthographyUpdate',
@@ -4842,6 +4847,11 @@ export const desktopOperations = {
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
+  'material.options': spec<'read', MaterialTarget, MaterialOptions>('read', (input) => {
+    knownKeys(input, ['kind', 'id']);
+    if (input.kind !== 'asset' && input.kind !== 'manuscript') throw Error('invalid material kind');
+    return { kind: input.kind, id: configuredId(input.id, 'id') };
+  }),
   'participants.directory': spec<'read', Record<string, never>, ParticipantRow[]>(
     'read',
     (input) => {
@@ -4852,6 +4862,18 @@ export const desktopOperations = {
   'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: input.id === null ? null : requiredString(input.id, 'id') };
+  }),
+  'materialTerms.remove': spec<
+    'undoable',
+    { id: string; expectedRevision: number; operationId: string },
+    { id: string }
+  >('undoable', (input) => {
+    knownKeys(input, ['id', 'expectedRevision', 'operationId']);
+    return {
+      id: requiredString(input.id, 'id'),
+      expectedRevision: revisionOf(input.expectedRevision, 'term'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
   }),
   'participants.save': spec<'undoable', ParticipantSave, { id: string }>(
     'undoable',

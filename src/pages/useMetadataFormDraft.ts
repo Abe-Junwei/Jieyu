@@ -1,3 +1,4 @@
+import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
 import { useState } from 'react';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type {
@@ -22,6 +23,7 @@ export function useMetadataFormDraft(
   clearRequest: () => void,
 ) {
   const locale = useLocale();
+  const [material, setMaterial] = useState<MaterialEdit>();
   const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [languageDefinitions, setLanguageDefinitions] = useState<CustomFieldDefinition[]>([]);
@@ -35,6 +37,7 @@ export function useMetadataFormDraft(
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     const selections = metadataLists(next, entries);
     setSnapshot(next);
+    setMaterial(undefined);
     setDescription(next.description ?? '');
     setName(dashboardTitle(next.title, locale));
     setLists(selections);
@@ -94,8 +97,30 @@ export function useMetadataFormDraft(
     await refresh({ revision: next.revision });
     return projectLanguagePaths(nodes, locale).get(owner.id)?.path;
   };
+  // A single source swap bumps generation without editing the manuscript's own fields.
+  // Never carry a draft across recovery, a second lifecycle step or a concurrent edit.
+  const refreshSource = async () => {
+    if (!snapshot || snapshot.kind !== 'manuscript') return;
+    const next = await read();
+    if (!current()) return;
+    if (isSourceReplacement(snapshot, next)) {
+      setSnapshot(next);
+      return next;
+    }
+    if (
+      next.revision !== snapshot.revision ||
+      next.lifecycleGeneration !== snapshot.lifecycleGeneration
+    ) {
+      setConflict(next);
+      return;
+    }
+    return snapshot;
+  };
   return {
+    refreshSource,
     snapshot,
+    material,
+    setMaterial,
     conflict,
     setConflict,
     name,
@@ -200,4 +225,16 @@ export function mergeProjectFields(
     if (value !== undefined) fieldValues[id] = value;
   }
   return conflict ? null : { name, description, fieldValues };
+}
+
+export function isSourceReplacement(before: MetadataSnapshot, after: MetadataSnapshot) {
+  const { source: previous, lifecycleGeneration: from, ...base } = before;
+  const { source: current, lifecycleGeneration: to, ...next } = after;
+  return (
+    before.kind === 'manuscript' &&
+    from !== null &&
+    to === from + 1 &&
+    previous?.assetId !== current?.assetId &&
+    JSON.stringify(base) === JSON.stringify(next)
+  );
 }

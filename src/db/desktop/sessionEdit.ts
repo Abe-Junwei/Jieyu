@@ -28,7 +28,12 @@ import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './p
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { historyHoldsAsset } from './projectAssetHistoryHolds';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
-import { replayMetadata, retargetMetadataHistory, type MetadataUndo } from './projectMetadata';
+import {
+  metadataScope,
+  replayMetadata,
+  retargetMetadataHistory,
+  type MetadataUndo,
+} from './projectMetadata';
 import type { MetadataSnapshot } from './metadataSnapshot';
 import {
   readHistory,
@@ -444,7 +449,9 @@ export function undoSessionEdit(
       throw new Error('unit text undo is empty');
     }
     const finish = beginSourceReplay(db, sessionId, frame, 'undo');
-    const undone = guarded(db, () => applyUndo(db, frame.edit));
+    const undone = guarded(db, () =>
+      applyUndo(db, frame.edit, { sessionId, frameId: frame.frameId }),
+    );
     moveHistoryFrame(sessionId, frame, 'undo');
     finish?.();
     if (
@@ -452,7 +459,11 @@ export function undoSessionEdit(
       frame.edit.kind === 'fieldValue' ||
       frame.edit.kind === 'fieldDefinition'
     )
-      retargetMetadataHistory(db, sessionId, frame.scopeIds);
+      retargetMetadataHistory(
+        db,
+        sessionId,
+        frame.edit.kind === 'metadata' ? frame.edit.undo.after.map(metadataScope) : frame.scopeIds,
+      );
     retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(frame.edit), frame.edit.kind);
     return undone;
@@ -469,7 +480,9 @@ export function redoSessionEdit(
     const frame = book?.redo[book.redo.length - 1];
     if (!frame) throw new Error('unit text redo is empty');
     const finish = beginSourceReplay(db, sessionId, frame, 'redo');
-    const next = guarded(db, () => applyRedo(db, frame.edit));
+    const next = guarded(db, () =>
+      applyRedo(db, frame.edit, { sessionId, frameId: frame.frameId }),
+    );
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
     finish?.();
     if (
@@ -477,7 +490,11 @@ export function redoSessionEdit(
       frame.edit.kind === 'fieldValue' ||
       frame.edit.kind === 'fieldDefinition'
     )
-      retargetMetadataHistory(db, sessionId, frame.scopeIds);
+      retargetMetadataHistory(
+        db,
+        sessionId,
+        frame.edit.kind === 'metadata' ? frame.edit.undo.after.map(metadataScope) : frame.scopeIds,
+      );
     retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(next.edit), next.edit.kind);
     return next.value;
@@ -639,7 +656,11 @@ function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
     rejectPendingSourceEdit(db, id);
 }
 
-export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
+export function applyUndo(
+  db: SqliteDatabase,
+  edit: SessionEdit,
+  context: import('./materialHistory').ReplayContext,
+): SessionEditResult {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
     case 'recording':
@@ -677,7 +698,7 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       replayLiftImport(db, edit.undo, false);
       return [];
     case 'projectAsset':
-      replayAssetChange(db, edit.undo, false);
+      replayAssetChange(db, edit.undo, false, context);
       return [];
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, false);
@@ -692,7 +713,7 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       replayUnitRecord(db, edit.undo, false);
       return [];
     case 'metadata':
-      return replayMetadata(db, edit.undo, false);
+      return replayMetadata(db, edit.undo, false, context);
     case 'clearText':
       return undoTextClear(db, edit.undo);
     case 'text':
@@ -773,6 +794,7 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
 export function applyRedo(
   db: SqliteDatabase,
   edit: SessionEdit,
+  context: import('./materialHistory').ReplayContext,
 ): { value: SessionEditResult; edit: SessionEdit } {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
@@ -811,7 +833,7 @@ export function applyRedo(
       replayLiftImport(db, edit.undo, true);
       return { value: [], edit };
     case 'projectAsset':
-      replayAssetChange(db, edit.undo, true);
+      replayAssetChange(db, edit.undo, true, context);
       return { value: [], edit };
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, true);
@@ -826,7 +848,7 @@ export function applyRedo(
       replayUnitRecord(db, edit.undo, true);
       return { value: [], edit };
     case 'metadata':
-      return { value: replayMetadata(db, edit.undo, true), edit };
+      return { value: replayMetadata(db, edit.undo, true, context), edit };
     case 'clearText': {
       const undo = redoTextClear(db, edit.undo);
       return {

@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+import { featureFlags } from '../ai/config/featureFlags';
+import { beforeEach } from 'vitest';
+import { useState } from 'react';
+import { afterEach, beforeAll, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
+import { MaterialFields } from './MaterialFields';
+import type { MaterialEdit, MaterialOptions } from '../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+
+beforeEach(() => {
+  const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, {
+    desktopParticipantsEnabled: true,
+    desktopFieldworkPanelsEnabled: true,
+  });
+  return () => {
+    Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
+  };
+});
+beforeAll(() => preloadLocaleDictionary('en-US'));
+afterEach(cleanup);
+const button = (name: string) => screen.getByRole('button', { name });
+async function fixture(unavailable = false) {
+  const values: MaterialOptions = {
+    sourceError: unavailable,
+    revision: 1,
+    generation: 0,
+    terms: ['speaker', 'translator', 'annotator'].map((id) => ({
+      id,
+      kind: 'role',
+      label: id,
+      revision: 0,
+      builtin: true,
+    })),
+    timeline: [{ personId: 'b', roles: ['speaker'] }],
+    source: {
+      assetId: 'first',
+      generation: 0,
+      revision: 1,
+      people: [{ personId: 'a', roles: ['translator', 'speaker'] }],
+    },
+  };
+  let draft: MaterialEdit | undefined;
+  const host = {
+    projectReadEnabled: true,
+    chooseDesktopFolder: async () => ({ cancelled: true }),
+    desktopMediaUrl: async () => ({ url: '' }),
+    desktopCall: async (_session, method) => {
+      if (method === 'participants.directory')
+        return [
+          { id: 'a', pseudonym: 'River', name: 'private real name', code: 'P01', restricted: true },
+          { id: 'b', code: 'P02' },
+        ];
+      if (method === 'customFields.listDefinitions') return [];
+      if (method === 'material.options') return structuredClone(values);
+      throw Error('unexpected ' + method);
+    },
+  } satisfies DesktopReadHost;
+  function Form() {
+    const [edit, change] = useState<MaterialEdit>();
+    return (
+      <LocaleProvider locale="en-US">
+        <MaterialFields
+          target={{ kind: 'manuscript', id: 'story' }}
+          sessionId="session"
+          revision={1}
+          generation={0}
+          host={host}
+          disabled={false}
+          initial={{ people: [], genres: [], keywords: [] }}
+          edit={edit}
+          change={(value) => {
+            draft = value;
+            change(value);
+          }}
+        />
+      </LocaleProvider>
+    );
+  }
+  if (unavailable) values.source = null;
+  render(<Form />);
+  fireEvent.click(screen.getByText('Participants and terms'));
+  await screen.findByRole('button', { name: 'Quick create' });
+  return { values, read: () => draft };
+}
+it('rejects a stale source preview, merges chosen roles and keeps them through a later source change', async () => {
+  const f = await fixture();
+  expect(document.body.textContent).not.toContain('private real name');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
+    target: { value: 'a' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
+    target: { value: 'annotator' },
+  });
+  const preview = async () => {
+    fireEvent.click(button('From source'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(button('Add to draft')).toBeDisabled();
+    fireEvent.click(dialog.getByRole('checkbox', { name: /River.*P01/ }));
+    return dialog;
+  };
+  await preview();
+  f.values.source!.assetId = 'other';
+  fireEvent.click(button('Add to draft'));
+  await screen.findByRole('alert');
+  expect(f.read()?.people).toEqual([{ personId: 'a', roles: ['annotator'] }]);
+  const dialog = await preview();
+  fireEvent.click(dialog.getByRole('checkbox', { name: 'Translator' }));
+  fireEvent.click(button('Add to draft'));
+  await waitFor(() =>
+    expect(f.read()?.people).toEqual([{ personId: 'a', roles: ['annotator', 'speaker'] }]),
+  );
+  f.values.source = null;
+  fireEvent.click(button('From timeline'));
+  const timeline = within(await screen.findByRole('dialog'));
+  expect(button('Add to draft')).toBeDisabled();
+  fireEvent.click(timeline.getByRole('checkbox', { name: /P02/ }));
+  fireEvent.click(button('Add to draft'));
+  await waitFor(() =>
+    expect(f.read()?.people).toEqual([
+      { personId: 'a', roles: ['annotator', 'speaker'] },
+      { personId: 'b', roles: ['speaker'] },
+    ]),
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*P02/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*River/ }));
+  expect(f.read()).toBeUndefined();
+});
+it('discards temporary people and terms without submitting a separate operation', async () => {
+  const f = await fixture();
+  fireEvent.click(button('Quick create'));
+  fireEvent.click(button('Apply to draft'));
+  expect(f.read()?.newPeople).toMatchObject([{ pseudonym: '', fieldValues: {} }]);
+  fireEvent.click(button('New keyword'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'New keyword' }), {
+    target: { value: 'River' },
+  });
+  fireEvent.click(button('Apply to draft'));
+  expect(f.read()?.newTerms).toMatchObject([{ kind: 'keyword', label: 'River' }]);
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*Pending/ }));
+  expect(f.read()?.newPeople).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*River/ }));
+  expect(f.read()).toBeUndefined();
+});
+
+it('keeps the roster closed without issuing reads when participant editing is disabled', () => {
+  Object.assign(featureFlags, { desktopParticipantsEnabled: false });
+  const host = {
+    desktopCall: () => {
+      throw Error('unexpected read');
+    },
+  } as unknown as DesktopReadHost;
+  render(
+    <MaterialFields
+      target={{ kind: 'asset', id: 'a' }}
+      sessionId="session"
+      revision={1}
+      generation={0}
+      host={host}
+      disabled={false}
+      initial={{ people: [], genres: [], keywords: [] }}
+      edit={undefined}
+      change={() => {}}
+    />,
+  );
+  expect(screen.queryByText('Participants and terms')).toBeNull();
+});
+
+it('keeps manual editing available when the source roster cannot be read, then hides an empty source', async () => {
+  const f = await fixture(true);
+  expect(screen.getByRole('alert')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'From source' })).toBeNull();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
+    target: { value: 'a' },
+  });
+  f.values.sourceError = false;
+  f.values.source = { assetId: 'new', generation: 0, revision: 1, people: [] };
+  fireEvent.click(button('Retry'));
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(screen.queryByRole('button', { name: 'From source' })).toBeNull();
+  expect(f.read()?.people).toEqual([{ personId: 'a', roles: [] }]);
+});
+it('recognizes localized builtin roles and equivalent keyword spellings', async () => {
+  const f = await fixture();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
+    target: { value: 'a' },
+  });
+  fireEvent.click(button('New material role'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'New material role' }), {
+    target: { value: '发音人' },
+  });
+  fireEvent.click(button('Use existing term'));
+  expect(f.read()?.people).toEqual([{ personId: 'a', roles: ['speaker'] }]);
+  for (const name of ['Straße', 'STRASSE']) {
+    fireEvent.click(button('New keyword'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New keyword' }), {
+      target: { value: name },
+    });
+    if (name === 'Straße') fireEvent.click(button('Apply to draft'));
+    else expect(button('Use existing term')).toBeDisabled();
+  }
+  expect(f.read()?.newTerms).toHaveLength(1);
+});

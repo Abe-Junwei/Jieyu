@@ -1,3 +1,5 @@
+import type { MaterialRelations } from './materialTypes';
+import { readRelations } from './materialRelations';
 import { readAssetCapture, type AssetCapture, type CapturePatch } from './assetCapture';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
@@ -67,6 +69,7 @@ export function writeAssetLanguages(db: Sqlite, id: string, rows: AssetLanguage[
   return true;
 }
 export interface AssetSnapshot {
+  relations?: MaterialRelations;
   languages?: AssetLanguage[];
   capture?: AssetCapture | null;
   asset: ProjectAssetRow;
@@ -79,7 +82,13 @@ export function readAssetSnapshot(db: Sqlite, id: string): AssetSnapshot | null 
   const links = db
     .prepare('SELECT * FROM project_asset_links WHERE asset_id=? ORDER BY id')
     .all(id) as ProjectAssetLinkRow[];
-  return { asset, links, languages: readAssetLanguages(db, id), capture: readAssetCapture(db, id) };
+  return {
+    asset,
+    links,
+    relations: readRelations(db, { kind: 'asset', id }),
+    languages: readAssetLanguages(db, id),
+    capture: readAssetCapture(db, id),
+  };
 }
 export function assetFileOf(row: ProjectAssetRow): AssetFile {
   if (row.file_id !== null) return { kind: 'attachment', id: row.file_id };
@@ -163,7 +172,11 @@ export interface AssetLinkInformation {
 }
 export type AssetPatch = AssetEdit & {
   assetExpectedGeneration: number;
-  patch: Partial<AssetInformation> & CapturePatch & { languages?: AssetLanguage[] };
+  patch: Partial<AssetInformation> &
+    CapturePatch & {
+      languages?: AssetLanguage[];
+      material?: import('./materialTypes').MaterialEdit;
+    };
 };
 export type AssetLinkCreate = AssetEdit & {
   target: AssetTarget;

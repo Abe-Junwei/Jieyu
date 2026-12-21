@@ -1,3 +1,4 @@
+import { writeRelations } from './materialRelations';
 import { suspendDirectText, type DirectTextChange } from './manuscriptDirectText';
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
@@ -49,7 +50,14 @@ function edit(
       if (before.asset.metadata_revision !== input.assetExpectedRevision)
         throw new Error('asset revision conflict');
       const applied = apply(before);
-      if (applied !== false) {
+      const patch = kind === 'assets.patch' ? (input as AssetPatch).patch.material : undefined;
+      const material = patch
+        ? writeRelations(db, { kind: 'asset', id: input.assetId }, patch)
+        : undefined;
+      if (
+        applied !== false ||
+        (material && JSON.stringify(material.before) !== JSON.stringify(material.after))
+      ) {
         db.prepare(
           `UPDATE project_assets SET metadata_revision=metadata_revision+1,
         updated_at=CASE WHEN ? THEN ? ELSE updated_at END WHERE id=?`,
@@ -68,7 +76,8 @@ function edit(
           before,
           input.assetId,
           undefined,
-          applied === true ? undefined : applied,
+          typeof applied === 'boolean' ? undefined : applied,
+          material,
         );
       }
       return getProjectAsset(db, input.assetId);
