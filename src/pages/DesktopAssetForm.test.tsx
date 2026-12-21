@@ -370,7 +370,7 @@ it.each([false, true])(
     imported.unmount();
     const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
     const edit = show(f, { kind: 'edit', assetId });
-    fireEvent.click(await screen.findByText('Participants and terms'));
+    expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Quick create' }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Pseudonym (optional)' }), {
       target: { value: 'River' },
@@ -379,11 +379,9 @@ it.each([false, true])(
     fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
       target: { value: 'speaker' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'New genre' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'New genre' }), {
-      target: { value: 'Narrative' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
+    const term = screen.getByRole('combobox', { name: 'Genre' });
+    fireEvent.change(term, { target: { value: 'Narrative' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Create “Narrative”' }));
     expect(f.call('participants.directory')).toEqual([]);
     if (stale) {
       const { createDefinition } = await import('../db/desktop/customFields');

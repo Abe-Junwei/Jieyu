@@ -183,7 +183,7 @@
 }
 .directory-groups {
   --record-inset: 12px;
-  --record-menu-size: 28px;
+  --record-menu-size: calc(76px * var(--ui-font-scale, 1));
   --record-action-gap: 4px;
   display: grid;
   min-width: 0;
@@ -410,11 +410,24 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.metric-table tr > :last-child {
-  width: 9em;
+.directory-groups .directory-tools + form .dialog-field {
+  scroll-margin-block: 84px;
 }
-.metric-table[data-kind='vitality'] tr > :first-child {
-  width: 23%;
+.metric-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+.metric-table {
+  min-width: 48em;
+}
+.metric-table tr > :last-child {
+  width: 13em;
+}
+.metric-table tr > :first-child {
+  width: 6em;
+}
+.metric-table tr > :nth-child(2) {
+  width: 24%;
 }
 .metric-table tbody :is(th, td) {
   vertical-align: middle;
@@ -428,29 +441,12 @@
   align-items: center;
   gap: var(--record-action-gap);
 }
-.metric-table .observation-actions .icon-btn {
+.metric-table .observation-actions > :last-child {
   inline-size: var(--record-menu-size);
 }
 @container detail (width < 54em) {
-  .metric-table tr > :last-child {
-    width: 7em;
-  }
   .directory-groups {
     --record-inset: 6px;
-  }
-}
-@container detail (width < 35em) {
-  .metric-table tr > :last-child {
-    width: 24%;
-  }
-  .metric-table[data-kind='vitality'] tr > :first-child {
-    width: 20%;
-  }
-  .metric-table th {
-    text-wrap: balance;
-  }
-  .directory-groups {
-    --record-inset: 4px;
   }
 }
 .directory aside header {

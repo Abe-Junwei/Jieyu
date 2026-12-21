@@ -27,13 +27,17 @@ async function fixture(unavailable = false) {
     sourceError: unavailable,
     revision: 1,
     generation: 0,
-    terms: ['speaker', 'translator', 'annotator'].map((id) => ({
-      id,
-      kind: 'role',
-      label: id,
-      revision: 0,
-      builtin: true,
-    })),
+    terms: [
+      { id: 'bank', label: 'River bank', kind: 'keyword', revision: 1, builtin: false },
+      { id: 'known', label: 'River', kind: 'keyword', revision: 3, builtin: false },
+      ...['speaker', 'translator', 'annotator'].map((id) => ({
+        id,
+        kind: 'role' as const,
+        label: id,
+        revision: 0,
+        builtin: true,
+      })),
+    ],
     timeline: [{ personId: 'b', roles: ['speaker'] }],
     source: {
       assetId: 'first',
@@ -81,7 +85,7 @@ async function fixture(unavailable = false) {
   }
   if (unavailable) values.source = null;
   render(<Form />);
-  fireEvent.click(screen.getByText('Participants and terms'));
+  expect(screen.getByText('Participants').closest('details')?.open).toBe(true);
   await screen.findByRole('button', { name: 'Quick create' });
   return { values, read: () => draft };
 }
@@ -135,15 +139,13 @@ it('discards temporary people and terms without submitting a separate operation'
   expect(f.read()?.newPeople).toMatchObject([
     { pseudonym: '', fieldValues: {}, definitionRevisions: {} },
   ]);
-  fireEvent.click(button('New keyword'));
-  fireEvent.change(screen.getByRole('textbox', { name: 'New keyword' }), {
-    target: { value: 'River' },
-  });
-  fireEvent.click(button('Apply to draft'));
-  expect(f.read()?.newTerms).toMatchObject([{ kind: 'keyword', label: 'River' }]);
+  const term = screen.getByRole('combobox', { name: 'Keyword' });
+  fireEvent.change(term, { target: { value: 'Hills' } });
+  fireEvent.click(screen.getByRole('option', { name: 'Create “Hills”' }));
+  expect(f.read()?.newTerms).toMatchObject([{ kind: 'keyword', label: 'Hills' }]);
   fireEvent.click(screen.getByRole('button', { name: /Remove.*Pending/ }));
   expect(f.read()?.newPeople).toEqual([]);
-  fireEvent.click(screen.getByRole('button', { name: /Remove.*River/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*Hills/ }));
   expect(f.read()).toBeUndefined();
 });
 
@@ -167,7 +169,7 @@ it('keeps the roster closed without issuing reads when participant editing is di
       change={() => {}}
     />,
   );
-  expect(screen.queryByText('Participants and terms')).toBeNull();
+  expect(screen.queryByText('Participants')).toBeNull();
 });
 
 it('keeps manual editing available when the source roster cannot be read, then hides an empty source', async () => {
@@ -196,12 +198,37 @@ it('recognizes localized builtin roles and equivalent keyword spellings', async 
   fireEvent.click(button('Use existing term'));
   expect(f.read()?.people).toEqual([{ personId: 'a', roles: ['speaker'] }]);
   for (const name of ['Straße', 'STRASSE']) {
-    fireEvent.click(button('New keyword'));
-    fireEvent.change(screen.getByRole('textbox', { name: 'New keyword' }), {
-      target: { value: name },
-    });
-    if (name === 'Straße') fireEvent.click(button('Apply to draft'));
-    else expect(button('Use existing term')).toBeDisabled();
+    const input = screen.getByRole('combobox', { name: 'Keyword' });
+    fireEvent.change(input, { target: { value: name } });
+    if (name === 'Straße') fireEvent.keyDown(input, { key: 'Enter' });
+    else expect(screen.queryByRole('listbox')).toBeNull();
   }
   expect(f.read()?.newTerms).toHaveLength(1);
+});
+
+it('matches existing IDs before creation, protects IME confirmation and removes in two steps', async () => {
+  const f = await fixture();
+  const input = screen.getByRole('combobox', { name: 'Keyword' });
+  fireEvent.change(input, { target: { value: 'Ｒi' } });
+  const list = within(screen.getByRole('listbox'));
+  expect(list.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'River bank',
+    'River',
+    'Create “Ｒi”',
+  ]);
+  fireEvent.change(input, { target: { value: 'Ｒiver' } });
+  expect(list.getAllByRole('option').map((o) => o.textContent)).toEqual(['River', 'River bank']);
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(f.read()).toBeUndefined();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(f.read()?.keywords).toEqual(['known']);
+  expect(f.read()?.newTerms).toEqual([]);
+  fireEvent.change(input, { target: { value: 'Ｒiver' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(f.read()?.keywords).toEqual(['known']);
+  fireEvent.keyDown(input, { key: 'Escape' });
+  fireEvent.keyDown(input, { key: 'Backspace' });
+  expect(f.read()?.keywords).toEqual(['known']);
+  fireEvent.keyDown(input, { key: 'Backspace' });
+  expect(f.read()).toBeUndefined();
 });

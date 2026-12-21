@@ -21,7 +21,7 @@
 .token-field:has(.token-editor:focus) {
   border-color: var(--text-secondary);
 }
-.token-field textarea.input.token-editor {
+.token-field :is(textarea, input).input.token-editor {
   field-sizing: content;
   resize: none;
   flex: 1 1 4em;

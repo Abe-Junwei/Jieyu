@@ -1,3 +1,4 @@
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { Fragment, type ReactNode } from 'react';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { fieldTitle } from './FieldworkBatchFields';
@@ -114,26 +115,28 @@ export function BatchSummary({
   if (!changed) return <p role="status">{count}</p>;
   return (
     <>
-      <details open>
-        <summary aria-live="polite">{count}</summary>
-        {preview.changes.map((row) => (
-          <table key={row.id} className="batch-diff">
-            <caption>{names.get(row.id)}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t(locale, 'app.batch.field')}</th>
-                <th scope="col">{t(locale, 'app.batch.before')}</th>
-                <th scope="col">{t(locale, 'app.batch.after')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {row.fields.map((key) => (
-                <Fragment key={key}>{difference(row, key, options, locale)}</Fragment>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      </details>
+      <div aria-live="polite">
+        <FormDisclosure compact initial title={t(locale, 'app.batch.summary')} caption={count}>
+          <p>{count}</p>
+          {preview.changes.map((row) => (
+            <table key={row.id} className="batch-diff">
+              <caption>{names.get(row.id)}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t(locale, 'app.batch.field')}</th>
+                  <th scope="col">{t(locale, 'app.batch.before')}</th>
+                  <th scope="col">{t(locale, 'app.batch.after')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {row.fields.map((key) => (
+                  <Fragment key={key}>{difference(row, key, options, locale)}</Fragment>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        </FormDisclosure>
+      </div>
       {preview.changes.map((row) => (
         <Fragment key={row.id}>
           {row.removedPeople.length > 0 && (

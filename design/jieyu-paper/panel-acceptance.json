@@ -2456,22 +2456,22 @@
     ]
   },
   {
-    "capturedAt": "2026-12-21T15:46:19.838Z",
+    "capturedAt": "2026-12-21T16:34:06.058Z",
     "light": {
-      "image": "74fd7a2dfa159e63",
-      "focused": 15
+      "image": "05ef7110b2e2ef1f",
+      "focused": 14
     },
     "dark": {
-      "image": "18e9f26a15f5c316",
-      "focused": 15
+      "image": "db21e349f6106add",
+      "focused": 14
     },
     "scope": "capture-form",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
     "files": {
-      "src/pages/DesktopCaptureFields.tsx": "10132c3573784072"
+      "src/pages/DesktopCaptureFields.tsx": "69fc9c5630561389"
     },
-    "keyboard": "离开空日期再输入首位无错，离开坐标组才检查缺项。",
-    "error": "错误日期失焦提示，修正后清除，年月日按原精度读回。",
+    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
       "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
@@ -2517,6 +2517,45 @@
         "dark": {
           "image": "13a1edf708d4ddc5",
           "focused": 2
+        }
+      },
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.056Z",
+        "light": {
+          "image": "b7c8d853846647d8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9155e2f573981da1",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.060Z",
+        "light": {
+          "image": "20b00f73f8230ac1",
+          "focused": 8
+        },
+        "dark": {
+          "image": "90b5fb21237036e5",
+          "focused": 8
         }
       }
     ]
@@ -2573,7 +2612,6 @@
     "scope": "directory-profile",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
       "src/styles/foundation/form-layout.css": "2b2de1fa059673d1"
     },
@@ -3327,22 +3365,22 @@
     ]
   },
   {
-    "scope": "info-vitality-columns",
+    "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/ObservationTable.tsx": "03da5e79cd03648e"
+      "src/pages/ObservationTable.tsx": "59bb389d079af07a"
     },
-    "capturedAt": "2026-12-20T01:07:57.787Z",
+    "capturedAt": "2026-12-21T16:32:47.582Z",
     "light": {
-      "image": "84acb99c72b1f67d",
-      "focused": 15
+      "image": "bc8964727631336d",
+      "focused": 17
     },
     "dark": {
-      "image": "22579e900ca6faca",
-      "focused": 15
+      "image": "85e14fe74767446a",
+      "focused": 17
     },
-    "keyboard": "操作列表头保留中英文无障碍名称并隐藏文字，编辑常显，三点菜单支持键盘打开。取消添加、设为当年首选、移除回焦原行菜单按钮。已首选行不再列出首选操作。",
-    "error": "活力表逐格核对濒危等级、AES 和 EGIDS，取消首选保留记录。负人数阻止保存并回焦。亮暗中英文验收。",
+    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
     "related": [
       {
         "scope": "info-vitality-columns",
@@ -3383,6 +3421,58 @@
           "focused": 5
         },
         "capturedAt": "2026-12-14T13:04:26.517Z"
+      },
+      {
+        "scope": "info-vitality-columns",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-20T01:07:57.787Z",
+        "light": {
+          "image": "84acb99c72b1f67d",
+          "focused": 15
+        },
+        "dark": {
+          "image": "22579e900ca6faca",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "info-usage-editor",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "light": {
+          "image": "9edc67813f7271fd",
+          "focused": 17
+        },
+        "dark": {
+          "image": "86ace5c96817923b",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-edit-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "light": {
+          "image": "3e38eb69bc34bd85",
+          "focused": 10
+        },
+        "dark": {
+          "image": "97e13f095f026c62",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "light": {
+          "image": "5d6900c6c3a78dbc",
+          "focused": 8
+        },
+        "dark": {
+          "image": "46ffc37230d0a138",
+          "focused": 8
+        }
       }
     ]
   },
@@ -4056,22 +4146,22 @@
     }
   },
   {
-    "scope": "info-workspace-usage",
+    "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-20T09:25:52.371Z",
+    "capturedAt": "2026-12-21T16:32:47.582Z",
     "light": {
-      "image": "1d0bae7176cd2702",
+      "image": "bc8964727631336d",
       "focused": 17
     },
     "dark": {
-      "image": "e05d495e06defa1d",
+      "image": "85e14fe74767446a",
       "focused": 17
     },
     "files": {
-      "src/pages/ObservationEditor.tsx": "75971ec054740516"
+      "src/pages/ObservationEditor.tsx": "d750324de4c00671"
     },
-    "keyboard": "键盘逐行输入五行备注，切页签后返回仍可看见选区。800×600、140% 字号复验长文本末行与底栏。保存后查看六项资料，编辑恢复原值，取消返回。",
-    "error": "摘要仅展示四项。验证保存后人数与活力值，负数回焦。研究资料的编辑与上方表格对齐。",
+    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
     "related": [
       {
         "scope": "info-workspace-usage",
@@ -4151,6 +4241,58 @@
           "image": "528aeb26e86f7a49",
           "focused": 16
         }
+      },
+      {
+        "scope": "info-workspace-usage",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-20T09:25:52.371Z",
+        "light": {
+          "image": "1d0bae7176cd2702",
+          "focused": 17
+        },
+        "dark": {
+          "image": "e05d495e06defa1d",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-usage-editor",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "light": {
+          "image": "9edc67813f7271fd",
+          "focused": 17
+        },
+        "dark": {
+          "image": "86ace5c96817923b",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-edit-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "light": {
+          "image": "3e38eb69bc34bd85",
+          "focused": 10
+        },
+        "dark": {
+          "image": "97e13f095f026c62",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "light": {
+          "image": "5d6900c6c3a78dbc",
+          "focused": 8
+        },
+        "dark": {
+          "image": "46ffc37230d0a138",
+          "focused": 8
+        }
       }
     ]
   },
@@ -4185,7 +4327,6 @@
       "focused": 13
     },
     "files": {
-      "src/styles/pages/desktop-language-directory.css": "3b77d800a3f6e8cc",
       "src/components/desktop/LanguageIdentityChoice.tsx": "ea893c08a7c88007"
     },
     "keyboard": "新建语言时在 Glottocode 输入框检查中英、亮暗主题焦点。警告紧邻输入框。",
@@ -6820,29 +6961,83 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "metadata-recovery",
+    "scope": "capture-form",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-20T06:23:37.125Z",
+    "capturedAt": "2026-12-21T16:34:06.058Z",
     "light": {
-      "image": "88a2de393bda303a",
-      "focused": 1
+      "image": "05ef7110b2e2ef1f",
+      "focused": 14
     },
     "dark": {
-      "image": "18aaf8c2462fc519",
-      "focused": 1
+      "image": "db21e349f6106add",
+      "focused": 14
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd1"
+      "src/styles/pages/desktop-fieldwork.css": "d1c077ada183d0f0"
     },
-    "keyboard": "800×568 用 Tab 聚焦查询保存结果，提示未关闭时按 Enter，核对来源和返回后的修订。",
-    "error": "未确认提示保持底部 64px，检查中英文弹窗的查询按钮和提示无交叠。",
+    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
       "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
       "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
       "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
       "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
-    }
+    },
+    "related": [
+      {
+        "scope": "metadata-recovery",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-20T06:23:37.125Z",
+        "light": {
+          "image": "88a2de393bda303a",
+          "focused": 1
+        },
+        "dark": {
+          "image": "18aaf8c2462fc519",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.056Z",
+        "light": {
+          "image": "b7c8d853846647d8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9155e2f573981da1",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.060Z",
+        "light": {
+          "image": "20b00f73f8230ac1",
+          "focused": 8
+        },
+        "dark": {
+          "image": "90b5fb21237036e5",
+          "focused": 8
+        }
+      }
+    ]
   },
   {
     "scope": "conversion-settings",
@@ -7314,22 +7509,22 @@
     "error": "转写媒体缺失时阻止创建。组件用例另验别名筛选时保留全部已选项。"
   },
   {
-    "scope": "manuscript-information",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-21T04:25:40.669Z",
+    "scope": "material-manuscript",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T16:34:06.062Z",
     "light": {
-      "image": "002a3796a1c39700",
-      "focused": 12
+      "image": "5e15429860fef600",
+      "focused": 20
     },
     "dark": {
-      "image": "7a72d8e6f5b9a780",
-      "focused": 12
+      "image": "931cec226f97400a",
+      "focused": 20
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "d8137e138f6598f1"
+      "src/pages/DesktopMetadataDialog.tsx": "b7d613fc8d8a4276"
     },
-    "keyboard": "检查来源入口、文稿字段与返回后的键盘焦点。",
-    "error": "选择继续编辑保留说明草稿，放弃更改恢复保存值。",
+    "keyboard": "展开来源与说明，跨页回焦。预览来源并用键盘选择人物及角色，保存后切换语言重开。",
+    "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
     "related": [
       {
         "scope": "project-edit",
@@ -7355,6 +7550,58 @@
         "dark": {
           "image": "f950c75fecf62d06",
           "focused": 23
+        }
+      },
+      {
+        "scope": "manuscript-information",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-21T04:25:40.669Z",
+        "light": {
+          "image": "002a3796a1c39700",
+          "focused": 12
+        },
+        "dark": {
+          "image": "7a72d8e6f5b9a780",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "material-preview",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.063Z",
+        "light": {
+          "image": "b6367b103e82472e",
+          "focused": 1
+        },
+        "dark": {
+          "image": "cd7e60844c01c177",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.066Z",
+        "light": {
+          "image": "7065d82e53ca14a3",
+          "focused": 12
+        },
+        "dark": {
+          "image": "74d62bac7d73fc52",
+          "focused": 12
         }
       }
     ]
@@ -7799,40 +8046,135 @@
     ]
   },
   {
-    "scope": "material-asset",
+    "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T05:41:57.088Z",
+    "capturedAt": "2026-12-21T16:34:06.062Z",
     "light": {
-      "image": "954b45c2ebff5700",
-      "focused": 10
+      "image": "5e15429860fef600",
+      "focused": 20
     },
     "dark": {
-      "image": "1e12578340e00714",
-      "focused": 10
+      "image": "931cec226f97400a",
+      "focused": 20
     },
     "files": {
-      "src/pages/MaterialFields.tsx": "94cbb98074bcf32b"
+      "src/pages/MaterialFields.tsx": "3470d000060fe5e7"
     },
-    "keyboard": "资料编辑中选择人物角色，Enter 打开建人和词项弹窗。保存后返回查看来源按钮。",
-    "error": "资料与稿件分别维护角色和词项，拒绝删除仍由来源使用的体裁。"
+    "keyboard": "展开来源与说明，跨页回焦。预览来源并用键盘选择人物及角色，保存后切换语言重开。",
+    "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
+    "related": [
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T05:41:57.088Z",
+        "light": {
+          "image": "954b45c2ebff5700",
+          "focused": 10
+        },
+        "dark": {
+          "image": "1e12578340e00714",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "material-preview",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.063Z",
+        "light": {
+          "image": "b6367b103e82472e",
+          "focused": 1
+        },
+        "dark": {
+          "image": "cd7e60844c01c177",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.066Z",
+        "light": {
+          "image": "7065d82e53ca14a3",
+          "focused": 12
+        },
+        "dark": {
+          "image": "74d62bac7d73fc52",
+          "focused": 12
+        }
+      }
+    ]
   },
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T04:45:10.743Z",
+    "capturedAt": "2026-12-21T16:34:06.062Z",
     "light": {
-      "image": "c76df724f1efbf44",
-      "focused": 12
+      "image": "5e15429860fef600",
+      "focused": 20
     },
     "dark": {
-      "image": "ba373debb5aa5e2c",
-      "focused": 12
+      "image": "931cec226f97400a",
+      "focused": 20
     },
     "files": {
-      "src/pages/desktopMetadataSections.tsx": "b269d76073830d70"
+      "src/pages/desktopMetadataSections.tsx": "921c10e953151d99"
     },
-    "keyboard": "Enter 打开来源名单，带入后核对文稿保存及重开。",
-    "error": "中断保存时保留输入，外部换源时拒绝迟到的旧来源响应。"
+    "keyboard": "展开来源与说明，跨页回焦。预览来源并用键盘选择人物及角色，保存后切换语言重开。",
+    "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
+    "related": [
+      {
+        "scope": "material-preview",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.063Z",
+        "light": {
+          "image": "b6367b103e82472e",
+          "focused": 1
+        },
+        "dark": {
+          "image": "cd7e60844c01c177",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.066Z",
+        "light": {
+          "image": "7065d82e53ca14a3",
+          "focused": 12
+        },
+        "dark": {
+          "image": "74d62bac7d73fc52",
+          "focused": 12
+        }
+      }
+    ]
   },
   {
     "scope": "material-quick",
@@ -8034,22 +8376,22 @@
     ]
   },
   {
-    "scope": "batch-assets",
+    "scope": "batch-replace",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:46:51.281Z",
+    "capturedAt": "2026-12-21T16:19:42.823Z",
     "light": {
-      "image": "5a6704842fb4e42c",
-      "focused": 15
+      "image": "c8b0b11f171c5fac",
+      "focused": 18
     },
     "dark": {
-      "image": "94717ccb0cab8ca2",
-      "focused": 15
+      "image": "c11db8b1aa2b9647",
+      "focused": 18
     },
     "files": {
-      "src/pages/FieldworkBatchDialog.tsx": "412ed419c451dc1e"
+      "src/pages/FieldworkBatchDialog.tsx": "a5118e07658c15c9"
     },
-    "keyboard": "逐份核对预览，撤销重做并退出重开，读回规范日期和零纬度。",
-    "error": "无效日期或缺项坐标不可保存。并发修改先重载，保留本地输入。",
+    "keyboard": "回车及空格独立开合已选对象和变更摘要，移除提醒保留可见，取消后回到入口。",
+    "error": "冲突重读后核对差异和份数。保留草稿，整批撤销重做并关闭重开。",
     "related": [
       {
         "scope": "batch-conflict",
@@ -8063,26 +8405,65 @@
           "image": "e4fc5c1dfead7374",
           "focused": 2
         }
+      },
+      {
+        "scope": "batch-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:46:51.281Z",
+        "light": {
+          "image": "5a6704842fb4e42c",
+          "focused": 15
+        },
+        "dark": {
+          "image": "94717ccb0cab8ca2",
+          "focused": 15
+        }
+      },
+      {
+        "scope": "batch-conflict",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T16:19:42.819Z",
+        "light": {
+          "image": "3f7a626199d75594",
+          "focused": 2
+        },
+        "dark": {
+          "image": "47affe4568b0bff9",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "batch-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T16:19:42.817Z",
+        "light": {
+          "image": "636e779a7fb7587d",
+          "focused": 15
+        },
+        "dark": {
+          "image": "d2a50c3a5833f323",
+          "focused": 15
+        }
       }
     ]
   },
   {
-    "scope": "batch-place",
+    "scope": "batch-replace",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:08:53.343Z",
+    "capturedAt": "2026-12-21T16:19:42.823Z",
     "light": {
-      "image": "2edb83f2a6c54a38",
-      "focused": 16
+      "image": "c8b0b11f171c5fac",
+      "focused": 18
     },
     "dark": {
-      "image": "16d356d02c98c979",
-      "focused": 16
+      "image": "c11db8b1aa2b9647",
+      "focused": 18
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork-batch.css": "0164b5d6cc6bce17"
+      "src/styles/pages/desktop-fieldwork-batch.css": "2a4b30af42e8ab08"
     },
-    "keyboard": "聚焦地点输入框，检查两套主题、三列变化表以及固定保存和取消操作。",
-    "error": "无效日期、坐标不全均禁用保存。闰日和零纬度可保存。重开后资料语言、日期、地点和坐标一致。",
+    "keyboard": "回车及空格独立开合已选对象和变更摘要，移除提醒保留可见，取消后回到入口。",
+    "error": "冲突重读后核对差异和份数。保留草稿，整批撤销重做并关闭重开。",
     "related": [
       {
         "scope": "batch-assets",
@@ -8095,6 +8476,45 @@
         "dark": {
           "image": "7499cefda3481a31",
           "focused": 16
+        }
+      },
+      {
+        "scope": "batch-place",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.343Z",
+        "light": {
+          "image": "2edb83f2a6c54a38",
+          "focused": 16
+        },
+        "dark": {
+          "image": "16d356d02c98c979",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "batch-conflict",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T16:19:42.819Z",
+        "light": {
+          "image": "3f7a626199d75594",
+          "focused": 2
+        },
+        "dark": {
+          "image": "47affe4568b0bff9",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "batch-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T16:19:42.817Z",
+        "light": {
+          "image": "636e779a7fb7587d",
+          "focused": 15
+        },
+        "dark": {
+          "image": "d2a50c3a5833f323",
+          "focused": 15
         }
       }
     ]
@@ -8241,21 +8661,62 @@
   },
   {
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "5f469f11b8412504"
+      "src/pages/DesktopAssetForm.tsx": "1403d9298f5a1fd7"
     },
     "scope": "capture-form",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T15:46:19.838Z",
+    "capturedAt": "2026-12-21T16:34:06.058Z",
     "light": {
-      "image": "74fd7a2dfa159e63",
-      "focused": 15
+      "image": "05ef7110b2e2ef1f",
+      "focused": 14
     },
     "dark": {
-      "image": "18e9f26a15f5c316",
-      "focused": 15
+      "image": "db21e349f6106add",
+      "focused": 14
     },
-    "keyboard": "按 Tab 逐项定位，日期失焦后提示，复选框在减弱动画和普通动效下均有焦点。",
-    "error": "不合法的日期保留原文，重输合法闰日后保存，重新打开仍为规范日期。"
+    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
+    "related": [
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.056Z",
+        "light": {
+          "image": "b7c8d853846647d8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9155e2f573981da1",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.060Z",
+        "light": {
+          "image": "20b00f73f8230ac1",
+          "focused": 8
+        },
+        "dark": {
+          "image": "90b5fb21237036e5",
+          "focused": 8
+        }
+      }
+    ]
   },
   {
     "files": {
@@ -8295,21 +8756,21 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "6882bd8cf255c14f"
+      "src/pages/DesktopLanguageRecords.tsx": "94f50b5d39e06515"
     },
-    "scope": "token-read",
+    "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T15:59:51.317Z",
+    "capturedAt": "2026-12-21T16:32:47.582Z",
     "light": {
-      "image": "49203be06ff18bea",
-      "focused": 1
+      "image": "bc8964727631336d",
+      "focused": 17
     },
     "dark": {
-      "image": "e7fa6023e4ba567e",
-      "focused": 1
+      "image": "85e14fe74767446a",
+      "focused": 17
     },
-    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
-    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
+    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
     "related": [
       {
         "scope": "token-research",
@@ -8322,6 +8783,58 @@
         "dark": {
           "image": "d83d63e911d4a125",
           "focused": 16
+        }
+      },
+      {
+        "scope": "token-read",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.317Z",
+        "light": {
+          "image": "49203be06ff18bea",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e7fa6023e4ba567e",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "info-usage-editor",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "light": {
+          "image": "9edc67813f7271fd",
+          "focused": 17
+        },
+        "dark": {
+          "image": "86ace5c96817923b",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-edit-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "light": {
+          "image": "3e38eb69bc34bd85",
+          "focused": 10
+        },
+        "dark": {
+          "image": "97e13f095f026c62",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "light": {
+          "image": "5d6900c6c3a78dbc",
+          "focused": 8
+        },
+        "dark": {
+          "image": "46ffc37230d0a138",
+          "focused": 8
         }
       }
     ]
@@ -8387,21 +8900,21 @@
   },
   {
     "files": {
-      "src/styles/foundation/token-field.css": "07ee48988d976318"
+      "src/styles/foundation/token-field.css": "1a15ae2092898412"
     },
-    "scope": "token-narrow",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T15:59:51.315Z",
+    "scope": "material-term",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T16:34:06.065Z",
     "light": {
-      "image": "b6426e9147bc4e13",
-      "focused": 12
+      "image": "66fcb784d01763b6",
+      "focused": 19
     },
     "dark": {
-      "image": "6905fd5f63376acc",
-      "focused": 12
+      "image": "9d020238b1a0202c",
+      "focused": 19
     },
-    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
-    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
+    "keyboard": "输入后检查候选，回车明确新建，标签在框内。验证输入框宽度与候选可见性。",
+    "error": "已有词项复用实体 ID，精确命中已选项不误加近似项。取消草稿不落库，保存后重启读回。",
     "related": [
       {
         "scope": "token-read",
@@ -8428,12 +8941,248 @@
           "image": "d83d63e911d4a125",
           "focused": 16
         }
+      },
+      {
+        "scope": "token-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.315Z",
+        "light": {
+          "image": "b6426e9147bc4e13",
+          "focused": 12
+        },
+        "dark": {
+          "image": "6905fd5f63376acc",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
       }
     ],
     "exceptions": {
-      "95c9754d1ebc48fd": "多值输入框整体沿用输入框外边界，内部编辑区使用公共 input 焦点，移除重复边框并允许跟随条目换行。",
       "acb20c0ceb985e35": "条目内的编辑和移除按钮复用紧凑 ghost 交互与焦点，字级、内边距和高度适配多值条目，共享长文本换行。",
-      "5a9b1dcd842a56d9": "移除按钮固定为单行文字高度且不压缩，避免长值把移除入口挤出边界。"
+      "5a9b1dcd842a56d9": "移除按钮固定为单行文字高度且不压缩，避免长值把移除入口挤出边界。",
+      "6377c12a653aa056": "多值输入框整体沿用输入框外边界，内部编辑区使用公共 input 焦点，移除重复边框并允许跟随条目换行。"
     }
+  },
+  {
+    "files": {
+      "src/styles/pages/desktop-language-directory.css": "c20667cfdd638246"
+    },
+    "scope": "info-usage-wide",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T16:32:47.582Z",
+    "light": {
+      "image": "bc8964727631336d",
+      "focused": 17
+    },
+    "dark": {
+      "image": "85e14fe74767446a",
+      "focused": 17
+    },
+    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
+    "related": [
+      {
+        "scope": "info-usage-editor",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "light": {
+          "image": "9edc67813f7271fd",
+          "focused": 17
+        },
+        "dark": {
+          "image": "86ace5c96817923b",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-edit-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "light": {
+          "image": "3e38eb69bc34bd85",
+          "focused": 10
+        },
+        "dark": {
+          "image": "97e13f095f026c62",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "info-usage-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "light": {
+          "image": "5d6900c6c3a78dbc",
+          "focused": 8
+        },
+        "dark": {
+          "image": "46ffc37230d0a138",
+          "focused": 8
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/components/ui/FormDisclosure.tsx": "bbe8a7aa17c6cc99"
+    },
+    "scope": "capture-form",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T16:34:06.058Z",
+    "light": {
+      "image": "05ef7110b2e2ef1f",
+      "focused": 14
+    },
+    "dark": {
+      "image": "db21e349f6106add",
+      "focused": 14
+    },
+    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
+    "related": [
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.056Z",
+        "light": {
+          "image": "b7c8d853846647d8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9155e2f573981da1",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.060Z",
+        "light": {
+          "image": "20b00f73f8230ac1",
+          "focused": 8
+        },
+        "dark": {
+          "image": "90b5fb21237036e5",
+          "focused": 8
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/pages/AssetMetadataFields.tsx": "e5887fe00dd3f616"
+    },
+    "scope": "capture-form",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T16:34:06.058Z",
+    "light": {
+      "image": "05ef7110b2e2ef1f",
+      "focused": 14
+    },
+    "dark": {
+      "image": "db21e349f6106add",
+      "focused": 14
+    },
+    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
+    "related": [
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.056Z",
+        "light": {
+          "image": "b7c8d853846647d8",
+          "focused": 2
+        },
+        "dark": {
+          "image": "9155e2f573981da1",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.060Z",
+        "light": {
+          "image": "20b00f73f8230ac1",
+          "focused": 8
+        },
+        "dark": {
+          "image": "90b5fb21237036e5",
+          "focused": 8
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/pages/MaterialTermField.tsx": "8801dbe642ba38fb"
+    },
+    "scope": "material-term",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-21T16:34:06.065Z",
+    "light": {
+      "image": "66fcb784d01763b6",
+      "focused": 19
+    },
+    "dark": {
+      "image": "9d020238b1a0202c",
+      "focused": 19
+    },
+    "keyboard": "输入后检查候选，回车明确新建，标签在框内。验证输入框宽度与候选可见性。",
+    "error": "已有词项复用实体 ID，精确命中已选项不误加近似项。取消草稿不落库，保存后重启读回。",
+    "related": [
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.059Z",
+        "light": {
+          "image": "87a86ed64269451b",
+          "focused": 20
+        },
+        "dark": {
+          "image": "08f8f683b073d050",
+          "focused": 20
+        }
+      }
+    ]
   }
 ]

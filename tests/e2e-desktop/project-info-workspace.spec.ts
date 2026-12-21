@@ -749,10 +749,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const groups = workspace.locator('.directory-groups');
             await expect(groups.locator('details[data-compact=false]')).toHaveCount(5);
             const count = groups.locator('input[name=speaker_count_l1]');
-            await expect(count).toBeVisible();
-            await expect(
-              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
-            ).toHaveCount(0);
+            const add = groups.locator('#observation-population');
+            await expect(count).toHaveCount(0);
+            await add.press('Enter');
+            await expect(groups.locator('input[type=number]').first()).toBeFocused();
+            await expect(add).toBeDisabled();
             const standardHeight = await count.evaluate((el) => el.getBoundingClientRect().height);
             await count.fill('-1');
             await bar.locator('[data-form-command=submit]').click();
@@ -770,25 +771,28 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(current.locator('small')).toHaveCSS('font-size', '13px');
             await capturePanelThemes(workspace, 'info-usage-saved');
             const more = groups.getByRole('table').locator('button[aria-haspopup=menu]').first();
-            const add = page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' });
-            await expect(
-              groups.getByRole('button', { name: zh ? '添加记录' : 'Add record' }),
-            ).toHaveCount(0);
+            await expect(add).toBeVisible();
+            await expect(groups.getByRole('columnheader')).toHaveCount(6);
             await more.click();
             recordFont = await page
               .getByRole('menuitem')
               .first()
               .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+            await page.keyboard.press('Escape');
             await add.click();
             await expect(count).toHaveValue('');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(count).toHaveCount(0);
             await expect(groups.getByRole('table')).toContainText('200');
-            await expect(more).toBeFocused();
-            await more.click();
+            await expect(add).toBeFocused();
             await add.click();
             await count.fill('350');
-            await groups.locator('input[name=source]').first().fill('Survey two');
+            await groups
+              .locator('input[name=source]')
+              .first()
+              .fill(
+                'Survey two · 河谷东岸沿线村落语言使用补充走访汇总（春季） · North bank district interview records',
+              );
             await bar.locator('[data-form-command=submit]').click();
             await expect(groups.getByRole('table')).toContainText('350');
             await expect(groups.getByRole('table')).toContainText('200');
@@ -797,6 +801,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               has: page.locator('summary').filter({ hasText: zh ? '语言活力' : 'Vitality' }),
             });
             await vitality.locator('summary').click();
+            await vitality.locator('#observation-vitality').click();
             await vitality.locator('input[type=number]').first().fill('2015');
             await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');
             await vitality.locator('[name=endangerment_level]').selectOption('safe');
@@ -805,13 +810,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=submit]').click();
             const table = vitality.getByRole('table');
             const headers = table.getByRole('columnheader');
-            await expect(headers).toHaveCount(5);
+            await expect(headers).toHaveCount(6);
             await expect(headers.last()).toHaveAccessibleName(zh ? '操作' : 'Actions');
-            await expect(headers.last()).toHaveText('');
+            await expect(headers.last()).toHaveText(zh ? '操作' : 'Actions');
             await expect(headers.last()).toBeVisible();
-            await expect(table.getByRole('cell').nth(0)).toHaveText(zh ? '安全' : 'Safe');
-            await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '受威胁' : 'Threatened');
-            await expect(table.getByRole('cell').nth(2)).toHaveText('6a');
+            await expect(table.getByRole('cell').nth(1)).toHaveText(zh ? '安全' : 'Safe');
+            await expect(table.getByRole('cell').nth(2)).toHaveText(zh ? '受威胁' : 'Threatened');
+            await expect(table.getByRole('cell').nth(3)).toHaveText('6a');
             await expect(table.getByRole('rowheader').getByRole('button')).toHaveCount(0);
             const actions = table.getByRole('cell').last();
             const trigger = actions.locator('button[aria-haspopup=menu]');
@@ -820,6 +825,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             });
             await expect(actions.getByRole('button')).toHaveCount(2);
             await expect(actions).toHaveText(zh ? '编辑' : 'Edit');
+            await win.evaluate((w) => w.setContentSize(1271, 850));
+            await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(1271);
+            await expect(groups.locator('.metric-scroll').first()).toBeVisible();
+            await capturePanelThemes(workspace, 'info-usage-wide');
+            await win.evaluate((w) => w.setContentSize(1560, 960));
             await capturePanelThemes(workspace, 'info-vitality-columns');
             await trigger.click();
             await prefer.click();
@@ -830,12 +840,29 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await prefer.click();
             await bar.locator('[data-form-command=submit]').click();
             await expect(table.locator('.observation-preferred')).toBeVisible();
-            await trigger.press('Enter');
-            await expect(add).toBeVisible();
-            await expect(prefer).toHaveCount(0);
-            await page.getByRole('menuitem', { name: zh ? '移除' : 'Remove', exact: true }).click();
+            await expect(trigger).toHaveCount(0);
+            const remove = actions.getByRole('button', { name: /^(移除|Remove)/ });
+            await expect(actions.getByRole('button').first()).toBeFocused();
+            await remove.press('Enter');
             await bar.locator('[data-form-command=cancel]').click();
-            await expect(trigger).toBeFocused();
+            await expect(remove).toBeFocused();
+            const positions = await groups
+              .locator('.metric-table')
+              .evaluateAll((tables) =>
+                tables.map((t) =>
+                  [0, 1, 5].map(
+                    (i) => t.querySelectorAll('thead th')[i]!.getBoundingClientRect().left,
+                  ),
+                ),
+              );
+            expect(positions[0]).toEqual(positions[1]);
+            const editRecord = actions.getByRole('button', { name: /^(编辑|Edit)/ });
+            await editRecord.click();
+            await expect(vitality.locator('[name=source]')).toBeVisible();
+            await expect(groups.locator('.metric-table[data-kind=population]')).toBeVisible();
+            await capturePanelThemes(workspace, 'info-usage-editor');
+            await bar.locator('[data-form-command=cancel]').click();
+            await expect(editRecord).toBeFocused();
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
             const research = groups.locator('details').last();
@@ -1265,6 +1292,52 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
         await workspace.locator('.directory-return').click();
         await expect(workspace.locator('.directory-choice').first()).toBeFocused();
+        await english.click();
+        await expect(population).toBeVisible();
+        const scroller = population.locator('..');
+        await scroller.evaluate((el) => {
+          el.scrollLeft = 0;
+          el.scrollIntoView({ block: 'start' });
+        });
+        expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+        expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        // Position the table below the compact sticky heading after the summary folds.
+        await expect(workspace.locator('.directory-content')).toHaveAttribute(
+          'data-scrolled',
+          'true',
+        );
+        await scroller.evaluate((el) => {
+          const body = el.closest('.directory-content')!;
+          body.scrollTop +=
+            el.getBoundingClientRect().top -
+            body.querySelector('.info-title')!.getBoundingClientRect().bottom -
+            12;
+        });
+        await capturePanelThemes(workspace, 'info-usage-narrow');
+        const firstEdit = population.locator('.observation-actions button').first();
+        await firstEdit.focus();
+        await expect(firstEdit).toBeInViewport();
+        const scrollPosition = () =>
+          scroller.evaluate((el) => [el.closest('.directory-content')!.scrollTop, el.scrollLeft]);
+        const beforeEdit = await scrollPosition();
+        await firstEdit.press('Enter');
+        await expect(workspace.locator('[name=speaker_count_l1]')).toBeVisible();
+        const yearLabel = workspace.locator('.directory-groups form .dialog-field').first();
+        await expect
+          .poll(
+            async () =>
+              (await yearLabel.boundingBox())!.y -
+              (await workspace
+                .locator('.info-title')
+                .evaluate((el) => el.getBoundingClientRect().bottom)),
+          )
+          .toBeGreaterThanOrEqual(-1);
+        await capturePanelThemes(workspace, 'info-edit-narrow');
+        await workspace.locator('[data-form-command=cancel]').click();
+        await expect(firstEdit).toBeFocused();
+        await expect(firstEdit).toBeInViewport();
+        await expect.poll(scrollPosition).toEqual(beforeEdit);
+        await workspace.locator('.directory-return').click();
         await workspace.locator('.info-heading select').selectOption('orthographies');
         await workspace
           .locator('.directory-choice')
@@ -1397,7 +1470,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
                   fieldValues?: Record<string, unknown>;
-                  fields?: Record<string,string>;
+                  fields?: Record<string, string>;
                   places: {
                     latitude: number;
                     longitude: number;

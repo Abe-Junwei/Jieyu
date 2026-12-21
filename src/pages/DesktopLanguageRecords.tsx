@@ -31,24 +31,19 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const restore = useRef<{
     kind: Metric;
     id?: string;
-    origin?: string;
+    top: number;
+    left: number;
     existing: Set<string>;
   } | null>(null);
   useEffect(() => {
     const changed = previous.current;
     previous.current = editing;
     if (editing) {
-      if (
-        inline &&
-        !changed &&
-        restore.current &&
-        !restore.current.id &&
-        records.some((r) => r.kind === editing)
-      )
-        document
-          .getElementById(prefix + editing)
-          ?.querySelector('input')
-          ?.focus();
+      if (inline && !changed && restore.current) {
+        const form = document.getElementById(prefix + restore.current.kind);
+        form?.querySelector('input')?.focus({ preventScroll: true });
+        form?.querySelector('.dialog-field')?.scrollIntoView?.({ block: 'nearest' });
+      }
       if (inline && !changed && researchOpen.current)
         document
           .getElementById(prefix + 'research')
@@ -65,33 +60,37 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       button?.focus();
     }
     if (!restore.current) return;
-    const { kind, id, origin, existing } = restore.current;
+    const { kind, id, top, left, existing } = restore.current;
     restore.current = null;
     const row = records.find((r) => r.kind === kind && (id ? r.id === id : !existing.has(r.id)));
-    const menuId = intent === 'edit' ? !row && origin : row?.id;
-    const target = row ?? records.find((r) => r.kind === kind);
-    const button = menuId
-      ? document.getElementById('observation-more-' + menuId)
-      : (document.getElementById('observation-' + (target?.id ?? kind)) ??
-        document.getElementById(prefix + kind)?.querySelector('input'));
+    const target = row ?? (id && records.find((r) => r.kind === kind));
+    const button = document.getElementById(
+      row && (intent === 'remove' || (intent === 'prefer' && !row.is_preferred))
+        ? 'observation-more-' + row.id
+        : 'observation-' + (target ? target.id : kind),
+    );
     const section = button?.closest('details');
     if (section) section.open = true;
-    button?.focus();
+    const scroll = button?.closest('.directory-content');
+    if (scroll) scroll.scrollTop = top;
+    const table = button?.closest('.metric-scroll');
+    if (table) table.scrollLeft = left;
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [editing, records, intent, inline, prefix]);
 
   const record = records.find((r) => r.id === editing);
   const kind = record?.kind ?? (editing as Metric);
-  function open(
-    key: string,
-    r?: Observation,
-    action: 'edit' | 'prefer' | 'remove' = 'edit',
-    origin?: string,
-  ) {
+  function open(key: string, r?: Observation, action: 'edit' | 'prefer' | 'remove' = 'edit') {
     setIntent(action);
     restore.current = {
       kind: r?.kind ?? (key as Metric),
       ...(r ? { id: r.id } : {}),
-      ...(origin ? { origin } : {}),
+      left:
+        document.getElementById('observation-' + key)?.closest('.metric-scroll')?.scrollLeft ?? 0,
+      top:
+        document.getElementById('observation-' + key)?.closest('.directory-content')?.scrollTop ??
+        0,
       existing: new Set(records.map((item) => item.id)),
     };
 
@@ -127,8 +126,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         <ProfileFields context={context} research />
       </>
     );
-  if (editing && (!inline || record))
-    return <ObservationEditor {...{ context, kind, record, intent }} />;
+  if (editing && !inline) return <ObservationEditor {...{ context, kind, record, intent }} />;
   const roles = (['objectLanguages', 'workingLanguages'] as const).filter((role) =>
     context.model.snapshot?.[role].some((row) => row.languageId === language.id),
   );
@@ -161,46 +159,37 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               title={t(locale, `app.directory.${k}`)}
               caption={rows.length ? count : ''}
             >
-              {inline && (!rows.length || editing === k) ? (
-                <fieldset disabled={!!editing && editing !== k} className="directory-fields">
-                  <ObservationEditor
-                    key={version}
-                    context={context}
-                    kind={k}
-                    formId={prefix + k}
-                    begin={() => {
-                      if (!editing) open(k);
-                    }}
-                  />
-                </fieldset>
-              ) : !inline ? (
-                <div className="directory-tools">
-                  <span>
-                    {count}
-                    {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
-                  </span>
-                  {!rows.length && (
-                    <PanelButton
-                      disabled={!!editing}
-                      variant="subtle"
-                      icon="Plus"
-                      id={'observation-' + k}
-                      onClick={() => open(k)}
-                    >
-                      {t(locale, 'app.directory.addRecord')}
-                    </PanelButton>
-                  )}
-                </div>
-              ) : null}
-              {!!rows.length && (!inline || editing !== k) && (
-                <fieldset className="directory-fields" disabled={!!editing}>
-                  <ObservationTable
-                    add={(origin) => open(k, undefined, 'edit', origin)}
-                    kind={k}
-                    rows={rows}
-                    open={open}
-                  />
-                </fieldset>
+              <div className="directory-tools">
+                <span>
+                  {!inline && count}
+                  {!inline && years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
+                </span>
+                <PanelButton
+                  disabled={!!editing}
+                  variant="subtle"
+                  size="compact"
+                  icon="Plus"
+                  id={'observation-' + k}
+                  onClick={() => open(k)}
+                >
+                  {t(locale, 'app.directory.addRecord')}
+                </PanelButton>
+              </div>
+              {inline && kind === k ? (
+                <ObservationEditor
+                  key={version}
+                  context={context}
+                  record={record}
+                  intent={intent}
+                  kind={k}
+                  formId={prefix + k}
+                />
+              ) : (
+                !!rows.length && (
+                  <fieldset className="directory-fields" disabled={!!editing}>
+                    <ObservationTable kind={k} rows={rows} open={open} />
+                  </fieldset>
+                )
               )}
             </Section>
           );
@@ -239,7 +228,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       </div>
       {inline && !!editing && (
         <FormActionBar
-          form={prefix + editing}
+          form={prefix + (record?.kind ?? editing)}
           disabled={context.saving}
           cancel={() => {
             edit('');

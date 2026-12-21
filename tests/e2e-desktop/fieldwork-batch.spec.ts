@@ -137,13 +137,22 @@ if (
         await people.selectOption('replace');
         await dialog.getByRole('checkbox').first().check();
         const tables = dialog.getByRole('table');
+        const targets = dialog.locator('details').first();
+        await expect(targets).toHaveJSProperty('open', false);
+        await expect(targets.locator('summary')).toContainText('2');
+        await targets.locator('summary').press('Space');
+        await expect(targets).toHaveJSProperty('open', true);
+        await targets.locator('summary').press('Enter');
         const impact = dialog.locator('details').last().locator('summary');
+        await expect(impact).toHaveCSS('font-weight', '600');
         await expect(tables).toHaveCount(2);
         await expect(tables.first().getByRole('columnheader')).toHaveCount(3);
         await expect(tables.first().getByRole('rowheader')).toHaveCount(1);
         await expect(tables.first().getByRole('rowheader')).toContainText('River');
         await expect(tables.first().getByRole('cell').last()).toHaveText(/未填写|Empty/);
         await impact.press('Enter');
+        await expect(impact).toContainText('2');
+        await expect(impact).toBeFocused();
         await expect(tables).toHaveCount(0);
         await expect(dialog.getByText(/移除角色|Remove roles/).first()).toBeVisible();
         await impact.press('Space');
@@ -240,7 +249,9 @@ if (
         await field.focus();
         await capturePanelThemes(dialog, 'batch-place');
         await expect(tables).toHaveCount(2);
-        await expect(impact).toContainText(/2/);
+        await expect(
+          dialog.locator('details').last().locator('.form-disclosure-body > p'),
+        ).toContainText(/2/);
         await expect(tables.last().getByText('North bank')).toBeVisible();
         await tables.last().scrollIntoViewIfNeeded();
         await capturePanelThemes(dialog, 'batch-assets');

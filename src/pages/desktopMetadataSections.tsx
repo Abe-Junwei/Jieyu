@@ -35,6 +35,32 @@ export function desktopMetadataSections({
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
   const missingName = model.validationAttempt > 0 && !model.name.trim();
+  const grouped = kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled;
+  const description = (
+    <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
+      <textarea
+        id="metadata-description"
+        rows={2}
+        disabled={disabled}
+        value={model.description}
+        onChange={(event) => model.setDescription(event.target.value)}
+      />
+    </FormField>
+  );
+  const material = kind === 'manuscript' && grouped && model.snapshot && (
+    <MaterialFields
+      host={host}
+      sessionId={sessionId}
+      disabled={disabled}
+      target={{ kind, id: model.snapshot.id }}
+      revision={model.snapshot.revision}
+      generation={model.snapshot.lifecycleGeneration!}
+      initial={model.snapshot.relations}
+      refreshSource={model.refreshSource}
+      edit={model.material}
+      change={model.setMaterial}
+    />
+  );
   const basic = (
     <>
       <FormField
@@ -56,31 +82,7 @@ export function desktopMetadataSections({
           onChange={(event) => model.setName(event.target.value)}
         />
       </FormField>
-      {(page || (kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled)) && (
-        <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
-          <textarea
-            id="metadata-description"
-            rows={2}
-            disabled={disabled}
-            value={model.description}
-            onChange={(event) => model.setDescription(event.target.value)}
-          />
-        </FormField>
-      )}
-      {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
-        <MaterialFields
-          host={host}
-          sessionId={sessionId}
-          disabled={disabled}
-          target={{ kind, id: model.snapshot.id }}
-          revision={model.snapshot.revision}
-          generation={model.snapshot.lifecycleGeneration!}
-          initial={model.snapshot.relations}
-          refreshSource={model.refreshSource}
-          edit={model.material}
-          change={model.setMaterial}
-        />
-      )}
+      {page && description}
       {kind === 'project' && (
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
           <div className="creation-location">
@@ -205,7 +207,7 @@ export function desktopMetadataSections({
       )}
     </>
   );
-  return { basic, languages, custom, feedback };
+  return { basic, languages, custom, feedback, grouped, material, description };
 }
 
 export function TranscriptSource({

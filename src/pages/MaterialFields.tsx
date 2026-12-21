@@ -10,7 +10,7 @@ import {
 } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { PanelButton } from '../components/ui/PanelButton';
-import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { MetadataDisclosure } from './MetadataDisclosure';
 import { t, tf, useLocale } from '../i18n';
 import {
   materialPatch,
@@ -22,6 +22,7 @@ import {
 } from './materialDraft';
 import { MaterialQuickPerson } from './MaterialQuickPerson';
 import { MaterialPreview } from './MaterialPreview';
+import { MaterialTermField } from './MaterialTermField';
 import { MaterialTermPicker } from './MaterialTermPicker';
 import { MaterialTermRemoval } from './MaterialTermRemoval';
 type Props = {
@@ -98,7 +99,7 @@ function Editor({
   const locked = disabled || busy;
   const used = usedTerms(draft);
   return (
-    <FormDisclosure title={t(locale, 'app.material.heading')} caption={String(draft.people.length)}>
+    <>
       {failure && (
         <div className="metadata-source" role="alert">
           <span>
@@ -115,147 +116,171 @@ function Editor({
         </div>
       )}
       {busy && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
-      {data && options && (
-        <>
-          <div className="metadata-source">
-            <select
-              className="input"
-              value=""
-              aria-label={t(locale, 'app.material.addPerson')}
-              disabled={locked}
-              onChange={(e) =>
-                update({ people: [...draft.people, { personId: e.target.value, roles: [] }] })
-              }
-            >
-              <option disabled value="">
-                {t(locale, 'app.material.addPerson')}
-              </option>
-              {data.people
-                .filter((p) => !draft.people.some((row) => row.personId === p.id))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {person(p.id)}
-                  </option>
-                ))}
-            </select>
-            <PanelButton
-              variant="subtle"
-              size="compact"
-              icon="Plus"
-              disabled={locked}
-              onClick={async () => {
-                if (await load()) create(true);
-              }}
-            >
-              {t(locale, 'app.material.quick')}
-            </PanelButton>
-          </div>
-          {target.kind === 'manuscript' && (
+      <MetadataDisclosure
+        page={target.kind}
+        group="participants"
+        initial
+        title={t(locale, 'app.material.heading')}
+        caption={String(draft.people.length)}
+      >
+        {data && options && (
+          <>
             <div className="metadata-source">
-              {(['source', 'timeline'] as const)
-                .filter((origin) =>
-                  origin === 'source' ? !!options.source?.people.length : !!options.timeline.length,
-                )
-                .map((origin) => (
-                  <PanelButton
-                    variant="subtle"
-                    size="compact"
-                    key={origin}
-                    disabled={locked}
-                    onClick={() => void load(origin)}
-                  >
-                    {t(locale, `app.material.${origin}`)}
-                  </PanelButton>
-                ))}
-            </div>
-          )}
-          {draft.people.map((row) => (
-            <section key={row.personId} aria-label={person(row.personId)}>
-              <div className="metadata-source">
-                <strong>{person(row.personId)}</strong>
-                <PanelButton
-                  size="compact"
-                  variant="ghost"
-                  aria-label={tf(locale, 'app.material.remove', { name: person(row.personId) })}
-                  disabled={locked}
-                  onClick={() => update({ people: draft.people.filter((p) => p !== row) })}
-                >
-                  {t(locale, 'app.directory.delete')}
-                </PanelButton>
-              </div>
-              <MaterialTermPicker
-                terms={terms}
+              <select
+                className="input"
+                value=""
+                aria-label={t(locale, 'app.material.addPerson')}
                 disabled={locked}
-                kind="role"
-                ids={row.roles}
-                change={(roles, created) =>
-                  update(
-                    {
-                      people: draft.people.map((item) => (item === row ? { ...row, roles } : item)),
-                    },
-                    created,
-                  )
+                onChange={(e) =>
+                  update({ people: [...draft.people, { personId: e.target.value, roles: [] }] })
                 }
+              >
+                <option disabled value="">
+                  {t(locale, 'app.material.addPerson')}
+                </option>
+                {data.people
+                  .filter((p) => !draft.people.some((row) => row.personId === p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {person(p.id)}
+                    </option>
+                  ))}
+              </select>
+              <PanelButton
+                variant="subtle"
+                size="compact"
+                icon="Plus"
+                disabled={locked}
+                onClick={async () => {
+                  if (await load()) create(true);
+                }}
+              >
+                {t(locale, 'app.material.quick')}
+              </PanelButton>
+            </div>
+            {target.kind === 'manuscript' && (
+              <div className="metadata-source">
+                {(['source', 'timeline'] as const)
+                  .filter((origin) =>
+                    origin === 'source'
+                      ? !!options.source?.people.length
+                      : !!options.timeline.length,
+                  )
+                  .map((origin) => (
+                    <PanelButton
+                      variant="subtle"
+                      size="compact"
+                      key={origin}
+                      disabled={locked}
+                      onClick={() => void load(origin)}
+                    >
+                      {t(locale, `app.material.${origin}`)}
+                    </PanelButton>
+                  ))}
+              </div>
+            )}
+            {draft.people.map((row) => (
+              <section key={row.personId} aria-label={person(row.personId)}>
+                <div className="metadata-source">
+                  <strong>{person(row.personId)}</strong>
+                  <PanelButton
+                    size="compact"
+                    variant="ghost"
+                    aria-label={tf(locale, 'app.material.remove', { name: person(row.personId) })}
+                    disabled={locked}
+                    onClick={() => update({ people: draft.people.filter((p) => p !== row) })}
+                  >
+                    {t(locale, 'app.directory.delete')}
+                  </PanelButton>
+                </div>
+                <MaterialTermPicker
+                  terms={terms}
+                  disabled={locked}
+                  kind="role"
+                  ids={row.roles}
+                  change={(roles, created) =>
+                    update(
+                      {
+                        people: draft.people.map((item) =>
+                          item === row ? { ...row, roles } : item,
+                        ),
+                      },
+                      created,
+                    )
+                  }
+                />
+              </section>
+            ))}
+            {quick && (
+              <MaterialQuickPerson
+                host={host}
+                sessionId={sessionId}
+                definitions={data.fields}
+                close={() => create(false)}
+                apply={(entry) => {
+                  update({
+                    newPeople: [...draft.newPeople, entry],
+                    people: [...draft.people, { personId: entry.draftId, roles: [] }],
+                  });
+                  create(false);
+                }}
               />
-            </section>
-          ))}
-          {(['genre', 'keyword'] as const).map((kind) => (
-            <MaterialTermPicker
-              key={kind}
-              kind={kind}
-              terms={terms}
-              ids={draft[`${kind}s`]}
-              disabled={locked}
-              change={(ids, created) => update({ [`${kind}s`]: ids }, created)}
-            />
-          ))}
-          <MaterialTermRemoval
-            client={client}
-            sessionId={sessionId}
-            terms={options.terms.filter((term) => !term.builtin && !used.has(term.id))}
-            disabled={locked}
-            removed={(id) =>
-              show({
-                ...data,
-                options: { ...options, terms: options.terms.filter((term) => term.id !== id) },
-              })
-            }
-          />
-          {quick && (
-            <MaterialQuickPerson
-              host={host}
+            )}
+            {preview && (
+              <MaterialPreview
+                {...{ person, role, draft, busy }}
+                origin={preview.origin}
+                close={() => setPreview(undefined)}
+                candidates={
+                  preview.origin === 'source'
+                    ? (preview.options.source?.people ?? [])
+                    : preview.options.timeline
+                }
+                apply={async (rows) => {
+                  const fresh = await load(preview.origin);
+                  if (!fresh) return;
+                  update({ people: mergePeople(draft.people, rows) }, undefined, fresh);
+                  setPreview(undefined);
+                }}
+              />
+            )}
+          </>
+        )}
+      </MetadataDisclosure>
+      <MetadataDisclosure
+        page={target.kind}
+        group="terms"
+        initial
+        title={t(locale, 'app.material.terms')}
+        caption={String(draft.genres.length + draft.keywords.length)}
+      >
+        {data && options && (
+          <>
+            {(['genre', 'keyword'] as const).map((kind) => (
+              <MaterialTermField
+                key={kind}
+                kind={kind}
+                terms={terms}
+                ids={draft[`${kind}s`]}
+                disabled={locked}
+                change={(ids, created) => update({ [`${kind}s`]: ids }, created)}
+              />
+            ))}
+            <MaterialTermRemoval
+              client={client}
               sessionId={sessionId}
-              definitions={data.fields}
-              close={() => create(false)}
-              apply={(entry) => {
-                update({
-                  newPeople: [...draft.newPeople, entry],
-                  people: [...draft.people, { personId: entry.draftId, roles: [] }],
-                });
-                create(false);
-              }}
-            />
-          )}
-          {preview && (
-            <MaterialPreview
-              {...{ person, role, draft, busy }}
-              origin={preview.origin}
-              close={() => setPreview(undefined)}
-              candidates={
-                preview.origin === 'source'
-                  ? (preview.options.source?.people ?? [])
-                  : preview.options.timeline
+              terms={options.terms.filter((term) => !term.builtin && !used.has(term.id))}
+              disabled={locked}
+              removed={(id) =>
+                show({
+                  ...data,
+                  options: { ...options, terms: options.terms.filter((term) => term.id !== id) },
+                })
               }
-              apply={async (rows) => {
-                const fresh = await load(preview.origin);
-                if (!fresh) return;
-                update({ people: mergePeople(draft.people, rows) }, undefined, fresh);
-                setPreview(undefined);
-              }}
             />
-          )}
-        </>
-      )}
-    </FormDisclosure>
+          </>
+        )}
+      </MetadataDisclosure>
+    </>
   );
 }

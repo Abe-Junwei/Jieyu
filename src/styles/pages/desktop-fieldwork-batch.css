@@ -13,8 +13,8 @@
   margin: 0;
   border: 0;
 }
-.batch-form summary {
-  cursor: pointer;
+.batch-form .form-disclosure > summary {
+  font-size: calc(14px * var(--ui-font-scale, 1));
 }
 .batch-form p {
   margin: 4px 0;

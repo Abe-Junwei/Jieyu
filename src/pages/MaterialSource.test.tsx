@@ -85,7 +85,7 @@ it('preserves the accepted source and manual roles through an independent source
         ])}
       />,
     );
-    fireEvent.click(await screen.findByText('Participants and terms'));
+    expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
     fireEvent.click(await screen.findByRole('button', { name: 'From source' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /River/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));

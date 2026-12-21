@@ -117,11 +117,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const dialog = page.getByRole('dialog', { name: details });
       if (hidden) {
         await expect(dialog).toBeVisible();
-        await expect(dialog.getByText(/^(Participants and terms|参与者与词项)$/)).toHaveCount(0);
+        await expect(
+          dialog.getByText(/^(Participants|参与者|Genres and keywords|体裁与关键词)$/),
+        ).toHaveCount(0);
       }
       const notes = dialog.locator('#metadata-description');
       const view = dialog.getByRole('button', { name: /^(View source material|查看来源资料)$/ });
       const saveGo = page.getByRole('button', { name: /^(Save and continue|保存后前往)$/ });
+      const sourceGroup = notes.locator('xpath=ancestor::details');
+      await expect(sourceGroup).toHaveJSProperty('open', false);
+      await capturePanelThemes(dialog, 'material-transcript-top');
+      await sourceGroup.locator('summary').press('Enter');
+      await expect(notes).toBeVisible();
+      expect(await read()).toEqual(initial);
       await notes.fill('First');
       await view.click();
       await page.keyboard.press('Escape');
@@ -266,15 +274,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await view.click();
       await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
       const captureDate = asset.locator('#capture-startDate');
+      await expect(asset.locator('#asset-description')).toBeHidden();
+      const captureGroup = captureDate.locator('xpath=ancestor::details');
+      await expect(captureGroup).toHaveJSProperty('open', false);
+      await expect(asset.locator('.metadata-original')).toContainText(/录音|Audio/);
+      await capturePanelThemes(asset, 'material-asset-top');
+      await captureGroup.locator('summary').press('Space');
+      await expect(captureDate).toBeVisible();
       await captureDate.focus();
       await captureDate.press('Tab');
       await captureDate.fill('1');
       await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
       await captureDate.fill('1995-2-29');
       await captureDate.press('Tab');
-      await expect(asset.locator('#capture-startDate-error')).toContainText(/日期不存在|does not exist/);
+      await expect(asset.locator('#capture-startDate-error')).toContainText(
+        /日期不存在|does not exist/,
+      );
       await captureDate.focus();
-      await capturePanelThemes(asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }), 'capture-date-error');
+      await capturePanelThemes(
+        asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }),
+        'capture-date-error',
+      );
       await captureDate.press('Tab');
       await page.keyboard.press('Tab');
       const rangeToggle = asset.locator('.metadata-range input').first();
@@ -289,6 +309,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await captureDate.focus();
       await capturePanelThemes(asset, 'capture-form');
       await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+      await captureGroup.locator('summary').press('Space');
+      await expect(captureDate).toBeHidden();
+      await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
+      await expect(captureDate).toBeFocused();
       await captureDate.fill('1996-2-29');
       await expect(captureDate).toHaveValue('1996-2-29');
       await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
@@ -301,16 +325,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await asset.locator('#capture-longitude').focus();
       await expect(asset.locator('#capture-longitude-error')).toHaveCount(0);
       await asset.locator('#capture-longitude').fill('-0.0000005');
+      // Check the full panel under normal motion after the reduced-motion checks above.
+      await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
       const rosterEnabled =
         locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';
-      const roster = (scope: typeof asset) =>
-        scope
-          .locator('details')
-          .filter({ has: page.locator('summary').filter({ hasText: 'Participants and terms' }) })
-          .last();
+      const roster = (scope: typeof asset) => scope.locator('.metadata-groups');
       if (rosterEnabled) {
         const fields = roster(asset);
-        await fields.locator('summary').first().click();
+        await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
         await fields.getByRole('button', { name: 'Quick create' }).press('Enter');
         const quick = page.getByRole('dialog', { name: 'Quick create' });
         await quick.getByRole('textbox', { name: 'Pseudonym (optional)' }).fill('River');
@@ -319,19 +341,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const role = fields.getByRole('combobox', { name: 'Material role' });
         await role.selectOption('speaker');
         await role.selectOption('translator');
-        await fields.getByRole('button', { name: 'New genre' }).press('Enter');
-        const genre = page.getByRole('dialog', { name: 'New genre' });
-        await genre.getByRole('textbox').fill('Narrative');
-        await capturePanelThemes(genre, 'material-term');
-        await genre.getByRole('button', { name: 'Apply to draft' }).click();
-        await expect(fields).toContainText('Narrative');
-        await capturePanelThemes(fields, 'material-asset');
+        const genre = fields.getByRole('combobox', { name: 'Genre', exact: true });
+        await genre.fill('Narrative');
+        expect((await genre.boundingBox())!.width).toBeGreaterThan(240);
+        await expect(fields.getByRole('option', { name: 'Create “Narrative”' })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect(fields.getByRole('option', { name: 'Create “Narrative”' })).toBeVisible();
+        await capturePanelThemes(asset, 'material-term');
+        await genre.press('Enter');
+        await expect(fields.locator('.material-term-field').first()).toContainText('Narrative');
+        await fields
+          .locator('.material-term-field')
+          .first()
+          .evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await capturePanelThemes(asset, 'material-asset');
+        await fields.locator('summary').first().press('Enter');
+        await expect(role).toBeHidden();
       }
       await asset.getByRole('button', { name: /^(Save|保存)$/ }).click();
       await expect(view).toBeFocused();
       if (rosterEnabled) {
         const fields = roster(dialog);
-        await fields.locator('summary').first().click();
+        await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
         await fields.getByRole('button', { name: 'Delete unused term' }).press('Enter');
         const remove = page.getByRole('dialog', { name: 'Delete unused term' });
         await remove.getByRole('combobox').selectOption({ index: 1 });
@@ -368,7 +400,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await previewDialog.getByRole('button', { name: 'Add to draft' }).click();
         await expect(fields).toContainText('River');
-        await capturePanelThemes(fields, 'material-manuscript');
+        await capturePanelThemes(dialog, 'material-manuscript');
         await dialog.getByRole('button', { name: 'Save', exact: true }).click();
       } else await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
@@ -394,6 +426,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .click({ button: 'right' });
       await reopened.getByRole('menuitem', { name: nextDetails }).click();
       const restored = reopened.getByRole('dialog', { name: nextDetails });
+      await expect(restored.locator('#metadata-description')).toBeVisible();
       await expect(restored.locator('#metadata-description')).toHaveValue(longNote);
       if (hidden) {
         const current = await desktopCall<MetadataSnapshot>(
@@ -407,13 +440,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       if (rosterEnabled) {
         // desktop-selector-locale: This branch reopens the English project in zh-CN.
-        await restored.locator('summary').filter({ hasText: '参与者与词项' }).click();
+        await expect(restored.locator('.metadata-groups details').first()).toHaveJSProperty(
+          'open',
+          true,
+        );
         await expect(restored).toContainText('River');
       }
       await expect(restored.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
-      await expect(reopened.locator('#capture-startDate')).toHaveValue('1996-02-29');
+      const restoredDate = reopened.locator('#capture-startDate');
+      await expect(restoredDate).toHaveValue('1996-02-29');
+      await expect(restoredDate).toBeHidden();
+      await restoredDate.locator('xpath=ancestor::details').locator('summary').press('Enter');
+      await expect(restoredDate).toBeVisible();
+      if (rosterEnabled) {
+        const groupedAsset = reopened.locator('.metadata-groups');
+        await expect(groupedAsset.locator('details').first()).toHaveJSProperty('open', false);
+        await expect(groupedAsset.locator('.material-term-field').first()).toContainText(
+          'Narrative',
+        );
+      }
       const place = reopened.locator('#capture-locationText');
       await expect(place).toHaveValue('合成地点 / Field A');
       await expect(reopened.locator('#capture-latitude')).toHaveValue('0.0000001');

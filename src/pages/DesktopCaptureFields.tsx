@@ -75,8 +75,7 @@ export function DesktopCaptureFields({
     );
   }
   return (
-    <fieldset className="metadata-capture">
-      <legend>{t(locale, 'app.metadata.capture')}</legend>
+    <fieldset className="metadata-capture" aria-label={t(locale, 'app.metadata.capture')}>
       <div className="metadata-pair">
         {field('startDate', draft.range ? 'startDate' : 'date')}
         {field('startTime', draft.range ? 'startTime' : 'time')}

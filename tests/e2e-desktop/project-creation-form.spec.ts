@@ -720,6 +720,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (fieldwork) {
         const custom = manuscriptInfo.locator('.creation-custom-fields');
         const note = custom.getByLabel(/Closeout note/);
+        await expect(note).toBeHidden();
+        const customHeader = custom.locator('xpath=ancestor::details').locator('summary');
+        await customHeader.press('Space');
+        await expect(note).toBeVisible();
         await expect(note).toBeEditable();
         await note.fill('Temporary evidence');
         await expect(note).toHaveValue('Temporary evidence');
@@ -740,6 +744,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect((await view.boundingBox())!.y).toBeLessThan(
           (await manuscriptInfo.locator('.creation-language-row').first().boundingBox())!.y,
         );
+        if (!(await description.isVisible()))
+          await description.locator('xpath=ancestor::details').locator('summary').click();
         await description.fill('Field notes');
         await view.click();
         await page.keyboard.press('Escape');
@@ -753,6 +759,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           exact: true,
         });
         const start = asset.locator('#capture-startDate');
+        if (!(await start.isVisible()))
+          await start.locator('xpath=ancestor::details').locator('summary').click();
         await expect(start).toBeVisible();
         await checkMetadataFooter(asset);
         const bindings = asset.locator('.asset-language-fields');
@@ -1635,14 +1643,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
         const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
-          ? [
-              '基本信息',
-              '类型与谱系',
-              '方言与土语',
-              '项目语言角色',
-              '正字法',
-              '语言标识',
-            ]
+          ? ['基本信息', '类型与谱系', '方言与土语', '项目语言角色', '正字法', '语言标识']
           : [
               'Basic information',
               'Type and family',
@@ -2363,10 +2364,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           ['literacy', 'literacy_rate', '0', 'L'],
           ['population', 'speaker_count_l1', '122', 'B'],
         ] as const) {
-          if (source === 'B') {
-            await editor.locator('table[data-kind=population] button[aria-haspopup=menu]').click();
-            await page.getByRole('menuitem', { name: zh ? '添加记录' : 'Add record' }).click();
-          } else {
+          {
             const add = editor.locator('#observation-' + kind);
             if (!(await add.isVisible()))
               await add.locator('xpath=ancestor::details').locator('summary').click();
@@ -2379,10 +2377,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           else await input.fill(value);
           await editor.getByRole('checkbox').check();
           await action(zh ? '保存记录' : 'Save record').click();
-          await expect(editor.getByText('2025 ' + source, { exact: true })).toBeVisible();
+          await expect(
+            editor.locator('.metric-table td').getByText(source, { exact: true }),
+          ).toBeVisible();
         }
         await expect(groups.first().getByRole('table')).toBeVisible();
-        await expect(groups.first().getByRole('columnheader')).toHaveCount(4);
+        await expect(groups.first().getByRole('columnheader')).toHaveCount(6);
         await capturePanelThemes(groups.first().getByRole('table'), 'directory-observations');
         await expect(vitality).toHaveAttribute('open');
         await heading.click();
@@ -2390,7 +2390,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('tab').nth(4).click();
         await expect(vitality).not.toHaveAttribute('open');
         await expect(vitality.locator('.form-caption')).toContainText('1');
-        const sourceRow = editor.getByText('2025 A', { exact: true }).locator('xpath=ancestor::tr');
+        const sourceRow = editor
+          .locator('.metric-table td')
+          .getByText('A', { exact: true })
+          .locator('xpath=ancestor::tr');
         const moreRecord = sourceRow.locator('button[aria-haspopup=menu]');
         await moreRecord.click();
         await page
@@ -2408,12 +2411,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .filter({ hasText: zh ? '使用与研究记录' : 'Use and documentation' });
         await research.locator('summary').click();
         await research.getByRole('button', { name: zh ? '编辑' : 'Edit' }).click();
-        await editor.getByRole('textbox', { name: zh ? '使用领域' : 'Domains', exact: true }).fill('Home');
+        await editor
+          .getByRole('textbox', { name: zh ? '使用领域' : 'Domains', exact: true })
+          .fill('Home');
         await editor
           .locator('.directory-footer')
           .getByRole('button', { name: zh ? '保存' : 'Save', exact: true })
           .click();
-        await expect(editor.getByText('2025 B', { exact: true })).toBeVisible();
+        await expect(
+          editor.locator('.metric-table td').getByText('B', { exact: true }),
+        ).toBeVisible();
         await editor.getByRole('tab').nth(3).click();
         if (!onlineDistribution) {
           expect(
@@ -2700,8 +2707,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(details.getByText('0, 0')).toBeVisible();
         await details.getByRole('tab').nth(4).click();
         for (const source of ['A', 'B', 'V', 'T', 'L']) {
-          const record = details.getByText('2025 ' + source, { exact: true });
+          const record = details.locator('.metric-table td').getByText(source, { exact: true });
           await expect(record).toHaveCount(1);
+          await expect(record.locator('xpath=ancestor::tr').locator('th')).toHaveText('2025');
           const section = record.locator('xpath=ancestor::details');
           if (!(await record.isVisible())) await section.locator('summary').click();
           await expect(record).toBeVisible();

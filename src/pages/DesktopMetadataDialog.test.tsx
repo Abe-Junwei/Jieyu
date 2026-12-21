@@ -1852,22 +1852,25 @@ it('previews a dialect and its local variety before a single save, undo, redo an
   ).toMatchObject({ parentId: dialect!.languageId, varietyKind: 'vernacular' });
 });
 
-it('enters population directly, cancels a draft, then persists zero after reopening', async () => {
+it('adds population from the section, cancels a draft, then persists zero after reopening', async () => {
   const f = workspaceFixture();
   await screen.findByDisplayValue('Original');
   fireEvent.click(document.querySelector('#project-info-usage-tab')!);
   const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  const addRecord = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toBeVisible());
-  expect(screen.queryByRole('button', { name: 'Add record' })).toBeNull();
+  expect(addRecord).toBeDisabled();
   fireEvent.change(count(), { target: { value: '22' } });
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  await waitFor(() => expect(addRecord).toHaveFocus());
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toHaveValue(null));
   fireEvent.change(count(), { target: { value: '0' } });
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);
   await waitFor(() => expect(document.querySelector('.observation-table')).toBeVisible());
   expect(count()).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /More record actions/ }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Add record' }));
+  fireEvent.click(addRecord);
   expect(count()).toHaveValue(null);
   expect(document.querySelector('.observation-table')).toBeNull();
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
@@ -2372,9 +2375,9 @@ it('M1 isolates a pending project title while switching preferred population, ed
       expect(saved.observations).toEqual(preferred.observations);
       await button('Island');
       await screen.findByRole('button', { name: 'Karang' });
-      expect(screen.queryByText('2025 Alt population')).toBeNull();
+      expect(screen.queryByText('Alt population')).toBeNull();
       await button('Karang');
-      await screen.findByText('2025 Alt population');
+      await screen.findByText('Alt population');
       tab('Basic information');
       expect(await screen.findByDisplayValue('Parent draft')).toBeVisible();
       expect(f.read()).toEqual(project);
@@ -2582,6 +2585,8 @@ it('M1 keeps the selected language and its independent record through a cancelle
   fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
   fireEvent.click(await screen.findByRole('button', { name: /Chinese/ }));
   const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  const addRecord = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toBeVisible());
   fireEvent.change(count(), { target: { value: '120' } });
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);

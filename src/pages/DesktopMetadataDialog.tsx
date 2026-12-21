@@ -5,6 +5,8 @@ import { registerMetadataLanguage } from './desktopMetadataDraft';
 import { useProjectRecordLeave } from './useProjectRecordLeave';
 import { ProjectInfoWorkspace, type InfoTab } from './ProjectInfoWorkspace';
 import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
+import { MetadataDisclosure } from './MetadataDisclosure';
+import '../styles/pages/desktop-fieldwork.css';
 import { FormActionButtons } from '../components/ui/FormLayout';
 import { LegacyInfoPage } from './LegacyInfoPage';
 
@@ -156,22 +158,23 @@ export function DesktopMetadataDialog({
       </div>
     </>
   );
-  const { basic, languages, custom, feedback } = desktopMetadataSections({
-    model,
-    host,
-    sessionId,
-    kind,
-    page,
-    locale,
-    onLocation: () => {
-      focusRole.current = 'location';
-      setLocation(true);
-    },
-    onRegister: (role) => {
-      focusRole.current = role;
-      setRegistration(role);
-    },
-  });
+  const { basic, languages, custom, feedback, grouped, material, description } =
+    desktopMetadataSections({
+      model,
+      host,
+      sessionId,
+      kind,
+      page,
+      locale,
+      onLocation: () => {
+        focusRole.current = 'location';
+        setLocation(true);
+      },
+      onRegister: (role) => {
+        focusRole.current = role;
+        setRegistration(role);
+      },
+    });
   return (
     <>
       {!nested && (
@@ -235,17 +238,47 @@ export function DesktopMetadataDialog({
           )}
           footer={actions}
         >
-          {model.snapshot && (
-            <>
-              {basic}
-              {!onSource && languages}
-              <TranscriptSource
-                {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
-              />
-              {onSource && languages}
-              {custom}
-            </>
-          )}
+          {model.snapshot &&
+            (grouped ? (
+              <div className="metadata-groups">
+                <h3>{t(locale, 'app.metadata.basic')}</h3>
+                {basic}
+                <TranscriptSource
+                  {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
+                />
+                <h3>{t(locale, 'app.metadata.languageGroup')}</h3>
+                {languages}
+                {material}
+                <MetadataDisclosure
+                  page="manuscript"
+                  group="source"
+                  title={t(locale, 'app.metadata.sourceGroup')}
+                  caption={model.description}
+                >
+                  {description}
+                </MetadataDisclosure>
+                {model.definitions.length > 0 && (
+                  <MetadataDisclosure
+                    page="manuscript"
+                    group="custom"
+                    title={t(locale, 'app.metadata.custom')}
+                    caption={String(model.definitions.length)}
+                  >
+                    {custom}
+                  </MetadataDisclosure>
+                )}
+              </div>
+            ) : (
+              <>
+                {basic}
+                {!onSource && languages}
+                <TranscriptSource
+                  {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
+                />
+                {onSource && languages}
+                {custom}
+              </>
+            ))}
           {feedback}
         </ModalPanel>
       )}

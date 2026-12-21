@@ -20,6 +20,7 @@ export function FormDisclosure({
   pending,
   initial = false,
   compact = false,
+  onManualChange,
   children,
 }: {
   title: string;
@@ -27,6 +28,7 @@ export function FormDisclosure({
   pending?: string;
   initial?: boolean;
   compact?: boolean;
+  onManualChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
   const store = useContext(FormDisclosureState);
@@ -47,7 +49,15 @@ export function FormDisclosure({
         store?.set(key, event.currentTarget.open);
       }}
     >
-      <summary>
+      <summary
+        onClick={(event) => {
+          const details = event.currentTarget.closest('details');
+          if (!details || event.defaultPrevented) return;
+          if (details.open && body.current?.contains(document.activeElement))
+            event.currentTarget.focus();
+          onManualChange?.(!details.open);
+        }}
+      >
         <span>{title}</span>
         {!expanded && pending && <span className="form-pending">{pending}</span>}
         {!expanded && summary && (

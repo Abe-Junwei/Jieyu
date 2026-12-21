@@ -1,3 +1,4 @@
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { useEffect, useRef } from 'react';
 import { t, tf, useLocale } from '../i18n';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -95,12 +96,15 @@ export function FieldworkBatchDialog(props: BatchProps) {
             {t(locale, 'app.metadata.unknown')}
           </p>
         )}
-        <details>
-          <summary>{tf(locale, 'app.batch.targets', { count: names.size })}</summary>
+        <FormDisclosure
+          compact
+          title={t(locale, 'app.batch.selected')}
+          caption={tf(locale, 'app.batch.targets', { count: names.size })}
+        >
           {[...names].map(([id, name]) => (
             <p key={id}>{name}</p>
           ))}
-        </details>
+        </FormDisclosure>
         {data && (
           <fieldset disabled={state !== 'ready'}>
             <FieldworkBatchFields
