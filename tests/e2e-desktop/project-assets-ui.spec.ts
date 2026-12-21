@@ -387,6 +387,13 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await info
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Reviewed plate');
+      if (fieldwork) {
+        const access = info.locator('#asset-accessText');
+        await expect(access).toBeHidden();
+        await access.locator('xpath=ancestor::details').locator('summary').press('Enter');
+        await expect(access).toBeVisible();
+        await expect(info.locator('#asset-licenseText')).toHaveValue('Research example');
+      }
       await info
         .getByRole('textbox', { name: /^(Access restriction \(optional\)|访问限制（可选）)$/ })
         .fill('Project only');
@@ -413,6 +420,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('button', { name: /^(Asset information|资料信息)$/ })
         .click();
       await expect(info).toBeVisible();
+      if (fieldwork) {
+        await expect(info.locator('#asset-accessText')).toBeVisible();
+        await expect(info.locator('#asset-accessText')).toHaveValue('Project only');
+      }
       const bounds = await info.boundingBox();
       expect(bounds!.height).toBeLessThanOrEqual(640 * 0.85 + 1);
       await expect(
@@ -475,6 +486,19 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
       const documentPreview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });
       await capturePanelThemes(documentPreview, 'asset-document-preview');
+      if (fieldwork) {
+        await documentPreview
+          .getByRole('button', { name: /^(Asset information|资料信息)$/ })
+          .click();
+        const otherInfo = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
+        const otherAccess = otherInfo.locator('#asset-accessText');
+        await expect(otherAccess).toBeVisible();
+        await expect(otherAccess).toHaveValue('');
+        await expect(otherInfo.locator('#asset-description')).toBeHidden();
+        await otherInfo.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+        await expect(otherInfo).toHaveCount(0);
+        await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
+      }
       await expect(
         documentPreview.getByText(
           /^(This file type has no embedded preview\.|此文件类型不支持内嵌预览)/,
