@@ -74,7 +74,7 @@ function setup() {
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (id, method, input) =>
       method === 'assets.inspect'
-        ? { previewKind: 'audio' }
+        ? { previewKind: (input as { assetId: string }).assetId }
         : callDesktopSession(id, method, input),
   };
   return { sessionId, host, client: createDesktopClient({ desktopCall: host.desktopCall }), field };
@@ -84,15 +84,15 @@ it('keeps distinct language identities and long prefixes in metadata, people, re
   const { sessionId, host, client, field } = setup();
   const nodes = await client.listLanguages(sessionId);
   const entries = await metadataCatalog(nodes, [], 'en-US', host, []);
-  const first = 'Root / Hill / River · #common-AA';
-  const second = 'Root / Hill / River · #common-AB';
+  const first = 'Root > Hill > River · #common-AA';
+  const second = 'Root > Hill > River · #common-AB';
   expect(entries.find((item) => item.draftId === 'common-AB')).toMatchObject({
     label: second,
     definition: { name: { und: 'River' } },
   });
   const detail = await client.participantDetail(sessionId, null);
   expect(detail.languages.find((item) => item.id === 'common-AB')).toMatchObject({
-    label: 'Root › Hill › River · #common-AB',
+    label: 'Root > Hill > River · #common-AB',
     aliases: expect.arrayContaining(['Valley']),
   });
   const references = await client.searchCustomReferences(sessionId, {
@@ -110,48 +110,49 @@ it('keeps distinct language identities and long prefixes in metadata, people, re
   ]);
 });
 
-it('filters by shared search alias once per ID and selects the second same-named audio language with no orthography', async () => {
-  const { sessionId, host } = setup();
-  const change = vi.fn();
-  const ui = (id?: string) => (
-    <LocaleProvider locale="en-US">
-      <DesktopAssetLanguages
-        host={host}
-        sessionId={sessionId}
-        assetId="audio"
-        rows={id ? [{ languageId: id, orthographyId: null }] : []}
-        pending={null}
-        confirm={vi.fn()}
-        change={change}
-        disabled={false}
-      />
-    </LocaleProvider>
-  );
-  const view = render(ui());
-  const search = await screen.findByRole('searchbox');
-  expect(screen.getByRole('option', { name: 'Root / Hill' })).toBeEnabled();
-  fireEvent.change(search, { target: { value: 'ＶＡＬＬＥＹ' } });
-  expect(screen.queryByRole('option', { name: 'Root / Hill' })).toBeNull();
-  expect(screen.getAllByRole('option', { name: /Root \/ Hill \/ River/ })).toHaveLength(2);
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'common-AB' } });
-  expect(change).toHaveBeenCalledWith([{ languageId: 'common-AB', orthographyId: null }]);
-  view.rerender(ui('common-AB'));
-  fireEvent.change(search, { target: { value: 'No such alias' } });
-  expect(screen.getByRole('combobox', { name: /River · #common-AB/ })).toHaveValue('common-AB');
-  expect(
-    screen.getByRole('button', { name: /Remove · Root \/ Hill \/ River · #common-AB/ }),
-  ).toBeEnabled();
-  expect(screen.getAllByRole('combobox')).toHaveLength(1);
-});
+it.each(['audio', 'video'])(
+  'lists all project languages directly and selects the second same-named %s language without a scheme',
+  async (kind) => {
+    const { sessionId, host } = setup();
+    const change = vi.fn();
+    const ui = (id?: string) => (
+      <LocaleProvider locale="en-US">
+        <DesktopAssetLanguages
+          host={host}
+          sessionId={sessionId}
+          assetId={kind}
+          rows={id ? [{ languageId: id, orthographyId: null }] : []}
+          pending={null}
+          confirm={vi.fn()}
+          change={change}
+          disabled={false}
+        />
+      </LocaleProvider>
+    );
+    const view = render(ui());
+    expect(await screen.findByRole('option', { name: 'Root > Hill' })).toBeEnabled();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByRole('option', { name: /Root > Hill > River/ })).toHaveLength(2);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'common-AB' } });
+    expect(change).toHaveBeenCalledWith([{ languageId: 'common-AB', orthographyId: null }]);
+    view.rerender(ui('common-AB'));
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('combobox', { name: /River · #common-AB/ })).toHaveValue('common-AB');
+    expect(
+      screen.getByRole('button', { name: /Remove · Root > Hill > River · #common-AB/ }),
+    ).toBeEnabled();
+    expect(screen.getAllByRole('combobox')).toHaveLength(2);
+  },
+);
 
 it('uses codes before ID hints, preserves parent distinctions and terminates on damaged chains', () => {
   const paths = languagePaths([
     { id: 'A', label: 'Root', iso6393: 'aaa', glottocode: 'abcd1234' },
     { id: 'B', label: 'Root', iso6393: 'aaa', glottocode: 'abcd1235' },
-    { id: 'C', parentId: 'B', label: 'Child' },
+    { id: 'C', parentId: 'B', label: 'Child / IPA' },
     { id: 'D', parentId: 'D', label: 'Loop' },
   ]);
-  expect(paths.get('C')?.path).toBe('Root · aaa · abcd1235 / Child');
+  expect(paths.get('C')?.path).toBe('Root · aaa · abcd1235 > Child / IPA');
   expect(paths.get('D')?.path).toBe('Loop');
 });
 
@@ -164,13 +165,13 @@ it('keeps generated code suffixes distinct from user-entered names', () => {
   expect(new Set([...paths.values()].map((node) => node.path)).size).toBe(3);
 });
 
-it('scopes video schemes to language IDs and preserves the other binding through cancel and confirm', async () => {
+it('scopes document schemes to language IDs and preserves the other binding through cancel and confirm', async () => {
   const { sessionId, host } = setup();
-  const video: DesktopReadHost = {
+  const documentHost: DesktopReadHost = {
     ...host,
     desktopCall: async (id, method, input) =>
       method === 'assets.inspect'
-        ? { previewKind: 'video' }
+        ? { previewKind: null, kind: 'document', mimeType: 'text/plain' }
         : callDesktopSession(id, method, input),
   };
   const scheme = (languageId: string) =>
@@ -194,9 +195,9 @@ it('scopes video schemes to language IDs and preserves the other binding through
   const ui = (pending: { from: string; to: string } | null) => (
     <LocaleProvider locale="en-US">
       <DesktopAssetLanguages
-        host={video}
+        host={documentHost}
         sessionId={sessionId}
-        assetId="video"
+        assetId="document"
         rows={rows}
         pending={pending}
         confirm={confirm}

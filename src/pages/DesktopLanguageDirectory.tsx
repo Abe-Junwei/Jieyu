@@ -1,3 +1,4 @@
+import { languagePathSeparator } from '../desktop/languagePaths';
 import { DirectoryRecovery } from './DirectoryFooter';
 import { useDirectorySave } from './useDirectorySave';
 import { useEditorFocus } from '../hooks/ui/useEditorFocus';
@@ -225,7 +226,10 @@ export function DesktopLanguageDirectory({
             selectNode(id);
             manageSchemes();
           },
-          label: tab !== 'languages' ? parts.join(' / ') : dashboardTitle(detail.name, locale),
+          label:
+            tab !== 'languages'
+              ? parts.join(languagePathSeparator)
+              : dashboardTitle(detail.name, locale),
           editing,
           model,
           sessionId,

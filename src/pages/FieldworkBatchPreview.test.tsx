@@ -19,12 +19,11 @@ const options: Options = {
   ]),
   genres: new Map(),
   keywords: new Map(),
-  aliases: new Map(),
   languagePaths: new Map([
     ['v', { path: 'Valley' }],
-    ['east', { path: 'Valley / East / A' }],
+    ['east', { path: 'Valley > East > A' }],
   ]),
-  languages: new Map([['east', 'Valley / East / A']]),
+  languages: new Map([['east', 'Valley > East > A']]),
 };
 function fixture() {
   const data: BatchRead = {
@@ -95,7 +94,7 @@ it('shows paths, empty cells and explicit clears against each source separately'
   expect(table('Take').getAllByRole('rowheader')).toHaveLength(1);
   expect(table('Take').getByText('Empty')).toBeVisible();
   expect(table('Clip').getAllByText('Valley')).toHaveLength(2);
-  expect(table('Clip').getByText('Added').parentElement).toHaveTextContent('Valley / East / A');
+  expect(table('Clip').getByText('Added').parentElement).toHaveTextContent('Valley > East > A');
   expect(table('Clip').getByText('Bank')).toBeVisible();
   expect(table('Clip').getByText('Empty')).toBeVisible();
 });

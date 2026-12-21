@@ -119,7 +119,7 @@ metadata 扩展说明，仅资产扩展采集快照及 metadata 行身份，不�
 | --- | --- | --- |
 | languages | 新增 parent_id 可空自引用、索引及 catalog_revision。禁止自指，新增时用递归祖先检查拒绝环。languages_iso6393 改普通部分索引，Glottocode 保持唯一 | 先写父后写子，父须是本项目在用节点。角色仍存 project_languages，双角色共用一个语言节点，在 project_languages 中按角色分别占一行，各自保存默认方案。移除最后角色前检查子树和引用，不随移除角色物理删目录历史 |
 | orthographies、orthography_bridges | 分别在 a2a、a2c 加 revision。字符清单用 exemplar_characters_json，字体、排序、规范化沿各自 JSON 列，变体等价组用 catalog_metadata_json.variantGroups，拒绝空项、同字符跨组。规则仅写 rules_json 与 sample_cases_json | source、target 必须不同且同属选中语言。默认方案仍按现有角色绑定。删除先查项目、稿、层、资料、桥两端和历史持有，不能靠清空 FK 强删 |
-| fieldwork_asset_languages | 主键 (asset_id,language_id)，分别引用 project_assets、languages。可空 orthography_id 与 language_id 复合引用 orthographies | 仅允许项目在用节点，纯音频拒绝写方案。无选择为零行，关系变化推进资料修订 |
+| fieldwork_asset_languages | 主键 (asset_id,language_id)，分别引用 project_assets、languages。可空 orthography_id 与 language_id 复合引用 orthographies | 仅允许项目在用节点，音频和视频拒绝写方案。无选择为零行，关系变化推进资料修订 |
 | fieldwork_project_members、fieldwork_project_roles | 前者以 speaker_id 引用 speakers 为主键。后者主键 (speaker_id,role_id)，引用成员，沿附件 participant_roles 的 kind='role' 复合外键 | 与资料／文稿名单共用人物和角色词项，允许零角色。移出项目成员名单不删人物及材料角色 |
 | speakers | 沿用 consent_status，目标值 NULL 未确认、granted、refused、withdrawn。新增可空 consent_date、consent_method、consent_note 和项目内唯一匿名编号 anonymous_code 和独立证明修订 evidence_revision（非负安全整数，默认 0）。日期按有效公历日，方式为非空文本 | 原 restricted、anonymous 不代表同意。受限沿 access_rights，匿名展示沿化名／编号。同步更新 SpeakerConsent、创建、字段补丁、字典、修订键、导入校验和历史快照。新编号由主进程分配，重试、恢复不重算 |
 | speaker_consent_evidence | 主键 (speaker_id,asset_id) 分别引用人物与资料。original_sha256 绑定原件，见 §18.2。start_ms、end_ms 同空或均为安全整数且 0 ≤ 起点 < 终点 ≤ 已知原件时长 | 仅口述音视频可定位，未知时长只关联整件。引用变动推进人物证明修订。回收、清除、替换原件先查反向引用。解除最后一份提示复核，不推断同意或撤回 |
@@ -199,7 +199,7 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 | 编号 | 真实入口和操作 | 正例与必须失败的变体 |
 | --- | --- | --- |
 | M1 | 项目页建同父同名同 ISO 双节点、无编码子节点、两种角色，保存全部专业组，登记子节点后撤销重做并重开 | 层、稿、资料仍指原 ID，人口 0 不变未知，来源年份分开。成环、最后角色仍被引用、旧移动请求不写入 |
-| M2 | 项目草稿改标题，子页创建方案，返回取消。用音频和视频分别保存材料 | 标题未改，方案保留，双角色默认互不覆盖，字体、排序、变体及规范化效果归 M5、M6。纯音频写方案、跨节点错绑及删除被引用项均失败 |
+| M2 | 项目草稿改标题，子页创建方案，返回取消。用音频和视频分别保存材料 | 标题未改，方案保留，双角色默认互不覆盖，字体、排序、变体及规范化效果归 M5、M6。音频和视频写方案、跨节点错绑及删除被引用项均失败 |
 | M3 | 转写稿信息带入来源参与者，同人双角色，换源后批量编辑两篇转写稿，另按 §47 验资料语言追加与方案保留 | 不复制日期或授权，来源只读刷新。一个宿主回收或修订过期，全批零改动、无孤立人物，撤销重做均一帧 |
 | M4（后移） | 许可授权及发布分享 | 切片 6 重新设计验收范围，不阻塞 1d-6 |
 | M5 | sh→ʃ、s→z、a→b、b→c，两个语言范围交界，含未匹配符号、组合字素和非 BMP 字符 | 同范围 sha 得 ʃb，分界 s 和 h 不合并，未选语言原样保留，UTF-16 边界有效。pending、过期和写到一半抛错均无新层 |
@@ -644,7 +644,7 @@ sh scripts/probe-1d6a2b-review.sh a2c
 | 联审对象 | 预览与提交必须一致的结果 | 反例和读回 |
 | --- | --- | --- |
 | M1 多期和层级 | 同语言、指标组、年份最多一条首选。移动年份默认保留目标组首选，勾选后才替换。旧年允许无首选。「人口与使用」中各指标组独立保存当前记录，涉及首选切换时同事务更新新旧记录 | 0 和 120 都保留。未知年份独立成组。并发双选、非法语言父子关系整笔拒绝。验证撤销重做及本地重开后记录 ID、来源、首选归属 |
-| M2 目录与资料 | 节点按 ID 选取。资料语言及可选方案随资料保存，移除只清本资料的关联。父页冲突不反向撤销目录 | 纯音频提交方案、跨语言引用、目录修订过期都拒绝。取消后重开确认引用未变。按 ID 选择同码节点，不能以路径文字作键 |
+| M2 目录与资料 | 节点按 ID 选取。资料语言及可选方案随资料保存，移除只清本资料的关联。父页冲突不反向撤销目录 | 音频和视频提交方案、跨语言引用、目录修订过期都拒绝。取消后重开确认引用未变。按 ID 选择同码节点，不能以路径文字作键 |
 | M3 来源带入 | 以 §23.2 为准。预览只展示差异，确认加入时校验来源并按人物与角色 ID 取并集。新关联不等于新建人物 | P017 新增翻译、P026 新增记录人，未选 P031 不变。换源、来源修改及回收恢复后旧预览均不得提交。已加入草稿后换源保留所有已确认角色，即使尚未保存文稿 |
 | M3 词项与同类批量 | 保留附件四表分工。词项以类别和规范名防重，体裁／关键词通过带类别的关联表引用，参与者以宿主和人物去重，角色同时依赖该参与关系及角色类别。项目成员关系独立，敏感类别仅资料集合 | 删除已引用角色、错类关联、缺参与者挂角色、文稿写敏感类别均拒绝。临时身份仅限单项，随宿主事务分配，回执重试复用 ID。5 项有 1 项过期则 0 写入，成功只为实际变化形成一个共享历史步骤。后改或外部新引用阻止整步撤销 |
 | M4（后移） | 新增许可授权与外发限制转切片 6 | 既有证明、引用及原件保护保持原状 |
@@ -795,7 +795,7 @@ B 是输入写法，按正常范围独立决定是否入包。不得仅凭来源
 
 | 片 | 必须核准的格式边界 | 本片需补齐的正反例 |
 | --- | --- | --- |
-| a2a／f2a | 以 49 为起点。列清 family 替换旧 genus、去旧文本身份、父节点、修订、资料语言、角色默认、分布地点和多期记录的具体列、键、索引及单值列去留。地点与多期记录各有稳定 ID，首选分别约束已知年和未知年。桥只保护引用 | M1、M2。验证同码不同 ID、双角色默认、成环、同年并发首选、零值和半对坐标、纯音频错绑拒绝。目录独立保存后取消父草稿，确认旧稿、层和未改记录不被重写 |
+| a2a／f2a | 以 49 为起点。列清 family 替换旧 genus、去旧文本身份、父节点、修订、资料语言、角色默认、分布地点和多期记录的具体列、键、索引及单值列去留。地点与多期记录各有稳定 ID，首选分别约束已知年和未知年。桥只保护引用 | M1、M2。验证同码不同 ID、双角色默认、成环、同年并发首选、零值和半对坐标、音频和视频错绑拒绝。目录独立保存后取消父草稿，确认旧稿、层和未改记录不被重写 |
 | a2b／f2b | 基于当前候选及 a2a 复核，明确名单、角色、词项、引用、修订与历史。已有证明和许可随现有路径保真或裁切 | M3、M8。带入后换源保留角色并集，同类批量一项过期全批回滚。验证原件持有、释放和适用交换恢复 |
 | a2c／f2c | 基于已验收的 a2b 按实际需要增加桥修订及生成来源。审阅单向活动规则唯一性、样例、旧引擎、宿主及目标绑定、历史与恢复实际列集 | M5、M6。未选语言逐字保留，跨界、过期、层必填缺项、最后一段失败均无半层。断响应重试只建一层，重做不重算。重开及独立恢复按 ID 核对共享语段、层字段、正文范围和来源 |
 
@@ -862,7 +862,7 @@ languages 删除项逐组核对，不能再从旧键补值。
 | --- | --- | --- |
 | language_distribution_places | id 文本主键，language_id 外键，sort_order 非负安全整数，country_code、description 可空文本，latitude、longitude 可空实数。唯一 (language_id,sort_order) | 按添加顺序读取，删除不重编号既有 ID。国家或地区沿用现有选择值，描述可独立保存。允许仅坐标。空白行不写入。坐标用显式双空或双非空再检查范围，避免半对通过空值检查。允许同名、同国、同坐标多条 |
 | language_observations | id 文本主键，language_id 外键，kind、year、source、is_preferred，另有下述 8 个值列。year、source 可空，首选为 0 或 1，默认 0 | 普通索引 (language_id,kind,year)。仅首选行建立两个部分唯一索引，有年份按 (language_id,kind,year)，未知年按 (language_id,kind)。允许同年多来源和无首选。按 §23.4 同事务处理改年及切换首选 |
-| fieldwork_asset_languages | (asset_id,language_id) 主键，分别引用 project_assets、languages，orthography_id 可空，和 language_id 共同引用 orthographies。反查索引按 language_id、(orthography_id,language_id) | 零行表示未选。资料类型按持久化宿主判断，纯音频禁止方案。关系变更随资料保存，回收保留引用，清除时按现有生命周期解除。保护方案、语言及最后角色，不能靠级联清空引用 |
+| fieldwork_asset_languages | (asset_id,language_id) 主键，分别引用 project_assets、languages，orthography_id 可空，和 language_id 共同引用 orthographies。反查索引按 language_id、(orthography_id,language_id) | 零行表示未选。资料类型按持久化宿主判断，音频和视频禁止方案。关系变更随资料保存，回收保留引用，清除时按现有生命周期解除。保护方案、语言及最后角色，不能靠级联清空引用 |
 
 四种 kind 互斥。population 使用 speaker_count_l1、speaker_count_l2、speaker_trend，vitality 使用 endangerment_level、aes_status、egids，transmission 使用 intergenerational_transmission，literacy 使用 literacy_rate。本组至少一项有值，其他组列全空。沿用原枚举和 §8.2 的类型与上下界。年份、来源归记录，不能用来源文本去重。新增行 ID 显式非空，所属语言不可通过更新更换。两张子表分别以 language_id 引用 languages.id，使用节点修订保护写入，不额外保存地图副本、首选摘要或服务返回体。
 
@@ -975,9 +975,9 @@ bcea25029 的 [schema](../../../../src/db/desktop/schema.ts) 已有 speakers、�
 | 范围 | 同批验证及读回 |
 | --- | --- |
 | M1 目录、地点和多期 | [projectMetadata](../../../../src/db/desktop/projectMetadata.test.ts) 与 [languageDistribution](../../../../src/db/desktop/languageDistribution.test.ts) 覆盖同码独立 ID、父链、双角色默认、半对坐标、零值、未知年份和同年首选整步撤销重做。新增同修订两个首选请求，后者冲突，首个同号重投后只有一条 2025 年首选，关闭桌面会话并重新打开仍为 0 人。 |
-| M2 资料与方案 | [资料操作](../../../../src/db/desktop/projectAssetOperations.test.ts) 覆盖跨语言错绑回滚、合法绑定撤销重做和关闭重开。[内容测试](../../../../src/db/desktop/projectAssetContent.test.ts) 核对纯音频只写语言、带音轨视频保留方案，重开及独立 JYM 恢复读回原关系。 |
-| F50-01 异常库与包 | 修复前 WAV、仅音轨 WebM 错绑均被备份保留检查接受。修复后普通打开、身份预检、导出、备份保留检查和异常 JYM 安装均拒绝，库文件字节不变，目标目录为空。无原件 JYT 按可判定的音频元数据拒绝。无法判轨的双用途容器在重连发布前检查同源资料，音频拒绝且不落原件，视频成功且重开方案不变。 |
-| 损坏与恢复 | [交换测试](../../../../src/db/desktop/projectExchange.test.ts) 模拟视频原件被错摘要 WAV 替换，保留缺损原件的代理恢复能力和方案。只在疑似错绑时核对本地原件摘要，不根据损坏替代件更改档案。 |
+| M2 资料与方案 | [资料操作](../../../../src/db/desktop/projectAssetOperations.test.ts) 覆盖跨语言错绑回滚、合法绑定撤销重做和关闭重开。[内容测试](../../../../src/db/desktop/projectAssetContent.test.ts) 核对音频与视频均只写语言，重开及独立 JYM 恢复读回原关系。 |
+| F50-01 异常库与包 | 修复前 WAV、仅音轨 WebM 错绑均被备份保留检查接受。修复后普通打开、身份预检、导出、备份保留检查和异常 JYM 安装均拒绝，库文件字节不变，目标目录为空。无原件 JYT 按可判定的音频元数据拒绝。无法判轨的双用途容器在重连发布前检查同源资料，音视频均拒绝错绑且不落原件。 |
+| 损坏与恢复 | [交换测试](../../../../src/db/desktop/projectExchange.test.ts) 模拟视频原件被错摘要 WAV 替换，保留缺损原件的代理恢复能力和语言关联。只在疑似错绑时核对本地原件摘要，不根据损坏替代件更改档案。 |
 | 版本与历史 | formatFreeze、schema、projectIntegrity、projectExchangePayload、sessionHistory、historyJump、historyCoverage、editReceipts 等覆盖结构拒开、回执、历史及事务回滚。独立审查首次指出损坏视频和无原件重连风险，修正后复审通过，另验重连拒绝、截断、错摘要及还原后的三次重开。 |
 
 定向 Vitest 33 文件 813 项通过，包含 365 项历史覆盖检查及 16 项第 0 批隔离用例。范围为 src/db/desktop 下 formatFreeze、schema、projectIntegrity、catalog、projectMetadata、languageDistribution、speakerAssign、speakerFields、speakerInheritance、sessionHistory、historyJump、unitMerge、unitSplit、operationContract、editReceipts、projectLock.process、dailyBackup、projectExchange、projectExchangePayload、openProject、historyCoverage、projectAssetContent、projectAssetOperations、projectAssets、projectAssetLifecycle、projectAssetPurge、projectAssetFiles、projectAssetCandidates、projectAssetImport、projectAssetMediaImport 以及 tests/project-people/project-people 三组原有测试。主工程及 Electron 类型检查通过。隔离构建补齐指南依赖与本地提交历史后，启用 Dashboard 的 Electron 定向用例 `1d2 asset library UI import duplicate edit preview and reopen` 中英文各通过一次，验证导入、重复处理、编辑及重开。异常包和错绑由上述数据库及桌面会话用例覆盖。
@@ -1365,7 +1365,7 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
   - [目录测试](../../../../src/db/desktop/catalog.test.ts)区分编码规范化和身份匹配。[公开接口反例](../../../../src/db/desktop/projectMetadata.test.ts)核对同码、明确选择、占用冲突和重试，另验[无编码建档及重开](../../../../tests/e2e-desktop/language-registration.spec.ts)与[历史回放](../../../../src/db/desktop/historyCoverage.catalog.ts)。
 - 1.2 新增按语言→方言→土语，保持已有合法父链。所有层级可引用，不提供移动。验跨项目、成环、删除和回收态保护。
 - 1.3 编辑普通检索别名仅允许 `alias_type=search` 且 `source_type=user-custom`。写入、更新和删除均核对语言及别名 ID、类型和来源，保留 display、legacy、short、variant 及其他来源。检索结果按节点 ID 去重，同一别名可命中多个节点。[目录读取](../../../../src/db/desktop/catalog.ts)按行返回别名 ID 和来源，[提交](../../../../src/db/desktop/languageProfile.ts)时复核，不按文字覆盖整组。自定义值按适用定义独立保存，不覆盖项目值。
-- 1.4 项目两种语言角色各自设默认方案，不回写已有资料、文稿和层。纯音频只选语言。其他适用资料的方案按语言检查，保留无方案状态。
+- 1.4 项目两种语言角色各自设默认方案，不回写已有资料、文稿和层。音频和视频只选语言。其他适用资料的方案按语言检查，保留无方案状态。
 - 1.5 按 M1、M2、M8 定向复验受影响的地点、多期记录、目录独立保存与父草稿重放。未受影响的已有能力沿用原证据，联合退出复核缺口。返回时只合入父草稿实际差异，同字段冲突须提示。字体、排序、规范化、变体规则实际生效与转换归 a2c／f2c。
 
 **2026-12-21 第一批本地验证**　`projectCreation.test.ts`、`projectMetadata.test.ts`、`languageExtensions.test.ts` 和 `historyCoverage.test.ts` 使用合成项目核对同名身份、别名来源保护、扩展字段、分角色默认、同年首选与使用领域的保存、回放和重开。父草稿由 [useMetadataFormDraft](../../../../src/pages/useMetadataFormDraft.ts) 在新基线上重放实际改动，双方修改同一角色时阻止覆盖，已删除的目录节点不能按新节点补回。定向回归共 50 个文件、882 项通过，包含 377 项历史覆盖。联合退出与格式冻结单独跟踪。
@@ -1401,7 +1401,7 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 
 资料语言仅接受保持或追加项目内已有的语言 ID。逐份读取当前绑定，按 ID 求差集，只对缺少的语言建立无方案关联，不采用默认方案。不得以共同模板调用[整组替换](../../../../src/db/desktop/projectAssets.ts#L48)。资料语言的替换、移除、清空、夹带方案及失效引用均须整批拒绝。更正仍由单项完成。
 
-验两份资料的汉语分别绑定方案甲和乙，再向两份追加汉语和英语。各自汉语方案不变，新增英语方案为空。含纯音频的资料不产生方案。重复追加不增修订或历史，部分已有只统计实际变化的资料。撤销只撤本次新增关联，重做与重开逐份核对。
+验两份资料的汉语分别绑定方案甲和乙，再向两份追加汉语和英语。各自汉语方案不变，新增英语方案为空。含音频和视频的资料不产生方案。重复追加不增修订或历史，部分已有只统计实际变化的资料。撤销只撤本次新增关联，重做与重开逐份核对。
 
 ### 三批联合复核（2026-12-21）
 

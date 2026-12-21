@@ -1,5 +1,4 @@
 import '../styles/pages/desktop-fieldwork.css';
-import { matchesLanguage } from '../desktop/languagePaths';
 import { useState } from 'react';
 import { t, type Locale, useLocale } from '../i18n';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
@@ -41,14 +40,13 @@ function Choices({ field, draft, options, change }: Props & { field: Exclude<Cho
   const visible = available(field, draft[field]).filter(
     ([id, label]) =>
       draft[field].includes(id) ||
-      (field === 'languages'
-        ? matchesLanguage(query, [label, ...(options.aliases.get(id) ?? [])])
-        : label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),
+      field === 'languages' ||
+      label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   );
   return (
     <div className="batch-options">
       {field === 'languages' && <small>{t(locale, 'app.batch.languageNote')}</small>}
-      {(field === 'languages' || options[field].size > 8) && (
+      {field !== 'languages' && options[field].size > 8 && (
         <input
           className="input"
           aria-label={t(locale, 'app.batch.filter')}

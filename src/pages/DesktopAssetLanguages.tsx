@@ -1,4 +1,4 @@
-import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
+import { allowsAssetOrthography } from '../desktop/assetLanguagePolicy';
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useState } from 'react';
@@ -37,12 +37,11 @@ export function DesktopAssetLanguages({
     {
       language: ProjectLanguage;
       path: string;
-      aliases: readonly string[];
       schemes: ProjectOrthography[];
     }[]
   >([]);
   const [failed, setFailed] = useState(false);
-  const [audio, setAudio] = useState(true);
+  const [allowScheme, setAllowScheme] = useState(false);
   useEffect(() => {
     let live = true;
     const client = createDesktopClient({ desktopCall: host.desktopCall });
@@ -57,10 +56,7 @@ export function DesktopAssetLanguages({
       const members = new Set(
         [...snapshot.objectLanguages, ...snapshot.workingLanguages].map((row) => row.languageId),
       );
-      const pure =
-        info.previewKind === 'audio' ||
-        (info.previewKind !== 'video' &&
-          (info.kind === 'audio' || info.mimeType.startsWith('audio/')));
+      const allowed = allowsAssetOrthography(info);
       const paths = projectLanguagePaths(nodes, locale);
       const items = await Promise.all(
         nodes
@@ -68,12 +64,11 @@ export function DesktopAssetLanguages({
           .map(async (language) => ({
             language,
             path: paths.get(language.id)!.path,
-            aliases: paths.get(language.id)!.aliases,
-            schemes: pure ? [] : await client.listOrthographies(sessionId, language.id),
+            schemes: allowed ? await client.listOrthographies(sessionId, language.id) : [],
           })),
       );
       if (live) {
-        setAudio(pure);
+        setAllowScheme(allowed);
         setOptions(items);
       }
     }
@@ -84,18 +79,12 @@ export function DesktopAssetLanguages({
       live = false;
     };
   }, [host.desktopCall, sessionId, assetId, locale]);
-  const filter = useLanguageFilter(
-    options.map((o) => ({ id: o.language.id, label: o.path, aliases: o.aliases })),
-    !!pending,
-  );
   if (failed) return <p role="alert">{t(locale, 'app.directory.error')}</p>;
 
   const choices = (id: string) =>
     options
       .filter(
-        ({ language }) =>
-          language.id === id ||
-          (filter.visible(language.id) && !rows.some((r) => r.languageId === language.id)),
+        ({ language }) => language.id === id || !rows.some((r) => r.languageId === language.id),
       )
       .map(({ language, path }) => (
         <option key={language.id} value={language.id}>
@@ -116,7 +105,6 @@ export function DesktopAssetLanguages({
   return (
     <fieldset disabled={disabled} className="asset-language-fields">
       <legend>{t(locale, 'app.metadata.projectLanguages')}</legend>
-      {filter.search}
       {rows.map((row) => {
         const entry = options.find((x) => x.language.id === row.languageId);
         const changing = pending?.from === row.languageId;
@@ -140,7 +128,7 @@ export function DesktopAssetLanguages({
                   {choices(row.languageId)}
                 </select>
               </FormField>
-              {!audio && entry && (
+              {allowScheme && entry && (
                 <FormField label={t(locale, 'app.directory.orthographies')}>
                   <select
                     disabled={!!pending}

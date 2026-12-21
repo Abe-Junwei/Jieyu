@@ -1188,8 +1188,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await other.press('Enter');
       await expect(other).toHaveCount(0);
       await expect(objectRole.locator('.creation-variety-tag')).toContainText([
-        dialect + ' / ' + vernacular,
-        'Discarded dialect / ' + vernacular,
+        dialect + ' > ' + vernacular,
+        'Discarded dialect > ' + vernacular,
       ]);
       const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
       await workingRole.locator('.creation-dialect-row').last().hover();
@@ -1964,8 +1964,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(schemeTree.locator('[aria-current=true]')).toHaveText(river);
         await expect(editor.locator('.scheme-path')).toContainText(south);
         await expect(editor.locator('.scheme-path')).toContainText(river);
-        const southPath = labels.language + ' / ' + south;
-        const riverPath = southPath + ' / ' + river;
+        const southPath = labels.language + ' > ' + south;
+        const riverPath = southPath + ' > ' + river;
         const dialectName = schemeTree
           .getByRole('button', { name: southPath, exact: true })
           .locator('.directory-node');
@@ -2065,7 +2065,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(action(south)).toBeFocused();
         await action(river).hover();
         await action(zh ? '删除「河谷」' : 'Delete River').click();
-        await expect(childGroup.getByRole('status')).toContainText(south + ' / ' + river);
+        await expect(childGroup.getByRole('status')).toContainText(south + ' > ' + river);
         await capturePanelThemes(childGroup, 'directory-local-removal');
         await action(west).hover();
         await action(zh ? '删除「西部」' : 'Delete West').click();

@@ -19,7 +19,6 @@ export type Field = (typeof fields)[number];
 export type Choice = 'people' | 'genres' | 'keywords' | 'languages' | 'roles';
 export type Options = Record<Choice, Map<string, string>> & {
   languagePaths: ReadonlyMap<string, { path: string }>;
-  aliases: Map<string, readonly string[]>;
 };
 export type Action = 'keep' | 'set' | 'clear' | 'add' | 'replace';
 export type Draft = {

@@ -238,7 +238,7 @@ function describe(db: Db, sessionId: string, id: string | null): ParticipantDeta
     }
   }
   const { data, basis, roles, definitions, names, options } = dependencies(db, id);
-  const paths = languageChoicePaths(names, participantLabel, ' › ');
+  const paths = languageChoicePaths(names, participantLabel);
   const aliases = new Map<string, string[]>();
   const search = db
     .prepare("SELECT language_id,alias FROM language_aliases WHERE alias_type='search' ORDER BY id")

@@ -7237,22 +7237,37 @@
     "error": "空名称不能提交登记。"
   },
   {
-    "scope": "fieldwork-asset",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-21T04:25:42.089Z",
+    "scope": "media-language-video",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-21T15:34:43.949Z",
     "light": {
-      "image": "cc12b8e0ebe8c24c",
-      "focused": 18
+      "image": "cf6ad9546281ae08",
+      "focused": 17
     },
     "dark": {
-      "image": "5020c5f4d2197827",
-      "focused": 18
+      "image": "0e873892c918cf9e",
+      "focused": 17
     },
     "files": {
-      "src/pages/DesktopAssetLanguages.tsx": "5ea1dc24e27c8e9f"
+      "src/pages/DesktopAssetLanguages.tsx": "8e68548e15260e95"
     },
-    "keyboard": "检查资料语言、方案与页脚的键盘焦点。",
-    "error": "日期范围倒置或坐标缺一项时返回对应错误字段，修正后保存。"
+    "keyboard": "选中带斜杠名称的项目语言，改选后保存。关闭应用并重开，选择器读回新语言。",
+    "error": "静音视频没有正字法和语言搜索。音视频拒写方案，文档切换保留确认。",
+    "related": [
+      {
+        "scope": "fieldwork-asset",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-21T04:25:42.089Z",
+        "light": {
+          "image": "cc12b8e0ebe8c24c",
+          "focused": 18
+        },
+        "dark": {
+          "image": "5020c5f4d2197827",
+          "focused": 18
+        }
+      }
+    ]
   },
   {
     "scope": "manuscript-create",
@@ -7899,22 +7914,22 @@
     "error": "零选择时禁用。联验资料被单项编辑后整批拒绝。"
   },
   {
-    "scope": "batch-replace",
+    "scope": "batch-assets",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:08:53.321Z",
+    "capturedAt": "2026-12-21T15:34:43.947Z",
     "light": {
-      "image": "100ee8481c364da5",
-      "focused": 18
+      "image": "a8b614c5875478e4",
+      "focused": 15
     },
     "dark": {
-      "image": "2541a1e37b371b6f",
-      "focused": 18
+      "image": "329f6ce9f2fb7162",
+      "focused": 15
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "eda276e83c0cac38"
+      "src/pages/FieldworkBatchFields.tsx": "eda1506cfa1f506a"
     },
-    "keyboard": "Space 选人物与角色。Enter 收起差异，移除仍提示。Space 展开逐份对照，Esc 丢弃后两个角色均保留。",
-    "error": "空替换不可保存。只移除角色只显示角色行。整批追加后撤销、重做，退出应用重开核对名单。",
+    "keyboard": "直接选择资料语言并核对逐份对照，撤销重做和重开读回。",
+    "error": "无效日期和单侧坐标禁止保存。缺失的语言不允许提交。",
     "related": [
       {
         "scope": "batch-manuscripts",
@@ -7926,6 +7941,19 @@
         },
         "dark": {
           "image": "1fc74d1dd895c491",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "batch-replace",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.321Z",
+        "light": {
+          "image": "100ee8481c364da5",
+          "focused": 18
+        },
+        "dark": {
+          "image": "2541a1e37b371b6f",
           "focused": 18
         }
       }
@@ -7995,7 +8023,6 @@
       "focused": 22
     },
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "7948ac7297751d66",
       "src/pages/DesktopSchemes.tsx": "1bfc3b2cdd665a97",
       "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
       "src/pages/SchemeCatalog.tsx": "fc8c296231fc027d"
@@ -8104,5 +8131,23 @@
     },
     "keyboard": "正字法角色选择框用 Space 展开，Esc 关闭，检查标题下的焦点阴影。切换工作语言和对象语言时核对默认开关。",
     "error": "方案改名草稿未保存时默认开关禁用。恢复原名后可以操作。"
+  },
+  {
+    "files": {
+      "src/pages/DesktopLanguageDirectory.tsx": "06c7e9a86af7f62c"
+    },
+    "scope": "info-usage-saved",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:34:43.951Z",
+    "light": {
+      "image": "857c5521459bb7d2",
+      "focused": 11
+    },
+    "dark": {
+      "image": "04accfc654b13422",
+      "focused": 11
+    },
+    "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
+    "error": "同名不合并，项目内路径按层级连接，保留名称中的斜杠。"
   }
 ]

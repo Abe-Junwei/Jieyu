@@ -1558,16 +1558,16 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     expect(rows).toHaveLength(2);
     for (const row of rows)
       expect(
-        within(row).getByRole('button', { name: /^Karang \/ (South|West) \/ River$/ }),
+        within(row).getByRole('button', { name: /^Karang > (South|West) > River$/ }),
       ).toBeVisible();
     const southRow = within(button('South').closest('li')!);
-    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang / South / River' }));
-    expect(screen.getByText(/South \/ River/, { selector: 'p' })).toBeVisible();
+    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang > South > River' }));
+    expect(screen.getByText(/South > River/, { selector: 'p' })).toBeVisible();
     click('Add local variety to South');
     const duplicate = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
     fireEvent.change(duplicate, { target: { value: 'River' } });
     expect(duplicate).toBeValid();
-    fireEvent.click(southRow.getByRole('button', { name: /Use .*South \/ River/ }));
+    fireEvent.click(southRow.getByRole('button', { name: /Use .*South > River/ }));
     expect(duplicate).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     cleanup();

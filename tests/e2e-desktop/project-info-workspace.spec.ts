@@ -385,7 +385,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
             await river.click();
             await expect(workspace.locator('.info-title')).toHaveCSS('border-bottom-width', '0px');
-            await expect(workspace.locator('.info-title h2')).toContainText('South / River');
+            await expect(workspace.locator('.info-title h2')).toContainText('South > River');
             await workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '英语' : 'English' })
