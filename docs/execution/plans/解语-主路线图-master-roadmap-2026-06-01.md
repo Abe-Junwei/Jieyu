@@ -87,6 +87,8 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 #### 1d-6 依赖与设计成熟度
 
+**2026-12-21 三批本地收尾。** a2a／f2a、a2b／f2b 已完成八项修复与定向联合复验。见[模型读写、历史和恢复](../specs/desktop-fieldwork-metadata-model/design.md#三批联合复核2026-12-21)和[面板与精稿](../specs/desktop-fieldwork-metadata-panels/tasks.md#联合收尾)。单稿裁剪为 JYT，JYM 验整库交换和备份。保留 tasks 未勾选组合、系统输入法与读屏、跨平台及真实地图服务验收。未开放新开关、未冻结 50／51、未启动 a2c／f2c。
+
 **三批收尾。** 第一批目录与引用已实施，系统读屏等联合验收项继续跟踪。第二批完成单个材料的名单与词项，沿用参与者编辑开关，默认关闭。第三批 A 已接入多目标事务与共享历史，第三批 B 已完成同类材料列表多选、批量编辑及本地回放验证，沿用现有开关。 按 [ADR-0196](../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../adr/0195-defer-fieldwork-permissions-to-export.md)、[模型任务](../specs/desktop-fieldwork-metadata-model/tasks.md)和[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md)联合验收。第三批分 A、B 两步。每批均覆盖对应读写、回放、重开和适用交换恢复。
 
 | 批次 | 本批交付 | 退出依据 |

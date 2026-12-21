@@ -828,7 +828,24 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 第三批 B 同类批量本地验收
 
-2026-12-21 以 `9d4b0bb9a` 为基线，复核 [现有单项流程](../../../../tests/e2e-desktop/fieldwork-metadata.spec.ts) 与 Pixso 308:18167、304:16615。原稿没有同类批量入口。单审交互候选后，用户选择列表直接多选，未采用弹窗选对象方案。沿用项目首页双视图、公共复选框、固定页脚弹窗和现有田野面板、参与者编辑开关。两开关同时启用时可用。未新增 Pixso 画板。
+2026-12-21 以 `9d4b0bb9a` 为基线，复核 [现有单项流程](../../../../tests/e2e-desktop/fieldwork-metadata.spec.ts) 与 Pixso 308:18167、304:16615。原稿没有同类批量入口。单审交互候选后，用户选择列表直接多选，未采用弹窗选对象方案。沿用项目首页双视图、公共复选框、固定页脚弹窗和现有田野面板、参与者编辑开关。两开关同时启用时可用。当时未新增画板，联合收尾已按 A 补局部稿。
 
 - [桌面回归](../../../../tests/e2e-desktop/fieldwork-batch.spec.ts) 使用合成项目，中英文、800×600、140% 字号。勾选转写稿，取消回焦、追加人物及角色、展开替换摘要后放弃。另从资料列表追加语言、填写日期地点和坐标，冲突聚焦重新读取并保留草稿。提交后丢失回执和首次查询响应，再查询原号确认。分别整步撤销重做，重启 Electron 核对名单、语言方案和采集信息。
 - [面板验收记录](../../../../design/jieyu-paper/panel-acceptance.json)登记亮暗图像与键盘焦点。独立复核两种语言七组场景。系统读屏、真实输入法及跨平台验收仍留联合收尾。
+
+#### 三批联合收尾 · 列表与弹窗局部稿
+
+按用户已选的 A 补齐设计依据。以 2e2a03816 的项目首页双视图、名单面板与批量桌面用例为基线，沿用 Dashboard 和单项稿，补同类列表直接勾选与批量弹窗的亮暗局部状态。原候选的弹窗内选对象不采用。保留取消回焦、冲突重读并保留草稿、未知结果查原操作号及固定操作栏。差异限语言别名检索、按身份判定多个值、区分人物和角色移除及错误定位。静态稿不代表系统读屏、输入法或运行验收。
+
+采用[列表直接多选与批量弹窗](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=412:139751)。亮色 412:139752、暗色 412:139834。复选框 11:29632／11:29619、下拉框 11:29554、次级按钮 390:177、主按钮 11:29133。沿用 --surface、--border、文字样式 4:93／4:97 和亮暗效果 11:10／11:16。回读父页及 42 个关联实例，经独立静态复核。未替换首页或单项稿，无旧批量画板需清退。
+
+2026-12-21 本地 macOS 合成项目，实施提交 `2509ccc49`。以下为 desktop-flow 的定向用例。使用隔离副本，当前布局与回退布局依照各自的界面合同运行。首次混用布局时旧页签和旧摘要定位失败，按 CI 分组重跑，没有放宽断言。
+
+| 配置 | 用例和读回 |
+|---|---|
+| 首页、田野面板、参与者编辑开启 | project information workspace、project creation varieties、code-less language registration、fieldwork batch selection、fieldwork save recovery 双语共 10 项。工作语言默认经进程重启读回，原对象角色未被设置。地图使用模拟服务。 |
+| PROJECT_INFO_LAYOUT 与 PARTICIPANTS 关闭 | language removal、project language directory and role bindings、fieldwork save recovery 双语 6 项。经 IPC 预写新关联，关闭参与者编辑时修改说明及换源，重启后名单和关键词不丢。 |
+| FIELDWORK_PANELS 与 PARTICIPANTS 关闭 | Dashboard browse、project creation form 3 项，核对回退入口。 |
+| 主题与焦点复验 | JIEYU_PANEL_THEME_AUDIT=1 和 JIEYU_PANEL_FOCUS_AUDIT=1。批量中英与单项英文，更新 4 组指纹。独立检查 16 张列表、替换摘要、冲突截图，800×600、140% 字号下保留页脚与重读入口。桌面验证移除角色，移除整个人物另有组件反例。 |
+
+系统输入法候选窗、VoiceOver、跨平台、真实地图服务与发行包仍待专项验证。未改变功能开关默认值。

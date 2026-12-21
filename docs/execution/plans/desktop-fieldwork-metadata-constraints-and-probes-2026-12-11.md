@@ -265,7 +265,7 @@ range=false 只在结束日期／时刻本已为空或本请求显式清空时�
 
 仅单项允许草稿身份。newTerms 为 `{draftId,kind,label}`，newPeople 为 `{draftId,pseudonym?,fieldValues,definitionRevisions}`，仅当前保存目标的 patch 引用者才可带入，未引用草稿拒绝。人物只允许可选化名及现有人物定义所需 fieldValues／definitionRevisions，不接受全局 role／权限字段；保存时自动编号，不能按名称合并。最小新增仍执行 createSpeaker 的 required custom-field 合同，缺必填字段在人物草稿显示并阻止该材料保存，不能用新入口绕过。新人物化名在创建纯写入助手同事务写入，不调用带 fieldDelivery／外部诊断投递的 patchSpeaker public wrapper；初始各字段修订读回进单项回执，后续修改仍走原人物接口。词项同类 key 已存在时将 draftId 映射到既有身份，不插重复；人物草稿不同 ID 即不同人物。角色选择只接受 role，所有 ID／draftRef 判别明确，不把未识别 ID 当成“新建”。
 
-`expectedTermRevisions` 只包含动作提到的既有词项（含 remove 项），要求键集准确，无漏项／多余项；可显示但未修改字段的词项不无端阻断无关保存。参与者保存只使用身份，不凭旧姓名改全局档案；人物身份若被删则拒绝。新建／角色／词项映射全部写进同一回执，重复 operationId 不重分配。
+实际请求用 `termRevisions`。单项按名单（含角色）、体裁、关键词三个集合分别判断是否替换，只核对发生替换的集合前后涉及的全部既有词项，含移除项，排除草稿 ID。拒绝漏键与多余键。批量外层只校验动作提到的既有词项，事务内逐目标生成替换所需的准确键集。未改集合不阻断无关保存。参与者保存只使用身份，不凭旧姓名改全局档案；人物身份若被删则拒绝。新建／角色／词项映射全部写进同一回执，重复 operationId 不重分配。
 
 请求对象和各动作都用已知键白名单；需要值的 set/add/replace 必须带 value/items，keep/clear 禁带值，remove 禁带草稿身份。纯 JSON 源输入不能以 undefined 作为清空，动作组合或类型不符报 INVALID_PATCH。错误结果为稳定 code＋target(kind/id)＋fieldPath＋可读信息参数，按目标和字段排序，不把 SQL 异常原文作为 UI 文案。
 

@@ -16,7 +16,7 @@
     }
   ],
   "migrations": [],
-  "reviewedOn": "2026-12-20",
+  "reviewedOn": "2026-12-21",
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
     {
@@ -513,9 +513,17 @@
       ]
     },
     {
+      "scope": "desktop/fieldwork-f2b-batch-selection",
+      "status": "current",
+      "basis": "2026-12-21 用户确认列表直接多选和补稿方案 A。亮暗各含列表入口和批量编辑弹窗，替换预览区分移除人物与角色。仅补局部，沿用首页及单项名单稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:139751"}
+      ]
+    },
+    {
       "scope": "desktop/fieldwork-f2b-participants-rights-terms",
       "status": "current",
-      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。无通用分享或批量编辑画板。详见面板 §6.16，未实施。",
+      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。本组不含通用分享或批量编辑。单项名单和词项已实施，批量局部稿另列，授权发布留切片 6。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:18167"}
       ]
