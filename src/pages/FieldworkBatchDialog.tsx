@@ -4,7 +4,8 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { type BatchProps, useFieldworkBatchController } from './useFieldworkBatchController';
-import { FieldworkBatchFields, BatchSummary, fieldTitle } from './FieldworkBatchFields';
+import { FieldworkBatchFields, fieldTitle } from './FieldworkBatchFields';
+import { BatchSummary } from './FieldworkBatchPreview';
 import '../styles/pages/desktop-fieldwork-batch.css';
 export function FieldworkBatchDialog(props: BatchProps) {
   const locale = useLocale();
@@ -110,10 +111,8 @@ export function FieldworkBatchDialog(props: BatchProps) {
             />
           </fieldset>
         )}
-        {preview && (
-          <div aria-live="polite">
-            <BatchSummary preview={preview} names={names} />
-          </div>
+        {preview && data && state === 'ready' && (
+          <BatchSummary preview={preview} names={names} options={data.options} />
         )}
       </div>
     </ModalPanel>

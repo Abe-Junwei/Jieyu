@@ -7834,22 +7834,37 @@
   {
     "scope": "batch-selection-manuscripts",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T05:20:52.012Z",
+    "capturedAt": "2026-12-21T15:08:53.323Z",
     "light": {
-      "image": "464f7a81074afd93",
+      "image": "d18c33d01f135875",
       "focused": 14
     },
     "dark": {
-      "image": "d23f6cd35e7eb1fd",
+      "image": "2122a86cdd251ad0",
       "focused": 14
     },
     "files": {
       "src/pages/DesktopDashboardManuscripts.tsx": "c275f4b3d4db6742",
       "src/pages/DesktopDashboardContent.tsx": "4b493128039b89cb",
-      "src/pages/useDashboardBatchSelection.tsx": "88da0e68537df036"
+      "src/pages/useDashboardBatchSelection.tsx": "93fa54c95152ab0f"
     },
-    "keyboard": "在稿件网格按空格勾选，取消后回到批量编辑按钮。",
-    "error": "未选择时入口禁用。取消保留勾选，选择消失的整组失效另有组件测试。"
+    "keyboard": "空选无入口。Space 勾选、取消再勾选，两个列表均同步 1、2 项。取消无写入，返回批量入口。",
+    "error": "空替换禁止保存。过滤或选项失效后清除选择与入口，焦点返回复选框另有组件回归。",
+    "related": [
+      {
+        "scope": "batch-selection-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.318Z",
+        "light": {
+          "image": "725948c5457da81a",
+          "focused": 15
+        },
+        "dark": {
+          "image": "0cf11382644a7457",
+          "focused": 15
+        }
+      }
+    ]
   },
   {
     "scope": "batch-selection-assets",
@@ -7874,56 +7889,86 @@
   {
     "scope": "batch-replace",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T06:03:16.692Z",
+    "capturedAt": "2026-12-21T15:08:53.321Z",
     "light": {
-      "image": "2726d6fde4629eb7",
+      "image": "100ee8481c364da5",
       "focused": 18
     },
     "dark": {
-      "image": "bdb166806acdc0a3",
+      "image": "2541a1e37b371b6f",
       "focused": 18
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "e6827f1106c7f8ae"
+      "src/pages/FieldworkBatchFields.tsx": "eda276e83c0cac38"
     },
-    "keyboard": "空格选择人物和角色，展开替换摘要，Esc 后放弃并返回稿件网格。",
-    "error": "空替换不能保存，移除的角色按稿件列出，放弃后保留原角色。"
+    "keyboard": "Space 选人物与角色。Enter 收起差异，移除仍提示。Space 展开逐份对照，Esc 丢弃后两个角色均保留。",
+    "error": "空替换不可保存。只移除角色只显示角色行。整批追加后撤销、重做，退出应用重开核对名单。",
+    "related": [
+      {
+        "scope": "batch-manuscripts",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.332Z",
+        "light": {
+          "image": "800f0968ebc85c75",
+          "focused": 18
+        },
+        "dark": {
+          "image": "1fc74d1dd895c491",
+          "focused": 18
+        }
+      }
+    ]
   },
   {
     "scope": "batch-conflict",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T05:39:54.903Z",
+    "capturedAt": "2026-12-21T15:08:53.314Z",
     "light": {
-      "image": "43f439af3de48e92",
+      "image": "35f24e740c1954da",
       "focused": 2
     },
     "dark": {
-      "image": "738c514c383d3674",
+      "image": "e4fc5c1dfead7374",
       "focused": 2
     },
     "files": {
-      "src/pages/FieldworkBatchDialog.tsx": "44f6b30558c3de1c"
+      "src/pages/FieldworkBatchDialog.tsx": "6f1d1e3ef332ec8d"
     },
-    "keyboard": "冲突后焦点移至重新读取，保留地点草稿，核对页脚键盘焦点。",
-    "error": "保存前改写第二份资料，整批拒绝，重新读取后重新提交。丢失回复与首次查询后只查原操作号。"
+    "keyboard": "旧修订提交失败，焦点落在重新读取。重读后草稿保持，逐份表格重算。",
+    "error": "隔离项目并发修改一份资料，整批拒写，旧对照隐藏。模拟丢回执，查询原操作后恢复。"
   },
   {
     "scope": "batch-place",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T05:20:52.023Z",
+    "capturedAt": "2026-12-21T15:08:53.343Z",
     "light": {
-      "image": "7b90e1e3dcb14bf0",
-      "focused": 15
+      "image": "2edb83f2a6c54a38",
+      "focused": 16
     },
     "dark": {
-      "image": "a125418962e3c27b",
-      "focused": 15
+      "image": "16d356d02c98c979",
+      "focused": 16
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork-batch.css": "78a16959be10843f"
+      "src/styles/pages/desktop-fieldwork-batch.css": "0164b5d6cc6bce17"
     },
-    "keyboard": "放大字号检查地点与经纬度焦点，页面内滚动后页脚仍可用。",
-    "error": "非法日期与缺失经度禁用保存，修正后可以保存。"
+    "keyboard": "聚焦地点输入框，检查两套主题、三列变化表以及固定保存和取消操作。",
+    "error": "无效日期、坐标不全均禁用保存。闰日和零纬度可保存。重开后资料语言、日期、地点和坐标一致。",
+    "related": [
+      {
+        "scope": "batch-assets",
+        "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
+        "capturedAt": "2026-12-21T15:08:53.327Z",
+        "light": {
+          "image": "3330bd9efd16d371",
+          "focused": 16
+        },
+        "dark": {
+          "image": "7499cefda3481a31",
+          "focused": 16
+        }
+      }
+    ]
   },
   {
     "scope": "rule-schemes",

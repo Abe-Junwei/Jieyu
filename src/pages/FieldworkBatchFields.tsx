@@ -1,7 +1,7 @@
 import '../styles/pages/desktop-fieldwork.css';
 import { matchesLanguage } from '../desktop/languagePaths';
 import { useState } from 'react';
-import { t, tf, type Locale, useLocale } from '../i18n';
+import { t, type Locale, useLocale } from '../i18n';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
 import {
   fields,
@@ -12,7 +12,6 @@ import {
   type Draft,
   type Field,
   type Options,
-  type Preview,
 } from './fieldworkBatchDraft';
 export function fieldTitle(locale: Locale, key: Field) {
   const keys = {
@@ -180,39 +179,5 @@ export function FieldworkBatchFields(props: Props) {
         );
       })}
     </>
-  );
-}
-export function BatchSummary({ preview, names }: { preview: Preview; names: Map<string, string> }) {
-  const locale = useLocale();
-  const changed = preview.changes.length;
-  if (preview.error)
-    return (
-      <p role="alert">
-        {names.get(preview.target ?? '')} {preview.field && fieldTitle(locale, preview.field)}{' '}
-        {t(locale, `app.batch.${preview.error}`)}
-      </p>
-    );
-  return (
-    <details>
-      <summary>{tf(locale, 'app.batch.impact', { changed, same: names.size - changed })}</summary>
-      {preview.changes.map((row) => (
-        <p key={row.id}>
-          <strong>{names.get(row.id)}</strong> ·{' '}
-          {row.fields.map((key) => fieldTitle(locale, key)).join(' / ')}
-          {row.removedPeople.length > 0 && (
-            <>
-              <br />
-              {t(locale, 'app.batch.removed')} {row.removedPeople.join(' / ')}
-            </>
-          )}
-          {row.removedRoles.length > 0 && (
-            <>
-              <br />
-              {t(locale, 'app.batch.removedRoles')} {row.removedRoles.join(' / ')}
-            </>
-          )}
-        </p>
-      ))}
-    </details>
   );
 }

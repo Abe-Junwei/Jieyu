@@ -200,7 +200,14 @@ export function batchFailure(
 export type Preview = {
   field?: Field | undefined;
   input?: BatchInput;
-  changes: { id: string; removedPeople: string[]; removedRoles: string[]; fields: Field[] }[];
+  changes: {
+    before: Row;
+    after: Row;
+    id: string;
+    removedPeople: string[];
+    removedRoles: string[];
+    fields: Field[];
+  }[];
   error?: 'missing' | 'invalid' | 'incomplete';
   target?: string;
 };
@@ -231,7 +238,7 @@ export function previewBatch(data: BatchRead, draft: Draft, options: Options): P
       const diff = activeFields(draft).filter(
         (field) => fieldKey(row, field) !== fieldKey(after, field),
       );
-      changes.push({ id: row.id, removedPeople, removedRoles, fields: diff });
+      changes.push({ before: row, after, id: row.id, removedPeople, removedRoles, fields: diff });
     }
     return { input, changes };
   } catch (e) {

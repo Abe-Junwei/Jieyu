@@ -45,7 +45,7 @@ it('counts only actual changes and omits kept fields and their term revisions', 
   draft.languages = ['l'];
   draft.genres = ['g'];
   const preview = previewBatch(data, draft, options);
-  expect(preview.changes).toEqual([
+  expect(preview.changes).toMatchObject([
     { id: 'b', removedPeople: [], removedRoles: [], fields: ['languages'] },
   ]);
   expect(preview.input?.termRevisions).toEqual({});

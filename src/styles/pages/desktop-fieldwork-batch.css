@@ -77,3 +77,34 @@
     grid-row: 1/3;
   }
 }
+.batch-diff {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+.batch-diff caption {
+  font-weight: 600;
+  text-align: start;
+}
+.batch-diff th,
+.batch-diff td {
+  padding: 6px 6px 6px 0;
+  vertical-align: top;
+  text-align: start;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.batch-diff th:first-child {
+  width: 27%;
+}
+.batch-role-owner {
+  display: block;
+  font-weight: 400;
+}
+.batch-removed {
+  color: var(--state-warning-text);
+}
+.batch-added {
+  color: var(--state-success-text);
+}

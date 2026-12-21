@@ -82,9 +82,13 @@ if (
         const save = dialog.getByRole('button', { name: /^(保存|Save)$/ });
         async function selectBoth() {
           await expect(checks).toHaveCount(2);
-          await expect(open).toBeDisabled();
+          await expect(open).toHaveCount(0);
           await checks.first().press('Space');
           await expect(checks.first()).toBeChecked();
+          await expect(open).toContainText('1');
+          await checks.first().press('Space');
+          await expect(open).toHaveCount(0);
+          await checks.first().check();
           await checks.last().check();
           await expect(open).toContainText('2');
           const dashboard = page.locator('.desktop-dashboard');
@@ -132,12 +136,18 @@ if (
         await selectBoth();
         await people.selectOption('replace');
         await dialog.getByRole('checkbox').first().check();
-        await dialog.locator('details').last().locator('summary').click();
-        await expect(dialog.locator('details').last().locator('p')).toHaveCount(2);
-        await expect(dialog.locator('details').last().locator('p').first()).toContainText(
-          /移除角色|Remove roles/,
-        );
-        await dialog.locator('details').last().locator('p').last().scrollIntoViewIfNeeded();
+        const tables = dialog.getByRole('table');
+        const impact = dialog.locator('details').last().locator('summary');
+        await expect(tables).toHaveCount(2);
+        await expect(tables.first().getByRole('columnheader')).toHaveCount(3);
+        await expect(tables.first().getByRole('rowheader')).toHaveCount(1);
+        await expect(tables.first().getByRole('rowheader')).toContainText('River');
+        await expect(tables.first().getByRole('cell').last()).toHaveText(/未填写|Empty/);
+        await impact.press('Enter');
+        await expect(tables).toHaveCount(0);
+        await expect(dialog.getByText(/移除角色|Remove roles/).first()).toBeVisible();
+        await impact.press('Space');
+        await tables.last().scrollIntoViewIfNeeded();
         await capturePanelThemes(dialog, 'batch-replace');
         await page.keyboard.press('Escape');
         await dialog.getByRole('button', { name: /^(丢弃修改|Discard changes)$/ }).click();
@@ -179,6 +189,7 @@ if (
         await save.click();
         const reload = dialog.getByRole('button', { name: /重新读取|Reload/i });
         await expect(reload).toBeFocused();
+        await expect(tables).toHaveCount(0);
         await expect(reload).toBeInViewport();
         await expect(dialog.getByRole('alert')).toBeInViewport();
         await expect(field).toHaveValue('North bank');
@@ -189,10 +200,10 @@ if (
         await expect(field).toHaveValue('North bank');
         await field.focus();
         await capturePanelThemes(dialog, 'batch-place');
-        const impact = dialog.locator('details').last().locator('summary');
-        await impact.click();
+        await expect(tables).toHaveCount(2);
         await expect(impact).toContainText(/2/);
-        await dialog.locator('details').last().locator('p').last().scrollIntoViewIfNeeded();
+        await expect(tables.last().getByText('North bank')).toBeVisible();
+        await tables.last().scrollIntoViewIfNeeded();
         await capturePanelThemes(dialog, 'batch-assets');
         await interruptSave(app, 'after', 'fieldwork.batch');
         await save.click();

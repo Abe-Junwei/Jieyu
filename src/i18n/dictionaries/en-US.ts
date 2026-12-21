@@ -1161,6 +1161,12 @@ export const enUSDictionary = {
   'app.batch.incomplete':
     'Complete the selected fields. Add and Replace require at least one selection.',
   'app.batch.invalid': 'Check the dates, date ranges and coordinates.',
+  'app.batch.field': 'Field',
+  'app.batch.before': 'Before',
+  'app.batch.after': 'After',
+  'app.batch.added': 'Added',
+  'app.batch.removedValue': 'Removed',
+  'app.batch.role': 'Role',
   'app.batch.impact': '{changed} will change, {same} unchanged',
   'app.batch.removed': 'Remove people',
   'app.batch.removedRoles': 'Remove roles',
