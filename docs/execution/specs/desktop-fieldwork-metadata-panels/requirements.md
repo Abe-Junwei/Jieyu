@@ -66,6 +66,8 @@ source_of_truth: desktop-fieldwork-metadata-panels-spec
 
 ### f2c 共用语段转换
 
+按 [ADR-0198](../../../adr/0198-no-layer-access-rights.md)，层属性与转换界面不提供访问等级、继承选项或冲突提示。清退旧层级设置入口，保留其他对象的保护。
+
 按 [ADR-0197](../../../adr/0197-orthography-shared-units.md) 执行，尚未实施。
 
 - [ ] 项目正字法页管理单向规则、桥必填字段和样例，区分草稿与启用。显示预期及实际结果，方向冲突和必填缺项就近提示。
