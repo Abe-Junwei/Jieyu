@@ -161,6 +161,7 @@ export function fillEmptyTranscriptionFromTokens(units: WordHost[]): void {
 }
 
 export function attachEafWordTiers(input: {
+  unmappedTierIds: string[];
   doc: Document;
   units: WordHost[];
   extraUnits: WordHost[][];
@@ -210,6 +211,7 @@ export function attachEafWordTiers(input: {
   for (const wordTier of input.wordTierEntries) {
     for (const child of input.childOfWordTier.get(wordTier.tierId) ?? []) {
       const isMorph = isEafMorphTier(child);
+      let reportedCollision = false;
       for (const ann of child.anns) {
         const hostId = isMorph ? hostAnnotationId(ann, wordTier.anns) : ann.annotationRef;
         if (!filled(hostId) || ann.text.trim().length === 0) continue;
@@ -242,6 +244,9 @@ export function attachEafWordTiers(input: {
           const current = glossByWordAnnId.get(hostId) ?? {};
           if (current[lang] === undefined) {
             glossByWordAnnId.set(hostId, { ...current, [lang]: ann.text });
+          } else if (current[lang] !== ann.text && !reportedCollision) {
+            input.unmappedTierIds.push(child.tierId);
+            reportedCollision = true;
           }
           continue;
         }

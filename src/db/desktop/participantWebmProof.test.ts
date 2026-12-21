@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { tempFolder } from './historyCoverage.fixture';
 import { setup, webm } from './participantWebmProof.fixture';
-import { describeAssetCandidate } from './projectAssetCandidates';
+import { describeAssetCandidate, prepareAssetCandidate } from './projectAssetCandidates';
+import { assetPreviewDuration } from '../../desktop/mediaQualification';
 import { assetContentFile } from './projectAssetContent';
 import { createDefinition } from './customFields';
 import { manuscriptSource } from './manuscriptSource';
@@ -188,5 +189,79 @@ it.each([true, false])(
       durationSec: null,
     });
     expect(f.db.prepare('SELECT 1 FROM media WHERE sha256=?').get(interval.sha256)).toBeUndefined();
+  },
+);
+
+it.each([
+  ['voice.wav', 'ready'],
+  ['silent.mp4', 'ready-video-only'],
+] as const)(
+  'saves qualified %s as whole-file evidence when media fields are required',
+  async (name, status) => {
+    const bytes = Buffer.from('synthetic ' + name);
+    const { f, scope, save, step, read, interval } = setup(false, bytes);
+    const source = join(tempFolder('qualified-proof-'), name);
+    writeFileSync(source, bytes);
+    const candidateId = await prepareAssetCandidate(
+      scope,
+      source,
+      () => true,
+      async () => ({ status, durationSec: 2 }),
+    );
+    const preview = () => describeAssetCandidate(f.db, scope, candidateId);
+    expect(preview().mediaQualification).toEqual({ status, durationSec: 2 });
+    createDefinition(f.db, {
+      targetType: 'media',
+      name: { zh: '录制人' },
+      fieldType: 'text',
+      required: true,
+    });
+    expect(assetPreviewDuration(preview())).toBeUndefined();
+    const proof = { sha256: interval.sha256, startMs: null, endMs: null };
+    const { id } = await save({
+      ...proof,
+      assetId: candidateId,
+      local: { kind: 'new', candidateId, displayName: name, sourceText: null },
+    });
+    const assetId = read(id).data.evidence[0]!.assetId;
+    await step('undo');
+    expect(read().assets.some((row) => row.id === assetId)).toBe(false);
+    await step('redo');
+    f.reopen();
+    expect(read(id).data.evidence).toEqual([{ ...proof, assetId }]);
+    const content = assetContentFile(f.db, assetId);
+    expect(content).toMatchObject({ file: { kind: 'attachment' }, durationSec: null });
+    expect(readFileSync(join(f.folder, content.relpath))).toEqual(bytes);
+    expect(f.db.prepare('SELECT 1 FROM media WHERE sha256=?').get(interval.sha256)).toBeUndefined();
+    expect(
+      f.db.prepare('SELECT category FROM asset_sensitivity WHERE asset_id=?').get(assetId),
+    ).toEqual({ category: 'consent' });
+  },
+);
+
+it.each([true, false])(
+  'only downgrades a qualified asset when registration is needed (existing=%s)',
+  async (existing) => {
+    const { f, scope, source, add } = setup();
+    const prepare = () =>
+      prepareAssetCandidate(
+        scope,
+        source,
+        () => true,
+        async () => ({ status: 'ready', durationSec: 2 }),
+      );
+    const original = existing ? add(await prepare()) : null;
+    createDefinition(f.db, {
+      targetType: 'media',
+      name: { zh: '录制人' },
+      fieldType: 'text',
+      required: true,
+    });
+    const { id } = add(await prepare());
+    f.reopen();
+    const { asset } = f.call<AssetSnapshot>('assets.get', { assetId: id });
+    expect(asset.media_id).toBe(original?.media_id ?? null);
+    expect(asset.media_qualification_status).toBe(existing ? 'ready' : null);
+    expect(assetContentFile(f.db, id).file.kind).toBe(existing ? 'media' : 'attachment');
   },
 );

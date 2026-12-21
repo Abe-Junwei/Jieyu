@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { expect, it } from 'vitest';
 import { restoreDailyBackup, saveDailyProjectBackup } from './dailyBackup';
-import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
+import { grantExchangePath } from '../../desktop/exchangePathGrant';
+import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { fixture, tempFolder } from './historyCoverage.fixture';
 import { openProject } from './openProject';
 import { participantData } from './participantRead';
@@ -213,4 +214,77 @@ it('excludes pending and undone proofs from project packages without breaking re
   );
   f.call('history.redo', f.request(f.projectScope, 'redo', randomUUID()));
   expect(verifyProofs(f.db, f.folder, id)).toEqual(expected);
+});
+
+it('defers a sensitive purge until a shared LIFT picture can survive undo and redo', async () => {
+  const f = fixture();
+  const picture = originals[0]!;
+  const id = await save(f, [(await prepareProofs(f))[0]!]);
+  const { assetId } = participantData(f.db, id).evidence[0]!;
+  await save(f, [], id);
+  const edit = () => {
+    const { asset } = readAssetUses(f.db, assetId).snapshot;
+    return {
+      assetId,
+      operationId: randomUUID(),
+      assetExpectedRevision: asset.metadata_revision,
+      assetExpectedGeneration: asset.lifecycle_generation,
+    };
+  };
+  f.call('assets.delete', edit());
+  f.reopen();
+  const dir = tempFolder('lift-picture-');
+  const file = join(dir, 'words.lift');
+  writeFileSync(join(dir, picture.name), picture.bytes);
+  writeFileSync(
+    file,
+    '<lift version="0.13"><entry id="e1"><lexical-unit><form lang="und"><text>word</text></form></lexical-unit><sense id="s1"><illustration href="signed.png"/><definition><form lang="und"><text>meaning</text></form></definition></sense></entry></lift>',
+  );
+  expect(
+    f.call('exchange.importFile', {
+      grantId: grantExchangePath(f.sessionId, file, 'import'),
+      operationId: randomUUID(),
+    }),
+  ).toMatchObject({ written: 1 });
+  const shared = () =>
+    f.db
+      .prepare(
+        'SELECT id FROM project_assets WHERE id<>? AND file_id=(SELECT file_id FROM project_assets WHERE id=?)',
+      )
+      .get(assetId, assetId) as { id: string } | undefined;
+  const alias = shared()!;
+  expect(alias).toBeDefined();
+  const purge = () =>
+    callDesktopSession(f.sessionId, 'assets.purge', edit(), async () => {
+      throw Error('shared file must stay');
+    });
+  expect(f.call('assets.previewPurge', { assetId })).toMatchObject({
+    canPurge: false,
+    blocker: 'held',
+  });
+  await expect(purge()).rejects.toThrow('asset purge blocked');
+  f.call('history.undo', f.request(f.projectScope, 'undo', randomUUID()));
+  expect(shared()).toBeUndefined();
+  expect(f.call('assets.previewPurge', { assetId })).toMatchObject({
+    canPurge: false,
+    blocker: 'held',
+  });
+  f.call('history.redo', f.request(f.projectScope, 'redo', randomUUID()));
+  expect(shared()).toEqual(alias);
+  f.reopen();
+  expect(await purge()).toMatchObject({ state: 'purged', fileRemoved: false });
+  f.call('assets.link', {
+    assetId: alias.id,
+    assetExpectedRevision: readAssetUses(f.db, alias.id).snapshot.asset.metadata_revision,
+    target: { kind: 'manuscript', id: f.a.scope.slice(11) },
+    operationId: randomUUID(),
+  });
+  f.reopen();
+  expect(
+    f.db.prepare('SELECT category FROM asset_sensitivity WHERE asset_id=?').get(alias.id),
+  ).toEqual({ category: 'consent' });
+  expect(() => exportDesktopManuscriptJyt(f.db, [f.a.scope.slice(11)])).toThrow(
+    'restricted original',
+  );
+  expect(f.db.pragma('foreign_key_check')).toEqual([]);
 });

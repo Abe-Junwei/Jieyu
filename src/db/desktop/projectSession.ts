@@ -96,7 +96,7 @@ export function openDesktopSession(
     ensureProjectIdentity(project.db, folder, fieldValues);
     detachRecordingTextParents(project.db);
   } catch (error) {
-    project.close();
+    project.close('retire');
     throw error;
   }
   const backupSkipped = skippedBackup(project, folder, backup);
@@ -122,7 +122,7 @@ export function openPreparedDesktopSession(
     ensureProjectIdentity(prepared.db, folder);
     detachRecordingTextParents(prepared.db);
   } catch (error) {
-    prepared.close();
+    prepared.close('retire');
     throw error;
   }
   const backupSkipped = skippedBackup(prepared, folder, backup);
@@ -235,7 +235,7 @@ export function reopenDesktopSession(sessionId: string): void {
     try {
       detachRecordingTextParents(project.db);
     } catch (error) {
-      project.close();
+      project.close('retire');
       throw error;
     }
     sessionEpoch += 1;

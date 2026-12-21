@@ -34,6 +34,16 @@ export async function runProjectTask<T>(work: () => T): Promise<T> {
   }
 }
 
+// A replacement window has no renderer state. Wait for the previous window's
+// release, then hand it the retry target without running startup on a closed DB.
+export async function runStartupProjectTask<T>(work: () => T) {
+  if (flight) await flight.result;
+  const live = liveDesktopSession();
+  if (live && desktopSessionClosing())
+    return { status: 'release-pending' as const, sessionId: live.sessionId };
+  return runProjectTask(work);
+}
+
 export function projectTask<A extends unknown[], T>(handler: (...args: A) => T) {
   return (...args: A) => runProjectTask(() => handler(...args));
 }

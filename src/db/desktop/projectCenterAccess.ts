@@ -42,7 +42,7 @@ function access<T>(
     return run(db, null);
   } finally {
     db?.close();
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'temporary');
   }
 }
 /**
@@ -198,6 +198,6 @@ async function purgeProjectCenterAsset(
     return null;
   } finally {
     db?.close();
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'temporary');
   }
 }

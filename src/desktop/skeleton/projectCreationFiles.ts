@@ -233,7 +233,7 @@ export class CreationFiles {
       this.save(loc.intent, record);
       return run();
     } finally {
-      releaseProjectLock(loc.folder);
+      releaseProjectLock(loc.folder, 'temporary');
     }
   }
   terminal(input: ConfiguredProjectInput): CreationTerminal['state'] | null {

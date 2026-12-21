@@ -1,4 +1,5 @@
 import type { CloseEditor } from '../desktop/projectClose';
+import { DesktopProjectCloseDialog } from './DesktopProjectCloseDialog';
 import { DesktopProjectClose } from './DesktopProjectClose';
 import { useRef } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -103,6 +104,15 @@ export function DesktopProjectSidebar({
               if (document.activeElement !== overviewButton.current) infoButton.current?.focus();
             });
           }}
+        />
+      )}
+      {model.recent.release && (
+        <DesktopProjectCloseDialog
+          state={{
+            phase: model.recent.busy ? 'closing' : model.recent.release.phase,
+            title: t(locale, 'app.home.currentProject'),
+          }}
+          onAction={() => void model.recent.retryRelease()}
         />
       )}
       {featureFlags.desktopProjectCloseEnabled && (

@@ -322,7 +322,10 @@ if (enabled)
         const confirm = view.getByRole('button', { name: /^(确认改派|Confirm reassignment)$/ });
         await expect(confirm).toBeVisible();
         await capturePanelThemes(conflict, 'interlocutor-reassign');
+        // The portal can paint before the focus trap starts handling Escape.
+        await expect(conflict.getByRole('button', { name: /^(取消|Cancel)$/ })).toBeFocused();
         await view.keyboard.press('Escape');
+        await expect(conflict).toBeHidden();
         await check(0, [ada]);
         await expect(entry(ada)).toBeFocused();
         await entry(ada).click();

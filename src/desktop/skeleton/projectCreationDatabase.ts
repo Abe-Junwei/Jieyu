@@ -111,7 +111,7 @@ export function inspectCreationDatabase(
         throw new Error('creation result conflicts');
       return { state: 'committed', result };
     } finally {
-      project.close();
+      project.close('temporary');
     }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
