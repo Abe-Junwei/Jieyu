@@ -36,6 +36,32 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+.metadata-groups .metadata-source > select {
+  flex: 1 1 11em;
+  min-width: 0;
+}
+.metadata-groups .metadata-source > :is(strong, span) {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: flex-start;
+}
+.metadata-groups :is(.metadata-source, .asset-language-row) {
+  justify-content: flex-end;
+}
+.metadata-groups .metadata-actions {
+  gap: 8px;
+}
+.metadata-groups .metadata-actions:empty {
+  display: none;
+}
+.metadata-groups .form-disclosure-body > .panel-button {
+  justify-self: end;
+}
+.material-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
 .metadata-capture {
   margin: 0;
   padding: 0;

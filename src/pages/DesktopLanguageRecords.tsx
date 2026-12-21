@@ -167,7 +167,6 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                 <PanelButton
                   disabled={!!editing}
                   variant="subtle"
-                  size="compact"
                   icon="Plus"
                   id={'observation-' + k}
                   onClick={() => open(k)}

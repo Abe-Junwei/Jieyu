@@ -330,6 +330,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const rosterEnabled =
         locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';
       const roster = (scope: typeof asset) => scope.locator('.metadata-groups');
+      const checkActions = async (fields: typeof asset) => {
+        const rows = fields.locator('.metadata-source:visible, .metadata-actions:visible');
+        const offsets = await rows.evaluateAll((items) =>
+          items.flatMap((row) => {
+            const action = row.querySelector(':scope > button:last-child');
+            if (!action) return [];
+            const rect = action.getBoundingClientRect();
+            return [
+              Math.abs(rect.right - row.getBoundingClientRect().right),
+              Math.max(0, row.scrollWidth - row.clientWidth),
+            ];
+          }),
+        );
+        expect(offsets.length).toBeGreaterThan(0);
+        expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
+      };
       if (rosterEnabled) {
         const fields = roster(asset);
         await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
@@ -341,6 +357,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const role = fields.getByRole('combobox', { name: 'Material role' });
         await role.selectOption('speaker');
         await role.selectOption('translator');
+        await checkActions(fields);
+        await fields
+          .locator('.material-person')
+          .evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await capturePanelThemes(asset, 'material-actions');
+        await fields.evaluate((el) => (el.style.maxWidth = '300px'));
+        await checkActions(fields);
+        await capturePanelThemes(asset, 'material-actions-wrap');
+        await fields.evaluate((el) => el.style.removeProperty('max-width'));
         const genre = fields.getByRole('combobox', { name: 'Genre', exact: true });
         await genre.fill('Narrative');
         expect((await genre.boundingBox())!.width).toBeGreaterThan(240);
@@ -364,13 +389,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (rosterEnabled) {
         const fields = roster(dialog);
         await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
-        await fields.getByRole('button', { name: 'Delete unused term' }).press('Enter');
+        const management = fields.getByRole('button', { name: 'Delete unused term' });
+        await management.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await capturePanelThemes(dialog, 'material-management');
+        await management.press('Enter');
         const remove = page.getByRole('dialog', { name: 'Delete unused term' });
         await remove.getByRole('combobox').selectOption({ index: 1 });
         await remove.getByRole('button', { name: 'Delete term', exact: true }).click();
         await expect(remove.getByRole('alert')).toBeVisible();
         await capturePanelThemes(remove, 'material-correction');
         await remove.getByRole('button', { name: 'Cancel' }).click();
+        await checkActions(fields);
+        await expect(fields.getByRole('button', { name: 'From source' })).toHaveCSS(
+          'padding-right',
+          '12px',
+        );
         await fields.getByRole('button', { name: 'From source' }).press('Enter');
         const previewDialog = page.getByRole('dialog', { name: 'From source' });
         await previewDialog.getByRole('checkbox', { name: /River/ }).check();
@@ -400,6 +433,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await previewDialog.getByRole('button', { name: 'Add to draft' }).click();
         await expect(fields).toContainText('River');
+        await fields
+          .getByRole('button', { name: 'From source' })
+          .evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await checkActions(fields);
         await capturePanelThemes(dialog, 'material-manuscript');
         await dialog.getByRole('button', { name: 'Save', exact: true }).click();
       } else await page.keyboard.press('Escape');

@@ -159,7 +159,7 @@ function Editor({
               </PanelButton>
             </div>
             {target.kind === 'manuscript' && (
-              <div className="metadata-source">
+              <div className="metadata-actions">
                 {(['source', 'timeline'] as const)
                   .filter((origin) =>
                     origin === 'source'
@@ -169,7 +169,6 @@ function Editor({
                   .map((origin) => (
                     <PanelButton
                       variant="subtle"
-                      size="compact"
                       key={origin}
                       disabled={locked}
                       onClick={() => void load(origin)}
@@ -180,12 +179,16 @@ function Editor({
               </div>
             )}
             {draft.people.map((row) => (
-              <section key={row.personId} aria-label={person(row.personId)}>
+              <section
+                className="material-person"
+                key={row.personId}
+                aria-label={person(row.personId)}
+              >
                 <div className="metadata-source">
                   <strong>{person(row.personId)}</strong>
                   <PanelButton
                     size="compact"
-                    variant="ghost"
+                    variant="subtle"
                     aria-label={tf(locale, 'app.material.remove', { name: person(row.personId) })}
                     disabled={locked}
                     onClick={() => update({ people: draft.people.filter((p) => p !== row) })}

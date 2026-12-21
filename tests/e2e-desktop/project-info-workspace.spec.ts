@@ -751,6 +751,16 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const count = groups.locator('input[name=speaker_count_l1]');
             const add = groups.locator('#observation-population');
             await expect(count).toHaveCount(0);
+            await expect(add).toHaveCSS('height', '32px');
+            await expect(add).toHaveCSS('padding-right', '12px');
+            expect(
+              await add.evaluate((el) =>
+                Math.abs(
+                  el.parentElement!.getBoundingClientRect().right -
+                    el.getBoundingClientRect().right,
+                ),
+              ),
+            ).toBeLessThan(1);
             await add.press('Enter');
             await expect(groups.locator('input[type=number]').first()).toBeFocused();
             await expect(add).toBeDisabled();

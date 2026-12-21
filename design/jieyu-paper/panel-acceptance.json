@@ -6961,21 +6961,21 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "capture-form",
+    "scope": "material-actions",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T16:34:06.058Z",
+    "capturedAt": "2026-12-21T23:31:01.668Z",
     "light": {
-      "image": "05ef7110b2e2ef1f",
-      "focused": 14
+      "image": "1446221a68d78464",
+      "focused": 19
     },
     "dark": {
-      "image": "db21e349f6106add",
-      "focused": 14
+      "image": "58187a1e4ef45eb3",
+      "focused": 19
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "d1c077ada183d0f0"
+      "src/styles/pages/desktop-fieldwork.css": "90bb61e9a526d54b"
     },
-    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
+    "keyboard": "字段操作使用紧凑轻底按钮，区块操作使用常规轻底按钮。140% 字号和收窄至 300px 时检查换行与右对齐。",
     "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
@@ -7035,6 +7035,58 @@
         "dark": {
           "image": "90b5fb21237036e5",
           "focused": 8
+        }
+      },
+      {
+        "scope": "capture-form",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T16:34:06.058Z",
+        "light": {
+          "image": "05ef7110b2e2ef1f",
+          "focused": 14
+        },
+        "dark": {
+          "image": "db21e349f6106add",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "material-actions-wrap",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.670Z",
+        "light": {
+          "image": "bba6fb3fdd3fbbfb",
+          "focused": 19
+        },
+        "dark": {
+          "image": "e81f9ff47a7c5c4e",
+          "focused": 19
+        }
+      },
+      {
+        "scope": "material-manuscript",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.677Z",
+        "light": {
+          "image": "7e67deb6c63fcf87",
+          "focused": 20
+        },
+        "dark": {
+          "image": "1f3077382894d780",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.679Z",
+        "light": {
+          "image": "85172140e9379b0a",
+          "focused": 12
+        },
+        "dark": {
+          "image": "860d812f7cdc6883",
+          "focused": 12
         }
       }
     ]
@@ -8048,19 +8100,19 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T16:34:06.062Z",
+    "capturedAt": "2026-12-21T23:31:01.677Z",
     "light": {
-      "image": "5e15429860fef600",
+      "image": "7e67deb6c63fcf87",
       "focused": 20
     },
     "dark": {
-      "image": "931cec226f97400a",
+      "image": "1f3077382894d780",
       "focused": 20
     },
     "files": {
-      "src/pages/MaterialFields.tsx": "3470d000060fe5e7"
+      "src/pages/MaterialFields.tsx": "ff76b125881d1001"
     },
-    "keyboard": "展开来源与说明，跨页回焦。预览来源并用键盘选择人物及角色，保存后切换语言重开。",
+    "keyboard": "键盘快速建人、增补角色、预览来源，再按角色加入草稿。操作对齐正文右侧，窄栏换行保留右边界。",
     "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
     "related": [
       {
@@ -8113,6 +8165,32 @@
         "dark": {
           "image": "74d62bac7d73fc52",
           "focused": 12
+        }
+      },
+      {
+        "scope": "material-actions",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.668Z",
+        "light": {
+          "image": "1446221a68d78464",
+          "focused": 19
+        },
+        "dark": {
+          "image": "58187a1e4ef45eb3",
+          "focused": 19
+        }
+      },
+      {
+        "scope": "material-actions-wrap",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.670Z",
+        "light": {
+          "image": "bba6fb3fdd3fbbfb",
+          "focused": 19
+        },
+        "dark": {
+          "image": "e81f9ff47a7c5c4e",
+          "focused": 19
         }
       }
     ]
@@ -8233,20 +8311,35 @@
   {
     "scope": "material-correction",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T04:45:09.323Z",
+    "capturedAt": "2026-12-21T23:31:01.673Z",
     "light": {
-      "image": "4cf35a3d40812397",
+      "image": "1edb4c40b018e1b7",
       "focused": 3
     },
     "dark": {
-      "image": "6ca17656d039b661",
+      "image": "d1213a608b88d35e",
       "focused": 3
     },
     "files": {
-      "src/pages/MaterialTermRemoval.tsx": "8e052b21b04280b6"
+      "src/pages/MaterialTermRemoval.tsx": "2df96059bf9a37fb"
     },
-    "keyboard": "Enter 打开独立删除，核对选择、删除和取消的焦点。",
-    "error": "删除来源仍在使用的体裁时显示错误，返回并保存文稿草稿。"
+    "keyboard": "词项管理入口靠右。回车打开删除未使用的词项，取消返回，受保护词项删除失败仍可取消。",
+    "error": "删除来源仍在使用的体裁时显示错误，返回并保存文稿草稿。",
+    "related": [
+      {
+        "scope": "material-management",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-21T23:31:01.675Z",
+        "light": {
+          "image": "c87adcfdf4f8a94f",
+          "focused": 15
+        },
+        "dark": {
+          "image": "e770f06304b0c54e",
+          "focused": 15
+        }
+      }
+    ]
   },
   {
     "scope": "batch-selection-manuscripts",
@@ -8756,20 +8849,20 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "94f50b5d39e06515"
+      "src/pages/DesktopLanguageRecords.tsx": "b20b131a8639cf57"
     },
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:32:47.582Z",
+    "capturedAt": "2026-12-21T23:30:05.890Z",
     "light": {
-      "image": "bc8964727631336d",
+      "image": "591402869b0da762",
       "focused": 17
     },
     "dark": {
-      "image": "85e14fe74767446a",
+      "image": "2ed2247f26cf70f0",
       "focused": 17
     },
-    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
+    "keyboard": "四组在正文首行右侧提供添加记录，常规按钮 32px，左右内距 12px。键盘进入编辑、取消后恢复滚动与焦点。",
     "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
     "related": [
       {
@@ -8801,39 +8894,39 @@
       {
         "scope": "info-usage-editor",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.577Z",
+        "capturedAt": "2026-12-21T23:30:05.886Z",
         "light": {
-          "image": "9edc67813f7271fd",
+          "image": "8780f5f5a6d2c2eb",
           "focused": 17
         },
         "dark": {
-          "image": "86ace5c96817923b",
+          "image": "1365cd4b68b717ee",
           "focused": 17
         }
       },
       {
         "scope": "info-edit-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.574Z",
+        "capturedAt": "2026-12-21T23:30:05.884Z",
         "light": {
-          "image": "3e38eb69bc34bd85",
+          "image": "5fc3654e71572036",
           "focused": 10
         },
         "dark": {
-          "image": "97e13f095f026c62",
+          "image": "f19be5f618d5574c",
           "focused": 10
         }
       },
       {
         "scope": "info-usage-narrow",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T16:32:47.579Z",
+        "capturedAt": "2026-12-21T23:30:05.888Z",
         "light": {
-          "image": "5d6900c6c3a78dbc",
+          "image": "9318007820c5ecbc",
           "focused": 8
         },
         "dark": {
-          "image": "46ffc37230d0a138",
+          "image": "59dec4cf4fe31e2c",
           "focused": 8
         }
       }
