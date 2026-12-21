@@ -60,7 +60,7 @@ function People({ rows }: { rows: ParticipantRow[] | null | undefined }) {
 }
 const artwork = (scene: string) => document.querySelectorAll(`[data-qing-empty="${scene}"]`);
 
-it('keeps the existing create action and removes both layouts during creation', () => {
+it.each([0, 1])('opens creation from action %i and removes both empty layouts', (index) => {
   const view = render(page(<People rows={undefined} />));
   expect(artwork('people')).toHaveLength(0);
   view.rerender(page(<People rows={null} />));
@@ -69,7 +69,9 @@ it('keeps the existing create action and removes both layouts during creation', 
   expect(artwork('people')).toHaveLength(0);
   view.rerender(page(<People rows={[]} />));
   expect(artwork('people')).toHaveLength(2);
-  fireEvent.click(screen.getByRole('button', { name: '新建' }));
+  const actions = screen.getAllByRole('button', { name: '新建参与者' });
+  expect(actions).toHaveLength(2);
+  fireEvent.click(actions[index]!);
   expect(artwork('people')).toHaveLength(0);
 });
 
