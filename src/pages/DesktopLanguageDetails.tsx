@@ -53,7 +53,7 @@ export function ProfileFields({
   const valueFor = (field: string) => {
     if (field === 'abbreviation') return language.profile?.abbreviation ?? '';
     if (field === 'notes_json') return notes[noteLocale] ?? '';
-    if (field.endsWith('_json')) return (JSON.parse(fields[field] ?? '[]') as string[]).join('\n');
+    if (field.endsWith('_json')) return fields[field] ?? '[]';
     return fields[field] ?? '';
   };
   const paths = projectLanguagePaths(context.model.nodes, locale);
@@ -61,6 +61,9 @@ export function ProfileFields({
     <ProfileField
       key={field}
       field={field}
+      onTokens={() => {
+        if (inlineForm && !editing) edit('research');
+      }}
       read={research && !editing && !inlineForm}
       value={valueFor(field)}
       {...(field === 'glottocode'
@@ -113,15 +116,7 @@ export function ProfileFields({
             if (value) notes[noteLocale] = value;
             else delete notes[noteLocale];
             updated[key] = JSON.stringify(notes);
-          } else
-            updated[key] = key.endsWith('_json')
-              ? JSON.stringify(
-                  value
-                    .split('\n')
-                    .map((x) => x.trim())
-                    .filter(Boolean),
-                )
-              : value || null;
+          } else updated[key] = value || null;
         }
         const name = String(data.get('name') ?? '').trim();
         save({
@@ -148,11 +143,12 @@ export function ProfileFields({
               <FormField label={t(locale, 'app.directory.name')}>
                 <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
               </FormField>
-              {['abbreviation', 'autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
+              {fieldRow('abbreviation')}
+              <LanguageSearchAliases {...extensions} />
+              {['autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
             </FormGrid>
           </FormDisclosure>
           <input type="hidden" value={extensions.version} />
-          <LanguageSearchAliases {...extensions} />
           <FormDisclosure
             title={t(locale, 'app.info.classification')}
             initial={!featureFlags.desktopProjectInfoLayoutEnabled}

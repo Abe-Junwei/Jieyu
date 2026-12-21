@@ -52,7 +52,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       if (inline && !changed && researchOpen.current)
         document
           .getElementById(prefix + 'research')
-          ?.querySelector<HTMLElement>('textarea,select,input')
+          ?.querySelector<HTMLElement>('textarea,select,input:not([type="hidden"])')
           ?.focus();
       return;
     }

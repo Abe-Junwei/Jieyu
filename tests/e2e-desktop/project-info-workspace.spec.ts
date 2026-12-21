@@ -329,16 +329,30 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             };
             await add(zh ? '添加方言' : 'Add dialect', 'South');
             await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
-            await workspace
-              .locator('.directory-language-profile summary')
-              .filter({ hasText: zh ? '检索别名' : 'Search aliases' })
-              .click();
-            await workspace
-              .getByRole('button', { name: zh ? '添加检索别名' : 'Add search alias' })
-              .click();
-            await workspace
-              .getByRole('textbox', { name: zh ? '检索别名 1' : 'Search alias 1' })
-              .fill('River survey');
+            const alias = workspace.getByRole('textbox', {
+              name: zh ? '检索别名' : 'Search aliases',
+            });
+            await expect(alias).toHaveAttribute(
+              'placeholder',
+              zh ? '输入后按回车添加' : 'Type and press Enter to add',
+            );
+            await alias.fill('River survey');
+            await alias.press('Enter');
+            await expect(alias).toBeFocused();
+            await alias.fill('Discard');
+            await alias.press('Enter');
+            await alias.press('Backspace');
+            await expect(workspace.locator('.token-item[data-selected=true]')).toHaveText(
+              /Discard/,
+            );
+            await alias.press('Backspace');
+            await workspace.getByText('River survey', { exact: true }).click();
+            await expect(alias).toHaveValue('River survey');
+            await alias.fill('Discard');
+            await alias.press('Escape');
+            await expect(workspace.getByText('River survey', { exact: true })).toBeVisible();
+            await field.scrollIntoViewIfNeeded();
+            await capturePanelThemes(workspace, 'token-alias');
             await workspace.getByRole('textbox', { name: 'Survey label' }).fill('North bank');
             await capturePanelThemes(workspace, 'info-variety-draft');
             await bar.locator('[data-form-command=submit]').click();
@@ -825,13 +839,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await groups.locator('summary').last().click();
             const note = groups.locator('[name=notes_json]');
             const research = groups.locator('details').last();
-            const controls = research.locator('select,textarea');
+            const controls = research.locator('select,textarea[name=notes_json],.token-field');
             await expect(controls).toHaveCount(6);
             expect(
               await controls.evaluateAll((els) =>
                 els.map((el) => el.getBoundingClientRect().height),
               ),
             ).toEqual(Array(6).fill(standardHeight));
+            const tokens = research.locator('.token-editor');
+            await tokens.first().fill('Discard');
+            await tokens.first().press('Tab');
+            await expect(research.getByText('Discard', { exact: true })).toBeVisible();
             await note.click();
             await note.pressSequentially('Draft');
             for (let line = 2; line <= 5; line++) {
@@ -879,6 +897,32 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
 
               return previous;
             });
+            await page
+              .locator('html')
+              .evaluate((el) => el.style.setProperty('--ui-font-scale', '1.4'));
+            await tokens.first().fill('声调 / ŋà · North bank');
+            await tokens.first().press('Enter');
+            await tokens.first().fill('家庭、学校 / 南岸社区');
+            await tokens.first().press('Enter');
+            await tokens.first().press('ControlOrMeta+Home');
+            await tokens.first().scrollIntoViewIfNeeded();
+            await expect(research.locator('.token-field').first()).toBeVisible();
+            expect(
+              await research
+                .locator('.token-field')
+                .first()
+                .evaluate(
+                  (el) =>
+                    el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height > 52,
+                ),
+            ).toBe(true);
+            const viewport = await page.evaluate(() => ({
+              width: window.innerWidth,
+              height: window.innerHeight,
+              scale: getComputedStyle(document.documentElement).getPropertyValue('--ui-font-scale'),
+            }));
+            expect(viewport).toEqual({ width: 800, height: 600, scale: '1.4' });
+            await capturePanelThemes(research, 'token-narrow');
             await note.fill((zh ? '田野调查备注' : 'Field notes').repeat(400));
             await note.press('ControlOrMeta+End');
             await note.pressSequentially(' end');
@@ -906,12 +950,28 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 select.evaluate((el) => getComputedStyle(el, '::picker(select)').positionTryOrder),
               ).resolves.toBe('normal');
             }
+            await expect(research.locator('.token-item')).toHaveCount(0);
+            await tokens.first().fill('Home、Work / ã');
+            await tokens.first().press('Enter');
+            await tokens.first().fill('ŋà');
+            await tokens.first().press('Tab');
+            await tokens.nth(1).fill('North bank');
+            await tokens.nth(1).press('Enter');
+            await tokens.last().fill('IPA');
+            await tokens.last().press('Enter');
+            await tokens.last().fill('拉丁文字');
+            await tokens.last().press('Tab');
+            await tokens.first().focus();
+            await capturePanelThemes(research, 'token-research');
             await note.fill('Field note saved');
             await research.locator('[name=official_status]').selectOption('national');
             await research.locator('[name=documentation_level]').selectOption('marginally');
             await bar.locator('[data-form-command=submit]').click();
             await expect(note).toHaveCount(0);
             await expect(groups.getByText('Field note saved')).toBeVisible();
+            await expect(research.locator('.token-item')).toHaveCount(5);
+            await expect(research.locator('.token-item button')).toHaveCount(0);
+            await capturePanelThemes(research, 'token-read');
             await expect(research.locator('dt')).toHaveCount(6);
             await expect(research.locator('dd')).toHaveCount(6);
             await expect(research.locator('.directory-tools')).toHaveCount(0);
@@ -923,8 +983,16 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             expect(editPositions.length).toBeGreaterThan(1);
             expect(Math.max(...editPositions) - Math.min(...editPositions)).toBeLessThan(1);
             await capturePanelThemes(workspace, 'info-research-saved');
-            await groups.locator('#research-edit').click();
+            await groups.locator('#research-edit').press('Enter');
+            await expect(tokens.first()).toBeFocused();
             await expect(note).toHaveValue('Field note saved');
+            await research.getByText('Home、Work / ã', { exact: true }).click();
+            await expect(tokens.first()).toBeFocused();
+            await tokens.first().fill('暂存');
+            await tokens.first().press('Enter');
+            await expect(tokens.first()).toBeFocused();
+            // desktop-selector-data: The temporary domain entered above is identical in both locales.
+            await expect(research.getByText('暂存', { exact: true })).toBeVisible();
             await bar.locator('[data-form-command=cancel]').click();
           }
           if (id === 'orthographies') {
@@ -1329,6 +1397,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
                   fieldValues?: Record<string, unknown>;
+                  fields?: Record<string,string>;
                   places: {
                     latitude: number;
                     longitude: number;
@@ -1343,6 +1412,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             (lang) => lang.profile?.fieldValues?.[languageField] === 'North bank',
           );
           expect(surveyed).toHaveLength(1);
+          expect(languages.map((lang) => lang.profile?.fields)).toContainEqual(
+            expect.objectContaining({
+              domains_json: JSON.stringify(['Home、Work / ã', 'ŋà']),
+              countries_official_json: JSON.stringify(['North bank']),
+              writing_systems_json: JSON.stringify(['IPA', '拉丁文字']),
+            }),
+          );
           expect(surveyed[0]!.aliases).toContainEqual(
             expect.objectContaining({
               alias: 'River survey',

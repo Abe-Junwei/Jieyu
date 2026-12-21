@@ -1637,7 +1637,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const headings = zh
           ? [
               '基本信息',
-              '检索别名',
               '类型与谱系',
               '方言与土语',
               '项目语言角色',
@@ -1646,7 +1645,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ]
           : [
               'Basic information',
-              'Search aliases',
               'Type and family',
               'Dialects and local varieties',
               'Project language roles',
@@ -2410,7 +2408,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .filter({ hasText: zh ? '使用与研究记录' : 'Use and documentation' });
         await research.locator('summary').click();
         await research.getByRole('button', { name: zh ? '编辑' : 'Edit' }).click();
-        await editor.locator('textarea[name=domains_json]').fill('Home');
+        await editor.getByRole('textbox', { name: zh ? '使用领域' : 'Domains', exact: true }).fill('Home');
         await editor
           .locator('.directory-footer')
           .getByRole('button', { name: zh ? '保存' : 'Save', exact: true })

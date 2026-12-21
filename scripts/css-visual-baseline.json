@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T15:19:56.752Z",
-  "aggregate": "ecfd89ae037779c23bda0e0e738d0608a1a34a5be0af620e82cacfcd891c1aa5",
+  "generatedAt": "2026-12-21T15:59:56.973Z",
+  "aggregate": "f0c7984debd679830df2c0a4b2c2a5c7686a9c2c36175d540e529a4c99270951",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -25,6 +25,7 @@
     "src/styles/foundation/panel-design-presets.css": "5ec27360b5c32ee18dd77c05c476087eba85da6fd190b141539b0b63186c833c",
     "src/styles/foundation/panel-primitives.css": "82fcfaecf1d206937c597cb870e4d512165b0ae2d2c82a6133a3c10a47105ae5",
     "src/styles/foundation/self-certainty.css": "4eb3309d230b6e14cf9fce996873aa7f49382e97be659cc94dbe5f1cab284fed",
+    "src/styles/foundation/token-field.css": "07ee48988d976318b5a4075026061588006413160b193ec099ac661a0df25c21",
     "src/styles/foundation/waveform-display.css": "1cfbcf20bb40542ca788abc45f696bb7d3b6873356816a743efcb45cf3069b6a",
     "src/styles/global.css": "3cdb2552ed17257faebd36ca939b45663ef234b8c58b21d7f6d0d4740c06b9ea",
     "src/styles/pages/ai-chat-window.css": "cabf76b2db77a56c037215ff2718832bbf612b1d6939788f10213dc606c6be01",

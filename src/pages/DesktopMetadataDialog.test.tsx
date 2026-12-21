@@ -2057,20 +2057,18 @@ it('edits custom search aliases and language fields without replacing project fi
   });
   await screen.findByDisplayValue('Original');
   fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
-  const expand = async () => {
-    const summary = await screen.findByText('Search aliases', { selector: 'summary span' });
-    if (!summary.closest('details')!.open) fireEvent.click(summary);
-  };
+  const input = () => screen.getByRole('textbox', { name: 'Search aliases' });
   const read = () =>
     callDesktopSession(f.sessionId, 'catalog.getLanguage', {
       id: 'language',
     }) as import('../app/desktopProjectReadPageAccess').ProjectLanguage;
-  await expand();
-  expect(screen.queryByRole('textbox', { name: 'Search alias 1' })).toBeNull();
-  const add = () => fireEvent.click(screen.getByRole('button', { name: 'Add search alias' }));
+  await screen.findByRole('textbox', { name: 'Search aliases' });
+  expect(input().closest('details')!.querySelector('summary')).toHaveTextContent(
+    'Basic information',
+  );
+  expect(input()).toHaveValue('');
   const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
-  add();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search alias 1' }), {
+  fireEvent.change(input(), {
     target: { value: 'Shared' },
   });
   save();
@@ -2080,16 +2078,26 @@ it('edits custom search aliases and language fields without replacing project fi
   save();
   await waitFor(() => expect(read().aliases).toHaveLength(2));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull());
-  await expand();
-  expect(await screen.findByRole('textbox', { name: 'Search alias 1' })).toHaveValue('Shared');
+  const id = read().aliases.find(
+    (row) => row.aliasType === 'search' && row.sourceType === 'user-custom',
+  )!.id;
+  const editAlias = async (text: string) =>
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit ' + text }));
+  await editAlias('Shared');
+  expect(input()).toHaveValue('Shared');
   expect(screen.getByLabelText(/Local field/)).toHaveValue('Local value');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search alias 1' }), {
-    target: { value: 'Discard' },
-  });
+  fireEvent.change(input(), { target: { value: 'Discard' } });
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
-  await expand();
-  expect(screen.getByRole('textbox', { name: 'Search alias 1' })).toHaveValue('Shared');
-  fireEvent.click(screen.getByRole('button', { name: 'Remove search alias 1' }));
+  await editAlias('Shared');
+  expect(input()).toHaveValue('Shared');
+  fireEvent.change(input(), { target: { value: 'East' } });
+  save();
+  await waitFor(() =>
+    expect(read().aliases).toContainEqual(
+      expect.objectContaining({ id, alias: 'East', sourceType: 'user-custom' }),
+    ),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove East' }));
   save();
   await waitFor(() =>
     expect(read().aliases).toMatchObject([{ id: 'reference-name', alias: 'Shared' }]),
@@ -2357,7 +2365,9 @@ it('M1 isolates a pending project title while switching preferred population, ed
       fireEvent.click(document.getElementById('research-edit')!);
       fireEvent.change(screen.getByLabelText('Domains'), { target: { value: 'Home' } });
       await button('Save');
-      await waitFor(() => expect(read().fields.domains_json).toBe('["Home"]'));
+      await waitFor(() =>
+        expect(JSON.parse(read().fields.domains_json!)).toEqual(['北岸\n南岸', '学校', 'Home']),
+      );
       const saved = read();
       expect(saved.observations).toEqual(preferred.observations);
       await button('Island');
@@ -2406,6 +2416,10 @@ it('M1 isolates a pending project title while switching preferred population, ed
             },
           ],
         },
+      });
+      m1Write(session, {
+        action: 'profile',
+        fields: { domains_json: JSON.stringify(['北岸\n南岸', '学校']) },
       });
       for (const [kind, key, value] of [
         ['population', 'speaker_count_l1', 0],

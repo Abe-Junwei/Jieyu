@@ -4068,7 +4068,6 @@
       "focused": 17
     },
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "9f87da93ff3906a3",
       "src/pages/ObservationEditor.tsx": "75971ec054740516"
     },
     "keyboard": "键盘逐行输入五行备注，切页签后返回仍可看见选区。800×600、140% 字号复验长文本末行与底栏。保存后查看六项资料，编辑恢复原值，取消返回。",
@@ -7477,24 +7476,22 @@
     "error": "取消删除保留目录节点。"
   },
   {
-    "scope": "info-variety-draft",
+    "scope": "token-research",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T04:20:30.612Z",
+    "capturedAt": "2026-12-21T15:59:51.319Z",
     "light": {
-      "image": "5e50d5873362c4c2",
-      "focused": 22
+      "image": "dd200ecf5200b1c2",
+      "focused": 16
     },
     "dark": {
-      "image": "03fb74727fa94e6e",
-      "focused": 22
+      "image": "d83d63e911d4a125",
+      "focused": 16
     },
     "files": {
-      "src/pages/LanguageExtensions.tsx": "d24676ffe28863fd",
-      "src/pages/DesktopLanguageDetails.tsx": "2c815c34e399da65",
-      "src/pages/LanguageProfileField.tsx": "6e21fe59512ddb8b"
+      "src/pages/LanguageProfileField.tsx": "1f77bf9e58c3e219"
     },
-    "keyboard": "核对语言草稿的别名、扩展字段和详情控件焦点。",
-    "error": "未保存的子级不能打开详情，取消时不改已保存记录。",
+    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
+    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
     "related": [
       {
         "scope": "info-variety-draft",
@@ -7507,6 +7504,32 @@
         "dark": {
           "image": "587949d470704d41",
           "focused": 22
+        }
+      },
+      {
+        "scope": "info-variety-draft",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T04:20:30.612Z",
+        "light": {
+          "image": "5e50d5873362c4c2",
+          "focused": 22
+        },
+        "dark": {
+          "image": "03fb74727fa94e6e",
+          "focused": 22
+        }
+      },
+      {
+        "scope": "token-read",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.317Z",
+        "light": {
+          "image": "49203be06ff18bea",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e7fa6023e4ba567e",
+          "focused": 1
         }
       }
     ]
@@ -8233,5 +8256,184 @@
     },
     "keyboard": "按 Tab 逐项定位，日期失焦后提示，复选框在减弱动画和普通动效下均有焦点。",
     "error": "不合法的日期保留原文，重输合法闰日后保存，重新打开仍为规范日期。"
+  },
+  {
+    "files": {
+      "src/pages/DesktopLanguageDetails.tsx": "179483b48ec85869"
+    },
+    "scope": "token-alias",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:59:51.312Z",
+    "light": {
+      "image": "8a1b483370c5482e",
+      "focused": 22
+    },
+    "dark": {
+      "image": "8effec67989048de",
+      "focused": 22
+    },
+    "keyboard": "检索别名紧跟简称。回车连续录入，退格选中再移除，点击条目编辑后 Esc 恢复，保存并退出重开。",
+    "error": "取消丢弃草稿，仅可修改自定义检索别名。试验重命名保留原 ID、来源，同名参考项不受影响。"
+  },
+  {
+    "files": {
+      "src/pages/LanguageExtensions.tsx": "18f3084dccfd2c92"
+    },
+    "scope": "token-alias",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:59:51.312Z",
+    "light": {
+      "image": "8a1b483370c5482e",
+      "focused": 22
+    },
+    "dark": {
+      "image": "8effec67989048de",
+      "focused": 22
+    },
+    "keyboard": "检索别名紧跟简称。回车连续录入，退格选中再移除，点击条目编辑后 Esc 恢复，保存并退出重开。",
+    "error": "取消丢弃草稿，仅可修改自定义检索别名。试验重命名保留原 ID、来源，同名参考项不受影响。"
+  },
+  {
+    "files": {
+      "src/pages/DesktopLanguageRecords.tsx": "6882bd8cf255c14f"
+    },
+    "scope": "token-read",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:59:51.317Z",
+    "light": {
+      "image": "49203be06ff18bea",
+      "focused": 1
+    },
+    "dark": {
+      "image": "e7fa6023e4ba567e",
+      "focused": 1
+    },
+    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
+    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
+    "related": [
+      {
+        "scope": "token-research",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.319Z",
+        "light": {
+          "image": "dd200ecf5200b1c2",
+          "focused": 16
+        },
+        "dark": {
+          "image": "d83d63e911d4a125",
+          "focused": 16
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/components/ui/TokenField.tsx": "d45063f73452aec3"
+    },
+    "scope": "token-research",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:59:51.319Z",
+    "light": {
+      "image": "dd200ecf5200b1c2",
+      "focused": 16
+    },
+    "dark": {
+      "image": "d83d63e911d4a125",
+      "focused": 16
+    },
+    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
+    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
+    "related": [
+      {
+        "scope": "token-alias",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.312Z",
+        "light": {
+          "image": "8a1b483370c5482e",
+          "focused": 22
+        },
+        "dark": {
+          "image": "8effec67989048de",
+          "focused": 22
+        }
+      },
+      {
+        "scope": "token-narrow",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.315Z",
+        "light": {
+          "image": "b6426e9147bc4e13",
+          "focused": 12
+        },
+        "dark": {
+          "image": "6905fd5f63376acc",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "token-read",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.317Z",
+        "light": {
+          "image": "49203be06ff18bea",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e7fa6023e4ba567e",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/styles/foundation/token-field.css": "07ee48988d976318"
+    },
+    "scope": "token-narrow",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-21T15:59:51.315Z",
+    "light": {
+      "image": "b6426e9147bc4e13",
+      "focused": 12
+    },
+    "dark": {
+      "image": "6905fd5f63376acc",
+      "focused": 12
+    },
+    "keyboard": "回车、Tab 和正常离焦接纳输入。窄窗放大至 140%，换行后下一排从最高字段下方开始。编辑时首个领域框聚焦。",
+    "error": "丢弃后恢复空表单。逐项确认保存后只读样式与数组边界，退出重开核对 IPA、组合符号、空格和标点。",
+    "related": [
+      {
+        "scope": "token-read",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.317Z",
+        "light": {
+          "image": "49203be06ff18bea",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e7fa6023e4ba567e",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "token-research",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T15:59:51.319Z",
+        "light": {
+          "image": "dd200ecf5200b1c2",
+          "focused": 16
+        },
+        "dark": {
+          "image": "d83d63e911d4a125",
+          "focused": 16
+        }
+      }
+    ],
+    "exceptions": {
+      "95c9754d1ebc48fd": "多值输入框整体沿用输入框外边界，内部编辑区使用公共 input 焦点，移除重复边框并允许跟随条目换行。",
+      "acb20c0ceb985e35": "条目内的编辑和移除按钮复用紧凑 ghost 交互与焦点，字级、内边距和高度适配多值条目，共享长文本换行。",
+      "5a9b1dcd842a56d9": "移除按钮固定为单行文字高度且不压缩，避免长值把移除入口挤出边界。"
+    }
   }
 ]
