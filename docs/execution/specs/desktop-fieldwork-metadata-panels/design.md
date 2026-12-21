@@ -885,3 +885,9 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 | PARTICIPANTS 和 DISTRIBUTION_ONLINE 开，测试替换瓦片、搜索和逆查响应 | project information workspace 双语 2 项重跑通过，覆盖地图选点、进程重启、同名方案、窄窗暗色和键盘焦点。此分支的重启断言单列，不计为新增场景 |
 
 M1–M3 业务与重开交叉证据见[模型 §29.4](../desktop-fieldwork-metadata-model/design.md#294-候选-50-与-51-冻结前验收)。系统输入法沿用上方证据。未验收 VoiceOver、候选窗外观、真实地图服务、正式安装包或其他平台。
+
+### 转换规则编辑候选
+
+2026-12-21，基线 f261f87df。项目「正字法」沿用 351:1792 的七页签、语言目录与方案详情，336:83742 的暗色及窄窗状态仍适用。现有 DesktopSchemes、SchemeEditor、SchemeDefaultSwitch 保留方案、默认、取消和失败恢复。规则编辑仅面向同一语言的两个不同方案，独立保存，不写文稿。用户指定右上角「新建正字法」后放「更多」，菜单依次为转换规则、分隔线、移除正字法，取消详情末尾的移除按钮。此调整只涉及正字法，沿用原确认、引用检查和未保存保护。候选待用户确认，未替代现行依据。
+
+[更多菜单](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=412:144359)进入当前来源的规则列表，原位编辑，取消返回列表。匹配方式收入问号，样例失败标记在行内，方向冲突与引用原因分别靠近目标和停用操作。成功与保存结果未知使用公共 Toast，关闭后保留列表状态或重试查询。保存失败保留输入和就地重试。复用菜单项 11:29819、11:29828、帮助 183:22146、提示 11:29863、Toast 11:29889。候选覆盖 17 个画面，本地预览核对 51 个跳转。既有 DesktopMetadataDialog、projectLanguagePaths、catalog 定向测试 72 项通过。未验证 Pixso 播放、产品新交互或写入。
