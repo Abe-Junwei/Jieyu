@@ -244,8 +244,6 @@ export function useDesktopProjectCreationController(
         const entries = previous.varieties[languageId] ?? [];
         if (dialectId && !entries.some((row) => !row.dialectId && row.draftId === dialectId))
           return previous;
-        if (entries.some((entry) => entry.dialectId === dialectId && entry.name === name))
-          return previous;
         const next = [...entries, { ...item, draftId, name }];
         return { ...previous, varieties: { ...previous.varieties, [languageId]: next } };
       });

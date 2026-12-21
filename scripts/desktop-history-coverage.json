@@ -65,7 +65,8 @@
     "catalog.updateLanguage": [
       "catalog.updateLanguage|bound|desktop:call",
       "catalog.updateLanguage|place|desktop:call",
-      "catalog.updateLanguage|observation|desktop:call"
+      "catalog.updateLanguage|observation|desktop:call",
+      "catalog.updateLanguage|extensions|desktop:call"
     ],
     "conversations.create": ["conversations.create|project|desktop:call"],
     "conversations.list": ["conversations.list|project|desktop:call"],
@@ -2823,6 +2824,15 @@
     "catalog.updateLanguage|place|desktop:call": {
       "method": "catalog.updateLanguage",
       "branch": "place",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.updateLanguage.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.catalog.ts"
+    },
+    "catalog.updateLanguage|extensions|desktop:call": {
+      "method": "catalog.updateLanguage",
+      "branch": "extensions",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.catalog.updateLanguage.run",
       "expectedPolicy": "undoable",
@@ -5914,6 +5924,98 @@
         "speakers.redeliver|pending|desktop:call",
         "bibliography.patch|project|desktop:call",
         "bibliography.redeliver|pending|desktop:call"
+      ]
+    },
+    "src/db/desktop/languageChoices.ts#languageChoicePaths|domain-call:languagePaths": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|extensions|desktop:call",
+        "metadata.languageRemoval|references|desktop:call",
+        "participants.detail|profile|desktop:call"
+      ]
+    },
+    "src/db/desktop/customFieldReferences.ts#searchReferenceCandidates.rows|sql:prepare:3eb37b98783a": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/customFieldReferences.ts#referenceLanguageLabels.rows|domain-call:languageChoiceRows": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|extensions|desktop:call",
+        "customFields.searchReferences|paged|desktop:call"
+      ]
+    },
+    "src/db/desktop/customFieldReferences.ts#referenceLanguageLabels.paths|domain-call:languageChoicePaths": {
+      "count": 1,
+      "cases": [
+        "catalog.updateLanguage|extensions|desktop:call",
+        "customFields.searchReferences|paged|desktop:call"
+      ]
+    },
+    "src/db/desktop/customFields.ts#patchLanguageFields|domain-call:assertCustomFieldValue": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/customFields.ts#patchLanguageFields|commit:run": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/customFields.ts#patchLanguageFields|sql:prepare:c148f2910036": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#languageProfile.fieldValues|domain-call:languageMap": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#patchSearchAliases|commit:run": {
+      "count": 3,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#patchSearchAliases|sql:prepare:05770cd8ac12": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#patchSearchAliases.old|sql:prepare:31b21b03ae77": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#patchSearchAliases|sql:prepare:68f46bab787b": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#patchSearchAliases|sql:prepare:f97ee232d44f": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageProfile.ts#applyProfileChange|domain-call:patchLanguageFields": {
+      "count": 1,
+      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.path|domain-call:languageChoicePaths": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.path|domain-call:languageChoiceRows": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/languageRemoval.ts#readLanguageRemoval.path|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["metadata.languageRemoval|references|desktop:call"]
+    },
+    "src/db/desktop/participantRead.ts#dependencies.names|domain-call:languageChoiceRows": {
+      "count": 1,
+      "cases": [
+        "participants.detail|profile|desktop:call",
+        "participants.directory|roles|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantRead.ts#describe.paths|domain-call:languageChoicePaths": {
+      "count": 1,
+      "cases": [
+        "participants.detail|profile|desktop:call",
+        "participants.directory|roles|desktop:call"
       ]
     },
     "src/db/desktop/languageProfile.ts#languageProfile.fields|sql:prepare:8de92e2747f6": {

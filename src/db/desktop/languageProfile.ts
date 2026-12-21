@@ -1,6 +1,7 @@
 import { metrics, type Metric } from '../../desktop/languageMetrics';
 export type { Metric } from '../../desktop/languageMetrics';
 import type Database from 'better-sqlite3';
+import { languageMap, patchLanguageFields, type LanguageFieldChange } from './customFields';
 import { randomUUID } from 'node:crypto';
 
 type Db = InstanceType<typeof Database>;
@@ -27,6 +28,8 @@ export type ProfileChange =
   | {
       action: 'profile';
       abbreviation?: string | null;
+      searchAliasChanges?: SearchAliasChange[];
+      fieldChanges?: LanguageFieldChange[];
       rename?: { locale: string; value: string };
       fields: Record<string, string | null>;
     };
@@ -92,7 +95,7 @@ export function languageProfile(db: Db, id: string) {
         )
         .get(id) as { alias: string } | undefined
     )?.alias ?? null;
-  return { fields, places, observations, abbreviation };
+  return { fields, places, observations, abbreviation, fieldValues: languageMap(db, id) };
 }
 // Imported place IDs are opaque. Validate blanks without normalizing distinct keys.
 function nonblankText(v: unknown) {
@@ -175,6 +178,46 @@ function saveObservation(db: Db, id: string, o: Observation) {
   )
     throw Error('observation is missing');
 }
+// A null ID adds a fresh row, a null alias removes one existing row.
+type SearchAliasChange = { id: string | null; alias: string | null };
+
+function patchSearchAliases(db: Db, id: string, changes: SearchAliasChange[]) {
+  if (!Array.isArray(changes)) throw Error('invalid search alias changes');
+  const seen = new Set<string>();
+  const now = new Date().toISOString();
+  const editable = "language_id=? AND id=? AND alias_type='search' AND source_type='user-custom'";
+  let changed = false;
+  for (const change of changes) {
+    keys(change, ['id', 'alias']);
+    const alias = optionalText(change.alias);
+    const normalized = alias?.normalize('NFKC').toLowerCase();
+    if (change.id === null) {
+      if (alias === null) throw Error('invalid search alias');
+      db.prepare(
+        `INSERT INTO language_aliases
+        (id,language_id,alias,normalized_alias,alias_type,source_type,created_at,updated_at)
+        VALUES(?,?,?,?,'search','user-custom',?,?)`,
+      ).run(randomUUID(), id, alias, normalized, now, now);
+      changed = true;
+      continue;
+    }
+    const key = nonblankText(change.id);
+    if (seen.has(key)) throw Error('duplicate search alias change');
+    seen.add(key);
+    const old = db.prepare(`SELECT alias FROM language_aliases WHERE ${editable}`).get(id, key) as
+      { alias: string } | undefined;
+    if (!old) throw Error('search alias is missing or protected');
+    if (old.alias === alias) continue;
+    if (alias === null) db.prepare(`DELETE FROM language_aliases WHERE ${editable}`).run(id, key);
+    else
+      db.prepare(
+        `UPDATE language_aliases SET alias=?, normalized_alias=?, updated_at=? WHERE ${editable}`,
+      ).run(alias, normalized, now, id, key);
+    changed = true;
+  }
+  return changed;
+}
+
 export function applyProfileChange(db: Db, input: LanguageEdit) {
   const { id, expectedRevision, change: c } = input;
   if (
@@ -185,6 +228,7 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
   )
     throw Error('catalog revision conflict');
   const before = JSON.stringify(languageProfile(db, id));
+  let aliasesChanged = false;
   switch (c.action) {
     case 'place':
       keys(c, ['action', 'value']);
@@ -211,7 +255,10 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
       break;
     }
     case 'profile': {
-      keys(c, ['action', 'fields', 'rename', 'abbreviation']);
+      keys(c, ['action', 'fields', 'rename', 'abbreviation', 'searchAliasChanges', 'fieldChanges']);
+      if (c.searchAliasChanges !== undefined)
+        aliasesChanged = patchSearchAliases(db, id, c.searchAliasChanges);
+      if (c.fieldChanges !== undefined) patchLanguageFields(db, id, c.fieldChanges);
       if (c.abbreviation !== undefined) {
         const alias = optionalText(c.abbreviation);
         const old = db
@@ -243,6 +290,13 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
       keys(c.fields, profileColumns);
       for (const [key, v] of Object.entries(c.fields)) {
         const value = optionalText(v);
+        if (
+          key === 'glottocode' &&
+          value !== null &&
+          db.prepare('SELECT 1 FROM languages WHERE glottocode=? AND id<>?').get(value, id) !==
+            undefined
+        )
+          throw Error('language glottocode is occupied');
         if (key.endsWith('_json')) {
           const data: unknown = JSON.parse(value ?? 'null');
           if (
@@ -262,7 +316,7 @@ export function applyProfileChange(db: Db, input: LanguageEdit) {
     default:
       throw Error('invalid language operation');
   }
-  if (before === JSON.stringify(languageProfile(db, id))) return;
+  if (!aliasesChanged && before === JSON.stringify(languageProfile(db, id))) return;
   db.prepare(
     'UPDATE languages SET catalog_revision=catalog_revision+1,updated_at=? WHERE id=?',
   ).run(new Date().toISOString(), id);

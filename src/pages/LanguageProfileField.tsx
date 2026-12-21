@@ -42,11 +42,13 @@ export function ProfileField({
   read = false,
   form,
   validate,
+  owner,
 }: {
   field: string;
   value: string;
   read?: boolean;
   form?: string;
+  owner?: string;
   validate?: ((value: string) => string) | undefined;
 }) {
   const locale = useLocale();
@@ -79,6 +81,7 @@ export function ProfileField({
         />
       ) : (
         <DirectoryInput
+          data-owner={owner}
           validateValue={validate}
           form={form}
           name={field}

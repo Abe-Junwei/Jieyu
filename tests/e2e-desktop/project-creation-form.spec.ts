@@ -764,8 +764,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(addLanguage).toBeVisible();
         const [languageId] = await addLanguage.selectOption({ index: 1 });
         const bound = bindings.getByRole('combobox', {
-          name: locale === 'zh-CN' ? '选择语言' : 'Select language',
-          exact: true,
+          name: locale === 'zh-CN' ? /^选择语言 · .+/ : /^Select language · .+/,
         });
         await expect(bound).toHaveValue(languageId!);
         await expect(bindings.getByRole('combobox')).toHaveCount(1);
@@ -1188,7 +1187,10 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await other.fill(vernacular);
       await other.press('Enter');
       await expect(other).toHaveCount(0);
-      await expect(objectRole.getByText(vernacular, { exact: true })).toHaveCount(2);
+      await expect(objectRole.locator('.creation-variety-tag')).toContainText([
+        dialect + ' / ' + vernacular,
+        'Discarded dialect / ' + vernacular,
+      ]);
       const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
       await workingRole.locator('.creation-dialect-row').last().hover();
       await expect(remove).toHaveCSS('opacity', '1');
@@ -1227,6 +1229,33 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await vernacularInput.press('Enter');
       await expect(vernacularInput).toHaveCount(0);
       await expect(localButton).toBeFocused();
+      // Identical local names share the same path. Only the draft IDs distinguish them.
+      const repeat = async () => {
+        await localButton.click();
+        await vernacularInput.fill('Ferry');
+        await expect(objectRole.getByRole('status').filter({ hasText: 'Ferry' })).toBeVisible();
+      };
+      await repeat();
+      await objectRole
+        .getByRole('button', { name: zh ? '新建独立节点' : 'Create a separate node' })
+        .click();
+      const ferries = objectRole.locator('.creation-variety-tag').filter({ hasText: 'Ferry' });
+      await expect(ferries).toHaveCount(2);
+      const labelsBefore = await ferries.allTextContents();
+      expect(new Set(labelsBefore).size).toBe(2);
+      await repeat();
+      const reuse = objectRole.getByRole('button', {
+        name: zh ? /^复用「.*Ferry/ : /^Use “.*Ferry/,
+      });
+      await expect(reuse).toHaveCount(2);
+      await reuse.nth(1).click();
+      await expect(ferries).toHaveText(labelsBefore);
+      await repeat();
+      await vernacularInput.press('Escape');
+      await expect(ferries).toHaveText(labelsBefore);
+      await repeat();
+      await vernacularInput.press('Enter');
+      await expect(ferries).toHaveCount(3);
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
       await dialog.locator('.creation-dialog-body').evaluate((body) => {
         body.scrollTop = 0;
@@ -1299,7 +1328,9 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       expect(
         catalog.filter((entry) => entry.parentId === highlandId).map((entry) => entry.name.und),
       ).toEqual([vernacular]);
-      expect(catalog.filter((entry) => entry.varietyKind === 'vernacular')).toHaveLength(3);
+      expect(catalog.filter((entry) => entry.varietyKind === 'vernacular')).toHaveLength(5);
+      const restoredFerries = leaves.filter((entry) => entry.name.und === 'Ferry');
+      expect(new Set(restoredFerries.map((entry) => entry.id)).size).toBe(3);
       expect(catalog.some((entry) => entry.name.und === 'Discarded dialect')).toBe(false);
       const overview = await desktopCall<ProjectOverview>(page, reopened, 'project.overview', {});
       const { object: objects, working: workers } = overview.project.languages!;
@@ -1604,9 +1635,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
         const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
-          ? ['基本信息', '类型与谱系', '方言与土语', '项目语言角色', '正字法', '语言标识']
+          ? [
+              '基本信息',
+              '检索别名',
+              '类型与谱系',
+              '方言与土语',
+              '项目语言角色',
+              '正字法',
+              '语言标识',
+            ]
           : [
               'Basic information',
+              'Search aliases',
               'Type and family',
               'Dialects and local varieties',
               'Project language roles',
@@ -1883,8 +1923,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(childGroup, 'directory-varieties');
         await localTrigger.press('Enter');
         await localInput.fill(river);
-        await localInput.press('Enter');
-        await expect(localInput).toHaveAttribute('aria-invalid', 'true');
+        await expect(childGroup.getByRole('status').filter({ hasText: river })).toBeVisible();
+        await expect(
+          childGroup.getByRole('button', { name: zh ? /^复用「/ : /^Use “/ }),
+        ).toContainText(river);
+        await expect(action(zh ? '新建独立节点' : 'Create a separate node')).toBeEnabled();
+        await capturePanelThemes(childGroup, 'directory-same-name');
         await localInput.fill('Lower river');
         const y = (locator: Locator) =>
           locator.evaluate((el) => {
@@ -1920,11 +1964,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(schemeTree.locator('[aria-current=true]')).toHaveText(river);
         await expect(editor.locator('.scheme-path')).toContainText(south);
         await expect(editor.locator('.scheme-path')).toContainText(river);
+        const southPath = labels.language + ' / ' + south;
+        const riverPath = southPath + ' / ' + river;
         const dialectName = schemeTree
-          .getByRole('button', { name: south, exact: true })
+          .getByRole('button', { name: southPath, exact: true })
           .locator('.directory-node');
         const varietyName = schemeTree
-          .getByRole('button', { name: river, exact: true })
+          .getByRole('button', { name: riverPath, exact: true })
           .locator('.directory-node');
         await expect(dialectName).toHaveCSS('font-size', '14px');
         await expect(varietyName).toHaveCSS('font-size', '16px');
@@ -1937,10 +1983,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           '44px',
         );
         await capturePanelThemes(editor, 'directory-scheme-tree');
-        const branch = schemeTree.getByRole('button', { name: south, exact: true });
+        const branch = schemeTree.getByRole('button', { name: southPath, exact: true });
         const toggle = schemeTree
           .locator('.directory-tree-row')
-          .filter({ has: page.getByRole('button', { name: south, exact: true }) })
+          .filter({ has: page.getByRole('button', { name: southPath, exact: true }) })
           .locator('button.directory-tree-toggle');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         // Observe the collapse commit before even a short exit animation can finish.
@@ -1973,17 +2019,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(toggle.locator('svg')).toHaveCSS('rotate', '90deg');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await branch.press('ArrowLeft');
-        await expect(schemeTree.getByRole('button', { name: river, exact: true })).toBeHidden();
+        await expect(schemeTree.getByRole('button', { name: riverPath, exact: true })).toBeHidden();
         await branch.press('ArrowRight');
         try {
           await window.evaluate((win) => win.setContentSize(800, 720));
           await expect(editor.locator('.scheme-path')).toBeHidden();
-          await schemeTree.getByRole('button', { name: river, exact: true }).click();
+          await schemeTree.getByRole('button', { name: riverPath, exact: true }).click();
           await expect(editor.locator('.scheme-path')).toBeVisible();
           await expect(schemeTree).toBeHidden();
           await capturePanelThemes(editor, 'directory-scheme-tree-narrow');
           await editor.locator('.directory-return').click();
-          await expect(schemeTree.getByRole('button', { name: river, exact: true })).toBeFocused();
+          await expect(
+            schemeTree.getByRole('button', { name: riverPath, exact: true }),
+          ).toBeFocused();
         } finally {
           await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
         }

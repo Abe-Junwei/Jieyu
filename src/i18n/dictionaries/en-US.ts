@@ -838,7 +838,7 @@ export const enUSDictionary = {
   'app.directory.stay': 'Save or cancel this edit first.',
   'app.directory.both': 'Both',
   'app.directory.nameConflict':
-    'Another language uses this ISO code. Creating a language keeps it separate.',
+    'A language already has this name or ISO code. Choose an existing node or create a separate one.',
   'app.directory.individual': 'Individual',
   'app.directory.macrolanguage': 'Macrolanguage',
   'app.directory.collection': 'Collection',
@@ -894,6 +894,10 @@ export const enUSDictionary = {
   'app.directory.iso6392b': 'ISO 639-2/B',
   'app.directory.iso6392t': 'ISO 639-2/T',
   'app.directory.wikidataId': 'Wikidata ID',
+  'app.directory.searchAliases': 'Search aliases',
+  'app.directory.searchAlias': 'Search alias {index}',
+  'app.directory.addSearchAlias': 'Add search alias',
+  'app.directory.removeSearchAlias': 'Remove search alias {index}',
   'app.directory.abbreviation': 'Abbreviation',
   'app.directory.type': 'Scheme type',
   'app.directory.direction': 'Direction',
@@ -1245,6 +1249,10 @@ export const enUSDictionary = {
   'app.creation.local': 'Local variety',
   'app.creation.dialectFor': 'Add dialect to {name}',
   'app.creation.localFor': 'Add local variety to {name}',
+  'app.creation.glottoOccupied':
+    'This Glottocode belongs to “{name}”. Select that node or correct or remove the Glottocode before creating a new one.',
+  'app.creation.newIdentity': 'Create a separate node',
+  'app.creation.reuseIdentity': 'Use “{name}”',
   'app.creation.duplicateVariety': '{parent} already contains {name}.',
   'app.creation.sharedVarieties':
     'Object and working languages share dialects and local varieties for {name}.',

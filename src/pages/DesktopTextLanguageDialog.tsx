@@ -1,3 +1,4 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { FormField } from '../components/ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -16,7 +17,7 @@ export function DesktopTextLanguageDialog(props: {
   reselect?: boolean;
   pendingOnly?: boolean;
   readOnly: boolean;
-  members: { id: string; name: string; orthography: string }[];
+  members: { id: string; name: string; aliases?: readonly string[]; orthography: string }[];
   busy: boolean;
   unknown: boolean;
   error: DictKey | null;
@@ -45,6 +46,10 @@ export function DesktopTextLanguageDialog(props: {
     editor.current?.setSelectionRange(selection.start, selection.end);
   }, [state.basis.baseTextId, selection.start, selection.end]);
   const disabled = props.busy || props.unknown;
+  const filter = useLanguageFilter(
+    props.members.map((row) => ({ ...row, label: row.name })),
+    disabled,
+  );
   const invalid =
     selection.start < 0 ||
     selection.end > state.basis.baseBody.length ||
@@ -191,6 +196,7 @@ export function DesktopTextLanguageDialog(props: {
           </ul>
         </div>
       ) : null}
+      {!props.readOnly && filter.search}
       {props.readOnly ? (
         <p>
           {name(language)} · {props.members.find((m) => m.id === language)?.orthography}
@@ -204,14 +210,16 @@ export function DesktopTextLanguageDialog(props: {
             disabled={disabled}
             onChange={(e) => setLanguage(e.target.value)}
           >
-            {props.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-                {m.id === state.defaultId
-                  ? ` · ${label('app.desktopTranscription.layerDefaultLanguage')}`
-                  : ''}
-              </option>
-            ))}
+            {props.members
+              .filter((m) => filter.visible(m.id, language))
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                  {m.id === state.defaultId
+                    ? ` · ${label('app.desktopTranscription.layerDefaultLanguage')}`
+                    : ''}
+                </option>
+              ))}
           </select>
         </FormField>
       )}

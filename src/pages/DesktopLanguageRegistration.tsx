@@ -1,3 +1,10 @@
+import {
+  LanguageIdentityChoice,
+  identityMatches,
+  newLanguageDefinition,
+} from '../components/desktop/LanguageIdentityChoice';
+import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
+import { validDesktopFields } from './desktopCustomFieldDraft';
 import { RoleChecks } from './LanguageBindings';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
@@ -9,33 +16,33 @@ import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import { FormField } from '../components/ui/FormField';
 import { useLocale, t } from '../i18n';
 
-export function DesktopLanguageRegistration({
-  context,
-  options,
-}: {
-  context: DirectoryContext;
-  options: { id: string; path: string }[];
-}) {
+export function DesktopLanguageRegistration({ context }: { context: DirectoryContext }) {
   const { host, model, run, edit, client, sessionId } = context;
   const locale = useLocale();
   const [name, setName] = useState('');
   const [catalogLanguage, setCatalogLanguage] = useState<CreationCatalogLanguage | null>(null);
   const [code, setCode] = useState('');
-  const [reuse, setReuse] = useState('');
+  const [glotto, setGlotto] = useState('');
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [attempt, setAttempt] = useState(0);
+  const required = model.languageDefinitions.filter((field) => field.required);
+  const [selection, setReuse] = useState('');
   const [roles, setRoles] = useState({ object: true, working: false });
   const snapshot = model.snapshot!;
-  const matches = code
-    ? options.filter((option) =>
-        model.nodes.some((node) => node.id === option.id && node.iso6393 === code),
-      )
-    : [];
+  const conflict = identityMatches(model.catalog, name, code, glotto);
+  const reuse = conflict.matches.find((row) => row.draftId === selection)?.draftId;
+  const blocked = (!roles.object && !roles.working) || (!!conflict.occupied && !reuse);
   return (
     <form
       data-project-close-draft={true}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!roles.object && !roles.working) return;
+        if (blocked) return;
+        if (!reuse && !validDesktopFields(required, values)) {
+          setAttempt((value) => value + 1);
+          return;
+        }
         const draftId = reuse || crypto.randomUUID();
         const members = (k: 'objectLanguages' | 'workingLanguages') => {
           const rows = snapshot[k];
@@ -60,11 +67,13 @@ export function DesktopLanguageRegistration({
                   : [
                       {
                         draftId,
-                        definition: catalogLanguage?.definition ?? {
-                          name: { und: name.trim() },
-                          sourceType: 'user-custom',
-                          ...(code ? { iso6393: code } : {}),
-                        },
+                        definition: newLanguageDefinition(
+                          catalogLanguage ?? undefined,
+                          name.trim().normalize(),
+                          code,
+                          glotto,
+                          values,
+                        ),
                       },
                     ],
               },
@@ -92,6 +101,7 @@ export function DesktopLanguageRegistration({
           setCatalogLanguage(picked);
           setName(picked.label);
           setCode(picked.iso6393 ?? '');
+          setGlotto(picked.definition.glottocode ?? '');
           setReuse('');
         }}
       />
@@ -107,21 +117,19 @@ export function DesktopLanguageRegistration({
           }}
         />
       </FormField>
-      {matches.length > 0 && (
-        <>
-          <p>{t(locale, 'app.directory.nameConflict')}</p>
-          <FormField label={t(locale, 'app.directory.select')}>
-            <select value={reuse} onChange={(e) => setReuse(e.target.value)}>
-              <option value="">{t(locale, 'app.directory.add')}</option>
-              {matches.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.path}
-                </option>
-              ))}
-            </select>
-          </FormField>
-        </>
-      )}
+      <FormField label={t(locale, 'app.directory.glottocode')}>
+        <DirectoryInput
+          name="glottocode"
+          pattern="[a-z]{4}[0-9]{4}"
+          value={glotto}
+          onChange={(e) => {
+            setGlotto(e.target.value.trim().toLowerCase());
+            setReuse('');
+            context.clearFailure();
+          }}
+        />
+      </FormField>
+      <LanguageIdentityChoice conflict={conflict} reuse={reuse ?? ''} onReuse={setReuse} />
       <FormField label={t(locale, 'app.directory.name')}>
         <DirectoryInput
           name="name"
@@ -135,6 +143,18 @@ export function DesktopLanguageRegistration({
           }}
         />
       </FormField>
+      {!reuse && (
+        <DesktopCustomFields
+          host={host}
+          sessionId={sessionId}
+          definitions={required}
+          values={values}
+          onChange={setValues}
+          disabled={context.saving}
+          inlineErrors
+          validationAttempt={attempt}
+        />
+      )}
       <div role="group" aria-label={t(locale, 'app.directory.role')}>
         <h3>{t(locale, 'app.directory.role')}</h3>
         <RoleChecks
@@ -143,7 +163,7 @@ export function DesktopLanguageRegistration({
         />
       </div>
       <DirectoryFooter
-        saveDisabled={!roles.object && !roles.working}
+        saveDisabled={blocked}
         title={t(locale, 'app.directory.saveLanguage')}
         cancel={() => edit('')}
       />

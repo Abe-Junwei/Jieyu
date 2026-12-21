@@ -24,6 +24,8 @@ const SOURCE_TYPES = [
 const ALIAS_TYPES = ['search', 'display', 'legacy', 'short', 'variant'] as const;
 
 export interface ProjectLanguageAlias {
+  id: string;
+  sourceType: string;
   alias: string;
   normalizedAlias: string;
   aliasType: string;
@@ -62,6 +64,13 @@ export interface LanguageEnsure {
   aliases?: { alias: string; aliasType: string }[];
   fieldValues?: Record<string, unknown>;
 }
+
+// The legacy id remains a caller-owned identity only for code-less custom definitions.
+export type LanguageRegistration = LanguageEnsure &
+  (
+    | { intent?: 'ensure' | 'create'; existingId?: never }
+    | { intent: 'reuse'; existingId: string; id?: never }
+  );
 
 export interface OrthographyCreate {
   fields?: SchemeFields;
@@ -108,27 +117,37 @@ export interface ProjectBridge {
 
 export function ensureProjectLanguage(
   db: SqliteDatabase,
-  input: LanguageEnsure,
+  input: LanguageRegistration,
   onCreated?: () => void,
-  intent: 'ensure' | 'create' = 'ensure',
 ): ProjectLanguage {
   const name = requiredName(input.name);
   const sourceType = requiredSource(input.sourceType);
   const iso6393 = optionalCode(input.iso6393, /^[a-z]{3}$/, 'iso6393');
   const glottocode = optionalCode(input.glottocode, /^[a-z]{4}\d{4}$/, 'glottocode');
   const codeLess = iso6393 === null && glottocode === null;
-  if (codeLess && (sourceType !== 'user-custom' || input.id === undefined))
+  if (
+    input.intent !== 'reuse' &&
+    codeLess &&
+    (sourceType !== 'user-custom' || input.id === undefined)
+  )
     throw new Error('language identity is missing');
   if (input.id !== undefined && (!codeLess || input.id.trim().length === 0))
     throw new Error('custom language identity is invalid');
   const aliases = (input.aliases ?? []).map(normalizeAlias);
   const write = db.transaction(() => {
+    if (input.intent === 'reuse') {
+      const node = getProjectLanguage(db, input.existingId);
+      if (!node) throw new Error('language is missing');
+      if (glottocode !== null && node.glottocode !== glottocode)
+        throw new Error('language identity conflicts');
+      return node;
+    }
+    const intent = input.intent ?? 'ensure';
     const existing =
-      intent === 'create'
-        ? null
-        : input.id === undefined
-          ? findLanguage(db, iso6393, glottocode)
-          : getProjectLanguage(db, input.id);
+      input.id === undefined
+        ? findLanguage(db, iso6393, glottocode, intent)
+        : getProjectLanguage(db, input.id);
+    if (existing && intent === 'create') throw new Error('language draft identity conflicts');
     if (existing) {
       if (
         codeLess &&
@@ -213,10 +232,16 @@ export function getProjectLanguage(
     .all(id) as { locale: string; value: string; is_preferred: number }[];
   const aliases = db
     .prepare(
-      `SELECT alias, normalized_alias, alias_type FROM language_aliases
-       WHERE language_id = ? ORDER BY normalized_alias`,
+      `SELECT id, source_type, alias, normalized_alias, alias_type FROM language_aliases
+       WHERE language_id = ? ORDER BY normalized_alias, id`,
     )
-    .all(id) as { alias: string; normalized_alias: string; alias_type: string }[];
+    .all(id) as {
+    id: string;
+    source_type: string;
+    alias: string;
+    normalized_alias: string;
+    alias_type: string;
+  }[];
   const history = db
     .prepare(
       'SELECT action FROM language_catalog_history WHERE language_id = ? ORDER BY created_at, id',
@@ -238,6 +263,8 @@ export function getProjectLanguage(
       isPreferred: item.is_preferred === 1,
     })),
     aliases: aliases.map((item) => ({
+      id: item.id,
+      sourceType: item.source_type,
       alias: item.alias,
       normalizedAlias: item.normalized_alias,
       aliasType: item.alias_type,
@@ -498,26 +525,23 @@ function findLanguage(
   db: SqliteDatabase,
   iso6393: string | null,
   glottocode: string | null,
+  intent: 'ensure' | 'create',
 ): ProjectLanguage | null {
-  const byIso = iso6393 === null ? undefined : languageIdBy(db, 'iso6393', iso6393);
-  const byGlottocode = glottocode === null ? undefined : languageIdBy(db, 'glottocode', glottocode);
-  if (byIso !== undefined && byGlottocode !== undefined && byIso !== byGlottocode) {
-    throw new Error('language identity conflicts');
+  if (glottocode !== null) {
+    const match = db.prepare('SELECT id FROM languages WHERE glottocode=?').get(glottocode) as
+      { id: string } | undefined;
+    if (!match) return null;
+    if (intent === 'create') throw new Error('language glottocode is occupied');
+    return getProjectLanguage(db, match.id);
   }
-  const id = byIso ?? byGlottocode;
-  return id === undefined ? null : getProjectLanguage(db, id);
-}
-
-function languageIdBy(
-  db: SqliteDatabase,
-  column: 'iso6393' | 'glottocode',
-  value: string,
-): string | undefined {
-  const matches = db.prepare(`SELECT id FROM languages WHERE ${column} = ? LIMIT 2`).all(value) as {
-    id: string;
-  }[];
-  if (matches.length > 1) throw new Error('language identity is ambiguous');
-  return matches[0]?.id;
+  // ISO describes a language, not an identity. Even one match requires a choice.
+  if (
+    intent === 'ensure' &&
+    iso6393 !== null &&
+    db.prepare('SELECT 1 FROM languages WHERE iso6393=? LIMIT 1').get(iso6393) !== undefined
+  )
+    throw new Error('language choice required');
+  return null;
 }
 
 function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
@@ -603,7 +627,10 @@ function optionalCode(value: string | undefined, pattern: RegExp, name: string):
   return trimmed;
 }
 
-function normalizeAlias(input: { alias: string; aliasType: string }): ProjectLanguageAlias {
+function normalizeAlias(input: {
+  alias: string;
+  aliasType: string;
+}): Omit<ProjectLanguageAlias, 'id' | 'sourceType'> {
   const alias = input.alias.trim();
   if (alias.length === 0) throw new Error('alias is empty');
   if (!(ALIAS_TYPES as readonly string[]).includes(input.aliasType)) {

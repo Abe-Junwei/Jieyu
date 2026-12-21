@@ -1,3 +1,9 @@
+import { useCreationCandidates } from '../../hooks/desktop/useCreationCandidates';
+import { creationLabels } from './LanguageIdentityChoice';
+import {
+  DesktopCreationLanguageRegistration,
+  type RequiredLanguageFields,
+} from './DesktopCreationLanguageRegistration';
 import { CreationInputTag } from './CreationInputTag';
 import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
@@ -15,6 +21,7 @@ export function DesktopCreationLanguageField({
   groupTitle,
   selected,
   local,
+  fields,
   disabled,
   error,
   multipleSelection = false,
@@ -30,6 +37,7 @@ export function DesktopCreationLanguageField({
   groupTitle?: string;
   selected: SelectedCreationLanguage[];
   local: CreationCatalogLanguage[];
+  fields?: RequiredLanguageFields;
   disabled: boolean;
   error?: string | undefined;
   multipleSelection?: boolean;
@@ -162,13 +170,18 @@ export function DesktopCreationLanguageField({
         : [...current, language],
     );
   };
+  const { accept, prompt } = useCreationCandidates(local, selected, fields, onChange);
+  const labels = creationLabels([...local, ...selected.map((row) => row.language)]);
+  const options = catalog.open
+    ? creationLabels([...local, ...pending, ...catalog.entries])
+    : labels;
   const multiple = multipleSelection;
   const selectCandidate = (language: CreationCatalogLanguage) => {
     if (multiple) {
       toggle(language);
       return;
     }
-    onChange([...selected, { language, orthographyId: null }]);
+    accept([language]);
     setQuery('');
     if (closeOnSelect) close();
   };
@@ -183,7 +196,7 @@ export function DesktopCreationLanguageField({
   );
   const confirm = () => {
     if (pending.length > 0) {
-      onChange([...selected, ...pending.map((language) => ({ language, orthographyId: null }))]);
+      accept(pending);
       setQuery('');
     }
     if (groupTitle && pending.length) restoreTrigger.current = true;
@@ -203,6 +216,7 @@ export function DesktopCreationLanguageField({
     <CreationLanguageMember
       key={row.language.draftId}
       row={row}
+      label={labels.get(row.language.draftId)!.path}
       disabled={disabled}
       varieties={varieties}
       onRemove={() => onChange(selected.filter((_, at) => at !== index))}
@@ -213,6 +227,7 @@ export function DesktopCreationLanguageField({
   ));
   return (
     <section className="creation-languages" aria-label={label}>
+      {prompt && <DesktopCreationLanguageRegistration key={prompt.candidate.draftId} {...prompt} />}
       {groupTitle ? (
         <div className="creation-language-heading">
           <span className="dialog-field-label">{groupTitle}</span>
@@ -278,7 +293,7 @@ export function DesktopCreationLanguageField({
               <option value="">{addLabel}</option>
               {candidates.map((item) => (
                 <option key={item.draftId} value={item.draftId}>
-                  {item.label}
+                  {options.get(item.draftId)!.path}
                 </option>
               ))}
             </select>
@@ -311,7 +326,7 @@ export function DesktopCreationLanguageField({
                 <CreationInputTag
                   pending
                   key={language.draftId}
-                  name={language.label}
+                  name={options.get(language.draftId)?.path ?? language.label}
                   disabled={disabled}
                   removeLabel={t(locale, 'app.creation.deselectLanguage')}
                   onRemove={() => {
@@ -407,7 +422,7 @@ export function DesktopCreationLanguageField({
                       key={item.draftId}
                       id={`${id}-option-${index}`}
                       role="option"
-                      aria-label={item.label}
+                      aria-label={options.get(item.draftId)!.path}
                       aria-selected={pending.some((language) => language.draftId === item.draftId)}
                       data-active={active === index}
                       className="creation-language-option"
@@ -425,7 +440,7 @@ export function DesktopCreationLanguageField({
                         </span>
                       )}
                       <div>
-                        <span>{item.label}</span>
+                        <span>{options.get(item.draftId)!.path}</span>
                         {item.english !== item.label && <small>{item.english}</small>}
                       </div>
                       <small>{item.iso6393 ?? t(locale, 'app.creation.noIso')}</small>

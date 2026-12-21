@@ -101,6 +101,7 @@ import type {
 import type {
   BridgeCreate,
   LanguageEnsure,
+  LanguageRegistration,
   OrthographyCreate,
   ProjectBridge,
   ProjectLanguage,
@@ -3967,11 +3968,26 @@ export const desktopOperations = {
   }),
   'catalog.ensureProjectDefinition': spec<
     'undoable',
-    LanguageEnsure & { operationId?: string },
+    LanguageRegistration & { operationId?: string },
     ProjectLanguage
   >('undoable', (input) => {
-    const { operationId, ...fields } = input;
-    return { ...languageEnsure(fields), ...editOperationId({ operationId }) };
+    const { operationId, intent, existingId, ...fields } = input;
+    const definition = languageEnsure(fields);
+    const receipt = editOperationId({ operationId });
+    if (intent === 'reuse') {
+      const { id, ...other } = definition;
+      if (id !== undefined) throw Error('custom language identity is invalid');
+      return { ...other, ...receipt, intent, existingId: requiredString(existingId, 'existingId') };
+    }
+    if (
+      'existingId' in input ||
+      (intent !== undefined && intent !== 'ensure' && intent !== 'create')
+    )
+      throw Error('language intent is invalid');
+    // Preserve the original digest when replaying pre-intent ensure calls.
+    return intent === 'create'
+      ? { ...definition, ...receipt, intent }
+      : { ...definition, ...receipt };
   }),
   'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),

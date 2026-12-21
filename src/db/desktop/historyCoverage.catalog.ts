@@ -82,6 +82,72 @@ export const coverageScenarios = {
     expect(verify(c.effect)).toMatchObject({ name: { und: 'Renamed' } });
     c.check(() => f.call('catalog.updateLanguage', c.effect.input));
   },
+  'catalog.updateLanguage|extensions|desktop:call': (verify) => {
+    const f = fixture();
+    const field = f.call<{ id: string; revision: number }>('customFields.createDefinition', {
+      targetType: 'language',
+      name: { und: 'Field label' },
+      fieldType: 'text',
+      required: false,
+    });
+    const ref = f.call<{ id: string }>('customFields.createDefinition', {
+      targetType: 'manuscript',
+      name: { und: 'Language' },
+      fieldType: 'ref',
+      targetTypes: ['language'],
+      cardinality: 'one',
+    });
+    const read = () => f.call<ProjectLanguage>('catalog.getLanguage', { id: languageId });
+    const patch = (searchAliasChanges: { id: string | null; alias: string | null }[]) => ({
+      id: languageId,
+      expectedRevision: read().revision,
+      change: { action: 'profile', fields: {}, searchAliasChanges },
+    });
+    f.call(
+      'catalog.updateLanguage',
+      patch(['First', 'Second'].map((alias) => ({ id: null, alias }))),
+    );
+    const row = (alias: string) => read().aliases.find((item) => item.alias === alias)!.id;
+    const args = patch([
+      { id: row('First'), alias: 'Revised' },
+      { id: row('Second'), alias: null },
+      { id: null, alias: 'New' },
+    ]);
+    const c = edit(
+      f,
+      {
+        ...args,
+        change: {
+          ...args.change,
+          fieldChanges: [
+            { definitionId: field.id, expectedRevision: field.revision, value: 'Survey' },
+          ],
+        },
+      },
+      () => {
+        const data = read();
+        const matches = f.call<import('./customFieldReferences').CustomReferencePage>(
+          'customFields.searchReferences',
+          {
+            definitionId: ref.id,
+            query: 'Revised',
+            offset: 0,
+          },
+        );
+        return {
+          value: data.profile!.fieldValues[field.id],
+          aliases: data.aliases
+            .filter((item) => item.sourceType === 'user-custom' && item.aliasType === 'search')
+            .map((item) => item.alias)
+            .sort(),
+          ids: matches.entries.map((item) => item.ref.targetId),
+        };
+      },
+      { value: 'Survey', aliases: ['New', 'Revised'], ids: [languageId] },
+    );
+    expect(verify(c.effect)).toMatchObject({ id: languageId });
+    c.check(() => f.call('catalog.updateLanguage', c.effect.input));
+  },
   'catalog.updateLanguage|place|desktop:call': (verify) => {
     const f = fixture();
     const read = () => f.call<ProjectLanguage>('catalog.getLanguage', { id: languageId });

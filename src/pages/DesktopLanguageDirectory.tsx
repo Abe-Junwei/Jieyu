@@ -223,10 +223,7 @@ export function DesktopLanguageDirectory({
             selectNode(id);
             manageSchemes();
           },
-          label:
-            layout && (tab === 'distribution' || tab === 'usage')
-              ? parts.join(' / ')
-              : dashboardTitle(detail.name, locale),
+          label: tab !== 'languages' ? parts.join(' / ') : dashboardTitle(detail.name, locale),
           editing,
           model,
           sessionId,
@@ -331,11 +328,7 @@ export function DesktopLanguageDirectory({
             </div>
           )}
           {context && tab === 'languages' && (
-            <DesktopLanguageDetails
-              key={`${context.language.id}/${profileVersion}`}
-              {...context}
-              options={options}
-            />
+            <DesktopLanguageDetails key={`${context.language.id}/${profileVersion}`} {...context} />
           )}
           {context && tab === 'distribution' && <DesktopDistribution key={id} {...context} />}
           {context && tab === 'usage' && <DesktopLanguageRecords key={id} {...context} />}

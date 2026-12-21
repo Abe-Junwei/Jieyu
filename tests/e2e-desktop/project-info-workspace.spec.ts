@@ -109,6 +109,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           name: { und: 'Field note' },
           required: false,
         });
+        const { id: languageField } = await desktopCall<{ id: string }>(
+          page,
+          sessionId,
+          'customFields.createDefinition',
+          {
+            targetType: 'language',
+            fieldType: 'text',
+            name: { und: 'Survey label' },
+            required: false,
+          },
+        );
         const { id: personId } = await desktopCall<{ id: string }>(
           page,
           sessionId,
@@ -277,6 +288,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             };
             await add(zh ? '添加方言' : 'Add dialect', 'South');
             await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
+            await workspace
+              .locator('.directory-language-profile summary')
+              .filter({ hasText: zh ? '检索别名' : 'Search aliases' })
+              .click();
+            await workspace
+              .getByRole('button', { name: zh ? '添加检索别名' : 'Add search alias' })
+              .click();
+            await workspace
+              .getByRole('textbox', { name: zh ? '检索别名 1' : 'Search alias 1' })
+              .fill('River survey');
+            await workspace.getByRole('textbox', { name: 'Survey label' }).fill('North bank');
             await capturePanelThemes(workspace, 'info-variety-draft');
             await bar.locator('[data-form-command=submit]').click();
             await expect(bar).toHaveCount(0);
@@ -1010,7 +1032,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           const languages = await Promise.all(
             metadata.objectLanguages.map(({ languageId }) =>
               desktopCall<{
+                aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
+                  fieldValues?: Record<string, unknown>;
                   places: {
                     latitude: number;
                     longitude: number;
@@ -1020,6 +1044,17 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 };
               }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
             ),
+          );
+          const surveyed = languages.filter(
+            (lang) => lang.profile?.fieldValues?.[languageField] === 'North bank',
+          );
+          expect(surveyed).toHaveLength(1);
+          expect(surveyed[0]!.aliases).toContainEqual(
+            expect.objectContaining({
+              alias: 'River survey',
+              aliasType: 'search',
+              sourceType: 'user-custom',
+            }),
           );
           expect(
             languages

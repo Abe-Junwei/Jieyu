@@ -1,3 +1,4 @@
+import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
 import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
@@ -312,6 +313,15 @@ export function DesktopMetadataDialog({
       )}
       {registration && (
         <DesktopCreationLanguageRegistration
+          catalog={uniqueLanguages([
+            ...model.catalog,
+            ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+          ])}
+          fields={{
+            host,
+            sessionId,
+            definitions: model.languageDefinitions.filter((item) => item.required),
+          }}
           onClose={() => setRegistration(null)}
           onSave={(language) => {
             registerMetadataLanguage(model, registration, language);

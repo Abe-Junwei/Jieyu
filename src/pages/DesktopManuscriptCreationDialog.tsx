@@ -1,3 +1,4 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
@@ -54,6 +55,16 @@ export function DesktopManuscriptCreationDialog({
     'aria-describedby': missingSource ? 'source-error' : undefined,
   };
   const disabled = model.busy || model.unknown;
+  const filter = useLanguageFilter(
+    model.catalog.map((language) => ({
+      id: language.draftId,
+      label: language.label,
+      aliases: (language.definition.aliases ?? [])
+        .filter((row) => row.aliasType === 'search')
+        .map((row) => row.alias),
+    })),
+    disabled,
+  );
   return (
     <>
       <ModalPanel
@@ -180,6 +191,7 @@ export function DesktopManuscriptCreationDialog({
                 />
               )}
             </fieldset>
+            {filter.search}
             {(['object', 'working'] as const).map((role) => (
               <fieldset key={role} className="manuscript-recording">
                 <legend>{t(locale, `app.creation.${role}`)}</legend>
@@ -189,56 +201,69 @@ export function DesktopManuscriptCreationDialog({
                   </span>
                 )}
                 <div className="manuscript-language-list">
-                  {model.allowed[role].map((entry) => {
-                    const checked = model.lists[role].some(
-                      (row) => row.language.draftId === entry.language.draftId,
-                    );
-                    if (
-                      featureFlags.desktopFieldworkPanelsEnabled &&
-                      model.allowed[role].length === 1
+                  {[...model.allowed[role]]
+                    .sort(
+                      (a, b) =>
+                        Number(filter.visible(b.language.draftId)) -
+                        Number(filter.visible(a.language.draftId)),
                     )
+                    .map((entry) => {
+                      const checked = model.lists[role].some(
+                        (row) => row.language.draftId === entry.language.draftId,
+                      );
+                      // Matching entries first, with all other checked entries available for review.
+                      if (
+                        !checked &&
+                        model.allowed[role].length > 1 &&
+                        !filter.visible(entry.language.draftId)
+                      )
+                        return null;
+                      if (
+                        featureFlags.desktopFieldworkPanelsEnabled &&
+                        model.allowed[role].length === 1
+                      )
+                        return (
+                          <div
+                            key={entry.language.draftId}
+                            className="manuscript-language-choice language-summary"
+                          >
+                            <span>{entry.language.label}</span>
+                          </div>
+                        );
                       return (
-                        <div
-                          key={entry.language.draftId}
-                          className="manuscript-language-choice language-summary"
-                        >
-                          <span>{entry.language.label}</span>
+                        <div key={entry.language.draftId} className="manuscript-language-choice">
+                          <label className="panel-checkbox">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled}
+                              aria-describedby={
+                                model.validationAttempt > 0 && !model.lists[role].length
+                                  ? role + '-error'
+                                  : undefined
+                              }
+                              aria-invalid={
+                                model.validationAttempt > 0 && model.lists[role].length === 0
+                              }
+                              onChange={() => {
+                                const next = new Set(
+                                  model.lists[role].map((row) => row.language.draftId),
+                                );
+                                if (checked) next.delete(entry.language.draftId);
+                                else next.add(entry.language.draftId);
+                                model.setLists((previous) => ({
+                                  ...previous,
+                                  [role]: model.allowed[role].filter((row) =>
+                                    next.has(row.language.draftId),
+                                  ),
+                                }));
+                              }}
+                            />
+                            <span>{entry.language.label}</span>
+                          </label>
                         </div>
                       );
-                    return (
-                      <div key={entry.language.draftId} className="manuscript-language-choice">
-                        <label className="panel-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={disabled}
-                            aria-describedby={
-                              model.validationAttempt > 0 && !model.lists[role].length
-                                ? role + '-error'
-                                : undefined
-                            }
-                            aria-invalid={
-                              model.validationAttempt > 0 && model.lists[role].length === 0
-                            }
-                            onChange={() => {
-                              const next = new Set(
-                                model.lists[role].map((row) => row.language.draftId),
-                              );
-                              if (checked) next.delete(entry.language.draftId);
-                              else next.add(entry.language.draftId);
-                              model.setLists((previous) => ({
-                                ...previous,
-                                [role]: model.allowed[role].filter((row) =>
-                                  next.has(row.language.draftId),
-                                ),
-                              }));
-                            }}
-                          />
-                          <span>{entry.language.label}</span>
-                        </label>
-                      </div>
-                    );
-                  })}
+                    })}
                 </div>
               </fieldset>
             ))}

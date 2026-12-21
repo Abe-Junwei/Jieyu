@@ -1,3 +1,5 @@
+import { LanguageDraftConflict } from '../components/desktop/DesktopCreationLanguageRegistration';
+import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
@@ -83,6 +85,17 @@ export function desktopMetadataSections({
   );
   const languages = (
     <>
+      <LanguageDraftConflict
+        lists={model.lists}
+        onChange={model.setLists}
+        catalog={model.catalog}
+        disabled={disabled}
+        fields={{
+          host,
+          sessionId,
+          definitions: model.languageDefinitions.filter((item) => item.required),
+        }}
+      />
       {(['object', 'working'] as const).map((role) => (
         <div key={role} data-metadata-role={role}>
           <DesktopCreationLanguageField
@@ -95,7 +108,15 @@ export function desktopMetadataSections({
             }
             label={t(locale, `app.creation.${role}`)}
             selected={model.lists[role]}
-            local={model.catalog}
+            local={uniqueLanguages([
+              ...model.catalog,
+              ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+            ])}
+            fields={{
+              host,
+              sessionId,
+              definitions: model.languageDefinitions.filter((item) => item.required),
+            }}
             disabled={disabled}
             onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
             onRegister={() => onRegister(role)}

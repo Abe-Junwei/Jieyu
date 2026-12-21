@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -116,6 +117,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(
         await desktopCall<ProjectLanguage[]>(page, session, 'catalog.listLanguages', {}),
       ).toHaveLength(before.length + 2);
+      await page.evaluate(() => {
+        history.pushState(null, '', '/assets/language-metadata');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      const catalog = page.getByTestId('desktop-catalog-page');
+      const matches = catalog.getByRole('button', { name: /卡朗语 · #custom-language/ });
+      await expect(matches).toHaveCount(2);
+      const chosen = catalog.getByRole('button', {
+        name: '卡朗语 · #custom-language-',
+        exact: true,
+      });
+      await chosen.focus();
+      await chosen.press('Enter');
+      await expect(chosen).toHaveAttribute('aria-current', 'true');
+      await expect(catalog.getByRole('textbox')).toHaveValue(input.name.zh);
+      await capturePanelThemes(catalog, 'catalog-same-name');
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

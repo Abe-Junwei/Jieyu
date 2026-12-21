@@ -26,6 +26,8 @@ export function mergeCreationCatalogLanguage(
     )
       orthographies.push({
         ...item,
+        // The same reference scheme can be offered to independent nodes sharing one ISO.
+        draftId: JSON.stringify([known.draftId, item.draftId]),
         definition: { ...item.definition, languageId: known.draftId },
       });
   }

@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('project catalog', () => {
-  it('reuses a template row, keeps a glottocode language, and rejects a bad bridge', () => {
+  it('requires a choice for normalized ISO, prefers exact Glottocode, and rejects a bad bridge', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const first = language(session.sessionId, {
@@ -43,14 +43,17 @@ describe('project catalog', () => {
       iso6393: 'eng',
       aliases: [{ alias: 'Example Language', aliasType: 'display' }],
     });
-    const again = language(session.sessionId, {
-      name: { en: 'Other' },
-      sourceType: 'built-in-reviewed',
-      iso6393: 'ENG',
+    expect(() =>
+      language(session.sessionId, {
+        name: { en: 'Other' },
+        sourceType: 'built-in-reviewed',
+        iso6393: 'ENG',
+      }),
+    ).toThrow('language choice required');
+    expect(languageById(session.sessionId, first.id)).toMatchObject({
+      name: { zh: '示例', en: 'Example' },
+      history: ['create'],
     });
-    expect(again.id).toBe(first.id);
-    expect(again.name).toEqual({ zh: '示例', en: 'Example' });
-    expect(again.history).toEqual(['create']);
 
     const glottocodeOnly = language(session.sessionId, {
       name: { zh: '仅代码', en: 'Code only' },
@@ -103,14 +106,14 @@ describe('project catalog', () => {
         iso6393: 'english',
       }),
     ).toThrow('iso6393 is invalid');
-    expect(() =>
+    expect(
       language(session.sessionId, {
         name: { en: 'Conflict' },
         sourceType: 'user-custom',
         iso6393: 'eng',
         glottocode: 'demo1234',
       }),
-    ).toThrow('language identity conflicts');
+    ).toEqual(glottocodeOnly);
 
     const media = callDesktopSession(session.sessionId, 'media.create', {
       relpath: 'a.wav',

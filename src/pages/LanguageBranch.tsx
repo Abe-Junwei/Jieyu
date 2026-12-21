@@ -135,12 +135,14 @@ export function useBranchFocus(drafts: readonly unknown[]) {
   const form = useRef<HTMLDivElement>(null);
   const focus = useRef<string | null>(null);
   const findControl = (id: string) =>
-    form.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
-      '[name="' + CSS.escape(id) + '"]',
+    form.current?.querySelector<HTMLElement>(
+      '[name="' + CSS.escape(id) + '"],[data-draft="' + CSS.escape(id) + '"]',
     );
   useLayoutEffect(() => {
     if (!focus.current) return;
-    const target = findControl(focus.current);
+    const target =
+      findControl(focus.current) ??
+      form.current?.querySelector<HTMLElement>('[data-child="' + CSS.escape(focus.current) + '"]');
     target?.focus();
     target
       ?.closest('.directory-local-entry')
@@ -170,7 +172,9 @@ export function DraftBranch({
       active={draft.kind === 'dialect'}
       label={
         <>
-          <span>{draft.name}</span>
+          <span tabIndex={-1} data-draft={draft.id}>
+            {draft.name}
+          </span>
           <div className="variety-tools">
             {draft.kind === 'dialect' && (
               <IconTipButton

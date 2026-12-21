@@ -1,3 +1,4 @@
+import { languageChoicePaths, languageChoiceRows } from './languageChoices';
 import { proofDurationMs } from '../../desktop/proofDuration';
 import type Database from 'better-sqlite3';
 import { listDefinitions } from './customFields';
@@ -165,14 +166,7 @@ function dependencies(db: Db, id: string | null) {
     .sort((a, b) =>
       a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.id.localeCompare(b.id),
     );
-  const names = db
-    .prepare('SELECT id,parent_id,name_json,catalog_revision FROM languages ORDER BY id')
-    .all() as {
-    id: string;
-    parent_id: string | null;
-    name_json: string;
-    catalog_revision: number;
-  }[];
+  const names = languageChoiceRows(db);
   const options = db
     .prepare(
       `
@@ -244,18 +238,21 @@ function describe(db: Db, sessionId: string, id: string | null): ParticipantDeta
     }
   }
   const { data, basis, roles, definitions, names, options } = dependencies(db, id);
-  const index = new Map(names.map((item) => [item.id, item]));
-  const languages = names.map((row) => {
-    const path = [participantLabel(row.name_json)];
-    let parent = row.parent_id;
-    while (parent !== null && path.length < 3) {
-      const node = index.get(parent);
-      if (!node) break;
-      path.unshift(participantLabel(node.name_json));
-      parent = node.parent_id;
-    }
-    return { id: row.id, label: path.join(' › ') };
-  });
+  const paths = languageChoicePaths(names, participantLabel, ' › ');
+  const aliases = new Map<string, string[]>();
+  const search = db
+    .prepare("SELECT language_id,alias FROM language_aliases WHERE alias_type='search' ORDER BY id")
+    .iterate() as Iterable<{ language_id: string; alias: string }>;
+  for (const row of search) {
+    const terms = aliases.get(row.language_id) ?? [];
+    terms.push(row.alias);
+    aliases.set(row.language_id, terms);
+  }
+  const languages = names.map(({ id }) => ({
+    id,
+    label: paths.get(id)!.path,
+    ...(aliases.has(id) ? { aliases: aliases.get(id)! } : {}),
+  }));
   const assets = options.map(({ id, label, sha256, duration }) => ({
     id,
     label,

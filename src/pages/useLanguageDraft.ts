@@ -1,3 +1,7 @@
+import { mergeDirectoryLists } from './useMetadataFormDraft';
+import { metadataLists } from './desktopMetadataDraft';
+import { useLanguageExtensions } from '../hooks/desktop/useLanguageExtensions';
+import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useLanguageRemoval } from './useLanguageRemoval';
 import { useLayoutEffect, useState } from 'react';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
@@ -8,6 +12,7 @@ export type Draft = {
   id: string;
   parentId: string;
   ready?: boolean;
+  fieldValues?: Record<string, unknown>;
   kind: LanguageVarietyKind;
   name: string;
 };
@@ -25,8 +30,30 @@ function varietyView({ model, language, rootId }: DirectoryContext) {
 
 export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   const { model, language, client, sessionId, run } = context;
-  const [lists, setLists] = useState(model.lists);
-  const [profileDirty, setProfileDirty] = useState(false);
+  // Saving the directory must not commit pending edits in the project form.
+  const [baseline, setBaseline] = useState(model.snapshot);
+  const [lists, setLists] = useState(() =>
+    baseline ? metadataLists(baseline, model.catalog) : model.lists,
+  );
+  const { snapshot, catalog, setConflict } = model;
+  // A late code collision can refresh the project while this detail stays open.
+  // Never send old role lists with the newly observed project revision.
+  useLayoutEffect(() => {
+    if (!snapshot || !baseline || baseline === snapshot) return;
+    let conflict = false;
+    const next = mergeDirectoryLists(baseline, snapshot, catalog, lists, () => {
+      conflict = true;
+    });
+    if (conflict) {
+      setConflict(snapshot);
+      return;
+    }
+    setBaseline(snapshot);
+    setLists(next);
+  }, [snapshot, baseline, catalog, lists, setConflict]);
+  const [basicDirty, setProfileDirty] = useState(false);
+  const extensions = useLanguageExtensions(language, model.languageDefinitions);
+  const profileDirty = basicDirty || extensions.dirty;
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const { previewVarieties } = context;
@@ -57,7 +84,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   }, [dirty, research, setRecordOpen]);
   const save = (change: Extract<ProfileChange, { action: 'profile' }>) => {
     if (research) return context.save(change);
-    const snapshot = model.snapshot;
+    if (baseline !== snapshot || model.conflict) return;
     if (removal.disabled || !snapshot || !dirty || language.revision === undefined) return;
     const members = (role: 'object' | 'working') => {
       const rows = visible(role).map((row) => ({
@@ -75,7 +102,14 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     };
     const objectLanguages = members('object'),
       workingLanguages = members('working');
-    if (!objectLanguages.length || !workingLanguages.length) {
+    if (
+      !objectLanguages.length ||
+      !workingLanguages.length ||
+      !validDesktopFields(model.languageDefinitions, extensions.values) ||
+      drafts.some(
+        (draft) => !validDesktopFields(model.languageDefinitions, draft.fieldValues ?? {}),
+      )
+    ) {
       validate((value) => value + 1);
       return;
     }
@@ -83,7 +117,13 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
       objectLanguages,
       workingLanguages,
       ...(profileDirty
-        ? { languageProfile: { id: language.id, expectedRevision: language.revision, change } }
+        ? {
+            languageProfile: {
+              id: language.id,
+              expectedRevision: language.revision,
+              change: { ...change, ...extensions.patch },
+            },
+          }
         : {}),
       ...(removed.length
         ? {
@@ -98,7 +138,11 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
         draftId: draft.id,
         parentId: draft.parentId,
         varietyKind: draft.kind,
-        definition: { name: { und: draft.name.trim() }, sourceType: 'user-custom' },
+        definition: {
+          name: { und: draft.name.trim() },
+          sourceType: 'user-custom',
+          ...(draft.fieldValues ? { fieldValues: draft.fieldValues } : {}),
+        },
       })),
     };
     run(async (operationId) => {
@@ -116,6 +160,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     save,
     dirty,
     setProfileDirty,
+    extensions,
     childrenDraft: {
       drafts,
       setDrafts,

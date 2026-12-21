@@ -1,7 +1,7 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { LanguageRemovalReferences } from './LanguageRemovalReferences';
 import { useLanguageRemoval } from './useLanguageRemoval';
 import { FormDeleteConfirmation } from '../components/ui/FormLayout';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
@@ -38,7 +38,7 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
 
   const language = model.nodes.find((node) => node.id === context.editing.slice('delete/'.length))!;
   const locale = useLocale();
-  const label = dashboardTitle(language.name, locale);
+  const label = projectLanguagePaths(model.nodes, locale).get(language.id)!.path;
   const snapshot = model.snapshot!;
   const objectLanguages = snapshot.objectLanguages.filter((row) => row.languageId !== language.id);
   const workingLanguages = snapshot.workingLanguages.filter(

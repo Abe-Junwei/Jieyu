@@ -102,19 +102,6 @@ it('creates nested local varieties and rejects invalid parent chains without wri
     expect(count(db, 'languages')).toBe(0);
   }
   const valid = { ...input, newLanguages: [...req.newLanguages, leaf, dialect] };
-  for (const sibling of [dialect, leaf]) {
-    const copy = child('copy', sibling.parentId, sibling.varietyKind);
-    copy.definition.name.und = ' ' + sibling.definition.name.und + ' ';
-    expect(() =>
-      createConfiguredProject(db, {
-        ...valid,
-        objectLanguages: [...valid.objectLanguages, { languageId: copy.draftId }],
-        workingLanguages: [...valid.workingLanguages, { languageId: copy.draftId }],
-        newLanguages: [...valid.newLanguages, copy],
-      }),
-    ).toThrow('duplicate language variety name');
-    expect(count(db, 'languages')).toBe(0);
-  }
   expect(() =>
     createConfiguredProject(db, {
       ...valid,
@@ -130,6 +117,46 @@ it('creates nested local varieties and rejects invalid parent chains without wri
       )
       .all(),
   ).toEqual([{ child: 'vernacular', parent: 'dialect', root: 'eng' }]);
+});
+
+it('keeps same-name siblings distinct and preflights repeated Glottocodes', () => {
+  const { folder, db } = empty();
+  const req = projectRequest(folder);
+  const siblings = ['east', 'west'].map((draftId) => ({
+    draftId,
+    parentId: 'english-draft',
+    varietyKind: 'dialect',
+    definition: { name: { und: 'Shared' }, sourceType: 'user-custom', iso6393: 'eng' },
+  }));
+  const members = siblings.map(({ draftId: languageId }) => ({ languageId }));
+  const input = {
+    ...req,
+    objectLanguages: [...req.objectLanguages, ...members],
+    workingLanguages: [...req.workingLanguages, ...members],
+    newLanguages: [...req.newLanguages, ...siblings],
+  };
+  expect(() =>
+    createConfiguredProject(db, {
+      ...input,
+      newLanguages: [
+        ...req.newLanguages,
+        ...siblings.map((entry, index) => ({
+          ...entry,
+          definition: { ...entry.definition, glottocode: index === 1 ? 'same1234' : 'SAME1234' },
+        })),
+      ],
+    }),
+  ).toThrow('language glottocode is occupied');
+  expect(count(db, 'languages')).toBe(0);
+  const result = createConfiguredProject(db, input);
+  expect(createConfiguredProject(db, input)).toEqual(result);
+  expect(
+    db
+      .prepare(
+        "SELECT count(DISTINCT id) AS n FROM languages WHERE variety_kind='dialect' AND iso6393='eng'",
+      )
+      .get(),
+  ).toEqual({ n: 2 });
 });
 
 it('rejects a fresh project variety with roles that differ from its parent', () => {

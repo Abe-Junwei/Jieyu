@@ -1,3 +1,4 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -37,6 +38,7 @@ function DesktopCatalogEditor(props: {
 }) {
   const locale = useLocale();
   const catalog = useDesktopSpeakerCatalog(props.host, props.sessionId);
+  const paths = projectLanguagePaths(catalog.languages, locale);
   const languageRef = useRef<HTMLInputElement>(null);
   const scriptRef = useRef<HTMLInputElement>(null);
   const rulesRef = useRef<HTMLInputElement>(null);
@@ -57,7 +59,7 @@ function DesktopCatalogEditor(props: {
               aria-current={item.id === catalog.languageId ? 'true' : 'false'}
               onClick={() => catalog.selectLanguage(item.id)}
             >
-              {item.name.zh ?? Object.values(item.name)[0] ?? item.id}
+              {paths.get(item.id)?.path ?? item.id}
             </button>
           ))}
           {language === null ? null : (

@@ -1,9 +1,9 @@
-import type { ProjectLanguage, MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
+import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
-import { dashboardTitle } from './desktopDashboardDisplay';
+import { projectLanguagePaths, type ProjectLanguageOption } from './projectLanguagePaths';
 
 export function languageDirectoryOptions(
-  nodes: Pick<ProjectLanguage, 'id' | 'name' | 'parentId'>[],
+  nodes: ProjectLanguageOption[],
   snapshot: MetadataSnapshot | null,
   selected: string,
   catalog: boolean,
@@ -15,28 +15,20 @@ export function languageDirectoryOptions(
     ),
   );
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const options = (catalog ? nodes : nodes.filter((n) => members.has(n.id)))
-    .map((node) => {
-      const label = dashboardTitle(node.name, locale);
-      const parts = [label];
-      const seen = new Set([node.id]);
-      let root = node;
-      while (root.parentId && !seen.has(root.parentId)) {
-        const parent = byId.get(root.parentId);
-        if (!parent) break;
-        seen.add(parent.id);
-        root = parent;
-        parts.unshift(dashboardTitle(parent.name, locale));
-      }
-      return {
-        id: node.id,
-        label,
-        parent: node.parentId ?? null,
-        root: root.id,
-        parts,
-        path: parts.join(' / '),
-      };
-    })
+  const paths = projectLanguagePaths(nodes, locale);
+  const options = [...byId.values()]
+    .filter((node) => catalog || members.has(node.id))
+    .map((node) => ({
+      ...paths.get(node.id)!,
+      id: node.id,
+      parent: node.parentId ?? null,
+      terms: [
+        ...Object.values(node.name),
+        node.iso6393 ?? '',
+        node.glottocode ?? '',
+        ...(node.aliases ?? []).map((row) => row.alias),
+      ],
+    }))
     .sort((a, b) => a.path.localeCompare(b.path, locale));
   const current =
     options.find((o) => o.id === selected) ??

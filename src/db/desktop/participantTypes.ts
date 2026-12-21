@@ -90,7 +90,7 @@ export type ParticipantDetail = {
   restricted: boolean;
   roles: ParticipantRole[];
   assets: { id: string; label: string; sha256: string; durationMs: number | null }[];
-  languages: { id: string; label: string }[];
+  languages: { id: string; label: string; aliases?: string[] }[];
   definitions: CustomFieldDefinition[];
   materials: ParticipantMaterial[];
   durationMs: number;

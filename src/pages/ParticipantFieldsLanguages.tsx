@@ -1,3 +1,4 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ParticipantLanguage } from '../app/desktopProjectReadPageAccess';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
@@ -43,6 +44,7 @@ function LanguageRow({
       languages: data.languages.map((item) => (item.id === row.id ? { ...row, ...patch } : item)),
     });
   const languageId = useId();
+  const filter = useLanguageFilter(detail.languages);
   const invalid = error === 'language-' + row.id;
   const name =
     detail.languages.find((item) => item.id === row.languageId)?.label ?? row.externalLabel;
@@ -61,6 +63,7 @@ function LanguageRow({
       initial={!detail.data.languages.some((item) => item.id === row.id)}
     >
       <div className="form-grid">
+        {filter.search}
         <FormField
           label={label('language')}
           htmlFor={languageId}
@@ -97,17 +100,19 @@ function LanguageRow({
             }}
           >
             <option value="">—</option>
-            {detail.languages.map((item) => (
-              <option
-                value={item.id}
-                key={item.id}
-                disabled={data.languages.some(
-                  (other) => other.id !== row.id && other.languageId === item.id,
-                )}
-              >
-                {item.label}
-              </option>
-            ))}
+            {detail.languages
+              .filter((item) => filter.visible(item.id, row.languageId))
+              .map((item) => (
+                <option
+                  value={item.id}
+                  key={item.id}
+                  disabled={data.languages.some(
+                    (other) => other.id !== row.id && other.languageId === item.id,
+                  )}
+                >
+                  {item.label}
+                </option>
+              ))}
             <option value="external">{label('external')}</option>
           </select>
         </FormField>

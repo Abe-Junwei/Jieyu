@@ -1,3 +1,4 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { DesktopLayerCreationDialog } from '../components/desktop/DesktopLayerCreationDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -20,7 +21,7 @@ interface Offer {
   sessionId: string;
   params: Params;
   languages: MetadataSnapshot['objectLanguages'];
-  names: Map<string, Record<string, string>>;
+  names: ReturnType<typeof projectLanguagePaths>;
   definitions: CustomFieldDefinition[];
 }
 
@@ -227,7 +228,7 @@ export function useDesktopLayerCreation(input: {
         sessionId: seen.sessionId,
         params,
         languages: members,
-        names: new Map(languages.map((item) => [item.id, item.name])),
+        names: projectLanguagePaths(languages, locale),
         definitions: definitions.filter((field) => field.targetType === 'layer' && field.required),
       };
       if (!current(next)) return finish(null);

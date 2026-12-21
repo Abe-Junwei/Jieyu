@@ -1,3 +1,4 @@
+import { useMetadataFormDraft } from './useMetadataFormDraft';
 import { useEffect, useRef, useState } from 'react';
 import type { Blocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -6,18 +7,11 @@ import {
   EDIT_OUTCOME_UNKNOWN,
   type MetadataKind,
   type MetadataSnapshot,
-  type CustomFieldDefinition,
 } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
-import type { CreationLanguageLists } from './desktopProjectCreationDraft';
 import {
   metadataUpdateInput,
   invalidMetadataSection,
-  type DirectoryData,
-  readDirectory,
-  mergeDirectoryLists,
-  metadataLists,
   existingCreationFields,
   metadataFieldsChanged,
   languageUseError,
@@ -38,21 +32,11 @@ export function useDesktopMetadataController(
   const locale = useLocale();
   const { showToast } = useToast();
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
-  const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
-  const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [validationAttempt, setValidationAttempt] = useState(0);
-  const [description, setDescription] = useState('');
-  const [name, setName] = useState('');
-  const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
-  const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<boolean | { revision: number }>(false);
-  const [location, setLocation] = useState('');
   const [unknown, setUnknown] = useState(false);
-  const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => setErrorText(null), [name, description, lists, fieldValues]);
   const live = useRef(false);
   const pending = useRef(false);
   const client = createDesktopClient({ desktopCall: host.desktopCall });
@@ -62,42 +46,30 @@ export function useDesktopMetadataController(
     kind === 'project'
       ? client.getProjectMetadata(sessionId, id)
       : client.getManuscriptMetadata(sessionId, id);
-  const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
-    const selections = metadataLists(next, entries);
-    setSnapshot(next);
-    setDescription(next.description ?? '');
-    setName(dashboardTitle(next.title, locale));
-    setLists(selections);
-    setFieldValues(next.fieldValues);
-    setConflict(null);
-    request.current = null;
-  };
+  const { refresh, adopt, directory, setConflict, ...draft } = useMetadataFormDraft(
+    host,
+    sessionId,
+    kind,
+    client,
+    read,
+    current,
+    () => {
+      request.current = null;
+    },
+  );
+  const {
+    snapshot,
+    name,
+    description,
+    lists,
+    fieldValues,
+    catalog,
+    definitions,
+    conflict,
+    occupiedLanguage,
+  } = draft;
+  useEffect(() => setErrorText(null), [name, description, lists, fieldValues]);
   const [recordOpen, setRecordOpen] = useState(false);
-  const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
-  const refresh = async (preserve?: { revision: number }) => {
-    const [next, languages, fields, folder] = await Promise.all([
-      read(),
-      client.listLanguages(sessionId),
-      client.listCustomFieldDefinitions(sessionId),
-      kind === 'project' ? client.getProjectLocation(sessionId) : Promise.resolve(''),
-    ]);
-    const data = await readDirectory(client, sessionId, languages, next, host, locale);
-    const { orthographies, entries } = data;
-    if (!current()) return;
-    setCatalog(entries);
-    setLocation(folder);
-    setDefinitions(fields.filter((field) => field.targetType === kind));
-    setDirectory({ nodes: languages, schemes: orthographies });
-    if (preserve && snapshot) {
-      if (next.revision !== preserve.revision) {
-        setConflict(next);
-        return;
-      }
-      const merged = mergeDirectoryLists(snapshot, next, entries, lists, setConflict);
-      setSnapshot(next);
-      setLists(merged);
-    } else adopt(next, entries);
-  };
   const load = async (preserve?: { revision: number }) => {
     if (pending.current) return;
     pending.current = true;
@@ -181,6 +153,15 @@ export function useDesktopMetadataController(
         return 'saveUnknown' as const;
       } else {
         try {
+          const occupied = await occupiedLanguage(
+            input.patch.newLanguages.flatMap(({ definition }) =>
+              definition.glottocode ? [definition.glottocode] : [],
+            ),
+          );
+          if (occupied && current()) {
+            reveal?.('languages');
+            return 'saveFailed' as const;
+          }
           const latest = await read();
           if (
             current() &&
@@ -237,22 +218,11 @@ export function useDesktopMetadataController(
     guard: { host, dirty, busy, unknown: unknown || recordOpen, setLeaving, blockerRef: blocker },
     errorText,
     validationAttempt,
-    snapshot,
-    location,
-    catalog,
-    definitions,
-    name,
-    setName,
-    description,
-    setDescription,
-    lists,
-    setLists,
-    fieldValues,
-    setFieldValues,
+    ...draft,
+    setConflict,
     busy,
     failed: !!failed,
     unknown,
-    conflict,
     leaving,
     dirty,
     load: () => load(typeof failed === 'object' ? failed : undefined),

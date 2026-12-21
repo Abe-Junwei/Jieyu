@@ -1,10 +1,11 @@
+import { mergeDirectoryLists, mergeProjectFields } from './useMetadataFormDraft';
 import { describe, expect, it } from 'vitest';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 import {
+  existingCreationFields,
   manuscriptCreationInput,
   manuscriptLanguageLists,
-  mergeDirectoryLists,
 } from './desktopMetadataDraft';
 
 const language: CreationCatalogLanguage = {
@@ -83,4 +84,40 @@ it('merges independent role defaults without reviving a removed membership', () 
   });
   expect(merged.object[0]?.orthographyId).toBe('object-only');
   expect(merged.working).toEqual([]);
+});
+
+it('preserves only local changes after independent catalog saves and detects overlapping edits', () => {
+  const before = { ...snapshot, fieldValues: { a: 'original', b: 1 } };
+  const latest = { ...before, description: 'fresh', fieldValues: { a: 'original', b: 2 } };
+  const draft = { name: 'Draft', description: '', fieldValues: { b: 1 } };
+  expect(mergeProjectFields(before, latest, draft, 'zh-CN')).toEqual({
+    name: 'Draft',
+    description: 'fresh',
+    fieldValues: { b: 2 },
+  });
+  expect(
+    mergeProjectFields(before, { ...latest, fieldValues: { a: 'other', b: 2 } }, draft, 'zh-CN'),
+  ).toBeNull();
+  expect(
+    mergeProjectFields(before, { ...latest, title: { und: 'other' } }, draft, 'zh-CN'),
+  ).toBeNull();
+});
+
+it('does not register a removed language again when replaying a draft role addition', () => {
+  const draft = manuscriptLanguageLists(snapshot, [language]);
+  draft.working = [...draft.object];
+  const latest = { ...snapshot, objectLanguages: [], revision: 2 };
+  const conflicts: MetadataSnapshot[] = [];
+  mergeDirectoryLists(snapshot, latest, [], draft, (value) => conflicts.push(value));
+  expect(conflicts).toEqual([latest]);
+});
+
+it('does not recreate a deleted catalog node that was previously absent from both roles', () => {
+  const original = { ...snapshot, objectLanguages: [] };
+  const latest = { ...original, revision: 2 };
+  const selection = manuscriptLanguageLists(snapshot, [{ ...language, persisted: true }]);
+  const conflicts: MetadataSnapshot[] = [];
+  mergeDirectoryLists(original, latest, [], selection, (v) => conflicts.push(v));
+  expect(conflicts).toEqual([latest]);
+  expect(existingCreationFields('Draft', selection, []).newLanguages).toEqual([]);
 });

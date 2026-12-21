@@ -45,8 +45,14 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     (members) => new Set(members.map((member) => member.languageId)),
   );
   const used = new Set(roles.flatMap((members) => [...members]));
-  const siblingNames = new Map<string, Set<string>>();
+  const glottocodes = new Set<string>();
   for (const { draftId, parentId, varietyKind, definition } of drafts.values()) {
+    if (definition.glottocode !== undefined) {
+      const code = definition.glottocode.trim().toLowerCase();
+      if (glottocodes.has(code))
+        throw new FreshCreationLanguageError('language glottocode is occupied');
+      glottocodes.add(code);
+    }
     if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
     if (parentId === undefined && varietyKind === undefined) continue;
     const parent = parentId === undefined ? undefined : drafts.get(parentId);
@@ -57,13 +63,9 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
       (varietyKind === 'dialect' ? parent.parentId !== undefined : parent.varietyKind !== 'dialect')
     )
       throw new FreshCreationLanguageError('language variety hierarchy is invalid');
-    const names = siblingNames.get(parentId) ?? new Set<string>();
     const name = definition.name.und ?? Object.values(definition.name)[0];
-    if (name === undefined)
+    if (name === undefined || name.trim() === '')
       throw new FreshCreationLanguageError('language variety name is missing');
-    if (names.has(name)) throw new FreshCreationLanguageError('duplicate language variety name');
-    names.add(name);
-    siblingNames.set(parentId, names);
     if (roles.some((members) => members.has(parentId) !== members.has(draftId)))
       throw new FreshCreationLanguageError('language variety must inherit its parent roles');
   }
@@ -102,17 +104,13 @@ export function prepareCreationLanguages(
     if (identities.has(registration.draftId))
       throw new Error('language draft identity is duplicated');
     const definition = registration.definition;
-    const language = ensureProjectLanguage(
-      db,
-      {
-        ...definition,
-        ...(definition.iso6393 === undefined && definition.glottocode === undefined
-          ? { id: registration.draftId }
-          : {}),
-      },
-      undefined,
-      'create',
-    );
+    const language = ensureProjectLanguage(db, {
+      ...definition,
+      intent: 'create',
+      ...(definition.iso6393 === undefined && definition.glottocode === undefined
+        ? { id: registration.draftId }
+        : {}),
+    });
     if (
       language.id !== registration.draftId &&
       db.prepare('SELECT id FROM languages WHERE id=?').get(registration.draftId) !== undefined
@@ -121,35 +119,27 @@ export function prepareCreationLanguages(
     identities.set(registration.draftId, language.id);
   }
   for (const { draftId, parentId, varietyKind } of registrations) {
-    if (parentId === undefined) continue;
+    if (parentId === undefined && varietyKind === undefined) continue;
+    if (parentId === undefined || varietyKind === undefined)
+      throw Error('language variety hierarchy is invalid');
+    const parent = identities.get(parentId) ?? parentId;
     if (!freshProject) {
-      const parent = db
+      const row = db
         .prepare('SELECT variety_kind,parent_id FROM languages WHERE id=?')
-        .get(parentId) as
+        .get(parent) as
         { variety_kind: LanguageVarietyKind | null; parent_id: string | null } | undefined;
-      const pendingParent = identities.get(parentId);
+      if (!used.has(parentId) || !row) throw Error('project parent is missing');
       if (
-        !used.has(parentId) ||
-        !parent ||
-        (pendingParent !== undefined &&
-          (pendingParent !== parentId ||
-            varietyKind !== 'vernacular' ||
-            parent.variety_kind !== 'dialect' ||
-            parent.parent_id === null))
-      )
-        throw Error('project parent is missing');
-      if (
-        (varietyKind === 'vernacular' && parent.variety_kind !== 'dialect') ||
-        (varietyKind === 'dialect' && parent.parent_id !== null) ||
-        parent.variety_kind === 'vernacular' ||
-        (parent.variety_kind === 'dialect' && varietyKind !== 'vernacular')
+        varietyKind === 'dialect'
+          ? row.parent_id !== null || row.variety_kind !== null || identities.has(parentId)
+          : row.variety_kind !== 'dialect' || row.parent_id === null
       )
         throw Error('language variety hierarchy is invalid');
-      if (varietyKind !== undefined) assertInheritedVarietyRoles(parentId, draftId, input);
+      assertInheritedVarietyRoles(parentId, draftId, input);
     }
     db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
-      freshProject ? identities.get(parentId)! : parentId,
-      varietyKind ?? null,
+      parent,
+      varietyKind,
       identities.get(draftId)!,
     );
   }

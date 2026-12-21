@@ -1,9 +1,9 @@
+import { useLanguageFilter } from './useLanguageFilter';
 import { SaveOutcomeToast } from './SaveOutcomeToast';
 import { PanelFeedback } from '../ui/PanelFeedback';
 import type { CustomFieldDefinition } from '../../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
-import { dashboardTitle } from '../../pages/desktopDashboardDisplay';
 import { ModalPanel } from '../ui/ModalPanel';
 import { PanelButton } from '../ui/PanelButton';
 import { FormField } from '../ui/FormField';
@@ -38,7 +38,7 @@ export function DesktopLayerCreationDialog({
   language: string;
   onLanguageChange: (value: string) => void;
   languages: readonly { languageId: string }[];
-  names: ReadonlyMap<string, Record<string, string>>;
+  names: ReadonlyMap<string, import('./useLanguageFilter').LanguageChoice & { path: string }>;
   definitions: readonly CustomFieldDefinition[];
   values: Record<string, unknown>;
   onValuesChange: (next: Record<string, unknown>) => void;
@@ -51,6 +51,10 @@ export function DesktopLayerCreationDialog({
 }) {
   const locale = useLocale();
   const root = useFormValidationFocus(validation);
+  const filter = useLanguageFilter(
+    [...names.values()].filter(({ id }) => languages.some((row) => row.languageId === id)),
+    busy || unknown,
+  );
   return (
     <ModalPanel
       hideCloseButton
@@ -86,6 +90,7 @@ export function DesktopLayerCreationDialog({
           onChange={(event) => onNameChange(event.target.value)}
         />
       </FormField>
+      {contentType !== 'point' && filter.search}
       {contentType !== 'point' && (
         <FormField label={t(locale, 'app.manuscript.default')} htmlFor="new-layer-language">
           <select
@@ -96,11 +101,13 @@ export function DesktopLayerCreationDialog({
             onChange={(event) => onLanguageChange(event.target.value)}
           >
             <option value="">{t(locale, 'app.manuscript.chooseDefault')}</option>
-            {languages.map((member) => (
-              <option key={member.languageId} value={member.languageId}>
-                {dashboardTitle(names.get(member.languageId) ?? {}, locale)}
-              </option>
-            ))}
+            {languages
+              .filter((m) => filter.visible(m.languageId, language))
+              .map((member) => (
+                <option key={member.languageId} value={member.languageId}>
+                  {names.get(member.languageId)?.path ?? member.languageId}
+                </option>
+              ))}
           </select>
         </FormField>
       )}

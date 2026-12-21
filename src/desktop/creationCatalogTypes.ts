@@ -1,5 +1,6 @@
 import type { InlineLanguage, InlineOrthography } from '../db/desktop/projectLanguages';
 export interface CreationCatalogLanguage extends InlineLanguage {
+  persisted?: true;
   label: string;
   english: string;
   iso6393: string | null;

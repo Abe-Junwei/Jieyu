@@ -1,3 +1,4 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { useRef } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -12,6 +13,7 @@ export function DesktopSpeakerCatalogPanel(props: {
   const catalog = useDesktopSpeakerCatalog(props.host, props.sessionId);
   const nameRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLInputElement>(null);
+  const paths = projectLanguagePaths(catalog.languages, locale);
   const languageRef = useRef<HTMLInputElement>(null);
   const scriptRef = useRef<HTMLInputElement>(null);
   const rulesRef = useRef<HTMLInputElement>(null);
@@ -78,7 +80,7 @@ export function DesktopSpeakerCatalogPanel(props: {
           aria-current={item.id === catalog.languageId ? 'true' : 'false'}
           onClick={() => catalog.selectLanguage(item.id)}
         >
-          {item.name.zh ?? Object.values(item.name)[0] ?? item.id}
+          {paths.get(item.id)?.path ?? item.id}
         </button>
       ))}
       {language === null ? null : (

@@ -22,7 +22,7 @@ import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
 import type { UnitViewScope } from './operationContract';
 import type { UnitNotesInput } from './unitNotes';
-import type { BridgeCreate, LanguageEnsure, OrthographyCreate } from './catalog';
+import type { BridgeCreate, LanguageRegistration, OrthographyCreate } from './catalog';
 import type { EditInspection, EditReceiptKind } from './editReceipts';
 import type { DesktopOperations } from './operationContract';
 import type { LayerCreate } from './layers';
@@ -1043,8 +1043,11 @@ export function createDesktopClient(
       once(sessionId, 'customFields.previewPurge', { definitionId }),
     purgeCustomFieldDefinition: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.purgeDefinition', input),
-    ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
-      receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
+    ensureProjectDefinition: (
+      sessionId: string,
+      input: LanguageRegistration,
+      operationId?: string,
+    ) => receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }, operationId),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
     createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
       receipted(sessionId, 'orthographies.create', { ...input }, operationId),

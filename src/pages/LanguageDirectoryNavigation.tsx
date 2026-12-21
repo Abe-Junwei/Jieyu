@@ -1,3 +1,4 @@
+import { matchesLanguage } from '../desktop/languagePaths';
 import { MotionRows } from '../components/ui/MotionRows';
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -22,7 +23,14 @@ export function LanguageDirectoryNavigation({
 }: {
   tab: 'languages' | 'orthographies' | 'usage' | 'distribution';
   staged?: string[];
-  options: { id: string; parent: string | null; label: string; path: string; parts: string[] }[];
+  options: {
+    id: string;
+    parent: string | null;
+    label: string;
+    path: string;
+    parts: string[];
+    terms?: string[];
+  }[];
   selected: string;
   choose: (key: string) => void;
   model: Pick<DirectoryContext['model'], 'lists'> &
@@ -59,7 +67,7 @@ export function LanguageDirectoryNavigation({
   }, [latestDraft, owner, ancestor]);
   const visible = options.filter((item) => {
     if (tab === 'languages' && !layout) return !item.parent;
-    if (query.trim()) return item.path.toLowerCase().includes(query.trim().toLowerCase());
+    if (query.trim()) return matchesLanguage(query, [item.path, ...(item.terms ?? [])]);
     const seen = new Set<string>();
     let parent = item.parent;
     while (parent && !seen.has(parent)) {
@@ -148,7 +156,7 @@ export function LanguageDirectoryNavigation({
                   aria-label={tf(
                     locale,
                     expanded ? 'app.directory.collapse' : 'app.directory.expand',
-                    { name: o.label },
+                    { name: o.path },
                   )}
                   aria-expanded={expanded}
                   disabled={locked}
@@ -183,10 +191,11 @@ export function LanguageDirectoryNavigation({
                 }}
                 aria-current={selected === o.id}
                 disabled={locked || staged.includes(o.id)}
+                aria-label={o.parent && !query.trim() ? o.path : undefined}
                 title={o.path}
                 onClick={() => choose(o.id)}
               >
-                <span className="directory-node">{o.label}</span>
+                <span className="directory-node">{query.trim() ? o.path : o.label}</span>
                 {layout && !languageTab && (
                   <small>
                     {count
@@ -212,9 +221,9 @@ export function LanguageDirectoryNavigation({
                   </small>
                 )}
               </PanelButton>
-              {languageTab && !layout && (
+              {languageTab && !layout && !o.parent && (
                 <LanguageDirectoryRowActions
-                  name={o.label}
+                  name={o.path}
                   disabled={locked || unavailable}
                   onAction={() => edit('delete/' + o.id)}
                 />

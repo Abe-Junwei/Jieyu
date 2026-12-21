@@ -1266,21 +1266,23 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 
 ## 47. 三批收尾合同
 
-2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。以下是施工与验收要求，暂不实施。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
+2026-12-21 按 [ADR-0196](../../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md) 调整。第一批已实施，第二、三批尚未启动。沿用现有别名、人物、角色及材料词项关系。三批均不增加许可判断。原第四批改为第三批，分 A、B 两步交付。
 
 ### 第一批　目录与引用
 
 - 1.1 新建项目、项目语言、资料、文稿、层和人物语言选择均按节点 ID。允许同级同名，即使路径、名称和 ISO 相同或都无 ISO 也只提示。复用指定 ID，明确新建分配新 ID。保存前按草稿 ID 区分，提交后按回执映射。保留同 ID 去重、层级、防环和 Glottocode 独立校验。
-  - 待处理的现有路径包括[新建项目重名拦截](../../../../src/db/desktop/projectLanguages.ts#L48)、[子节点录入](../../../../src/pages/DesktopLanguageChildren.tsx#L141)和[按码命中首项](../../../../src/pages/desktopMetadataDraft.ts#L249)。验同一方言下两条同名土语，分别复用第二条、新建第三条、取消、改名与撤销重做，重开后逐项核对引用。
-  - **公开接口也在 1.1 范围内。** 保留 [client](../../../../src/db/desktop/client.ts#L1046) 的 `catalog.ensureProjectDefinition`。同步核对[输入和返回合同](../../../../src/db/desktop/operationContract.ts#L3968)、[桌面分派](../../../../src/db/desktop/desktopCall.ts#L912)、[目录写入](../../../../src/db/desktop/catalog.ts#L109)及[回执与历史](../../../../src/db/desktop/catalogHistory.ts#L75)。当前默认路径在 [findLanguage](../../../../src/db/desktop/catalog.ts#L497) 先查 ISO，单条即复用，多条在 [languageIdBy](../../../../src/db/desktop/catalog.ts#L511) 抛出 `language identity is ambiguous`，甚至掩盖精确 Glottocode 命中。实施时从身份解析中去掉 ISO 单值查找，不按首行兜底。
+  - [新建项目](../../../../src/db/desktop/projectLanguages.ts)、[子节点录入](../../../../src/pages/DesktopLanguageChildren.tsx)与[选择器](../../../../src/desktop/languagePaths.ts)按身份区分同名节点。验同一方言下两条同名土语，分别复用第二条、新建第三条、取消、改名与撤销重做，重开后逐项核对引用。
+  - **公开接口也在 1.1 范围内。** 保留 [client](../../../../src/db/desktop/client.ts) 的 `catalog.ensureProjectDefinition`。从[输入合同](../../../../src/db/desktop/operationContract.ts)经[桌面分派](../../../../src/db/desktop/desktopCall.ts)传入操作号与意图。[目录写入](../../../../src/db/desktop/catalog.ts)先核对回执。默认 `ensure` 遇到仅 ISO 匹配时返回 `language choice required`。指定 `intent: reuse` 和 `existingId` 时按 ID 复用，指定 `intent: create` 时明确新建。
   - **复用和新建分开。** 现有 `id` 只供无编码自定义身份。保留其校验和重试语义，不把它解释为可给有编码新节点指定主键。按 ID 复用有编码节点时，使用明确的已有节点选择，按项目和 ID 读回，不存在则拒绝，不补建。默认 ensure 对非空 Glottocode 先精确查找，唯一命中即返回原节点，未命中按新定义登记。两种情况都不再按 ISO 推断身份，差异仅提示，不覆盖原属性。明确指定的已有 ID 和 Glottocode 若指向不同节点则拒绝。参考库选取和显式新建遇到占用码须先按面板规则处理，不能借默认 ensure 悄悄复用。
   - **只给 ISO 时的确定结果。** 对合法定义，无候选时沿用首次登记。命中一条或多条都给出调用端可识别的“需选择已有节点或明确新建”业务提示，候选由现有目录读取。不得自动复用、隐式再建、返回原始歧义异常或伪造成功回执。沿用成功返回单个 `ProjectLanguage` 的合同。明确新建仍走 `create`，允许相同 ISO。
   - **必验反例。** 在同一项目用不同 ID 登记 A、B，ISO 相同，Glottocode 不同。经公开 RPC 用新操作号分别验证仅带 ISO 时提示且零写入，带相同 ISO 与 B 的 Glottocode 时返回 B，明确选 B 按原 ID 绑定，显式新建无占用码的 C 得第三个 ID。再验单候选不自动复用、重复 Glottocode 建新被拒、改码或确认去码后可建。提示与冲突不改目录、引用、修订或历史。复用不产生新建帧，同号同意图重试取原回执，不因候选后来增加而改判。重开核对 ID、引用及条数。
-  - 调整[单一 ISO 自动复用](../../../../src/db/desktop/catalog.test.ts#L37)与[由 ISO 推断身份冲突](../../../../src/db/desktop/catalog.test.ts#L106)两处旧断言，区分大小写规范化与身份匹配。保留[无编码建档及重开](../../../../tests/e2e-desktop/language-registration.spec.ts#L72)、[历史回放与重试](../../../../src/db/desktop/historyCoverage.catalog.ts#L55)和非法身份负例，不能只测界面选择器。
+  - [目录测试](../../../../src/db/desktop/catalog.test.ts)区分编码规范化和身份匹配。[公开接口反例](../../../../src/db/desktop/projectMetadata.test.ts)核对同码、明确选择、占用冲突和重试，另验[无编码建档及重开](../../../../tests/e2e-desktop/language-registration.spec.ts)与[历史回放](../../../../src/db/desktop/historyCoverage.catalog.ts)。
 - 1.2 新增按语言→方言→土语，保持已有合法父链。所有层级可引用，不提供移动。验跨项目、成环、删除和回收态保护。
-- 1.3 编辑普通检索别名仅允许 `alias_type=search` 且 `source_type=user-custom`。写入、更新和删除均核对语言及别名 ID、类型和来源，保留 display、legacy、short、variant 及其他来源。检索结果按节点 ID 去重，同一别名可命中多个节点。现有[目录读数](../../../../src/db/desktop/catalog.ts#L216)缺别名 ID 和来源，编辑时须按行取回并在提交时复核，不能把整组别名按文字覆盖。自定义值按适用定义独立保存，不覆盖项目值。
+- 1.3 编辑普通检索别名仅允许 `alias_type=search` 且 `source_type=user-custom`。写入、更新和删除均核对语言及别名 ID、类型和来源，保留 display、legacy、short、variant 及其他来源。检索结果按节点 ID 去重，同一别名可命中多个节点。[目录读取](../../../../src/db/desktop/catalog.ts)按行返回别名 ID 和来源，[提交](../../../../src/db/desktop/languageProfile.ts)时复核，不按文字覆盖整组。自定义值按适用定义独立保存，不覆盖项目值。
 - 1.4 项目两种语言角色各自设默认方案，不回写已有资料、文稿和层。纯音频只选语言。其他适用资料的方案按语言检查，保留无方案状态。
 - 1.5 按 M1、M2、M8 定向复验受影响的地点、多期记录、目录独立保存与父草稿重放。未受影响的已有能力沿用原证据，联合退出复核缺口。返回时只合入父草稿实际差异，同字段冲突须提示。字体、排序、规范化、变体规则实际生效与转换归 a2c／f2c。
+
+**2026-12-21 第一批本地验证**　`projectCreation.test.ts`、`projectMetadata.test.ts`、`languageExtensions.test.ts` 和 `historyCoverage.test.ts` 使用合成项目核对同名身份、别名来源保护、扩展字段、分角色默认、同年首选与使用领域的保存、回放和重开。父草稿由 [useMetadataFormDraft](../../../../src/pages/useMetadataFormDraft.ts) 在新基线上重放实际改动，双方修改同一角色时阻止覆盖，已删除的目录节点不能按新节点补回。定向回归共 50 个文件、882 项通过，包含 377 项历史覆盖。联合退出与格式冻结单独跟踪。
 
 ### 第二批　单个材料与第三批 A 的共用合同
 

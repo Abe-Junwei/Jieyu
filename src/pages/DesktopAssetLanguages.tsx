@@ -1,3 +1,5 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useState } from 'react';
 import {
@@ -32,7 +34,12 @@ export function DesktopAssetLanguages({
 }) {
   const locale = useLocale();
   const [options, setOptions] = useState<
-    { language: ProjectLanguage; schemes: ProjectOrthography[] }[]
+    {
+      language: ProjectLanguage;
+      path: string;
+      aliases: readonly string[];
+      schemes: ProjectOrthography[];
+    }[]
   >([]);
   const [failed, setFailed] = useState(false);
   const [audio, setAudio] = useState(true);
@@ -54,11 +61,14 @@ export function DesktopAssetLanguages({
         info.previewKind === 'audio' ||
         (info.previewKind !== 'video' &&
           (info.kind === 'audio' || info.mimeType.startsWith('audio/')));
+      const paths = projectLanguagePaths(nodes, locale);
       const items = await Promise.all(
         nodes
           .filter((n) => members.has(n.id))
           .map(async (language) => ({
             language,
+            path: paths.get(language.id)!.path,
+            aliases: paths.get(language.id)!.aliases,
             schemes: pure ? [] : await client.listOrthographies(sessionId, language.id),
           })),
       );
@@ -73,17 +83,24 @@ export function DesktopAssetLanguages({
     return () => {
       live = false;
     };
-  }, [host.desktopCall, sessionId, assetId]);
+  }, [host.desktopCall, sessionId, assetId, locale]);
+  const filter = useLanguageFilter(
+    options.map((o) => ({ id: o.language.id, label: o.path, aliases: o.aliases })),
+    !!pending,
+  );
   if (failed) return <p role="alert">{t(locale, 'app.directory.error')}</p>;
 
   const choices = (id: string) =>
     options
       .filter(
-        ({ language }) => language.id === id || !rows.some((r) => r.languageId === language.id),
+        ({ language }) =>
+          language.id === id ||
+          (filter.visible(language.id) && !rows.some((r) => r.languageId === language.id)),
       )
-      .map(({ language }) => (
+      .map(({ language, path }) => (
         <option key={language.id} value={language.id}>
-          {dashboardTitle(language.name, locale)} {language.iso6393 ?? ''}
+          {path}{' '}
+          {language.iso6393 && !path.includes(' · ' + language.iso6393) ? language.iso6393 : ''}
         </option>
       ));
   const update = (from: string, to: string) => {
@@ -99,6 +116,7 @@ export function DesktopAssetLanguages({
   return (
     <fieldset disabled={disabled} className="asset-language-fields">
       <legend>{t(locale, 'app.metadata.projectLanguages')}</legend>
+      {filter.search}
       {rows.map((row) => {
         const entry = options.find((x) => x.language.id === row.languageId);
         const changing = pending?.from === row.languageId;
@@ -108,6 +126,7 @@ export function DesktopAssetLanguages({
               <FormField label={t(locale, 'app.directory.select')}>
                 <select
                   disabled={!!pending}
+                  aria-label={entry && t(locale, 'app.directory.select') + ' · ' + entry.path}
                   value={row.languageId}
                   onChange={(e) =>
                     row.orthographyId
@@ -125,6 +144,7 @@ export function DesktopAssetLanguages({
                 <FormField label={t(locale, 'app.directory.orthographies')}>
                   <select
                     disabled={!!pending}
+                    aria-label={t(locale, 'app.directory.orthographies') + ' · ' + entry.path}
                     value={row.orthographyId ?? ''}
                     onChange={(e) =>
                       change(
@@ -144,6 +164,9 @@ export function DesktopAssetLanguages({
                 </FormField>
               )}
               <PanelButton
+                aria-label={
+                  t(locale, 'app.directory.delete') + ' · ' + (entry?.path ?? row.languageId)
+                }
                 variant="subtle"
                 size="compact"
                 disabled={!!pending}
@@ -163,11 +186,9 @@ export function DesktopAssetLanguages({
                     locale,
                     pending.to ? 'app.directory.removeBinding' : 'app.directory.dropBinding',
                   )}{' '}
-                  {dashboardTitle(
-                    options.find((o) => o.language.id === (pending.to || pending.from))?.language
-                      .name ?? {},
-                    locale,
-                  )}
+                  {entry?.path ?? pending.from}
+                  {pending.to &&
+                    ' → ' + (options.find((o) => o.language.id === pending.to)?.path ?? pending.to)}
                 </p>
                 <PanelButton onClick={() => confirm(null)}>
                   {t(locale, 'app.directory.keepBinding')}
