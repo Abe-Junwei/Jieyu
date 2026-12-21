@@ -1,3 +1,4 @@
+import { CaptureDateError } from './capturePeriod';
 import { BatchError } from './fieldworkBatchInput';
 import type { BatchInput, BatchRead, BatchScalar, BatchAction } from './fieldworkBatchTypes';
 import type { MaterialRelations } from './materialTypes';
@@ -35,7 +36,8 @@ function invalidEndpoint(period: CapturePatch['capturePeriod']) {
     // either fails calendar validation or precedes the start.
     try {
       planAssetCapture(null, { capturePeriod: { startDate: period.startDate } });
-    } catch {
+    } catch (error) {
+      if (!(error instanceof CaptureDateError)) throw error;
       return 'startDate';
     }
   }
@@ -59,7 +61,8 @@ export function planBatchTarget(row: BatchRead['targets'][number], patch: BatchI
   let capture: ReturnType<typeof planAssetCapture>;
   try {
     capture = planAssetCapture(row.capture ?? null, single);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof CaptureDateError)) throw error;
     throw new BatchError(
       'INVALID_PATCH',
       'patch.capturePeriod.' + invalidEndpoint(single.capturePeriod),

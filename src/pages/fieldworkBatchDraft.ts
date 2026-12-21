@@ -18,6 +18,7 @@ export const fields = [
 export type Field = (typeof fields)[number];
 export type Choice = 'people' | 'genres' | 'keywords' | 'languages' | 'roles';
 export type Options = Record<Choice, Map<string, string>> & {
+  languagePaths: ReadonlyMap<string, { path: string }>;
   aliases: Map<string, readonly string[]>;
 };
 export type Action = 'keep' | 'set' | 'clear' | 'add' | 'replace';
@@ -76,7 +77,7 @@ export function fieldKey(row: Row, key: Field) {
     }
   }
 }
-export function present(row: Row, key: Field, options: Options) {
+export function present(row: Row, key: Field, options: Options, unknownLanguage: string) {
   const capture = row.capture;
   switch (key) {
     case 'startDate':
@@ -92,7 +93,7 @@ export function present(row: Row, key: Field, options: Options) {
       );
     case 'languages':
       return row.languages
-        ?.map((l) => options.languages.get(l.languageId) ?? l.languageId)
+        ?.map((l) => options.languagePaths.get(l.languageId)?.path ?? unknownLanguage)
         .join(' · ');
     case 'people':
       return row.relations.people

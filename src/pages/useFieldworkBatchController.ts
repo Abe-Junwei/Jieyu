@@ -46,12 +46,14 @@ async function loadData(
   ]);
   const first = read.targets[0]!;
   const { terms } = await client.materialOptions(sessionId, { kind, id: first.id });
+  const paths = projectLanguagePaths(nodes, locale);
   const options: Options = {
     people: new Map(people.map((p) => [p.id, displayPerson(p)])),
     roles: new Map(),
     genres: new Map(),
     keywords: new Map(),
     languages: new Map(),
+    languagePaths: paths,
     aliases: new Map(),
   };
   for (const term of terms) {
@@ -62,7 +64,6 @@ async function loadData(
     );
   }
   if (metadata) {
-    const paths = projectLanguagePaths(nodes, locale);
     for (const { languageId } of [...metadata.objectLanguages, ...metadata.workingLanguages]) {
       const node = paths.get(languageId);
       if (node) {

@@ -1,5 +1,5 @@
 import type { AssetCapture, CapturePatch } from './assetCapture';
-import { capturePeriod, type CapturePeriod } from './capturePeriod';
+import { CaptureDateError, capturePeriod, type CapturePeriod } from './capturePeriod';
 function mergePeriod(current: CapturePeriod | null, patch: CapturePatch['capturePeriod']) {
   if (!patch) return current;
   const range = patch.range ?? current?.end != null;
@@ -12,7 +12,7 @@ function mergePeriod(current: CapturePeriod | null, patch: CapturePatch['capture
     time: patch.endTime === undefined ? (current?.end?.time ?? null) : patch.endTime,
   };
   if (!range && (end.date !== null || end.time !== null))
-    throw new Error('clear capture end before closing range');
+    throw new CaptureDateError('clear capture end before closing range');
   return capturePeriod(
     {
       start,

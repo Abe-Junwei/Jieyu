@@ -125,7 +125,8 @@ export function FieldworkBatchFields(props: Props) {
         const value =
           new Set(current).size > 1
             ? t(locale, 'app.batch.mixed')
-            : present(data.targets[0]!, key, options) || t(locale, 'app.batch.empty');
+            : present(data.targets[0]!, key, options, t(locale, 'app.workspace.languageUnknown')) ||
+              t(locale, 'app.batch.empty');
         return (
           <div key={key} className="batch-field">
             <div className="batch-line">

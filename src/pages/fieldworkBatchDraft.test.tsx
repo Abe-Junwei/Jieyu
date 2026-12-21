@@ -17,6 +17,7 @@ function fixture() {
     genres: new Map([['g', 'Story']]),
     keywords: new Map(),
     aliases: new Map(),
+    languagePaths: new Map([['l', { path: 'English' }]]),
     languages: new Map([['l', 'English']]),
   };
   const data: BatchRead = {
@@ -194,3 +195,27 @@ it.each([
     target: 'a',
   });
 });
+
+it.each([true, false])(
+  'keeps an unavailable language out of choices and hides its UUID (catalog=%s)',
+  (known) => {
+    const props = fixture();
+    const id = '117a073d-07cd-47b9-b148-6e3eb61467ca';
+    for (const row of props.data.targets) row.languages = [{ languageId: id, orthographyId: null }];
+    props.options.languagePaths = new Map(known ? [[id, { path: 'Hill / East' }]] : []);
+    props.draft.actions.languages = 'add';
+    props.draft.languages = ['l'];
+    render(
+      <LocaleProvider locale="en-US">
+        <FieldworkBatchFields {...props} change={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByTitle(known ? 'Hill / East' : 'Languages not registered')).toBeVisible();
+    expect(document.body.innerHTML).not.toContain(id);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(previewBatch(props.data, props.draft, props.options).input?.patch.languages).toEqual({
+      action: 'add',
+      values: ['l'],
+    });
+  },
+);

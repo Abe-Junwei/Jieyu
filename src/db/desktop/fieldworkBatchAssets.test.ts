@@ -161,6 +161,14 @@ it('merges dates with each original time, zone, estimate and range; clear is exp
   expect(read().map((t) => t.capture)).toEqual(before.map((t) => t.capture));
   step('redo', 'forward');
   expect(read().map((t) => t.capture)).toEqual(saved.map((t) => t.capture));
+  save(request('clear-location', { locationText: { action: 'clear' } }));
+  for (const row of read())
+    expect(row.capture).toMatchObject({
+      locationText: null,
+      coordinates: { latitude: 0, longitude: 0 },
+    });
+  step('undo', 'restore-location');
+  expect(read().map((row) => row.capture)).toEqual(saved.map((row) => row.capture));
   save(
     request('clear', {
       capturePeriod: { startDate: { action: 'clear' } },
@@ -376,4 +384,50 @@ it('guards the last project role during asset use, integrity checks and shared r
   expect(() => step('redo', 'blocked-redo')).toThrow(/MISSING_LANGUAGE/);
   expect(f.histories()).toEqual(history);
   expect(read()).toEqual(rows);
+});
+
+it('does not relabel a non-date capture failure as a date error', () => {
+  const row = setup().read()[0]!;
+  const failure = new Error('capture read failed');
+  Object.defineProperty(row, 'capture', {
+    get() {
+      throw failure;
+    },
+  });
+  expect(() =>
+    planBatchTarget(row, { capturePeriod: { startDate: { action: 'set', value: year('2024') } } }),
+  ).toThrow(failure);
+});
+
+it('protects an appended language given a scheme by a later single edit', () => {
+  const { f, ids, scheme, single, request, save, read, step } = setup();
+  const id = ids[1]!,
+    orthographyId = scheme(en, 'Later');
+  save(request('append', { languages: { action: 'add', values: [en] } }));
+  const earlier = f.request(f.projectScope, 'undo', 'skip-later');
+  single(id, { languages: [{ languageId: en, orthographyId }] }, 'assign');
+  const assigned = read(),
+    history = f.histories();
+  expect(assigned[1]?.languages).toEqual([{ languageId: en, orthographyId }]);
+  expect(() => f.call('history.undo', earlier)).toThrow(/stale/);
+  expect(read()).toEqual(assigned);
+  expect(f.histories()).toEqual(history);
+  step('undo', 'undo-assign');
+  // Reproduce the same binding without a new frame or revision to exercise the content guard.
+  const bind = f.db.prepare(
+    'UPDATE fieldwork_asset_languages SET orthography_id=? WHERE asset_id=? AND language_id=?',
+  );
+  expect(bind.run(orthographyId, id, en).changes).toBe(1);
+  const before = read(),
+    stack = f.histories();
+  expect(() => step('undo', 'blocked-append')).toThrow(/fieldwork content is stale/);
+  expect(read()).toEqual(before);
+  expect(f.histories()).toEqual(stack);
+  bind.run(null, id, en);
+  step('undo', 'undo-append');
+  expect(read().map((row) => row.languages)).toEqual([[], []]);
+  step('redo', 'redo-append');
+  step('redo', 'redo-assign');
+  f.reopen();
+  expect(read().map((row) => row.languages)).toEqual(assigned.map((row) => row.languages));
 });
