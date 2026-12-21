@@ -804,8 +804,8 @@
     {
       "scope": "project-info/orthography-rule-editor",
       "status": "pending",
-      "basis": "a2c／f2c 第一批规则编辑第二稿，仅正字法更多菜单、规则列表、编辑与反馈。见 desktop-fieldwork-metadata-panels/design.md 转换规则编辑候选。",
-      "question": "是否采用第二稿的入口、编辑及保存反馈？",
+      "basis": "a2c／f2c 第一批规则编辑第三稿，仅正字法更多菜单、规则列表、编辑与反馈。见 desktop-fieldwork-metadata-panels/design.md 转换规则编辑候选。",
+      "question": "是否采用第三稿的入口、编辑及保存反馈？",
       "resumeWhen": "用户确认成稿后更新现行依据并实施第一批。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:142903"},
@@ -824,7 +824,11 @@
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143766"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145033"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144921"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145538"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145538"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145983"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146235"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146739"}
       ]
     },
     {
