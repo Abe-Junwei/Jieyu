@@ -77,7 +77,7 @@ if (
         });
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();

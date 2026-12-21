@@ -327,7 +327,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(
         page.getByRole('button', { name: 'Add first paragraph', exact: true }),
       ).toBeVisible({ timeout: 5000 });
-      await page.getByRole('link', { name: 'Home', exact: true }).click();
+      await page.getByRole('link', { name: 'Project', exact: true }).click();
     }
     const call = <T = unknown>(method: string, args: unknown) =>
       desktopCall<T>(page, sessionId, method, args);

@@ -39,8 +39,8 @@ if (
         const panel = page.locator('.project-close-dialog');
         const name = page.locator('.info-workspace #metadata-name');
         const edit = async () => {
-          await current
-            .locator('.dashboard-project-more:not(.dashboard-opened-project-menu)')
+          await page
+            .getByRole('button', { name: zh ? '项目信息' : 'Project details', exact: true })
             .click();
           await expect(name).toBeVisible();
         };

@@ -47,7 +47,7 @@ useDesktopHelpController 通过 electron/preload.ts、electron/main.ts 和 elect
 
 ### 颜色与组件
 
-保持 src/styles/tokens.css 为唯一产品取值来源。墨色原规则不动，青绿亮色作用于根元素的青绿标记，组合暗色选择器放在后面。禁止用无作用域的公共选择器修改墨色。检查 CSS 别名求值层级、内联样式、弹层挂载点与画布重绘。
+保持 src/styles/tokens.css 为唯一产品取值来源。墨色保留原有配色，青绿亮色作用于根元素的青绿标记，组合暗色选择器放在后面。禁止用无作用域的公共选择器修改墨色。检查 CSS 别名求值层级、内联样式、弹层挂载点与画布重绘。
 
 2026-12-20 只读核对 Pixso 颜色集 4:3 与 design/jieyu-paper/pixso-variables.json。前者 57 项，后者 48 项。44 项同名，其中 43 项墨色值一致。--context 暗色画布为 #161614，仓库为 #121210，沿用仓库值并单列差异，不覆盖墨色画板。
 
@@ -56,7 +56,7 @@ useDesktopHelpController 通过 electron/preload.ts、electron/main.ts 和 elect
 | 画布独有 13 项 | 先复用 tokens.css 已有的 --desktop-tx-speaker-bg、--chrome-rail-bg、--header-border、--surface-overlay。另核对不确定度填充和边缘、上下文背景与选中、菜单悬停、轨道图标与选中前景、轨道悬停、Toast 错误点这 9 项的实际消费者。 |
 | 仓库导出独有 4 项 | 青绿下 --tx-selection-anchor 用深青，--tx-selection-member-bg 用中性灰，--tx-edit-border 用主操作色。--tx-edit-halo 可透明，但保留独立键盘外环。墨色四值照旧。 |
 | 同一源多种用途 | 生成器把 meta 和 muted 都指向 text-tertiary，青绿需分开。text-selection 目前为固定值，需改为按外观求值。区分普通对象选中、文本选取和波形选区，核对 desktop-transcription-workspace.css 中 --selection 和 --text-selection 的实际计算值。 |
-| D1 独立样式 | 8 个填充与描边样式归并为一级底、一级图标、共槽、二级底、二级描边 5 个角色。青绿专属 44 × 122 分组，保留 44 × 44、32 × 32 热区及原上下文开关，选中行保持 #E2E2E2 / #2C2B28。 |
+| D1 独立样式 | 8 个填充与描边样式归并为一级底、一级图标、共槽、二级底、二级描边 5 个角色。两套外观共用 D1 形状，单个子项为 44 × 86，两个子项为 44 × 122 的分组，保留 44 × 44、32 × 32 热区及原上下文开关，选中行保持 #E2E2E2 / #2C2B28。 |
 | 导出 | scripts/build-od-design-tokens.mjs 当前只生成两种模式。增加四组合解析和哈希检查，保留旧字段与模式 ID，先生成差异报告。禁止全量覆盖 Pixso 或按 13 项差额直接新建变量。 |
 
 DesktopWaveformSamples.tsx 在绘制时读 getComputedStyle，布局副作用未直接依赖外观。采用仅触发重绘的颜色变化信号，不能重新解码、暂停播放或改变视口。时间轴使用真实媒体时间和缩放，不写入精稿示例时间。
@@ -66,7 +66,7 @@ DesktopWaveformSamples.tsx 在绘制时读 getComputedStyle，布局副作用未
 - 设计状态：现行
 - 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) 青绿外观设计合同章节，Pixso 07 双卡、36 导航 404:3486 和 37 编辑状态 404:4727。
 - 运行证据：基线 708145ee 加本次变更，Electron 命令 npm run test:e2e:desktop-project -- --grep "desktop palette" 三项通过。设置入口验证新旧配置、默认重开、点击当前项、方向键切换与进程重启。转写验证 D1 焦点、切换对读和系统明暗。全工作区视觉回归未完成。
-- 变更与授权：用户确认两套外观和直接开放。旧网页与独立帮助不加配色入口。
+- 变更与授权：用户确认两套外观和直接开放。后续指定墨色复用青绿左轨形状，保留墨色配色。两套外观的二级导航按桌面动效规范展开和收起，高度使用 --duration-normal，淡入淡出使用 --duration-fast，均为 ease-out。减少动态时立即切换。旧网页与独立帮助不加配色入口。
 - 组件与变量：复用 336:75932、340:5979、404:3486 和 336:85641 对应语义，颜色由 src/styles/tokens.css 单向导出。
 - 清退与引用：墨色仍在使用，保持原有稿件与引用。未覆盖远程文件。
 - 结案：主窗口已接入，余下视觉场景见[任务表](./tasks.md)。

@@ -75,7 +75,7 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
       await fits(form);
       await form.getByRole('button', { name: /^(Create transcript|创建转写稿)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       const name = dashboard.locator('.dashboard-item-title').filter({ hasText: title });
       await expect(name).toBeVisible();
       await name.focus();

@@ -72,7 +72,7 @@ if (
           sha256: createHash('sha256').update(fs.readFileSync(wav)).digest('hex'),
         });
 
-        await page.getByRole('button', { name: /^(编辑项目|Edit project) Fieldwork$/ }).click();
+        await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
         const navigation = page.locator(
           '.info-heading select:visible, #project-info-people-tab:visible',
         );

@@ -102,7 +102,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     if (await page.locator('.app-side-pane').evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))) {
       await page.locator('.app-left-rail-pane-toggle').click();
     }
-    await page.getByRole('button', { name: 'Edit project Karang original', exact: true }).click();
+    await page.getByRole('button', { name: 'Project details', exact: true }).click();
     const orthography = page
       .getByRole('combobox', { name: 'English Orthography', exact: true })
       .first();

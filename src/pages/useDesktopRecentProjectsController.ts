@@ -165,7 +165,7 @@ export function useDesktopRecentProjectsController(
             if (isCurrent() && 'sessionId' in result) await adopt(result);
           })
       : undefined,
-    open: (entry: RecentProject, afterOpen?: (id: string) => void) =>
+    open: (entry: RecentProject) =>
       run(async (isCurrent) => {
         if (!host.openRecentProject) throw new Error('unavailable');
         const result = await host.openRecentProject(
@@ -173,10 +173,7 @@ export function useDesktopRecentProjectsController(
           entry.absolutePath,
           readOpenProjectSession(),
         );
-        if (isCurrent()) {
-          afterOpen?.(result.sessionId);
-          await adopt(result);
-        }
+        if (isCurrent()) await adopt(result);
       }, entry),
     relocate: (entry: RecentProject) =>
       run(async (isCurrent) => {

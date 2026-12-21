@@ -15,7 +15,7 @@ export function DesktopProjectRow({
   failure,
   onOpen,
   onMenu,
-  onEdit,
+  opened = false,
   onRecover,
   menuLabel,
   menuOpen,
@@ -28,19 +28,18 @@ export function DesktopProjectRow({
   failure?: DictKey | undefined;
   onOpen: () => void;
   onMenu?: (target: HTMLElement, x?: number, y?: number) => void;
-  onEdit?: () => void;
+  opened?: boolean;
   onRecover: () => void;
   menuLabel: string;
   menuOpen?: boolean;
 }) {
   const locale = useLocale();
   const menuButton = useRef<HTMLButtonElement>(null);
-  const hasBothActions = !!onEdit && !!onMenu;
   const description = useId();
   const title = dashboardTitle(entry.displayTitle, locale);
   return (
     <div
-      className={`dashboard-project-row${current ? ' is-current' : ''}${hasBothActions ? ' dashboard-project-row--opened' : ''}`}
+      className={`dashboard-project-row${current ? ' is-current' : ''}`}
       tabIndex={-1}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -85,25 +84,12 @@ export function DesktopProjectRow({
           </PanelButton>
         </div>
       )}
-      {onEdit && (
-        <IconTipTrigger label={t(locale, 'app.center.editProject')}>
-          <button
-            className="icon-btn dashboard-project-more"
-            disabled={busy}
-            aria-describedby={description}
-            aria-label={`${t(locale, 'app.center.editProject')} ${title}`}
-            onClick={onEdit}
-          >
-            <JieyuIcon name="SquarePen" />
-          </button>
-        </IconTipTrigger>
-      )}
       {onMenu && (
         <IconTipTrigger label={menuLabel} suspended={!!menuOpen}>
           <button
             ref={menuButton}
             className={
-              hasBothActions
+              opened
                 ? 'icon-btn dashboard-project-more dashboard-opened-project-menu'
                 : 'icon-btn dashboard-project-more'
             }

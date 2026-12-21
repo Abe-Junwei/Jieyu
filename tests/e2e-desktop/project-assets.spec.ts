@@ -907,8 +907,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       const enter = async () => {
         await page.locator('.app-left-rail-pane-toggle').waitFor();
-        if (await page.getByRole('link', { name: /^(Home|首页)$/ }).count())
-          await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        if (await page.getByRole('link', { name: /^(Project|项目)$/ }).count())
+          await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         // The shell appears before startup project restoration has populated its side pane.
         await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
         const pane = page.locator('.app-left-rail-pane-toggle');

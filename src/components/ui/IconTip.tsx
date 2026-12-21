@@ -310,7 +310,8 @@ export const IconTipButton = forwardRef<
   { label, onPointerEnter, onPointerLeave, onPointerDown, onFocus, onBlur, children, ...rest },
   ref,
 ) {
-  const tip = useIconTip(label, false, false);
+  const reason = rest.disabled && rest['aria-description'];
+  const tip = useIconTip(reason ? label + ' · ' + reason : label, false, false);
   return (
     <span
       className="jieyu-icon-tip-host"

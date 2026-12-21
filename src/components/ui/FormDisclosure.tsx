@@ -17,6 +17,7 @@ export const FormDisclosureState = createContext<Map<string, boolean> | null>(nu
 export function FormDisclosure({
   title,
   caption,
+  keepCaption = false,
   pending,
   initial = false,
   compact = false,
@@ -24,6 +25,7 @@ export function FormDisclosure({
 }: {
   title: string;
   caption?: string;
+  keepCaption?: boolean;
   pending?: string;
   initial?: boolean;
   compact?: boolean;
@@ -33,7 +35,6 @@ export function FormDisclosure({
   const locale = useLocale();
   const key = title;
   const initialOpen = useRef(store?.get(key) ?? initial);
-  const [expanded, setExpanded] = useState(initialOpen.current);
   const body = useRef<HTMLDivElement>(null);
   const errors = useFormErrorCount(body);
   const summary = errors ? tf(locale, 'app.directory.errors', { count: errors }) : caption;
@@ -41,16 +42,16 @@ export function FormDisclosure({
     <details
       className="form-disclosure"
       data-compact={compact}
+      data-keep-caption={keepCaption || undefined}
       open={initialOpen.current}
       onToggle={(event) => {
-        setExpanded(event.currentTarget.open);
         store?.set(key, event.currentTarget.open);
       }}
     >
       <summary>
         <span>{title}</span>
-        {!expanded && pending && <span className="form-pending">{pending}</span>}
-        {!expanded && summary && (
+        {pending && <span className="form-pending">{pending}</span>}
+        {summary && (
           <span className="form-caption" data-error={errors > 0}>
             {summary}
           </span>

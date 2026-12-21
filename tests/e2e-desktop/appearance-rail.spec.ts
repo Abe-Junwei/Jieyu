@@ -20,11 +20,37 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
     await page.getByRole('button', { name: 'Open folder', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const parent = page.getByRole('link', { name: 'Transcription', exact: true });
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
+    const rail = page.locator('.app-left-rail');
+    const folds = await rail.evaluateHandle((el) => {
+      const events: string[] = [];
+      new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes) {
+            if (!(node instanceof HTMLElement) || !node.matches('.desktop-rail-fold')) continue;
+            for (const animation of node.getAnimations()) {
+              const effect = animation.effect as KeyframeEffect;
+              if (!effect.getKeyframes().some((frame) => frame.height)) continue;
+              const { duration, easing } = effect.getTiming();
+              events.push([node.inert ? 'close' : 'open', duration, easing].join(' '));
+              if (node.inert) {
+                // Force layout after the last keyframe, before the cleanup promise removes the copy.
+                animation.finish();
+                events.push('closed height ' + node.getBoundingClientRect().height);
+              }
+            }
+          }
+      }).observe(el, { childList: true, subtree: true });
+      return events;
+    });
     await parent.click();
     const group = page.locator('.desktop-rail-subnav-host:has(.desktop-rail-subnav)');
     const timeline = group.getByRole('button', { name: 'Timeline view', exact: true });
     const parallel = group.getByRole('button', { name: 'Parallel view', exact: true });
     await expect(group).toHaveCSS('height', '122px');
+    await expect.poll(() => folds.jsonValue()).toContain('open 200 ease-out');
+    await expect(parent.locator('svg')).toHaveCSS('width', '22px');
+    await expect(timeline.locator('svg')).toHaveCSS('width', '16px');
     await expect(group).toHaveCSS('width', '44px');
     await expect(parent).toHaveCSS('background-color', 'rgb(245, 243, 233)');
     await expect(timeline).toHaveCSS('width', '32px');
@@ -46,6 +72,49 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
     await expect(parallel).toHaveCSS('background-color', 'rgb(74, 112, 113)');
     await timeline.click();
     await expect(timeline).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await page.locator('.desktop-palette input[value="ink"]').check();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    for (const colorScheme of ['dark', 'light'] as const) {
+      const dark = colorScheme === 'dark';
+      await page.emulateMedia({ colorScheme });
+      await expect(group).toHaveCSS('height', '122px');
+      await expect(group).toHaveCSS(
+        'background-color',
+        dark ? 'rgb(36, 35, 32)' : 'rgb(245, 245, 245)',
+      );
+      await expect(parent).toHaveCSS(
+        'background-color',
+        dark ? 'rgb(91, 91, 214)' : 'rgb(67, 56, 202)',
+      );
+      await expect(parent).toHaveCSS('border-radius', '12px 12px 9px 9px');
+      await expect(parent.locator('svg')).toHaveCSS('width', '22px');
+      await expect(timeline).toHaveCSS(
+        'background-color',
+        dark ? 'rgb(34, 32, 56)' : 'rgb(238, 237, 251)',
+      );
+      await expect(timeline).toHaveCSS('border-radius', '9px');
+      await expect(timeline.locator('svg')).toHaveCSS('width', '16px');
+      await rail.screenshot({
+        path: test.info().outputPath('ink-' + colorScheme + '.png'),
+        scale: 'css',
+      });
+    }
+    const home = page.getByRole('link', { name: 'Project', exact: true });
+    await home.click();
+    await expect.poll(() => folds.jsonValue()).toContain('close 200 ease-out');
+    await expect(rail.locator('[data-motion-exit]')).toHaveCount(0);
+    expect(await folds.jsonValue()).toContain('closed height 0');
+    await expect(home).toHaveAttribute('aria-current', 'page');
+    await expect(group).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const before = await folds.jsonValue();
+    await parent.click();
+    await expect(timeline).toBeVisible();
+    await expect(group).toHaveCSS('height', '122px');
+    expect(await folds.jsonValue()).toEqual(before);
   } finally {
     await app.close();
     rmSync(copy, { recursive: true, force: true });

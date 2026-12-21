@@ -163,13 +163,11 @@ export function DesktopApp() {
                         item.to === '/'
                           ? path === '/'
                           : path === item.to || path.startsWith(`${item.to}/`);
-                      return current ? (
+                      return (
                         <div key={item.to} className="desktop-rail-subnav-host">
                           {link}
-                          <div ref={setRailSubnavSlot} />
+                          <div data-route={item.to} ref={current ? setRailSubnavSlot : undefined} />
                         </div>
-                      ) : (
-                        link
                       );
                     })}
                   </nav>
@@ -261,7 +259,13 @@ export function DesktopApp() {
                   <AiPanelProvider>
                     <AssetPanelProvider value={assetPanelCtx}>
                       <Suspense fallback={<div className="app-route-loading" aria-busy="true" />}>
-                        <DesktopRailSubnavSlotContext.Provider value={railSubnavSlot}>
+                        <DesktopRailSubnavSlotContext.Provider
+                          value={
+                            railSubnavSlot?.dataset.route === activeNavItem?.to
+                              ? railSubnavSlot
+                              : null
+                          }
+                        >
                           <Routes location={pane.location}>
                             <Route
                               path="/"

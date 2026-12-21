@@ -1253,7 +1253,6 @@
     "scope": "project-info-sidebar",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopHomePage.tsx": "59c51156e293747d",
       "src/pages/DesktopShellSidePane.tsx": "56d2cb8c8e320f14"
     },
     "keyboard": "亮暗各八个焦点。dashboard-browse 窄窗从项目行打开详情，取消后焦点回到侧栏按钮，再展开按 Esc 返回。",
@@ -3110,20 +3109,20 @@
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/pages/DirectoryInput.tsx": "9586e57418336629",
-      "src/components/ui/FormDisclosure.tsx": "6912a61b4a95f88c",
+      "src/components/ui/FormDisclosure.tsx": "6d9b194051470353",
       "src/components/ui/FormField.tsx": "0a61b6e3057d16ce",
-      "src/styles/foundation/form-layout.css": "2b2de1fa059673d1"
+      "src/styles/foundation/form-layout.css": "2a62852d32e4095a"
     },
-    "capturedAt": "2026-12-20T01:12:35.638Z",
+    "capturedAt": "2026-12-21T05:42:49.919Z",
     "light": {
-      "image": "78e6328e6f380b1a",
+      "image": "83a2dd4acf963fef",
       "focused": 25
     },
     "dark": {
-      "image": "4e498ada5e3efafa",
+      "image": "3d33ff19e9e870a3",
       "focused": 25
     },
-    "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。",
+    "keyboard": "Space 收起基本信息，保存展开并聚焦名称，Enter 再次折叠与展开。亮暗两组逐控件检查键盘焦点。另在新版工作语言窄标题检查摘要显隐时的高度。",
     "error": "名称清空后提交，名称与简称顶对齐，底栏显示一项错误，收起显示错误计数。恢复原名或取消后底栏收起并解除切换锁定。",
     "exceptions": {
       "052c85aa82405d5b": "方言与土语列表的只读名称行上下各留 6px，使单行文字与 32px 编辑行对齐。含输入框的列表项不加此间距，沿用公共输入框尺寸。",
@@ -4370,23 +4369,25 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-20T09:25:34.000Z",
+    "capturedAt": "2026-12-21T05:35:56.552Z",
     "light": {
-      "image": "b3ee8396fbaa3d40",
-      "focused": 17
+      "image": "f4938873f6b3984e",
+      "focused": 11
     },
     "dark": {
-      "image": "756564c16bc7fadc",
-      "focused": 17
+      "image": "6f162afcb3a0139e",
+      "focused": 11
     },
     "files": {
       "src/components/ui/FormLayout.tsx": "78be7079cb2d1ccb",
       "src/pages/ProjectBasicInfo.tsx": "e509138a67d02dbf",
-      "src/pages/ProjectInfoDetails.tsx": "076309f395317a64",
-      "src/styles/pages/project-info-workspace.css": "70be70655fa9b2b0"
+      "src/pages/ProjectInfoDetails.tsx": "181b3b829dca27a5",
+      "src/styles/pages/project-info-workspace.css": "8dc33d78b6750179",
+      "src/pages/ProjectInfoWorkspace.tsx": "e9010ec25a76b084",
+      "src/pages/ProjectModuleSummaries.tsx": "a0a07bda3428529d"
     },
-    "keyboard": "英文单人摘要显示 1 person。项目名称修改后切页签，Esc 回到名称，Tab 进入位置。中英文 140% 字号复核工作语言选项。",
-    "error": "空名称提交出现必填提示，重填后保存成功。点击工作语言文字可勾选和取消。",
+    "keyboard": "中英文左栏可同时展开语言和参与者，空格收起参与者。收起语言时逐帧检查标题区高度不变，整行高度不反弹。切换页签时 Esc 回到名称，Tab 进入位置。",
+    "error": "展开摘要保留项目名称草稿和当前页签，不弹离开确认。点击顶部页签仍有未保存提示。空名称提交出现必填提示，重填后保存成功。",
     "exceptions": {
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
       "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
@@ -4402,14 +4403,14 @@
       {
         "scope": "info-workspace-basic",
         "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-20T01:08:08.805Z",
+        "capturedAt": "2026-12-21T05:35:56.569Z",
         "light": {
-          "image": "64e6bd7a2876238d",
-          "focused": 17
+          "image": "33628943c4f75705",
+          "focused": 11
         },
         "dark": {
-          "image": "7767868d0ad0f97d",
-          "focused": 17
+          "image": "08616db6e76dc897",
+          "focused": 11
         }
       },
       {
@@ -5862,7 +5863,6 @@
     "files": {
       "src/components/ContextMenu.tsx": "b408c038ab9da5d5",
       "src/pages/ParticipantSegmentLink.tsx": "122d5ec3067cf7d2",
-      "src/pages/ProjectInfoWorkspace.tsx": "3f226f4295e390d6",
       "src/pages/SegmentPeopleChoices.tsx": "561e79bf013f547e",
       "src/pages/SelectedInterlocutors.tsx": "c32232df0cb6fc38",
       "src/pages/TranscriptionParticipants.tsx": "6686525b37cacc50",
@@ -7395,10 +7395,7 @@
     },
     "files": {
       "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
-      "src/pages/DesktopProjectRow.tsx": "8e04a40419fa0736",
-      "src/pages/DesktopProjectSidebar.tsx": "f23a3f492acef72a",
       "src/pages/DesktopRecentProjectsPage.tsx": "846a473a6b6a5a2c",
-      "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588",
       "src/pages/DesktopProjectClose.tsx": "e46f0b65f6a7bc33",
       "src/pages/DesktopProjectCloseDialog.tsx": "75d5da17e73ce8ad"
     },
@@ -7483,39 +7480,6 @@
       "43a9ec6168bda66c": "研究记录多行框沿用公共表单外观，自动增高最多占窗口高度的 35%，超长内容在框内滚动，给固定标题和保存栏留出空间。",
       "ed31c3d26f57d7b2": "项目名称与路径分行显示，保留现有导航行专用按钮及当前项目语义，以路径作为辅助说明，沿用项目列表的焦点外观。"
     }
-  },
-  {
-    "scope": "recent-lookup-error",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "light": {
-      "image": "dcc52925c820f701",
-      "focused": 1
-    },
-    "dark": {
-      "image": "0a36ec95aae8adbf",
-      "focused": 1
-    },
-    "capturedAt": "2026-12-20T17:04:55.444Z",
-    "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "919461a4eacca2b7"
-    },
-    "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。 移除最后一项后焦点回到最近项目空状态。",
-    "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",
-    "related": [
-      {
-        "scope": "project-close",
-        "spec": "tests/e2e-desktop/project-close.spec.ts",
-        "capturedAt": "2026-12-20T17:05:13.661Z",
-        "light": {
-          "image": "76dc0ce258f7b1d1",
-          "focused": 1
-        },
-        "dark": {
-          "image": "2e4c569bd4eca73c",
-          "focused": 1
-        }
-      }
-    ]
   },
   {
     "scope": "info-workspace-languages",
@@ -7817,7 +7781,6 @@
       "focused": 10
     },
     "files": {
-      "src/DesktopApp.tsx": "926e4860e908ba6f",
       "src/components/settings/SettingsAppearanceTab.tsx": "8e5f9eea286e323e",
       "src/pages/DesktopSettingsDialog.tsx": "264b5c9231c8811f",
       "src/styles/panels/settings-modal.css": "e1ef342f4e5d6984"
@@ -7848,27 +7811,6 @@
     },
     "keyboard": "亮暗检查错误提示关闭按钮可见焦点。",
     "error": "没有麦克风时准确提示，关闭后可重试录音。"
-  },
-  {
-    "scope": "motion-context",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-20T05:43:09.822Z",
-    "light": {
-      "image": "03c88b190f3bf6c6",
-      "focused": 4
-    },
-    "dark": {
-      "image": "efd2774a24c2ef53",
-      "focused": 4
-    },
-    "files": {
-      "src/styles/pages/app-shell-layout.css": "4dc31e2039bbe526"
-    },
-    "keyboard": "亮暗检查上下文栏按钮的可见焦点与折叠操作。",
-    "error": "切换时保留选中项独立灰度，未改变墨色。",
-    "exceptions": {
-      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
-    }
   },
   {
     "scope": "density-analysis",
@@ -8160,5 +8102,98 @@
       "image": "d5234628710de5dd",
       "focused": 1
     }
+  },
+  {
+    "scope": "home-rail",
+    "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
+    "capturedAt": "2026-12-21T05:19:42.510Z",
+    "light": {
+      "image": "99bdcd19fa6c19fe",
+      "focused": 5
+    },
+    "dark": {
+      "image": "678c7ae4b569aa77",
+      "focused": 5
+    },
+    "files": {
+      "src/DesktopApp.tsx": "c86946a73986580d",
+      "src/styles/pages/app-shell-layout.css": "d0eef69165921263",
+      "src/pages/DesktopProjectSidebar.tsx": "c8ced1f5c69d65bc",
+      "src/pages/DesktopHomePage.tsx": "dd50c30345a6dd81"
+    },
+    "keyboard": "亮暗核对「项目」文件盒图标及左轨侧栏开关、项目概览、项目信息、帮助与设置的焦点。窄窗 Esc 收起临时侧栏，关闭项目信息后焦点回到信息按钮，从概览按钮返回时焦点留在概览。",
+    "error": "未打开项目时两个二级按钮仍显示，均禁用并说明原因。打开后可用。在项目信息改名后点概览，继续编辑保留草稿和信息选中态，放弃修改后返回概览并显示转写稿。",
+    "related": [
+      {
+        "scope": "motion-context",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-20T05:43:09.822Z",
+        "light": {
+          "image": "03c88b190f3bf6c6",
+          "focused": 4
+        },
+        "dark": {
+          "image": "efd2774a24c2ef53",
+          "focused": 4
+        },
+        "keyboard": "亮暗检查上下文栏按钮的可见焦点与折叠操作。",
+        "error": "切换时保留选中项独立灰度，未改变墨色。"
+      }
+    ],
+    "exceptions": {
+      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
+    }
+  },
+  {
+    "scope": "home-projects",
+    "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
+    "capturedAt": "2026-12-21T05:07:30.632Z",
+    "light": {
+      "image": "fee3cd41267cfa2e",
+      "focused": 7
+    },
+    "dark": {
+      "image": "7bd28130420312d7",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/DesktopDashboardProjects.tsx": "0ad3c2d9e60e40b9",
+      "src/pages/DesktopProjectRow.tsx": "f00cd694a7a38d79",
+      "src/styles/pages/desktop-dashboard.css": "3fecff287de0f294"
+    },
+    "keyboard": "亮暗依次检查已打开项目、最近项目及菜单、底部四个操作的可见焦点。切换项目后从首页二级按钮进入项目信息。",
+    "error": "移除行内编辑按钮不引入新的错误分支。近期项目读取和关闭失败沿用关联验收，本次未复测。",
+    "related": [
+      {
+        "scope": "recent-lookup-error",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "light": {
+          "image": "dcc52925c820f701",
+          "focused": 1
+        },
+        "dark": {
+          "image": "0a36ec95aae8adbf",
+          "focused": 1
+        },
+        "capturedAt": "2026-12-20T17:04:55.444Z",
+        "keyboard": "最近项目无法读取时以键盘重试，成功后回到可操作入口。 移除最后一项后焦点回到最近项目空状态。",
+        "error": "最近项目读取失败显示错误和紧凑轻底重试按钮。",
+        "related": [
+          {
+            "scope": "project-close",
+            "spec": "tests/e2e-desktop/project-close.spec.ts",
+            "capturedAt": "2026-12-20T17:05:13.661Z",
+            "light": {
+              "image": "76dc0ce258f7b1d1",
+              "focused": 1
+            },
+            "dark": {
+              "image": "2e4c569bd4eca73c",
+              "focused": 1
+            }
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -244,7 +244,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         (row) => row.definition_id === number.id && row.target_id === layers[0]!.id,
       );
       expect(JSON.parse(rank!.value_json)).toBe(0);
-      await page.getByRole('link', { name: /^(Home|首页)$/, exact: true }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/, exact: true }).click();
       const project = await desktopCall<{ id: string }>(page, session, 'project.get', {});
       const replay = async (direction: 'undo' | 'redo') => {
         const scopeId = 'project/' + project.id;

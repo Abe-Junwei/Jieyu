@@ -330,7 +330,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await page.keyboard.press('Escape');
         }
         // Repair the historical target before asking undo to make it playable again.
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
         const waveformErrors: string[] = [];
         if (viaHistory)

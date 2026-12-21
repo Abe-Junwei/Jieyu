@@ -1,3 +1,4 @@
+import { expectDisclosureMotion } from './motion-frames';
 import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
 import { createParticipantProject } from './participant-project';
@@ -151,7 +152,7 @@ if (
         });
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -605,6 +606,9 @@ if (
         await expect
           .poll(() => alias.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
           .toBeGreaterThan(19);
+        const background = languages.locator('..');
+        await expectDisclosureMotion(background);
+        await expectDisclosureMotion(background);
         await capturePanelThemes(workspace, 'participant-narrow');
         await win.evaluate((w) => w.setContentSize(800, 600));
         await alias.fill('An unusually long participant pseudonym for a field recording');

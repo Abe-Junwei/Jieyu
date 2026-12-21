@@ -377,7 +377,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(page.locator('.app-side-pane'), 'project-info-sidebar');
       await page
         .getByRole('button', {
-          name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${name}`,
+          name: locale === 'zh-CN' ? '项目信息' : 'Project details',
           exact: true,
         })
         .click();
@@ -471,7 +471,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await showProjectSidebar();
         await page
           .getByRole('button', {
-            name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${renamed}`,
+            name: locale === 'zh-CN' ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -595,7 +595,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toMatchObject({ title: { und: 'Synthetic manuscript' } });
       await expect(page.locator('.desktop-tx-unit')).toHaveCount(0);
       const home = page.getByRole('link', {
-        name: locale === 'zh-CN' ? '首页' : 'Home',
+        name: locale === 'zh-CN' ? '项目' : 'Project',
         exact: true,
       });
       await home.click();
@@ -1348,7 +1348,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: '对象语言（至少一种）',
             working: '工作语言（至少一种）',
             language: '英语',
-            detailsButton: '编辑项目 Language directory fixture',
             details: '项目信息',
           }
         : {
@@ -1361,7 +1360,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: 'Object languages (at least one)',
             working: 'Working languages (at least one)',
             language: 'English',
-            detailsButton: 'Edit project Language directory fixture',
             details: 'Project details',
           };
     test.skip(!enabled, 'Dashboard feature is disabled');
@@ -1527,7 +1525,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .evaluate((node) => node.classList.contains('app-side-pane-collapsed'))
         )
           await page.locator('.app-left-rail-pane-toggle').click();
-        await page.getByRole('button', { name: labels.detailsButton, exact: true }).click();
+        await page.getByRole('button', { name: labels.details, exact: true }).click();
         const editor = page.getByRole('region', { name: labels.details, exact: true });
         const zh = locale === 'zh-CN';
         const action = (name: string) => editor.getByRole('button', { name, exact: true });
@@ -2649,7 +2647,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
       )
         await page.locator('.app-left-rail-pane-toggle').click();
-      const editProject = page.getByRole('button', { name: labels.detailsButton, exact: true });
+      const editProject = page.getByRole('button', { name: labels.details, exact: true });
       await editProject.click();
       const details = page.getByRole(tabbed ? 'region' : 'dialog', { name: labels.details });
       if (fieldwork) {

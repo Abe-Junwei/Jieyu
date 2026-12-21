@@ -36,7 +36,7 @@ async function openTranscript(page: Page) {
 }
 
 async function openFromHome(page: Page) {
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Project', exact: true }).click();
   await page.getByRole('tab', { name: 'Transcripts', exact: true }).click();
   await page
     .getByRole('button', { name: /^Proxy transcript/ })

@@ -94,7 +94,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           desktopCall<Clip[]>(page, session, 'recordings.list', { layerId: pair.audioLayerId });
         const before = await clips();
         expect(before).toHaveLength(1);
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
         await expect(
           page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }),
         ).toHaveCount(0);

@@ -60,7 +60,7 @@ async function launch(project: string, profile: string, language = locale, extra
 }
 async function refresh(page: Page) {
   const workspace = page.getByTestId('desktop-transcription-workspace');
-  await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+  await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
   await expect(workspace).toHaveCount(0);
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
   await expect(workspace).toBeVisible();

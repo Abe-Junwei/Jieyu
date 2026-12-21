@@ -144,9 +144,7 @@ for (const palette of ['qing', 'ink'] as const) {
         }
       }
       await page.locator('.app-left-rail-primary a').first().click();
-      await page
-        .getByRole('button', { name: /^(编辑项目|Edit project) Synthetic flow project$/ })
-        .click();
+      await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
       await expect(page.locator('.info-workspace #metadata-name')).toBeVisible();
       await pair(page, 'project-info');
       await page.locator('#project-info-languages-tab').click();

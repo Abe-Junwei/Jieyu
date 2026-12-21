@@ -98,7 +98,7 @@ if (
         };
         await inspect(0, false);
         const people = async () => {
-          await page.getByRole('button', { name: /^(编辑项目|Edit project) Fieldwork$/ }).click();
+          await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
           await page.locator('#project-info-people-tab').click();
           await expect(content).toBeVisible();
         };
