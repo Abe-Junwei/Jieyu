@@ -9,14 +9,10 @@ import { createParticipantProject } from './participant-project';
 import { desktopCall, launch, restoreStartupSession } from './project-flow.fixtures';
 import { setFontScale } from './participant-layout';
 import { capturePanelThemes } from './panel-theme-capture';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import type { IpcHost } from './fieldwork-interrupt';
 
-if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
-) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const) {
     test(`participant profiles material recovery ${locale}`, async () => {
       const zh = locale === 'zh-CN';

@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -670,7 +670,9 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 第 2 批参与者与统一人物档案
 
-2026-12-19 在 `codex/people-51` 分支按已确认的 Pixso [参与者主界面](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1194)、新建 351:3778、管理角色 351:5373、更多操作 351:13998 和材料 351:4894 实施。沿用新版项目信息默认开启的决定。单独设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1` 启用本批编辑功能，关闭时保留只读名单。开关不影响候选 51 的存储与兼容检查。格式 50、51 仍未冻结。
+**2026-12-21 默认开放**。新版项目信息默认显示可编辑的参与者目录。左栏标题旁的「＋ 新建」始终可用，包括空名单。角色组的「＋」可预选该角色。设置 `VITE_DESKTOP_PARTICIPANTS_ENABLED=0` 回退只读名单。转写会话人仍须单独开启。沿用原有写入、历史与文件保护规则。
+
+2026-12-19 在 `codex/people-51` 分支按已确认的 Pixso [参与者主界面](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1194)、[新建](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3778)、管理角色 351:5373、更多操作 351:13998 和材料 351:4894 实施。沿用新版项目信息默认开启的决定。当时需单独开启编辑功能。开关不影响候选 51 的存储与兼容检查。格式 50、51 仍未冻结。
 
 - [角色目录](../../../../src/pages/ParticipantWorkspace.tsx)按人物去重计数，支持姓名、化名、编号搜索和清空搜索后恢复位置。宽窗显示分栏，窄窗从标题栏返回选中行。目录、已保存摘要和底部草稿操作分别更新。角色使用项目角色组和自定义角色，材料分工独立，只在本页汇总。材料计数跳转转写筛选留给第 3 批。
 - [档案](../../../../src/pages/ParticipantProfile.tsx)复用 FormDisclosure、FormField、ModalPanel、PanelButton 和公共焦点变量。新建、修改、角色应用、语言能力、知情同意、证明区间及自定义字段一起保存。清空项目角色保留档案及材料分工，有引用时拒绝删除。档案遮名与包内容分别处理，普通交换可能含联系方式。受限记录不显示敏感字段。撤回或拒绝同意后，关联选择、语言删除提示和标注导入候选不再带出原实名。
@@ -682,7 +684,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 第 3 批会话人指派与筛选
 
-2026-12-19，按[会话人指派](#会话人指派)与 [ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 实施。公共布局仍默认开启。参与者和会话人编辑独立控制，默认关闭。会话人还依赖参与者和层记录，批量编辑关闭时只操作当前段。格式 50、51 均未冻结。
+2026-12-19，按[会话人指派](#会话人指派)与 [ADR-0189](../../../adr/0189-segment-interlocutor-exclusion.md) 实施。公共布局仍默认开启。参与者和会话人编辑独立控制，当时均默认关闭。会话人还依赖参与者和层记录，批量编辑关闭时只操作当前段。格式 50、51 均未冻结。
 
 - [名单](../../../../src/db/desktop/speakers.ts)按文稿合并手动成员和活跃引用。选择器通过人物 ID 写入，重名用编号区分，实名检索受权限和同意状态约束。菜单初次读回后绑定操作依据，写入后等界面读到提交版本再接受下一次勾选。过期时收起并刷新，由用户重选。结果未知时核查原操作回执。
 - [筛选](../../../../src/pages/desktopSegmentFilter.ts)用有效身份匹配。按人物筛选时统计根段，保留子段 ID 供显示和写入范围校验。材料跳转只传会话及对象标识、身份、材料类别和位置。返回按文稿 ID 找到当前页，避免条目重排后落到其他材料。
@@ -706,7 +708,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 [desktop-flow](../../../../.github/workflows/electron-smoke.yml)增加单独的开启场景，不影响原有关闭场景。按第 3 批环境将 `VITE_DESKTOP_DASHBOARD_V1_ENABLED` 设为 1，运行 `npm run test:e2e:desktop-project -- --grep 'participant profiles|interlocutor assignment'`。本地另开主题与焦点采集复核亮暗。旧入口分别在 Dashboard 1 和 0 下按表内名称筛选。使用指南见[人物档案](../../../../user-guide/src/getting-started.md#participants)和[会话人](../../../../user-guide/src/transcription-segments.md#interlocutors)。
 
-**放行边界**。本机自动化通过。原生输入法候选窗选词及真实研究语料未手测，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。系统输入法待在中文输入源下核对搜索框组词、方向键选词和 Enter 提交候选均不触发人物指派。保留公共布局默认开启、参与者和会话人入口默认关闭。格式 50、51 均不冻结。
+**放行边界**。本机自动化通过。原生输入法候选窗选词及真实研究语料未手测，未测试整机断网冷启动、远端 Ubuntu CI 或完整桌面套件。系统输入法待在中文输入源下核对搜索框组词、方向键选词和 Enter 提交候选均不触发人物指派。该批验收时公共布局默认开启、参与者和会话人编辑默认关闭。格式 50、51 均不冻结。
 
 ### 人物档案手测整改（2026-12-20）
 

@@ -8,7 +8,7 @@ import {
   checkFocusEdges,
   setFontScale,
 } from './participant-layout';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -21,11 +21,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
-if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
-) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant profiles ${locale}`, async () => {
       const zh = locale === 'zh-CN';
