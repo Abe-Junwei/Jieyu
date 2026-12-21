@@ -1369,22 +1369,22 @@
     ]
   },
   {
-    "capturedAt": "2026-12-16T12:35:48.598Z",
+    "capturedAt": "2026-12-21T14:32:54.147Z",
     "light": {
-      "image": "28f5229d12dc9e34",
+      "image": "0b3917e970978298",
       "focused": 7
     },
     "dark": {
-      "image": "d92410c67f648ef2",
+      "image": "96d7b853fdc9c87c",
       "focused": 7
     },
     "scope": "project-information",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopProjectInfoPage.tsx": "46e596e62f32f0d6"
+      "src/pages/DesktopProjectInfoPage.tsx": "1c9d713acdf2204b"
     },
-    "keyboard": "Tab 在名称和说明间移动，方向键切换项目语言页签，焦点框留在横向滚动区内。",
-    "error": "清空名称后提交时回到名称，恢复原值后底栏收起。修改后保存，重开读回并从关闭入口退出。",
+    "keyboard": "关闭新版布局。Tab 从名称到说明，Shift+Tab 返回，右方向键切到项目语言。",
+    "error": "清空名称后保存，焦点回到名称。恢复原名称退出编辑状态。",
     "related": [
       {
         "scope": "project-information",
@@ -1455,6 +1455,19 @@
           "focused": 22
         },
         "result": "恢复原值后切换语言页签，底栏收起。"
+      },
+      {
+        "scope": "project-information",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:35:48.598Z",
+        "light": {
+          "image": "28f5229d12dc9e34",
+          "focused": 7
+        },
+        "dark": {
+          "image": "d92410c67f648ef2",
+          "focused": 7
+        }
       }
     ],
     "exceptions": {
@@ -2979,24 +2992,24 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-20T05:53:29.004Z",
+    "capturedAt": "2026-12-21T14:30:28.223Z",
     "light": {
-      "image": "5b00b3bede9cca23",
+      "image": "c7088e03b5c374ce",
       "focused": 3
     },
     "dark": {
-      "image": "3049512154fae985",
+      "image": "e2cce9b66ca50477",
       "focused": 3
     },
     "files": {
-      "src/styles/pages/desktop-operation-history.css": "0996c40147c54eb4",
+      "src/styles/pages/desktop-operation-history.css": "b6087efd269ceff6",
       "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
-      "src/pages/DesktopOperationHistoryPanel.tsx": "7b0cdb9e566e20cf",
+      "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
       "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141",
-      "src/pages/DesktopHistoryRows.tsx": "dbf806fd070a3be6"
+      "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
     },
-    "keyboard": "中英文用方向键、Home、End 浏览，当前位置不动。Enter 和空格跳回，Esc 关闭后返回入口。大字号长列表可滚动至两端。等待更新期间禁用关闭和重复操作。",
-    "error": "跨范围确认取消后未写入，后改阻断可查看相关历史。participant-history.spec.ts 另验丢答复只核实原请求，读回失败只重新读取，权限收紧后旧行与可重做行不再显示化名。",
+    "keyboard": "检查关闭、范围及行内焦点。↓ 聚焦上一步预告撤销，Enter 跳回，悬停可重做行预告步数。Esc 关闭后焦点回到转写入口。",
+    "error": "当前步骤不可重复执行。撤销后检查正文消失、可重做行和步数，再点回原文，核对读回值。",
     "related": [
       {
         "scope": "history-confirm",
@@ -3011,6 +3024,32 @@
           "focused": 3
         },
         "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
+      },
+      {
+        "scope": "operation-history",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-20T05:53:29.004Z",
+        "light": {
+          "image": "5b00b3bede9cca23",
+          "focused": 3
+        },
+        "dark": {
+          "image": "3049512154fae985",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "history-redo",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-21T14:30:28.572Z",
+        "light": {
+          "image": "e1adee8fc3c8f794",
+          "focused": 3
+        },
+        "dark": {
+          "image": "815c5fa7d4c77533",
+          "focused": 3
+        }
       }
     ]
   },
@@ -4383,7 +4422,6 @@
       "src/pages/ProjectBasicInfo.tsx": "e509138a67d02dbf",
       "src/pages/ProjectInfoDetails.tsx": "181b3b829dca27a5",
       "src/styles/pages/project-info-workspace.css": "8dc33d78b6750179",
-      "src/pages/ProjectInfoWorkspace.tsx": "e9010ec25a76b084",
       "src/pages/ProjectModuleSummaries.tsx": "a0a07bda3428529d"
     },
     "keyboard": "中英文左栏可同时展开语言和参与者，空格收起参与者。收起语言时逐帧检查标题区高度不变，整行高度不反弹。切换页签时 Esc 回到名称，Tab 进入位置。",
@@ -7049,22 +7087,24 @@
     ]
   },
   {
-    "scope": "participant-proof-blocked",
-    "spec": "tests/e2e-desktop/participant-proof.spec.ts",
-    "capturedAt": "2026-12-20T02:57:02.613Z",
+    "scope": "history-dashboard",
+    "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+    "capturedAt": "2026-12-21T14:30:12.839Z",
     "light": {
-      "image": "472c39e3fcd3285b",
-      "focused": 1
+      "image": "7c8a5c9cec6962cb",
+      "focused": 23
     },
     "dark": {
-      "image": "e496f2ba77f483dd",
-      "focused": 1
+      "image": "b50f6c24db336cd9",
+      "focused": 23
     },
     "files": {
-      "src/pages/DesktopDashboardPage.tsx": "4b46dac9550774c5"
+      "src/pages/DesktopDashboardPage.tsx": "79a8d32c0a81b286",
+      "src/pages/DesktopProjectSidebar.tsx": "84d2dec4a573b420",
+      "src/pages/DesktopHomePage.tsx": "9876c08e98bf88aa"
     },
-    "keyboard": "快捷键请求撤销，关闭按钮获得焦点。按 Enter 后返回先前的页签。",
-    "error": "其他引用阻断整步撤销，四类数据保持不变。",
+    "keyboard": "首页与侧栏两种主题各检查 23 个焦点位置。通过项目信息进入六个标签进行双向回放。",
+    "error": "首页未引入错误控件。切页后丢失操作回执通过会话弹窗查证，详情重读失败只重试读取。",
     "related": [
       {
         "scope": "participant-proof-blocked",
@@ -7076,6 +7116,32 @@
         },
         "dark": {
           "image": "93b6d923feea1f63",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "participant-proof-blocked",
+        "spec": "tests/e2e-desktop/participant-proof.spec.ts",
+        "capturedAt": "2026-12-20T02:57:02.613Z",
+        "light": {
+          "image": "472c39e3fcd3285b",
+          "focused": 1
+        },
+        "dark": {
+          "image": "e496f2ba77f483dd",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "project-release-retry",
+        "spec": "tests/e2e-desktop/project-close.spec.ts",
+        "capturedAt": "2026-12-21T07:33:45.797Z",
+        "light": {
+          "image": "a647ba291397493c",
+          "focused": 1
+        },
+        "dark": {
+          "image": "9a3162cfbaf2cf64",
           "focused": 1
         }
       }
@@ -7394,7 +7460,6 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "b5feacf05506d935",
       "src/pages/DesktopRecentProjectsPage.tsx": "846a473a6b6a5a2c",
       "src/pages/DesktopProjectClose.tsx": "e46f0b65f6a7bc33",
       "src/pages/DesktopProjectCloseDialog.tsx": "75d5da17e73ce8ad"
@@ -8136,24 +8201,6 @@
     ]
   },
   {
-    "scope": "project-release-retry",
-    "spec": "tests/e2e-desktop/project-close.spec.ts",
-    "capturedAt": "2026-12-21T07:33:45.797Z",
-    "light": {
-      "image": "a647ba291397493c",
-      "focused": 1
-    },
-    "dark": {
-      "image": "9a3162cfbaf2cf64",
-      "focused": 1
-    },
-    "files": {
-      "src/pages/DesktopProjectSidebar.tsx": "b38669b6a431fd9e"
-    },
-    "keyboard": "macOS 关闭窗口再激活后，焦点落在重试释放按钮。核对亮暗主题的焦点环。",
-    "error": "模拟锁释放失败，恢复后在新窗口重试，核对锁已解除并从最近项目重新打开，取得新会话。"
-  },
-  {
     "scope": "home-rail",
     "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
     "capturedAt": "2026-12-21T07:33:36.714Z",
@@ -8167,8 +8214,7 @@
     },
     "files": {
       "src/DesktopApp.tsx": "2ee3a3a42aeb09b8",
-      "src/styles/pages/app-shell-layout.css": "d0eef69165921263",
-      "src/pages/DesktopHomePage.tsx": "dd50c30345a6dd81"
+      "src/styles/pages/app-shell-layout.css": "d0eef69165921263"
     },
     "keyboard": "亮暗核对「项目」文件盒图标及左轨侧栏开关、项目概览、项目信息、帮助与设置的焦点。窄窗 Esc 收起临时侧栏，关闭项目信息后焦点回到信息按钮，从概览按钮返回时焦点留在概览。960px 临时侧栏展开时直接点项目信息，遮罩消失，关闭后焦点回到信息入口。",
     "error": "未打开项目时两个二级按钮仍显示，均禁用并说明原因。打开后可用。在项目信息改名后点概览，继续编辑保留草稿和信息选中态，放弃修改后返回概览并显示转写稿。",
@@ -8244,5 +8290,42 @@
         ]
       }
     ]
+  },
+  {
+    "scope": "history-language",
+    "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+    "capturedAt": "2026-12-21T14:30:21.057Z",
+    "light": {
+      "image": "5773eb2967e9acf0",
+      "focused": 12
+    },
+    "dark": {
+      "image": "ae143faf05483536",
+      "focused": 12
+    },
+    "files": {
+      "src/pages/DesktopMetadataDialog.tsx": "3411931ca06b847a",
+      "src/pages/ProjectInfoWorkspace.tsx": "364f415fa37fd579"
+    },
+    "keyboard": "项目语言标签聚焦后按 ⌘Z、⇧⌘Z，在同一语言上核对名称与焦点。亮暗各检查 12 个焦点位置。",
+    "error": "名称有未保存修改时不执行项目撤销，取消草稿后可回放。重启读回保存结果。"
+  },
+  {
+    "scope": "history-check-result",
+    "spec": "tests/e2e-desktop/project-info-history.spec.ts",
+    "capturedAt": "2026-12-21T14:30:14.481Z",
+    "light": {
+      "image": "af83889a765730c4",
+      "focused": 1
+    },
+    "dark": {
+      "image": "caa070b33c52b9dd",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/ProjectHistorySession.tsx": "68b4f7f4e47c647a"
+    },
+    "keyboard": "亮暗两种主题检查唯一可聚焦的查证按钮。弹窗中再次按 ⌘Z 不重复写入，查证后恢复表单。",
+    "error": "模拟撤销或重做回执丢失，查证后读取已提交名称，修订号仅增加一次。另测重读失败后只读重试。"
   }
 ]

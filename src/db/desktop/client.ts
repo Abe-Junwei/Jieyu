@@ -517,6 +517,17 @@ export function createDesktopClient(
       once(sessionId, 'history.readSummary', { scopeId }),
     getHistory: (sessionId: string, scopeId: HistoryScope) =>
       once(sessionId, 'history.state', { scopeId }),
+    inspectHistoryStep: (
+      sessionId: string,
+      direction: 'undo' | 'redo',
+      request: HistoryRequest,
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: EDIT_KINDS[direction === 'undo' ? 'history.undo' : 'history.redo'],
+        payload: { ...request },
+        operationId,
+      }),
     jumpHistory: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
       receipted(sessionId, 'history.jump', { ...request }, operationId),
     inspectHistoryJump: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>

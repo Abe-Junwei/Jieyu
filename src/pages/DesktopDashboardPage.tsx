@@ -1,10 +1,9 @@
-import { ModalPanel } from '../components/ui/ModalPanel';
-import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
-import { useRef, useState } from 'react';
+import { ProjectHistoryContext } from './ProjectHistorySession';
+import { useContext, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptInfo } from './DesktopTranscriptInfo';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
@@ -32,6 +31,7 @@ export function DesktopDashboardPage({
   switching?: boolean;
 }) {
   const locale = useLocale();
+  const history = useContext(ProjectHistoryContext);
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
   const [search, setSearch] = useSearchParams();
@@ -66,25 +66,6 @@ export function DesktopDashboardPage({
       inert={switching}
       aria-busy={switching || model.overview.isFetching}
     >
-      <ModalPanel
-        isOpen={model.blockedProof}
-        hideCloseButton
-        onClose={model.closeProofBlock}
-        title={t(locale, 'app.history.proofBlockTitle')}
-        className="desktop-creation-dialog"
-        titleClassName="creation-dialog-title"
-        headerClassName="creation-dialog-header"
-        bodyClassName="creation-dialog-body"
-        footerClassName="creation-dialog-footer"
-        footer={
-          <PanelButton onClick={model.closeProofBlock}>
-            {t(locale, 'app.history.close')}
-          </PanelButton>
-        }
-      >
-        <p>{t(locale, 'app.history.proofInUse')}</p>
-        <p className="participant-field-hint">{t(locale, 'app.history.proofUnchanged')}</p>
-      </ModalPanel>
       <DesktopPageHeader className="dashboard-header" title={title}>
         {data && (
           <>
@@ -148,7 +129,7 @@ export function DesktopDashboardPage({
         />
       )}
       {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
-        <footer className="dashboard-history-bar">
+        <footer className="dashboard-history-bar" inert={history?.busy}>
           <DesktopHistoryEntry
             key={sessionId}
             host={host}

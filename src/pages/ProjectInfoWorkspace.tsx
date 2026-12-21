@@ -1,3 +1,4 @@
+import { ProjectHistoryContext } from './ProjectHistorySession';
 import { useContext } from 'react';
 import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -63,6 +64,7 @@ export function ProjectInfoWorkspace({
   editingParticipant,
   onParticipantEdit,
 }: Props) {
+  const history = useContext(ProjectHistoryContext);
   const locale = useLocale();
   const title = t(locale, 'app.workspace.info');
   const [selectedNode, selectNode] = useState('');
@@ -81,7 +83,7 @@ export function ProjectInfoWorkspace({
     !!model.snapshot,
   );
   const { snapshot, recordOpen, busy, unknown } = model;
-  const disabled = busy || unknown;
+  const disabled = busy || unknown || !!history?.busy;
   const collapsed = useRef(new Map<string, Set<string>>());
   const counts = [...profiles.values()];
   const known = counts.length === model.nodes.length;
@@ -204,7 +206,7 @@ export function ProjectInfoWorkspace({
           }
         />
       </div>
-      <div className="project-info-scroll">
+      <div className="project-info-scroll" inert={history?.busy}>
         <div
           className="desktop-creation-dialog panel-design-match project-info-fields"
           data-directory="true"
@@ -259,7 +261,7 @@ export function ProjectInfoWorkspace({
                   )
                 ) : (
                   <DesktopLanguageDirectory
-                    key={active}
+                    key={active + '/' + model.historyVersion}
                     {...{ host, sessionId, model, selectedNode, selectNode, openDetail }}
                     layout={{
                       profiles,

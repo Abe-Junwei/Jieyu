@@ -72,6 +72,7 @@ export function useDesktopMetadataController(
     setConflict(null);
     request.current = null;
   };
+  const [historyVersion, advanceHistory] = useState(0);
   const [recordOpen, setRecordOpen] = useState(false);
   const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
   const refresh = async (preserve?: { revision: number }) => {
@@ -99,14 +100,16 @@ export function useDesktopMetadataController(
     } else adopt(next, entries);
   };
   const load = async (preserve?: { revision: number }) => {
-    if (pending.current) return;
+    if (pending.current) return false;
     pending.current = true;
     setBusy(true);
     setFailed(false);
     try {
       await refresh(preserve);
+      return true;
     } catch {
       if (current()) setFailed(preserve ?? true);
+      return false;
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -255,6 +258,14 @@ export function useDesktopMetadataController(
     conflict,
     leaving,
     dirty,
+    historyVersion,
+    reloadHistory: async () => {
+      if (await load()) advanceHistory((v) => v + 1);
+      else {
+        setSnapshot(null);
+        throw Error('history readback failed');
+      }
+    },
     load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
     recordOpen,

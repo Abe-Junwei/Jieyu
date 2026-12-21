@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { ProjectHistoryContext } from './ProjectHistorySession';
 import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
@@ -87,6 +89,22 @@ export function DesktopMetadataDialog({
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [editingParticipant, setEditingParticipant] = useState(false);
+  const history = useContext(ProjectHistoryContext);
+  useImperativeHandle(page ? history?.editor : null, () => ({
+    blocked:
+      !model.snapshot ||
+      model.dirty ||
+      model.recordOpen ||
+      editingParticipant ||
+      model.busy ||
+      model.unknown ||
+      model.failed ||
+      !!model.conflict ||
+      model.leaving,
+    refresh: model.reloadHistory,
+    dirty:
+      model.dirty || model.recordOpen || editingParticipant || model.unknown || !!model.conflict,
+  }));
   const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
   useProjectCloseEditor(
     closeEditor,

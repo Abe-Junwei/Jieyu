@@ -50,6 +50,7 @@ export function LegacyInfoPage({
   const directoryPanel =
     directory && tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
+        key={model.historyVersion}
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
         openDetail={tab === 'orthographies' && openSchemeDetail}
         manageSchemes={() => {

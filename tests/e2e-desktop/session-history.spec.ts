@@ -459,10 +459,15 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(current).toContainText('Edit text');
       await capturePanelThemes(panel, 'operation-history');
       await current.press('ArrowDown');
+      await expect(panel.locator('.desktop-history-hint')).toHaveText('Undo 1 step');
       await page.keyboard.press('Enter');
       await expect(current).toContainText('Rename material · Shared clip');
       expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
-      await panel.getByRole('button', { name: /Edit text.*Can redo/ }).click({ timeout: 5000 });
+      const redoRow = panel.getByRole('button', { name: /Edit text.*Can redo/ });
+      await redoRow.hover();
+      await expect(panel.locator('.desktop-history-hint')).toHaveText('Redo 1 step');
+      await capturePanelThemes(panel, 'history-redo');
+      await redoRow.click({ timeout: 5000 });
       await expect(current).toContainText('Edit text');
       await page.keyboard.press('Escape');
       await expect(panel).toHaveCount(0);

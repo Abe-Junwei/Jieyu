@@ -163,6 +163,9 @@
 .desktop-history-hint::after {
   content: attr(data-busy);
 }
+.desktop-history-row[data-position='future'] .desktop-history-label {
+  color: var(--text-secondary);
+}
 .desktop-history-row[data-position='active'] {
   background: var(--gray-3);
 }

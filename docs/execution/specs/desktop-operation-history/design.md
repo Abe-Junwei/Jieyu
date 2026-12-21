@@ -3,7 +3,7 @@ title: 1d-5 操作历史面板与跳回 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-operation-history-spec
 ---
 
@@ -110,3 +110,11 @@ source_of_truth: desktop-operation-history-spec
 从 desktopOperations 推导 clear 方法联合。prepareHistoryInterruption 使用穷尽分支，显式列出 8 个 analysis 和 5 个 lexicon 方法，按 unitId、candidateId、词条链接等复用解析。保留未知方法拒绝和原有 clear 独立清单。区分合法无宿主与缺少必需目标。sourceEditScopes 负责换源保护，单独验证。
 
 链接按业务层的词或语素目标定位稿件。无链接保存词条没有稿件宿主。实际变化仍按写前、写后结果判断。此片保持 SessionEdit 与事务边界不变。拆分 keep、全量写者审计及回放门禁见[独立规格](../desktop-history-coverage/design.md)，不阻塞本片。
+
+## 2026-12-21　共享历史 1A 的回放边界
+
+基于 be1d70221。DesktopHomePage 进入项目信息会卸载列表与旧键盘监听。ProjectHistorySession 放在首页路由内，统一处理项目页的 edgeKeyAction，转写工作区保留原有正文和编辑槽流程。新监听沿用已有键位映射和写入契约，不变更格式、默认开关和原生编辑菜单。
+
+- 读栈后和提交前核对会话、页面、编辑状态及所有涉及范围的修订，复用 history.undo / history.redo。写结果未知保留原操作号和请求，inspectHistoryStep 只走 units.inspectEdit。确认后发布 history.moved，重读元数据并更新目录的加载代次。读回失败禁止编辑旧值，原页重试只读。
+- historyJump 在写者进程比较已有快照。每帧只回传一个主要变更类别，优先语言档案、移除、登记，再看名称、说明、自定义字段及语言配置。该类别是导航摘要，不替代整帧影响范围。沿用已采用面板 404:2653 的行序与定位，悬停和键盘焦点复用下方提示区显示步数。
+- [Apple 撤销指南](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo)建议工具栏使用标准符号并反馈回放结果。[ArcGIS Pro](https://doc.esri.com/en/arcgis-pro/latest/get-started/quick-access-toolbar.html)的相邻下拉和 [Logic Pro](https://support.apple.com/guide/logicpro/undo-and-redo-edits-lgcp1dbd67ab/mac)的独立历史窗口供入口比较。解语需要保留范围切换、共享确认和查证。首版候选 412:149477 分散上下入口，用户反馈不一致，延期。桌面文件有未同步提示，未替换现行设计依据。
