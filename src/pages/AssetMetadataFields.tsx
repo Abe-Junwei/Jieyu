@@ -72,7 +72,7 @@ export function AssetMetadataFields({
     );
   };
   const sharing = (
-    <FormField label={t(locale, 'app.assets.sharingAllowed')} htmlFor="asset-sharing-allowed">
+    <label className="panel-checkbox metadata-range">
       <input
         id="asset-sharing-allowed"
         type="checkbox"
@@ -82,7 +82,8 @@ export function AssetMetadataFields({
           model.setFields({ ...model.fields, sharingAllowed: event.target.checked ? 1 : 0 })
         }
       />
-    </FormField>
+      <span>{t(locale, 'app.assets.sharingAllowed')}</span>
+    </label>
   );
   const sensitivity = model.loadFailed ? null : (model.conflict ?? model.snapshot)?.sensitivity;
   const access = (

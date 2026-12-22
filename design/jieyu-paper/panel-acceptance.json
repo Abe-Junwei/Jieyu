@@ -9109,20 +9109,20 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "b2ba539aac90b8bc"
+      "src/pages/AssetMetadataFields.tsx": "b773ff0b39017d0e"
     },
     "scope": "material-asset",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:47:55.946Z",
+    "capturedAt": "2026-12-22T02:57:05.918Z",
     "light": {
-      "image": "d310f7eb304fc0b3",
+      "image": "e2ace4503947a1b5",
       "focused": 18
     },
     "dark": {
-      "image": "ae36ec0bfc4476df",
+      "image": "ef9563c6557a303f",
       "focused": 18
     },
-    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
+    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。 访问与共享复选框在文案左侧，点击文案切换，空格恢复。",
     "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
     "related": [
       {
@@ -9227,6 +9227,19 @@
         "dark": {
           "image": "28c03660af8853fb",
           "focused": 7
+        }
+      },
+      {
+        "scope": "asset-sharing-choice",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:57:01.100Z",
+        "light": {
+          "image": "0c7972f6469a3ff7",
+          "focused": 10
+        },
+        "dark": {
+          "image": "bbd4d3da8afc16e6",
+          "focused": 10
         }
       }
     ]

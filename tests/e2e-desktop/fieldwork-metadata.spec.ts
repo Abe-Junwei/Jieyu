@@ -1,3 +1,4 @@
+import { expectInlineChoices } from './inline-choice-layout';
 import { expectFormType, expectMaterialType } from './form-typography';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { fieldwork } from './fieldwork-flags';
@@ -394,6 +395,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         /^(基本信息|Basic information)$/,
       );
       await capturePanelThemes(asset, 'material-asset-top');
+      const sharing = asset.locator('#asset-sharing-allowed');
+      const accessToggle = sharing.locator('xpath=ancestor::details').locator('summary');
+      await accessToggle.click();
+      const sharingRow = sharing.locator('xpath=parent::label');
+      await expectInlineChoices(sharingRow, 1);
+      await sharingRow.locator('span').click();
+      await expect(sharing).toBeChecked();
+      await capturePanelThemes(asset, 'asset-sharing-choice');
+      await sharing.press('Space');
+      await expect(sharing).not.toBeChecked();
+      await accessToggle.click();
       await addLanguage.press('Enter');
       const picker = page.getByRole('dialog', {
         name: /^(选择项目语言|Select project languages)$/,

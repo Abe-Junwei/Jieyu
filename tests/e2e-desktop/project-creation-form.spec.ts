@@ -813,7 +813,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(asset.locator('#capture-longitude')).toBeFocused();
         await asset.locator('#capture-longitude').fill('120.5');
         await start.focus();
-        await expectInlineChoices(asset.locator('.metadata-range'), 1);
+        await expectInlineChoices(asset.locator('.metadata-capture .metadata-range'), 1);
         await capturePanelThemes(asset, 'fieldwork-asset');
         await save.click();
         await expect(description).toHaveValue('Field notes');
