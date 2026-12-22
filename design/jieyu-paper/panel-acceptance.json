@@ -6326,18 +6326,18 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "8c10e35920578123"
+      "src/pages/DesktopLanguageRecords.tsx": "7b674ab31e869ddc"
     },
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.764Z",
+    "capturedAt": "2026-12-22T10:55:40.114Z",
     "light": {
-      "image": "ca5d0251bb9a5d9b",
-      "focused": 17
+      "image": "8c57ac1d63a8f9b5",
+      "focused": 19
     },
     "dark": {
-      "image": "efcacc5043ede470",
-      "focused": 17
+      "image": "7d70439fc4281779",
+      "focused": 19
     },
     "keyboard": "项目信息主标题 20/28，使用人口等折叠标题 16/24。键盘新增、取消返回，窄窗恢复焦点与滚动。",
     "error": "人数为负时聚焦字段。空组和有记录时添加按钮均在左下，编辑时禁用。",
