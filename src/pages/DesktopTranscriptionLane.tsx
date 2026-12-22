@@ -419,14 +419,8 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       : layerCommandItems({
           locale: props.locale,
           layerId,
-          layers: (props.layers ?? []).map((layer) => ({
-            id: layer.id,
-            name: layer.name,
-            contentType: layer.contentType,
-            modality: layer.modality,
-            tierType: layer.tierType,
-            ...(layer.sortOrder === undefined ? {} : { sortOrder: layer.sortOrder }),
-          })),
+          layers: props.layers ?? [],
+          allLayers: props.allLayers ?? props.layers ?? [],
           links: props.links ?? [],
           currentId: props.layerId,
           ...(props.layerDrag === undefined ? {} : { drag: props.layerDrag }),

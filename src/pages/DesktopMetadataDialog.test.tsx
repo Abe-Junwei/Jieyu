@@ -893,26 +893,25 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
     expect(screen.getByText('a')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Set default' })).toBeNull();
     tab('Project languages');
-    const choice = (await screen.findByLabelText('Object language default')) as HTMLSelectElement;
+    const choice = (await screen.findByLabelText('Object language')) as HTMLSelectElement;
     const value = choice.options[1]!.value;
     fireEvent.change(choice, { target: { value } });
-    fill('Working language default', value);
+    fill('Working language', value);
     await click('Save language');
     await waitFor(() => expect(f.read().objectLanguages[1]!.orthographyId).toBe(value));
-    const schemeRow = await screen.findByText(/Practical · Latn/, { selector: 'li span' });
-    expect(schemeRow.closest('li')).toHaveTextContent(
-      'Default for Object languages · Working languages',
-    );
+    expect(await screen.findByLabelText('Object language')).toHaveDisplayValue('Practical · Latn');
+    expect(screen.getByLabelText('Working language')).toHaveDisplayValue('Practical · Latn');
     await click('Manage orthographies');
     expect(await screen.findByRole('note')).toHaveTextContent('Project defaults');
     await screen.findByText('b a c');
     tab('Project languages');
-    fireEvent.change(await screen.findByLabelText('Working language default'), {
+    fireEvent.change(await screen.findByLabelText('Working language'), {
       target: { value: '' },
     });
     await click('Save language');
     await waitFor(() => expect(f.read().workingLanguages[1]!.orthographyId).toBeNull());
-    await screen.findByLabelText('Working language default');
+    expect(await screen.findByLabelText('Working language')).toHaveValue('');
+    expect(screen.getByLabelText('Object language')).toHaveValue(value);
     tab('Population and use');
     const add = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
     fireEvent.click(add);
@@ -1328,20 +1327,19 @@ it('keeps the whole draft and names the referenced dialect when a batch deletion
     ]);
   }));
 
-it('keeps orthography rows inert and opens management only via the dedicated action', async () => {
+it('shows defaults without repeating the orthography list and opens management only via the dedicated action', async () => {
   await withDirectory(
     async (f) => {
       await screen.findByDisplayValue('Original');
       const before = f.read();
       const tab = screen.getByRole('tab', { name: 'Project languages' });
       fireEvent.click(tab);
-      const rows = await screen.findAllByText(/Script [AB] · Latn/, { selector: 'li span' });
-      expect(rows).toHaveLength(2);
-      for (const row of rows) {
-        expect(row.closest('button,a,[tabindex]')).toBeNull();
-        fireEvent.click(row);
-        expect(tab).toHaveAttribute('aria-selected', 'true');
-      }
+      const defaults = await screen.findByLabelText('Object language');
+      const section = defaults.closest('details')!;
+      expect(section.querySelector('summary')).toHaveTextContent('Default orthography');
+      expect(section.querySelector('ul')).toBeNull();
+      expect(defaults.querySelectorAll('option')).toHaveLength(3);
+      expect(tab).toHaveAttribute('aria-selected', 'true');
       fireEvent.click(screen.getByRole('button', { name: 'Manage orthographies' }));
       const picker = (await screen.findByRole('combobox', {
         name: 'Orthographies',
@@ -1891,8 +1889,8 @@ it('enters population directly, cancels a draft, then persists zero after reopen
 async function editDefaults() {
   await screen.findByDisplayValue('Original');
   fireEvent.click(document.getElementById('project-info-languages-tab')!);
-  const object = (await screen.findByLabelText('Object language default')) as HTMLSelectElement;
-  const working = screen.getByLabelText('Working language default');
+  const object = (await screen.findByLabelText('Object language')) as HTMLSelectElement;
+  const working = screen.getByLabelText('Working language');
   const [, a, b] = Array.from(object.options, (o) => o.value);
   const section = object.closest('details')!;
   if (!section.open) fireEvent.click(section.querySelector('summary')!);
@@ -1906,8 +1904,8 @@ it('discards both role defaults on language cancel without writing to the projec
   const { a, working } = await editDefaults();
   fireEvent.change(working, { target: { value: a } });
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  await waitFor(() => expect(screen.getByLabelText('Object language default')).toHaveValue(''));
-  expect(screen.getByLabelText('Working language default')).toHaveValue('');
+  await waitFor(() => expect(screen.getByLabelText('Object language')).toHaveValue(''));
+  expect(screen.getByLabelText('Working language')).toHaveValue('');
   expect(f.read()).toEqual(initial);
 });
 it('sets defaults per role in Project languages only and reopens independent defaults', async () => {
@@ -1956,7 +1954,7 @@ it.each(['lost response', 'stale readback'])(
     f.allow();
     fireEvent.click(retry);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull());
-    await waitFor(() => expect(screen.getByLabelText('Object language default')).toHaveValue(b));
+    await waitFor(() => expect(screen.getByLabelText('Object language')).toHaveValue(b));
     expect(f.read().revision).toBe(revision);
   },
 );
@@ -2597,6 +2595,50 @@ it('M1 keeps the selected language and its independent record through a cancelle
   expect(m1Language(f.sessionId)).toEqual(first);
 });
 
+it('explains an in-use direction only on activation and does not issue a write', async () => {
+  const f = workspaceFixture(false, true, true);
+  const call = f.host.desktopCall;
+  const calls = vi
+    .spyOn(f.host, 'desktopCall')
+    .mockImplementation(async (session, method, args) => {
+      const result = await call(session, method, args);
+      if (method !== 'bridges.list' || !Array.isArray(result)) return result;
+      return result.map((row) => ({ ...row, referenced: true }));
+    });
+  const click = async (name: string) =>
+    fireEvent.click(await screen.findByRole('button', { name }));
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(document.getElementById('project-info-orthographies-tab')!);
+  await screen.findByRole('button', { name: 'New orthography' });
+  fireEvent.click(document.querySelector('[data-remove-scheme]')!);
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Conversion rules' }));
+  const edit = async () => {
+    await click('New rule set');
+    const fill = (name: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    fill('Original 1', 'b');
+    fill('Replace with 1', 'B');
+    await click('Add sample');
+    fill('Input 1', 'b');
+    fill('Expected result 1', 'B');
+  };
+  await edit();
+  await click('Save and activate');
+  await screen.findByText('Active');
+  await edit();
+  const message =
+    'The active rule set for this direction is in use by a layer and cannot be deactivated.';
+  expect(screen.queryByText(message)).toBeNull();
+  calls.mockClear();
+  await click('Save and activate');
+  expect(await screen.findByText(message)).toBeVisible();
+  expect(calls.mock.calls.map((c) => c[1])).not.toContain('bridges.create');
+  await click('Save draft');
+  await screen.findByText('Draft');
+  await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+  expect(callDesktopSession(f.sessionId, 'bridges.list', {})).toHaveLength(2);
+});
+
 it('edits rule rows, checks samples, recovers one receipt and reopens an active table', async () => {
   expect(featureFlags.desktopOrthographyRulesEnabled).toBe(true);
 
@@ -2661,6 +2703,22 @@ it('edits rule rows, checks samples, recovers one receipt and reopens an active 
   fill('Replace with 2', 'S');
   await click('Save and activate');
   await screen.findByText('Active');
+  await click('New rule set');
+  const conflict = 'Another rule set is active for this direction. Deactivate it first.';
+  expect(screen.queryByText(conflict)).toBeNull();
+  fill('Original 1', 'a');
+  fill('Replace with 1', 'A');
+  await click('Add sample');
+  fill('Input 1', 'a');
+  fill('Expected result 1', 'A');
+  expect(screen.queryByText(conflict)).toBeNull();
+  await click('Save and activate');
+  expect(await screen.findByText(conflict)).toBeVisible();
+  expect(screen.getByLabelText('Original 1')).toHaveValue('a');
+  expect(callDesktopSession(f.sessionId, 'bridges.list', {})).toMatchObject([
+    { status: 'active', revision: 1 },
+  ]);
+  await click('Cancel');
   await click('Deactivate');
   await screen.findByText('Draft');
   await click('Edit');

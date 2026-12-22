@@ -803,21 +803,18 @@
 }
 .language-scheme-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
-.language-scheme-overview ul {
+.language-scheme-defaults {
   display: grid;
-  gap: 12px;
-  list-style: none;
-  margin: 0;
-  padding: 4px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+  gap: 16px;
+  min-width: 0;
 }
-.language-scheme-overview li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: baseline;
-  overflow-wrap: anywhere;
+.language-scheme-defaults select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
 }
 .language-parent {
   align-self: flex-start;

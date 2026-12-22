@@ -797,8 +797,9 @@ export const enUSDictionary = {
     'No orthographies for this language. Choose “New orthography” to add one.',
   'app.directory.removeSchemeTitle': 'Remove “{name}”',
   'app.directory.removeSchemeHint': 'This removes the orthography from the current language.',
-  'app.directory.objectDefault': 'Object language default',
-  'app.directory.workingDefault': 'Working language default',
+  'app.directory.defaultOrthography': 'Default orthography',
+  'app.directory.objectDefault': 'Object language',
+  'app.directory.workingDefault': 'Working language',
   'app.directory.schemeDefaultFor': 'Default for',
   'app.directory.schemeSaveBeforeRemove':
     'Save or cancel changes before removing this orthography.',
@@ -822,7 +823,9 @@ export const enUSDictionary = {
   'app.rules.actual': 'Actual result',
   'app.rules.passed': '{count} passed',
   'app.rules.failed': '{count} failed',
-  'app.rules.conflict': 'Another rule set is active for this direction.',
+  'app.rules.conflictLinked':
+    'The active rule set for this direction is in use by a layer and cannot be deactivated.',
+  'app.rules.conflict': 'Another rule set is active for this direction. Deactivate it first.',
   'app.rules.linked': 'In use by a layer. Remove the reference before deactivating.',
   'app.rules.draft': 'Draft',
   'app.rules.active': 'Active',
@@ -1571,6 +1574,7 @@ export const enUSDictionary = {
   'app.conversion.select': 'Choose a language',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
+  'app.desktopTranscription.layerDeleteSharedReason': 'Other layers share these segments.',
   'app.desktopTranscription.orthographyDeleteBlocked':
     "Can't delete this transcription layer. First delete the orthographic transcription layers that share its segments. Text and drafts are unchanged.",
   'app.desktopTranscription.timeOwner': 'Segment source layer',

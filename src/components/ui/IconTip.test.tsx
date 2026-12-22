@@ -72,6 +72,27 @@ describe('IconTip', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it.each([
+    [40, 'right'],
+    [window.innerWidth - 50, 'left'],
+    [window.innerWidth / 2, 'above'],
+  ] as const)('places a menu reason at x=%i without clipping', (left, side) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('jieyu-icon-tip')
+        ? new DOMRect(0, 48, side === 'above' ? window.innerWidth - 24 : 120, 28)
+        : new DOMRect(left, 80, 24, 24);
+    });
+    render(
+      <IconTipTrigger label="Unavailable reason" preferSide>
+        <button type="button">Unavailable</button>
+      </IconTipTrigger>,
+    );
+    act(() => screen.getByRole('button').focus());
+    expect(screen.getByText('Unavailable reason')).toHaveAttribute('data-side', side);
+  });
+
   it('dismisses a menu reason before Escape reaches the nonmodal layer menu', () => {
     const onKeyDown = vi.fn();
     render(

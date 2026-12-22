@@ -386,22 +386,22 @@
     ]
   },
   {
-    "scope": "conversion-settings",
+    "scope": "layer-source-protection",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "capturedAt": "2026-12-21T13:06:02.932Z",
+    "capturedAt": "2026-12-22T00:24:55.382Z",
     "light": {
-      "image": "9e49082431037816",
-      "focused": 6
+      "image": "672a64fb8e4ce626",
+      "focused": 7
     },
     "dark": {
-      "image": "660e38c24d65f96b",
-      "focused": 6
+      "image": "c213f3eb68b2dafe",
+      "focused": 7
     },
     "files": {
-      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "34b83351768b119f"
+      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "d01cd440be05fd7c"
     },
-    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。打开图层菜单与播放菜单，检查亮暗焦点和 Esc 退出。",
-    "error": "本次重名后禁用预览，取消后返回。菜单开关无独立校验，不延迟执行原有命令。",
+    "keyboard": "Shift+F10 打开菜单，禁用项可聚焦，Enter 不执行，Esc 关闭提示与菜单。",
+    "error": "悬停显示共享原因，解除依赖后删除入口恢复。写法层可删除和撤销。",
     "related": [
       {
         "scope": "playback-actions",
@@ -440,6 +440,32 @@
         "dark": {
           "image": "b82a101308c07cdf",
           "focused": 13
+        }
+      },
+      {
+        "scope": "conversion-settings",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.380Z",
+        "light": {
+          "image": "e832ac821c7a94ee",
+          "focused": 5
+        },
+        "dark": {
+          "image": "09c596f2920b2cf7",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "layer-spelling-delete",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.384Z",
+        "light": {
+          "image": "9d0c43ffa6e6d86f",
+          "focused": 3
+        },
+        "dark": {
+          "image": "474825abc61571df",
+          "focused": 3
         }
       }
     ],
@@ -6384,21 +6410,21 @@
     }
   },
   {
-    "scope": "conversion-settings",
+    "scope": "layer-source-protection",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "3abf165330fa3ab4"
+      "src/pages/DesktopTranscriptionLane.tsx": "8156c02c22108317"
     },
-    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。从时间轴连续删除、撤销、重做、合并、折叠、展开，切换对读后返回。确认拆分后定位右段，核对明暗焦点轮廓。",
-    "error": "本次重名后禁用预览，取消后返回。按 Esc 取消删除和退出菜单后焦点仍在原句段，删除后撤销找回原对象。",
-    "capturedAt": "2026-12-21T13:06:02.932Z",
+    "keyboard": "Shift+F10 打开菜单，禁用项可聚焦，Enter 不执行，Esc 关闭提示与菜单。",
+    "error": "悬停显示共享原因，解除依赖后删除入口恢复。写法层可删除和撤销。",
+    "capturedAt": "2026-12-22T00:24:55.382Z",
     "light": {
-      "image": "9e49082431037816",
-      "focused": 6
+      "image": "672a64fb8e4ce626",
+      "focused": 7
     },
     "dark": {
-      "image": "660e38c24d65f96b",
-      "focused": 6
+      "image": "c213f3eb68b2dafe",
+      "focused": 7
     },
     "related": [
       {
@@ -6425,6 +6451,32 @@
         "dark": {
           "image": "d5234628710de5dd",
           "focused": 1
+        }
+      },
+      {
+        "scope": "conversion-settings",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.380Z",
+        "light": {
+          "image": "e832ac821c7a94ee",
+          "focused": 5
+        },
+        "dark": {
+          "image": "09c596f2920b2cf7",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "layer-spelling-delete",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.384Z",
+        "light": {
+          "image": "9d0c43ffa6e6d86f",
+          "focused": 3
+        },
+        "dark": {
+          "image": "474825abc61571df",
+          "focused": 3
         }
       }
     ]
@@ -7292,23 +7344,23 @@
     ]
   },
   {
-    "scope": "info-workspace-languages",
+    "scope": "directory-scheme-default",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:07:04.370Z",
+    "capturedAt": "2026-12-22T00:26:06.165Z",
     "light": {
-      "image": "911b83057df0b8a5",
-      "focused": 14
+      "image": "7c8d9608e9e74d78",
+      "focused": 2
     },
     "dark": {
-      "image": "6d9cbd566bb66997",
-      "focused": 14
+      "image": "6caa2223d02fd8e9",
+      "focused": 2
     },
     "files": {
-      "src/pages/LanguageBindings.tsx": "c78cbbcbf582a866",
+      "src/pages/LanguageBindings.tsx": "c6625bce3dbcc88f",
       "src/pages/LanguageDirectoryNavigation.tsx": "2cb62a52cc627c53"
     },
-    "keyboard": "分角色选择默认方案，焦点可见，取消后保留原保存值。",
-    "error": "双角色分别选择，取消不写入，重新打开后读回原默认值。",
+    "keyboard": "对象语言 Tab 到工作语言，双栏与单列顺序不变，取消恢复原绑定。",
+    "error": "同一方案允许两角色共用，单独清空不影响另一角色。保存后关闭重开读回。",
     "related": [
       {
         "scope": "info-variety-saved",
@@ -7335,29 +7387,68 @@
           "image": "48a3df1cdb7adab6",
           "focused": 23
         }
+      },
+      {
+        "scope": "info-workspace-languages",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.370Z",
+        "light": {
+          "image": "911b83057df0b8a5",
+          "focused": 14
+        },
+        "dark": {
+          "image": "6d9cbd566bb66997",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "directory-bindings",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.512Z",
+        "light": {
+          "image": "957a82b4db86d7fe",
+          "focused": 5
+        },
+        "dark": {
+          "image": "667c6b0612d521a5",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "directory-single-binding",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.514Z",
+        "light": {
+          "image": "4b912b4b35916487",
+          "focused": 3
+        },
+        "dark": {
+          "image": "05a7c5c3771c305d",
+          "focused": 3
+        }
       }
     ]
   },
   {
-    "scope": "info-workspace-orthographies",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:07:04.372Z",
+    "scope": "directory-bindings",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-22T00:23:47.512Z",
     "light": {
-      "image": "f8bebf22e904484a",
-      "focused": 20
+      "image": "957a82b4db86d7fe",
+      "focused": 5
     },
     "dark": {
-      "image": "092f784418210e46",
-      "focused": 20
+      "image": "667c6b0612d521a5",
+      "focused": 5
     },
     "files": {
       "src/pages/DesktopLanguageDirectory.tsx": "a25a6fc7b0232b41",
       "src/pages/DesktopSchemes.tsx": "eb738635348f3fdf",
-      "src/styles/pages/desktop-language-directory.css": "0b5cc51be538f86a",
+      "src/styles/pages/desktop-language-directory.css": "a50fe31bc77aeb01",
       "src/styles/pages/project-info-workspace.css": "87ffb4074f637b00"
     },
-    "keyboard": "亮暗主题逐控件核对键盘焦点，目录与方案选择保留。",
-    "error": "正字法页只读显示用途，未设置时保留空值，切换方案不写入。",
+    "keyboard": "双角色选择框与管理正字法对齐，Enter 和空格展开收起，移除角色只显示另一项。",
+    "error": "单角色时不保留多余选择框，草稿编辑时保护管理入口。",
     "related": [
       {
         "scope": "directory-scheme-default",
@@ -7740,6 +7831,45 @@
           "image": "1dce732481b49bb6",
           "focused": 28
         }
+      },
+      {
+        "scope": "info-workspace-orthographies",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.372Z",
+        "light": {
+          "image": "f8bebf22e904484a",
+          "focused": 20
+        },
+        "dark": {
+          "image": "092f784418210e46",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "directory-scheme-default",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-22T00:26:06.165Z",
+        "light": {
+          "image": "7c8d9608e9e74d78",
+          "focused": 2
+        },
+        "dark": {
+          "image": "6caa2223d02fd8e9",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "directory-single-binding",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.514Z",
+        "light": {
+          "image": "4b912b4b35916487",
+          "focused": 3
+        },
+        "dark": {
+          "image": "05a7c5c3771c305d",
+          "focused": 3
+        }
       }
     ],
     "exceptions": {
@@ -7749,7 +7879,7 @@
   {
     "scope": "rule-editor",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:07:04.374Z",
+    "capturedAt": "2026-12-22T00:26:06.170Z",
     "light": {
       "image": "9c2d7534a61a6a47",
       "focused": 26
@@ -7759,11 +7889,11 @@
       "focused": 26
     },
     "files": {
-      "src/pages/RuleEditor.tsx": "b2bbae33366bba52",
+      "src/pages/RuleEditor.tsx": "34f3268353ecbfc3",
       "src/pages/RulePanel.tsx": "f3e6c5f0da200157"
     },
-    "keyboard": "原文、预期、移除及保存均核对亮暗焦点。",
-    "error": "新行不计失败，空原文提交定位首项，失败样例仅允许存草稿。",
+    "keyboard": "方向和样例按 Tab 顺序编辑，激活受阻后输入保留，仍能保存草稿。",
+    "error": "同方向已有启用规则，仅尝试启用时显示错误 Toast。引用中的启用规则不可停用。",
     "related": [
       {
         "scope": "rule-list",
@@ -7917,33 +8047,33 @@
   {
     "scope": "layer-spelling-delete",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "capturedAt": "2026-12-21T16:09:10.883Z",
+    "capturedAt": "2026-12-22T00:24:55.384Z",
     "light": {
-      "image": "0f4e3f53701bc860",
-      "focused": 4
+      "image": "9d0c43ffa6e6d86f",
+      "focused": 3
     },
     "dark": {
-      "image": "ed3aa6f831736a33",
-      "focused": 4
+      "image": "474825abc61571df",
+      "focused": 3
     },
     "files": {
       "src/pages/DesktopTranscriptionLayerList.tsx": "6b38b02ed1315ead",
       "src/pages/LayerDeleteDialog.tsx": "5ffb62aa5869cd75"
     },
     "keyboard": "Shift+F10 打开层菜单，Esc 关闭保护提示，删除后键盘撤销。",
-    "error": "语段来源受保护时仅列出写法层，删除写法后撤销恢复。",
+    "error": "有共享依赖时菜单禁用删除并显示原因，删除独立写法层后可撤销。",
     "related": [
       {
         "scope": "layer-source-protection",
         "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-        "capturedAt": "2026-12-21T16:09:10.881Z",
+        "capturedAt": "2026-12-22T00:24:55.382Z",
         "light": {
-          "image": "f072577aa9a29a92",
-          "focused": 3
+          "image": "672a64fb8e4ce626",
+          "focused": 7
         },
         "dark": {
-          "image": "d1059dd398d89d18",
-          "focused": 3
+          "image": "c213f3eb68b2dafe",
+          "focused": 7
         }
       },
       {

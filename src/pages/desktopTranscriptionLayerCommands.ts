@@ -16,6 +16,7 @@ export interface LayerCommandItem {
 }
 
 export interface LayerCommandSource {
+  parentId?: string | null;
   id: string;
   name: Record<string, string>;
   contentType: string;
@@ -75,6 +76,8 @@ export function layerCommandItems(input: {
   locale: Locale;
   layerId: string;
   layers: readonly LayerCommandSource[];
+  /** Deletion includes descendants outside the current view. */
+  allLayers?: readonly LayerCommandSource[];
   links: readonly LayerCommandLink[];
   currentId: string | null;
   drag?: LayerCommandDrag;
@@ -153,7 +156,9 @@ export function layerCommandItems(input: {
   ) {
     items.push({ id: 'hosts', label: t(input.locale, 'app.desktopTranscription.layerHostsMenu') });
   }
-  const blocked = layerDeletionImpact(layer.id, input.layers, input.links).dependents.length > 0;
+  const blocked =
+    layerDeletionImpact(layer.id, input.allLayers ?? input.layers, input.links).dependents.length >
+    0;
   const disabled = blocked
     ? { disabledReason: t(input.locale, 'app.desktopTranscription.orthographyDeleteBlocked') }
     : {};
@@ -169,6 +174,9 @@ export function layerCommandItems(input: {
   }
   items.push({
     id: 'delete',
+    ...(blocked
+      ? { disabledReason: t(input.locale, 'app.desktopTranscription.layerDeleteSharedReason') }
+      : {}),
     label: t(input.locale, 'app.desktopTranscription.layerDelete'),
     danger: true,
     ruleBefore: true,

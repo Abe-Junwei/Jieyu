@@ -196,24 +196,43 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await modal.getByRole('button', { name: /^(取消|Cancel)$/ }).click();
       if (scale) return;
       const spelling = page.locator('.desktop-tx-layer-label').filter({ hasText: initial }).first();
-      const remove = async (source: boolean) => {
-        const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
-        await (source ? label : spelling).press('Shift+F10');
-        await menu.getByRole('button', { name: /^(层|Layer)$/ }).click();
-        await page.getByRole('menuitem', { name: /^(删除|Delete)$/ }).click();
-      };
-      await remove(true);
-      const blocked = page.getByRole('dialog', { name: /无法删除|Cannot delete/ });
-      await expect(blocked).toContainText(initial);
-      await expect(blocked.getByRole('button', { name: /^(删除|Delete)$/ })).toHaveCount(0);
-      await capturePanelThemes(blocked, 'layer-source-protection');
+      const layerMenu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
+      const deleteItem = layerMenu.getByRole('menuitem', { name: /^(删除|Delete)$/ });
+      await label.press('Shift+F10');
+      const reason = zh
+        ? '有其他层共用此层的语段，无法删除。'
+        : 'Other layers share these segments.';
+      await expect(deleteItem).toBeDisabled();
+      await expect(deleteItem).toHaveAccessibleDescription(reason);
+      await expect(page.locator('.transcription-toast')).toHaveCount(0);
+      await deleteItem.hover();
+      const reasonTip = page.getByText(reason, { exact: true });
+      await expect(reasonTip).toBeVisible();
+      await expect(reasonTip).toHaveAttribute('data-side', /^(left|right)$/);
+      const itemBox = (await deleteItem.boundingBox())!;
+      const tipBox = (await reasonTip.boundingBox())!;
+      expect(tipBox.x >= itemBox.x + itemBox.width || tipBox.x + tipBox.width <= itemBox.x).toBe(
+        true,
+      );
+      await page.screenshot({ path: test.info().outputPath('source-layer-tip.png') });
+      await deleteItem.focus();
+      await deleteItem.press('Enter');
+      await expect(layerMenu).toBeVisible();
+      await expect(page.getByRole('dialog', { name: /无法删除|Cannot delete/ })).toHaveCount(0);
+      await capturePanelThemes(layerMenu, 'layer-source-protection');
       await page.keyboard.press('Escape');
-      await remove(false);
+      if (await layerMenu.isVisible()) await page.keyboard.press('Escape');
+      await spelling.press('Shift+F10');
+      await expect(deleteItem).toBeEnabled();
+      await deleteItem.click();
       const removal = page.getByRole('dialog', { name: /^(删除「|Delete “)/ });
       await expect(removal).toContainText(/回收站|recycle bin/);
       await capturePanelThemes(removal, 'layer-spelling-delete');
       await removal.getByRole('button', { name: /^(删除|Delete)$/ }).click();
       await expect(spelling).toHaveCount(0);
+      await label.press('Shift+F10');
+      await expect(deleteItem).toBeEnabled();
+      await page.keyboard.press('Escape');
       await page.keyboard.press('ControlOrMeta+z');
       await expect(spelling).toBeVisible();
       await call('customFields.createDefinition', {

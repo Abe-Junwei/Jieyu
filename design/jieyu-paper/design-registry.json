@@ -543,6 +543,29 @@
       ]
     },
     {
+      "scope": "desktop/fieldwork-retest-20261222",
+      "status": "current",
+      "basis": "ADR-0200 复测采用稿。P1-1 A 按角色选择默认正字法，P2-1 启用冲突 Toast，P5-1 禁用删除并提示原因。原保护弹窗只作依赖变化时的兜底。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16002"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17568"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17490"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16035"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:73556"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17523"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16068"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16288"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16521"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:16746"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17170"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17313"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17004"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17059"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17086"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:17141"}
+      ]
+    },
+    {
       "scope": "desktop/fieldwork-p1-p5-manual-review-20261221",
       "status": "current",
       "basis": "2026-12-21 用户采用 ADR-0200 手测稿。正字法页移除默认开关，样例新增空行中性。转换按目标原名建议新层名，单语言省略语言名。直接拆分仅补右段缺项，删除层可撤销且不进回收站。P6 复用专项 05。",

@@ -920,8 +920,43 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               const selector = group.locator(`select[name="${role}Default"]`);
               await expect(selector).toBeAttached();
               if (!(await selector.isVisible())) await group.locator('summary').click();
+              await expect(group.locator('summary')).toContainText(
+                zh ? '默认正字法' : 'Default orthography',
+              );
+              await expect(group.getByRole('list')).toHaveCount(0);
+              await expect(group.getByRole('combobox')).toHaveCount(2);
               await selector.selectOption(on ? { label: 'Latin B · Latn' } : '');
-              if (role === 'working') await capturePanelThemes(group, 'directory-scheme-default');
+              if (role === 'working') {
+                await expect(page.locator('.transcription-toast')).toHaveCount(0);
+                const fields = group.getByRole('combobox');
+                await fields.first().focus();
+                await fields.first().press('Tab');
+                await expect(fields.last()).toBeFocused();
+                const layout = () =>
+                  group.evaluate((el) => {
+                    const [object, working] = [...el.querySelectorAll('select')].map((c) =>
+                      c.getBoundingClientRect(),
+                    );
+                    return {
+                      stacked: working!.top >= object!.bottom,
+                      overflow: el.scrollWidth > el.clientWidth,
+                    };
+                  });
+                expect(await layout()).toEqual({ stacked: false, overflow: false });
+                await capturePanelThemes(group, 'directory-scheme-default');
+                // Constrain only the field group, just as in a narrow detail pane.
+                await group.evaluate((el) => (el.style.maxWidth = '384px'));
+                try {
+                  expect(await layout()).toEqual({ stacked: true, overflow: false });
+                  await group.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+                  await group.screenshot({
+                    path: testInfo.outputPath('default-narrow.png'),
+                    scale: 'css',
+                  });
+                } finally {
+                  await group.evaluate((el) => el.style.removeProperty('max-width'));
+                }
+              }
               await bar.locator('[data-form-command=submit]').click();
               await expect(bar).toHaveCount(0);
               await tab.click();
@@ -1084,6 +1119,30 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               await act(zh ? '编辑' : 'Edit');
               await expect(samples.last()).toHaveValue('Xa');
               await act(zh ? '取消' : 'Cancel');
+              await act(zh ? '新建规则' : 'New rule set');
+              const conflict = page.getByText(
+                zh
+                  ? '该方向已有启用的规则，请先停用原规则。'
+                  : 'Another rule set is active for this direction. Deactivate it first.',
+                { exact: true },
+              );
+              await fields.first().fill('b');
+              await fields.nth(1).fill('B');
+              await act(zh ? '添加样例' : 'Add sample');
+              await samples.first().fill('b');
+              await samples.nth(1).fill('B');
+              await expect(conflict).toHaveCount(0);
+              await activate.click();
+              await expect(conflict).toBeVisible();
+              await expect(page.getByRole('alert').filter({ has: conflict })).toBeVisible();
+              await capture('rules-conflict');
+              await expect(samples.first()).toHaveValue('b');
+              await expect(fields.nth(1)).toHaveValue('B');
+              await act(zh ? '保存草稿' : 'Save draft');
+              await expect(panel.locator('tbody tr')).toHaveCount(2);
+              await expect(panel.locator('tbody')).toContainText(zh ? '已启用' : 'Active');
+              await expect(panel.locator('tbody')).toContainText(zh ? '草稿' : 'Draft');
+              await expect(conflict).toHaveCount(0);
               await act(zh ? '返回正字法' : 'Back to orthographies');
             }
           }
@@ -1125,7 +1184,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await workspace.locator('[data-remove-scheme]').click();
           await page.getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' }).click();
           const panel = workspace.locator('.rule-panel');
-          await panel.getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true }).click();
+          await panel
+            .getByRole('row')
+            .filter({
+              has: page.getByRole('cell', { name: zh ? '已启用' : 'Active', exact: true }),
+            })
+            .getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true })
+            .click();
           await expect(panel.locator('.rule-case input').last()).toHaveValue('Xa');
           await capture('rules-narrow-dark');
           expect(

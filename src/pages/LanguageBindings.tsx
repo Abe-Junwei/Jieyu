@@ -183,61 +183,41 @@ export function LanguageBindings({
       </FormDisclosure>
       <div className="language-scheme-overview">
         <FormDisclosure
-          title={t(locale, 'app.directory.orthographies')}
+          title={t(locale, 'app.directory.defaultOrthography')}
           initial={!featureFlags.desktopProjectInfoLayoutEnabled}
-          caption={choices.map((choice) => dashboardTitle(choice.name, locale)).join(' · ')}
         >
-          {choices.length ? (
-            <ul>
-              {choices.map((scheme) => {
-                const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
-                return (
-                  <li key={scheme.id}>
-                    <span>
-                      {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
-                    </span>
-                    {defaults.length > 0 && (
-                      <span className="language-binding-hint">
-                        {t(locale, 'app.directory.schemeDefaultFor')}{' '}
-                        {defaults
-                          .map((role) => t(locale, `app.workspace.${role}Languages`))
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
+          {!choices.length ? (
             <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
-          )}
-          {choices.length > 0 &&
-            active.map((role) => (
-              <FormField key={role} label={t(locale, `app.directory.${role}Default`)}>
-                <select
-                  name={role + 'Default'}
-                  disabled={model.failed || !!model.conflict}
-                  className="panel-input"
-                  value={member(role)?.orthographyId ?? ''}
-                  onChange={(event) => {
-                    const orthographyId = event.target.value || null;
-                    model.setLists((lists) => ({
-                      ...lists,
-                      [role]: lists[role].map((row) =>
-                        row.language.draftId === language.id ? { ...row, orthographyId } : row,
-                      ),
-                    }));
-                  }}
-                >
-                  <option value="">{t(locale, 'workspace.orthography.notSet')}</option>
-                  {choices.map((scheme) => (
-                    <option key={scheme.id} value={scheme.id}>
-                      {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            ))}
+          ) : active.length > 0 ? (
+            <div className="language-scheme-defaults">
+              {active.map((role) => (
+                <FormField key={role} label={t(locale, `app.directory.${role}Default`)}>
+                  <select
+                    name={role + 'Default'}
+                    disabled={model.failed || !!model.conflict}
+                    className="panel-input"
+                    value={member(role)?.orthographyId ?? ''}
+                    onChange={(event) => {
+                      const orthographyId = event.target.value || null;
+                      model.setLists((lists) => ({
+                        ...lists,
+                        [role]: lists[role].map((row) =>
+                          row.language.draftId === language.id ? { ...row, orthographyId } : row,
+                        ),
+                      }));
+                    }}
+                  >
+                    <option value="">{t(locale, 'workspace.orthography.notSet')}</option>
+                    {choices.map((scheme) => (
+                      <option key={scheme.id} value={scheme.id}>
+                        {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ))}
+            </div>
+          ) : null}
           <div className="language-scheme-actions">
             <PanelButton variant="subtle" disabled={model.recordOpen} onClick={manageSchemes}>
               {t(locale, 'app.directory.manageSchemes')}

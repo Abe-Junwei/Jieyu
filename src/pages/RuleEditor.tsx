@@ -1,3 +1,4 @@
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { buildOrthographyPreviewTextProps } from '../utils/layerDisplayStyle';
 import { FormField } from '../components/ui/FormField';
 import { useState, useMemo, useRef } from 'react';
@@ -97,7 +98,8 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
   const [attempt, check] = useState(0);
   const target = targets.find((v) => v.id === id);
   const active = row?.status === 'active';
-  const conflict = rows.some(
+  const { showToast, clearToast } = useDesktopFormToast();
+  const conflict = rows.find(
     (b) => b.id !== row?.id && b.targetOrthographyId === id && b.status === 'active',
   );
   const form = target?.fields?.normalization;
@@ -142,9 +144,17 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
       !table ||
       ((!row || status === 'active' || Object.keys(values).length > 0) &&
         !validDesktopFields(required, values)) ||
-      (status === 'active' && (conflict || !table.valid))
+      (status === 'active' && !table.valid)
     )
       return;
+    if (status === 'active' && conflict) {
+      showToast(
+        t(locale, conflict.referenced ? 'app.rules.conflictLinked' : 'app.rules.conflict'),
+        'error',
+      );
+      return;
+    }
+    clearToast();
     save(target, table.rules.mappings, table.sampleCases, status, row, values);
   };
   function move(index: number, offset: number) {
@@ -178,7 +188,14 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
         </FormField>
         <span>→</span>
         <FormField label={t(locale, 'app.rules.target')}>
-          <select className="panel-input" value={id} onChange={(e) => select(e.target.value)}>
+          <select
+            className="panel-input"
+            value={id}
+            onChange={(e) => {
+              clearToast();
+              select(e.target.value);
+            }}
+          >
             {targets.map((v) => (
               <option key={v.id} value={v.id}>
                 {dashboardTitle(v.name, locale)}
@@ -187,7 +204,6 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
           </select>
         </FormField>
       </div>
-      {conflict && <p role="alert">{t(locale, 'app.rules.conflict')}</p>}
       {(form === 'NFKC' || form === 'NFKD') && <p>{t(locale, 'app.rules.compat')}</p>}
       <div className="rule-grid">
         <section className="rule-maps">
@@ -386,7 +402,7 @@ export function RuleEditor({ context, source, targets, rows, row, required, save
         )}
         <PanelButton
           variant="primary"
-          disabled={conflict || !target || !table?.valid}
+          disabled={!target || !table?.valid}
           {...(active
             ? { 'data-form-command': 'submit', type: 'submit' as const }
             : { onClick: () => submit('active') })}
