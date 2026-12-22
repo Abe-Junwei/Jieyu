@@ -363,9 +363,18 @@
   min-height: 32px;
   overflow-wrap: anywhere;
 }
-.language-scheme-row select {
-  min-width: 0;
-  width: 100%;
+.language-scheme-row select,
+.language-scheme-row select > button {
+  min-inline-size: 0;
+  inline-size: 100%;
+  white-space: nowrap;
+}
+.language-scheme-row selectedcontent {
+  display: block;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .language-orthography .form-disclosure {

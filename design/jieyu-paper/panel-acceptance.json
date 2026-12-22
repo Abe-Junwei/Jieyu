@@ -8892,22 +8892,22 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "material-asset-top",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:47:50.924Z",
+    "scope": "manuscript-orthography",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-22T04:46:04.204Z",
     "light": {
-      "image": "82217f7e3ddb9d1d",
-      "focused": 6
+      "image": "c4a1ed9e46aa3bba",
+      "focused": 9
     },
     "dark": {
-      "image": "1c566ad0f825532d",
-      "focused": 6
+      "image": "520b83ce3c5607c6",
+      "focused": 9
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "80190dbde1bf66cb"
+      "src/styles/pages/desktop-fieldwork.css": "1ff878951cbb3b9f"
     },
-    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
-    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
+    "keyboard": "展开正字法后核对两行选择器、焦点与选中值单行显示，保存后回到转写稿列表。",
+    "error": "中英文长名称不撑高选择器，默认字号下控件高 32px。下拉选项保留完整文字。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
       "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
@@ -9070,6 +9070,19 @@
         "dark": {
           "image": "0674cb41449d921e",
           "focused": 16
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:50.924Z",
+        "light": {
+          "image": "82217f7e3ddb9d1d",
+          "focused": 6
+        },
+        "dark": {
+          "image": "1c566ad0f825532d",
+          "focused": 6
         }
       }
     ]

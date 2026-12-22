@@ -845,6 +845,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(orthography).toHaveCSS('height', '32px');
         await expect(orthography.locator('selectedcontent')).toHaveCSS('white-space', 'nowrap');
       }
+      await capturePanelThemes(manuscriptInfo, 'manuscript-orthography');
       await manuscriptInfo
         .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
         .fill('Audio manuscript revised');
