@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -68,7 +69,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         endMs: 12000,
         text: 'Scroll target',
       });
-      const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(page, session, 'units.list', { layerId: layer.id });
+      const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(
+        page,
+        session,
+        'units.list',
+        { layerId: layer.id },
+      );
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
@@ -100,6 +106,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .toBeGreaterThan(0.2);
         return;
       }
+      const factor = locale === 'zh-CN' ? 1.02 : 1;
       const status = () => page.getByTestId('desktop-wave-scroll-status');
       const wave = () => page.getByTestId('desktop-waveform');
       const scroll = () => wave().locator('[part="scroll"]');
@@ -115,8 +122,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if (!checkedMenu) {
           const options = menu().getByRole('menu');
           const row = options.getByRole('menuitemradio').first();
-          await expect(row).toHaveCSS('height', '32px');
-          await expect(row).toHaveCSS('font-size', '14px');
+          await expect(row).toHaveCSS('height', Math.round(32 * factor) + 'px');
+          await expect(row).toHaveCSS(
+            'font-size',
+            (14 * factor).toFixed(2).replace(/\.00$/, '') + 'px',
+          );
           await capturePanelThemes(options, 'wave-scroll-menu');
           checkedMenu = true;
         }
@@ -144,8 +154,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         expect(geometry.top).toBeCloseTo(8, 0);
         expect(geometry.right).toBeCloseTo(12, 0);
-        expect(geometry.width).toBe(28);
-        expect(geometry.height).toBe(28);
+        expect(geometry.width).toBe(Math.round(28 * factor));
+        expect(geometry.height).toBe(Math.round(28 * factor));
         expect(geometry.background).not.toBe('rgba(0, 0, 0, 0)');
         const label = menu().locator('summary .desktop-tx-wave-control-value');
         if (await label.count()) {
@@ -250,10 +260,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => scroll().evaluate((n) => n.scrollWidth / n.clientWidth))
         .toBeGreaterThan(4);
+      const remote = await preferenceWindow(app, page);
+      const key = 'jieyu:waveform-playback-scroll-mode';
+      for (const [mode, icon] of [
+        ['off', 'circle-off'],
+        ['page', 'arrow-right-to-line'],
+        ['center', 'arrows-to-axis-dashed-vertical'],
+      ] as const) {
+        await remote.peer.evaluate(([key, mode]) => localStorage.setItem(key!, mode!), [key, mode]);
+        await expect(menu().locator(`summary .lucide-${icon}`)).toBeVisible();
+        if (mode !== 'off') await expect(status()).toContainText(/Suspended|已暂挂/);
+      }
+      const metrics: number[][] = [];
+      const scaleTrack = async (scale: number | null, anchor: boolean) => {
+        const old = await sample();
+        await remote.scale(scale);
+        await frames(18);
+        const next = await sample();
+        expect(Math.abs(next.total - old.total)).toBeLessThanOrEqual(1);
+        if (anchor) expect(Math.abs(next.left - old.left)).toBeLessThanOrEqual(1);
+        const delta = await scroll().evaluate((n) => {
+          const cursor = (n.getRootNode() as ShadowRoot)
+            .querySelector('[part="cursor"]')!
+            .getBoundingClientRect();
+          const ruler = document
+            .querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!
+            .getBoundingClientRect();
+          return Math.abs(cursor.x + cursor.width / 2 - ruler.x);
+        });
+        metrics.push([scale ?? factor, next.total - old.total, next.left - old.left, delta]);
+        writeFileSync(test.info().outputPath('scale-track.json'), JSON.stringify(metrics));
+        expect(delta).toBeLessThanOrEqual(1);
+      };
       await seek(10);
       await returnToPlayhead();
       await play().click();
-      await frames(120);
+      await frames(30);
+      await scaleTrack(1.4, false);
+      await scaleTrack(null, false);
+      await frames(54);
       expect(await headFraction()).toBeCloseTo(0.5, 1);
       await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
       const alignment = await wave()
@@ -265,7 +310,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
               const tick = () => {
                 const ruler = document.querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!;
                 samples.push(
-                  Math.abs(n.getBoundingClientRect().x - ruler.getBoundingClientRect().x),
+                  Math.abs(
+                    n.getBoundingClientRect().x +
+                      n.getBoundingClientRect().width / 2 -
+                      ruler.getBoundingClientRect().x,
+                  ),
                 );
                 if (samples.length === 30) resolve(samples);
                 else requestAnimationFrame(tick);
@@ -274,7 +323,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             }),
         );
       writeFileSync(test.info().outputPath('alignment.json'), JSON.stringify(alignment));
-      expect(Math.max(...alignment)).toBeLessThanOrEqual(2);
+      expect(Math.max(...alignment)).toBeLessThanOrEqual(1);
       await wheel(-80);
       await expect(status()).toContainText(/Suspended|已暂挂/);
       const suspended = (await sample()).left;
@@ -288,7 +337,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await frames(10);
         await expect(status()).toContainText(/Suspended|已暂挂/);
         expect((await sample()).left).toBeCloseTo(suspended, 0);
-        await expect.poll(() => audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(timeBefore);
+        await expect
+          .poll(() => audio().evaluate((a: HTMLAudioElement) => a.currentTime))
+          .toBeGreaterThan(timeBefore);
       }
       await frames(310);
       expect((await sample()).left).toBeCloseTo(suspended, 0);
@@ -415,7 +466,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .locator('summary')
             .evaluate((n) => n.getBoundingClientRect().width),
         )
-        .toBe(32);
+        .toBe(Math.round(32 * factor));
       await choose('page');
       await assertReturnPlacement();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-folded.png`) });
@@ -493,6 +544,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(rulerBox.x + rulerBox.width / 2, rulerBox.y + 10);
       await page.mouse.down();
       const beforeRulerPan = (await sample()).left;
+      await scaleTrack(1.4, true);
+      await scaleTrack(null, true);
       await page.mouse.move(rulerBox.x + rulerBox.width / 2 + 80, rulerBox.y + 10, { steps: 4 });
       await page.mouse.up();
       await expect(status()).toContainText(/Suspended|已暂挂/);
@@ -508,11 +561,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const target = page.locator(`[data-wave-unit="${before[0]!.id}"]`).first();
       await target.dblclick({ position: { x: 15, y: 60 } });
       await expect(status()).toContainText(/Suspended|已暂挂/);
-      await expect.poll(async () => {
-        const unit = await target.boundingBox();
-        const viewport = await scroll().boundingBox();
-        return unit && viewport ? unit.width / viewport.width : 0;
-      }).toBeCloseTo(0.7, 1);
+      await expect
+        .poll(async () => {
+          const unit = await target.boundingBox();
+          const viewport = await scroll().boundingBox();
+          return unit && viewport ? unit.width / viewport.width : 0;
+        })
+        .toBeCloseTo(0.7, 1);
       // The fit may still be settling; measure only once the offset stops changing.
       let fitted = (await sample()).left;
       await expect
@@ -530,24 +585,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await waveSettled();
         await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
+        const selectedWidth = (await target.boundingBox())!.width;
+        await scaleTrack(1.4, true);
+        expect(Math.abs((await target.boundingBox())!.width - selectedWidth)).toBeLessThanOrEqual(
+          1,
+        );
+        await scaleTrack(null, true);
       }
+      await remote.close();
       await target.dblclick({ position: { x: 100, y: 60 } });
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
       await expect(play()).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`wave-fit-${locale}.png`) });
-      await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
-      await page.getByRole('tab', { name: /^(Playback|播放)$/ }).click();
-      const row = page.locator('.settings-row').filter({ hasText: /Playback scrolling|播放滚屏/ });
-      await row.getByRole('button', { name: /^(Off|关闭)$/ }).click();
+      await choose('off');
       await expect
         .poll(() =>
           page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode')),
         )
         .toBe('off');
-      await page
-        .getByRole('dialog', { name: /^(Settings|设置)$/ })
-        .locator('[data-dialog-close="true"]')
-        .click();
       expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(before);
       await app.close();
       app = await launch('waveform-scroll-reopen', userData, undefined, undefined, locale);

@@ -1,3 +1,4 @@
+import { languagePathSeparator } from '../desktop/languagePaths';
 import { mergeDirectoryLists } from './useMetadataFormDraft';
 import { metadataLists } from './desktopMetadataDraft';
 import { useLanguageExtensions } from '../hooks/desktop/useLanguageExtensions';
@@ -182,7 +183,7 @@ export function removedNames(
     .filter((n) => removed.includes(n.id))
     .map((n) => {
       const dialect = dialects.find((d) => d.id === n.parentId);
-      return dialect ? title(dialect) + ' / ' + title(n) : title(n);
+      return dialect ? title(dialect) + languagePathSeparator + title(n) : title(n);
     })
     .join(' · ');
 }

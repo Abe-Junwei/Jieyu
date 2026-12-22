@@ -1,5 +1,6 @@
 import { useDesktopWaveRegions } from './useDesktopWaveRegions';
 import { timeWindow, loadingWindow } from './desktopTimeWindow';
+import { useDesktopWaveWidth } from './useDesktopWaveWidth';
 import {
   applyWaveSurferZoomWhenDecoded,
   desktopWaveformZoom,
@@ -9,7 +10,7 @@ import {
 import { useGuardedRegionPlay } from './useGuardedRegionPlay';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
 import { useTimelineViewport } from '../hooks/transcription/useTimelineViewport';
 import { TEXT_AXIS_PX_PER_SEC } from './desktopUntimedPlacement';
@@ -72,9 +73,8 @@ export function useDesktopTranscriptionMediaController(input: {
   const [volume, setVolume] = useState(1);
   const [loop, setLoop] = useState(false);
   const [requestedZoom, setZoomPercent] = useState(100);
-  const [, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
+  const [zoomMode, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
-  const [waveWidth, setWaveWidth] = useState(0);
   const [waveformDisplayMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
   const peakOverview = desktopPeakOverviewUrl(input.mediaUrl) !== null;
   const [waveformVisualStyle, setWaveformVisualStyle] = useState<WaveformVisualStyle>('line');
@@ -83,6 +83,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const selectedRef = useRef(input.selectedUnitId);
   unitsRef.current = input.units;
   selectedRef.current = input.selectedUnitId;
+  const [waveWidth, setWaveWidth] = useState(0);
   const waveRegions = useDesktopWaveRegions(input, waveWidth, requestedZoom, scrollLeftPx);
   const seekToRef = useRef<(time: number) => void>(() => undefined);
   const waveformOptions: UseWaveSurferOptions = {
@@ -119,6 +120,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const player = useWaveSurfer(waveformOptions);
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
+  useDesktopWaveWidth(setWaveWidth, viewportRef, input.mediaUrl, spanSec, zoomMode, setZoomPercent);
   const textAxis = input.mediaUrl === null;
   const { fitPxPerSec, maxZoomPercent, zoomPercent, zoomPxPerSec } = desktopWaveformZoom(
     waveWidth,
@@ -204,20 +206,6 @@ export function useDesktopTranscriptionMediaController(input: {
     applyRate(playbackRate);
   }, [applyVolume, applyRate, volume, playbackRate]);
 
-  useLayoutEffect(() => {
-    const el = viewportRef.current;
-    if (!el) {
-      setWaveWidth(0);
-      return undefined;
-    }
-    const update = () => setWaveWidth(el.clientWidth);
-    update();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [viewportRef, input.mediaUrl, spanSec]);
-
   useEffect(() => {
     const ws = player.instanceRef.current;
     if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return undefined;
@@ -225,6 +213,7 @@ export function useDesktopTranscriptionMediaController(input: {
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {
+    waveformHeight: input.waveformHeight ?? 224,
     playbackScroll: viewport.playbackScroll,
     waveformRef: player.waveformRef,
     instanceRef: player.instanceRef,

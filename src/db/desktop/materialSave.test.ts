@@ -18,6 +18,7 @@ function setup() {
     newPeople: [
       {
         draftId: 'new',
+        name: 'Private name',
         pseudonym: 'A private pseudonym',
         fieldValues: {},
         definitionRevisions: {},
@@ -89,6 +90,7 @@ it('keeps manuscript and asset registrations independent and rejects a stale und
   expect(readState(f.db, person.personId)!.data.projectRoles).toEqual([]);
   const frames = f.histories();
   expect(JSON.stringify(frames)).not.toContain('A private pseudonym');
+  expect(JSON.stringify(frames)).not.toContain('Private name');
   expect(f.state(f.a.scope).undo.at(-1)?.frameId).toBe(
     f.state(f.projectScope).undo.at(-1)?.frameId,
   );
@@ -132,7 +134,10 @@ it.each(['jyt', 'jym', 'backup'] as const)(
     });
     const personId = relations!.people[0]!.personId;
     expect(callDesktopSession(session, 'participants.detail', { id: personId })).toMatchObject({
-      data: { fields: { pseudonym: 'A private pseudonym' }, projectRoles: [] },
+      data: {
+        fields: { name: 'Private name', pseudonym: 'A private pseudonym' },
+        projectRoles: [],
+      },
     });
     closeDesktopSession(session);
   },

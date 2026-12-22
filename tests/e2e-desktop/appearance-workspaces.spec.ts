@@ -84,7 +84,7 @@ for (const palette of ['qing', 'ink'] as const) {
       const settings = page.getByRole('button', { name: /^(设置|Settings)$/, exact: true });
       await settings.click();
       await page.locator('.desktop-palette input[value="' + palette + '"]').check();
-      await page.getByRole('tab', { name: /^(备份|Backup)$/, exact: true }).click();
+      await page.getByRole('tab', { name: /^(备份|Backups)$/, exact: true }).click();
       await pair(page, 'settings-backup');
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -144,9 +144,7 @@ for (const palette of ['qing', 'ink'] as const) {
         }
       }
       await page.locator('.app-left-rail-primary a').first().click();
-      await page
-        .getByRole('button', { name: /^(编辑项目|Edit project) Synthetic flow project$/ })
-        .click();
+      await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
       await expect(page.locator('.info-workspace #metadata-name')).toBeVisible();
       await pair(page, 'project-info');
       await page.locator('#project-info-languages-tab').click();

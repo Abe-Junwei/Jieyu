@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import {
+  lstat,
   mkdir,
   readdir,
   readFile,
@@ -266,10 +267,10 @@ function assertNotAborted(signal?: AbortSignal): void {
 
 const PROJECT_DB_RELPATH = 'project.sqlite';
 
-function backupFilePath(projectDir: string, relpath: string): string {
+function backupFilePath(projectDir: string, relpath: string, createParents = false): string {
   return relpath === PROJECT_DB_RELPATH
     ? join(projectDir, relpath)
-    : managedAssetPath(projectDir, relpath);
+    : managedAssetPath(projectDir, relpath, createParents);
 }
 
 /** Read-only reopen checks shared by staging, published and restored databases. */
@@ -358,23 +359,70 @@ async function readManifestFile(
 
 async function readPublishedManifests(
   poolDir: string,
+  onFailure?: () => void,
 ): Promise<Array<{ dirName: string; manifest: SourceAlignmentBackupManifest }>> {
   let entries: string[];
   try {
     entries = await readdir(poolDir);
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') onFailure?.();
     return [];
   }
   const results: Array<{ dirName: string; manifest: SourceAlignmentBackupManifest }> = [];
   for (const name of entries) {
     if (name.startsWith('.pending-') || name.startsWith('.')) continue;
-    const manifest = await readManifestFile(join(poolDir, name, 'manifest.json'));
-    if (manifest && manifest.operationId === name) {
-      results.push({ dirName: name, manifest });
+    const release = onFailure ? acquireBackupReadLease(poolDir, name) : undefined;
+    try {
+      if (onFailure) await checkPublishedEntry(poolDir, name);
+      const manifest = await readManifestFile(join(poolDir, name, 'manifest.json'));
+      if (manifest && manifest.operationId === name) {
+        // Catalog inspection only checks identity. Full integrity and streamed
+        // media checks run under a fresh lease when a restore is confirmed.
+        if (onFailure) {
+          const db = new Database(join(poolDir, name, 'project', PROJECT_DB_RELPATH), {
+            readonly: true,
+            fileMustExist: true,
+          });
+          try {
+            if (
+              getProjectIdentity(db)?.id !== manifest.projectId ||
+              !Number.isFinite(Date.parse(manifest.publishedAt))
+            ) {
+              throw new Error('invalid published backup metadata');
+            }
+          } finally {
+            db.close();
+          }
+        }
+        results.push({ dirName: name, manifest });
+      } else onFailure?.();
+    } catch (error) {
+      if (!onFailure) throw error;
+      onFailure();
+    } finally {
+      release?.();
     }
   }
   results.sort((a, b) => b.manifest.publishSequence - a.manifest.publishSequence);
   return results;
+}
+
+async function checkPublishedEntry(poolDir: string, name: string) {
+  assertSafeSegment(name, 'operationId');
+  const dir = join(poolDir, name);
+  for (const part of [
+    dirname(dirname(poolDir)),
+    dirname(poolDir),
+    poolDir,
+    dir,
+    join(dir, 'project'),
+  ]) {
+    if (!(await lstat(part)).isDirectory()) throw new Error('invalid backup directory');
+  }
+  for (const file of [join(dir, 'manifest.json'), join(dir, 'project', PROJECT_DB_RELPATH)]) {
+    const info = await lstat(file);
+    if (!info.isFile() || info.nlink !== 1) throw new Error('invalid backup file');
+  }
 }
 
 async function verifyPublishedBackupDir(
@@ -382,10 +430,29 @@ async function verifyPublishedBackupDir(
   manifest: SourceAlignmentBackupManifest,
 ): Promise<void> {
   const projectDir = join(backupEntryDir, 'project');
-  verifyProjectDatabase(join(projectDir, PROJECT_DB_RELPATH), {
-    userVersion: manifest.userVersion,
-    projectId: manifest.projectId,
-  });
+  verifyProjectDatabase(
+    join(projectDir, PROJECT_DB_RELPATH),
+    {
+      userVersion: manifest.userVersion,
+      projectId: manifest.projectId,
+    },
+    (db) => {
+      const files = new Map(manifest.files.map((file) => [file.relpath, file.sha256]));
+      const closure = collectManagedFileClosure(db);
+      if (
+        !files.has(PROJECT_DB_RELPATH) ||
+        files.size !== manifest.files.length ||
+        files.size !== closure.length + 1 ||
+        closure.some(
+          ({ relpath, expectedSha256 }) =>
+            !files.has(relpath) ||
+            (expectedSha256 !== null && files.get(relpath) !== expectedSha256),
+        )
+      ) {
+        throw new Error('published backup file list mismatch');
+      }
+    },
+  );
   for (const entry of manifest.files) {
     const actual = await hashFile(backupFilePath(projectDir, entry.relpath));
     if (actual.size !== entry.byteSize || actual.sha256 !== entry.sha256) {
@@ -516,7 +583,7 @@ export async function createSourceAlignmentBackup(
     for (const item of closure) {
       assertNotAborted(input.signal);
       const srcPath = managedAssetPath(input.folder, item.relpath);
-      const dstPath = managedAssetPath(stagingProjectDir, item.relpath);
+      const dstPath = managedAssetPath(stagingProjectDir, item.relpath, true);
       const { size, sha256 } = await copyAndHashFile(srcPath, dstPath);
       if (item.expectedSha256 !== null && item.expectedSha256 !== sha256) {
         throw new Error(`backup source file digest mismatch: ${item.relpath}`);
@@ -608,10 +675,17 @@ export async function createSourceAlignmentBackup(
 export async function listSourceAlignmentBackups(input: {
   backupDir: string;
   projectId?: string;
+  backupKey?: string;
+  onFailure?: () => void;
 }): Promise<SourceAlignmentBackupSummary[]> {
   const poolDir = sourceAlignmentBackupPoolDir(input.backupDir);
-  const published = await readPublishedManifests(poolDir);
+  const published = await readPublishedManifests(poolDir, input.onFailure);
   return published
+    .filter(({ manifest }) => {
+      if (input.backupKey === undefined || manifest.backupKey === input.backupKey) return true;
+      input.onFailure?.();
+      return false;
+    })
     .filter((item) => input.projectId === undefined || item.manifest.projectId === input.projectId)
     .map(({ manifest }) => ({
       operationId: manifest.operationId,
@@ -645,6 +719,7 @@ function isSameOrInside(candidate: string, root: string): boolean {
 export interface RestoreSourceAlignmentBackupInput {
   backupDir: string;
   projectFolder: string;
+  expected?: { projectId: string; backupKey: string; attemptId: string };
   operationId: string;
   destination: string;
 }
@@ -683,9 +758,19 @@ export async function restoreSourceAlignmentBackup(
 
   const releaseLease = acquireBackupReadLease(poolDir, input.operationId);
   try {
+    await checkPublishedEntry(poolDir, input.operationId);
     const manifest = await readManifestFile(join(sourceEntryDir, 'manifest.json'));
     if (!manifest || manifest.operationId !== input.operationId) {
       throw new Error('source alignment backup manifest is missing or invalid');
+    }
+    const expected = input.expected;
+    if (
+      expected &&
+      (manifest.projectId !== expected.projectId ||
+        manifest.backupKey !== expected.backupKey ||
+        manifest.attemptId !== expected.attemptId)
+    ) {
+      throw new Error('source alignment backup identity changed');
     }
     await verifyPublishedBackupDir(sourceEntryDir, manifest);
 
@@ -697,7 +782,7 @@ export async function restoreSourceAlignmentBackup(
       for (const file of manifest.files) {
         const copied = await copyAndHashFile(
           backupFilePath(srcProjectDir, file.relpath),
-          backupFilePath(stagingDir, file.relpath),
+          backupFilePath(stagingDir, file.relpath, true),
         );
         if (copied.size !== file.byteSize || copied.sha256 !== file.sha256) {
           throw new Error(`restored file checksum mismatch: ${file.relpath}`);

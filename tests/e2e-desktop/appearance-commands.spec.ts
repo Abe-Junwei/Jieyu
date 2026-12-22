@@ -162,13 +162,20 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
       }
     }
   },
-  center: async (page, { open, shot }) => {
-    for (const label of ['备份中心', '回收站']) {
+  center: async (page, { open, shot, close, go, press }) => {
+    await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
+    await go(page.getByRole('tab', { name: /^(界面|Interface)$/ }));
+    await press('End');
+    await expect(page.getByRole('heading', { name: /^(备份|Backups)$/ })).toBeVisible();
+    await shot('备份');
+    await close();
+    const label = /^(回收站|Recycle bin)$/;
+    {
       await open(page.getByRole('button', { name: label, exact: true }));
       await expect(page.getByRole('heading', { name: label, exact: true }).first()).toBeVisible({
         timeout: 2500,
       });
-      await shot(label);
+      await shot('recycle');
       await open(page.locator('.app-left-rail-primary a').first());
       await expect(page.locator('.dashboard-item').first()).toBeVisible();
     }
@@ -177,6 +184,8 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
     await menu(clip);
     await item(/^转写稿信息/);
     const notes = page.locator('#metadata-description');
+    if (!(await notes.isVisible()))
+      await open(notes.locator('xpath=ancestor::details').locator('summary'));
     await go(notes);
     await page.keyboard.type('draft');
     await open(dialog.getByRole('button', { name: /^(View source material|查看来源资料)$/ }));
@@ -211,7 +220,7 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
   },
   settings: async (page, { open, press, shot, inspect, close, go }) => {
     await open(page.getByRole('button', { name: /^(设置|Settings)$/ }));
-    await go(page.getByRole('tab', { name: /^(外观|Appearance)$/ }));
+    await go(page.getByRole('tab', { name: /^(界面|Interface)$/ }));
     await press('ArrowDown');
     await press('Enter');
     await shot('shortcuts');

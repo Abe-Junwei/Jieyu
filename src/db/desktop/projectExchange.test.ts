@@ -1174,15 +1174,9 @@ describe('desktop JYT exchange', () => {
       source.db
         .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
         .run(manuscript.assetId);
-      const scheme = createOrthography(source.db, {
-        languageId,
-        name: { und: 'Video' },
-        scriptTag: 'Latn',
-        sourceType: 'user-custom',
-      });
       source.db
         .prepare('INSERT INTO fieldwork_asset_languages VALUES (?,?,?)')
-        .run(manuscript.assetId, languageId, scheme.id);
+        .run(manuscript.assetId, languageId, null);
       writeFileSync(join(dir, original.relpath), 'RIFF0000WAVE damaged');
       expect(() => exportDesktopJym(source.db, dir)).toThrow('media hash does not match');
 
@@ -1249,9 +1243,11 @@ describe('desktop JYT exchange', () => {
       try {
         expect(
           restoredProject.db
-            .prepare('SELECT orthography_id FROM fieldwork_asset_languages WHERE asset_id=?')
+            .prepare(
+              'SELECT language_id, orthography_id FROM fieldwork_asset_languages WHERE asset_id=?',
+            )
             .get(manuscript.assetId),
-        ).toEqual({ orthography_id: scheme.id });
+        ).toEqual({ language_id: languageId, orthography_id: null });
         expect(listSpeakers(source.db)).toEqual(originalPeople);
         expect(listSpeakers(restoredProject.db)).toEqual(originalPeople);
         for (const db of [source.db, restoredProject.db]) {

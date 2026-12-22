@@ -27,7 +27,19 @@
 .desktop-recent-projects .desktop-empty-state {
   min-height: calc(100dvh - 200px);
 }
-.desktop-recent-projects .desktop-empty-state > h2 {
+.desktop-recent-projects .desktop-empty-state > h2,
+:root:not([data-appearance='qing']) .desktop-recent-projects .qing-empty-title {
   font-size: var(--type-main-h-size);
   line-height: var(--type-main-h-line);
+}
+
+.desktop-recent-projects:has(> .qing-empty) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+}
+
+.desktop-recent-projects:has(> .qing-empty) .desktop-recent-projects__actions {
+  gap: var(--space-2);
 }

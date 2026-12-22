@@ -1,3 +1,4 @@
+import { useDesignScale } from './desktop-layout';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -149,6 +150,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const note = card.locator('.timeline-annotation-note-icon');
       const certainty = card.locator('.timeline-annotation-self-certainty');
       await expect(card).toBeVisible();
+      await useDesignScale(page);
       expect((await card.boundingBox())!.width).toBeLessThan(96);
       await expect(note).toBeAttached();
       await expect(note).toBeHidden();

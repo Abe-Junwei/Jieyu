@@ -7,8 +7,7 @@ import { keepTimed } from './desktopTimeWindow';
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
-import { DesktopEmptyState } from './DesktopCollectionState';
-import { PanelButton } from '../components/ui/PanelButton';
+import { DesktopEmptyLayers } from './DesktopEmptyLayers';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
@@ -68,6 +67,8 @@ import { speakerMenuProps } from './desktopSpeakerLanes';
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
 export type { WaveSkip, WaveCreate } from './desktopTranscriptionLaneProps';
 export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
+  const emptyLayerList =
+    !props.hideIllustration && props.allLayers?.length === 0 && !props.filterActive;
   const toast = useToast();
   const [editing, setEditing] = useState<LayerCardRef | null>(null);
   useEffect(() => {
@@ -108,12 +109,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     hasMedia: props.hasAudio,
     snapEnabled: snap,
     boundaryKeys: !props.paired,
-    beforeStack: (go) =>
-      props.onLeave(() => {
-        // The next edit must prepare against the revision restored by history.
-        setEditing(null);
-        go();
-      }),
+    onStack: props.onStack,
     zoomPxPerSec: props.zoomPxPerSec,
     selectedUnitId: child?.id ?? props.selectedUnitId,
     selectedUnitIds: props.selectedUnitIds,
@@ -173,7 +169,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     void edges.prepareHistory().then((ready) => {
       if (!ready) return;
       setEditing(null);
-      show();
+      show(edges.applyStack);
     });
   });
   useImperativeHandle(props.segmentMenuRef, () => edges.openMenu, [edges.openMenu]);
@@ -337,7 +333,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     featureFlags.desktopTranscriptionUntimedEnabled,
   );
   const mainId = props.layerId ?? '';
-  const navigation = useDesktopTimelineNavigation(props, tree, {
+  const { navigation, rowUnits } = useDesktopTimelineNavigation(props, tree, {
     textLayout: text.layout,
     focus,
     editing,
@@ -355,6 +351,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           unit,
           extend ? { shiftKey: true, metaKey: false, ctrlKey: false } : undefined,
           false,
+          extend ? rowUnits(layerId) : undefined,
         );
     },
   });
@@ -682,18 +679,12 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       {wavePreview}
       {laneWaveOverlay(props, timedUnits, edges, density, densityActions, pickUnit)}
       {props.hasAudio && (props.layers ?? []).length === 0 ? (
-        <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
-          <div className="desktop-tx-no-layers__body">
-            <DesktopEmptyState
-              title={t(props.locale, 'app.desktopTranscription.contextEmptyLayers')}
-              description={t(props.locale, 'app.desktopTranscription.noLayerMessage')}
-            >
-              <PanelButton variant="primary" onClick={props.onCreateTranscription}>
-                {t(props.locale, 'transcription.laneHeader.layer.createTranscription')}
-              </PanelButton>
-            </DesktopEmptyState>
-          </div>
-        </div>
+        <DesktopEmptyLayers
+          mode="audio"
+          locale={props.locale}
+          showIllustration={emptyLayerList}
+          onCreate={props.onCreateTranscription}
+        />
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
           projectUnits={props.projectUnits}
@@ -768,7 +759,12 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
             props.onLeave(() => {
               setFocus(card);
               setEditing(null);
-              props.onSelectUnit(hit ?? unit, modifiers);
+              props.onSelectUnit(
+                hit ?? unit,
+                modifiers,
+                true,
+                modifiers ? rowUnits(card.layerId) : undefined,
+              );
             });
           }}
           onEditBody={props.onEditBody}

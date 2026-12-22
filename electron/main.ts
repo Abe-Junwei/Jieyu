@@ -4,6 +4,7 @@ import {
   pendingProjectClose,
   projectTask,
   runProjectTask,
+  runStartupProjectTask,
 } from './projectClose';
 import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
@@ -18,6 +19,7 @@ import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { setImportLanguageCatalogRoot } from '../src/desktop/importLanguageCatalog';
 import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerWorkspaceViewIpc } from './workspaceViewIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
@@ -74,24 +76,15 @@ import {
 import { probeDesktopMedia } from './mediaProbe';
 import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
-import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
-import {
-  listSourceAlignmentBackups,
-  restoreSourceAlignmentBackup,
-  waitForProjectWriteBarrier,
-} from '../src/db/desktop/sourceAlignmentBackup';
+import { waitForProjectWriteBarrier } from '../src/db/desktop/sourceAlignmentBackup';
 import { completeSourceAlignmentWithBackup } from '../src/db/desktop/sourceAlignmentCompletionFlow';
-import {
-  grantRestoredProject,
-  // exchange path grants (#482)
-  readRestoredProjectGrant,
-} from '../src/desktop/restoredProjectGrant';
 import { grantExchangePath } from '../src/desktop/exchangePathGrant';
 import { readExistingProjectIdentity } from '../src/db/desktop/openProject';
 import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile';
 import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
+  desktopSessionClosing,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -392,6 +385,8 @@ async function readStoredSecret(): Promise<string | null> {
 function handle<T extends unknown[]>(channel: string, listener: (...args: T) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: T) => {
     void event;
+    if (channel === 'desktop:restore-startup-project')
+      return runStartupProjectTask(() => listener(...args));
     if (channel.startsWith('desktop:')) return runProjectTask(() => listener(...args));
     return listener(...args);
   });
@@ -457,7 +452,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
   try {
     identity = readExistingProjectIdentity(folder);
   } finally {
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'temporary');
   }
   const opened = openPreparedDesktopSession(
     folder,
@@ -596,23 +591,34 @@ function registerIpc(ffmpeg: string | null): void {
       : path.join(path.dirname(fileURLToPath(import.meta.url)), 'proresRawHelper'),
   );
   registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
-  registerProjectCentersIpc(app.getPath('userData'), trustedHelpSender, async (folder) => {
-    const epoch = desktopSessionEpoch();
-    const resolved = path.resolve(folder);
-    const opened = await settleThenOpen(() => {
-      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
-      return openPreparedDesktopSession(resolved, [resolved], {
-        dir: projectBackupDir(app.getPath('userData'), resolved),
+  registerProjectCentersIpc(
+    app.getPath('userData'),
+    trustedHelpSender,
+    async (folder, expectedProjectId) => {
+      const epoch = desktopSessionEpoch();
+      const resolved = path.resolve(folder);
+      const opened = await settleThenOpen(() => {
+        if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+        return openPreparedDesktopSession(
+          resolved,
+          [resolved],
+          {
+            dir: projectBackupDir(app.getPath('userData'), resolved),
+          },
+          expectedProjectId,
+        );
       });
-    });
-    onProjectOpened(opened.sessionId);
-    return rememberOpened(opened);
-  });
+      onProjectOpened(opened.sessionId);
+      return rememberOpened(opened);
+    },
+  );
+  const languageRoot = app.isPackaged
+    ? path.join(app.getAppPath(), 'dist/data/language-support')
+    : path.join(process.cwd(), 'public/data/language-support');
+  setImportLanguageCatalogRoot(languageRoot);
   registerProjectCreationIpc(
     app.getPath('userData'),
-    app.isPackaged
-      ? path.join(app.getAppPath(), 'dist/data/language-support')
-      : path.join(process.cwd(), 'public/data/language-support'),
+    languageRoot,
     trustedHelpSender,
     onProjectOpened,
     rememberOpened,
@@ -724,48 +730,6 @@ function registerIpc(ffmpeg: string | null): void {
     },
   );
 
-  handle('desktop:list-backups', (sessionId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    const folder = desktopSessionFolder(sessionId);
-    return {
-      days: listDailyBackupDays(projectBackupDir(app.getPath('userData'), folder)),
-    };
-  });
-
-  handle('desktop:list-source-alignment-backups', async (sessionId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    const folder = desktopSessionFolder(sessionId);
-    const backups = await listSourceAlignmentBackups({
-      backupDir: projectBackupDir(app.getPath('userData'), folder),
-    });
-    return { backups };
-  });
-
-  handle(
-    'desktop:restore-source-alignment-backup',
-    async (sessionId: unknown, operationId: unknown) => {
-      if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-      if (typeof operationId !== 'string' || operationId.length === 0) {
-        throw new Error('empty backup operationId');
-      }
-      const folder = desktopSessionFolder(sessionId);
-      const picked = await dialog.showOpenDialog({
-        properties: ['openDirectory', 'createDirectory'],
-      });
-      const destination = picked.filePaths[0];
-      if (destination === undefined) return { cancelled: true };
-      desktopSessionFolder(sessionId);
-      const restored = await restoreSourceAlignmentBackup({
-        backupDir: projectBackupDir(app.getPath('userData'), folder),
-        projectFolder: folder,
-        operationId,
-        destination,
-      });
-      grantRestoredProject(sessionId, restored.folder);
-      return { folder: restored.folder };
-    },
-  );
-
   const completionAborts = new Map<string, AbortController>();
   handle(
     'desktop:source-alignment-cancel-completion',
@@ -825,49 +789,6 @@ function registerIpc(ffmpeg: string | null): void {
       }).finally(() => completionAborts.delete(abortKey));
     },
   );
-
-  handle('desktop:restore-backup', async (sessionId: unknown, day: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    if (typeof day !== 'string' || day.length === 0) throw new Error('empty backup day');
-    const folder = desktopSessionFolder(sessionId);
-    const picked = await dialog.showOpenDialog({
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    const destination = picked.filePaths[0];
-    if (destination === undefined) return { cancelled: true };
-    desktopSessionFolder(sessionId);
-    restoreDailyBackup({
-      backupDir: projectBackupDir(app.getPath('userData'), folder),
-      day,
-      destination,
-    });
-    grantRestoredProject(sessionId, destination);
-    return { folder: destination };
-  });
-
-  handle('desktop:open-restored-backup', async (sessionId: unknown) => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
-    desktopSessionFolder(sessionId);
-    const folder = readRestoredProjectGrant(sessionId);
-    const resolved = path.resolve(folder);
-    const alreadyAllowed = allowedProjectFolders.has(resolved);
-    if (!alreadyAllowed) allowedProjectFolders.add(resolved);
-    try {
-      const opened = await settleThenOpen(() =>
-        openPreparedDesktopSession(resolved, [...allowedProjectFolders], {
-          dir: projectBackupDir(app.getPath('userData'), resolved),
-        }),
-      );
-      resetProjectTranscriptions();
-      void stopLocalWhisper();
-      recoverProjectTranscriptions(opened.sessionId);
-      bindDesktopMediaSession(opened.sessionId);
-      return opened;
-    } catch (error) {
-      if (!alreadyAllowed) allowedProjectFolders.delete(resolved);
-      throw error;
-    }
-  });
 
   handle('desktop:import-recording', async (sessionId: unknown) => {
     if (typeof sessionId !== 'string') throw new Error('project session required');
@@ -1146,6 +1067,7 @@ async function openWindow(): Promise<BrowserWindow> {
     void Promise.resolve(pendingProjectClose())
       .then(() => expireAndSweepAttachments(trashFile))
       .finally(() => {
+        if (desktopSessionClosing()) return; // The replacement renderer owns release retry.
         const abandoned = abandonDesktopSession();
         if (abandoned !== null) releaseDesktopMediaSession(abandoned);
       });

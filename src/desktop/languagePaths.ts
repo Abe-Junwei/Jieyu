@@ -20,7 +20,8 @@ const normalize = (value: string) => value.trim().normalize('NFKC').toLowerCase(
 
 /** Compute labels against the full directory before filtering by role or query.
  * These strings are for display only. Never copy them into a language definition. */
-export function languagePaths(nodes: readonly LanguageNode[], separator = ' / ') {
+export const languagePathSeparator = ' > ';
+export function languagePaths(nodes: readonly LanguageNode[], separator = languagePathSeparator) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const chains = new Map<string, LanguageNode[]>();
   const groups = new Map<string, LanguageNode[]>();

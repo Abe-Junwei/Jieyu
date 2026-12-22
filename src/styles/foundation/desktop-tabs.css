@@ -7,7 +7,7 @@
   background: var(--chrome-context-bg);
 }
 .dashboard-tabs button {
-  min-height: 28px;
+  min-height: var(--control-28);
   padding: 4px 14px;
   border: 0;
   border-radius: var(--radius-md);

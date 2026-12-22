@@ -353,7 +353,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
       return null;
     });
 
-    expect(screen.getByRole('heading', { name: '还没有层' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '还没有转写层' })).toBeTruthy();
     expect(screen.getByText('新建一个转写层后，可以在波形上拖出句段。')).toBeTruthy();
     expect(document.querySelector('.desktop-tx-lane')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '新建转写层' }));
@@ -1042,12 +1042,24 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
       direction: 'undo',
       revisions: { 'manuscript/ms-1': 7 },
     };
+    let dropped = false;
     const calls = recordCalls((method, args) => {
+      if (method === 'history.state')
+        return {
+          scopeId: stale.scopeId,
+          undo: dropped ? [] : [{ frameId: stale.frameId, scopeIds: [stale.scopeId] }],
+          redo: [],
+        };
       if (method === 'units.undo' && (args as { reportStale: boolean }).reportStale)
         return { stale };
-      if (method === 'history.drop') return true;
+      if (method === 'history.drop') {
+        dropped = true;
+        return true;
+      }
       return null;
     });
+    const undo = screen.getByRole('button', { name: /^撤销 ·/ });
+    await waitFor(() => expect(undo).toBeEnabled());
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     const notice = await screen.findByTestId('desktop-edge-stale');
     expect(notice.textContent).toContain('该句段之后又被改过，先处理后续修改');
@@ -1057,6 +1069,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
       expect(calls).toContainEqual({ method: 'history.drop', args: stale });
     });
     await waitFor(() => expect(screen.queryByTestId('desktop-edge-stale')).toBeNull());
+    await waitFor(() => expect(undo).toBeDisabled());
   });
 });
 

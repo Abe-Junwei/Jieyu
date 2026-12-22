@@ -32,3 +32,21 @@ it.each([
   source.innerHTML = html;
   expect(exitCopy(source)).toBeUndefined();
 });
+
+it('keeps the live selection in the inert copy, including duplicate values and multiple selections', () => {
+  const dialog = document.createElement('div');
+  dialog.innerHTML =
+    '<select><option>Project</option><option>Clip</option></select><select multiple><option value="same">One</option><option value="same">Two</option><option>Three</option></select>';
+  const [scope, choices] = dialog.querySelectorAll('select');
+  scope!.selectedIndex = 1;
+  choices!.options[1]!.selected = true;
+  choices!.options[2]!.selected = true;
+  const copy = exitCopy(dialog)!;
+  expect([...copy.querySelectorAll('option')].map((o) => o.selected)).toEqual([
+    false,
+    true,
+    false,
+    true,
+    true,
+  ]);
+});

@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -177,6 +178,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: /^(Pause|暂停)$/ })
         .click();
       const pausedAt = await video().evaluate((v: HTMLVideoElement) => v.currentTime);
+      const remote = await preferenceWindow(app, page);
+      await remote.scale(1.4);
+      await expect(video()).toBeVisible();
+      expect(await video().evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(
+        pausedAt,
+        3,
+      );
+      await remote.scale(null);
+      await remote.close();
       await page.waitForTimeout(150);
       expect(await video().evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(
         pausedAt,
@@ -222,9 +232,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await page.keyboard.press('Shift');
         await separator.focus();
-        await capturePanelThemes(page.getByTestId('desktop-video-workspace'), 'video-resize-' + mode, {
-          target: separator, inset: true,
-        });
+        await capturePanelThemes(
+          page.getByTestId('desktop-video-workspace'),
+          'video-resize-' + mode,
+          {
+            target: separator,
+            inset: true,
+          },
+        );
         const previous = await separator.getAttribute('aria-valuenow');
         await separator.press(mode === 'top' ? 'ArrowDown' : 'ArrowLeft');
         await expect(separator).not.toHaveAttribute('aria-valuenow', previous!);
@@ -280,7 +295,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(panel().locator('.desktop-video-layout')).toHaveJSProperty('open', false);
       await expect(panel().locator('.desktop-video-layout summary')).toBeFocused();
       await capturePanelThemes(panel().locator('header'), 'video-layout-return', {
-        target: panel().locator('.desktop-video-layout summary'), inset: true, video: true,
+        target: panel().locator('.desktop-video-layout summary'),
+        inset: true,
+        video: true,
       });
       await choose('right');
       const centered = await video().evaluate((v: HTMLVideoElement) => {
@@ -486,6 +503,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.screenshot({ path: info.outputPath('video-portrait-narrow-140.png') });
       expect(await transport().evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1));
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(960);
       await select(3);
       await expect(panel().getByRole('alert')).toBeVisible();
       await video().evaluate((v: HTMLVideoElement) => {

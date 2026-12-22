@@ -31,7 +31,12 @@ export function move(node: HTMLElement, frames: Keyframe[], pace: 'fast' | 'norm
     getComputedStyle(document.documentElement).getPropertyValue('--duration-' + pace),
   );
   if (!(duration > 0)) return;
-  const animation = node.animate(frames, { duration, easing: 'ease-out' });
+  // Inert exit copies must retain their last frame until the removal callback runs.
+  const animation = node.animate(frames, {
+    duration,
+    easing: 'ease-out',
+    fill: node.hasAttribute('data-motion-exit') ? 'forwards' : 'none',
+  });
   running.add(animation);
   const done = () => running.delete(animation);
   void animation.finished.then(done, done);

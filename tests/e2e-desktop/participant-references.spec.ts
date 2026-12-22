@@ -8,7 +8,7 @@ import { buildCreationTestApp } from './creation-test-app';
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
 import { capturePanelThemes } from './panel-theme-capture';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import type { IpcHost } from './fieldwork-interrupt';
 
 type PagingHost = IpcHost & { releaseReferencePage?: () => void };
@@ -36,11 +36,7 @@ async function holdNextPage(app: import('@playwright/test').ElectronApplication)
     });
 }
 
-if (
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1'
-)
+if (participantsEnabled && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1')
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant reference paging ${locale}`, async () => {
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-references-'));
@@ -77,7 +73,7 @@ if (
         });
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();

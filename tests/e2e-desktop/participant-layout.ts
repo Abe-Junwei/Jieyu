@@ -3,7 +3,7 @@ import { capturePanelThemes } from './panel-theme-capture';
 
 export async function setFontScale(page: Page, scale: 100 | 125 | 140) {
   await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
-  await page.getByRole('tab', { name: /^(Appearance|外观)$/ }).click();
+  await page.getByRole('tab', { name: /^(Interface|界面)$/ }).click();
   const slider = page.locator('.settings-font-scale-row input');
   if (await slider.isDisabled())
     await page.getByRole('button', { name: /^(Manual|手动)$/ }).click();

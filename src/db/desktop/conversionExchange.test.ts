@@ -162,6 +162,7 @@ it.each([false, true])(
   },
 );
 
+// This exercises 13 invalid imports for each of three archive formats with SQLite and real filesystem cleanup.
 it('rejects broken generated layer closures without leaving a project', () => {
   const { packages, c, a, b, recipient } = scenario();
   const mutations: ((t: Tables) => void)[] = [
@@ -228,7 +229,7 @@ it('rejects broken generated layer closures without leaving a project', () => {
       expect(readdirSync(folder)).toEqual([]);
     }
   }
-});
+}, 60_000);
 it('blocks export while the only link to the actual unit host is missing', () => {
   const { f, c } = scenario();
   f.db.prepare('DELETE FROM layer_links WHERE layer_id=?').run(c);

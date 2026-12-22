@@ -6,7 +6,7 @@ import { t, tf, useLocale, type Locale } from '../i18n';
 import { dashboardTitle, projectPathLabel } from './desktopDashboardDisplay';
 
 export function centerBackupTime(item: CenterItem, locale: Locale): string {
-  return item.createdAt
+  return item.createdAt && Number.isFinite(Date.parse(item.createdAt))
     ? tf(locale, 'app.center.snapshotCreated', {
         time: new Date(item.createdAt).toLocaleString(locale, {
           year: 'numeric',
@@ -26,12 +26,10 @@ export function DesktopProjectCenterItems({
   busy,
   onRestore,
   onPurge,
-  backups,
 }: {
   items: { project: CenterProject; item: CenterItem }[];
   view: 'cards' | 'list';
   busy: boolean;
-  backups: boolean;
   onRestore: (value: { project: CenterProject; item: CenterItem }) => void;
   onPurge?: (value: { project: CenterProject; item: CenterItem }) => void;
 }) {
@@ -40,70 +38,48 @@ export function DesktopProjectCenterItems({
     <>
       {view === 'list' && items.length > 0 && (
         <div className="project-center-columns" aria-hidden="true">
-          <span>{t(locale, backups ? 'app.center.columnProject' : 'app.center.columnItem')}</span>
-          <span>{t(locale, backups ? 'app.center.columnTime' : 'app.center.columnSource')}</span>
-          <span>{t(locale, backups ? 'app.center.columnKind' : 'app.center.columnRetention')}</span>
+          <span>{t(locale, 'app.center.columnItem')}</span>
+          <span>{t(locale, 'app.center.columnSource')}</span>
+          <span>{t(locale, 'app.center.columnRetention')}</span>
           <span />
         </div>
       )}
-      <div
-        className="project-center-items"
-        data-view={view}
-        data-kind={backups ? 'backups' : 'recycle'}
-      >
+      <div className="project-center-items" data-view={view} data-kind={'recycle'}>
         {items.map(({ project, item }) => (
           <article key={`${project.key}/${item.kind}/${item.id}`} className="project-center-item">
             <div className="project-center-item-primary">
-              <h2>{dashboardTitle(backups ? project.title : item.title, locale)}</h2>
+              <h2>{dashboardTitle(item.title, locale)}</h2>
               <p className="project-center-card-meta">
-                {backups
-                  ? centerBackupTime(item, locale)
-                  : t(locale, `app.center.kind.${item.kind}`)}
+                {t(locale, `app.center.kind.${item.kind}`)}
               </p>
-              {backups && (
-                <p className="project-center-location" title={project.location}>
-                  {projectPathLabel(
-                    project.location,
-                    items.map((row) => row.project.location),
-                  )}
-                </p>
-              )}
             </div>
             <div className="project-center-item-source">
-              {backups ? (
-                <time dateTime={item.createdAt ?? undefined}>{centerBackupTime(item, locale)}</time>
-              ) : (
-                <>
-                  <p>
-                    {tf(locale, 'app.center.project', {
-                      title: dashboardTitle(project.title, locale),
-                    })}
-                  </p>
-                  <p className="project-center-location" title={project.location}>
-                    {projectPathLabel(
-                      project.location,
-                      items.map((row) => row.project.location),
-                    )}
-                  </p>
-                </>
-              )}
+              <p>
+                {tf(locale, 'app.center.project', {
+                  title: dashboardTitle(project.title, locale),
+                })}
+              </p>
+              <p className="project-center-location" title={project.location}>
+                {projectPathLabel(
+                  project.location,
+                  items.map((row) => row.project.location),
+                )}
+              </p>
             </div>
             <div className="project-center-item-detail">
               {item.importRetracted && <p>{t(locale, 'app.annotationImport.retracted')}</p>}
               <p>
-                {backups
-                  ? t(locale, 'app.center.kind.backup')
-                  : item.cleanupUnknown
-                    ? t(locale, 'app.assets.block.unresolved')
-                    : item.retainUntil
-                      ? tf(locale, 'app.center.retained', {
-                          date: new Date(item.retainUntil).toLocaleDateString(locale),
-                        })
-                      : ''}
+                {item.cleanupUnknown
+                  ? t(locale, 'app.assets.block.unresolved')
+                  : item.retainUntil
+                    ? tf(locale, 'app.center.retained', {
+                        date: new Date(item.retainUntil).toLocaleDateString(locale),
+                      })
+                    : ''}
               </p>
             </div>
             <div className="project-center-item-actions">
-              {view === 'cards' && !backups ? (
+              {view === 'cards' ? (
                 <>
                   <IconTipButton
                     type="button"
@@ -136,7 +112,7 @@ export function DesktopProjectCenterItems({
                   >
                     {t(locale, 'app.center.restore')}
                   </PanelButton>
-                  {!backups && (item.kind === 'asset' || item.kind === 'manuscript') && onPurge && (
+                  {(item.kind === 'asset' || item.kind === 'manuscript') && onPurge && (
                     <PanelButton
                       variant="danger-subtle"
                       size="compact"

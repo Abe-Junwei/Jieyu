@@ -1,3 +1,4 @@
+import { QingEmpty } from '../components/QingEmpty';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { CorpusQueryHit, CorpusTextSpan } from '../app/desktopProjectReadPageAccess';
@@ -44,9 +45,9 @@ export function DesktopCorpusQueryPanel(props: {
       </FormField>
       <PanelButton onClick={query.search}>{t(locale, 'app.desktopRead.querySearch')}</PanelButton>
       {query.error.length > 0 ? <p role="alert">{query.error}</p> : null}
-      {query.searched && query.items.length === 0 && query.error.length === 0 ? (
-        <p>{t(locale, 'app.desktopRead.queryEmpty')}</p>
-      ) : null}
+      {query.searched && !query.pending && query.items.length === 0 && !query.error && (
+        <QingEmpty scene="search" variant="generic" copy />
+      )}
       <div className="desktop-project-read-units">
         {query.items.map((item) => (
           <div key={item.unitId}>

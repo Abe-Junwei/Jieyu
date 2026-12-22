@@ -1,3 +1,4 @@
+import { expectDirectionalMotion } from './motion-frames';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -24,16 +25,19 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await page.screenshot({ path: info.outputPath('settings.png'), animations: 'disabled' });
     await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
     await expect(dialog.getByRole('tabpanel')).toHaveCSS('animation-duration', '0.16s');
-    await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await page.getByRole('tab', { name: 'Interface', exact: true }).click();
     await page.evaluate(() => {
       const observer = new MutationObserver(() => {
         const copy = document.querySelector<HTMLElement>('[data-motion-exit]');
         if (!copy) return;
         observer.disconnect();
+        const fade = copy.getAnimations()[0]!;
+        fade.finish();
         document.body.dataset.observedExit = JSON.stringify([
           copy.inert,
           copy.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation),
-          copy.getAnimations()[0]?.effect?.getTiming().duration,
+          fade.effect?.getTiming().duration,
+          getComputedStyle(copy).opacity,
           copy.querySelectorAll('[id],[role=dialog]').length,
         ]);
       });
@@ -42,7 +46,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await page.keyboard.press('Escape');
     await expect
       .soft(page.locator('body'))
-      .toHaveAttribute('data-observed-exit', '[true,false,160,0]', {
+      .toHaveAttribute('data-observed-exit', '[true,false,160,"0",0]', {
         timeout: 3000,
       });
     await expect(dialog).toHaveCount(0);
@@ -80,19 +84,48 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       ).toEqual(
         await assets.evaluate((el: HTMLElement) => ['0.16s, 0.16s', el.offsetLeft, el.offsetWidth]),
       );
+      // Reverse a real indicator transition halfway through, without waiting for a timer.
+      const reversal = await assets.evaluate(async (tab: HTMLElement) => {
+        const bar = tab.parentElement!;
+        const position = () => new DOMMatrix(getComputedStyle(bar, '::before').transform).m41;
+        const firstTab = bar.querySelector<HTMLElement>('[role=tab]')!;
+        firstTab.click();
+        await Promise.resolve();
+        const slide = bar
+          .getAnimations({ subtree: true })
+          .find((a) => a instanceof CSSTransition && a.transitionProperty === 'transform');
+        if (!slide) throw new Error('Missing tab indicator transition');
+        slide.currentTime = 80;
+        const mid = position();
+        tab.click();
+        await Promise.resolve();
+        const samples = [position()];
+        for (let i = 0; i < 60 && Math.abs(samples.at(-1)! - tab.offsetLeft) > 0.01; i++) {
+          await new Promise(requestAnimationFrame);
+          samples.push(position());
+        }
+        return { mid, samples, start: firstTab.offsetLeft, end: tab.offsetLeft };
+      });
+      expect(reversal.mid).toBeGreaterThan(reversal.start);
+      expect(reversal.mid).toBeLessThan(reversal.end);
+      expect(reversal.samples[0]).toBeCloseTo(reversal.mid, 0);
+      expectDirectionalMotion(reversal.samples, true, 'dashboard indicator');
+      expect(reversal.samples.at(-1)).toBeCloseTo(reversal.end, 0);
       await assets.press('ArrowLeft');
       await expect(page.locator('#dashboard-manuscripts-tab')).toBeFocused();
     }
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     if (!dashboard) await page.getByRole('link', { name: 'Transcription', exact: true }).click();
-    await expect(page.locator('.desktop-tx-rate-trigger')).toBeVisible();
+    await expect(
+      page.getByTestId('desktop-playback-bar').locator('.desktop-tx-rate-trigger'),
+    ).toBeVisible();
     await expect(page.getByTestId('desktop-wave-gain')).toBeVisible();
     await expect(page.getByTestId('desktop-wave-zoom')).toBeVisible();
     // Native details must remain painted during the fade, even when the menu has display:none.
     const closingMenus = await page.evaluate(async () => {
       const results = [];
       for (const menu of document.querySelectorAll<HTMLElement>(
-        '.desktop-tx-wave-controls details > :is(.desktop-action-menu, .desktop-popover), .desktop-tx-rate > .desktop-action-menu',
+        '.desktop-tx-wave-controls details > :is(.desktop-action-menu, .desktop-popover), [data-testid="desktop-playback-bar"] .desktop-tx-rate > .desktop-action-menu',
       )) {
         const details = menu.closest('details')!;
         details.open = true;
@@ -137,12 +170,17 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
         if (!copy) return;
         observer.disconnect();
         document.body.dataset.menuExit = JSON.stringify(read(copy));
+        copy.getAnimations()[0]!.finish();
+        document.body.dataset.menuEndOpacity = getComputedStyle(copy).opacity;
       });
       observer.observe(document.body, { childList: true });
       return before;
     });
     expect(surface[3]).toBe(80);
     await page.keyboard.press('Escape');
+    await expect
+      .soft(page.locator('body'))
+      .toHaveAttribute('data-menu-end-opacity', '0', { timeout: 2000 });
     await expect
       .soft(page.locator('body'))
       .toHaveAttribute('data-menu-exit', JSON.stringify(surface), { timeout: 2000 });
@@ -223,12 +261,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       return result;
     });
     for (const { id, opening, heights } of frames) {
-      const direction = opening ? 1 : -1;
-      expect((heights.at(-1)! - heights[0]!) * direction, id).toBeGreaterThan(0);
-      for (let i = 1; i < heights.length; i++) {
-        const delta = (heights[i]! - heights[i - 1]!) * direction;
-        expect(delta, `${id}: ${heights.join(' → ')}`).toBeGreaterThanOrEqual(-1);
-      }
+      expectDirectionalMotion(heights, opening, id, 1);
     }
     await expect(page.locator('.motion-fold[data-moving]')).toHaveCount(0);
     await segments.click();

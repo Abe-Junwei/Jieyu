@@ -5,7 +5,7 @@ import { trashFile } from './trashFile';
 export function registerProjectCentersIpc(
   root: string,
   trusted: (event: IpcMainInvokeEvent) => boolean,
-  openCopy: (folder: string) => Promise<{ sessionId: string }>,
+  openCopy: (folder: string, expectedProjectId: string) => Promise<{ sessionId: string }>,
 ) {
   const host = new ProjectCenterHost(
     root,

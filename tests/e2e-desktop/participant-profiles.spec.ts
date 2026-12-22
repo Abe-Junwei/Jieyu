@@ -1,13 +1,15 @@
+import { checkControlEdges } from './control-edges';
+import { expectDisclosureMotion } from './motion-frames';
 import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
-import { createParticipantProject } from './participant-project';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import {
   checkConsentPicker,
   checkDirectory,
   checkFocusEdges,
   setFontScale,
 } from './participant-layout';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -20,11 +22,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
-if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
-) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant profiles ${locale}`, async () => {
       const zh = locale === 'zh-CN';
@@ -151,7 +149,7 @@ if (
         });
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -160,7 +158,25 @@ if (
         const navigation = workspace.locator(
           '.info-heading select:visible, #project-info-people-tab:visible',
         );
+        const failRead = (method: 'assets.catalog' | 'assets.uses' | 'participants.detail') =>
+          app.evaluate((main, op) => {
+            type Handler = (...args: unknown[]) => Promise<unknown>;
+            const calls = (
+              main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }
+            ).ipcMain._invokeHandlers;
+            const original = calls.get('desktop:call')!;
+            calls.set('desktop:call', async (...args) => {
+              if (args[2] !== op) return original(...args);
+              // Fail every read of the selected profile until the new-profile request.
+              if (op === 'participants.detail' && (args[3] as { id: string | null }).id !== null)
+                throw new Error('interrupted profile read');
+              calls.set('desktop:call', original);
+              if (op === 'participants.detail') return original(...args);
+              throw new Error('interrupted test usage read');
+            });
+          }, method);
         await expect(navigation).toBeVisible();
+        await failRead('participants.detail');
         if (await navigation.evaluate((el) => el.tagName === 'SELECT'))
           await navigation.selectOption('people');
         else await navigation.click();
@@ -172,7 +188,27 @@ if (
         const code = content.getByLabel(zh ? '参与者编号' : 'Participant ID', { exact: true });
         const search = workspace.getByRole('searchbox');
         const speaker = zh ? '发音人' : 'Speaker';
-        const newProfile = button(zh ? '新建' : 'New');
+        const newProfile = content.getByRole('button', {
+          name: zh ? '新建参与者' : 'New participant',
+          exact: true,
+        });
+        const detailError = content.getByRole('alert');
+        await expect(detailError.getByRole('button', { name: /^(Retry|重试)$/ })).toBeVisible();
+        await expect(
+          workspace.locator('.participant-directory .directory-choice').first(),
+        ).toBeVisible();
+        await expect(newProfile).toBeVisible();
+        await checkControlEdges(newProfile);
+        await capturePanelThemes(content, 'participant-detail-failure');
+        await newProfile.click();
+        await expect(code).toBeVisible();
+        await cancel.click();
+        await expect(heading).toHaveText('Nima');
+        await expect(newProfile).toBeVisible();
+        await expect(workspace.locator('.participant-directory header button')).toBeHidden();
+        await newProfile.click();
+        await expect(content.getByRole('checkbox', { checked: true })).toHaveCount(0);
+        await cancel.click();
         await expect(heading).toHaveText('Nima');
         await checkDirectory(page, (width) =>
           win.evaluate((w, n) => w.setContentSize(n, 960), width),
@@ -183,7 +219,8 @@ if (
         const only = zh ? '仅参与材料' : 'Materials only';
         const translator = zh ? '翻译人' : 'Translator';
         await expect(content.locator('.participant-sub')).toContainText(translator);
-        await button(zh ? '管理角色' : 'Manage roles').click();
+        await more.click();
+        await page.getByRole('menuitem', { name: zh ? '管理角色' : 'Manage roles' }).click();
         const roleEditor = page.getByRole('dialog', {
           name: zh ? '管理项目角色' : 'Manage project roles',
         });
@@ -218,6 +255,7 @@ if (
         await more.click();
         const menu = page.getByRole('menu');
         await expect(menu.getByRole('menuitem')).toHaveText([
+          zh ? '管理角色' : 'Manage roles',
           zh ? '查看参与材料' : 'View materials',
           deleteTitle,
         ]);
@@ -549,7 +587,8 @@ if (
         await expect(content.getByRole('checkbox', { name: speaker, exact: true })).toBeChecked();
         await cancel.click();
         await expect(heading).toHaveText('Lin');
-        await button(zh ? '管理角色' : 'Manage roles').click();
+        await more.click();
+        await page.getByRole('menuitem', { name: zh ? '管理角色' : 'Manage roles' }).click();
         const roles = page.getByRole('dialog', {
           name: zh ? '管理项目角色' : 'Manage project roles',
         });
@@ -563,7 +602,7 @@ if (
           zh ? '翻译人' : 'Translator',
         );
         await alias.fill('River');
-        await workspace.locator('#project-info-basic-tab').click();
+        await chooseProjectInfoTab(page, 'basic');
         await button(zh ? '继续编辑' : 'Keep editing').click();
         await expect(alias).toHaveValue('River');
         await workspace.locator('.directory-choice').filter({ hasText: 'Nima' }).first().click();
@@ -605,6 +644,9 @@ if (
         await expect
           .poll(() => alias.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
           .toBeGreaterThan(19);
+        const background = languages.locator('..');
+        await expectDisclosureMotion(background);
+        await expectDisclosureMotion(background);
         await capturePanelThemes(workspace, 'participant-narrow');
         await win.evaluate((w) => w.setContentSize(800, 600));
         await alias.fill('An unusually long participant pseudonym for a field recording');
@@ -745,8 +787,31 @@ if (
         await expect(dialog).not.toContainText(/当前没有使用|not currently in use|Nima|River|R20/);
         await capturePanelThemes(dialog, 'consent-other-record');
         await close();
-        await openMenu(info);
-        await expect(dialog).toContainText(linked);
+        const sensitivityLabel = zh ? '敏感类别' : 'Sensitivity';
+        const access = dialog
+          .locator('details')
+          .filter({ has: reopened.locator('#asset-accessText') });
+        const showSensitivity = async () => {
+          await openMenu(info);
+          const summary = access.locator('summary');
+          await expect(summary).toContainText(/访问与共享|Access and sharing/);
+          if (!(await access.evaluate((el) => el.hasAttribute('open')))) {
+            await expect(summary.locator('.form-caption')).toBeVisible();
+            await expect(summary).toContainText(sensitivityLabel);
+            await summary.press('Space');
+          }
+          const sensitivity = access.locator('.desktop-asset-use-group');
+          await expect(sensitivity.getByText(sensitivityLabel, { exact: true })).toBeVisible();
+          await expect(sensitivity).toContainText(consentLabel);
+          await expect(dialog.locator('.desktop-asset-use-group')).toHaveCount(1);
+          await expect(summary.locator('.form-caption')).toBeHidden();
+          await sensitivity.scrollIntoViewIfNeeded();
+          await expect(sensitivity).toBeInViewport({ ratio: 0.99 });
+          return sensitivity;
+        };
+        const activeProof = await showSensitivity();
+        await expect(activeProof).toContainText(linked);
+        await expect(activeProof).toContainText(/不能删除或替换|cannot be deleted or replaced/);
         await capturePanelThemes(dialog, 'consent-info');
         await close();
         await setFontScale(reopened, 140);
@@ -771,19 +836,6 @@ if (
         await capturePanelThemes(dialog, 'consent-uses');
         await close();
         // A failed refresh must not present the cached count as current, or as zero.
-        const failRead = (method: 'assets.catalog' | 'assets.uses') =>
-          app.evaluate((main, op) => {
-            type Handler = (...args: unknown[]) => Promise<unknown>;
-            const calls = (
-              main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }
-            ).ipcMain._invokeHandlers;
-            const original = calls.get('desktop:call')!;
-            calls.set('desktop:call', async (...args) => {
-              if (!args.includes(op)) return original(...args);
-              calls.set('desktop:call', original);
-              throw new Error('interrupted test usage read');
-            });
-          }, method);
         await failRead('assets.uses');
         await openMenu(uses);
         await expect(dialog.getByRole('alert')).toBeVisible();
@@ -807,8 +859,8 @@ if (
         await expect(refresh.getByRole('alert')).toBeVisible();
         await expect(card).toContainText(/敏感类别待核实|Sensitivity unverified/);
         await expect(card).not.toContainText(/关联中|Linked/);
-        await openMenu(info);
-        await expect(dialog).toContainText(/已解除全部证明关联|All consent links removed/);
+        const retained = await showSensitivity();
+        await expect(retained).toContainText(/已解除全部证明关联|All consent links removed/);
         await capturePanelThemes(dialog, 'consent-retained-info');
         await close();
         await refresh.getByRole('button', { name: /^(Retry|重试)$/ }).click();

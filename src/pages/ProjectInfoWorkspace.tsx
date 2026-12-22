@@ -1,3 +1,4 @@
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useContext } from 'react';
 import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -50,7 +51,7 @@ type Props = {
 export function ProjectInfoWorkspace({
   host,
   sessionId,
-  model,
+  model: controller,
   leave,
   root,
   tab,
@@ -63,6 +64,11 @@ export function ProjectInfoWorkspace({
   editingParticipant,
   onParticipantEdit,
 }: Props) {
+  const history = useContext(ProjectHistoryContext);
+  // Replay locks the whole content area. Keep the displayed controls stable
+  // while the controller still blocks saves, navigation and duplicate commands.
+  const replaying = !!history?.busy || controller.historyRefreshing;
+  const model = controller.historyRefreshing ? { ...controller, busy: false } : controller;
   const locale = useLocale();
   const title = t(locale, 'app.workspace.info');
   const [selectedNode, selectNode] = useState('');
@@ -113,7 +119,7 @@ export function ProjectInfoWorkspace({
     }));
   const active = items.find((i) => i.id === tab)?.id ?? 'basic';
   const go = (next: InfoTab | 'close') => {
-    if (next === active) return;
+    if (replaying || next === active) return;
     leave.guard(() => {
       setDetail(false);
       navigate(next);
@@ -124,7 +130,7 @@ export function ProjectInfoWorkspace({
     if (!el || typeof ResizeObserver === 'undefined') return;
     const measure = () =>
       setCompact(
-        el.clientWidth <
+        el.clientWidth - (el.querySelector('.history-tools')?.clientWidth ?? 0) <
           ((locale === 'en-US' ? 1160 : 840) * parseFloat(getComputedStyle(el).fontSize)) / 14,
       );
     const observer = new ResizeObserver(measure);
@@ -191,20 +197,23 @@ export function ProjectInfoWorkspace({
                   ))}
                 </select>
               )}
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t(locale, 'app.dashboard.close')}
-                disabled={disabled}
-                onClick={() => go('close')}
-              >
-                <JieyuIcon name="X" />
-              </button>
+              <div className="info-actions history-actions">
+                {history?.toolbar(blocksHistory(controller, editingParticipant), model.snapshot)}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t(locale, 'app.dashboard.close')}
+                  disabled={disabled || replaying}
+                  onClick={() => go('close')}
+                >
+                  <JieyuIcon name="X" />
+                </button>
+              </div>
             </>
           }
         />
       </div>
-      <div className="project-info-scroll">
+      <div className="project-info-scroll" inert={replaying}>
         <div
           className="desktop-creation-dialog panel-design-match project-info-fields"
           data-directory="true"
@@ -231,6 +240,7 @@ export function ProjectInfoWorkspace({
                 (active === 'basic' || active === 'custom' ? (
                   <ProjectInfoDetails
                     {...{ host, sessionId, model, items, go, custom, footer, onLocation }}
+                    summary={{ profiles, roster }}
                     tab={active}
                   />
                 ) : active === 'people' ? (

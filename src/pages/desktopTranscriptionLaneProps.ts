@@ -26,6 +26,9 @@ export type WaveCreate = (
   event: ReactPointerEvent<HTMLElement>,
   msAt: (clientX: number) => number,
 ) => void;
+export type HistoryGate = (
+  show: (apply: ReturnType<typeof useDesktopTranscriptionEdgeController>['applyStack']) => void,
+) => void;
 export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   locale: Locale;
   alignmentPreview?: AlignmentDraft | undefined;
@@ -39,6 +42,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   sourceUnits: readonly { id: string; startMs: number | null; endMs: number | null }[] | undefined;
   units: readonly DesktopPlaybackUnit[];
+  hideIllustration?: boolean;
   hasAudio: boolean;
   duration: number;
   loadingOverview?: { url: string; width: number } | undefined;
@@ -66,7 +70,12 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   atMaxZoom?: boolean;
   zoomToUnit?: (start: number, end: number) => void;
   revealTime?: (seconds: number) => void;
-  onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers, seek?: boolean) => void;
+  onSelectUnit: (
+    unit: DesktopPlaybackUnit,
+    modifiers?: SelectionModifiers,
+    seek?: boolean,
+    row?: readonly DesktopPlaybackUnit[],
+  ) => void;
   onSelectUnits: (units: readonly DesktopPlaybackUnit[]) => void;
   onClearSelection: () => void;
   onSeek: (seconds: number) => void;
@@ -86,7 +95,8 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   waveStage: HTMLElement | null;
   /** Right-click on a waveform segment overlay (the highlighted body sits above the region). */
   onWaveSegmentMenu: (unitId: string, x: number, y: number) => void;
-  historyGate?: RefObject<((show: () => void) => void) | null>;
+  onStack?: (action: 'undo' | 'redo') => void;
+  historyGate?: RefObject<HistoryGate | null>;
   segmentMenuRef?: RefObject<
     ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'] | null
   >;

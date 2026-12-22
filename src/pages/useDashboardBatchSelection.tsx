@@ -1,5 +1,5 @@
 import { useToast } from '../contexts/ToastContext';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
@@ -40,6 +40,21 @@ export function useDashboardBatchSelection({
   const [draft, setDraft] = useState<{ sessionId: string; items: Item[] } | null>(null);
   const lastCheck = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  const trackButton = useCallback((node: HTMLButtonElement | null) => {
+    if (!node && document.activeElement === button.current) {
+      const previous = lastCheck.current;
+      const list = previous?.closest('.dashboard-collection');
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const target = previous?.isConnected
+          ? previous
+          : list?.querySelector<HTMLInputElement>('[data-dashboard-batch-check]');
+        target?.focus();
+      });
+    }
+    button.current = node;
+  }, []);
   if (selected.scope !== scope) setSelected({ scope, ids: new Set() });
   if (draft && draft.sessionId !== sessionId) setDraft(null);
   if (!featureFlags.desktopParticipantsEnabled || !featureFlags.desktopFieldworkPanelsEnabled)
@@ -65,13 +80,14 @@ export function useDashboardBatchSelection({
     notice: selected.lost === true && (
       <p role="status">{t(locale, 'app.batch.selectionChanged')}</p>
     ),
-    button: (
+    button: !incomplete && chosen.length > 0 && (
       <PanelButton
-        ref={button}
+        ref={trackButton}
         size="compact"
         variant="subtle"
-        className="dashboard-collection-action dashboard-batch-open"
-        disabled={disabled || incomplete || chosen.length === 0}
+        className="dashboard-collection-action"
+        data-dashboard-batch-open=""
+        disabled={disabled}
         onClick={() => setDraft({ sessionId, items: chosen })}
       >
         {tf(locale, 'app.batch.open', { count: chosen.length })}

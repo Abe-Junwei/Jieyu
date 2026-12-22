@@ -13,6 +13,7 @@ const UI_FONT_SCALE_FALLBACK = 1;
 const UI_FONT_SCALE_STORAGE_KEY = 'jieyu:ui-font-scale';
 const UI_FONT_SCALE_CHANGE_EVENT = 'jieyu:ui-font-scale-changed';
 
+let scaleWriteFailed = false;
 let runtimeUiFontScalePreference: UiFontScalePreference | null = null;
 
 const RTL_LOCALE_PREFIXES = ['ar', 'fa', 'he', 'ur', 'ps', 'dv', 'ku', 'yi'];
@@ -124,6 +125,7 @@ export function resolveEffectiveUiFontScale(
 }
 
 export function readPersistedUiFontScalePreference(): UiFontScalePreference {
+  if (scaleWriteFailed && runtimeUiFontScalePreference) return runtimeUiFontScalePreference;
   if (typeof window === 'undefined') {
     return (
       runtimeUiFontScalePreference ??
@@ -151,14 +153,16 @@ export function readPersistedUiFontScalePreference(): UiFontScalePreference {
 
 export function persistUiFontScalePreference(
   preference: UiFontScalePreference,
+  onPersist?: (saved: boolean) => void,
 ): UiFontScalePreference {
   const normalized = normalizeUiFontScalePreference(preference);
   runtimeUiFontScalePreference = normalized;
   if (typeof window === 'undefined') return normalized;
   try {
     window.localStorage.setItem(UI_FONT_SCALE_STORAGE_KEY, JSON.stringify(normalized));
+    scaleWriteFailed = false;
   } catch {
-    // Ignore persistence failures and keep runtime value available.
+    scaleWriteFailed = true;
   }
   try {
     window.dispatchEvent(
@@ -167,6 +171,7 @@ export function persistUiFontScalePreference(
   } catch {
     // Ignore dispatch failures.
   }
+  onPersist?.(!scaleWriteFailed);
   return normalized;
 }
 
@@ -180,6 +185,7 @@ export function subscribeUiFontScalePreference(listener: () => void): () => void
   };
   const handleStorage = (event: StorageEvent) => {
     if (event.key === UI_FONT_SCALE_STORAGE_KEY) {
+      scaleWriteFailed = false;
       if (event.newValue === null) {
         runtimeUiFontScalePreference = null;
       } else {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   createDesktopClient,
   type CorpusQueryCursor,
@@ -52,10 +52,14 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
   const [hasMore, setHasMore] = useState(false);
   const [cursor, setCursor] = useState<CorpusQueryCursor | null>(null);
   const [committed, setCommitted] = useState<CorpusFilters | null>(null);
+  const [pending, setPending] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
 
+  const generation = useRef(0);
   const run = (filters: CorpusFilters, nextCursor: CorpusQueryCursor | null) => {
+    const ticket = ++generation.current;
+    setPending(true);
     setError('');
     void createDesktopClient({ desktopCall: host.desktopCall })
       .queryCorpus(sessionId, {
@@ -64,6 +68,8 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
         ...(nextCursor === null ? {} : { cursor: nextCursor }),
       })
       .then((page) => {
+        if (ticket !== generation.current) return;
+        setPending(false);
         setSearched(true);
         setItems((current) => (nextCursor === null ? page.items : [...current, ...page.items]));
         setHasMore(page.hasMore);
@@ -81,6 +87,8 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
         });
       })
       .catch(() => {
+        if (ticket !== generation.current) return;
+        setPending(false);
         setError(t(locale, 'app.desktopRead.queryFailed'));
       });
   };
@@ -101,6 +109,7 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
     items,
     hasMore,
     searched,
+    pending,
     error,
     search: () => {
       const next = draftFilters({ text, form, gloss, pos, lexemeId, senseId });
@@ -108,6 +117,8 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
         setError(t(locale, 'app.desktopRead.querySensePair'));
         return;
       }
+      setItems([]);
+      setHasMore(false);
       setCommitted(next);
       setCursor(null);
       run(next, null);

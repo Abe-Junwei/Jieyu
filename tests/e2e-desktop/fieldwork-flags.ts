@@ -4,5 +4,8 @@ export const fieldwork = !/^(0|false)$/i.test(
 export const projectInfoLayout =
   fieldwork &&
   !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED?.trim() ?? '');
+export const participantsEnabled =
+  projectInfoLayout &&
+  !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED?.trim() ?? '');
 export const tabbed =
   fieldwork || /^(1|true)$/i.test(process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED?.trim() ?? '');

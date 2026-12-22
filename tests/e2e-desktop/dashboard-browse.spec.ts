@@ -1,3 +1,5 @@
+import { checkControlEdges } from './control-edges';
+import { capturePanelThemes } from './panel-theme-capture';
 import { tabbed } from './fieldwork-flags';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
@@ -18,12 +20,23 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
   try {
     let page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1440, 900));
+    const projectRail = page.getByRole('group', { name: 'Project', exact: true });
+    for (const label of ['Project overview', 'Project details']) {
+      const button = projectRail.getByRole('button', { name: label, exact: true });
+      await expect(button).toBeVisible();
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAccessibleDescription('No project is open');
+      await expect(button).not.toHaveAttribute('aria-current', 'page');
+    }
     await stubFolderDialog(app, folder);
     await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
     await expect(page.locator('.dashboard-item')).toHaveCount(2);
+    await expect(projectRail.getByRole('button', { name: 'Project overview' })).toBeEnabled();
+    await expect(projectRail.getByRole('button', { name: 'Project details' })).toBeEnabled();
     await expect(
       page.getByRole('button', { name: 'Sort, Recent activity: Descending' }),
     ).toBeVisible();
+    await checkControlEdges(page.getByRole('button', { name: 'Sort, Recent activity: Descending' }));
     const session = await page.evaluate(async () => {
       const host = (
         window as unknown as {
@@ -61,12 +74,16 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       .toBe(2);
     await expect(page.locator('.transcription-toast').filter({ hasText: 'Saved.' })).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('link', { name: 'Project', exact: true }).click();
     const items = page.locator('.dashboard-item');
     await expect(items).toHaveCount(3);
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
     await expect(page.getByRole('button', { name: 'New transcript', exact: true })).toBeEnabled();
     await expect(page.locator('.dashboard-projects')).toBeVisible();
+    await expect(page.locator('.desktop-rail-fold[data-motion-exit]')).toHaveCount(0);
+    await expect(page.locator('.desktop-rail-fold')).toHaveCSS('height', '78px');
+    await capturePanelThemes(page.locator('.app-left-rail'), 'home-rail');
+    await capturePanelThemes(page.locator('.dashboard-projects'), 'home-projects');
     await expect(items.filter({ hasText: 'Field notes' })).toContainText('Transcript');
     const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
       const cards = element.querySelector('.dashboard-items')!;
@@ -166,7 +183,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       page.locator('.timeline-annotation').filter({ hasText: 'three' }).first(),
     ).toBeVisible();
     await expect(page.locator('.timeline-annotation').filter({ hasText: 'one' })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('link', { name: 'Project', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Sort, Title: Ascending' })).toBeVisible();
     await app.close();
     app = await launch('dashboard-reopen', profile);
@@ -189,9 +206,16 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
     });
-    await page
-      .getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })
-      .click();
+    const home = page.getByRole('link', { name: 'Project', exact: true });
+    const homeGroup = page.locator('.desktop-rail-subnav-host').filter({ has: home });
+    await expect(homeGroup).toHaveCSS('height', '122px');
+    const overview = homeGroup.getByRole('button', { name: 'Project overview', exact: true });
+    await expect(overview).toHaveAttribute('aria-current', 'page');
+    const projectInfo = homeGroup.getByRole('button', { name: 'Project details', exact: true });
+    await expect(page.getByRole('button', { name: /^Edit project / })).toHaveCount(0);
+    await projectInfo.click();
+    await expect(page.locator('.dashboard-pane-backdrop')).toHaveCount(0, { timeout: 3000 });
+    await expect(projectInfo).toHaveAttribute('aria-current', 'page');
     await expect(
       page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
     ).toBeVisible();
@@ -202,13 +226,25 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(
       page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
     ).toHaveCount(0);
+    await expect(projectInfo).toBeFocused();
+    await expect(projectInfo).not.toHaveAttribute('aria-current', 'page');
+    await expect(overview).toHaveAttribute('aria-current', 'page');
     if (tabbed) {
-      await expect(toggle).toBeFocused();
-      await toggle.click();
-    } else
-      await expect(
-        page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
-      ).toBeFocused();
+      await projectInfo.click();
+      const name = page.locator('#metadata-name');
+      await name.fill('Unsaved draft');
+      await overview.click();
+      const prompt = page.getByRole('dialog');
+      await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
+      await expect(name).toHaveValue('Unsaved draft');
+      await expect(projectInfo).toHaveAttribute('aria-current', 'page');
+      await overview.click();
+      await prompt.getByRole('button', { name: 'Discard changes', exact: true }).click();
+      await expect(overview).toHaveAttribute('aria-current', 'page');
+      await expect(overview).toBeFocused();
+      await expect(page.locator('.dashboard-items')).toBeVisible();
+    }
+    await toggle.click();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

@@ -18,12 +18,11 @@
   padding: 12px var(--project-inset);
   border-bottom: 1px solid var(--border-subtle);
 }
-.info-workspace h1,
 .info-workspace .info-title h2,
 .info-workspace .directory aside header h2 {
   margin: 0;
   font-size: var(--type-sub-h-size);
-  line-height: 1.5;
+  line-height: var(--type-sub-h-line);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -131,7 +130,7 @@
 .info-workspace .directory-content::after {
   content: '';
   flex: none;
-  height: 24px;
+  height: var(--control-24);
 }
 .info-workspace
   :is(.info-detail, .directory-content):has(.form-action-bar, .directory-footer)::after {
@@ -187,6 +186,55 @@
   margin: 0 var(--project-inset);
   padding: 0 0 20px;
   border-bottom: 1px solid var(--border-subtle);
+}
+.info-workspace .directory[data-catalog] > .info-index:has(.info-module-list) {
+  gap: 0;
+}
+.info-workspace .info-index:has(.info-module-list) header {
+  border-bottom: 0;
+}
+.info-module-list .form-disclosure[data-compact] {
+  padding: 0;
+  margin-inline: var(--project-inset);
+}
+.info-module-list .form-disclosure > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: var(--type-body-reg-size);
+}
+.info-module-list .form-disclosure > summary > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.info-module-list .form-caption {
+  grid-column: 1;
+  max-width: none;
+  white-space: normal;
+  font-size: var(--type-meta-tool-size);
+}
+.info-module-list .form-disclosure-body {
+  padding-top: 0;
+  font-size: var(--type-meta-tool-size);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.info-module-list dl {
+  display: grid;
+  margin: 0;
+  gap: 8px;
+}
+.info-module-list dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.info-module-list dd {
+  margin: 0;
+  color: var(--text-primary);
 }
 .info-workspace .directory .info-index > button {
   justify-content: space-between;
@@ -335,6 +383,8 @@
   overflow-wrap: anywhere;
 }
 .info-workspace .scheme-profile .directory-language-heading {
+  /* Leave room for the shared 3px focus shadow below the sticky catalog. */
+  padding-block-start: var(--space-1);
   justify-content: flex-start;
 }
 .info-workspace .scheme-title {
@@ -430,7 +480,7 @@
 .distribution-map-body .directory-overview {
   left: auto;
   right: 10px;
-  width: 32px;
+  width: var(--control-32);
   padding: 0;
 }
 .distribution-map-body .maplibregl-ctrl-top-right {
@@ -441,8 +491,8 @@
   color: var(--text-primary);
 }
 .distribution-map-body .maplibregl-ctrl-group button {
-  width: 32px;
-  height: 32px;
+  width: var(--control-32);
+  height: var(--control-32);
 }
 .distribution-credit,
 .place-pin-label {
@@ -466,7 +516,7 @@
   align-items: center;
   box-sizing: border-box;
   min-height: var(--btn-h-md);
-  padding: 4px 8px;
+  padding: var(--control-4) var(--control-8);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   left: calc(100% + 8px);
@@ -490,7 +540,7 @@
 .place-heading {
   gap: 8px;
   margin: 0 0 16px;
-  min-height: 32px;
+  min-height: var(--control-32);
 }
 .place-heading h3 {
   margin-inline-end: auto;
@@ -640,9 +690,6 @@
   color: var(--text-primary);
   text-decoration: underline;
 }
-.info-workspace .directory-tools:has(> :only-child) {
-  justify-content: flex-end;
-}
 @container detail (width < 56em) {
   .place-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -781,8 +828,8 @@
   width: 100%;
 }
 .info-workspace .place-icon {
-  width: 32px;
-  height: 32px;
+  width: var(--control-32);
+  height: var(--control-32);
   padding: 0;
 }
 .distribution-map-panel .place-tools :is(.place-provider, .place-results) {

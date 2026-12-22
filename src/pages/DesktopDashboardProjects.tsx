@@ -1,7 +1,6 @@
 import { PanelFeedback, PanelFeedbackStack } from '../components/ui/PanelFeedback';
-import { DismissTemporaryPaneContext } from '../contexts/AppSidePaneContext';
 import { featureFlags } from '../ai/config/featureFlags';
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -22,7 +21,6 @@ export function DesktopDashboardProjects({
   currentPath,
   openedProjects = [],
   onCreate,
-  onInfo,
   leave = (next) => next(),
 }: {
   actions: Actions;
@@ -32,10 +30,8 @@ export function DesktopDashboardProjects({
   title: string;
   onCreate: () => void;
   leave?: (next: () => void) => void;
-  onInfo: (entry?: RecentProject) => void;
 }) {
   const locale = useLocale();
-  const dismissPane = useContext(DismissTemporaryPaneContext);
   const locations = [...openedProjects, ...actions.entries].map((p) => p.absolutePath);
   const navigate = useNavigate();
   const recentTarget = '.dashboard-recent-section :is(button, .dashboard-project-empty)';
@@ -92,6 +88,7 @@ export function DesktopDashboardProjects({
               entry={entry}
               locations={locations}
               restored={Boolean(entry.restoredFrom)}
+              opened
               current={entry.absolutePath === currentPath}
               busy={actions.busy}
               failure={actions.failure(entry)}
@@ -112,11 +109,6 @@ export function DesktopDashboardProjects({
                 onMenu: (target: HTMLElement, x?: number, y?: number) =>
                   showMenu(entry, target, x, y, true),
               })}
-              onEdit={() => {
-                if (featureFlags.desktopProjectInfoTabsEnabled) dismissPane?.();
-                if (entry.absolutePath === currentPath) onInfo(entry);
-                else leave(() => onInfo(entry));
-              }}
               onRecover={() => leave(() => void actions.open(entry))}
             />
           ))}
@@ -214,17 +206,15 @@ export function DesktopDashboardProjects({
           </button>
         </IconTipTrigger>
         <span className="dashboard-project-action-spacer" />
-        {(['recycle', 'backups'] as const).map((tool) => (
-          <IconTipTrigger key={tool} label={t(locale, `app.center.${tool}`)}>
-            <button
-              className="icon-btn"
-              aria-label={t(locale, `app.center.${tool}`)}
-              onClick={() => void navigate(`/desktop-project?center=${tool}`)}
-            >
-              <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
-            </button>
-          </IconTipTrigger>
-        ))}
+        <IconTipTrigger label={t(locale, 'app.center.recycle')}>
+          <button
+            className="icon-btn"
+            aria-label={t(locale, 'app.center.recycle')}
+            onClick={() => leave(() => void navigate('/desktop-project?center=recycle'))}
+          >
+            <JieyuIcon name="Trash" />
+          </button>
+        </IconTipTrigger>
       </div>
       {menu && (
         <ContextMenu

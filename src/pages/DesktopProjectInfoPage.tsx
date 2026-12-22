@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { ProjectHistoryContext } from './ProjectHistorySession';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_PANEL } from '../utils/jieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -69,9 +71,16 @@ export function DesktopProjectInfoPage({
             : `app.directory.${id}`,
       ),
     }));
+  const history = useContext(ProjectHistoryContext);
   const selected = tab === 'custom' && !hasCustom ? 'basic' : tab;
   return (
-    <div role="region" aria-label={title} className="project-info-page" ref={root}>
+    <div
+      role="region"
+      aria-label={title}
+      className="project-info-page"
+      ref={root}
+      inert={history?.busy}
+    >
       <DesktopPageHeader
         title={title}
         action={<div className="project-info-actions">{actions}</div>}

@@ -1,0 +1,82 @@
+.qing-empty-art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] .qing-empty-art {
+  color-scheme: dark;
+}
+
+.qing-empty {
+  flex: 1 0 0px;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 200px;
+  container-type: size;
+  overflow: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Distribute the space above and below the title 45:55. A tall caption
+   or action row can borrow space from above before the region scrolls. */
+.qing-empty-grid {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 45fr) auto minmax(min-content, 55fr);
+  padding-inline: var(--space-6);
+  /* A single line is split 50:50 at its centre, not 45:55.
+     Reserve (0.50 - 0.45) / 0.45 of a line to centre it at 45%. */
+  padding-block-end: calc(var(--type-sub-h-line) / 9);
+}
+
+.qing-empty-picture {
+  align-self: end;
+  padding-block: var(--space-6) var(--space-3);
+}
+
+.qing-empty-picture > svg {
+  display: block;
+  margin-inline: auto;
+  width: 32px;
+  height: 32px;
+}
+
+.qing-empty-picture img {
+  max-width: min(100%, clamp(96px, (45cqh - 58px) * 36 / 23, 240px));
+  object-fit: contain;
+}
+
+.qing-empty-grid > .qing-empty-title {
+  margin: 0;
+  font-size: var(--type-sub-h-size);
+  font-weight: 600;
+  line-height: var(--type-sub-h-line);
+  color: var(--text-primary);
+}
+
+.qing-empty-details {
+  padding-bottom: var(--space-6);
+}
+
+.qing-empty-hint {
+  max-width: 30em;
+  margin-inline: auto;
+  padding-top: 6px;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  color: var(--text-secondary);
+}
+
+.qing-empty-actions:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 20px;
+}

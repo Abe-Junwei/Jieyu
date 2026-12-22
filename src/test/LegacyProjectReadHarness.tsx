@@ -12,7 +12,6 @@ import { t, useLocale } from '../i18n';
 import { DesktopConversationPanel } from '../pages/DesktopConversationPanel';
 import { DesktopCorpusQueryPanel } from '../pages/DesktopCorpusQueryPanel';
 import { DesktopExchangePanel } from '../pages/DesktopExchangePanel';
-import { DesktopDailyBackupPanel } from '../pages/DesktopDailyBackupPanel';
 import { DesktopDeletedItemsPanel } from '../pages/DesktopDeletedItemsPanel';
 import { DesktopDeletionReminderDialog } from '../pages/DesktopDeletionReminderDialog';
 import { DesktopDraftLeaveDialog } from '../pages/DesktopDraftLeaveDialog';
@@ -252,20 +251,6 @@ export function DesktopProjectReadPage() {
         >
           {t(locale, 'app.desktopRead.reminderOpen')}
         </button>
-      )}
-      {read.sessionId === null ||
-      host.listDailyBackups === undefined ||
-      host.restoreDailyBackup === undefined ? null : (
-        <DesktopDailyBackupPanel
-          sessionId={read.sessionId}
-          listDailyBackups={host.listDailyBackups}
-          restoreDailyBackup={host.restoreDailyBackup}
-          listSourceAlignmentBackups={host.listSourceAlignmentBackups}
-          restoreSourceAlignmentBackup={host.restoreSourceAlignmentBackup}
-          openRestoredBackup={host.openRestoredBackup}
-          beforeOpen={(proceed) => draft.leave(proceed)}
-          onOpened={(sessionId) => read.adoptOpenedSession(sessionId)}
-        />
       )}
       {dueReminders === null || host === null || read.sessionId === null ? null : (
         <DesktopDeletionReminderDialog

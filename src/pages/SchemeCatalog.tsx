@@ -1,5 +1,6 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import { RulePanel, RuleActions } from './RulePanel';
+import { QingEmpty } from '../components/QingEmpty';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { DesktopSchemes } from './DesktopSchemes';
 import { t, useLocale } from '../i18n';
@@ -25,6 +26,7 @@ export function SchemeCatalog({
     featureFlags.desktopProjectInfoLayoutEnabled && featureFlags.desktopOrthographyRulesEnabled;
   if (enabled && source && context.editing.startsWith('rules'))
     return <RulePanel {...{ source, context, schemes }} />;
+  const empty = !schemes.length && !context.editing && !context.failure && !model.recordOpen;
   return (
     <>
       {!context.editing && (
@@ -51,11 +53,12 @@ export function SchemeCatalog({
               {enabled && source && <RuleActions context={context} />}
             </div>
           </header>
-          {!schemes.length && (
+          {!schemes.length && !empty && (
             <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmpty')}</p>
           )}
         </div>
       )}
+      {empty && <QingEmpty scene="orthography" copy />}
       <DesktopSchemes {...context} selected={selected} select={select} />
     </>
   );

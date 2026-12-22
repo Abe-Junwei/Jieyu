@@ -8,11 +8,7 @@ import type {
   ProjectCenterRequest,
 } from '../desktop/projectCenterTypes';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import {
-  readOpenProjectSession,
-  trackOpenedProjectSession,
-  retargetOpenedProject,
-} from '../desktop/openProjectSession';
+import { trackOpenedProjectSession, retargetOpenedProject } from '../desktop/openProjectSession';
 
 export function useDesktopProjectCenterController(
   host: DesktopReadHost,
@@ -21,44 +17,62 @@ export function useDesktopProjectCenterController(
 ) {
   const [restoredItem, setRestoredItem] = useState<CenterItem | null>(null);
   const [snapshot, setSnapshot] = useState<CenterSnapshot | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<'loading' | 'submitting' | null>(null);
   const [failed, setFailed] = useState(false);
-  const [operationFailed, setOperationFailed] = useState(false);
+  const [operationError, setOperationError] = useState<'open' | 'unknown' | null>(null);
   const [filter, setFilter] = useState('');
-  const [view, setView] = useState<'cards' | 'list'>('cards');
+  const [view, setView] = useState<'cards' | 'list'>(tool === 'backups' ? 'list' : 'cards');
   const [confirm, setConfirm] = useState<{
     project: CenterProject;
     item: CenterItem;
     mode?: 'restore' | 'purge';
   } | null>(null);
   const [rejectedFolder, setRejectedFolder] = useState<string | null>(null);
-  const [copy, setCopy] = useState<{ token: string; folder: string } | null>(null);
-  const live = useRef(false);
-  const pending = useRef(false);
-  const load = async () => {
-    const result = await host.projectCenter?.({ action: 'list' });
-    if (!live.current) return;
+  const [copy, setCopy] = useState<{
+    token: string;
+    folder: string;
+    project: CenterProject | undefined;
+    item: CenterItem | undefined;
+  } | null>(null);
+  const request = useRef({ live: false, pending: false });
+  const load = async (scope: typeof request.current) => {
+    setPhase('loading');
+    const result = await host.projectCenter?.({ action: 'list', scope: tool });
+    if (!scope.live) return;
     if (result?.status !== 'listed') throw new Error('center unavailable');
     setSnapshot(result.snapshot);
     setFilter((value) =>
       result.snapshot.projects.some((project) => project.key === value) ? value : '',
     );
-    setCopy(result.snapshot.lastRestore ?? null);
+    const restored = result.snapshot.lastRestore;
+    const project = result.snapshot.projects.find((p) => p.key === restored?.projectKey);
+    setCopy(
+      restored
+        ? {
+            token: restored.token,
+            folder: restored.folder,
+            project,
+            item: project?.backups.find((b) => b.id === restored.backupId),
+          }
+        : null,
+    );
     setFailed(false);
     return result.snapshot;
   };
   const run = async (input?: ProjectCenterRequest) => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setOperationFailed(false);
+    const scope = request.current;
+    if (!scope.live || scope.pending) return;
+    scope.pending = true;
+    if (input) setPhase('submitting');
+    setOperationError(null);
+    let committed = false;
     try {
       if (input) {
         const result = await host.projectCenter?.(input);
-        if (!live.current) return;
+        if (!scope.live) return;
         if (!result) throw new Error('center unavailable');
         if (result.status === 'opened') {
-          const source = snapshot?.projects.find((p) => p.key === snapshot.lastRestore?.projectKey);
+          const source = copy?.project;
           if (copy && source)
             trackOpenedProjectSession({
               projectId: source.projectId,
@@ -76,7 +90,14 @@ export function useDesktopProjectCenterController(
         }
         if (result.status === 'cancelled') return;
         setRejectedFolder(null);
-        if (result.status === 'restored') setCopy(result);
+        // Keep the identity and label bound to this grant even if refreshing the list fails.
+        if (result.status === 'restored')
+          setCopy({
+            token: result.token,
+            folder: result.folder,
+            project: confirm?.project,
+            item: confirm?.item,
+          });
         if (result.status === 'done' && input.action === 'restore-item')
           setRestoredItem(confirm?.item ?? null);
         if (result.status === 'done' && result.relocatedFrom && result.relocatedTo)
@@ -86,16 +107,20 @@ export function useDesktopProjectCenterController(
             type: 'project.contentsChanged',
             sessionId: result.affectedSessionId,
           });
+        if (!scope.live) return;
         setConfirm(null);
+        committed = true;
       }
-      await load();
+      await load(scope);
     } catch {
-      if (live.current) {
-        if (input) {
-          setOperationFailed(true);
+      if (scope.live) {
+        if (input?.action === 'open-restored') {
+          setOperationError('open');
+        } else if (input && !committed) {
+          setOperationError('unknown');
           setConfirm(null);
-          const fresh = await load().catch(() => {
-            setFailed(true);
+          const fresh = await load(scope).catch(() => {
+            if (scope.live) setFailed(true);
             return undefined;
           });
           if (
@@ -107,19 +132,20 @@ export function useDesktopProjectCenterController(
                 (item) => item.kind === 'asset' && item.id === input.id && item.cleanupUnknown,
               )
           )
-            setOperationFailed(false);
+            setOperationError(null);
         } else setFailed(true);
       }
     } finally {
-      pending.current = false;
-      if (live.current) setBusy(false);
+      scope.pending = false;
+      if (scope.live) setPhase(null);
     }
   };
   useEffect(() => {
-    live.current = true;
+    const scope = { live: true, pending: false };
+    request.current = scope;
     void run();
     return () => {
-      live.current = false;
+      scope.live = false;
     };
     // The keyed center owns its requests; a project switch routes away.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,14 +156,19 @@ export function useDesktopProjectCenterController(
     (tool === 'recycle' ? project.deleted : project.backups).map((item) => ({ project, item })),
   );
   if (tool === 'backups')
-    items.sort((a, b) => (b.item.createdAt ?? '').localeCompare(a.item.createdAt ?? ''));
+    items.sort(
+      (a, b) =>
+        (Date.parse(b.item.createdAt ?? '') || 0) - (Date.parse(a.item.createdAt ?? '') || 0),
+    );
   return {
     snapshot,
     rejectedFolder,
     restoredItem,
-    busy,
+    busy: phase !== null,
+    submitting: phase === 'submitting',
     failed,
-    operationFailed,
+    operationFailed: operationError === 'unknown',
+    openFailed: operationError === 'open',
     projects,
     selected,
     items,
@@ -185,12 +216,12 @@ export function useDesktopProjectCenterController(
       );
     },
     relocate: (projectKey: string) => void run({ action: 'relocate', projectKey }),
-    openCopy: () => {
-      if (copy)
+    openCopy: (token: string, expectedSessionId: string | null) => {
+      if (request.current.live && copy?.token === token)
         void run({
           action: 'open-restored',
           token: copy.token,
-          expectedSessionId: readOpenProjectSession(),
+          expectedSessionId,
         });
     },
   };

@@ -9,6 +9,8 @@ export type CenterItem = {
   cleanupUnknown?: boolean;
   importRetracted?: true;
   version?: PurgeVersion;
+  backupType?: 'daily' | 'source-alignment';
+  backupLocation?: string;
   createdAt?: string | null;
   defaultConflict?: { id: string; name: Record<string, string> };
 };
@@ -27,7 +29,7 @@ export type CenterSnapshot = {
   lastRestore?: { token: string; folder: string; projectKey: string; backupId: string };
 };
 export type ProjectCenterRequest =
-  | { action: 'list' }
+  | { action: 'list'; scope: 'recycle' | 'backups' }
   | {
       action: 'restore-item';
       projectKey: string;

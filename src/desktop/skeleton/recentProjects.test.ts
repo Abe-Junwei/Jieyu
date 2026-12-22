@@ -1,9 +1,15 @@
+import nodeFs from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RecentProjectsStore, type RecentProject } from './recentProjects';
-import { releaseProjectLock, tryAcquireProjectLock } from './projectLock';
+import {
+  PROJECT_LOCK_STALE_MS,
+  projectFolderLockedByThisProcess,
+  releaseProjectLock,
+  tryAcquireProjectLock,
+} from './projectLock';
 
 let root: string;
 let store: RecentProjectsStore;
@@ -130,6 +136,12 @@ it('canonicalizes aliases to the same location without merging independent copie
   await fs.symlink(a, alias, 'junction');
   await store.remember(entry(a));
   await store.remember(entry(alias));
+  const registry = store.registry();
+  await registry.remember(entry(alias));
+  await registry.remember(entry(await fs.realpath(a)));
+  expect((await registry.list())[0]?.backupPaths).toEqual(
+    expect.arrayContaining([alias, await fs.realpath(a)]),
+  );
   expect(await store.list()).toHaveLength(1);
   expect((await store.list())[0]?.absolutePath).toBe(await fs.realpath(a));
 });
@@ -193,4 +205,28 @@ it('keeps all registered projects beyond the recent cap and independent of recen
   expect(await new RecentProjectsStore(path.join(root, 'profile')).registry().list()).toHaveLength(
     22,
   );
+});
+
+it('recovers recent-project writes after a transient release failure without renewing the old lock', async () => {
+  const a = await project('a');
+  const b = await project('b');
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  try {
+    const remove = vi.spyOn(nodeFs, 'rmSync').mockImplementationOnce(() => {
+      throw Object.assign(Error('preferences release'), { code: 'EIO' });
+    });
+    await expect(store.remember(entry(a))).rejects.toMatchObject({ code: 'EIO' });
+    remove.mockRestore();
+    const renew = vi.spyOn(nodeFs, 'utimesSync');
+    vi.advanceTimersByTime(PROJECT_LOCK_STALE_MS * 2);
+    expect(renew).not.toHaveBeenCalled();
+    expect(projectFolderLockedByThisProcess(path.dirname(file()))).toBe(false);
+    await store.remember(entry(b, 'project-b'));
+    expect(await new RecentProjectsStore(path.join(root, 'profile')).list()).toEqual([
+      entry(await fs.realpath(b), 'project-b'),
+      entry(await fs.realpath(a)),
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

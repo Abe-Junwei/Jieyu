@@ -70,17 +70,19 @@ export function tryAcquireProjectLock(
   return { ok: false, reason: 'busy' };
 }
 
-export function releaseProjectLock(projectDir: string, mode?: 'retire'): void {
+export function releaseProjectLock(projectDir: string, mode?: 'retire' | 'temporary'): void {
   const folder = path.resolve(projectDir);
   const held = heldByFolder.get(folder);
   if (held === undefined) return;
-  // Only a superseded, already disconnected project can retire in the background.
-  // Its heartbeat retries cleanup without extending the lease on a closed database.
+  // A superseded project can finish cleanup in the background.
   if (mode === 'retire') held.retired = true;
   try {
     removeOwnedLock(held);
   } catch (error) {
     if (held.retired) return;
+    // A one-shot operation has no close dialog to retry from. Preserve the first
+    // error for its caller, then retry token-checked cleanup without renewing.
+    if (mode === 'temporary') held.retired = true;
     throw error;
   }
   clearInterval(held.timer);

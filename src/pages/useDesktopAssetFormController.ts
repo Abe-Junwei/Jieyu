@@ -1,5 +1,5 @@
 import { materialFailure } from './materialDraft';
-import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
+import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft, parseCapture } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
@@ -30,13 +30,12 @@ export function useDesktopAssetFormController(
   const locale = useLocale();
   const { showToast } = useToast();
   const initial = initialAssetInformation(source);
-  const [material, setMaterial] = useState<MaterialEdit>();
+  const { resetMaterial, ...draft } = useMaterialDraft();
   const [fields, setFields] = useState(initial);
   const [association, setAssociation] = useState(
     source.kind === 'import' ? (source.association ?? null) : null,
   );
   const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
-  const [binding, setBinding] = useState<{ from: string; to: string } | null>(null);
   const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
@@ -60,8 +59,7 @@ export function useDesktopAssetFormController(
   const adopt = (value: AssetDetails) => {
     const next = assetInformation(value.asset);
     setSnapshot(value);
-    setMaterial(undefined);
-    setBinding(null);
+    resetMaterial();
     setLanguages(value.languages ?? []);
     setCapture(captureDraft(value.capture));
     setFields(next);
@@ -105,7 +103,7 @@ export function useDesktopAssetFormController(
   const captureChanged =
     captureEnabled && JSON.stringify(capture) !== JSON.stringify(captureDraft(snapshot?.capture));
   const dirty =
-    !!material ||
+    !!draft.material ||
     languageChanged ||
     captureChanged ||
     source.kind !== 'edit' ||
@@ -181,9 +179,10 @@ export function useDesktopAssetFormController(
     } else setUnknown(true);
   };
   const save = async () => {
-    if (binding) return;
     if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
-    if (source.kind !== 'reconnect' && !reuse && !fields.displayName.trim()) {
+    const missingName = source.kind !== 'reconnect' && !reuse && !fields.displayName.trim();
+    const parsed = captureChanged ? parseCapture(capture) : null;
+    if (missingName || (parsed && 'error' in parsed)) {
       setValidationAttempt((value) => value + 1);
       setLeaving(false);
       return;
@@ -192,19 +191,14 @@ export function useDesktopAssetFormController(
       onClose();
       return;
     }
-    const parsed = captureChanged ? parseCapture(capture) : null;
-    if (parsed && 'error' in parsed) {
-      setValidationAttempt((value) => value + 1);
-      setLeaving(false);
-      return;
-    }
     const saved = buildAssetFormAttempt(
       source.kind === 'import' ? { ...source, association } : source,
       snapshot,
       fields,
       reuse,
     );
-    if (material && saved.kind === 'assets.patch') saved.payload.patch.material = material;
+    if (saved.kind === 'assets.patch' && draft.material)
+      saved.payload.patch.material = draft.material;
     if (languageChanged && saved.kind === 'assets.patch') saved.payload.patch.languages = languages;
     if (parsed && saved.kind === 'assets.patch') Object.assign(saved.payload.patch, parsed.patch);
     attempt.current = saved;
@@ -249,11 +243,9 @@ export function useDesktopAssetFormController(
   };
   return {
     fields,
-    material,
-    setMaterial,
+    ...draft,
+    dirty,
     captureEnabled,
-    binding,
-    setBinding,
     languages,
     setLanguages,
     capture,

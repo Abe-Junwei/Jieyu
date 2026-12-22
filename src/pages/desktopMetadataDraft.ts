@@ -182,7 +182,10 @@ export async function readDirectory(
     orthographies,
     locale,
     host,
-    [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
+    // Only project editing may suggest and register additional catalog schemes.
+    next.kind === 'manuscript'
+      ? []
+      : [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
   );
 
   return { orthographies, entries };

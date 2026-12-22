@@ -63,9 +63,10 @@ export function saveDailyProjectBackup(input: {
   // Valid backups are a subset of the candidates. Only pruning needs their identities.
   const candidates = backupDayCandidates(backupRoot);
   if (candidates.length <= DAILY_BACKUP_KEEP) return target;
-  const names = validBackupFiles(backupRoot, candidates, undefined, {
+  const names = backupDayFiles(backupRoot, undefined, undefined, {
     name: path.basename(target),
     bytes,
+    candidates,
   });
   for (const name of names.slice(0, Math.max(0, names.length - DAILY_BACKUP_KEEP))) {
     rmSync(path.join(backupRoot, name));
@@ -73,10 +74,13 @@ export function saveDailyProjectBackup(input: {
   return target;
 }
 
-export function listDailyBackupDays(backupDir: string, expectedProjectId?: string): string[] {
+export function listDailyBackupDays(
+  backupDir: string,
+  expectedProjectId?: string,
+  onFailure?: () => void,
+): string[] {
   if (!existsSync(backupDir)) return [];
-  const root = formatBackupRoot(backupDir);
-  return validBackupFiles(root, backupDayCandidates(root), expectedProjectId)
+  return backupDayFiles(formatBackupRoot(backupDir), expectedProjectId, onFailure)
     .map((name) => DAY_FILE.exec(name)?.[1])
     .filter((day): day is string => day !== undefined)
     .sort((left, right) => right.localeCompare(left))
@@ -88,11 +92,18 @@ export function restoreDailyBackup(input: {
   day: string;
   destination: string;
   expectedProjectId?: string;
+  expectedCreatedAt?: string | null;
 }): void {
   if (!DAY_FILE.test(`${input.day}.jym`)) throw new Error('backup day is invalid');
   const file = path.join(formatBackupRoot(input.backupDir), `${input.day}.jym`);
   if (!existsSync(file)) throw new Error('backup file is missing');
+  if (!lstatSync(file).isFile()) throw new Error('backup file is invalid');
   const bytes = readFileSync(file);
+  if (
+    input.expectedCreatedAt !== undefined &&
+    desktopBackupCreatedAt(bytes) !== input.expectedCreatedAt
+  )
+    throw new Error('backup changed');
   if (
     input.expectedProjectId !== undefined &&
     !isCurrentDesktopBackup(bytes, input.expectedProjectId)
@@ -115,24 +126,35 @@ function backupDayCandidates(backupRoot: string): string[] {
   );
 }
 
-function validBackupFiles(
+function backupDayFiles(
   backupRoot: string,
-  candidates: string[],
   expectedProjectId?: string,
-  verified?: { name: string; bytes: Uint8Array },
+  onFailure?: () => void,
+  verified?: { name: string; bytes: Uint8Array; candidates: string[] },
 ): string[] {
-  return candidates
+  if (!existsSync(backupRoot)) return [];
+  return (verified?.candidates ?? readdirSync(backupRoot))
     .filter((name) => {
-      const current = readFileSync(path.join(backupRoot, name));
-      // Only this save's byte-for-byte verified publication can skip a second restore.
-      // A project-specific listing always needs its own identity check.
-      if (
-        expectedProjectId === undefined &&
-        verified?.name === name &&
-        current.equals(verified.bytes)
-      )
-        return true;
-      return isCurrentDesktopBackup(current, expectedProjectId);
+      if (!DAY_FILE.test(name)) return false;
+      try {
+        const file = path.join(backupRoot, name);
+        if (lstatSync(file).isFile()) {
+          const bytes = readFileSync(file);
+          // Only reuse the verified publication within this save and without an identity filter.
+          if (
+            expectedProjectId === undefined &&
+            verified?.name === name &&
+            bytes.equals(verified.bytes)
+          )
+            return true;
+          if (isCurrentDesktopBackup(bytes, expectedProjectId)) return true;
+          if (expectedProjectId !== undefined && isCurrentDesktopBackup(bytes)) return false;
+        }
+      } catch (error) {
+        if (!onFailure) throw error;
+      }
+      onFailure?.();
+      return false;
     })
     .sort();
 }

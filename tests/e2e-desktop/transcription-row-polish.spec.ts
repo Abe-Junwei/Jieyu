@@ -233,7 +233,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           path: test.info().outputPath(`row-${locale}-${palette}-${theme}-large.png`),
         });
       }
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(body).toHaveText('naŋ kʰa ə̃ dark edited');
       const metadata = await desktopCall<{ id: string; speakerId: string }[]>(

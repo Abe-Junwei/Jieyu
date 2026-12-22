@@ -1,6 +1,7 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { QingEmpty } from '../components/QingEmpty';
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { DesktopClosedProject } from './DesktopReadEmpty';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { t, useLocale } from '../i18n';
@@ -17,7 +18,7 @@ export function DesktopCatalogPage(props: {
   if (sessionId === null) {
     return (
       <section className="desktop-project-read" data-testid="desktop-catalog-page">
-        <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
+        <DesktopClosedProject />
       </section>
     );
   }
@@ -28,7 +29,14 @@ export function DesktopCatalogPage(props: {
       </section>
     );
   }
-  return <DesktopCatalogEditor host={props.host} sessionId={sessionId} section={props.section} />;
+  return (
+    <DesktopCatalogEditor
+      key={sessionId}
+      host={props.host}
+      sessionId={sessionId}
+      section={props.section}
+    />
+  );
 }
 
 function DesktopCatalogEditor(props: {
@@ -37,7 +45,11 @@ function DesktopCatalogEditor(props: {
   section: Exclude<DesktopCatalogSection, 'structure'>;
 }) {
   const locale = useLocale();
-  const catalog = useDesktopSpeakerCatalog(props.host, props.sessionId);
+  const catalog = useDesktopSpeakerCatalog(
+    props.host,
+    props.sessionId,
+    props.section === 'orthography',
+  );
   const paths = projectLanguagePaths(catalog.languages, locale);
   const languageRef = useRef<HTMLInputElement>(null);
   const scriptRef = useRef<HTMLInputElement>(null);
@@ -50,6 +62,14 @@ function DesktopCatalogEditor(props: {
   return (
     <section className="desktop-project-read" data-testid="desktop-catalog-page">
       {catalog.error.length > 0 ? <p role="alert">{catalog.error}</p> : null}
+      {catalog.loaded &&
+        !catalog.error &&
+        props.section === 'orthography' &&
+        !catalog.orthographies.length && <QingEmpty scene="orthography" variant="catalog" copy />}
+      {catalog.loaded &&
+        !catalog.error &&
+        props.section === 'bridge' &&
+        !catalog.bridges.length && <QingEmpty scene="bridge" copy />}
       {props.section === 'language' ? (
         <div className="desktop-project-read-units">
           {catalog.languages.map((item) => (
@@ -91,6 +111,14 @@ function DesktopCatalogEditor(props: {
               aria-current={item.id === catalog.orthographyId ? 'true' : 'false'}
               onClick={() => catalog.selectOrthography(item.id)}
             >
+              {catalog.languages.length > 1 && (
+                <>
+                  {catalog.languages.find((row) => row.id === item.languageId)?.name[locale] ??
+                    catalog.languages.find((row) => row.id === item.languageId)?.name.zh ??
+                    item.languageId}{' '}
+                  ·{' '}
+                </>
+              )}
               {item.scriptTag}
             </button>
           ))}

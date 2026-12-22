@@ -45,3 +45,33 @@ it('keeps tiny coordinates editable when only the place changes after reopening'
     error: 'invalidPair',
   });
 });
+
+it.each([
+  ['2024', '2024', 'year'],
+  ['2024-2', '2024-02', 'month'],
+  ['2024-2-9', '2024-02-09', 'day'],
+  ['2024-2-29', '2024-02-29', 'day'],
+])(
+  'normalizes both endpoints for %s without altering precision',
+  (value, normalized, precision) => {
+    const draft = { ...captureDraft(null), startDate: value!, endDate: value!, range: true };
+    const date = { value: normalized, precision };
+    expect(parseCapture(draft)).toMatchObject({
+      patch: { capturePeriod: { startDate: date, endDate: date } },
+    });
+  },
+);
+it.each([
+  ['2-9', 'dateFormat'],
+  ['2024-', 'dateFormat'],
+  ['0000', 'invalidDate'],
+  ['2024-0', 'invalidDate'],
+  ['2024-2-0', 'invalidDate'],
+  ['2023-2-29', 'invalidDate'],
+  ['2024-2-30', 'invalidDate'],
+])('distinguishes invalid date %s', (value, error) => {
+  expect(parseCapture({ ...captureDraft(null), startDate: value! })).toEqual({
+    field: 'startDate',
+    error,
+  });
+});

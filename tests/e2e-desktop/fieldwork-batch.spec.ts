@@ -1,3 +1,4 @@
+import { expectFormType } from './form-typography';
 import { interruptSave } from './fieldwork-interrupt';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -76,15 +77,19 @@ if (
             operationId: randomUUID(),
           });
         }
-        const checks = page.locator('input.dashboard-batch-check');
-        const open = page.locator('button.dashboard-batch-open');
+        const checks = page.locator('input[data-dashboard-batch-check]');
+        const open = page.locator('button[data-dashboard-batch-open]');
         const dialog = page.getByRole('dialog');
         const save = dialog.getByRole('button', { name: /^(保存|Save)$/ });
         async function selectBoth() {
           await expect(checks).toHaveCount(2);
-          await expect(open).toBeDisabled();
+          await expect(open).toHaveCount(0);
           await checks.first().press('Space');
           await expect(checks.first()).toBeChecked();
+          await expect(open).toContainText('1');
+          await checks.first().press('Space');
+          await expect(open).toHaveCount(0);
+          await checks.first().check();
           await checks.last().check();
           await expect(open).toContainText('2');
           const dashboard = page.locator('.desktop-dashboard');
@@ -110,7 +115,7 @@ if (
         await expect(dialog).toBeHidden();
         await expect(open).toBeFocused();
         expect(await read('manuscript')).toEqual(initial);
-        await expect(page.locator('.dashboard-batch-check:checked')).toHaveCount(2);
+        await expect(page.locator('[data-dashboard-batch-check]:checked')).toHaveCount(2);
         await open.click();
         const people = dialog.locator('select[name=people]');
         await people.selectOption('replace');
@@ -132,12 +137,32 @@ if (
         await selectBoth();
         await people.selectOption('replace');
         await dialog.getByRole('checkbox').first().check();
-        await dialog.locator('details').last().locator('summary').click();
-        await expect(dialog.locator('details').last().locator('p')).toHaveCount(2);
-        await expect(dialog.locator('details').last().locator('p').first()).toContainText(
-          /移除角色|Remove roles/,
-        );
-        await dialog.locator('details').last().locator('p').last().scrollIntoViewIfNeeded();
+        const tables = dialog.getByRole('table');
+        const targets = dialog.locator('details').first();
+        await expect(targets).toHaveJSProperty('open', false);
+        await expect(targets.locator('summary')).toContainText('2');
+        await targets.locator('summary').press('Space');
+        await expect(targets).toHaveJSProperty('open', true);
+        await targets.locator('summary').press('Enter');
+        const impact = dialog.locator('details').last().locator('summary');
+        await expect(impact).toHaveCSS('font-weight', '600');
+        await expect(tables).toHaveCount(2);
+        await expect(impact).toContainText(/修改后摘要|Preview after editing/);
+        for (const table of await tables.all()) {
+          await expect(table.getByRole('rowheader')).toHaveCount(1);
+          await expect(table.getByRole('cell')).toHaveText(/River/);
+          await expect(table).not.toContainText(/修改前|Before|移除|Removed/);
+        }
+        await impact.press('Enter');
+        await expect(impact).toContainText('2');
+        await expect(impact).toBeFocused();
+        await expect(tables).toHaveCount(0);
+        await expect(dialog.getByText(/移除角色|Remove roles/)).toHaveCount(0);
+        await impact.press('Space');
+        await tables.last().scrollIntoViewIfNeeded();
+        await expectFormType(dialog.locator('h2.dialog-shell__title'), 'page');
+        await expectFormType(dialog.locator('.batch-form summary'), 'section');
+        await expectFormType(dialog.locator('.batch-line .dialog-field-label'), 'label');
         await capturePanelThemes(dialog, 'batch-replace');
         await page.keyboard.press('Escape');
         await dialog.getByRole('button', { name: /^(丢弃修改|Discard changes)$/ }).click();
@@ -155,13 +180,52 @@ if (
         await expect(dialog.locator('select[name=languages] option')).toHaveCount(2);
         await dialog.getByRole('checkbox').first().check();
         await dialog.locator('select[name=startDate]').selectOption('set');
-        await dialog.locator('input[name=startDate]').fill('2024-02-30');
+        const date = dialog.locator('input[name=startDate]');
+        const warning = dialog.locator('#batch-input-error');
+        await date.fill('2');
         await expect(save).toBeDisabled();
-        await dialog.locator('input[name=startDate]').fill('2024-02-29');
+        await expect(dialog.getByRole('alert')).toHaveCount(0);
+        await date.press('Tab');
+        await expect(warning).toContainText(/四位年份|Enter a year/);
+        await date.fill('2024-2-30');
+        await expect(warning).toContainText(/日期不存在|does not exist/);
+        await expect(save).toBeDisabled();
+        await capturePanelThemes(dialog, 'batch-date-error');
+        await dialog.locator('select[name=locationText]').selectOption('set');
+        await dialog.locator('input[name=locationText]').fill('North');
+        await expect(warning).toContainText(/日期不存在|does not exist/);
+        await dialog.locator('select[name=locationText]').selectOption('keep');
+        await date.fill('2024-2-29');
+        await expect(date).toHaveValue('2024-2-29');
+        await expect(warning).toHaveCount(0);
+        await expect(save).toBeEnabled();
+        await date.press('Tab');
+        await dialog.locator('select[name=endDate]').selectOption('set');
+        await expect(date).toHaveValue('2024-02-29');
+        const end = dialog.locator('input[name=endDate]');
+        await date.fill('2');
+        await expect(warning).toHaveCount(0);
+        await date.fill('2024-2-29');
+        await end.fill('2024-2-9');
+        await end.press('Tab');
+        await expect(warning).toContainText(/不能早于|cannot precede/);
+        await expect(save).toBeDisabled();
+        await dialog.locator('select[name=endDate]').selectOption('keep');
+        await expect(warning).toHaveCount(0);
         await dialog.locator('select[name=coordinates]').selectOption('set');
         await dialog.locator('input[name=latitude]').fill('0');
         await expect(save).toBeDisabled();
-        await dialog.locator('input[name=longitude]').fill('102.5');
+        const longitude = dialog.locator('input[name=longitude]');
+        await longitude.focus();
+        await expect(warning).toHaveCount(0);
+        await longitude.press('Tab');
+        await expect(warning).toContainText(/经度|longitude/);
+        await date.fill('2');
+        await expect(warning).toHaveCount(0);
+        await date.fill('2024-2-29');
+        await expect(warning).toContainText(/经度|longitude/);
+        await longitude.fill('102.5');
+        await expect(warning).toHaveCount(0);
         const field = dialog.locator('input[name=locationText]');
         await dialog.locator('select[name=locationText]').selectOption('set');
         await field.fill('North bank');
@@ -179,6 +243,7 @@ if (
         await save.click();
         const reload = dialog.getByRole('button', { name: /重新读取|Reload/i });
         await expect(reload).toBeFocused();
+        await expect(tables).toHaveCount(0);
         await expect(reload).toBeInViewport();
         await expect(dialog.getByRole('alert')).toBeInViewport();
         await expect(field).toHaveValue('North bank');
@@ -189,10 +254,12 @@ if (
         await expect(field).toHaveValue('North bank');
         await field.focus();
         await capturePanelThemes(dialog, 'batch-place');
-        const impact = dialog.locator('details').last().locator('summary');
-        await impact.click();
-        await expect(impact).toContainText(/2/);
-        await dialog.locator('details').last().locator('p').last().scrollIntoViewIfNeeded();
+        await expect(tables).toHaveCount(2);
+        await expect(
+          dialog.locator('details').last().locator('.form-disclosure-body > p'),
+        ).toContainText(/2/);
+        await expect(tables.last().getByText('North bank')).toBeVisible();
+        await tables.last().scrollIntoViewIfNeeded();
         await capturePanelThemes(dialog, 'batch-assets');
         await interruptSave(app, 'after', 'fieldwork.batch');
         await save.click();

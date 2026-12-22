@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { completeProjectCreation } from './configured-creation.fixtures';
 import { prepareManuscriptForm } from './project-flow.fixtures';
@@ -554,6 +555,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
     await stubOpenDialog(app, wavPath);
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await checkControlEdges(page.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }));
     await page.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }).click();
     await completeProjectCreation(page, app, documents, stamp);
     await prepareManuscriptForm(page);

@@ -12,13 +12,18 @@ type Props = {
   view?: string;
 };
 const running = new WeakMap<HTMLElement, Animation>();
-function read(root: HTMLElement, selector: string) {
+function read(root: HTMLElement, selector: string, captureOpacity = false) {
   const nodes = root.querySelectorAll<HTMLElement>(selector);
   if (nodes.length > 120) return null;
   const bounds = root.getBoundingClientRect();
-  return Array.from(nodes, (node) => ({ node, rect: node.getBoundingClientRect() })).filter(
-    ({ rect }) => rect.height && rect.bottom > bounds.top && rect.top < bounds.bottom,
-  );
+  return Array.from(nodes, (node) => ({
+    node,
+    rect: node.getBoundingClientRect(),
+    opacity:
+      captureOpacity && running.get(node)?.playState === 'running'
+        ? Number(getComputedStyle(node).opacity)
+        : 1,
+  })).filter(({ rect }) => rect.height && rect.bottom > bounds.top && rect.top < bounds.bottom);
 }
 type Snapshot = ReturnType<typeof read>;
 
@@ -41,7 +46,7 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
   getSnapshotBeforeUpdate(prev: Props) {
     const { root, scope, order, selector } = this.props;
     if (!root.current || !canMove() || prev.scope !== scope || order === prev.order) return null;
-    return read(root.current, selector);
+    return read(root.current, selector, !this.props.timeline && this.props.animateExit !== false);
   }
   componentDidUpdate(_prev: Props, _state: unknown, before?: Snapshot) {
     const { root, selector, timeline } = this.props;
@@ -77,7 +82,7 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
     if (timeline || this.props.animateExit === false) return;
     const removed = before.filter(({ node }) => !node.isConnected);
     if (removed.length > 6) return;
-    for (const { node, rect } of removed) {
+    for (const { node, rect, opacity } of removed) {
       const copy = exitCopy(node);
       if (!copy) continue;
       Object.assign(copy.style, {
@@ -94,7 +99,7 @@ export class MotionRows extends Component<Props, unknown, Snapshot> {
         this.exits.delete(copy);
         copy.remove();
       };
-      const animation = move(copy, [{ opacity: 1 }, { opacity: 0 }]);
+      const animation = move(copy, [{ opacity }, { opacity: 0 }]);
       if (animation) void animation.finished.then(end, end);
       else end();
     }

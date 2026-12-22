@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createDesktopClient, type HistoryScope } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { FormField } from '../components/ui/FormField';
@@ -31,6 +31,7 @@ export function DesktopOperationHistoryPanel({
   const { book } = summary;
   const jump = useDesktopHistoryJump(client, sessionId, summary, refresh);
   const { state } = jump;
+  const [steps, preview] = useState(0);
   const locked = state.kind === 'busy' || state.kind === 'unknown';
   const title = t(locale, 'app.history.title');
   const name = (id: HistoryScope) => {
@@ -114,6 +115,7 @@ export function DesktopOperationHistoryPanel({
               jump={jump}
               usable={usable}
               pending={pending}
+              preview={preview}
             />
           )}
         </>
@@ -134,7 +136,9 @@ export function DesktopOperationHistoryPanel({
               (!book
                 ? t(locale, 'app.history.loading')
                 : book.rows.length
-                  ? t(locale, 'app.history.hint')
+                  ? steps
+                    ? action(steps > 0 ? 'redo' : 'undo', Math.abs(steps))
+                    : t(locale, 'app.history.hint')
                   : !book.interruption
                     ? t(locale, 'app.history.empty')
                     : null)}

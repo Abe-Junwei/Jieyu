@@ -121,7 +121,7 @@ export class RecentProjectsStore {
       try {
         return await run();
       } finally {
-        releaseProjectLock(folder);
+        releaseProjectLock(folder, 'temporary');
       }
     };
     const next = previous.then(locked, locked);
@@ -192,7 +192,17 @@ export class RecentProjectsStore {
           ...captured,
           absolutePath,
           ...(this.registered
-            ? { backupPaths: [...new Set([...(existing?.backupPaths ?? []), absolutePath])] }
+            ? // Backup directories are keyed by the path used to open the project.
+              // A symlink and its real path share an entry, but can have separate snapshots.
+              {
+                backupPaths: [
+                  ...new Set([
+                    ...(existing?.backupPaths ?? []),
+                    path.resolve(captured.absolutePath),
+                    absolutePath,
+                  ]),
+                ],
+              }
             : {}),
         },
         ...current.entries.filter((entry) => entry.absolutePath !== absolutePath),

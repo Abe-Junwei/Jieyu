@@ -1,8 +1,8 @@
 import { capturePanelThemes } from './panel-theme-capture';
 import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { realpathSync, chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test, expect, type Page } from '@playwright/test';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
@@ -13,6 +13,7 @@ import {
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
+  restoreStartupSession,
 } from './project-flow.fixtures';
 
 const labels = {
@@ -32,7 +33,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
     if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) return;
-    const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-ui-'));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-alignment-ui-')));
     const folder = join(root, 'project');
     cpSync(seed, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
@@ -40,7 +41,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const backupDir = join(
       profile,
       'backups',
-      createHash('sha256').update(resolve(folder)).digest('hex'),
+      createHash('sha256').update(realpathSync(folder)).digest('hex'),
     );
     const text = labels[locale];
     const shot = async (page: Page, name: string) => {
@@ -51,11 +52,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     let app = await launch('source-alignment-ui', profile, undefined, undefined, locale);
     try {
       let page: Page = await app.firstWindow();
-      const open = async () => {
-        await stubFolderDialog(app, folder);
-        await rememberChosenSession(app);
-        await page.getByRole('button', { name: text.open }).click();
-        const session = await chosenSessionId(app);
+      const open = async (reopening = false) => {
+        let session: string;
+        if (reopening && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+          await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+          session = await restoreStartupSession(page);
+        } else {
+          await stubFolderDialog(app, folder);
+          await rememberChosenSession(app);
+          await page.getByRole('button', { name: text.open }).click();
+          session = await chosenSessionId(app);
+        }
         const clip = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
           (row) => row.title.und === 'Clip',
         )!;
@@ -71,18 +78,70 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(picker, 'source-alignment-media');
       await picker.getByRole('radio', { name: /take.wav/ }).check();
       await picker.getByRole('button', { name: text.change }).click();
+      // A live toast moves into the modal ahead of its footer, changing the Tab order.
+      const started = page.locator('.transcription-toast').filter({
+        hasText: locale === 'zh-CN' ? '已进入待对齐。' : 'Pending alignment started.',
+      });
+      await expect(started).toBeVisible();
       await expect(page.getByTestId('source-alignment-bar')).toBeVisible();
+      await expect(started).toHaveCount(0);
       await capturePanelThemes(page.getByTestId('source-alignment-bar'), 'source-alignment-bar');
       const cancel = page.getByTestId('source-alignment-cancel');
-      await cancel.click();
-      const actions = page.getByRole('dialog').getByRole('button');
-      await expect(actions.first()).toBeFocused();
-      await page.keyboard.press('Shift+Tab');
-      await expect(actions.last()).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(actions.first()).toBeFocused();
-      await page.keyboard.press('Escape');
-      await expect(cancel).toBeFocused();
+      // Record focus transitions without logging any project content or typed text.
+      const trace = await page.evaluateHandle(() => {
+        const events: string[] = [];
+        const record = (event: Event) => {
+          if (event instanceof KeyboardEvent && !['Tab', 'Escape'].includes(event.key)) return;
+          const el = event.target;
+          if (!(el instanceof HTMLElement)) return;
+          const key =
+            event instanceof KeyboardEvent
+              ? (event.shiftKey ? 'Shift+' : '') + event.key
+              : event.type;
+          const dialog = el.closest('[role="dialog"]');
+          const index = dialog
+            ? Array.from(dialog.querySelectorAll<HTMLElement>('button')).indexOf(el)
+            : -1;
+          events.push(
+            [
+              performance.now().toFixed(1),
+              key,
+              el.tagName,
+              dialog ? 'dialog' : 'outside',
+              index,
+              document.hasFocus(),
+            ].join(' '),
+          );
+          if (events.length > 32) events.shift();
+        };
+        const types = ['focusin', 'focusout', 'keydown'];
+        types.forEach((type) => document.addEventListener(type, record, true));
+        return {
+          events,
+          stop: () => types.forEach((type) => document.removeEventListener(type, record, true)),
+        };
+      });
+      try {
+        await cancel.click();
+        const actions = page.getByRole('dialog').getByRole('button');
+        await expect(actions).toHaveCount(2);
+        await expect(actions.first()).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(actions.last()).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(actions.first()).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(cancel).toBeFocused();
+      } catch (error) {
+        console.error(
+          'Alignment dialog focus trace',
+          await trace.evaluate(({ events }) => events).catch(() => []),
+        );
+        throw error;
+      } finally {
+        await trace.evaluate(({ stop }) => stop()).catch(() => {});
+        await trace.dispose();
+      }
       const pending = await desktopCall<SourceAlignment>(
         page,
         session,
@@ -102,7 +161,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await app.close();
       app = await launch('source-alignment-ui-reopen', profile, undefined, undefined, locale);
       page = await app.firstWindow();
-      ({ session, id } = await open());
+      ({ session, id } = await open(true));
 
       const complete = page.getByTestId('source-alignment-complete');
       await app.evaluate((host) => {
@@ -124,17 +183,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // The settings dialog exposes the backup list for the open project.
       await page.getByRole('button', { name: /^(设置|Settings)$/ }).click();
       await page.getByRole('tab', { name: /^(备份|Backups)$/ }).click();
-      await expect(page.getByRole('heading', { name: /每日备份|Daily backups/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^(备份|Backups)$/ })).toBeVisible();
       await capturePanelThemes(page.getByRole('dialog'), 'settings-backups');
-      const backupRestore = page.getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ }).first();
+      const backupRestore = page
+        .getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ })
+        .first();
       await backupRestore.click();
-      const restoreConfirm = page.getByRole('dialog', { name: /^(Restore this backup as a copy|将这份备份恢复为副本)$/ });
+      const restoreConfirm = page.getByRole('dialog', {
+        name: /^(Restore this backup\?|恢复这份备份？)$/,
+      });
       await expect(restoreConfirm).toBeVisible();
       await capturePanelThemes(restoreConfirm, 'daily-backup-copy-confirm');
       await restoreConfirm.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       await expect(restoreConfirm).toHaveCount(0);
       await expect(backupRestore).toBeFocused();
-      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/, exact: true }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Close|关闭)$/, exact: true })
+        .click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await complete.click();
 

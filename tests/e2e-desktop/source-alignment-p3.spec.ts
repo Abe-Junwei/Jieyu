@@ -1,5 +1,5 @@
 import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,7 @@ import {
   launch,
   desktopCall,
   stubFolderDialog,
+  restoreStartupSession,
   rememberChosenSession,
   chosenSessionId,
 } from './project-flow.fixtures';
@@ -34,9 +35,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     cpSync(seed, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
     const profile = join(root, 'profile');
-    const app = await launch('source-alignment-p3', profile, undefined, undefined, locale);
+    let app = await launch('source-alignment-p3', profile, undefined, undefined, locale);
     try {
-      const page: Page = await app.firstWindow();
+      let page: Page = await app.firstWindow();
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
@@ -116,13 +117,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         },
       );
       expect(outcome.status).toBe('completed');
-      const backups = await page.evaluate(
-        (s) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop
-            .listSourceAlignmentBackups!(s),
-        session,
-      );
-      expect(backups.backups.map((b) => b.operationId)).toEqual(['p3-complete']);
       expect(await desktopCall(page, session, 'units.get', { id: doomed.id })).toBeNull();
 
       await desktopCall(page, session, 'units.undo', { manuscriptId: manuscript.id });
@@ -139,30 +133,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const destination = join(root, 'restored');
       mkdirSync(destination);
       await stubFolderDialog(app, destination);
-      const restored = await page.evaluate(
-        (input) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop
-            .restoreSourceAlignmentBackup!(input.session, input.operationId),
-        { session, operationId: 'p3-complete' },
-      );
-      expect('folder' in restored).toBe(true);
-      const reopened = await page.evaluate(
-        (s) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop.openRestoredBackup!(
-            s,
-          ),
-        session,
-      );
+      await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
+      await page.getByRole('tab', { name: /^(Backups|备份)$/ }).click();
+      await page
+        .getByRole('combobox', { name: /^(Filter backup types|筛选备份类型)$/ })
+        .selectOption('source-alignment');
+      await expect(page.locator('.settings-backup')).toHaveCount(1);
+      await page.getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ }).click();
+      const confirm = page.getByRole('dialog', {
+        name: /^(Restore this backup\?|恢复这份备份？)$/,
+      });
+      await expect(confirm).toContainText('p3-complete');
+      await confirm.getByRole('button', { name: /^(Choose empty folder…|选择空文件夹…)$/ }).click();
+      await expect(page.locator('.project-center-copy')).toContainText('restored');
+      expect(await desktopCall(page, session, 'units.get', { id: doomed.id })).toBeNull();
+      await page.getByRole('button', { name: /^(Open restored copy|打开恢复的副本)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const checkCopy = async () => {
+        const active = await restoreStartupSession(page);
+        expect(existsSync(join(destination, '.jieyu.lock'))).toBe(true);
+        if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+          await expect(page.locator('.dashboard-current-project')).toContainText('restored');
+        }
+        expect(await desktopCall<Unit>(page, active, 'units.get', { id: doomed.id })).toMatchObject({
+          text: 'doomed',
+        });
+        return active;
+      };
+      expect(await checkCopy()).not.toBe(session);
+      await app.close();
+      app = await launch('source-alignment-p3-reopened', profile, undefined, undefined, locale);
+      page = await app.firstWindow();
+      const reopened = await checkCopy();
       const restoredAlignment = await desktopCall<SourceAlignment | null>(
         page,
-        reopened.sessionId,
+        reopened,
         'manuscripts.readSourceAlignment',
         { manuscriptId: manuscript.id },
       );
       expect(restoredAlignment).toMatchObject({ id: pending.id, offsetMs: -100 });
-      expect(
-        await desktopCall<Unit>(page, reopened.sessionId, 'units.get', { id: doomed.id }),
-      ).toMatchObject({ text: 'doomed' });
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

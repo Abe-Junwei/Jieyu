@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { waitFor, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
@@ -108,7 +108,7 @@ it.each([true, false])(
   'freezes explicit selection, separates checkbox and row actions, clears only after save (asset=%s)',
   (asset) => {
     const ui = render(view({ asset }));
-    expect(action('Batch edit (0)')).toBeDisabled();
+    expect(screen.queryByText(/Batch edit/)).toBeNull();
     fireEvent.click(select('B'));
     expect(open).not.toHaveBeenCalled();
     ui.rerender(view({ asset, list: true }));
@@ -139,7 +139,7 @@ it('does not carry filtered or cross-session selections', () => {
   fireEvent.click(action('Batch edit (1)'));
   ui.rerender(view({ filter: 'A', sessionId: 'other' }));
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(action('Batch edit (0)')).toBeDisabled();
+  expect(screen.queryByText(/Batch edit/)).toBeNull();
 });
 it.each(['desktopParticipantsEnabled', 'desktopFieldworkPanelsEnabled'])(
   'hides batch actions with %s disabled',
@@ -156,10 +156,18 @@ it('clears a stale selection together and tells the user to select again', () =>
   fireEvent.click(select('A'));
   fireEvent.click(select('B'));
   ui.rerender(view({ rows: ['B'] }));
-  expect(action('Batch edit (0)')).toBeDisabled();
+  expect(screen.queryByText(/Batch edit/)).toBeNull();
   expect(select('B')).not.toBeChecked();
   expect(screen.getByRole('status')).toBeVisible();
   fireEvent.click(select('B'));
   expect(screen.queryByRole('status')).toBeNull();
   expect(action('Batch edit (1)')).toBeEnabled();
+});
+
+it('returns focus to the list when a focused action disappears', async () => {
+  const ui = render(view());
+  fireEvent.click(select('B'));
+  action('Batch edit (1)').focus();
+  ui.rerender(view({ filter: 'reset' }));
+  await waitFor(() => expect(select('B')).toHaveFocus());
 });

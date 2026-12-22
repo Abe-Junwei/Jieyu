@@ -1,28 +1,13 @@
 import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
-import { DesktopHistoryEntry } from './DesktopHistoryEntry';
-import { featureFlags } from '../ai/config/featureFlags';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 import type { Locale } from '../i18n';
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import type { TextSaveResult } from '../desktop/desktopTextDraft';
-import type { useDesktopTranscriptionMediaController } from './useDesktopTranscriptionMediaController';
 import { DesktopTranscriptionStatusBar } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
 import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
 
 export function DesktopTranscriptionFeedback(props: {
   locale: Locale;
-  host: DesktopReadHost;
-  read: Pick<
-    ReturnType<typeof useDesktopProjectReadController>,
-    'sessionId' | 'historyManuscriptId' | 'refresh'
-  >;
-  playback: Pick<
-    ReturnType<typeof useDesktopTranscriptionMediaController>,
-    'isPlaying' | 'togglePlayback'
-  >;
-  prepareHistory: (show: () => void) => void;
   draft: ReturnType<typeof useDesktopDraftGuard>;
   outcome: TextSaveResult | undefined;
   manuscriptId: string | null;
@@ -31,25 +16,7 @@ export function DesktopTranscriptionFeedback(props: {
   selectedCount: number;
   hint: string | null;
 }) {
-  const { locale, draft, outcome, host, read, playback, prepareHistory } = props;
-  const historyId = props.manuscriptId ?? read.historyManuscriptId;
-  const historyEntry =
-    featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && historyId ? (
-      <DesktopHistoryEntry
-        key={read.sessionId}
-        host={host}
-        sessionId={read.sessionId}
-        scopeId={`manuscript/${historyId}`}
-        prepare={(show) =>
-          prepareHistory(() => {
-            if (playback.isPlaying) playback.togglePlayback();
-            show();
-          })
-        }
-        refresh={read.refresh}
-      />
-    ) : null;
-
+  const { locale, draft, outcome } = props;
   const pending = useDraftSelector(draft.source, () => draft.pending);
   const saving = useDraftSelector(draft.source, () => draft.saving);
   const status = saving
@@ -65,7 +32,7 @@ export function DesktopTranscriptionFeedback(props: {
             : 'saved';
   return (
     <>
-      {props.manuscriptId || historyEntry ? (
+      {props.manuscriptId ? (
         <DesktopTranscriptionStatusBar
           locale={locale}
           status={status}
@@ -73,7 +40,6 @@ export function DesktopTranscriptionFeedback(props: {
           total={props.total}
           selectedCount={props.selectedCount}
           hint={props.hint}
-          endAction={historyEntry}
           onRetry={() => void draft.commit()}
         />
       ) : null}

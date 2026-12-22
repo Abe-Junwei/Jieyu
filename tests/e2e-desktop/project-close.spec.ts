@@ -1,11 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { mkdtempSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  existsSync,
+  rmSync,
+  renameSync,
+  rmdirSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 
@@ -39,8 +47,8 @@ if (
         const panel = page.locator('.project-close-dialog');
         const name = page.locator('.info-workspace #metadata-name');
         const edit = async () => {
-          await current
-            .locator('.dashboard-project-more:not(.dashboard-opened-project-menu)')
+          await page
+            .getByRole('button', { name: zh ? '项目信息' : 'Project details', exact: true })
             .click();
           await expect(name).toBeVisible();
         };
@@ -141,6 +149,7 @@ if (
         await usage.click();
         const groups = page.locator('.directory-groups');
         const count = groups.locator('input[name=speaker_count_l1]');
+        await groups.locator('#observation-population').click();
         await count.fill('200');
         await close();
         await action(zh ? '保存并关闭' : 'Save and close').click();
@@ -165,7 +174,7 @@ if (
         await edit();
         await usage.click();
         await expect(table).toContainText('200');
-        if (process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1') {
+        if (participantsEnabled) {
           const people = page.locator('#project-info-people-tab');
           await people.click();
           const alias = page
@@ -246,9 +255,7 @@ if (
         await action(zh ? '放弃并关闭' : 'Discard and close').click();
         await expect(panel).toBeHidden();
         await expect(page.locator('.desktop-recent-projects')).toBeVisible();
-        await expect(
-          page.locator('.desktop-recent-projects [data-open-project]'),
-        ).toBeFocused();
+        await expect(page.locator('.desktop-recent-projects [data-open-project]')).toBeFocused();
         await win.evaluate((w) => w.setContentSize(1440, 900));
         await app.close();
         app = await start();
@@ -272,3 +279,84 @@ if (
         rmSync(root, { recursive: true, force: true });
       }
     });
+
+if (
+  process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED === '1' &&
+  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  projectInfoLayout
+)
+  test('project close workflow retries after window recreation', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-release-'));
+    const parent = join(root, 'projects');
+    mkdirSync(parent);
+    const app = await launch('project-release', join(root, 'profile'));
+    try {
+      let page = await app.firstWindow();
+      await createParticipantProject(app, page, parent, false);
+      const folder = join(
+        parent,
+        readdirSync(parent).find((f) => existsSync(join(parent, f, 'project.sqlite')))!,
+      );
+      const id = await restoreStartupSession(page);
+      const lock = join(folder, '.jieyu.lock');
+      const owner = join(lock, 'owner');
+      // Make the token unreadable during release, then restore the exact same token.
+      renameSync(owner, owner + '.saved');
+      mkdirSync(owner);
+      try {
+        const receipt = await page.evaluate((sessionId) => {
+          const host = (
+            window as unknown as {
+              jieyuDesktop: {
+                closeProjectSession(id: string, allowHistory: boolean): Promise<unknown>;
+              };
+            }
+          ).jieyuDesktop;
+          return host.closeProjectSession(sessionId, true);
+        }, id);
+        expect(receipt).toEqual({ state: 'partial' });
+      } finally {
+        rmdirSync(owner);
+        renameSync(owner + '.saved', owner);
+      }
+      if (process.platform === 'darwin') {
+        const closed = page.waitForEvent('close');
+        await (await app.browserWindow(page)).evaluate((win) => win.close());
+        await closed;
+        const opened = app.waitForEvent('window');
+        await app.evaluate((electron) =>
+          (electron as { app: NodeJS.EventEmitter }).app.emit('activate'),
+        );
+        page = await opened;
+      } else {
+        await page.reload();
+      }
+      const retry = page.getByRole('button', { name: 'Retry release' });
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Shift');
+      await capturePanelThemes(page.getByRole('dialog'), 'project-release-retry', {
+        target: retry,
+        inset: false,
+      });
+      expect(existsSync(lock)).toBe(true);
+      await retry.click();
+      await expect(retry).toBeHidden();
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1440, 900));
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1440);
+      const pane = page.locator('.app-side-pane');
+      await expect(pane).toHaveCount(1);
+      await expect(pane).not.toHaveAttribute('tabindex', '-1');
+      const toggle = page.locator('.app-left-rail-pane-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+      await expect(pane).toHaveAttribute('aria-hidden', 'false');
+      const recent = page.locator('.dashboard-recent-section .dashboard-project-name');
+      await expect(recent).toContainText('Fieldwork');
+      expect(existsSync(lock)).toBe(false);
+      await recent.click();
+      await expect(page.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+      expect(await restoreStartupSession(page)).not.toBe(id);
+    } finally {
+      await app.close().catch(() => {});
+      rmSync(root, { recursive: true, force: true });
+    }
+  });

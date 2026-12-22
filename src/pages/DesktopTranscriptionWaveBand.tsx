@@ -119,7 +119,7 @@ export function DesktopTranscriptionWaveBand({
     return peak || 1;
   }, [waveformData]);
   const rulerDuration = playback.duration > 0 ? playback.duration : laneDuration(0, units);
-  const waveHeights = getWaveformDisplayHeights(224, displayMode);
+  const waveHeights = getWaveformDisplayHeights(playback.waveformHeight, displayMode);
   return (
     <>
       <div className="desktop-tx-waveband">

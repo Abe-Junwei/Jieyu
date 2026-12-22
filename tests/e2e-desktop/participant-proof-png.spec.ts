@@ -1,5 +1,5 @@
-import { createParticipantProject } from './participant-project';
-import { projectInfoLayout } from './fieldwork-flags';
+import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
+import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -14,11 +14,7 @@ import {
 } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
-if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
-) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant project PNG ${locale}`, async () => {
       const zh = locale === 'zh-CN';
@@ -98,8 +94,8 @@ if (
         };
         await inspect(0, false);
         const people = async () => {
-          await page.getByRole('button', { name: /^(编辑项目|Edit project) Fieldwork$/ }).click();
-          await page.locator('#project-info-people-tab').click();
+          await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
+          await chooseProjectInfoTab(page, 'people');
           await expect(content).toBeVisible();
         };
         const content = page.locator('.participant-content');

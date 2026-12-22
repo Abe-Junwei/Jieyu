@@ -57,7 +57,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
       });
     }
     ids.push((await call<{ id: string }>('units.create', { layerId, startMs: 1000, endMs: 1500, text: '一起散步。' })).id);
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const card = (id: string) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${id}"]`).first();
     await expect(card(ids[0]!)).toContainText('今天');

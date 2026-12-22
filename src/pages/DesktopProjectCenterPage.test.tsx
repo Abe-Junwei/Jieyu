@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QingEmptyContext } from '../components/QingEmpty';
 import { beforeAll, afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CenterSnapshot } from '../desktop/projectCenterTypes';
 import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
+import { SettingsBackupList } from './DesktopSettingsBackups';
 import { centerBackupTime } from './DesktopProjectCenterItems';
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(cleanup);
@@ -63,11 +65,11 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
   render(
     <LocaleProvider locale="en-US">
       <MemoryRouter>
-        <DesktopProjectCenterPage host={host} tool="backups" onOpened={() => undefined} />
+        <SettingsBackupList host={host} onClose={() => undefined} />
       </MemoryRouter>
     </LocaleProvider>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Restore…' }));
+  const restore = await screen.findByRole('button', { name: 'Restore as a copy' });
   const filterOptions = within(
     screen.getByRole('combobox', { name: 'Filter projects' }),
   ).getAllByRole('option');
@@ -75,7 +77,7 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
     'All projects',
     'Field project',
   ]);
-  expect(screen.queryByText('All registered projects')).toBeNull();
+  fireEvent.click(restore);
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Choose empty folder…' }),
   );
@@ -108,4 +110,50 @@ it('labels actual snapshot generation time with seconds and explains old missing
   expect(centerBackupTime({ ...item, createdAt: null }, 'en-US')).toBe(
     '2026-12-05 · Exact creation time unavailable',
   );
+});
+
+it.each([
+  ['recycle', 'trash'],
+  ['backups', 'backup'],
+] as const)('keeps the project filter reversible for empty Qing %s', async (tool, scene) => {
+  const snapshot: CenterSnapshot = {
+    projects: [
+      {
+        key: 'source',
+        projectId: 'p',
+        location: '/field/project',
+        title: { und: 'Field project' },
+        status: 'ready',
+        backupStatus: 'ready',
+        deleted: [],
+        backups: [],
+      },
+    ],
+  };
+  const host: DesktopReadHost = {
+    projectReadEnabled: true,
+    chooseDesktopFolder: async () => ({ cancelled: true }),
+    desktopCall: async () => null,
+    desktopMediaUrl: async () => ({ url: '' }),
+    projectCenter: async () => ({ status: 'listed', snapshot }),
+  };
+  const { container } = render(
+    <LocaleProvider locale="en-US">
+      <MemoryRouter>
+        <QingEmptyContext.Provider value={true}>
+          {tool === 'backups' ? (
+            <SettingsBackupList host={host} onClose={() => undefined} />
+          ) : (
+            <DesktopProjectCenterPage host={host} tool={tool} onOpened={() => undefined} />
+          )}
+        </QingEmptyContext.Provider>
+      </MemoryRouter>
+    </LocaleProvider>,
+  );
+  await screen.findByRole('option', { name: 'Field project' });
+  const filter = screen.getByRole('combobox', { name: 'Filter projects' });
+  expect(container.querySelector('[data-qing-empty]')).toHaveAttribute('data-qing-empty', scene);
+  fireEvent.change(filter, { target: { value: 'source' } });
+  fireEvent.click(screen.getByRole('button', { name: 'View all projects' }));
+  expect(filter).toHaveValue('');
 });

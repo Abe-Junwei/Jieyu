@@ -14,7 +14,7 @@ export function DesktopAssetSensitivity({
   const sharedOnly = people === 0 && value?.linkedElsewhere;
   if (mode === 'uses' && people === 0)
     return <p>{t(locale, sharedOnly ? 'app.assets.otherUse' : 'app.assets.retainedUse')}</p>;
-  if (mode === 'card' && !value) return null;
+  if (!value) return null;
   const consent = t(locale, 'app.assets.consent');
   return (
     <section className="desktop-asset-use-group">
@@ -23,10 +23,9 @@ export function DesktopAssetSensitivity({
       ) : (
         <>
           {mode === 'info' && (
-            <h3 className="dashboard-info-note">{t(locale, 'app.assets.sensitivity')}</h3>
+            <span className="dialog-field-label">{t(locale, 'app.assets.sensitivity')}</span>
           )}
           <div className="desktop-asset-labels">
-            {!value && t(locale, 'app.assets.noSensitivity')}
             {people != null && (
               <>
                 <span>{consent}</span>

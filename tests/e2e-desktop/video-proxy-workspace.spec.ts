@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -36,7 +37,7 @@ async function openTranscript(page: Page) {
 }
 
 async function openFromHome(page: Page) {
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Project', exact: true }).click();
   await page.getByRole('tab', { name: 'Transcripts', exact: true }).click();
   await page
     .getByRole('button', { name: /^Proxy transcript/ })
@@ -497,14 +498,23 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         }
         const restored = join(root, 'restored');
         if (codec === 'prores') {
+          mkdirSync(restored);
           await stubFolderDialog(app, restored);
-          await page.evaluate(async (id) => {
+          await page.evaluate(async () => {
             const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
               .jieyuDesktop;
-            const { days } = await host.listDailyBackups(id);
-            if (!days[0]) throw new Error('daily backup missing');
-            await host.restoreDailyBackup(id, days[0]);
-          }, session);
+            const list = await host.projectCenter({ action: 'list', scope: 'backups' });
+            if (list.status !== 'listed') throw new Error('missing backup list');
+            const project = list.snapshot.projects[0];
+            const backup = project?.backups.find((item) => item.backupType === 'daily');
+            if (!project || !backup) throw new Error('daily backup missing');
+            const result = await host.projectCenter({
+              action: 'restore-backup',
+              projectKey: project.key,
+              backupId: backup.id,
+            });
+            if (result.status !== 'restored') throw new Error('daily restore failed');
+          });
           expect(existsSync(join(restored, 'media', original))).toBe(false);
         }
         if (codec === 'prores') {

@@ -1,8 +1,9 @@
+import { checkControlEdges } from './control-edges';
 import { test, expect, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchManualApp, openManualWorkspace } from './manual-support';
+import { launchManualApp, openManualWorkspace, stubOpenDialog } from './manual-support';
 
 type FaultMode = 'none' | 'before' | 'unknown';
 
@@ -90,9 +91,13 @@ for (const scenario of [
       await expect(input).toHaveValue(scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A');
       // desktop-selector-locale: leaving a failed zh-CN draft opens the real DOM confirmation.
       // desktop-selector-locale: actual zh-CN sidebar destination.
+      const more = page.locator('.app-left-rail-primary button[aria-controls="desktop-rail-extra"]');
+      if (await more.isVisible()) await more.click();
+      // desktop-selector-locale: the workspace uses zh-CN.
       await page.getByRole('link', { name: '词典', exact: true }).click();
       // desktop-selector-locale: the actual zh-CN leave confirmation title.
       const leaveDialog = page.getByRole('dialog', { name: '正文还没保存' });
+      await checkControlEdges(leaveDialog.getByRole('button', { name: /^(Stay here|留在这里)$/ }));
       await expect(leaveDialog).toBeVisible({ timeout: 5000 });
       // desktop-selector-locale: contextual guide must preserve the existing confirmation and draft.
       await leaveDialog.getByRole('button', { name: '查看说明', exact: true }).click();
@@ -121,6 +126,8 @@ for (const scenario of [
         await expect(card).toHaveAttribute('title', 'two');
       }
       // desktop-selector-locale: retry the same sidebar destination after staying.
+      if (await more.isVisible()) await more.click();
+      // desktop-selector-locale: the workspace uses zh-CN.
       await page.getByRole('link', { name: '词典', exact: true }).click();
       await expect(leaveDialog).toBeVisible();
       if (scenario.mode === 'unknown') {
@@ -154,3 +161,52 @@ for (const scenario of [
     }
   });
 }
+
+test('opening a backup copy lets the transcription draft guard stay or discard', async () => {
+  const source = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-copy-guard-'));
+  const folder = join(root, 'original');
+  cpSync(source, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launchManualApp('en-US');
+  try {
+    const page = await app.firstWindow();
+    if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+      await stubOpenDialog(app, folder);
+      await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
+      await expect(page.locator('.dashboard-item').first()).toBeVisible();
+      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    } else {
+      await openManualWorkspace(app, folder);
+    }
+    const id = await page.locator('.timeline-annotation[title="two"]').first().getAttribute('data-unit-id');
+    const card = page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+    await card.click();
+    await card.click();
+    const input = card.locator('.timeline-annotation-input');
+    await setFault(app, 'before');
+    await input.fill('keep this transcription');
+    await expect.poll(async () => (await faultState(app)).writes).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Backups', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore as a copy', exact: true }).click();
+    const destination = mkdtempSync(join(root, 'copy-'));
+    await stubOpenDialog(app, destination);
+    await page.getByRole('button', { name: 'Choose empty folder…', exact: true }).click();
+    const open = page.getByRole('button', { name: 'Open restored copy', exact: true });
+    await open.click();
+    const guard = page.locator('.desktop-draft-leave');
+    await expect(guard).toBeVisible();
+    await guard.getByRole('button', { name: 'Stay here' }).click({ timeout: 5000 });
+    await expect(guard).toBeHidden();
+    await expect(input).toHaveValue('keep this transcription');
+    await open.click();
+    await guard.getByRole('button', { name: 'Discard this edit' }).click({ timeout: 5000 });
+    await expect(open).toBeHidden();
+    await expect(page.getByTestId('desktop-transcription-workspace')).toBeHidden();
+  } finally {
+    await setFault(app, 'none');
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

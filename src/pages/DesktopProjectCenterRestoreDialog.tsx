@@ -103,7 +103,13 @@ export function DesktopProjectCenterRestoreDialog({
               </strong>
               {backup && (
                 <p>
-                  {centerBackupTime(confirm.item, locale)} · {t(locale, 'app.center.kind.backup')}
+                  {centerBackupTime(confirm.item, locale)} ·{' '}
+                  {t(
+                    locale,
+                    confirm.item.backupType === 'source-alignment'
+                      ? 'app.desktopRead.backupPreOpTitle'
+                      : 'app.desktopRead.backupTitle',
+                  )}
                 </p>
               )}
               <p>
@@ -114,6 +120,14 @@ export function DesktopProjectCenterRestoreDialog({
               <p className="project-center-location" title={confirm.project.location}>
                 {confirm.project.location}
               </p>
+              {backup && confirm.item.backupLocation && (
+                <p className="project-center-location">
+                  {tf(locale, 'app.center.backupLocation', { path: confirm.item.backupLocation })}
+                </p>
+              )}
+              {confirm.item.backupType === 'source-alignment' && (
+                <p>{t(locale, 'app.center.retention')}</p>
+              )}
             </div>
             <p className="project-center-confirm-hint">
               {t(

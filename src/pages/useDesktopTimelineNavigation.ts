@@ -11,7 +11,6 @@ import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLanePr
 import type { LayerTreeRow } from './desktopTranscriptionLayerTree';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
 import { textKey } from './desktopTranscriptionTextKey';
-
 import type { TimelineNavigation } from './desktopTimelineNavigation';
 export type { TimelineNavigation } from './desktopTimelineNavigation';
 export function useDesktopTimelineNavigation(
@@ -27,7 +26,7 @@ export function useDesktopTimelineNavigation(
     openEdit: (card: LayerCardRef, text: string, current: () => boolean) => void;
     stop: () => void;
   },
-): TimelineNavigation {
+) {
   const enabled = !props.paired;
   const { projectUnits, layers, units, layerId, duration, hasAudio } = props;
   const includePoints =
@@ -269,6 +268,7 @@ export function useDesktopTimelineNavigation(
     const card = lookup.get(textKey(layer, id));
     if (!card || (entryOnly && entry !== card)) return;
     return {
+      'data-timeline-target': '',
       tabIndex: entry === card ? 0 : -1,
       'aria-description': timelineDescription(props, card, current === card),
       onBlur: () => {
@@ -293,5 +293,8 @@ export function useDesktopTimelineNavigation(
     if (target) move(target, false, false, 'browse');
   };
   navigate.pendingEntry = entry?.pending ? entry : undefined;
-  return navigate;
+  // Shared IDs do not imply shared visibility. Extend in the same order as keyboard navigation.
+  const rowUnits = (id: string) =>
+    rows.find((row) => row[0]?.layerId === id)?.map((card) => card.unit);
+  return { navigation: navigate, rowUnits };
 }

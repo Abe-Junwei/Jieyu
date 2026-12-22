@@ -1,8 +1,10 @@
+import { participantsEnabled } from './fieldwork-flags';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page, type Locator, type ElectronApplication } from '@playwright/test';
 import {
+  expandContextPane,
   openWaveformZoom,
   chosenSessionId,
   clipLayer,
@@ -95,7 +97,7 @@ type Row = {
 };
 const enabled =
   process.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1' &&
+  participantsEnabled &&
   process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED === '1';
 if (enabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
@@ -322,7 +324,10 @@ if (enabled)
         const confirm = view.getByRole('button', { name: /^(确认改派|Confirm reassignment)$/ });
         await expect(confirm).toBeVisible();
         await capturePanelThemes(conflict, 'interlocutor-reassign');
+        // The portal can paint before the focus trap starts handling Escape.
+        await expect(conflict.getByRole('button', { name: /^(取消|Cancel)$/ })).toBeFocused();
         await view.keyboard.press('Escape');
+        await expect(conflict).toBeHidden();
         await check(0, [ada]);
         await expect(entry(ada)).toBeFocused();
         await entry(ada).click();
@@ -438,6 +443,13 @@ if (enabled)
         await expect(entry(ada)).toHaveAttribute('aria-disabled', 'true');
         await expect(entry(ada)).toBeChecked();
         await dismiss();
+        // The injected roster failure leaves a persistent alert over the narrow preview.
+        const alert = view.locator('.transcription-toast.toast-error');
+        if (await alert.isVisible()) {
+          await expect(alert).toContainText(/层操作没有完成|The layer change did not finish/i);
+          await alert.locator('.transcription-toast-close').click();
+          await expect(alert).toBeHidden();
+        }
         await inspectTimeline(view, card(0), pair);
         await open(1, true);
         await picker.getByRole('menuitem', { name: /^(管理参与者|Manage participants)$/ }).click();
@@ -494,6 +506,7 @@ if (enabled)
         await expect(preview).toContainText('Ada');
         await capturePanelThemes(preview, 'interlocutor-preview');
         await view.setViewportSize({ width: 800, height: 600 });
+        await expandContextPane(view);
         await back.click();
         await expect(workspace.locator('.participant-content h2')).toContainText('Ada');
         await expect(workspace.locator('.participant-content')).toBeVisible();
@@ -562,6 +575,10 @@ async function inspectTimeline(page: Page, first: Locator, pair: Locator) {
   await capturePanelThemes(ruler, 'timeline-ruler');
   await page.setViewportSize({ width: 800, height: 600 });
   await setFontScale(page, 140);
+  // Restore the layer header to exercise the compact person preview at this width.
+  const header = ruler.locator('.desktop-tx-header-fold');
+  if ((await header.getAttribute('aria-expanded')) === 'false') await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
   await check(38);
   await page.screenshot({ path: test.info().outputPath('timeline-narrow.png') });
   await expect(pair.locator('[data-person-role="speaker"]')).toBeHidden();

@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import type Database from 'better-sqlite3';
 import { assetContentFile, previewFormat, type AssetContentFile } from './projectAssetContent';
-import { assetMime } from './projectAssetCandidates';
+import { allowsAssetOrthography } from '../../desktop/assetLanguagePolicy';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 
 export interface PackageFiles {
@@ -16,17 +16,7 @@ export function assertSchemeAllowed(
   mode: 'write' | 'inspect' | 'verified' = 'write',
 ) {
   const kind = source === undefined ? null : previewFormat(source, file.mimeType).previewKind;
-  // Media descriptors use "audio" for both audio and video. A missing original
-  // (JYT or a proxy-only backup) cannot establish a container's track types.
-  const audioHint =
-    file.mimeType.toLowerCase().startsWith('audio/') ||
-    (file.file.kind === 'media'
-      ? assetMime(file.filename ?? '').startsWith('audio/')
-      : file.kind === 'audio');
-  if (
-    kind === 'audio' ||
-    (kind !== 'video' && (audioHint || (mode === 'write' && file.file.kind === 'media')))
-  ) {
+  if (!allowsAssetOrthography({ ...file, previewKind: kind })) {
     // A damaged replacement cannot classify the registered original. Only hash
     // on a possible rejection. Package bytes have already passed digest checks.
     if (
@@ -37,7 +27,7 @@ export function assertSchemeAllowed(
       assertSchemeAllowed(file, undefined, 'inspect');
       return;
     }
-    throw Error('audio does not accept orthography');
+    throw Error('audio or video does not accept orthography');
   }
 }
 

@@ -34,7 +34,7 @@ npm run docs:preview
 
 ## 加一页
 
-1. 在 `src/` 新增 Markdown（英文占位放在 `src/en/`）。
+1. 在 `src/` 新增 Markdown（英文页面放在 `src/en/`）。
 2. 在 `guide.json` 登记稳定 ID、源文件、文章状态和关联场景；导航由清单生成。草稿只在开发预览中可见，不进入交付构建。boundary 文章须在 H1 后紧接 `::: info 适用范围`（英文页用 `Scope`），写明已核对与未核对的部分；缺少时 `guide:check` 失败。
 3. 再跑一次 `npm run docs:build`。
 
@@ -126,7 +126,7 @@ npm --prefix user-guide run docs:build:print
 npm --prefix user-guide run guide:pdf
 ```
 
-打印版使用同一 `guide.json` 可用文章与 Markdown 渲染结果，当前仅收录中文，英文占位与 draft 不进入 PDF。输出在 `.vitepress/dist/print/`：自包含 `index.html`、`jieyu-user-guide.pdf`、`build-info.json` 与字体许可。它是独立构建产物，尚不随应用打包，也不自动发布。
+打印版使用同一 `guide.json` 可用文章与 Markdown 渲染结果，当前仅收录中文，英文页与 draft 不进入 PDF。输出在 `.vitepress/dist/print/`：自包含 `index.html`、`jieyu-user-guide.pdf`、`build-info.json` 与字体许可。它是独立构建产物，尚不随应用打包，也不自动发布。
 跨文章 ID 加稳定前缀、内部链接改为 PDF 内部目的地；段落、表格、提醒与短小节使用打印分页规则。构建检查字体加载、断链、坏图和横向溢出；实际发行前仍需逐页渲染目检。
 
 字体使用 Google Fonts 官方 Noto Sans SC，锁定到脚本中的提交与 SHA-256，OFL-1.1 许可同时保留。首次构建下载约 17.8 MB 字体到忽略的 `.vitepress/cache/pdf-fonts/`，后续可断网复用经摘要校验的缓存；不进入 npm 依赖或桌面应用包。更新字体需同时复核来源、摘要、许可、导出体积与中文渲染。
@@ -150,7 +150,7 @@ PDF 由既有 Playwright/Chromium 打印同一份 HTML，记录浏览器版本�
 
 ### 转写内容维护
 
-桌面转写按任务拆成短主题：`transcription-workspace.md`（打开、播放、底栏、快捷键、缩放、粘贴与录音关联）、`transcription-layers.md`（层与显示）、`transcription-segments.md`（边界、拆分、合并、补时间）、`transcription-time.md`（口头翻译与时间点）、`transcription-extended.md`（批量编辑版本中的多选、说话人指派、确信、备注和多段合并；「句段」搜索与筛选默认可用，步骤也在这一篇）。侧栏顺序以 `guide.json` 的 `navigation` 为准，不按 `articles` 数组的历史先后。批量编辑默认关闭。播放滚屏默认可用，已关联录音时播放栏默认显示剪刀按钮；不以测试关掉这两项来写成全体用户都没有入口。默认要写出「关闭」「翻页」「居中」和设置「播放」页；只有明确关闭播放滚屏时，才没有「播放」页。扩展编辑保留 boundary 和适用条件。无录音建稿、待对齐补时间写在对应短主题里，不放进扩展编辑。`settings.md` 仍是草稿，不进导航；已发布的快捷键步骤在转写工作区。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。相关场景登记在 `guide.json`。功能切片收尾应列出已更新文章或无需修改的具体理由；提醒通过与正文存在都不能代替实际操作验证。
+桌面转写按任务拆成短主题：`transcription-workspace.md`（打开、播放、底栏、快捷键、缩放、粘贴与录音关联）、`transcription-layers.md`（层与显示）、`transcription-segments.md`（边界、拆分、合并、补时间）、`transcription-time.md`（口头翻译与时间点）、`transcription-extended.md`（批量编辑版本中的多选、说话人指派、确信、备注和多段合并；「句段」搜索与筛选默认可用，步骤也在这一篇）。侧栏顺序以 `guide.json` 的 `navigation` 为准，不按 `articles` 数组的历史先后。批量编辑默认关闭。播放滚屏默认可用，已关联录音时播放栏默认显示剪刀按钮；不以测试关掉这两项来写成全体用户都没有入口。滚屏模式在波形左侧切换。设置分为界面、快捷键和备份。扩展编辑保留 boundary 和适用条件。无录音建稿、待对齐补时间写在对应短主题里，不放进扩展编辑。`settings.md` 与 `en/settings.md` 为中英文对照草稿，不进导航；已发布的快捷键步骤在转写工作区。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。相关场景登记在 `guide.json`。功能切片收尾应列出已更新文章或无需修改的具体理由；提醒通过与正文存在都不能代替实际操作验证。
 
 ### 视觉教学截图与图解
 

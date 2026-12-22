@@ -1,3 +1,4 @@
+import { allowsAssetOrthography } from '../../desktop/assetLanguagePolicy';
 import { zipSync, unzipSync, strFromU8, strToU8 } from 'fflate';
 import { readExistingProjectIdentity } from './openProject';
 import {
@@ -548,8 +549,8 @@ it.each([
   ['audio', webmTracks(2)],
   ['video', webmTracks(1, 2)],
 ] as const)(
-  'checks the actual %s tracks before accepting a scheme and reopens the binding',
-  async (kind, bytes) => {
+  'rejects schemes on %s tracks and reopens a language-only binding',
+  async (_kind, bytes) => {
     const f = await fixture(bytes, 'sample.webm');
     declareFixtureRoles(f.db);
     const languageId = 'synthetic-fixture-language';
@@ -572,13 +573,10 @@ it.each([
         operationId: randomUUID(),
         patch: { languages: [{ languageId, orthographyId }], capturePeriod: { startTime: '09' } },
       });
-    if (kind === 'audio') {
-      expect(() => bind(scheme.id)).toThrow('audio');
-      expect(read()).toEqual(f.saved);
-    }
-    const expected = kind === 'video' ? scheme.id : null;
-    const saved = bind(expected);
-    expect(saved.languages).toEqual([{ languageId, orthographyId: expected }]);
+    expect(() => bind(scheme.id)).toThrow(/audio|video/);
+    expect(read()).toEqual(f.saved);
+    const saved = bind(null);
+    expect(saved.languages).toEqual([{ languageId, orthographyId: null }]);
     expect(read()).toEqual(saved);
     f.call('reopen');
     expect(read()).toEqual(saved);
@@ -607,8 +605,9 @@ it.each([
     ),
   ],
   ['webm', webmTracks(2)],
+  ['webm', webmTracks(1, 2)],
 ] as const)(
-  'rejects audio-only %s schemes at reopen, export and backup installation',
+  'rejects audio and video %s schemes at reopen, export and backup installation',
   async (ext, bytes) => {
     const f = await fixture(bytes, 'sound.' + ext);
     declareFixtureRoles(f.db);
@@ -632,22 +631,22 @@ it.each([
     roots.push(target);
     const bad = tamper(exportDesktopJym(f.db, f.folder, 'backup'));
     expect(isCurrentDesktopBackup(bad)).toBe(false);
-    expect(() => importDesktopJym(target, bad)).toThrow('audio');
+    expect(() => importDesktopJym(target, bad)).toThrow(/audio|video/);
     expect(readdirSync(target)).toEqual([]);
     if (ext === 'wav') {
       const jyt = tamper(exportDesktopJyt(f.db));
-      expect(() => importDesktopJyt(target, jyt)).toThrow('audio');
+      expect(() => importDesktopJyt(target, jyt)).toThrow(/audio|video/);
       expect(readdirSync(target)).toEqual([]);
     }
     f.db
       .prepare('INSERT INTO fieldwork_asset_languages VALUES (?,?,?)')
       .run(assetId, languageId, scheme.id);
-    expect(() => exportDesktopJym(f.db, f.folder, 'backup')).toThrow('audio');
+    expect(() => exportDesktopJym(f.db, f.folder, 'backup')).toThrow(/audio|video/);
     resetDesktopSessions();
     const file = join(f.folder, 'project.sqlite');
     const before = readFileSync(file);
-    expect(() => readExistingProjectIdentity(f.folder)).toThrow('audio');
-    expect(() => openDesktopSession(f.folder, [f.folder])).toThrow('audio');
+    expect(() => readExistingProjectIdentity(f.folder)).toThrow(/audio|video/);
+    expect(() => openDesktopSession(f.folder, [f.folder])).toThrow(/audio|video/);
     expect(readFileSync(file).equals(before)).toBe(true);
   },
 );
@@ -655,7 +654,7 @@ it.each([
 it.each([
   ['audio', webmTracks(2)],
   ['video', webmTracks(1, 2)],
-] as const)('checks %s track on reconnect after a metadata-only import', async (kind, bytes) => {
+] as const)('checks %s track on reconnect after a metadata-only import', async (_kind, bytes) => {
   const f = await fixture(bytes, 'original.webm');
   declareFixtureRoles(f.db);
   const languageId = 'synthetic-fixture-language';
@@ -668,6 +667,9 @@ it.each([
   const assetId = f.saved.asset.id;
   const files = unzipSync(exportDesktopJyt(f.db));
   const data = JSON.parse(strFromU8(files['data/project.json']!));
+  // A metadata-only exchange with unclassified attachment bytes must be checked on reconnect.
+  data.tables.attachment_files[0].mime_type = 'application/octet-stream';
+  data.tables.attachment_files[0].kind = 'other';
   data.tables.fieldwork_asset_languages.push({
     asset_id: assetId,
     language_id: languageId,
@@ -686,15 +688,67 @@ it.each([
   );
   const reconnect = () => callDesktopSession(sessionId, 'assets.reconnect', f.repair(candidateId));
   const file = join(target, data.tables.attachment_files[0].relpath);
-  if (kind === 'audio') {
-    expect(reconnect).toThrow('audio');
-    expect(() => readFileSync(file)).toThrow('ENOENT');
-  } else {
-    expect(reconnect()).toMatchObject({ status: 'ready' });
-    expect(readFileSync(file).equals(bytes)).toBe(true);
-  }
+  expect(reconnect).toThrow(/audio|video/);
+  expect(() => readFileSync(file)).toThrow('ENOENT');
   callDesktopSession(sessionId, 'reopen', {});
   expect(callDesktopSession(sessionId, 'assets.get', { assetId })).toMatchObject({
     languages: [{ languageId, orthographyId: scheme.id }],
+  });
+});
+
+it('keeps a declared video ineligible when the preview detects a picture', async () => {
+  const f = await fixture(png, 'picture.mp4');
+  const info = await f.inspect();
+  expect(info).toMatchObject({ previewKind: 'image', mimeType: 'image/png' });
+  expect(allowsAssetOrthography(info)).toBe(false);
+});
+it('rejects reuse as timed media without losing the attachment scheme', async () => {
+  const bytes = Buffer.from('RIFF0000AVI sample');
+  const f = await fixture(bytes, 'clip.bin');
+  declareFixtureRoles(f.db);
+  const languageId = 'synthetic-fixture-language';
+  const scheme = f.call<{ id: string }>('orthographies.create', {
+    languageId,
+    name: { und: 'Latin' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const assetId = f.saved.asset.id;
+  const input = {
+    assetId,
+    assetExpectedRevision: f.saved.asset.metadata_revision,
+    assetExpectedGeneration: f.saved.asset.lifecycle_generation,
+  };
+  const read = () => f.call<AssetSnapshot>('assets.get', { assetId });
+  const bind = (orthographyId: string | null) =>
+    f.call<AssetSnapshot>('assets.patch', {
+      ...input,
+      operationId: randomUUID(),
+      patch: { languages: [{ languageId, orthographyId }], capturePeriod: { startTime: '09' } },
+    });
+
+  const saved = bind(scheme.id);
+  const path = join(f.folder, 'clip.avi');
+  writeFileSync(path, bytes);
+  const candidateId = await prepareAssetCandidate(
+    f.scope,
+    path,
+    () => true,
+    async () => ({ status: 'ready', durationSec: 2 }),
+  );
+  expect(() =>
+    f.call('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: { kind: 'reuse', assetId, assetExpectedRevision: saved.asset.metadata_revision },
+      association: null,
+    }),
+  ).toThrow(/orthography/);
+  expect(read()).toEqual(saved);
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(sessionId, 'assets.get', { assetId })).toMatchObject({
+    languages: saved.languages,
+    asset: { media_id: null },
   });
 });

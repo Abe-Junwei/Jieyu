@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesktopLayerView } from './useDesktopLayerView';
 
 describe('useDesktopLayerView', () => {
@@ -41,4 +41,41 @@ describe('useDesktopLayerView', () => {
     const again = renderHook(() => useDesktopLayerView('ms-2'));
     expect(again.result.current.compact).toBe(true);
   });
+});
+
+it('folds a narrow workspace without replacing the manuscript preference', () => {
+  let notify: (entries: unknown[]) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: typeof notify) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  vi.stubGlobal('innerWidth', 1024);
+  try {
+    const { result, unmount } = renderHook(() => useDesktopLayerView('small'));
+    const resize = (width: number) => act(() => notify([{ contentRect: { width } }]));
+    act(() => result.current.setWorkspace(document.createElement('div')));
+    resize(1024 - 52 - 420);
+    expect(result.current.headerFolded).toBe(true);
+    act(() => result.current.toggleHeader());
+    resize(550);
+    expect(result.current.headerFolded).toBe(false);
+    expect(localStorage.getItem('jieyu.desktop.layerHeaderFolded.small')).toBeNull();
+    resize(640);
+    expect(result.current.headerFolded).toBe(false);
+    resize(639);
+    expect(result.current.headerFolded).toBe(true);
+    resize(1024 - 52);
+    expect(result.current.headerFolded).toBe(false);
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

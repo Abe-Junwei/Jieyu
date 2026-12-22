@@ -1,7 +1,9 @@
+import { useDesignScale, openRailRoute } from './desktop-layout';
+import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
-import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -25,6 +27,7 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -44,14 +47,9 @@ const boundaryLabel = /^(Literature boundary|文献边界|app\.desktopRead\.boun
 const moveBoundary = /^(Move boundary|移动边界|app\.desktopRead\.moveBoundary)$/;
 const edited = '0.0–0.2 edited';
 const restoreAction = /^(Restore as a copy|恢复为副本)$/;
-const confirmRestore = /^(Continue restore|继续恢复)$/;
+const confirmRestore = /^(Choose empty folder…|选择空文件夹…)$/;
 const cancelRestore = /^(Cancel|取消)$/;
 const openCopy = /^(Open restored copy|打开恢复的副本)$/;
-const restoredMark = /Restored to |已恢复到 /;
-const occupiedText =
-  /^(That folder is not empty, so nothing was written|那个文件夹不是空的，没有写入)$/;
-const restoreFailed = /^(Restore did not finish|没有恢复)$/;
-const openFailed = /^(The restored copy did not open|没有打开恢复的副本)$/;
 const unreadableFolder = /^(Could not read this folder|没能读出这个文件夹)$/;
 const reminderOpen = /^(Deletion reminders|删除提醒)$/;
 const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
@@ -335,7 +333,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     expect(visibleStatus?.x).toBeGreaterThanOrEqual(recordingCard?.x ?? Infinity);
     await page.screenshot({ path: test.info().outputPath('oral-recording-controls.png') });
     if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       const leave = page.getByRole('dialog', { name: /^(This recording is still open|这段录音还没结束)$/ });
       await capturePanelThemes(leave, 'oral-leave');
       await leave.getByRole('button', { name: /^(Stay here|留在这里)$/ }).click();
@@ -1201,15 +1199,42 @@ test('waveform handles resize a segment edge and the grip moves it with its chil
     const span = await seg.boundingBox();
     if (at === null || span === null) throw new Error('wave end handle missing');
     // 按段宽换算拉回 100 毫秒；固定像素在窄波形下会把右子段压到 10 毫秒以下而被拒。
-    const pullBack = (100 * span.width) / (parent.endMs - parent.startMs);
-    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(at.x + at.width / 2 - pullBack, at.y + at.height / 2, { steps: 6 });
+    const pullBack = Math.round((100 * span.width) / (parent.endMs - parent.startMs));
+    const remote = await preferenceWindow(app, page);
+    const ghost = page.locator('.desktop-tx-wave-ghost').first();
+    const x = Math.round(at.x + at.width / 2);
+    const y = Math.round(at.y + at.height / 2);
+    const dragEnd = async () => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - pullBack, y, { steps: 6 });
+      await expect(ghost).toBeVisible();
+      await remote.scale(1.4);
+      // The same pointer displacement must retain its time even when fit-all reflows.
+      await page.mouse.move(x - pullBack - 1, y);
+      await page.mouse.move(x - pullBack, y);
+      const pxPerMs = span.width / (parent.endMs - parent.startMs);
+      const endMs = parent.endMs - Math.round(pullBack / pxPerMs);
+      await expect.poll(async () => {
+        const width = (await seg.boundingBox())!.width;
+        const expected = width * (endMs - parent.startMs) / (parent.endMs - parent.startMs);
+        return Math.abs((await ghost.boundingBox())!.width - expected);
+      }).toBeLessThanOrEqual(1);
+      return endMs;
+    };
+    await dragEnd();
+    await page.keyboard.press('Escape');
+    await expect(ghost).toHaveCount(0);
     await page.mouse.up();
-    await expect
-      .poll(async () => (await read(clip.layerId, parent.id))?.endMs ?? Infinity)
-      .toBeLessThan(parent.endMs);
+    await remote.scale(null);
+    await expect.poll(async () => (await seg.boundingBox())!.width).toBeCloseTo(span.width, 0);
+    expect((await read(clip.layerId, parent.id))?.endMs).toBe(parent.endMs);
+    const expectedEnd = await dragEnd();
+    await page.mouse.up();
+    await expect.poll(async () => (await read(clip.layerId, parent.id))?.endMs).toBe(expectedEnd);
     expect((await read(clip.layerId, parent.id))?.startMs).toBe(parent.startMs);
+    await remote.scale(null);
+    await remote.close();
 
     const now = await read(clip.layerId, parent.id);
     const grip = seg.getByTestId('desktop-wave-grip');
@@ -1467,6 +1492,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await page.getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
+    const originalSession = await restoreStartupSession(page);
     const sourceHashes = {
       sqlite: fileHash(join(folder, 'project.sqlite')),
       clip: fileHash(join(folder, 'clip.wav')),
@@ -1476,60 +1502,73 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     const backupHash = fileHash(backupFile);
     backupBytes = readFileSync(backupFile);
 
+    await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
+    await page.getByRole('tab', { name: /^(Backups|备份)$/ }).click();
+    const confirm = page.locator('.project-center-confirm-dialog');
     await page.getByRole('button', { name: restoreAction }).click();
-    await page.getByRole('dialog').getByRole('button', { name: cancelRestore }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText(restoredMark)).toHaveCount(0);
+    await confirm.getByRole('button', { name: cancelRestore }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(page.locator('.project-center-copy')).toHaveCount(0);
 
     await restoreInto(page, app, null);
-    await expect(page.getByText(restoredMark)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await confirm.getByRole('button', { name: cancelRestore }).click();
+    await expect(page.locator('.project-center-copy')).toHaveCount(0);
 
     await restoreInto(page, app, occupied);
-    await expect(page.getByRole('alert')).toHaveText(occupiedText);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await expect(confirm.getByRole('alert')).toContainText(/Restoration has not started|恢复尚未开始/);
+    await confirm.getByRole('button', { name: cancelRestore }).click();
 
     writeFileSync(backupFile, Buffer.from('not-a-jym'));
     await restoreInto(page, app, broken);
-    await expect(page.getByRole('alert')).toHaveText(restoreFailed);
+    await expect(confirm).toHaveCount(0);
+    await expect(page.locator('.settings-backups').getByRole('alert').first()).toBeVisible();
     writeFileSync(backupFile, backupBytes);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await page.locator('.settings-backups').getByRole('button', { name: /^(Retry|重试)$/ }).click();
 
     await restoreInto(page, app, destination);
-    await expect(page.getByText(destination, { exact: false })).toBeVisible();
+    await expect(page.locator('.project-center-copy')).toContainText(destination);
     expect(existsSync(join(destination, 'clip.wav'))).toBe(true);
     expect(existsSync(join(destination, 'take.wav'))).toBe(true);
     const restoredSqlite = readFileSync(join(destination, 'project.sqlite'));
     writeFileSync(join(destination, 'project.sqlite'), Buffer.from('not a library'));
     await page.getByRole('button', { name: openCopy }).click();
-    await expect(page.getByRole('alert')).toHaveText(openFailed);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await expect(page.locator('.project-center-copy').getByRole('alert')).toContainText(/The restored copy did not open|没有打开恢复副本/);
     writeFileSync(join(destination, 'project.sqlite'), restoredSqlite);
 
     await page.getByRole('button', { name: openCopy }).click();
-    await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Take', exact: true }).click();
-    await expect(page.getByRole('button', { name: '0.3–0.6 three' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await restoreStartupSession(page)).not.toBe(originalSession);
+    const recent = join(userDataOf.get(app)!, 'preferences', 'recent-projects.json');
+    expect(JSON.parse(readFileSync(recent, 'utf8')).entries[0].absolutePath).toBe(realpathSync(destination));
+    await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expandContextPane(page);
+    await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
+    await page.getByRole('button', { name: /^Take\b/ }).click();
+    const lane = page.locator('.desktop-tx-lane .timeline-annotation');
+    await expect(lane.filter({ hasText: 'three' }).first()).toBeVisible();
     await waitForAudio(page);
-    await page.getByRole('button', { name: '0.3–0.6 three' }).click();
+    await lane.filter({ hasText: 'three' }).first().click();
     await expect
       .poll(() =>
         page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
       )
       .toBeGreaterThan(0.2);
-    await page.getByRole('button', { name: 'Clip', exact: true }).click();
-    await expect(page.getByRole('button', { name: '0.0–0.4 one' })).toBeVisible();
+    await page.getByRole('button', { name: /^Clip\b/ }).click();
+    await expect(lane.filter({ hasText: 'one' }).first()).toBeVisible();
     await waitForAudio(page);
-    await page.getByRole('button', { name: '0.4–0.8 two' }).click();
+    await lane.filter({ hasText: 'two' }).first().click();
     await expect
       .poll(() =>
         page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
       )
       .toBeGreaterThan(0.3);
-    await page.getByRole('button', { name: '0.0–0.4 one' }).click();
-    await page.getByRole('textbox', { name: textLabel }).fill('copy-edit');
-    await page.getByRole('button', { name: saveText }).click();
-    await expect(page.getByRole('button', { name: '0.0–0.4 copy-edit' })).toBeVisible();
+    await lane.filter({ hasText: 'one' }).first().click();
+    const selected = page.locator('.desktop-tx-lane .timeline-annotation-selected').first();
+    const editor = selected.locator('input');
+    if (!(await editor.isVisible())) await selected.click();
+    await editor.fill('copy-edit');
+    await editor.press('Enter');
+    await expect(lane.filter({ hasText: 'copy-edit' }).first()).toBeVisible();
 
     expect(fileHash(join(folder, 'project.sqlite'))).toBe(sourceHashes.sqlite);
     expect(fileHash(join(folder, 'clip.wav'))).toBe(sourceHashes.clip);
@@ -1542,7 +1581,9 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await again.getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
-    await expect(again.getByRole('button', { name: '0.0–0.4 copy-edit' })).toBeVisible();
+    await again.getByRole('button', { name: 'Clip', exact: true }).click();
+    await again.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(again.locator('.desktop-tx-lane .timeline-annotation').filter({ hasText: 'copy-edit' }).first()).toBeVisible();
   } finally {
     if (backupBytes !== undefined && backupFile.length > 0 && existsSync(backupFile)) {
       writeFileSync(backupFile, backupBytes);
@@ -1574,31 +1615,33 @@ test('rejects an old restore grant after switching projects', async () => {
       (window as unknown as FlowWindow).jieyuDesktop.chooseDesktopFolder(),
     );
     if (!('sessionId' in first)) throw new Error('missing first session');
-    const days = await page.evaluate(
-      (id) => (window as unknown as FlowWindow).jieyuDesktop.listDailyBackups(id),
-      first.sessionId,
-    );
     await stubFolderDialog(app, copy);
-    await page.evaluate(
-      ({ id, day }) => (window as unknown as FlowWindow).jieyuDesktop.restoreDailyBackup(id, day),
-      {
-        id: first.sessionId,
-        day: days.days[0]!,
-      },
-    );
+    const token = await page.evaluate(async () => {
+      const host = (window as unknown as FlowWindow).jieyuDesktop;
+      const list = await host.projectCenter({ action: 'list', scope: 'backups' });
+      if (list.status !== 'listed') throw new Error('missing backup list');
+      const project = list.snapshot.projects[0];
+      const backup = project?.backups.find(item => item.backupType === 'daily');
+      if (!project || !backup) throw new Error('daily backup missing');
+      const restored = await host.projectCenter({
+        action: 'restore-backup', projectKey: project.key, backupId: backup.id,
+      });
+      if (restored.status !== 'restored') throw new Error('missing restore token');
+      return restored.token;
+    });
     await stubFolderDialog(app, nextFolder);
     const next = await page.evaluate(() =>
       (window as unknown as FlowWindow).jieyuDesktop.chooseDesktopFolder(),
     );
     if (!('sessionId' in next)) throw new Error('missing next session');
-    const refused = await page.evaluate(async (id) => {
+    const refused = await page.evaluate(async ({token, expectedSessionId}) => {
       try {
-        await (window as unknown as FlowWindow).jieyuDesktop.openRestoredBackup(id);
+        await (window as unknown as FlowWindow).jieyuDesktop.projectCenter({ action: 'open-restored', token, expectedSessionId });
         return false;
       } catch {
         return true;
       }
-    }, first.sessionId);
+    }, { token, expectedSessionId: first.sessionId });
     expect(refused).toBe(true);
     expect(
       await page.evaluate(
@@ -1643,7 +1686,7 @@ test('opens the actual attachment image from the desktop lexicon', async () => {
         operationId: 'flow-image',
       });
     }, session);
-    await page.locator('a[href="/lexicon"]').first().click();
+    await openRailRoute(page, 'lexicon');
     await page.getByRole('button', { name: 'image-entry', exact: true }).click();
     await page.getByRole('button', { name: /^(Open attachment|打开附件)$/ }).click();
     const image = page.getByRole('img', { name: 'pixel.png' });
@@ -2348,8 +2391,7 @@ async function restoreInto(
 ): Promise<void> {
   await stubDialogQueue(app, [picked]);
   await page.getByRole('button', { name: restoreAction }).click();
-  await page.getByRole('dialog').getByRole('button', { name: confirmRestore }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.project-center-confirm-dialog').getByRole('button', { name: confirmRestore }).click();
 }
 
 
@@ -2920,7 +2962,7 @@ test('panel audit opens text draft leave and conflict in the transcription works
     await card.click();
     await injectTextFault(app, 'before', 0);
     await card.locator('.timeline-annotation-input').fill('Draft audit text');
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     const leave = page.getByRole('dialog', { name: /^(This text is not saved yet|正文还没保存)$/ });
     await capturePanelThemes(leave, 'text-draft-leave');
     await leave.getByRole('button', { name: /^(Discard this edit|放弃这段修改)$/ }).click();
@@ -3133,6 +3175,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
       const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'metadata-translation', name: { und: 'Translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }] });
       await open1b4(page);
+      await useDesignScale(page);
       await waitForAudio(page);
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       const selected = ids.map(id => card(id));
@@ -3196,10 +3239,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(1);
       const originalNotes = await desktopCall<{ id: string; unitTextId: string }[]>(page, session, 'notes.list', { manuscriptId: manuscript.id });
       expect(new Set(originalNotes.map(note => note.id)).size).toBe(3);
+      const readNotes = () => desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id });
       await page.keyboard.press('Meta+z');
-      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual([]);
+      await expect.poll(readNotes).toEqual([]);
+      for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(0);
       await page.keyboard.press('Meta+Shift+z');
-      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual(originalNotes);
+      await expect.poll(readNotes).toEqual(originalNotes);
+      for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(1);
       const firstBox = await selected[0]!.boundingBox();
       const waveBox = await page.getByTestId('desktop-waveform').boundingBox();
       if (!firstBox || !waveBox) throw new Error('wave geometry missing');
@@ -3411,6 +3457,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     });
 
     await open1b4(page);
+    await useDesignScale(page);
     await waitForAudio(page);
     const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
     // Settle auto-collapse before deriving waveform coordinates from card positions.
@@ -3951,6 +3998,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await rememberChosenSession(app);
     await page.getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await useDesignScale(page);
     const sessionId = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, sessionId);
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
@@ -3971,7 +4019,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const first = originals[0];
     if (!first) throw new Error('fixture segment missing');
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: '' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const emptyOwner = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await expect(emptyOwner).toBeVisible();
@@ -4017,7 +4065,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
       }
       await page.screenshot({ path: test.info().outputPath(`orthography-${surface}-create.png`) });
       await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await waitForAudio(page);
     }
@@ -4031,7 +4079,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: first.text });
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: spelling.id, text: 'ka' });
     await desktopCall(page, sessionId, 'units.putTextDraft', { unitId: first.id, textLayerId: spelling.id, rawInput: 'kaa' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const rootCard = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await rootCard.click();
@@ -4051,7 +4099,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect.poll(async () => (await desktopCall<{ text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[0]).toMatchObject({ text: '', draftText: null });
     expect((await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId }))[0]?.text).toBe(first.text);
     // Prepare the structural fixture off the editor: it must not race its autosave or cached rows.
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
     const draftTarget = { unitId: first.id, textLayerId: spelling.id };
     const restored = await desktopCall<{ rawInput: string; matchesCurrent: boolean }>(page, sessionId, 'units.readTextDraft', draftTarget);
@@ -4693,6 +4741,86 @@ test('context menu host creation uses the clicked layer preferred host', async (
   });
 });
 
+test('mixed timeline selection clears only the two visible translation cells', async () => {
+  await run1b4Window('mixed-translation', async ({ page, session, layerId }) => {
+    const read = (id: string) =>
+      desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: id });
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [(await read(layerId))[0]!.id], texts: ['pending'],
+    });
+    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-translation', name: { und: 'Translation' },
+      tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
+    });
+    for (const unit of await read(layerId))
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: unit.id, textLayerId: translation.id, text: 'translated ' + unit.text,
+      });
+    const original = await read(layerId);
+    const pending = (await read(translation.id))[1]!;
+    await open1b4(page);
+    const row = page.locator(`[data-layer-id="${translation.id}"] .timeline-annotation[data-unit-id]`);
+    await expect(row).toHaveCount(2);
+    await row.first().click();
+    await row.last().click({ modifiers: ['Shift'] });
+    await expect(page.getByTestId('desktop-transcription-status')).toContainText('2 segments selected');
+    await row.first().click();
+    await row.first().press('Shift+ArrowRight');
+    await expect(row.last()).toBeFocused();
+    await expect(row.last()).toHaveAccessibleDescription(/Selected: 2 segment/);
+    await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'mixed-translation-selection', {
+      target: row.last(),
+      inset: false,
+    });
+    await row.last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Clear “/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear this layer’s text and drafts' }).click();
+    await expect.poll(async () => (await read(translation.id)).map(unit => unit.text))
+      .toEqual(['', 'translated pending', '']);
+    expect((await read(translation.id))[1]).toEqual(pending);
+    expect(await read(layerId)).toEqual(original);
+  });
+});
+
+test('mixed timeline playback keys on pending and point buttons never activate the button', async () => {
+  await run1b4Window('mixed-playback', async ({ page, session, layerId }) => {
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    const units = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [units[0]!.id], texts: ['pending'],
+    });
+    const events = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-point', name: { und: 'Events' },
+      tierType: 'time-aligned', contentType: 'point',
+    });
+    await desktopCall(page, session, 'points.create', { layerId: events.id, timeMs: 180, label: 'Event' });
+    await open1b4(page);
+    const audio = page.locator('audio').first();
+    await audio.evaluate((el: HTMLAudioElement) => { el.muted = true; });
+    const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+    for (const selector of ['.desktop-tx-alignment-content', '.desktop-tx-pin__mark']) {
+      const card = page.locator(selector);
+      await page.keyboard.press('Tab');
+      await card.focus();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Shift+Space');
+      await expect(card).toBeFocused();
+      expect(await paused()).toBe(true);
+      await page.keyboard.press('Space');
+      await expect.poll(paused, { timeout: 3000 }).toBe(false);
+      await page.keyboard.press('Space');
+      await expect.poll(paused).toBe(true);
+      await expect(card).toBeFocused();
+      await expect(page.locator('.desktop-tx-alignment-editor,.desktop-tx-pin__input')).toHaveCount(0);
+    }
+  });
+});
+
 test('context menu waveform delete remains a unit delete on an active translation layer', async () => {
   await run1b4Window('context-delete', async ({ page, session, layerId }) => {
     const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
@@ -4823,7 +4951,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('dialog')).toContainText('Keyboard note');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).focus();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).focus();
         await note.hover();
         await expect(note).toHaveCSS('color', emphasized);
         await card.click({ button: 'right' });
@@ -5145,7 +5273,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dialog).toHaveCount(0);
       expect(await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).toMatchObject({startMs:1000,endMs:1200});
       await desktopCall(page, session, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const timed = before.find(unit => unit.text === 'two')!;
@@ -5157,7 +5285,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const merged = (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).find(unit => unit.text.includes('𠀀甲'))!;
       expect(merged).toMatchObject({startMs:null,endMs:null});
       await desktopCall(page, session, 'units.undo', {manuscriptId});
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       await documentAction(page, /^(Unlink recording|解除录音关联)$/);
@@ -5567,6 +5695,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           content: { und: 'Translation text note' },
         });
         await open1b4(page);
+        await useDesignScale(page);
         await page.keyboard.press('ControlOrMeta+f');
         const context = page.locator('.desktop-tx-context');
         const section = context.locator('[data-section="segments"]');

@@ -1,10 +1,12 @@
+import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { useEffect, useRef } from 'react';
 import { t, tf, useLocale } from '../i18n';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { type BatchProps, useFieldworkBatchController } from './useFieldworkBatchController';
-import { FieldworkBatchFields, BatchSummary, fieldTitle } from './FieldworkBatchFields';
+import { FieldworkBatchFields, fieldTitle } from './FieldworkBatchFields';
+import { BatchSummary } from './FieldworkBatchPreview';
 import '../styles/pages/desktop-fieldwork-batch.css';
 export function FieldworkBatchDialog(props: BatchProps) {
   const locale = useLocale();
@@ -47,6 +49,7 @@ export function FieldworkBatchDialog(props: BatchProps) {
       isOpen
       hideCloseButton
       {...assetDialogClasses}
+      titleClassName="form-page-title"
       title={tf(locale, 'app.batch.open', { count: names.size })}
       closeDisabled={model.locked}
       onClose={model.close}
@@ -94,26 +97,28 @@ export function FieldworkBatchDialog(props: BatchProps) {
             {t(locale, 'app.metadata.unknown')}
           </p>
         )}
-        <details>
-          <summary>{tf(locale, 'app.batch.targets', { count: names.size })}</summary>
+        <FormDisclosure
+          title={t(locale, 'app.batch.selected')}
+          caption={tf(locale, 'app.batch.targets', { count: names.size })}
+        >
           {[...names].map(([id, name]) => (
             <p key={id}>{name}</p>
           ))}
-        </details>
+        </FormDisclosure>
         {data && (
           <fieldset disabled={state !== 'ready'}>
             <FieldworkBatchFields
               data={data.read}
               options={data.options}
               draft={draft}
+              preview={preview}
+              targetName={names.get(preview?.target ?? '')}
               change={change}
             />
           </fieldset>
         )}
-        {preview && (
-          <div aria-live="polite">
-            <BatchSummary preview={preview} names={names} />
-          </div>
+        {preview && data && state === 'ready' && (
+          <BatchSummary preview={preview} names={names} options={data.options} />
         )}
       </div>
     </ModalPanel>

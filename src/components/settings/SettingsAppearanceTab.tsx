@@ -15,6 +15,7 @@ interface SettingsAppearanceTabProps {
   onThemeChange: (mode: ThemeMode) => void;
   onFontScaleModeChange: (mode: UiFontScaleMode) => void;
   onFontScaleChange: (scale: number) => void;
+  previewLabel?: string;
   msg: SettingsModalMessages;
 }
 
@@ -27,6 +28,7 @@ export function SettingsAppearanceTab({
   onFontScaleModeChange,
   onFontScaleChange,
   msg,
+  previewLabel,
 }: SettingsAppearanceTabProps) {
   const themeOptions = useMemo(
     () => [
@@ -47,10 +49,9 @@ export function SettingsAppearanceTab({
 
   const handleFontScaleInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      onFontScaleModeChange('manual');
       onFontScaleChange(Number(e.target.value));
     },
-    [onFontScaleChange, onFontScaleModeChange],
+    [onFontScaleChange],
   );
 
   const handleFontScaleReset = useCallback(() => {
@@ -125,6 +126,11 @@ export function SettingsAppearanceTab({
             </button>
           )}
         </div>
+        {previewLabel && (
+          <div className="settings-preview">
+            <span>{previewLabel}</span>田野笔记　Field notes　[ŋa˧]
+          </div>
+        )}
       </SettingsSection>
     </div>
   );

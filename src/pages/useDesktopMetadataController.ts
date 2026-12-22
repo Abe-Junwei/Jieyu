@@ -1,4 +1,5 @@
 import { useMetadataFormDraft } from './useMetadataFormDraft';
+import { useHistoryReload } from './useHistoryReload';
 import { useEffect, useRef, useState } from 'react';
 import type { Blocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -47,7 +48,7 @@ export function useDesktopMetadataController(
     kind === 'project'
       ? client.getProjectMetadata(sessionId, id)
       : client.getManuscriptMetadata(sessionId, id);
-  const { refresh, adopt, directory, setConflict, ...draft } = useMetadataFormDraft(
+  const { refresh, adopt, directory, setConflict, clearSnapshot, ...draft } = useMetadataFormDraft(
     host,
     sessionId,
     kind,
@@ -72,14 +73,16 @@ export function useDesktopMetadataController(
   useEffect(() => setErrorText(null), [name, description, lists, fieldValues]);
   const [recordOpen, setRecordOpen] = useState(false);
   const load = async (preserve?: { revision: number }) => {
-    if (pending.current) return;
+    if (pending.current) return false;
     pending.current = true;
     setBusy(true);
     setFailed(false);
     try {
       await refresh(preserve);
+      return true;
     } catch {
       if (current()) setFailed(preserve ?? true);
+      return false;
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -238,6 +241,7 @@ export function useDesktopMetadataController(
     unknown,
     leaving,
     dirty,
+    ...useHistoryReload(load, clearSnapshot),
     load: () => load(typeof failed === 'object' ? failed : undefined),
     ...directory,
     recordOpen,

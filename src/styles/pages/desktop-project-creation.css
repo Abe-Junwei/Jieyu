@@ -1,6 +1,6 @@
 .desktop-creation-dialog:is(.panel-design-match) {
-  --input-min-height: 32px;
-  --input-padding: 4px 10px;
+  --input-min-height: var(--control-32);
+  --input-padding: var(--control-4) var(--control-10);
   --input-font-size: var(--type-body-reg-size);
   --input-line-height: var(--type-body-reg-line);
   width: 480px;
@@ -46,7 +46,7 @@
 .desktop-creation-dialog:is(.panel-design-match)
   :where(input:not([type='checkbox'], [type='radio']), select):not(.dialog-field *) {
   box-sizing: border-box;
-  min-height: 32px;
+  min-height: var(--control-32);
   min-width: 0;
   padding-block: 4px;
   padding-inline-start: 10px;
@@ -66,8 +66,8 @@
 /* Inline actions retain the shared Subtle typography and grow with the text. */
 .desktop-creation-dialog:is(.panel-design-match)
   .panel-button:not(:where(.panel-button--subtle, .panel-button--danger-subtle)) {
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: var(--control-32);
+  padding: var(--control-4) var(--control-12);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
 }
@@ -94,18 +94,18 @@
   .creation-location--chooser
   > input.creation-location-display:read-only {
   width: 100%;
-  height: 32px;
-  padding: 0 10px;
+  height: var(--control-32);
+  padding: 0 var(--control-10);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--gray-3);
   cursor: default;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-location--chooser > .panel-button {
-  height: 32px;
-  padding: 0 12px;
+  height: var(--control-32);
+  padding: 0 var(--control-12);
   font-size: var(--type-meta-tool-size);
-  line-height: 20px;
+  line-height: var(--type-meta-tool-line);
 }
 .creation-location-display {
   overflow: hidden;
@@ -139,9 +139,9 @@
   font-weight: 400;
 }
 .creation-language-row .icon-btn {
-  width: 24px;
-  height: 28px;
-  min-width: 24px;
+  width: var(--control-24);
+  height: var(--control-28);
+  min-width: var(--control-24);
   padding: 4px;
   border: 0;
   background: transparent;
@@ -177,7 +177,7 @@
 }
 .creation-combobox-input input {
   width: 100%;
-  padding-inline-end: 32px;
+  padding-inline-end: var(--control-32);
 }
 .creation-combobox-input > svg {
   position: absolute;
@@ -203,7 +203,7 @@
   > input {
   flex: 1 1 128px;
   width: auto;
-  min-height: 30px;
+  min-height: var(--control-30);
   padding-inline: var(--space-1);
   border: 0;
   outline: none;
@@ -256,7 +256,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: 48px;
-  padding: 4px 8px;
+  padding: var(--control-4) var(--control-8);
   cursor: pointer;
 }
 
@@ -337,12 +337,12 @@
   line-height: var(--type-code-time-line);
 }
 .metadata-language-selected {
-  padding: 4px 16px;
+  padding: var(--control-4) var(--control-16);
   background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-panel));
 }
 .metadata-language-candidate {
   min-height: 48px;
-  padding: 4px 16px;
+  padding: var(--control-4) var(--control-16);
   cursor: pointer;
 }
 .metadata-language-candidate:hover {
@@ -464,7 +464,7 @@
 }
 
 .manuscript-language-choice.language-summary {
-  min-height: 32px;
+  min-height: var(--control-32);
   align-items: center;
   user-select: text;
 }
@@ -486,7 +486,7 @@
 }
 .creation-language-card .creation-language-row {
   display: flex;
-  min-height: 32px;
+  min-height: var(--control-32);
   gap: var(--space-2);
 }
 
@@ -506,7 +506,7 @@
 .desktop-creation-dialog .creation-language-card .creation-language-row select {
   width: fit-content;
   max-width: 38%;
-  padding-inline-end: 28px;
+  padding-inline-end: var(--control-28);
   border-color: transparent;
   background: transparent var(--select-caret-icon) no-repeat right 10px center / 10px 10px;
 }
@@ -633,8 +633,8 @@
   width: auto;
 }
 .creation-language-card .icon-btn {
-  --icon-btn-height: 24px;
-  --icon-btn-min-width: 24px;
+  --icon-btn-height: var(--control-24);
+  --icon-btn-min-width: var(--control-24);
   --icon-btn-padding: var(--space-1);
   --icon-btn-border-radius: var(--radius-sm);
   --icon-btn-background: transparent;
@@ -680,7 +680,7 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 24px;
+  min-height: var(--control-24);
   padding-inline-start: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--theme-accent-tint);
@@ -698,8 +698,8 @@
   flex: none;
   --icon-btn-border: 0;
   --icon-btn-background: transparent;
-  --icon-btn-min-width: 24px;
-  --icon-btn-height: 24px;
+  --icon-btn-min-width: var(--control-24);
+  --icon-btn-height: var(--control-24);
   --icon-btn-border-radius: var(--radius-sm);
   --icon-btn-padding: var(--space-1);
 }
@@ -734,7 +734,7 @@
   color: var(--text-primary);
 }
 .desktop-creation-dialog .creation-candidate-actions .panel-button--compact {
-  min-height: 28px;
+  min-height: var(--control-28);
   padding: var(--space-1) var(--space-2);
 }
 

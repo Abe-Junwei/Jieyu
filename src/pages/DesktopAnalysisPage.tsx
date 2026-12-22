@@ -1,7 +1,7 @@
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { DesktopClosedProject, DesktopNoUnits } from './DesktopReadEmpty';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { DesktopProjectReadSelection } from './DesktopProjectReadSelection';
 import { t, tf, useLocale } from '../i18n';
@@ -20,9 +20,7 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.analysis.title')} />
-      {read.sessionId === null ? (
-        <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
-      ) : null}
+      {read.sessionId === null ? <DesktopClosedProject /> : null}
       {read.error || review.error ? <p role="alert">{read.error || review.error}</p> : null}
       {read.model === null && read.sessionId !== null && !read.error ? (
         <p>{t(locale, 'workspace.analysis.loading')}</p>
@@ -41,7 +39,10 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
             }}
           />
           {read.model.units.length === 0 ? (
-            <p>{t(locale, 'workspace.analysis.emptyUnits')}</p>
+            <DesktopNoUnits
+              hasManuscripts={read.model.manuscripts.length > 0}
+              pendingOrFailed={read.selectionPending || Boolean(read.error || review.error)}
+            />
           ) : null}
           {selected === undefined || review.view === null ? null : (
             <div className="desktop-project-read-units desktop-project-read-details">

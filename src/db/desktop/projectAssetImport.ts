@@ -1,10 +1,10 @@
 import { beginSourceStep } from './manuscriptDirectTextHistory';
-import { durationForImport } from './projectAssetProbe';
+import { timingForImport } from './projectAssetProbe';
 import { importTimedMedia, verifyFile, existingFile } from './projectAssetTimedImport';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import type Database from 'better-sqlite3';
-import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
+import { assetPreviewDuration, type DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { withEditReceipt } from './editReceipts';
 import { createMedia } from './media';
 import {
@@ -68,7 +68,8 @@ export function importProjectAsset(
           let assetId: string;
           let preserveProof = false;
           let saved;
-          const duration = durationForImport(db, candidate);
+          const timing = timingForImport(db, candidate);
+          const duration = assetPreviewDuration(timing);
           if (input.choice.kind === 'reuse') {
             before = getProjectAsset(db, input.choice.assetId);
             if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
@@ -79,6 +80,8 @@ export function importProjectAsset(
             preserveProof = readAssetSensitivity(db, assetId).get(assetId)?.consentPeople != null;
             if (duration !== undefined && before.asset.media_id === null) {
               if (preserveProof) throw new Error('evidence in use');
+              if (before.languages?.some((row) => row.orthographyId != null) === true)
+                throw Error('audio or video does not accept orthography');
               const imported = importTimedMedia(db, scope, candidate, duration);
               saved = imported.saved;
               const mediaId = getProjectAsset(db, imported.assetId).asset.media_id;
@@ -135,7 +138,7 @@ export function importProjectAsset(
             (preserveProof ||
               (candidate.previewDurationSec !== undefined && before.asset.media_id !== null))
               ? before.asset.media_qualification_status
-              : (candidate.mediaQualification?.status ??
+              : (timing.mediaQualification?.status ??
                 before?.asset.media_qualification_status ??
                 null);
           db.prepare('UPDATE project_assets SET media_qualification_status=? WHERE id=?').run(
@@ -212,7 +215,7 @@ export async function requalifyUnavailableAssets(
       readAssetSensitivity(db, row.id).get(row.id)?.consentPeople == null &&
       db
         .prepare(
-          "SELECT 1 FROM project_assets WHERE id=? AND file_id=? AND deleted_at IS NULL AND media_qualification_status='unavailable'",
+          "SELECT 1 FROM project_assets WHERE id=? AND file_id=? AND deleted_at IS NULL AND media_qualification_status='unavailable' AND NOT EXISTS (SELECT 1 FROM fieldwork_asset_languages WHERE asset_id=project_assets.id AND orthography_id IS NOT NULL)",
         )
         .get(row.id, row.file_id) !== undefined;
     if (!available()) continue;

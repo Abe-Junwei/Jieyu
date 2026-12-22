@@ -3443,6 +3443,62 @@
       "count": 1,
       "cases": ["units.updateText|grouped|desktop:call"]
     },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:hydrateIso6393SeedsFromRows": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:primeLanguageCatalogRuntimeCacheForSession": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:buildBaselineLanguageCatalogRuntimeCacheFromPublicRecords": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "electron/main.ts#handle|domain-call:runStartupProjectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#registerIpc|domain-call:setImportLanguageCatalogRoot": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "electron/main.ts#openWindow|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#runStartupProjectTask.live|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#runStartupProjectTask|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/db/desktop/foreignImport.ts#eafTiers|domain-call:ensureImportLanguageCatalog": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.timing|domain-call:timingForImport": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:assetPreviewDuration": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.timing|domain-call:timingForImport": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.duration|domain-call:assetPreviewDuration": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:participantRestricted": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
     "src/db/desktop/projectAssetHistoryHolds.ts#orderedAliases.books|domain-call:readHistory": {
       "count": 1,
       "cases": [
@@ -3491,7 +3547,7 @@
         "assets.import|standalone|desktop:call"
       ]
     },
-    "src/db/desktop/projectAssetProbe.ts#durationForImport|domain-call:assetPreviewDuration": {
+    "src/db/desktop/projectAssetProbe.ts#timingForImport|domain-call:assetPreviewDuration": {
       "count": 1,
       "cases": [
         "assets.candidate|duplicate|desktop:call",
@@ -3591,10 +3647,6 @@
         "media.create|register|desktop:call"
       ]
     },
-    "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:durationForImport": {
-      "count": 1,
-      "cases": ["participants.save|localProof|desktop:call"]
-    },
     "src/db/desktop/projectAssetCandidates.ts#prepareAssetCandidate.timing|domain-call:probeAssetMedia": {
       "count": 1,
       "cases": [
@@ -3610,10 +3662,6 @@
         "participants.save|localProof|desktop:call",
         "assets.import|standalone|desktop:call"
       ]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.duration|domain-call:durationForImport": {
-      "count": 1,
-      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:verifyFile": {
       "count": 2,
@@ -6845,7 +6893,7 @@
       "count": 1,
       "cases": ["assets.patch|languages|desktop:call"]
     },
-    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.audioHint|domain-call:assetMime": {
+    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed|domain-call:allowsAssetOrthography": {
       "count": 1,
       "cases": ["assets.patch|languages|desktop:call"]
     },
@@ -7785,9 +7833,83 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
-    "src/db/desktop/dailyBackup.ts#validBackupFiles|domain-call:isCurrentDesktopBackup": {
+    "src/desktop/projectCenterBackups.ts#centerBackups.backupKey|domain-call:projectBackupKey": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups|domain-call:listDailyBackupDays": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.createdAt|domain-call:dailyBackupCreatedAt": {
       "count": 1,
       "cases": ["exchange.exportJym|project|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.restore|domain-call:restoreDailyBackup": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.summaries|domain-call:listSourceAlignmentBackups": {
+      "count": 1,
+      "cases": [
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.item.backupLocation|domain-call:sourceAlignmentBackupPoolDir": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.restore|domain-call:restoreSourceAlignmentBackup": {
+      "count": 1,
+      "cases": [
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/db/desktop/dailyBackup.ts#restoreDailyBackup|domain-call:desktopBackupCreatedAt": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call"]
+    },
+    "src/db/desktop/dailyBackup.ts#backupDayFiles|domain-call:isCurrentDesktopBackup": {
+      "count": 2,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#readPublishedManifests.db|connection:Database": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#readPublishedManifests|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#run|domain-call:assertExistingProjectIdentity": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#run.projects.catalog|domain-call:centerBackups": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterHost.ts#restore.backup|domain-call:centerBackups": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterHost.ts#restore.active|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#restore|domain-call:checkRestoreLocation": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
     },
     "src/db/desktop/dailyBackup.ts#saveDailyProjectBackup|domain-call:isCurrentDesktopBackup": {
       "count": 2,
@@ -10793,11 +10915,6 @@
     "desktop:open-session": "settleThenOpen → openUserProjectSession，锁、开库、清理、登记最近",
     "desktop:close-session": "兼容旧入口，经 closeProjectSession 统一检查与释放。",
     "desktop:open-exchange-copy": "openDesktopManuscriptPackage → openPreparedDesktopSession，新目录解包／取消／切会话",
-    "desktop:list-backups": "读取每日备份清单",
-    "desktop:list-source-alignment-backups": "读取换源备份清单",
-    "desktop:restore-source-alignment-backup": "校验后恢复到独立目录，grantRestoredProject／取消",
-    "desktop:restore-backup": "每日备份恢复到独立目录，授权打开／取消",
-    "desktop:open-restored-backup": "消费恢复授权，打开副本并切换会话",
     "desktop:source-alignment-complete-with-backup": "completeSourceAlignmentWithBackup：备份前检查字段投递操作号及编辑回执／无物理删除／备份发布或复用／失败后显式豁免／重验摘要与文件 → manuscripts.completeSourceAlignment",
     "desktop:source-alignment-cancel-completion": "completionAborts.abort，区分提交前中止与提交后查证",
     "desktop:import-recording": "copyRecordingIntoProject：取消／复制／重用／失败残留，关联另走 media.create",
@@ -10867,10 +10984,10 @@
     "desktop:call/exchange": "desktopExchangeHandlers：importFile 在 withEditReceipt 消费授权及可选角色文件 → importForeignFile；releaseImport 仅释放；三个导出各消费授权、检查目标并发布外部包。",
     "desktop:call/delivery": "sources、speakers、conversations、bibliography 原写 recordPendingDelivery；redeliver → resumeDelivery 重读，finishFieldDelivery 向独立诊断库投递后更新项目 confirmed，失败保留 pending。",
     "desktop:call/modelRuns": "previewModelRun 事务更新 pending_count，候选放内存；acceptTranscriptionCandidate 才改正式内容。analysis.submit 候选与 accept / restore 正式图分查。",
-    "desktop:project-center/list": "registry.seed 及读取回收站、备份；relocate 验身份后只改 registry / recent",
+    "desktop:project-center/list": "registry.seed 及读取回收站；按项目位置和身份列出每日包和来源对齐快照（只读连接校验身份），不修改源项目；relocate 验身份后只改 registry / recent",
     "desktop:project-center/restore-item": "活动 callDesktopSession → assets.restore / manuscripts.restore / layers.restore / media.restoreRegistered；独立锁库 → changeAssetLifecycle / restoreManuscript / restoreLayer / restoreRegisteredMedia，层默认冲突单列",
     "desktop:project-center/purge-item": "asset → purgeProjectAsset，活动会话或加锁新连接；manuscript 两路均直调 purgeManuscript(allowEarly)，不经 runContract 的 clear",
-    "desktop:project-center/restore-backup": "选新目录恢复／取消；open-restored → openCopy，源库与副本分查",
+    "desktop:project-center/restore-backup": "重新校验项目、快照及目标位置。每日包或来源对齐快照仅发布到独立目录，取消不写；open-restored 核项目身份后 openCopy，不向源会话登记历史。副本写入和重开另见 tests/e2e-desktop/project-centers.spec.ts、source-alignment-p3.spec.ts",
     "app.whenReady/open": "electron/main.ts → registerIpc；openProject 新库 publishNewProject 或已有库检查及热日志恢复，sweepAttachmentTmp；openPreparedDesktopSession 每日备份或跳过；recoverProjectTranscriptions → interruptUnfinishedRuns",
     "session/sweep": "settleThenOpen 切换前 expireAndSweepAttachments，开库后及 recent 的 onOpened → sweepCurrentAttachments → sweepUnheldAttachments + sweepExpiredProjectAssets → purgeProjectAsset，未到期跳过。关窗退出及 redo 分叉 sweepClearedRedo 分查附件持有。",
     "storage:call/project": "开关路径 sqliteStoragePort 独立连接：removeEmptyRecording、replaceManuscriptAudio、putUnitRelation、setUnitParent、assignSpeakerToMixedSelection、commitRegexSplit、putTrackEntity、registerImportedSource、renameSourceRecord、linkSourceRecordMedia、saveMediaItem；项目库及 .jyd 各自提交，不经 SessionEdit。",
