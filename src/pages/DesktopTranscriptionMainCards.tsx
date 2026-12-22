@@ -70,6 +70,7 @@ export function DesktopTranscriptionMainCards({
   stopEdit: () => void;
   commitBody: () => void;
 }) {
+  const painted = mainAnnotationStyle(props.layers, props.layerId);
   const draggedId = useRef<string | null>(null);
   const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const keyOf = (unitId: string) =>
@@ -103,7 +104,7 @@ export function DesktopTranscriptionMainCards({
           const shownSelected = props.selectedUnitIds.includes(unit.id) && focus === null;
           const draft =
             props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
-          const painted = mainAnnotationStyle(props.layers, props.layerId);
+
           return (
             <DesktopTranscriptionSegmentAdd
               key={unit.id}

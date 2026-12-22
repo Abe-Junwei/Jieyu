@@ -249,6 +249,7 @@ export function DesktopTranscriptionLayerRows(props: {
     const groupContinues = next !== undefined && (next.depth > 0 || next.hostId !== null);
     if (layer.id === props.mainLayerId)
       return <Fragment key={layer.id}>{props.renderMain(row, groupContinues)}</Fragment>;
+    const painted = annotationStyle(layer);
     const originals = new Map(layer.units.map((unit) => [unit.id, unit]));
     const units = layerPlaybackUnits(layer.units, props.layers, {
       hasAudio: props.hasAudio ?? true,
@@ -435,7 +436,7 @@ export function DesktopTranscriptionLayerRows(props: {
                     const selected =
                       props.focus?.layerId === layer.id &&
                       (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
-                    const painted = annotationStyle(layer);
+
                     return (
                       <DesktopTranscriptionSegmentAdd
                         key={unit.id}
