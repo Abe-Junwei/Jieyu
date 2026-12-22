@@ -45,7 +45,7 @@ test('dense timeline candidates and pending keyboard return', async () => {
     });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const band = page.locator('.desktop-tx-lane .desktop-tx-density').last();
-    if (!/^(1|true)$/i.test(process.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED ?? '')) {
+    if (/^(0|false)$/i.test(process.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED?.trim() ?? '')) {
       await expect(page.locator('.desktop-tx-lane .timeline-annotation')).toHaveCount(18);
       await expect(band).toHaveCount(0);
       return;

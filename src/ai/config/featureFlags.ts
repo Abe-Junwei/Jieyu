@@ -387,11 +387,11 @@ export const featureFlags = {
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
     true,
   desktopLocalDraftEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LOCAL_DRAFT_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LOCAL_DRAFT_ENABLED) ?? true,
   desktopDenseTimelineEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED) ?? true,
   desktopPendingVirtualizationEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED) ?? true,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTextLanguagesEnabled:

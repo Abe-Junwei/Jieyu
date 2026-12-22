@@ -47,6 +47,7 @@
       "state": "verified",
       "scenarios": [
         "transcription-inline-save-reopen",
+        "dense-timeline",
         "from-empty-practice-import-reopen",
         "guide-updates-context",
         "untimed-text-manuscript",
@@ -690,10 +691,21 @@
       ]
     },
     {
+      "id": "dense-timeline",
+      "testFile": "tests/e2e-desktop/dense-timeline.spec.ts",
+      "testTitle": "dense timeline candidates and pending keyboard return",
+      "flagKeys": ["desktopDenseTimelineEnabled", "desktopPendingVirtualizationEnabled"],
+      "sourcePaths": [
+        "src/pages/DesktopDensityBands.tsx",
+        "src/pages/desktopDensity.ts",
+        "src/pages/usePendingWindow.ts"
+      ]
+    },
+    {
       "id": "transcription-inline-save-reopen",
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: transcription inline editing saves and reads back in the real workspace",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLocalDraftEnabled"],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopTranscriptionLane.tsx",
