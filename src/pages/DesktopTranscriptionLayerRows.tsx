@@ -6,7 +6,7 @@ import { retainedTimeLabel } from './desktopRetainedTime';
 import type { AlignmentDraft } from './desktopUntimedGroups';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
-import { groupUntimedUnits } from './desktopUntimedGroups';
+import { pendingLayout } from './desktopUntimedGroups';
 import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import type { ComponentProps } from 'react';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
@@ -205,15 +205,12 @@ export function DesktopTranscriptionLayerRows(props: {
       hasAudio: props.hasAudio ?? true,
       playbackSeconds: props.mediaDuration ?? props.duration,
     }).map((unit) => ({ ...unit, parentUnitId: originals.get(unit.id)?.parentUnitId ?? null }));
-    const groups =
-      featureFlags.desktopTranscriptionUntimedEnabled &&
-      !(props.hasAudio && layer.tierType === 'symbolic-association')
-        ? groupUntimedUnits(units, props.zoomPxPerSec, props.hasAudio ?? true)
-        : [];
-    const groupedIds = new Set(
-      props.hasAudio
-        ? units.filter((unit) => unit.timed === false).map((unit) => unit.id)
-        : groups.flatMap((group) => group.units.map((unit) => unit.id)),
+    const { groups, groupedIds } = pendingLayout(
+      units,
+      props.zoomPxPerSec,
+      props.hasAudio ?? true,
+      layer.tierType,
+      featureFlags.desktopTranscriptionUntimedEnabled,
     );
     const layerPreviewFrame =
       (props.createLayerId === layer.id ? props.createFrame : null) ??
@@ -323,7 +320,8 @@ export function DesktopTranscriptionLayerRows(props: {
           onStopEdit={props.onStopEdit}
           onRelatedMenu={props.onRowMenu}
           {...(props.audioTools ? { audioTools: props.audioTools } : {})}
-          selectedIds={props.focus?.layerId === layer.id ? (props.selectedUnitIds ?? []) : []}
+          selectedIds={props.selectedUnitIds ?? []}
+          onAdd={props.onAddUntimed}
           disabled={props.bodyDisabled === true}
           draft={props.bodyDraft}
           onPick={(unit, event) =>

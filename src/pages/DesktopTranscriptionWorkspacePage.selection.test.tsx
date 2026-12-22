@@ -1190,3 +1190,37 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
     });
   });
 });
+
+it('keeps one host queue when the generated spelling becomes the main layer', async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const host = readState.base().layers[0]!;
+  const units = readState.base().units.map((unit) => ({ ...unit, startMs: null, endMs: null }));
+  const spelling = units.map((unit) => ({ ...unit, text: 'converted ' + unit.text }));
+  Object.assign(readState.model, {
+    layerId: 'generated',
+    layers: [
+      { ...host, units },
+      {
+        ...host,
+        id: 'generated',
+        name: { zh: '新写法' },
+        tierType: 'symbolic-association',
+        units: spelling,
+      },
+    ],
+    links: [{ layerId: 'generated', hostLayerId: host.id, isPreferred: true, sortOrder: 0 }],
+    units: spelling,
+  });
+  renderWorkspace();
+  const rows = Array.from(
+    document.querySelectorAll<HTMLElement>('.desktop-tx-alignment-list__rows > li'),
+  );
+  expect(rows.map((row) => row.dataset.unitId)).toEqual(['u-a', 'u-b']);
+  expect(document.querySelectorAll('#desktop-alignment-editor-u-a')).toHaveLength(1);
+  expect(annotation('converted alpha')).toBeNull();
+  fireEvent.click(within(rows[0]!).getByText('alpha'));
+  fireEvent.click(await within(rows[0]!).findByText('converted alpha'));
+  const editor = await within(rows[0]!).findByRole('textbox');
+  expect(editor.dataset.layerId).toBe('generated');
+  expect((editor as HTMLTextAreaElement).value).toBe('converted alpha');
+});

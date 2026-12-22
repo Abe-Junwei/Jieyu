@@ -6,7 +6,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
-import { groupUntimedUnits } from './desktopUntimedGroups';
+import { pendingLayout } from './desktopUntimedGroups';
 import {
   DesktopTranscriptionMainCards,
   alignmentSummary,
@@ -174,10 +174,13 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     });
   });
   useImperativeHandle(props.segmentMenuRef, () => edges.openMenu, [edges.openMenu]);
-  const pendingGroups = featureFlags.desktopTranscriptionUntimedEnabled
-    ? groupUntimedUnits(props.units, props.zoomPxPerSec, props.hasAudio)
-    : [];
-  const groupedIds = new Set(pendingGroups.flatMap((group) => group.units.map((unit) => unit.id)));
+  const { groups: pendingGroups, groupedIds } = pendingLayout(
+    props.units,
+    props.zoomPxPerSec,
+    props.hasAudio,
+    props.layers?.find((layer) => layer.id === props.layerId)?.tierType,
+    featureFlags.desktopTranscriptionUntimedEnabled,
+  );
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
   const openEdit = (card: LayerCardRef, savedText: string, current?: () => boolean) => {
