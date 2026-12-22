@@ -514,6 +514,17 @@ function splitOne(
   if (accum.automatic) {
     // Keep text identities and dependent records, including drafts and ranges, intact.
     db.prepare('UPDATE unit_texts SET unit_id=? WHERE unit_id=?').run(leftId, unit.id);
+    // Moving the same text to a new unit advances its form revision. Only a fresh
+    // split validated every draft above. History replay must preserve stale bases.
+    if (drafts.length > 0 && accum.requested.length === 0) {
+      db.prepare(
+        `UPDATE unit_text_drafts AS draft SET base_form_revision = text.form_revision
+         FROM unit_texts AS text
+         WHERE draft.unit_id = ? AND text.unit_id = ? AND text.id = draft.base_text_id
+           AND text.layer_id = draft.layer_id AND text.role = draft.base_role
+           AND text.body = draft.base_body AND draft.basis_needs_review = 0`,
+      ).run(unit.id, leftId);
+    }
   } else if (accum.formalCuts !== undefined && accum.removed.length === 1) {
     for (const row of texts) {
       const index =
@@ -899,11 +910,7 @@ function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
       .prepare('SELECT id, attachment, unit_text_id FROM notes WHERE unit_id = ? ORDER BY id')
       .all(id),
     tokens: db.prepare('SELECT id FROM tokens WHERE unit_id = ? ORDER BY id').all(id),
-    drafts: db
-      .prepare(
-        'SELECT layer_id, raw_input FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id',
-      )
-      .all(id),
+    drafts: textDraftsOf(db, id),
     times: db
       .prepare(
         'SELECT edge, raw_input, base_ms FROM unit_time_drafts WHERE unit_id = ? ORDER BY edge',
@@ -959,9 +966,16 @@ function textDraftsOf(db: SqliteDatabase, unitId: string): TextDraftRow[] {
   return db
     .prepare(
       `SELECT unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
-       FROM unit_text_drafts WHERE unit_id = ?`,
+       FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id`,
     )
     .all(unitId) as TextDraftRow[];
+}
+
+export function assertSplitDraftsUnchanged(db: SqliteDatabase, undo: UnitSplitUndo): void {
+  // The history snapshot and these rows follow the same unit traversal and layer order.
+  const drafts = undo.removed.flatMap(({ unit }) => textDraftsOf(db, unit.id));
+  if (JSON.stringify(drafts) !== JSON.stringify(undo.textDrafts))
+    throw new Error('split redo is stale');
 }
 
 function receiptsOf(db: SqliteDatabase, unitId: string): SaveReceiptRow[] {

@@ -241,7 +241,10 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
 
   useLayoutEffect(() => {
     if (!rendersInlineEditor) return;
-    (textareaRef.current ?? editorRef.current)?.focus({ preventScroll: true });
+    const field = textareaRef.current ?? editorRef.current;
+    // Restoring a conflicting draft opens a modal before its editor mounts.
+    const modal = field?.ownerDocument.activeElement?.closest('[role="dialog"][aria-modal="true"]');
+    if (!modal || modal.contains(field)) field?.focus({ preventScroll: true });
   }, [rendersInlineEditor]);
 
   const showActions = hiddenRoles && !isActive && !skipProcessing && !content && people;

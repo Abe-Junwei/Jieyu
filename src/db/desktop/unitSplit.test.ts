@@ -679,6 +679,104 @@ function linkRow(
     .get(linkId) as { id: string; attachment: string; target_id: string } | undefined;
 }
 
+it('rejects split undo after a same-text draft changes provenance', () => {
+  const { sessionId } = open();
+  const { unitId, manuscriptId } = seed(sessionId);
+  const draft = { unitId, baseBody: '原文句子', rawInput: '保留草稿' };
+  callDesktopSession(sessionId, 'units.putTextDraft', draft);
+  const split = callDesktopSession(sessionId, 'units.split', { unitId, time: 1000 }) as {
+    left: { id: string };
+  };
+  const db = requireDesktopSession(sessionId).db;
+  const provenance = JSON.stringify({ source: 'test' });
+  db.prepare('UPDATE unit_text_drafts SET provenance_json = ? WHERE unit_id = ?').run(
+    provenance,
+    split.left.id,
+  );
+  expect(() => callDesktopSession(sessionId, 'units.undo', { manuscriptId })).toThrow('stale');
+  expect(
+    callDesktopSession(sessionId, 'units.readTextDraft', { unitId: split.left.id }),
+  ).toMatchObject({
+    rawInput: draft.rawInput,
+    provenanceJson: provenance,
+    matchesCurrent: true,
+  });
+});
+
+it('refuses to redo a split over a new draft and retains it after reopening', () => {
+  const { sessionId } = open();
+  const { unitId, manuscriptId } = seed(sessionId);
+  callDesktopSession(sessionId, 'units.split', { unitId, time: 1000 });
+  callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+  const draft = { unitId, baseBody: '原文句子', rawInput: '撤销后新写' };
+  callDesktopSession(sessionId, 'units.putTextDraft', draft);
+  expect(() => callDesktopSession(sessionId, 'units.redo', { manuscriptId })).toThrow('stale');
+  const root = desktopSessionFolder(sessionId);
+  closeDesktopSession(sessionId);
+  const reopened = openDesktopSession(root, [root]);
+  expect(callDesktopSession(reopened.sessionId, 'units.readTextDraft', { unitId })).toMatchObject({
+    ...draft,
+    matchesCurrent: true,
+  });
+});
+
+it('keeps the old draft basis for review when replaying a split', () => {
+  const { sessionId } = open();
+  const { unitId, manuscriptId } = seed(sessionId);
+  const draft = { unitId, baseBody: '原文句子', rawInput: '原有草稿' };
+  callDesktopSession(sessionId, 'units.putTextDraft', draft);
+  const read = (id: string) => callDesktopSession(sessionId, 'units.readTextDraft', { unitId: id });
+  const split = callDesktopSession(sessionId, 'units.split', { unitId, time: 1000 }) as {
+    left: { id: string };
+  };
+  expect(read(split.left.id)).toMatchObject({ matchesCurrent: true });
+  callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+  expect(read(unitId)).toMatchObject({ ...draft, matchesCurrent: false });
+  callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+  expect(read(split.left.id)).toMatchObject({ rawInput: draft.rawInput, matchesCurrent: false });
+});
+
+it('keeps a current spelling draft editable after a plain split and reopen', () => {
+  const { sessionId } = open();
+  const { unitId, layerId, manuscriptId } = seed(sessionId);
+  const spelling = callDesktopSession(sessionId, 'layers.create', {
+    manuscriptId,
+    key: 'spelling',
+    name: { zh: '拼音' },
+    tierType: 'symbolic-association',
+    contentType: 'transcription',
+    hosts: [{ hostLayerId: layerId }],
+  }) as { id: string };
+  const target = { unitId, textLayerId: spelling.id };
+  callDesktopSession(sessionId, 'units.updateText', { ...target, text: 'ka' });
+  callDesktopSession(sessionId, 'units.putTextDraft', {
+    ...target,
+    baseBody: 'ka',
+    rawInput: 'kaa',
+  });
+  const split = callDesktopSession(sessionId, 'units.split', { unitId, time: 1000 }) as {
+    left: { id: string };
+    right: { id: string };
+  };
+  const root = desktopSessionFolder(sessionId);
+  closeDesktopSession(sessionId);
+  const reopened = openDesktopSession(root, [root]);
+  const read = (id: string) =>
+    callDesktopSession(reopened.sessionId, 'units.readTextDraft', { ...target, unitId: id });
+  expect(read(split.left.id)).toMatchObject({
+    rawInput: 'kaa',
+    baseBody: 'ka',
+    matchesCurrent: true,
+  });
+  expect(read(split.right.id)).toBeNull();
+  callDesktopSession(reopened.sessionId, 'units.updateText', {
+    ...target,
+    unitId: split.left.id,
+    text: 'kaa',
+  });
+  expect(read(split.left.id)).toBeNull();
+});
+
 it('splits each official spelling and preserves its whole draft on the left across reopen', () => {
   const session = open();
   const { unitId, layerId, manuscriptId } = seed(session.sessionId);

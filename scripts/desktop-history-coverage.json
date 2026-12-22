@@ -3112,7 +3112,11 @@
       "cases": ["units.split|direct|desktop:call"]
     },
     "src/db/desktop/unitSplit.ts#splitOne|commit:run": {
-      "count": 15,
+      "count": 16,
+      "cases": ["units.split|direct|desktop:call"]
+    },
+    "src/db/desktop/unitSplit.ts#splitOne|sql:prepare:1ffb6d108008": {
+      "count": 1,
       "cases": ["units.split|direct|desktop:call"]
     },
     "src/db/desktop/unitSplit.ts#splitOne|sql:prepare:8b39ceb3c3da": {
@@ -7332,6 +7336,10 @@
         "exchange.exportJym|project|desktop:call",
         "exchange.exportJyt|project|desktop:call"
       ]
+    },
+    "src/db/desktop/sessionEdit.ts#redoSplit|domain-call:assertSplitDraftsUnchanged": {
+      "count": 1,
+      "cases": ["units.split|direct|desktop:call", "units.split|cut|desktop:call"]
     },
     "src/db/desktop/sessionEdit.ts#redoSplit.split.baseline|domain-call:splitTextPreview": {
       "count": 5,

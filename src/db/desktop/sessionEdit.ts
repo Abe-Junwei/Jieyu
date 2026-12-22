@@ -90,7 +90,7 @@ import {
   type SharedBoundaryMove,
   type UnitSpanMove,
 } from './unitEdges';
-import { splitUnit, undoSplit, type UnitSplitUndo } from './unitSplit';
+import { assertSplitDraftsUnchanged, splitUnit, undoSplit, type UnitSplitUndo } from './unitSplit';
 import { mergeUnits, undoMerge, type UnitMergeUndo } from './unitMerge';
 import {
   deleteUnitTree,
@@ -1183,6 +1183,7 @@ function assertTransformRecords(db: SqliteDatabase, sources: RemovedUnit[]): voi
 function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit: SessionEdit } {
   try {
     assertTransformRecords(db, undo.removed);
+    assertSplitDraftsUnchanged(db, undo);
     const split = splitUnit(db, {
       unitId: undo.rootId,
       ...(undo.clearedAlignment

@@ -2453,7 +2453,7 @@ test('desktop empty layer actions through the layer menu', async () => {
       await menu.getByRole('button', { name: 'Layer', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
       // Only the seeded recording has content. Empty layers are soft-deleted immediately.
-      if (audio) await page.getByRole('button', { name: 'Delete for 90 days' }).click();
+      if (audio) await page.getByRole('dialog', { name: /^Delete “/ }).getByRole('button', { name: 'Delete', exact: true }).click();
       const empty = page.locator(audio ? '.desktop-tx-no-layers__body' : '.desktop-tx-no-audio');
       await expect(empty).toBeVisible({timeout:5000});
       if (audio) await capturePanelThemes(empty, 'audio-no-layers');

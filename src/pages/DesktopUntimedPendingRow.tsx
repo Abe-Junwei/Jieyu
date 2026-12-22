@@ -225,6 +225,7 @@ export const PendingRow = memo(function PendingRow({
               type="button"
               className="desktop-tx-alignment-content"
               data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
+              data-timeline-target={navigation ? '' : undefined}
               tabIndex={navigation?.tabIndex}
               aria-description={navigation?.['aria-description']}
               onBlur={(event) => latestNavigation()?.onBlur?.(event)}
