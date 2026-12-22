@@ -174,8 +174,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const notice = bindings.getByRole('status');
       await expect(notice).toContainText(
         zh
-          ? /已有 .*份转写稿使用「.+ \/ West \/ Valley」/
-          : /Transcripts using .+ \/ West \/ Valley under Object languages/,
+          ? /已有 .*份转写稿使用「.+ > West > Valley」/
+          : /Transcripts using .+ > West > Valley under Object languages/,
       );
       await capturePanelThemes(bindings, 'directory-role-removal');
       await role.check();
