@@ -24,7 +24,10 @@ const EDGE_FOCUS: Record<ReturnType<typeof edgeFocusKind>, DictKey> = {
   sharedPrev: 'app.desktopTranscription.edgeFocusSharedPrev',
 };
 
-const DELETE_COUNTS: Record<Exclude<keyof UnitDeletePreview, 'fingerprint'>, DictKey> = {
+const DELETE_COUNTS: Record<
+  Exclude<keyof UnitDeletePreview, 'fingerprint' | 'sharedSpelling'>,
+  DictKey
+> = {
   linkedTexts: 'app.desktopTranscription.deleteCount.linkedTexts',
   tokens: 'app.desktopTranscription.deleteCount.tokens',
   morphemes: 'app.desktopTranscription.deleteCount.morphemes',
@@ -259,6 +262,10 @@ export function DesktopTranscriptionEdgeChrome(props: {
                       : 'app.desktopTranscription.deleteBodySolo',
                   )}
           </p>
+          {props.deletePrompt.textLayerId === undefined &&
+            props.deletePrompt.counts.sharedSpelling && (
+              <p>{t(locale, 'app.desktopTranscription.deleteSharedSpelling')}</p>
+            )}
           {props.deletePrompt.error && (
             <PanelFeedback level="error" role="alert">
               {props.deletePrompt.error}

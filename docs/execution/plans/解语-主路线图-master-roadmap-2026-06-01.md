@@ -100,14 +100,16 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 三批仅收尾 1d-6a2a／f2a、a2b／f2b。原第一批视频临时限制和原第三批许可授权、发布分享规则移出本轮，第一程切片 6 做导入导出时再设计。既有保护和适用交换恢复继续验证。a2c／f2c 转换另验。1d-6f 各片随模型交付，b–e 依赖不变，跨项目合并与 M7 整合留给 g。独立词项管理中心后延。
 
-**2026-12-21 a2c／f2c 三批已实施，默认开放，未进入下一阶段。** [ADR-0197](../../adr/0197-orthography-shared-units.md) 确认共用语段，独立保存各层文字。以下三批仅属转换片，区别于上文已收尾的目录、人物和材料三批。详见[模型任务](../specs/desktop-fieldwork-metadata-model/tasks.md#a2c-实施与退出)和[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md#f2c-共用语段转换)。
+**2026-12-22 a2c／f2c 本地联合验收完成，默认开放，发布候选验收另列。未进入下一阶段。** [ADR-0197](../../adr/0197-orthography-shared-units.md) 确认共用语段，独立保存各层文字。以下三批仅属转换片，区别于上文已收尾的目录、人物和材料三批。详见[模型任务](../specs/desktop-fieldwork-metadata-model/tasks.md#a2c-实施与退出)和[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md#f2c-共用语段转换)。
 
 | 顺序 | 联合交付与退出 |
 | --- | --- |
 | 前置（已核查） | [模型 §27.4](../specs/desktop-fieldwork-metadata-model/design.md#274-前置验证记录) 实测新增正文导致撤销外键失败，隔离对照可复用原差异。旧桥与宿主仍需校验。[面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段) 记录精稿缺口及 [ADR-0198](../../adr/0198-no-layer-access-rights.md) 清退范围。[ADR-0199](../../adr/0199-orthography-conversion-format.md) 限定格式边界。51 已通过技术验收，转换格式增量按实际 DDL 审阅。 |
-| 第一批 | 已采用第三稿并完成单向规则、试写、样例、草稿启停和竞争保护。保存、撤销重做、重开及交换恢复通过。入口默认关闭，未开放文稿生成。 |
-| 第二批（已实施） | [面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段) 已采用，补齐亮暗四条主按钮跳转。[模型 §27.6](../specs/desktop-fieldwork-metadata-model/design.md#276-第二批本地验收) 已验原始层和已有写法输入、共用语段、仅层必填、来源、回执、失败回滚、一步撤重和重开。开发增量 53，不冻结。转换仅在隔离验收显式启用。 |
+| 第一批 | 已采用第三稿并完成单向规则、试写、样例、草稿启停和竞争保护。保存、撤销重做、重开及交换恢复通过。第一批验收时入口默认关闭，尚未开放文稿生成。 |
+| 第二批（已实施） | [面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段) 已采用，补齐亮暗四条主按钮跳转。[模型 §27.6](../specs/desktop-fieldwork-metadata-model/design.md#276-第二批本地验收) 已验原始层和已有写法输入、共用语段、仅层必填、来源、回执、失败回滚、一步撤重和重开。开发增量 53，不冻结。第二批验收时转换仅在隔离构建显式启用。 |
 | 第三批（已实施） | [模型 §27.7](../specs/desktop-fieldwork-metadata-model/design.md#277-第三批本地验收) 联验共享编辑、统计、删除、历史跳回、同版本 JYT／JYM 和备份恢复、M5／M6 及规模。桌面范围见[面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)。已批准默认开放，发布候选验收单列。 |
+
+**本地联合验收范围。** [模型 §27.8](../specs/desktop-fieldwork-metadata-model/design.md#278-转换收尾复验)和[面板 §6.14](../specs/desktop-fieldwork-metadata-panels/design.md#614-转换预览与层必填字段)记录撤销后改保护、规则身份、回转判重、必填定位、共享删除、中英文联验及系统中文输入法。5,000 段功能通过，生成后至可编辑仍有较长等待，单列性能跟进。VoiceOver、Windows／Linux、安装包及候选性能留发布验收。未冻结格式。
 
 **手测后修订（2026-12-22 本地实施与独立复核通过）**　[ADR-0200](../../adr/0200-desktop-fieldwork-review.md) 记录 P1 统一正字法目录、P2 样例校验、P3 转换设置改稿、P4 直接拆分、P5 层直接删除可撤销且不进回收站、P6 默认开放关闭项目。新层名默认取目标正字法原名。复测修订 P1-1 A 在项目语言中按角色选择默认正字法，P2-1 仅在启用冲突时显示 Toast，P5-1 有共享依赖时提前禁用删除并说明原因。用户在本地版本 `37702c894` 上逐项确认上述三项修订手测通过（3/3）。见[手测记录与桌面验收](../specs/desktop-fieldwork-metadata-panels/design.md#2026-12-22-复测采用稿)和[写入及重开验证](../specs/desktop-fieldwork-metadata-model/design.md#手测调整验收)。不改变格式、发布或下一阶段状态。
 

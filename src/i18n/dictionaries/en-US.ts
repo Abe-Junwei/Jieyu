@@ -970,7 +970,7 @@ export const enUSDictionary = {
   'app.directory.schemeInUse': 'This orthography is in use and cannot be removed.',
   'app.directory.schemeProject': 'Project defaults',
   'app.directory.schemeManuscript': 'Transcripts',
-  'app.directory.schemeLayer': 'Layers including Recently Deleted',
+  'app.directory.schemeLayer': 'Layers',
   'app.directory.schemeAsset': 'Assets',
   'app.directory.schemeBridge': 'Orthography bridges',
   'app.directory.schemeHeld':
@@ -2260,6 +2260,8 @@ export const enUSDictionary = {
     'The segment was deleted, but the view could not refresh. Reopen the transcript to confirm.',
   'app.desktopTranscription.deleteBody':
     'This deletes the segment and the children below. Undo keeps the same identity.',
+  'app.desktopTranscription.deleteSharedSpelling':
+    'The corresponding segments in other spelling layers will also be deleted.',
   'app.desktopTranscription.deleteBodySolo':
     'This deletes the segment. Undo keeps the same identity.',
   'app.desktopTranscription.deleteBodyMany':

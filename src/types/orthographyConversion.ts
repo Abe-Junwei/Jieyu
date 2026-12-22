@@ -17,6 +17,10 @@ export type ConversionRow = {
   unmatched: { start: number; end: number }[];
 };
 export type ConversionPreview = {
+  directions: Pick<
+    ConversionOptions['directions'][number],
+    'languageId' | 'sourceId' | 'targetId' | 'bridgeId'
+  >[];
   page?: number;
   firstBlocked?: { index: number; unitId: string };
   baseline: string;

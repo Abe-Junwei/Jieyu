@@ -42,6 +42,7 @@ const field = {
   options: [],
 } as const;
 const result: ConversionPreview = {
+  directions: options.directions,
   baseline: 'one',
   total: 1,
   hits: 1,
@@ -210,6 +211,7 @@ it('retains valid language selections and values after one direction disappears'
       inputs.push(input);
       return {
         ...result,
+        directions: refreshed ? [extra] : both.directions,
         definitions: [{ ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' }],
       };
     },
@@ -338,7 +340,10 @@ it('uses the target name until manually renamed, even after returning from previ
     ],
   };
   mount(
-    () => result,
+    (_, input) => ({
+      ...result,
+      directions: initial.directions.filter((d) => d.targetId === input.targets[0]?.targetId),
+    }),
     () => initial,
     initial,
   );
@@ -393,7 +398,10 @@ it('requires a language selection and keeps unselected languages anonymous in pr
     ],
   };
   mount(
-    () => result,
+    (_, input) => ({
+      ...result,
+      directions: initial.directions.filter((d) => d.targetId === input.targets[0]?.targetId),
+    }),
     () => initial,
     initial,
   );
@@ -405,4 +413,85 @@ it('requires a language selection and keeps unselected languages anonymous in pr
   await screen.findByText(/未选语言保留原文/);
   expect(screen.queryByText(/甲/)).toBeNull();
   expect(screen.queryByText(/乙/)).toBeNull();
+});
+
+it.each(['bridgeId', 'sourceId'] as const)(
+  'requires confirmation when %s changes under the same target',
+  async (key) => {
+    const fresh = { ...options, directions: [{ ...options.directions[0]!, [key]: 'replacement' }] };
+    const preview = vi.fn(() => ({ ...result, directions: fresh.directions }));
+    mount(preview, () => fresh);
+    fireEvent.change(screen.getByLabelText('新层名称（必填）'), { target: { value: '复校' } });
+    fireEvent.click(button('预览转换'));
+    await screen.findByText(/部分转换方向已失效/);
+    expect(preview).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('新层名称（必填）')).toHaveValue('复校');
+    fireEvent.click(button('预览转换'));
+    await screen.findByText('ʃa');
+    expect(preview).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('keeps first entry neutral and focuses a new required field below the rows on recheck', async () => {
+  let recheck = false;
+  await open(() => ({
+    ...result,
+    rows: Array.from({ length: 20 }, (_, i) => ({
+      ...result.rows[0],
+      unitId: String(i),
+      after: i ? 'a' : 'ʃa',
+    })),
+    total: 20,
+    definitions: [
+      { ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' },
+      ...(recheck ? [{ ...field, id: 'b', name: { zh: '已定稿' }, fieldType: 'boolean' }] : []),
+    ],
+    invalidFields: recheck ? ['b'] : ['n'],
+  }));
+  const n = screen.getByLabelText('校对次数（必填）');
+  expect(n).not.toHaveAttribute('aria-invalid', 'true');
+  fireEvent.change(n, { target: { value: '0' } });
+  fireEvent.click(screen.getByText('新层必填字段'));
+  recheck = true;
+  fireEvent.click(button('重新预览'));
+  const b = await screen.findByLabelText('已定稿（必填）');
+  expect(b.closest('details')).toHaveAttribute('open');
+  expect(b).toHaveFocus();
+  expect(n).toHaveValue(0);
+  expect(button('重新预览')).toBeDisabled();
+});
+
+it.each([null, 'source'] as const)(
+  'rejects a replacement between the options read and the preview calculation (blocked %s)',
+  async (blocked) => {
+    const replacement = { ...options.directions[0]!, bridgeId: 'late' };
+    const refresh = vi
+      .fn()
+      .mockReturnValueOnce(options)
+      .mockReturnValue({ ...options, directions: [replacement] });
+    mount(() => ({ ...result, blocked, directions: [replacement] }), refresh);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '复校' } });
+    fireEvent.click(button('预览转换'));
+    await screen.findByText(/部分转换方向已失效/);
+    expect(screen.queryByText('ʃa')).toBeNull();
+    fireEvent.click(button('预览转换'));
+    await screen.findByText('ʃa');
+  },
+);
+
+it('locates new mandatory fields after returning from a preview without fields', async () => {
+  let added = false;
+  await open(() =>
+    added
+      ? {
+          ...result,
+          definitions: [{ ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' }],
+          invalidFields: ['n'],
+        }
+      : result,
+  );
+  fireEvent.click(button('修改设置'));
+  added = true;
+  fireEvent.click(button('预览转换'));
+  expect(await screen.findByLabelText('校对次数（必填）')).toHaveFocus();
 });

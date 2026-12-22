@@ -312,6 +312,7 @@ export function moveSharedBoundary(
 
 export interface UnitDeletePreview {
   fingerprint?: string;
+  sharedSpelling?: true;
   linkedTexts: number;
   tokens: number;
   morphemes: number;
@@ -329,10 +330,18 @@ export function previewUnitDeletion(db: SqliteDatabase, unitId: string): UnitDel
     if (!readStoredUnit(db, unitId)) throw new Error('unit is missing');
     const count = (sql: string, ...args: unknown[]): number =>
       (db.prepare(sql).get(...args) as { n: number }).n;
-    const graph = db.prepare('SELECT analysis_graph_json FROM units WHERE id = ?').get(unitId) as
-      { analysis_graph_json: string | null } | undefined;
-    const nodeIds = parseAnalysisGraphNodeIds(graph?.analysis_graph_json ?? null);
+    const graph = db
+      .prepare(
+        `SELECT analysis_graph_json, EXISTS(
+      SELECT 1 FROM layer_links x JOIN layers l ON l.id=x.layer_id
+      WHERE x.host_layer_id=units.layer_id AND l.deleted_at IS NULL
+        AND l.tier_type='symbolic-association' AND l.content_type='transcription' AND l.modality='text'
+    ) AS shared FROM units WHERE id = ?`,
+      )
+      .get(unitId) as { analysis_graph_json: string | null; shared: number };
+    const nodeIds = parseAnalysisGraphNodeIds(graph.analysis_graph_json);
     return {
+      ...(graph.shared === 1 ? { sharedSpelling: true as const } : {}),
       linkedTexts: count(
         `SELECT COUNT(*) AS n FROM unit_texts
          WHERE unit_id = ? AND body <> ''
@@ -389,11 +398,12 @@ export function previewUnitsDeletion(
     throw new Error('multiple units are required');
   }
   return db.transaction(() =>
-    unitIds.reduce(
+    unitIds.reduce<UnitDeletePreview>(
       (total, id) => {
         const next = previewUnitDeletion(db, id);
+        if (next.sharedSpelling) total.sharedSpelling = true;
         for (const key of Object.keys(total) as (keyof UnitDeletePreview)[])
-          if (key !== 'fingerprint') total[key] += next[key];
+          if (key !== 'fingerprint' && key !== 'sharedSpelling') total[key] += next[key];
         return total;
       },
       {
@@ -406,7 +416,7 @@ export function previewUnitsDeletion(
         customFieldValues: 0,
         drafts: 0,
         receptionRecords: 0,
-      } satisfies UnitDeletePreview,
+      },
     ),
   )();
 }

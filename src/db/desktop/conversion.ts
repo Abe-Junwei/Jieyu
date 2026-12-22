@@ -19,11 +19,12 @@ type Db = InstanceType<typeof Database>;
 function names(db: Db, host: string, target: string) {
   const rows = db
     .prepare(
-      `SELECT l.name_json FROM layer_links x JOIN layers l ON l.id=x.layer_id
- JOIN layer_languages m ON m.layer_id=l.id WHERE x.host_layer_id=? AND l.deleted_at IS NULL
- AND l.content_type='transcription' AND m.orthography_id=? ORDER BY l.sort_order,l.id`,
+      `SELECT l.name_json FROM layers l JOIN layer_languages m ON m.layer_id=l.id
+ WHERE (l.id=@host OR l.id IN (SELECT layer_id FROM layer_links WHERE host_layer_id=@host))
+ AND l.deleted_at IS NULL
+ AND l.content_type='transcription' AND l.modality='text' AND m.orthography_id=@target ORDER BY l.sort_order,l.id`,
     )
-    .all(host, target) as { name_json: string }[];
+    .all({ host, target }) as { name_json: string }[];
   return rows.flatMap((r) => Object.values(readStringMap(r.name_json)));
 }
 
@@ -160,6 +161,12 @@ export function previewConversion(
   const page = locateBlocked && index >= 0 ? Math.floor(index / conversionPageSize) : requested;
   return {
     ...summary,
+    directions: plan.directions.map(({ languageId, sourceId, targetId, bridgeId }) => ({
+      languageId,
+      sourceId,
+      targetId,
+      bridgeId,
+    })),
     page,
     ...(index >= 0 ? { firstBlocked: { index, unitId: rows[index]!.unitId } } : {}),
     hostLayerId,

@@ -903,7 +903,7 @@ export const zhCNDictionary = {
   'app.directory.schemeInUse': '此方案正在使用，不能移除。',
   'app.directory.schemeProject': '项目默认方案',
   'app.directory.schemeManuscript': '转写稿',
-  'app.directory.schemeLayer': '层（含回收站）',
+  'app.directory.schemeLayer': '层',
   'app.directory.schemeAsset': '资料',
   'app.directory.schemeBridge': '正字法转换桥',
   'app.directory.schemeHeld':
@@ -2054,6 +2054,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.deleteRefreshFailed':
     '句段已删除，但没能刷新显示；请重新打开转写稿确认。',
   'app.desktopTranscription.deleteBody': '将删除这一段及下列下级内容，撤销后仍用原来的身份。',
+  'app.desktopTranscription.deleteSharedSpelling': '其他写法层中的对应语段也会一起删除。',
   'app.desktopTranscription.deleteBodySolo': '将删除这一段，撤销后仍用原来的身份。',
   'app.desktopTranscription.deleteBodyMany':
     '将删除选中的 {count} 个句段及下列关联内容，撤销后仍用原来的身份。',

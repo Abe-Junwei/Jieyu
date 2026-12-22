@@ -27,6 +27,7 @@ function setup() {
       'layers',
       'unit_texts',
       'unit_text_language_ranges',
+      'unit_text_language_evidence',
       'layer_links',
       'layer_languages',
       'custom_field_values',
@@ -229,4 +230,54 @@ it('returns the source orthography even when no active direction remains', () =>
     members: [{ sourceName: { und: 'Alpha' } }],
     directions: [],
   });
+});
+
+it.each(['range', 'evidence'])('blocks undo when an extra %s would cascade away', (kind) => {
+  const { f, send, commit, step, state, input } = setup();
+  const { layerId } = send(commit('generate'));
+  if (kind === 'range') {
+    f.db
+      .prepare(
+        `INSERT INTO unit_text_language_ranges(id,text_id,layer_id,start_utf16,end_utf16,state,language_id)
+      SELECT 'late',id,layer_id,0,1,'confirmed',? FROM unit_texts WHERE layer_id=? AND unit_id=?`,
+      )
+      .run(input.targets[0]!.languageId, layerId, f.a.unit.id);
+    assertProjectBusinessIntegrity(f.db);
+  } else {
+    // Even an unexpected proof attached to a confirmed range must not be discarded.
+    f.db
+      .prepare(
+        `INSERT INTO unit_text_language_evidence(id,range_id,layer_id,language_id,was_explicit,source_body,source_start_utf16,source_end_utf16)
+      SELECT 'proof',id,layer_id,language_id,1,'A',0,1 FROM unit_text_language_ranges WHERE layer_id=?`,
+      )
+      .run(layerId);
+  }
+  const before = state();
+  expect(() => step('undo')).toThrow();
+  expect(state()).toEqual(before);
+});
+
+it('includes the same-scheme host when naming a reverse conversion', () => {
+  const { f, input, send, commit, preview, state, sourceId, targetId, bridge } = setup();
+  f.db
+    .prepare('UPDATE layers SET name_json=? WHERE id=?')
+    .run(JSON.stringify({ und: 'Alpha' }), input.inputLayerId);
+  const b = send(commit('first')).layerId;
+  bridge('Aʃ', 'A', targetId, sourceId);
+  const draft = {
+    ...input,
+    inputLayerId: b,
+    name: 'Alpha',
+    targets: [{ ...input.targets[0]!, targetId: sourceId }],
+  };
+  expect(f.call('layers.conversionOptions', { inputLayerId: b })).toMatchObject({
+    directions: [{ existingNames: ['Alpha'] }],
+  });
+  expect(preview(draft).blocked).toBe('name');
+  const before = state();
+  expect(() => send(commit('reverse', draft))).toThrow('stale');
+  expect(state()).toEqual(before);
+  const c = send(commit('reverse', { ...draft, name: 'Alpha 2' })).layerId;
+  f.reopen();
+  expect(f.call('units.list', { layerId: c })).toMatchObject([{ text: 'A' }, { text: 'A2' }]);
 });

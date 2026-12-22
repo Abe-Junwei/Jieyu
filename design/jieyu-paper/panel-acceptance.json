@@ -1317,22 +1317,22 @@
     "error": "模拟旧基线草稿，复验冲突与放弃草稿"
   },
   {
-    "capturedAt": "2026-12-18T11:52:32.029Z",
-    "scope": "edge-delete-segment",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "capturedAt": "2026-12-22T01:29:59.745Z",
+    "scope": "conversion-delete-shared",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "709d4cc900ed8b11"
+      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "4a054275f1906181"
     },
     "light": {
-      "image": "f1a09b49354a056d",
+      "image": "8ef3d0fa09d355fd",
       "focused": 2
     },
     "dark": {
-      "image": "6eaa392f3d160891",
+      "image": "8d4e47256ba47f1a",
       "focused": 2
     },
-    "keyboard": "亮暗分别检查删除和取消两项焦点环，确认后关闭，使用键盘撤销并读回原段和译文。",
-    "error": "本次菜单改动验证旧指派被拒，删除确认框无行为变更，未重新注入删除故障。"
+    "keyboard": "亮暗检查删除与取消焦点环。删除后用键盘撤销，原层和共享写法按原语段读回。",
+    "error": "共享语段删除前提示影响全部写法并保留关联项计数。空白、多选与普通段另做组件和数据库回归。"
   },
   {
     "capturedAt": "2026-12-15T01:57:02.329Z",
@@ -7913,7 +7913,7 @@
   {
     "scope": "conversion-settings",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "capturedAt": "2026-12-21T16:09:10.880Z",
+    "capturedAt": "2026-12-22T01:29:59.748Z",
     "light": {
       "image": "5977275e610df9cc",
       "focused": 5
@@ -7924,29 +7924,29 @@
     },
     "files": {
       "src/pages/ConversionSettings.tsx": "a9b77430f50e2d69",
-      "src/pages/ConversionDialog.tsx": "e67ba928c7465fed",
-      "src/styles/pages/conversion-dialog.css": "4d43d408422fb06b"
+      "src/pages/ConversionDialog.tsx": "2e79be16b7dd6a66",
+      "src/styles/pages/conversion-dialog.css": "ec85db90f68fc9e9"
     },
-    "keyboard": "目标正字法首焦点，Tab 到新层名称，组词时 Enter 不提交。",
-    "error": "同名时要求另取名称，预览不可提交，修改名称后保留用户填写。"
+    "keyboard": "目标正字法首焦点，Tab 到新层名，组词回车保留焦点。",
+    "error": "同目标更换规则时提示重新核对，保留新层名称，未再次预览前不生成。重名要求另取名称。"
   },
   {
-    "scope": "conversion-preview",
+    "scope": "conversion-missing",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "capturedAt": "2026-12-21T16:09:10.879Z",
+    "capturedAt": "2026-12-22T01:29:59.750Z",
     "light": {
-      "image": "b306dad02f150985",
+      "image": "65698640c2c61851",
       "focused": 7
     },
     "dark": {
-      "image": "380bec1299452ccd",
+      "image": "dd015632b1ebbc56",
       "focused": 7
     },
     "files": {
-      "src/pages/ConversionPreviewBody.tsx": "43073280c2c827d3"
+      "src/pages/ConversionPreviewBody.tsx": "dda5201c277e4eb1"
     },
-    "keyboard": "Enter 与空格切换字段折叠，修改输入后重新预览。",
-    "error": "失效的字段引用定位错误，预览过期重新核对，未确认不生成。"
+    "keyboard": "Enter 和空格控制折叠。英文 800×600、字号 140%，20 行预览折叠后重验，首个缺项获焦。",
+    "error": "首次填写不提前标错。重验新增必填时展开，字段与说明完整可见，填写前禁止继续。"
   },
   {
     "scope": "split-right-fields",

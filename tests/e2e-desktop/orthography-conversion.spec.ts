@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { editMixedText, mixedSource, mixedOutput } from './orthography-mixed.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
 import {
   launch,
@@ -21,17 +22,38 @@ for (const locale of ['zh-CN', 'en-US'] as const)
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-conversion-'));
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { force: true, recursive: true });
+    const disabled = /^(0|false)$/i.test(
+      process.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED?.trim() ?? '',
+    );
+    const edited = !scale && !disabled && zh ? await editMixedText(copy) : null;
     const app = await launch('conversion', undefined, undefined, undefined, locale);
     try {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
-      await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
+      await expect(page.getByText('Clip', { exact: true }).first()).toBeVisible();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
       const call = <T = unknown>(key: string, input: object) =>
         desktopCall<T>(page, session, key, input);
+      const list = (id = layerId) =>
+        call<{ id: string; text: string }[]>('units.list', { layerId: id });
+      if (edited) {
+        expect(session).not.toBe(edited.session);
+        expect(await list()).toContainEqual(
+          expect.objectContaining({ id: edited.id, text: mixedSource }),
+        );
+      }
+      const long = !scale && !disabled && !zh;
+      if (long)
+        await call('units.createUntimed', {
+          layerId,
+          texts: Array.from({ length: 18 }, (_, i) => 'row ' + i),
+        });
       const members = await call<{ languageId: string }[]>('layers.listLanguageMembers', {
         id: layerId,
       });
@@ -47,14 +69,19 @@ for (const locale of ['zh-CN', 'en-US'] as const)
         ).id;
       const sourceOrthographyId = await scheme('田野记音'),
         targetOrthographyId = await scheme('校订写法');
-      await call('bridges.create', {
+      const rule = {
         sourceOrthographyId,
         targetOrthographyId,
         sourceRevision: 0,
         targetRevision: 0,
         status: 'active',
         engine: 'table-map',
-        rules: { mappings: [{ from: 'one', to: 'wʌn' }] },
+        rules: {
+          mappings: [{ from: 'one', to: 'wʌn' }, ...(edited ? [{ from: 'sh', to: 'ʃ' }] : [])],
+        },
+      };
+      const bridge = await call<{ id: string }>('bridges.create', {
+        ...rule,
         operationId: 'bridge-flow',
       });
       await call('layers.setStyle', {
@@ -94,7 +121,11 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       const open = async () => {
         const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
         await expect(async () => {
-          if (!(await menu.isVisible())) await label.press('Shift+F10');
+          if (!(await menu.isVisible())) {
+            // Wait until the opening sidebar has settled before anchoring the keyboard menu.
+            await label.hover({ trial: true, timeout: 1500 });
+            await label.press('Shift+F10');
+          }
           await expect(menu).toBeVisible({ timeout: 1500 });
         }).toPass({ timeout: 15000 });
         await menu.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
@@ -106,9 +137,7 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await expect(
         page.getByRole('menuitem', { name: /添加正字法转写|Add orthographic transcription/ }),
       ).toBeVisible();
-      if (
-        /^(0|false)$/i.test(process.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED?.trim() ?? '')
-      ) {
+      if (disabled) {
         await expect(command).toHaveCount(0);
         return;
       }
@@ -160,15 +189,37 @@ for (const locale of ['zh-CN', 'en-US'] as const)
           .toBe(true);
       await fits();
       await capturePanelThemes(modal, 'conversion-settings');
+      if (edited) {
+        await call('bridges.update', {
+          ...rule,
+          id: bridge.id,
+          status: 'draft',
+          expectedRevision: 0,
+          operationId: 'retire-flow',
+        });
+        await call('bridges.create', { ...rule, operationId: 'replace-flow' });
+        await modal.getByRole('button', { name: /^(预览转换|Preview conversion)$/ }).click();
+        await expect(modal.getByRole('alert')).toContainText(
+          /部分转换方向已失效|Some directions are no longer available/,
+        );
+        await expect(name).toHaveValue(initial);
+        await expect(modal.locator('table')).toHaveCount(0);
+      }
       const begin = Date.now();
       await modal.getByRole('button', { name: /^(预览转换|Preview conversion)$/ }).click();
       await expect(modal).toContainText('wʌn');
+      if (edited) {
+        const cells = modal.locator('tbody tr').first().locator('td');
+        expect(await cells.nth(1).textContent()).toBe(mixedSource);
+        expect(await cells.nth(2).textContent()).toBe(mixedOutput);
+      }
       if (scale) {
         await expect(modal.locator('tbody tr')).toHaveCount(20);
         console.log('conversion preview ms', locale, Date.now() - begin);
       }
       await fits();
       const details = modal.locator('details.form-disclosure');
+      await expect(details.locator('[aria-invalid=true]')).toHaveCount(0);
       const disclosure = details.locator('summary');
       await disclosure.press('Enter');
       await expect(details).toHaveJSProperty('open', false);
@@ -184,7 +235,34 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       // desktop-selector-data: 本项目定义的文稿引用字段名。
       await modal.getByLabel(/对应文稿/).selectOption({ label: 'Clip' });
       await capturePanelThemes(modal, 'conversion-preview');
-      await modal.getByRole('button', { name: /^(重新预览|Preview again)$/ }).click();
+      const again = modal.getByRole('button', { name: /^(重新预览|Preview again)$/ });
+      if (long) {
+        await expect(modal.locator('tbody tr')).toHaveCount(20);
+        await disclosure.press('Enter');
+        await expect(details).toHaveJSProperty('open', false);
+        const settle = () =>
+          details.evaluate(async (node) => {
+            await Promise.allSettled(node.getAnimations({ subtree: true }).map((a) => a.finished));
+          });
+        await settle();
+        await call('customFields.createDefinition', {
+          name: { und: 'New required field' },
+          fieldType: 'number',
+          targetType: 'layer',
+          required: true,
+        });
+        await again.click();
+        const extra = details.getByLabel(/New required field/);
+        await expect(extra).toBeFocused();
+        await expect(extra).toHaveAttribute('aria-invalid', 'true');
+        await settle();
+        await expect(extra).toBeInViewport({ ratio: 1 });
+        await expect(details.locator('.dialog-field-error')).toBeInViewport({ ratio: 1 });
+        await capturePanelThemes(modal, 'conversion-missing');
+        await expect(again).toBeDisabled();
+        await extra.fill('1');
+      }
+      await again.click();
       const commit = Date.now();
       await modal.getByRole('button', { name: /^(生成新层|Create layer)$/ }).click();
       await expect(modal).toBeHidden();
@@ -235,13 +313,44 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await page.keyboard.press('Escape');
       await page.keyboard.press('ControlOrMeta+z');
       await expect(spelling).toBeVisible();
+      if (edited) {
+        const lane = page.locator('.desktop-tx-lane').filter({ has: spelling });
+        const spellingId = (await lane.getAttribute('data-layer-id'))!;
+        const read = async (id: string) =>
+          (await list(id)).find((row) => row.id === edited.id)?.text;
+        expect(await read(layerId)).toBe(mixedSource);
+        expect(await read(spellingId)).toBe(mixedOutput);
+        await waitForAudio(page, page.locator('audio, video[data-testid="desktop-sync-video"]'));
+        const wave = page.locator(`[data-wave-unit="${edited.id}"]`).first();
+        await expect(wave).toBeVisible();
+        // WaveSurfer may receive the pointer over the segment marking.
+        const bounds = (await wave.boundingBox())!;
+        await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, {
+          button: 'right',
+        });
+        const remove = /^(Delete segment|删除句段)$/;
+        await page.getByTestId('desktop-wave-menu').getByRole('menuitem', { name: remove }).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toContainText(
+          /其他写法层中的对应语段也会一起删除|corresponding segments in other spelling layers/,
+        );
+        await capturePanelThemes(dialog, 'conversion-delete-shared');
+        await dialog.getByRole('button', { name: remove }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect.poll(() => read(layerId)).toBeUndefined();
+        expect(await read(spellingId)).toBeUndefined();
+        await expect(wave).toHaveCount(0);
+        await page.keyboard.press('ControlOrMeta+z');
+        await expect.poll(() => read(layerId)).toBe(mixedSource);
+        expect(await read(spellingId)).toBe(mixedOutput);
+        await expect(wave).toBeVisible();
+      }
       await call('customFields.createDefinition', {
         name: { und: '右段次数' },
         fieldType: 'number',
         targetType: 'unit',
         required: true,
       });
-      const list = () => call<{ id: string; text: string }[]>('units.list', { layerId });
       const before = await list();
       const second = before.find((row) => row.text === 'two')!;
       const media = page.locator('audio, video[data-testid="desktop-sync-video"]');

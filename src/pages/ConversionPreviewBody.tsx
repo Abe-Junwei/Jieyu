@@ -88,18 +88,18 @@ export function ConversionPreviewBody({
     : '';
   const blockedRow = useRef<HTMLTableRowElement>(null);
   useLayoutEffect(() => {
-    if (busy) return;
-    const first = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (first) {
-      const details = first.closest('details');
-      if (details) details.open = true;
-      first.focus();
-    }
-  }, [result, busy]);
-  useLayoutEffect(() => {
     if (table.current) table.current.closest('.dialog-body')?.scrollTo?.(0, 0);
     blockedRow.current?.scrollIntoView?.({ block: 'nearest' });
   }, [page, result]);
+  useLayoutEffect(() => {
+    if (busy) return;
+    const first = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!first) return;
+    const details = first.closest('details');
+    if (details) details.open = true;
+    first.focus();
+    (first.closest('.dialog-field') ?? first).scrollIntoView?.({ block: 'nearest' });
+  }, [result, busy]);
   return (
     <>
       <div className="conversion-row">

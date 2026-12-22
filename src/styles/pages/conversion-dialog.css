@@ -128,3 +128,7 @@
   flex-wrap: wrap;
   column-gap: 10px;
 }
+/* A recheck must expose the invalid control before the dialog recovers lost focus. */
+.conversion-body .form-disclosure[open]:has([aria-invalid='true'])::details-content {
+  transition: none;
+}

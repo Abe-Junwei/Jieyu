@@ -1986,6 +1986,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.deleteFailed',
   'app.desktopTranscription.deleteRefreshFailed',
   'app.desktopTranscription.deleteBody',
+  'app.desktopTranscription.deleteSharedSpelling',
   'app.desktopTranscription.deleteBodySolo',
   'app.desktopTranscription.deleteBodyMany',
   'app.desktopTranscription.deleteBodyManySolo',

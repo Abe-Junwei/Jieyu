@@ -426,13 +426,13 @@
     },
     {
       "file": "src/components/ui/IconTip.tsx",
-      "reason": "The tip portal follows the live host box; left, top, and transform clamp to the viewport after measure.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-24",
+      "reason": "The portal must measure its host, tip width and available space on both sides to position the tip and clamp it within the viewport. Retire when CSS anchors can handle these constraints.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-22",
       "snippets": [
         {
           "anchor": "left: place.x,",
-          "reviewedSha256": "6120cfa0b1dfd5bf77d17d8a790aef40bc2d969598ffb15b8ab53bdef3441a46"
+          "reviewedSha256": "34ba2450b49b267a5068c15a50ff1d669e08c294ca60911fd124c4fbd926af95"
         }
       ]
     },
