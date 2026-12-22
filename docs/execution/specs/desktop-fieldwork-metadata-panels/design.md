@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -923,7 +923,15 @@ M1–M3 业务与重开交叉证据见[模型 §29.4](../desktop-fieldwork-metad
 - [P2-1](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=417%3A16288) 新建和编辑不显示方向警告。样例通过后可点「保存并启用」。若同方向另有启用规则，显示「该方向已有启用的规则，请先停用原规则。」原规则已被引用时改为说明无法停用。保留表单、输入和保存草稿入口，切换目标或退出编辑清除本表单提示。
 - [P5-1](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=417%3A17059) 来源层有共享依赖时「删除」置灰，悬停或聚焦显示「有其他层共用此层的语段，无法删除。」优先贴右，空间不足时避让，禁用项不执行。417:14697 与 417:14746 仅作依赖变化时的保护，解除后恢复常规删除确认。
 
-**复测记录。** 以 ba4eed3f9 为基线，在隔离合成项目上运行中英文 Electron。project information workspace 核对 Tab 顺序、384px 可用宽度单列、清空和读回、方向冲突 Toast 与继续保存草稿。project language directory and role bindings persist after reopening 验旧布局单角色、双角色及重开。orthography conversion gate and shared units 验悬停、禁用、Enter 拦截、依赖解除后恢复删除及撤销。亮暗截图和焦点见[验收台账](../../../../design/jieyu-paper/panel-acceptance.json)。隐藏子层和已引用规则另有单元反例。未新增读屏、跨平台或发行包验收。
+**用户手测（2026-12-22）**　用户在本机桌面版 `37702c894` 的「正字法转换手测」项目中逐项确认，3 项全部通过。
+
+| 项目 | 手测内容 | 结果 |
+| --- | --- | --- |
+| P1-1 A 默认正字法 | 按角色选择或清空默认方案，保存后重新进入检查设置，核对「管理正字法」入口 | 通过 |
+| P2-1 规则启用冲突 | 同方向新建时无预警，尝试启用冲突规则时显示 Toast，保留输入并可继续保存草稿 | 通过 |
+| P5-1 来源层删除保护 | 在 Clip 中检查 Transcription 的「删除」置灰、悬停说明和点击拦截，对照「校订稿」的可用菜单项 | 通过 |
+
+**自动化复测。** 以 ba4eed3f9 为基线，在隔离合成项目上运行中英文 Electron。project information workspace 核对 Tab 顺序、384px 可用宽度单列、清空和读回、方向冲突 Toast 与继续保存草稿。project language directory and role bindings persist after reopening 验旧布局单角色、双角色及重开。orthography conversion gate and shared units 验悬停、禁用、Enter 拦截、依赖解除后恢复删除及撤销。亮暗截图和焦点见[验收台账](../../../../design/jieyu-paper/panel-acceptance.json)。隐藏子层和已引用规则另有单元反例。未新增读屏、跨平台或发行包验收。
 
 ### 前轮实施记录
 

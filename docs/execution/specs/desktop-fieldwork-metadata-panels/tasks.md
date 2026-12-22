@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -16,7 +16,7 @@ depends_on:
 - [x] 2026-12-18 [七页签及人物管理](design.md#七页签与人物管理定稿)的[第 1 批公共布局联合验收](design.md#第-1-批联合验收2026-12-18)。中英文备注末行与回焦、参与者计数、窄窗正字法菜单及回退复验通过。新版默认启用，已接入独立桌面回归。人物管理与格式冻结另行确认。
 - [x] 2026-12-16 语言删除。合成项目验证引用、跳转、取消、保护、失败回滚和跨作用域撤销重做。见 language-removal.spec.ts、projectMetadata.test.ts 和 historyCoverage.edits.ts 的 detach 场景。编辑、撤销、重做分别重开会话读回目录、角色、层成员和正文。
 - [x] 2026-12-19 [第 2 批参与者与统一人物档案](design.md#第-2-批参与者与统一人物档案)。编辑开关默认关闭，保留只读入口。[第 3 批会话人指派与筛选](design.md#第-3-批会话人指派与筛选)已通过定向验收，独立开关默认关闭。[第 4 批桌面综合验收](design.md#第-4-批桌面综合验收)本机自动化通过，系统输入法选词见[本机补验](design.md#三批本机补验)，默认启用待确认。格式 50、51 均未冻结。
-- [x] [ADR-0200](../../../adr/0200-desktop-fieldwork-review.md) P1–P6 与 2026-12-22 复测修订 P1-1 A、P2-1、P5-1。见[面板复测](../desktop-fieldwork-metadata-panels/design.md#2026-12-22-复测采用稿)和[模型验收](../desktop-fieldwork-metadata-model/design.md#手测调整验收)。
+- [x] [ADR-0200](../../../adr/0200-desktop-fieldwork-review.md) P1–P6 已实施。2026-12-22 用户在 `37702c894` 上逐项确认 P1-1 A、P2-1、P5-1 手测通过。见[面板复测](../desktop-fieldwork-metadata-panels/design.md#2026-12-22-复测采用稿)和[模型验收](../desktop-fieldwork-metadata-model/design.md#手测调整验收)。
 ## 第一批 · f2a 目录与引用
 按[三批收尾的面板范围](design.md#三批收尾的面板范围)实施第一批，本地验证见[验收记录](design.md#第一批目录与引用本地验收)。按[模型 §30](../desktop-fieldwork-metadata-model/design.md#30-a2a-生产库增量与实施次序)和面板 §6.17–6.18 联合验收。
 1. 按 §6.17–6.18 按变更影响定向复验页面与草稿、目录与方案、分布与地图、人口与使用、资料及其他入口。对照两开关均关、仅开项目信息、开启田野面板三种路径，隐藏页不得联网，未开放编辑不得清空新值。
