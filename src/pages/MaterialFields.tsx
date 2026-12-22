@@ -25,7 +25,6 @@ import {
 import { MaterialQuickPerson } from './MaterialQuickPerson';
 import { MaterialPreview } from './MaterialPreview';
 import { MaterialTermField } from './MaterialTermField';
-import { MaterialPersonPicker } from './MaterialPersonPicker';
 import { MaterialTermRemoval } from './MaterialTermRemoval';
 type Props = {
   host: DesktopReadHost;
@@ -65,7 +64,6 @@ function Editor({
 }: Props & { initial: MaterialRelations }) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
-  const [quick, create] = useState<string>();
   const [picking, pick] = useState(false);
   const [removed, setRemoved] = useState<
     {
@@ -282,32 +280,22 @@ function Editor({
               )}
             </div>
             {picking && (
-              <MaterialPersonPicker
+              <MaterialQuickPerson
                 people={data.people.filter((p) => !visible.some((row) => row.personId === p.id))}
                 close={() => pick(false)}
                 choose={(personId) => {
                   update({ people: [...draft.people, { personId, roles: [] }] });
                   pick(false);
                 }}
-                create={(alias) => {
-                  pick(false);
-                  create(alias);
-                }}
-              />
-            )}
-            {quick !== undefined && (
-              <MaterialQuickPerson
-                initialAlias={quick}
                 host={host}
                 sessionId={sessionId}
                 definitions={data.fields}
-                close={() => create(undefined)}
                 apply={(entry) => {
                   update({
                     newPeople: [...draft.newPeople, entry],
                     people: [...draft.people, { personId: entry.draftId, roles: [] }],
                   });
-                  create(undefined);
+                  pick(false);
                 }}
               />
             )}

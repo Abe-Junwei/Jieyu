@@ -40,13 +40,15 @@ export function createPerson(db: Db, entry: MaterialEdit['newPeople'][number]) {
     Object.keys(fieldValues).some((key) => !definitions.some((d) => d.id === key))
   )
     fail();
+  const name = entry.name?.trim() ?? '';
+  const alias = pseudonym.trim();
   const id = randomUUID();
   const data = draft(
     db,
     id,
     null,
     {
-      fields: { pseudonym: pseudonym.trim() === '' ? null : pseudonym.trim() },
+      fields: { name: name === '' ? null : name, pseudonym: alias === '' ? null : alias },
       projectRoles: [],
       newRoles: [],
       languages: [],

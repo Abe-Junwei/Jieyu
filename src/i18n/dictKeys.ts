@@ -1085,6 +1085,7 @@ export const DICT_KEYS = [
   'app.material.lookupHint',
   'app.material.noMatch',
   'app.material.addTerm',
+  'app.material.name',
   'app.material.alias',
   'app.material.source',
   'app.material.timeline',

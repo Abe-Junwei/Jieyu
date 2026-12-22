@@ -135,7 +135,6 @@ it('discards temporary people and terms without submitting a separate operation'
   const f = await fixture();
   fireEvent.click(button('Add participant'));
   fireEvent.click(await screen.findByRole('button', { name: 'New participant' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Add to draft' }));
   expect(f.read()?.newPeople).toMatchObject([
     { pseudonym: '', fieldValues: {}, definitionRevisions: {} },
   ]);
@@ -243,9 +242,10 @@ it('searches only displayed identities and can restore a removed draft with a cu
   const input = await screen.findByRole('combobox', { name: 'Find a project participant' });
   expect(screen.queryByRole('option', { name: /P02/ })).toBeNull();
   fireEvent.change(input, { target: { value: 'Cloud' } });
+  const alias = screen.getByRole('textbox', { name: 'Pseudonym (optional)' });
+  expect(alias).toHaveValue('');
+  fireEvent.change(alias, { target: { value: 'Cloud' } });
   fireEvent.click(button('New participant'));
-  expect(screen.getByRole('textbox', { name: 'Pseudonym (optional)' })).toHaveValue('Cloud');
-  fireEvent.click(button('Add to draft'));
   const role = screen.getByRole('combobox', { name: /Cloud.*Material role/ });
   fireEvent.change(role, { target: { value: 'Guide' } });
   fireEvent.keyDown(role, { key: 'Enter' });

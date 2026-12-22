@@ -12,6 +12,9 @@ function record(value: unknown, keys?: string[]): Record<string, unknown> {
     invalid();
   return value as Record<string, unknown>;
 }
+function personText(value: unknown) {
+  return typeof value === 'string' && !value.includes('\0') ? value.trim() : invalid();
+}
 function id(value: unknown) {
   return typeof value === 'string' &&
     value.trim() !== '' &&
@@ -45,13 +48,17 @@ export function checkMaterialEdit(value: unknown): MaterialEdit {
     genres: ids(data.genres),
     keywords: ids(data.keywords),
     newPeople: array(data.newPeople).map((raw) => {
-      const row = record(raw, ['draftId', 'pseudonym', 'fieldValues', 'definitionRevisions']);
+      const row = record(raw, [
+        'draftId',
+        'name',
+        'pseudonym',
+        'fieldValues',
+        'definitionRevisions',
+      ]);
       return {
         draftId: id(row.draftId),
-        pseudonym:
-          typeof row.pseudonym === 'string' && !row.pseudonym.includes('\0')
-            ? row.pseudonym.trim()
-            : invalid(),
+        ...(row.name === undefined ? {} : { name: personText(row.name) }),
+        pseudonym: personText(row.pseudonym),
         fieldValues: record(row.fieldValues),
         definitionRevisions: revisions(row.definitionRevisions),
       };

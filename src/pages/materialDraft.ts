@@ -83,7 +83,9 @@ export function personLabels(locale: Locale, draft: MaterialEdit, people: Partic
   draft.newPeople.forEach((p, i) =>
     names.set(
       p.draftId,
-      [p.pseudonym, tf(locale, 'app.material.draft', { index: i + 1 })].filter(Boolean).join(' · '),
+      [p.pseudonym || p.name, tf(locale, 'app.material.draft', { index: i + 1 })]
+        .filter(Boolean)
+        .join(' · '),
     ),
   );
   return (id: string) => names.get(id) ?? t(locale, 'app.material.unavailable');

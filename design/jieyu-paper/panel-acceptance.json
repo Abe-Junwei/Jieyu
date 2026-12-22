@@ -7824,17 +7824,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:39.642Z",
+    "capturedAt": "2026-12-22T03:05:03.823Z",
     "light": {
-      "image": "079bd9171bbf70f9",
-      "focused": 18
+      "image": "a573772c6abcaf7e",
+      "focused": 22
     },
     "dark": {
-      "image": "da52e5a36b5de82c",
-      "focused": 18
+      "image": "6c0b967f1211ae3d",
+      "focused": 22
     },
     "files": {
-      "src/pages/MaterialFields.tsx": "ceaa17397fff74f9"
+      "src/pages/MaterialFields.tsx": "b5e866fd9111b116"
     },
     "keyboard": "键盘添加参与者、添加多个角色、移除与撤销，来源和时间轴先预览后加入。空组和末人下方左对齐。",
     "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
@@ -7842,78 +7842,78 @@
       {
         "scope": "material-asset",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:37.543Z",
+        "capturedAt": "2026-12-22T03:05:01.819Z",
         "light": {
-          "image": "ddb5e88bdd169b46",
+          "image": "74d34300c78425d7",
           "focused": 18
         },
         "dark": {
-          "image": "f3ce759c8e66021f",
+          "image": "4e28a0fe38a172b6",
           "focused": 18
         }
       },
       {
         "scope": "material-preview",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:39.348Z",
+        "capturedAt": "2026-12-22T03:05:03.550Z",
         "light": {
-          "image": "ae5e41ee0c43d535",
+          "image": "b6367b103e82472e",
           "focused": 1
         },
         "dark": {
-          "image": "59f8685662e12b24",
+          "image": "cd7e60844c01c177",
           "focused": 1
         }
       },
       {
         "scope": "material-asset",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:37.543Z",
+        "capturedAt": "2026-12-22T03:05:01.819Z",
         "light": {
-          "image": "ddb5e88bdd169b46",
+          "image": "74d34300c78425d7",
           "focused": 18
         },
         "dark": {
-          "image": "f3ce759c8e66021f",
+          "image": "4e28a0fe38a172b6",
           "focused": 18
         }
       },
       {
         "scope": "material-transcript-top",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:31.029Z",
+        "capturedAt": "2026-12-22T03:04:52.339Z",
         "light": {
-          "image": "6f56af83e04ea45e",
+          "image": "45260c9e6453f013",
           "focused": 10
         },
         "dark": {
-          "image": "61e8d5464ff4ff8a",
+          "image": "601a1d0e2ab77b87",
           "focused": 10
         }
       },
       {
         "scope": "material-actions",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:36.808Z",
+        "capturedAt": "2026-12-22T03:05:01.035Z",
         "light": {
-          "image": "382220f89c458da7",
+          "image": "35d4a7d826873911",
           "focused": 17
         },
         "dark": {
-          "image": "c05ee44a87b3d00e",
+          "image": "1a4178ee69b11f02",
           "focused": 17
         }
       },
       {
         "scope": "material-actions-wrap",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:37.060Z",
+        "capturedAt": "2026-12-22T03:05:01.285Z",
         "light": {
-          "image": "8196e3afd6a8ded9",
+          "image": "6160ba60a895b969",
           "focused": 17
         },
         "dark": {
-          "image": "58ebed59279e809a",
+          "image": "8691f6b8abb2bd22",
           "focused": 17
         }
       }
@@ -7922,13 +7922,13 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:22.794Z",
+    "capturedAt": "2026-12-22T03:05:03.823Z",
     "light": {
-      "image": "a123170543224aea",
+      "image": "a573772c6abcaf7e",
       "focused": 22
     },
     "dark": {
-      "image": "195eb85a1cf6a2f6",
+      "image": "6c0b967f1211ae3d",
       "focused": 22
     },
     "files": {
@@ -7940,52 +7940,52 @@
       {
         "scope": "material-preview",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:39.348Z",
+        "capturedAt": "2026-12-22T03:05:03.550Z",
         "light": {
-          "image": "ae5e41ee0c43d535",
+          "image": "b6367b103e82472e",
           "focused": 1
         },
         "dark": {
-          "image": "59f8685662e12b24",
+          "image": "cd7e60844c01c177",
           "focused": 1
         }
       },
       {
         "scope": "material-asset",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:37.543Z",
+        "capturedAt": "2026-12-22T03:05:01.819Z",
         "light": {
-          "image": "ddb5e88bdd169b46",
+          "image": "74d34300c78425d7",
           "focused": 18
         },
         "dark": {
-          "image": "f3ce759c8e66021f",
+          "image": "4e28a0fe38a172b6",
           "focused": 18
         }
       },
       {
         "scope": "material-transcript-top",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:12.994Z",
+        "capturedAt": "2026-12-22T03:04:52.339Z",
         "light": {
-          "image": "facbdd604341a8e5",
+          "image": "45260c9e6453f013",
           "focused": 10
         },
         "dark": {
-          "image": "4d0fdf198c415b31",
+          "image": "601a1d0e2ab77b87",
           "focused": 10
         }
       },
       {
         "scope": "transcript-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "capturedAt": "2026-12-22T03:04:52.851Z",
         "light": {
-          "image": "ae3bc97b4702cb82",
+          "image": "3a587678ba7eb23f",
           "focused": 5
         },
         "dark": {
-          "image": "f80b07138a1c185f",
+          "image": "d6ea8edb8887e718",
           "focused": 5
         }
       }
@@ -7994,35 +7994,35 @@
   {
     "scope": "material-quick",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:54:00.863Z",
+    "capturedAt": "2026-12-22T03:05:00.636Z",
     "light": {
-      "image": "e5fa4a0838ecf619",
-      "focused": 3
+      "image": "2e45cdbd543f1767",
+      "focused": 5
     },
     "dark": {
-      "image": "0c024a95513a9801",
-      "focused": 3
+      "image": "eb3f8a8ab40ac96e",
+      "focused": 5
     },
     "files": {
-      "src/pages/MaterialQuickPerson.tsx": "b9cf19500ccf85f1"
+      "src/pages/MaterialQuickPerson.tsx": "409f862b1638dcf5"
     },
-    "keyboard": "从查找进入新建参与者，核对化名并加入草稿。",
+    "keyboard": "同一面板依次查找、填写姓名与化名，点新建参与者直接加入草稿，名单优先显示化名。",
     "error": "组件测试取消后不单独写入，缺少必填字段时保存拒绝。"
   },
   {
     "scope": "material-person-picker",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:54:00.646Z",
+    "capturedAt": "2026-12-22T03:05:00.453Z",
     "light": {
-      "image": "be407ef463d0f2b2",
-      "focused": 3
+      "image": "c129f7706a97e4c7",
+      "focused": 5
     },
     "dark": {
-      "image": "dcb7608b0e95ee9b",
-      "focused": 3
+      "image": "c214880847b11f30",
+      "focused": 5
     },
     "files": {
-      "src/pages/MaterialPersonPicker.tsx": "e53f72da2478f13c"
+      "src/pages/MaterialPersonPicker.tsx": "9aef9bb8bd8098ca"
     },
     "keyboard": "Enter 打开查找，方向键与回车选入。匹配与空结果均保留底栏右侧的取消和新建参与者。",
     "error": "受限实名不进入结果，已关联的人不重复列出。"
@@ -10059,13 +10059,13 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:22.794Z",
+    "capturedAt": "2026-12-22T03:05:03.823Z",
     "light": {
-      "image": "a123170543224aea",
+      "image": "a573772c6abcaf7e",
       "focused": 22
     },
     "dark": {
-      "image": "195eb85a1cf6a2f6",
+      "image": "6c0b967f1211ae3d",
       "focused": 22
     },
     "files": {
@@ -10077,26 +10077,26 @@
       {
         "scope": "transcript-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "capturedAt": "2026-12-22T03:04:52.851Z",
         "light": {
-          "image": "ae3bc97b4702cb82",
+          "image": "3a587678ba7eb23f",
           "focused": 5
         },
         "dark": {
-          "image": "f80b07138a1c185f",
+          "image": "d6ea8edb8887e718",
           "focused": 5
         }
       },
       {
         "scope": "material-transcript-top",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:12.994Z",
+        "capturedAt": "2026-12-22T03:04:52.339Z",
         "light": {
-          "image": "facbdd604341a8e5",
+          "image": "45260c9e6453f013",
           "focused": 10
         },
         "dark": {
-          "image": "4d0fdf198c415b31",
+          "image": "601a1d0e2ab77b87",
           "focused": 10
         }
       }

@@ -514,11 +514,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(createBox.y).toBe(cancelBox.y);
         expect(createBox.x - cancelBox.x - cancelBox.width).toBeCloseTo(8);
         await capturePanelThemes(picker, 'material-person-picker');
-        await picker.getByRole('button', { name: 'New participant' }).click();
-        const quick = page.getByRole('dialog', { name: 'New participant' });
-        await quick.getByRole('textbox', { name: 'Pseudonym (optional)' }).fill('River');
-        await capturePanelThemes(quick, 'material-quick');
-        await quick.getByRole('button', { name: 'Add to draft' }).click();
+        await picker.getByRole('textbox', { name: 'Name (optional)' }).fill('Private name');
+        await picker.getByRole('textbox', { name: 'Pseudonym (optional)' }).fill('River');
+        await capturePanelThemes(picker, 'material-quick');
+        await createPerson.click();
+        await expect(picker).toHaveCount(0);
+        await expect(fields).not.toContainText('Private name');
         const role = fields.getByRole('combobox', { name: /Material role/ });
         await role.focus();
         const first = fields

@@ -373,11 +373,14 @@ it.each([false, true])(
     const edit = show(f, { kind: 'edit', assetId });
     expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Add participant' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'New participant' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name (optional)' }), {
+      target: { value: '  Private name  ' },
+    });
     fireEvent.change(await screen.findByRole('textbox', { name: 'Pseudonym (optional)' }), {
       target: { value: 'River' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New participant' }));
+    expect(screen.queryByText(/Private name/)).toBeNull();
     const role = await screen.findByRole('combobox', { name: /Material role/ });
     fireEvent.change(role, { target: { value: 'speaker' } });
     fireEvent.keyDown(role, { key: 'Enter' });
@@ -409,8 +412,11 @@ it.each([false, true])(
     expect(result.genres).toHaveLength(1);
     expect(result.people).toEqual([{ personId: expect.any(String), roles: ['speaker'] }]);
     expect(f.call('participants.directory')).toMatchObject([
-      { id: result.people[0]!.personId, pseudonym: 'River', code: expect.any(String) },
+      { id: result.people[0]!.personId, name: null, pseudonym: 'River', code: expect.any(String) },
     ]);
+    expect(f.call('participants.detail', { id: result.people[0]!.personId })).toMatchObject({
+      data: { fields: { name: 'Private name', pseudonym: 'River' } },
+    });
     expect(
       requireDesktopSession(f.sessionId).db.prepare('SELECT * FROM project_roles').all(),
     ).toEqual([]);
