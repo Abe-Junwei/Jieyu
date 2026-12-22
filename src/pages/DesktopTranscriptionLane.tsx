@@ -1,3 +1,4 @@
+import { LoadingDensity } from './LoadingDensity';
 import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
 import { useLatest } from '../hooks/ui/useLatest';
 import { zoomDenseEditor } from './desktopDenseEditorZoom';
@@ -77,7 +78,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   const [focus, setFocus] = useState<LayerCardRef | null>(null);
   const [createLayerId, setCreateLayerId] = useState<string | null>(null);
   const [waveDrag, setWaveDrag] = useState(false);
-  const selectedId = props.selectedUnitId;
+  const { selectedUnitId: selectedId, loadingOverview: preview } = props;
   useEffect(() => {
     const keep = (card: LayerCardRef | null) =>
       card !== null &&
@@ -517,6 +518,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
                   onAdd={props.onAddUntimed}
                 />
               ) : null}
+              {preview && <LoadingDensity key={preview.url} {...preview} units={props.units} />}
               <DesktopDensityBands
                 bands={density.bands}
                 scale={props.zoomPxPerSec}

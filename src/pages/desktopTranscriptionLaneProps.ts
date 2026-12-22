@@ -41,6 +41,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   units: readonly DesktopPlaybackUnit[];
   hasAudio: boolean;
   duration: number;
+  loadingOverview?: { url: string; width: number } | undefined;
   zoomPxPerSec: number;
   selectedUnitId: string | null;
   selectedUnitIds: readonly string[];

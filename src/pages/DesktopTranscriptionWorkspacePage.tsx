@@ -601,6 +601,17 @@ function DesktopTranscriptionWorkspace() {
                 units={units}
                 hasAudio={hasMedia}
                 duration={hasMedia ? playback.duration : playback.documentSpanSec}
+                loadingOverview={
+                  !paired &&
+                  !videoOnly &&
+                  !playback.isReady &&
+                  !playback.loadError &&
+                  playback.timeWindow?.end === 0 &&
+                  playback.spectrumMediaUrl &&
+                  playback.waveWidth > 0
+                    ? { url: playback.spectrumMediaUrl, width: playback.waveWidth }
+                    : undefined
+                }
                 zoomPxPerSec={playback.zoomPxPerSec}
                 selectedUnitId={selection.selectedUnitId}
                 selectedUnitIds={selection.selectedUnitIds}

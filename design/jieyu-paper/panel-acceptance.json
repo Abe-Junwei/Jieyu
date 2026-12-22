@@ -6442,7 +6442,7 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T05:10:18.832Z",
+    "capturedAt": "2026-12-22T05:33:58.131Z",
     "light": {
       "image": "37174eecde59773b",
       "focused": 1
@@ -6452,7 +6452,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "171b55cdb07c1bfb"
+      "src/pages/DesktopTranscriptionLane.tsx": "2eb01532b7887815"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。",
@@ -8150,7 +8150,7 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T05:10:18.832Z",
+    "capturedAt": "2026-12-22T05:33:58.131Z",
     "light": {
       "image": "37174eecde59773b",
       "focused": 1
@@ -8160,7 +8160,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "8bb8c5c94b946392"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9bfa3a1806b0b53e"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。"
@@ -8186,9 +8186,9 @@
   {
     "scope": "timeline-density",
     "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
-    "capturedAt": "2026-12-22T05:09:48.802Z",
+    "capturedAt": "2026-12-22T05:33:51.901Z",
     "light": {
-      "image": "dd601e9bcecdbcc5",
+      "image": "8cd5690f162035fa",
       "focused": 17
     },
     "dark": {
@@ -8198,7 +8198,7 @@
     "files": {
       "src/pages/DesktopLaneWaveOverlay.tsx": "4955707b81a66130",
       "src/styles/pages/desktop-density.css": "32919605def5d27c",
-      "src/pages/DesktopDensityBands.tsx": "950a2c5c292b52e9"
+      "src/pages/DesktopDensityBands.tsx": "dca8c5370e54f095"
     },
     "keyboard": "单击定位后焦点在段数入口。向下键展开并聚焦最近段，Esc 返回密度条。再次打开用 Enter 选择，F2 进入编辑，Esc 返回该段。亮暗逐项聚焦入口和 16 个候选。",
     "error": "取消候选不提交。相同时间和已到缩放上限通过组件用例确认可展开；候选列表自身没有表单提交。",

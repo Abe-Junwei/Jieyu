@@ -23,7 +23,7 @@ interface Location {
   trigger: HTMLButtonElement;
 }
 
-function bars(band: Band, scale: number, start: number, end: number) {
+export function bars(band: Band, scale: number, start: number, end: number) {
   const first = Math.floor(start / 4);
   const bins = densityBins(band.items, scale, first, Math.ceil(end / 4) - first);
   const stops: string[] = [];
