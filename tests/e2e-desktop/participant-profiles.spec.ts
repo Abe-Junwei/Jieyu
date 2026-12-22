@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { expectDisclosureMotion } from './motion-frames';
 import type { IpcHost } from './fieldwork-interrupt';
 import { checkProofPlayback } from './participant-proof-playback';
@@ -195,6 +196,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await expect(detailError.getByRole('button', { name: /^(Retry|重试)$/ })).toBeVisible();
         await expect(workspace.locator('.participant-directory .directory-choice').first()).toBeVisible();
         await expect(newProfile).toBeVisible();
+        await checkControlEdges(newProfile);
         await capturePanelThemes(content, 'participant-detail-failure');
         await newProfile.click();
         await expect(code).toBeVisible();

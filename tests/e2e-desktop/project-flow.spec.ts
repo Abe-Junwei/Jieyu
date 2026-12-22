@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
@@ -1197,15 +1198,42 @@ test('waveform handles resize a segment edge and the grip moves it with its chil
     const span = await seg.boundingBox();
     if (at === null || span === null) throw new Error('wave end handle missing');
     // 按段宽换算拉回 100 毫秒；固定像素在窄波形下会把右子段压到 10 毫秒以下而被拒。
-    const pullBack = (100 * span.width) / (parent.endMs - parent.startMs);
-    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(at.x + at.width / 2 - pullBack, at.y + at.height / 2, { steps: 6 });
+    const pullBack = Math.round((100 * span.width) / (parent.endMs - parent.startMs));
+    const remote = await preferenceWindow(app, page);
+    const ghost = page.locator('.desktop-tx-wave-ghost').first();
+    const x = Math.round(at.x + at.width / 2);
+    const y = Math.round(at.y + at.height / 2);
+    const dragEnd = async () => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - pullBack, y, { steps: 6 });
+      await expect(ghost).toBeVisible();
+      await remote.scale(1.4);
+      // The same pointer displacement must retain its time even when fit-all reflows.
+      await page.mouse.move(x - pullBack - 1, y);
+      await page.mouse.move(x - pullBack, y);
+      const pxPerMs = span.width / (parent.endMs - parent.startMs);
+      const endMs = parent.endMs - Math.round(pullBack / pxPerMs);
+      await expect.poll(async () => {
+        const width = (await seg.boundingBox())!.width;
+        const expected = width * (endMs - parent.startMs) / (parent.endMs - parent.startMs);
+        return Math.abs((await ghost.boundingBox())!.width - expected);
+      }).toBeLessThanOrEqual(1);
+      return endMs;
+    };
+    await dragEnd();
+    await page.keyboard.press('Escape');
+    await expect(ghost).toHaveCount(0);
     await page.mouse.up();
-    await expect
-      .poll(async () => (await read(clip.layerId, parent.id))?.endMs ?? Infinity)
-      .toBeLessThan(parent.endMs);
+    await remote.scale(null);
+    await expect.poll(async () => (await seg.boundingBox())!.width).toBeCloseTo(span.width, 0);
+    expect((await read(clip.layerId, parent.id))?.endMs).toBe(parent.endMs);
+    const expectedEnd = await dragEnd();
+    await page.mouse.up();
+    await expect.poll(async () => (await read(clip.layerId, parent.id))?.endMs).toBe(expectedEnd);
     expect((await read(clip.layerId, parent.id))?.startMs).toBe(parent.startMs);
+    await remote.scale(null);
+    await remote.close();
 
     const now = await read(clip.layerId, parent.id);
     const grip = seg.getByTestId('desktop-wave-grip');

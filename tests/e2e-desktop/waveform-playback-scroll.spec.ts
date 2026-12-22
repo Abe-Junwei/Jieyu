@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -259,10 +260,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => scroll().evaluate((n) => n.scrollWidth / n.clientWidth))
         .toBeGreaterThan(4);
+      const remote = await preferenceWindow(app, page);
+      const key = 'jieyu:waveform-playback-scroll-mode';
+      for (const [mode, icon] of [
+        ['off', 'circle-off'],
+        ['page', 'arrow-right-to-line'],
+        ['center', 'arrows-to-axis-dashed-vertical'],
+      ] as const) {
+        await remote.peer.evaluate(([key, mode]) => localStorage.setItem(key!, mode!), [key, mode]);
+        await expect(menu().locator(`summary .lucide-${icon}`)).toBeVisible();
+        if (mode !== 'off') await expect(status()).toContainText(/Suspended|已暂挂/);
+      }
+      const metrics: number[][] = [];
+      const scaleTrack = async (scale: number | null, anchor: boolean) => {
+        const old = await sample();
+        await remote.scale(scale);
+        await frames(18);
+        const next = await sample();
+        expect(Math.abs(next.total - old.total)).toBeLessThanOrEqual(1);
+        if (anchor) expect(Math.abs(next.left - old.left)).toBeLessThanOrEqual(1);
+        const delta = await scroll().evaluate((n) => {
+          const cursor = (n.getRootNode() as ShadowRoot)
+            .querySelector('[part="cursor"]')!
+            .getBoundingClientRect();
+          const ruler = document
+            .querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!
+            .getBoundingClientRect();
+          return Math.abs(cursor.x + cursor.width / 2 - ruler.x);
+        });
+        metrics.push([scale ?? factor, next.total - old.total, next.left - old.left, delta]);
+        writeFileSync(test.info().outputPath('scale-track.json'), JSON.stringify(metrics));
+        expect(delta).toBeLessThanOrEqual(1);
+      };
       await seek(10);
       await returnToPlayhead();
       await play().click();
-      await frames(120);
+      await frames(30);
+      await scaleTrack(1.4, false);
+      await scaleTrack(null, false);
+      await frames(54);
       expect(await headFraction()).toBeCloseTo(0.5, 1);
       await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
       const alignment = await wave()
@@ -274,7 +310,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
               const tick = () => {
                 const ruler = document.querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!;
                 samples.push(
-                  Math.abs(n.getBoundingClientRect().x - ruler.getBoundingClientRect().x),
+                  Math.abs(
+                    n.getBoundingClientRect().x +
+                      n.getBoundingClientRect().width / 2 -
+                      ruler.getBoundingClientRect().x,
+                  ),
                 );
                 if (samples.length === 30) resolve(samples);
                 else requestAnimationFrame(tick);
@@ -283,7 +323,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             }),
         );
       writeFileSync(test.info().outputPath('alignment.json'), JSON.stringify(alignment));
-      expect(Math.max(...alignment)).toBeLessThanOrEqual(2);
+      expect(Math.max(...alignment)).toBeLessThanOrEqual(1);
       await wheel(-80);
       await expect(status()).toContainText(/Suspended|已暂挂/);
       const suspended = (await sample()).left;
@@ -504,6 +544,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(rulerBox.x + rulerBox.width / 2, rulerBox.y + 10);
       await page.mouse.down();
       const beforeRulerPan = (await sample()).left;
+      await scaleTrack(1.4, true);
+      await scaleTrack(null, true);
       await page.mouse.move(rulerBox.x + rulerBox.width / 2 + 80, rulerBox.y + 10, { steps: 4 });
       await page.mouse.up();
       await expect(status()).toContainText(/Suspended|已暂挂/);
@@ -543,7 +585,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await waveSettled();
         await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
+        const selectedWidth = (await target.boundingBox())!.width;
+        await scaleTrack(1.4, true);
+        expect(Math.abs((await target.boundingBox())!.width - selectedWidth)).toBeLessThanOrEqual(
+          1,
+        );
+        await scaleTrack(null, true);
       }
+      await remote.close();
       await target.dblclick({ position: { x: 100, y: 60 } });
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
       await expect(play()).toBeVisible();

@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
@@ -277,7 +278,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(playingRow.getByRole('button', { name: /^(Play|播放)$/ })).toBeVisible();
       await expect(bar.locator('.desktop-tx-compact')).toHaveCount(0);
       await expect(page.locator('button.desktop-tx-header-fold')).toHaveCount(0);
-      await expectThemeColor(playingRow.locator('.desktop-paired-reading__time'),
+      await expectThemeColor(
+        playingRow.locator('.desktop-paired-reading__time'),
         'color',
         '--mark-secondary',
       );
@@ -313,6 +315,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       );
       await expect(selected).toHaveAttribute('aria-pressed', 'true');
       await expect(waveSelection).toHaveAttribute('data-wave-unit', second.id);
+      const remote = await preferenceWindow(app, page);
+      await remote.scale(1.4);
+      await expect(pairedButton).toHaveCSS('width', '45px');
+      await expect(page.locator('.desktop-paired-reading')).toBeVisible();
+      await remote.scale(null);
+      await remote.close();
       await page.setViewportSize({ width: 880, height: 760 });
       expect(await view.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));

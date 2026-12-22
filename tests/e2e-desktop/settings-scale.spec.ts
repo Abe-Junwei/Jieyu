@@ -42,6 +42,7 @@ for (const lang of ['zh-CN', 'en-US'] as const)
                 document.querySelector(selector)!.getBoundingClientRect().height;
               return {
                 rail: size('.app-left-rail-primary a'),
+                railWidth: document.querySelector('.app-left-rail')!.getBoundingClientRect().width,
                 select: size('.settings-locale select'),
                 option: size('.settings-option-btn'),
                 radio: size('.desktop-palette-choice input'),
@@ -49,6 +50,7 @@ for (const lang of ['zh-CN', 'en-US'] as const)
               };
             });
             expect.soft(metrics.rail).toBe(Math.round(44 * factor));
+            expect.soft(metrics.railWidth).toBe(metrics.rail + (palette === 'qing' ? 12 : 8));
             expect.soft(metrics.radio).toBe(Math.round(16 * factor));
             for (const h of [metrics.option, metrics.select])
               expect.soft(h).toBeGreaterThanOrEqual(Math.round(32 * factor));
@@ -61,7 +63,18 @@ for (const lang of ['zh-CN', 'en-US'] as const)
                 })
                 .click();
               for (const tab of await dlg.getByRole('tab').all()) {
-                await tab.click();
+                const box = await tab.boundingBox();
+                if (!box) throw new Error('Settings tab is outside the dialog');
+                // Exercise the two edges away from the rounded corners.
+                for (const x of [2, box.width - 2]) {
+                  await tab.click({ position: { x, y: box.height / 2 } });
+                  await expect(tab).toHaveAttribute('aria-selected', 'true');
+                }
+                await tab.focus();
+                await page.keyboard.press('Tab');
+                await expect(dlg.locator(':focus')).toHaveCount(1);
+                await page.keyboard.press('Shift+Tab');
+                await expect(tab).toBeFocused();
                 const pane = dlg.getByRole('tabpanel');
                 await expect(pane).toBeVisible();
                 const name = [
@@ -75,6 +88,26 @@ for (const lang of ['zh-CN', 'en-US'] as const)
                 expect
                   .soft(await pane.evaluate((e) => e.scrollWidth - e.clientWidth), name)
                   .toBeLessThanOrEqual(1);
+                const clipped = await pane.evaluate((root) => {
+                  const bad: string[] = [];
+                  const saved = root.scrollTop;
+                  for (const el of root.querySelectorAll<HTMLElement>(
+                    'button:enabled, select:enabled, input:enabled',
+                  )) {
+                    if (!el.offsetWidth || getComputedStyle(el).visibility !== 'visible') continue;
+                    el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                    const r = el.getBoundingClientRect();
+                    if (r.width < 4 || r.height < 4) continue;
+                    for (const x of [r.left + 2, r.right - 2]) {
+                      const hit = document.elementFromPoint(x, r.top + r.height / 2);
+                      if (!el.contains(hit) && !el.closest('label')?.contains(hit))
+                        bad.push(el.className + ':' + (el.textContent || el.tagName).slice(0, 18));
+                    }
+                  }
+                  root.scrollTop = saved;
+                  return bad;
+                });
+                expect.soft(clipped, name).toEqual([]);
                 if (
                   scale === 140 &&
                   ((lang === 'en-US' && width === 800) || (lang === 'zh-CN' && width === 1440))

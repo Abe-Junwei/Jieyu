@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { expectDisclosureMotion } from './motion-frames';
 import { setFontScale } from './participant-layout';
 import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
@@ -234,7 +235,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await workingHeader.evaluate((el) => el.style.removeProperty('inline-size'));
         await name.focus();
         await capture('basic');
-        await workspace.locator('#project-info-languages-tab').click();
+        await checkControlEdges(workspace.getByRole('tab', { selected: true }).first());
+        await name.focus();
+        await workspace.locator('#project-info-languages-tab').click({ position: { x: 3, y: 14 } });
         await expect(page.getByRole('dialog')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(name).toBeFocused();

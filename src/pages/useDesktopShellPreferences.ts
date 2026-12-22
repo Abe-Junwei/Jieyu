@@ -1,3 +1,4 @@
+import { desktopReadAnchor } from './desktopReadAnchor';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   LOCALE_PREFERENCE_STORAGE_KEY,
@@ -23,12 +24,16 @@ export function useDesktopShellPreferences() {
   const [settingsTab, setSettingsTab] = useState<'appearance' | 'backup' | null>(null);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
 
+  const restoreReadAnchor = useRef<ReturnType<typeof desktopReadAnchor>>(undefined);
   // Root tokens and portaled dialogs must see the same effective scale.
   useLayoutEffect(() => {
     const style = document.documentElement.style;
     const previous = style.getPropertyValue('--ui-font-scale');
     style.setProperty('--ui-font-scale', String(uiFontScale));
+    restoreReadAnchor.current?.();
+    restoreReadAnchor.current = undefined;
     return () => {
+      restoreReadAnchor.current = desktopReadAnchor();
       if (previous) style.setProperty('--ui-font-scale', previous);
       else style.removeProperty('--ui-font-scale');
     };

@@ -230,3 +230,73 @@ it('orders invalid backup dates at epoch zero without showing Invalid Date', asy
   expect(rows[1]).not.toHaveTextContent('Invalid Date');
   expect(rows[2]).toHaveTextContent('old / field');
 });
+
+it.each(['daily', 'source-alignment'] as const)(
+  'confirms %s, cancels safely, reselects a destination and reconciles a lost response once',
+  async (kind) => {
+    const entry = project('one');
+    const item = entry.backups[0]!;
+    item.backupType = kind;
+    const lastRestore = {
+      token: 'verified',
+      folder: '/copy',
+      projectKey: entry.key,
+      backupId: item.id,
+    };
+    let attempts = 0;
+    let reads = 0;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    list(
+      host(async (input) => {
+        if (input.action === 'list') {
+          reads++;
+          return {
+            status: 'listed',
+            snapshot: { projects: [entry], ...(attempts === 3 ? { lastRestore } : {}) },
+          };
+        }
+        expect(input).toEqual({
+          action: 'restore-backup',
+          projectKey: entry.key,
+          backupId: item.id,
+        });
+        attempts++;
+        if (attempts === 1) return { status: 'cancelled' };
+        if (attempts === 2)
+          return { status: 'rejected', reason: 'destination-not-empty', folder: '/busy' };
+        await pending;
+        throw new Error('reply lost after writing copy');
+      }),
+    );
+    const restore = await screen.findByRole('button', { name: 'Restore as a copy' });
+    fireEvent.click(restore);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Field');
+    expect(dialog).toHaveTextContent(kind === 'daily' ? 'Daily backups' : 'Pre-deletion');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(attempts).toBe(0);
+    fireEvent.click(restore);
+    const choose = screen.getByRole('button', { name: 'Choose empty folder…' });
+    fireEvent.click(choose);
+    await waitFor(() => expect(choose).toBeEnabled());
+    expect(attempts).toBe(1);
+    fireEvent.click(choose);
+    const retry = await screen.findByRole('button', { name: 'Choose another folder…' });
+    expect(screen.getByRole('dialog')).toHaveTextContent('/busy');
+    fireEvent.click(retry);
+    expect(retry).toBeDisabled();
+    fireEvent.click(retry);
+    expect(attempts).toBe(3);
+    release();
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('result could not be confirmed'),
+    );
+    expect(await screen.findByRole('button', { name: 'Open restored copy' })).toBeEnabled();
+    expect(screen.getByText(/Restored to.*copy/)).toHaveTextContent('/copy');
+    expect(reads).toBe(2);
+    expect(attempts).toBe(3);
+  },
+);

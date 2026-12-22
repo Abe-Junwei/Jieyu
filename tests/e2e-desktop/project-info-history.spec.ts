@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -34,6 +35,7 @@ async function smallHeader(app: Awaited<ReturnType<typeof launch>>, locale: 'zh'
   await expect
     .poll(() => header.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);
+  await checkControlEdges(header.locator('.desktop-history-trigger'));
   if (locale === 'zh') await capturePanelThemes(header, 'history-zh-narrow');
   else await capturePanelThemes(header, 'history-en-narrow');
   await root.evaluate((el, value) => el.style.setProperty('--ui-font-scale', value), scale);

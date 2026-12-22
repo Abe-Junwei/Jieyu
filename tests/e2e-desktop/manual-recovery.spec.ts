@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { test, expect, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -90,9 +91,13 @@ for (const scenario of [
       await expect(input).toHaveValue(scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A');
       // desktop-selector-locale: leaving a failed zh-CN draft opens the real DOM confirmation.
       // desktop-selector-locale: actual zh-CN sidebar destination.
+      const more = page.locator('.app-left-rail-primary button[aria-controls="desktop-rail-extra"]');
+      if (await more.isVisible()) await more.click();
+      // desktop-selector-locale: the workspace uses zh-CN.
       await page.getByRole('link', { name: '词典', exact: true }).click();
       // desktop-selector-locale: the actual zh-CN leave confirmation title.
       const leaveDialog = page.getByRole('dialog', { name: '正文还没保存' });
+      await checkControlEdges(leaveDialog.getByRole('button', { name: /^(Stay here|留在这里)$/ }));
       await expect(leaveDialog).toBeVisible({ timeout: 5000 });
       // desktop-selector-locale: contextual guide must preserve the existing confirmation and draft.
       await leaveDialog.getByRole('button', { name: '查看说明', exact: true }).click();
@@ -121,6 +126,8 @@ for (const scenario of [
         await expect(card).toHaveAttribute('title', 'two');
       }
       // desktop-selector-locale: retry the same sidebar destination after staying.
+      if (await more.isVisible()) await more.click();
+      // desktop-selector-locale: the workspace uses zh-CN.
       await page.getByRole('link', { name: '词典', exact: true }).click();
       await expect(leaveDialog).toBeVisible();
       if (scenario.mode === 'unknown') {

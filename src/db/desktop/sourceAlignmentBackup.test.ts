@@ -693,6 +693,9 @@ it('restores both types without a live session after relocation and keeps verifi
   });
   const daily = saveDailyProjectBackup({ db: f.db, folder, backupDir });
   const dailyBytes = readFileSync(daily);
+  const alternate = join(root, 'replacement');
+  const replacement = saveDailyProjectBackup({ db: f.db, folder, backupDir: alternate });
+  const replacementBytes = readFileSync(replacement);
   resetDesktopSessions();
   const moved = join(root, 'moved');
   renameSync(folder, moved);
@@ -703,11 +706,11 @@ it('restores both types without a live session after relocation and keeps verifi
   const manifest = readFileSync(manifestFile, 'utf8');
   const backupDb = readFileSync(join(source, 'project', 'project.sqlite'));
   let choice: string | null = moved;
-  let onPick = () => {};
+  let onPick: () => void | Promise<void> = () => {};
   const host = new ProjectCenterHost(
     root,
     async () => {
-      onPick();
+      await onPick();
       return choice;
     },
     async (folder) => openPreparedDesktopSession(folder, [folder]),
@@ -759,12 +762,48 @@ it('restores both types without a live session after relocation and keeps verifi
   await expect(host.run(1, request)).rejects.toThrow('overlaps');
   expect(readdirSync(nested)).toEqual([]);
   choice = join(root, 'copy');
+  const dailyItem = project.backups.find((item) => item.backupType === 'daily')!;
+  for (const backup of [alignment, dailyItem]) {
+    const pick = { ...request, backupId: backup.id };
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const choose = vi.fn(() => pending);
+    onPick = choose;
+    choice = null;
+    const first = host.run(1, pick);
+    await vi.waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    await expect(host.run(1, pick)).rejects.toThrow('already in progress');
+    release();
+    expect(await first).toEqual({ status: 'cancelled' });
+    expect(choose).toHaveBeenCalledTimes(1);
+    choice = moved;
+    onPick = () => {};
+    expect(await host.run(1, pick)).toMatchObject({ status: 'rejected' });
+    choice = join(root, 'copy');
+    onPick = () => {
+      if (backup === alignment) {
+        writeFileSync(
+          manifestFile,
+          JSON.stringify({ ...JSON.parse(manifest), attemptId: 'replaced' }),
+        );
+      } else {
+        writeFileSync(daily, replacementBytes);
+      }
+    };
+    await expect(host.run(1, pick)).rejects.toThrow(/changed/);
+    expect(readdirSync(choice)).toEqual([]);
+    writeFileSync(manifestFile, manifest);
+    writeFileSync(daily, dailyBytes);
+    onPick = () => {};
+  }
   const actualFs = await vi.importActual<typeof import('node:fs')>('node:fs');
   vi.mocked(createWriteStream).mockImplementationOnce((path, options) => {
     expect(isBackupReadLeased(pool, operationId)).toBe(true);
     return actualFs.createWriteStream(path, options);
   });
-  for (const backup of [alignment, project.backups.find((item) => item.backupType === 'daily')!]) {
+  for (const backup of [alignment, dailyItem]) {
     if (backup.backupType === 'daily') {
       choice = join(root, 'daily');
       mkdirSync(choice);

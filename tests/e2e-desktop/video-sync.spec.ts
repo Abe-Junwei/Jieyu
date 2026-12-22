@@ -1,3 +1,4 @@
+import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -177,6 +178,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: /^(Pause|暂停)$/ })
         .click();
       const pausedAt = await video().evaluate((v: HTMLVideoElement) => v.currentTime);
+      const remote = await preferenceWindow(app, page);
+      await remote.scale(1.4);
+      await expect(video()).toBeVisible();
+      expect(await video().evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(
+        pausedAt,
+        3,
+      );
+      await remote.scale(null);
+      await remote.close();
       await page.waitForTimeout(150);
       expect(await video().evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(
         pausedAt,

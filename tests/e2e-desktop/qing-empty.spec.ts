@@ -110,6 +110,22 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page.getByRole('button', { name: /^(Settings|设置)$/ })).toBeFocused();
+        const settings = page.getByRole('button', { name: /^(Settings|设置)$/ });
+        const backup = page.getByRole('tab', { name: /^(Backups|备份)$/ });
+        await go('/desktop-project?center=backups&from=project#notes');
+        await expect(backup).toHaveAttribute('aria-selected', 'true');
+        await expect.poll(() => page.evaluate(() => location.pathname + location.search + location.hash))
+          .toBe('/?from=project#notes');
+        const closeSettings = page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ });
+        await closeSettings.click();
+        await expect(settings).toBeFocused();
+        await settings.press('Enter');
+        await expect(backup).toHaveAttribute('aria-selected', 'false');
+        await backup.click();
+        await expect(page.locator('.settings-backups')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(settings).toBeFocused();
+        await expect(page.getByRole('button', { name: /^(Backup center|备份中心)$/ })).toHaveCount(0);
         await go('/?center=recycle');
         await scene('trash');
         await capturePanelThemes(panel, 'qing-trash');

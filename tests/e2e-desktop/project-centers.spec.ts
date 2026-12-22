@@ -1,7 +1,15 @@
 import { tabbed } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
-import { realpathSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  realpathSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
@@ -316,6 +324,83 @@ test('manual purge through the recycle bin survives restart', async () => {
     await openBin();
     await expect(page.getByText('The recycle bin is empty', { exact: true })).toBeVisible();
     await capturePanelThemes(page.locator('.desktop-project-center'), 'recycle-empty');
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('backup list remains dismissible and a lost restore receipt never repeats the write', async () => {
+  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+  const root = mkdtempSync(join(tmpdir(), 'center-latency-'));
+  const original = join(root, 'original');
+  const destination = join(root, 'copy');
+  cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, original, { recursive: true });
+  rmSync(join(original, '.jieyu.lock'), { recursive: true, force: true });
+  mkdirSync(destination);
+  const app = await launch('backup-latency');
+  try {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, original);
+    await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
+    await expect(page.locator('.dashboard-item').first()).toBeVisible();
+    await app.evaluate((main) => {
+      type Handler = (event: unknown, input: { action: string; scope?: string }) => unknown;
+      const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } })
+        .ipcMain._invokeHandlers;
+      const channel = 'desktop:project-center';
+      const original = handlers.get(channel)!;
+      const state = globalThis as { releaseScan?: () => void; restores?: number };
+      let paused = true;
+      const pending: Array<() => void> = [];
+      state.restores = 0;
+      handlers.set(channel, async (event, input) => {
+        if (paused && input.action === 'list' && input.scope === 'backups') {
+          return new Promise((_resolve, reject) => {
+            pending.push(() => reject(new Error('Late list failure')));
+            state.releaseScan = () => {
+              paused = false;
+              for (const fail of pending.splice(0)) fail();
+            };
+          });
+        }
+        if (input.action !== 'restore-backup') return original(event, input);
+        state.restores!++;
+        const result = (await original(event, input)) as { status: string };
+        if (result.status !== 'restored') return result;
+        throw new Error('Lost restore reply');
+      });
+    });
+    const settings = page.getByRole('button', { name: 'Settings', exact: true });
+    const backups = page.getByRole('tab', { name: 'Backups', exact: true });
+    await settings.click();
+    await backups.click();
+    await expect
+      .poll(() => app.evaluate(() => !!(globalThis as { releaseScan?: unknown }).releaseScan))
+      .toBe(true);
+    await expect(page.locator('.settings-backups')).toHaveAttribute('aria-busy', 'true');
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeFocused();
+    await app.evaluate(() => (globalThis as unknown as { releaseScan(): void }).releaseScan());
+    await settings.click();
+    await backups.click();
+    const restore = page.getByRole('button', { name: 'Restore as a copy', exact: true });
+    await expect(restore).toBeEnabled();
+    await restore.click();
+    await stubFolderDialog(app, destination);
+    await page.getByRole('button', { name: 'Choose empty folder…', exact: true }).click();
+    const section = page.locator('.settings-backups');
+    await expect(section.getByRole('alert')).toBeVisible();
+    const open = section.getByRole('button', { name: 'Open restored copy', exact: true });
+    await expect(open).toBeEnabled();
+    await section.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(section.getByRole('alert')).toHaveCount(0);
+    await expect(open).toBeEnabled();
+    expect(await app.evaluate(() => (globalThis as { restores?: number }).restores)).toBe(1);
+    const before = await activeSession(page);
+    await open.click();
+    await expect(section).toBeHidden();
+    await expect.poll(() => activeSession(page)).not.toBe(before);
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });

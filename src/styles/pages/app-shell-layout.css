@@ -1074,6 +1074,11 @@
   display: contents;
 }
 
+/* Lift the rail stacking context only while the menu overlaps workspace controls. */
+.app-left-rail:has(.desktop-rail-more:not([hidden])) {
+  z-index: calc(var(--z-popover) + 22);
+}
+
 .desktop-rail-more {
   position: fixed;
   left: calc(var(--left-rail-offset) + 4px);

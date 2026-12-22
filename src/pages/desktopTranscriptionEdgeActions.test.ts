@@ -346,3 +346,34 @@ it('cancels a source drag on pointercancel and does not save it from a later poi
   window.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 9, clientX: 80 }));
   expect(gesture.end).not.toHaveBeenCalled();
 });
+
+describe.each(['edge', 'move', 'create'] as const)('%s drag', (kind) => {
+  it.each(['Escape', 'pointercancel', 'blur'])('does not commit after %s', (reason) => {
+    const run = setup();
+    const down = {
+      button: 0,
+      pointerId: 4,
+      clientX: kind === 'create' ? 150 : 100,
+      preventDefault() {},
+      stopPropagation() {},
+    } as ReactPointerEvent<HTMLElement>;
+    const click = vi.fn();
+    if (kind === 'edge') run.actions.beginDrag('u1', 'end', down);
+    if (kind === 'move') run.actions.beginMove('u1', down, click);
+    if (kind === 'create') run.actions.beginWaveCreate(down, (x) => x * 10);
+    const send = (type: string) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type), {
+          pointerId: 4,
+          clientX: kind === 'edge' ? 80 : 200,
+          clientY: 10,
+        }),
+      );
+    send('pointermove');
+    if (reason === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    else send(reason);
+    send('pointerup');
+    expect(click).not.toHaveBeenCalled();
+    expect(run.desktopCall).not.toHaveBeenCalled();
+  });
+});

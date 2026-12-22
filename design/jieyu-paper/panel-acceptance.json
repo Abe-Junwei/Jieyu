@@ -640,18 +640,18 @@
   {
     "scope": "qing-analysis",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:03:09.663Z",
+    "capturedAt": "2026-12-22T06:00:17.734Z",
     "light": {
-      "image": "a140ac9d24b0cca9",
+      "image": "7131e76624e0bf50",
       "focused": 5
     },
     "dark": {
-      "image": "f25cd5e2680d0596",
+      "image": "f73e4224bd70a033",
       "focused": 5
     },
     "files": {
       "src/pages/DesktopAnalysisPage.tsx": "583a376c18560ea6",
-      "src/styles/pages/desktop-project-read.css": "7e7842f82e98f575"
+      "src/styles/pages/desktop-project-read.css": "3971a2e47f2ef4b1"
     },
     "keyboard": "分析页面的导航控件保留焦点。",
     "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。",
@@ -8426,18 +8426,18 @@
   {
     "scope": "home-rail",
     "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
-    "capturedAt": "2026-12-22T05:30:53.381Z",
+    "capturedAt": "2026-12-22T06:00:01.594Z",
     "light": {
-      "image": "ddc4646c4729832d",
+      "image": "6948027dbfb3042c",
       "focused": 5
     },
     "dark": {
-      "image": "a4e5d19e4e62ed2e",
+      "image": "3a2070112405d33d",
       "focused": 5
     },
     "files": {
       "src/DesktopApp.tsx": "2ab8236dd76550b1",
-      "src/styles/pages/app-shell-layout.css": "016f9be18b92e153"
+      "src/styles/pages/app-shell-layout.css": "fd1250f5ae9add3a"
     },
     "keyboard": "左轨收纳后可键盘选择、Esc 回焦，扩宽还原活动项。",
     "error": "活动项收纳后保留名称和选中状态。",

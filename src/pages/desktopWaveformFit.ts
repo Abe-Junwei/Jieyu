@@ -21,7 +21,10 @@ export function desktopWaveformZoom(
     mediaDuration !== null && width > 0
       ? Math.min(normalMax, Math.max(100, Math.floor((MAX_TRACK_WIDTH / width) * 100)))
       : normalMax;
-  const zoomPercent = Math.min(requested, maxZoomPercent);
+  const zoomPercent = Math.min(
+    mediaDuration === null ? requested : Math.max(100, requested),
+    maxZoomPercent,
+  );
   return {
     fitPxPerSec,
     maxZoomPercent,
