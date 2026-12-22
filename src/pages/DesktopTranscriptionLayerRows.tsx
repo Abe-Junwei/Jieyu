@@ -113,6 +113,7 @@ export function DesktopTranscriptionLayerRows(props: {
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
   mainLayerId: string | null;
+  originalLayers?: readonly LayerRowLayer[] | undefined;
   mainPending?: Pick<
     ComponentProps<typeof DesktopUntimedPendingGroups>,
     'groups' | 'allUnits' | 'onPick' | 'onMenu' | 'onRelatedMenu'
@@ -204,7 +205,7 @@ export function DesktopTranscriptionLayerRows(props: {
     layerId: string,
     name: string,
     groups: ComponentProps<typeof DesktopUntimedPendingGroups>['groups'],
-    units: readonly DesktopPlaybackUnit[],
+    units: readonly { id: string }[],
     main?: typeof props.mainPending,
   ) {
     if (groups.length)
@@ -217,7 +218,7 @@ export function DesktopTranscriptionLayerRows(props: {
           locale={props.locale}
           layerId={layerId}
           groups={groups}
-          allUnits={units}
+          allUnits={props.originalLayers?.find((layer) => layer.id === layerId)?.units ?? units}
           layers={props.layers}
           editing={props.editing}
           onStartEdit={(card, saved) => props.onStartEdit?.(card, saved)}

@@ -82,7 +82,8 @@ export function useDesktopTimelineNavigation(
     returning.current = null;
     const origin = previousFocus.current;
     previousFocus.current = null;
-    if (target.pending && origin && (entry?.layerId !== target.layerId || entry.unitId !== target.unitId)) return;
+    const stale = entry?.layerId !== target.layerId || entry.unitId !== target.unitId;
+    if (target.pending && origin && stale) return;
     const el = timelineElement(props.tierRootRef?.current, target);
     if (
       el &&

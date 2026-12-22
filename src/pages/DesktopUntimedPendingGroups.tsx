@@ -1,3 +1,4 @@
+import { usePendingWindow } from './usePendingWindow';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Locale } from '../i18n';
 import type { TranscriptionMetadata } from './desktopTranscriptionMetadataTypes';
@@ -15,7 +16,7 @@ export function DesktopUntimedPendingGroups(props: {
   disabled?: boolean;
   layerId: string;
   groups: readonly UntimedGroup[];
-  allUnits?: readonly DesktopPlaybackUnit[];
+  allUnits?: readonly { id: string }[];
   layers?: readonly LayerRowLayer[];
   selectedIds: readonly string[];
   editing?: LayerCardRef | null;
@@ -45,6 +46,13 @@ export function DesktopUntimedPendingGroups(props: {
   const units = props.groups.flatMap((group) => group.units);
   const all = props.allUnits ?? units;
   const primary = props.selectedIds[0];
+  const entry = props.navigation?.pendingEntry;
+  const { list, rows, track } = usePendingWindow(
+    units,
+    primary,
+    props.editing?.unitId,
+    entry?.layerId === props.layerId ? entry.unitId : undefined,
+  );
   useEffect(() => {
     if (primary)
       root.current
@@ -65,10 +73,20 @@ export function DesktopUntimedPendingGroups(props: {
       className="desktop-tx-pending-group desktop-tx-alignment-list"
       data-layer-id={props.layerId}
     >
-      <ol className="desktop-tx-alignment-list__rows">
-        {units.map((unit) => (
+      <ol
+        className="desktop-tx-alignment-list__rows"
+        ref={list}
+        style={track && { overflowAnchor: 'none' }}
+        onFocusCapture={
+          track &&
+          ((event) => track(event.target.closest<HTMLElement>('li[data-unit-id]')?.dataset.unitId))
+        }
+        onBlurCapture={track && (() => track(undefined))}
+      >
+        {rows.map(({ unit, placement }) => (
           <PendingRow
             key={unit.id}
+            placement={placement}
             live={live}
             props={props}
             unit={unit}

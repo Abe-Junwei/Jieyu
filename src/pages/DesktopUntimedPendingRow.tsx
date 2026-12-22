@@ -1,3 +1,4 @@
+import type { PendingPlacement } from './usePendingWindow';
 import { PanelButton } from '../components/ui/PanelButton';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 
@@ -21,6 +22,7 @@ type Queue = Parameters<typeof DesktopUntimedPendingGroups>[0];
 interface PendingRowProps {
   props: Queue;
   live: RefObject<{ props: Queue; byId: Map<string, DesktopPlaybackUnit> }>;
+  placement: PendingPlacement | undefined;
   unit: DesktopPlaybackUnit;
   position: number;
   selected: boolean;
@@ -51,6 +53,11 @@ function sameIdleRow(a: PendingRowProps, b: PendingRowProps) {
   )
     return false;
   return (
+    a.placement?.index === b.placement?.index &&
+    a.placement?.count === b.placement?.count &&
+    a.placement?.before === b.placement?.before &&
+    a.placement?.after === b.placement?.after &&
+    a.placement?.measure === b.placement?.measure &&
     a.props.layerId === b.props.layerId &&
     a.props.locale === b.props.locale &&
     a.position === b.position &&
@@ -72,6 +79,7 @@ function sameIdleRow(a: PendingRowProps, b: PendingRowProps) {
 
 export const PendingRow = memo(function PendingRow({
   props,
+  placement,
   live,
   unit,
   position,
@@ -185,7 +193,11 @@ export const PendingRow = memo(function PendingRow({
   const editing = props.editing?.layerId === props.layerId && props.editing.unitId === unit.id;
   return (
     <li
-      key={unit.id}
+      ref={placement?.measure}
+      data-index={placement?.index}
+      aria-posinset={placement && placement.index + 1}
+      aria-setsize={placement?.count}
+      style={placement && { marginBlockStart: placement.before, marginBlockEnd: placement.after }}
       data-unit-id={unit.id}
       data-selected={selected}
       tabIndex={-1}

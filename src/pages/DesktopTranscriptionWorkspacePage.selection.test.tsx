@@ -1229,3 +1229,56 @@ it('keeps one host queue when the generated spelling becomes the main layer', as
   expect(editor.dataset.layerId).toBe('generated');
   expect((editor as HTMLTextAreaElement).value).toBe('converted alpha');
 });
+
+it('mounts distant pending targets before moving focus and keeps the composing node', async () => {
+  const flags = featureFlags as { desktopPendingVirtualizationEnabled: boolean };
+  const old = flags.desktopPendingVirtualizationEnabled;
+  const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(280);
+  const rowHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(52);
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  flags.desktopPendingVirtualizationEnabled = true;
+  try {
+    const base = readState.base();
+    const pending = Array.from({ length: 300 }, (_, i) => ({
+      ...base.units[0],
+      id: 'pending-' + i,
+      text: 'sentence ' + i,
+      startMs: null,
+      endMs: null,
+    }));
+    const units = [base.units[0], ...pending];
+    Object.assign(readState.model, { units, layers: [{ ...base.layers[0], units }] });
+    renderWorkspace();
+    const list = document.querySelector<HTMLElement>('.desktop-tx-alignment-list ol')!;
+    const first = within(list).getByText('sentence 0');
+    expect(within(list).queryByText('sentence 299')).toBeNull();
+    fireEvent.click(first);
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End', shiftKey: true });
+    const last = await within(list).findByText('sentence 299');
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    expect(last.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(last);
+    const row = last.closest('li')!;
+    expect(row.getAttribute('aria-posinset')).toBe('300');
+    expect(row.getAttribute('aria-setsize')).toBe('300');
+    expect(row.querySelector('.desktop-tx-alignment-index')?.textContent).toBe('301');
+    expect(list.children.length).toBeLessThan(40);
+    fireEvent.keyDown(last, { key: 'Escape' });
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.keyDown(last, { key: 'F2' });
+    const editor = await within(row).findByRole('textbox');
+    fireEvent.compositionStart(editor);
+    fireEvent.scroll(list, { target: { scrollTop: 6000 } });
+    fireEvent.keyDown(editor, { key: 'Escape', isComposing: true });
+    expect(document.activeElement).toBe(editor);
+    expect(within(row).getByRole('textbox')).toBe(editor);
+    fireEvent.compositionEnd(editor);
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(within(row).getByText('sentence 299')));
+  } finally {
+    flags.desktopPendingVirtualizationEnabled = old;
+    height.mockRestore();
+    rowHeight.mockRestore();
+  }
+});

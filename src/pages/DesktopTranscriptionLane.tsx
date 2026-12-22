@@ -692,6 +692,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           tree={tree}
           mainLayerId={props.layerId}
           renderMain={renderMain}
+          originalLayers={props.allLayers}
           mainPending={{
             groups: pendingGroups,
             allUnits: props.units,
