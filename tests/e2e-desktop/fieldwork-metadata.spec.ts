@@ -185,7 +185,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
               ? /^(选择对象语言|Select object languages)$/
               : /^(选择工作语言|Select working languages)$/,
         });
-        await select.click();
+        // The field centre can coincide with a selected language's remove button.
+        const arrow = await select.locator('svg').evaluate((icon) => {
+          const field = icon.closest('button')!.getBoundingClientRect();
+          const box = icon.getBoundingClientRect();
+          return {
+            x: box.left - field.left + box.width / 2,
+            y: box.top - field.top + box.height / 2,
+          };
+        });
+        await select.click({ position: arrow });
         const picker = page.getByRole('dialog', {
           name:
             role === 'object'

@@ -193,7 +193,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         });
         const detailError = content.getByRole('alert');
         await expect(detailError.getByRole('button', { name: /^(Retry|重试)$/ })).toBeVisible();
-        await expect(workspace.locator('.participant-directory .directory-choice').first()).toBeVisible();
+        await expect(
+          workspace.locator('.participant-directory .directory-choice').first(),
+        ).toBeVisible();
         await expect(newProfile).toBeVisible();
         await capturePanelThemes(content, 'participant-detail-failure');
         await newProfile.click();
@@ -792,6 +794,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           const summary = access.locator('summary');
           await expect(summary).toContainText(/访问与共享|Access and sharing/);
           if (!(await access.evaluate((el) => el.hasAttribute('open')))) {
+            await expect(summary.locator('.form-caption')).toBeVisible();
             await expect(summary).toContainText(sensitivityLabel);
             await summary.press('Space');
           }
@@ -799,7 +802,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           await expect(sensitivity.getByText(sensitivityLabel, { exact: true })).toBeVisible();
           await expect(sensitivity).toContainText(consentLabel);
           await expect(dialog.locator('.desktop-asset-use-group')).toHaveCount(1);
-          await expect(summary.locator('.form-caption')).toHaveCount(0);
+          await expect(summary.locator('.form-caption')).toBeHidden();
           await sensitivity.scrollIntoViewIfNeeded();
           await expect(sensitivity).toBeInViewport({ ratio: 0.99 });
           return sensitivity;
