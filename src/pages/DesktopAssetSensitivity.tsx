@@ -23,7 +23,7 @@ export function DesktopAssetSensitivity({
       ) : (
         <>
           {mode === 'info' && (
-            <h3 className="dashboard-info-note">{t(locale, 'app.assets.sensitivity')}</h3>
+            <span className="dialog-field-label">{t(locale, 'app.assets.sensitivity')}</span>
           )}
           <div className="desktop-asset-labels">
             {!value && t(locale, 'app.assets.noSensitivity')}

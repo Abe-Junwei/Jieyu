@@ -116,7 +116,7 @@ export function BatchSummary({
   return (
     <>
       <div aria-live="polite">
-        <FormDisclosure compact initial title={t(locale, 'app.batch.summary')} caption={count}>
+        <FormDisclosure initial title={t(locale, 'app.batch.summary')} caption={count}>
           <p>{count}</p>
           {preview.changes.map((row) => (
             <table key={row.id} className="batch-diff">

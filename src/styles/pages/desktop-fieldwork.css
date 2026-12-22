@@ -80,17 +80,6 @@
 .metadata-groups .creation-custom-fields > h3 {
   display: none;
 }
-.metadata-groups > h3,
-.metadata-groups .form-disclosure > summary {
-  font-size: calc(14px * var(--ui-font-scale, 1));
-  font-weight: 600;
-  line-height: 1.5;
-}
-.metadata-groups > h3 {
-  border-top: 1px solid var(--border-subtle);
-  margin: 0;
-  padding-top: 12px;
-}
 .metadata-groups > .form-disclosure + .form-disclosure {
   margin-top: -12px;
 }
@@ -121,7 +110,6 @@
   gap: 8px;
 }
 .asset-language-fields legend {
-  font-weight: 600;
   padding: 0 0 12px;
 }
 .asset-language-row {

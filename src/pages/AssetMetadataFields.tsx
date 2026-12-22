@@ -1,3 +1,4 @@
+import { FormSectionHeading } from '../components/ui/FormLayout';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { MaterialFields } from './MaterialFields';
 import { DesktopAssetLanguages } from './DesktopAssetLanguages';
@@ -99,7 +100,7 @@ export function AssetMetadataFields({
   const capture = model.capture;
   return (
     <div className="metadata-groups">
-      <h3>{t(locale, 'app.metadata.basic')}</h3>
+      <FormSectionHeading>{t(locale, 'app.metadata.basic')}</FormSectionHeading>
       {field('displayName')}
       {model.snapshot && !model.loadFailed && (
         <DesktopAssetSensitivity
@@ -107,7 +108,7 @@ export function AssetMetadataFields({
           value={(model.conflict ?? model.snapshot).sensitivity}
         />
       )}
-      <h3>{t(locale, 'app.metadata.languageGroup')}</h3>
+      <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
       <DesktopAssetLanguages
         host={host}
         sessionId={sessionId}

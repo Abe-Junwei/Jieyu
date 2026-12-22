@@ -1,3 +1,4 @@
+import { expectFormType, expectMaterialType } from './form-typography';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { fieldwork } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
@@ -126,6 +127,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const saveGo = page.getByRole('button', { name: /^(Save and continue|保存后前往)$/ });
       const sourceGroup = notes.locator('xpath=ancestor::details');
       await expect(sourceGroup).toHaveJSProperty('open', false);
+      await expectMaterialType(dialog);
       await capturePanelThemes(dialog, 'material-transcript-top');
       await sourceGroup.locator('summary').press('Enter');
       await expect(notes).toBeVisible();
@@ -278,6 +280,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const captureGroup = captureDate.locator('xpath=ancestor::details');
       await expect(captureGroup).toHaveJSProperty('open', false);
       await expect(asset.locator('.metadata-original')).toContainText(/录音|Audio/);
+      await expectMaterialType(asset);
+      await expectFormType(asset.locator('.asset-language-fields legend'), 'group');
       await capturePanelThemes(asset, 'material-asset-top');
       await captureGroup.locator('summary').press('Space');
       await expect(captureDate).toBeVisible();

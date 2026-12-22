@@ -1,3 +1,4 @@
+import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
 import { expectThemeColor } from './appearance-color';
@@ -2332,7 +2333,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(groups).toHaveCount(5);
         const vitality = groups.nth(1);
         const heading = vitality.locator('summary');
-        await expect(vitality).toHaveCSS('height', '42px');
+        await expect(vitality).toHaveCSS('height', '48px');
+        await expectFormType(heading, 'section');
         await expect(heading).toHaveCSS('height', '36px');
         await expect(heading.locator('svg')).toHaveCSS('width', '16px');
         await expect(heading.locator('.form-caption')).toHaveCount(0);

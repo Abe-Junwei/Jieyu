@@ -104,7 +104,7 @@ export function DesktopAssetLanguages({
   };
   return (
     <fieldset disabled={disabled} className="asset-language-fields">
-      <legend>{t(locale, 'app.metadata.projectLanguages')}</legend>
+      <legend className="form-group-heading">{t(locale, 'app.metadata.projectLanguages')}</legend>
       {rows.map((row) => {
         const entry = options.find((x) => x.language.id === row.languageId);
         const changing = pending?.from === row.languageId;

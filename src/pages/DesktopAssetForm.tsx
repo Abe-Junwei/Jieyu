@@ -71,6 +71,9 @@ export function DesktopAssetForm({
       <ModalPanel
         hideCloseButton
         {...assetDialogClasses}
+        titleClassName={
+          source.kind === 'edit' ? 'form-page-title' : assetDialogClasses.titleClassName
+        }
         containerRef={formRoot}
         isOpen={!model.leaving}
         onClose={model.close}

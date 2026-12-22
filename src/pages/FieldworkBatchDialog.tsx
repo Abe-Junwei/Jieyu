@@ -49,6 +49,7 @@ export function FieldworkBatchDialog(props: BatchProps) {
       isOpen
       hideCloseButton
       {...assetDialogClasses}
+      titleClassName="form-page-title"
       title={tf(locale, 'app.batch.open', { count: names.size })}
       closeDisabled={model.locked}
       onClose={model.close}
@@ -97,7 +98,6 @@ export function FieldworkBatchDialog(props: BatchProps) {
           </p>
         )}
         <FormDisclosure
-          compact
           title={t(locale, 'app.batch.selected')}
           caption={tf(locale, 'app.batch.targets', { count: names.size })}
         >

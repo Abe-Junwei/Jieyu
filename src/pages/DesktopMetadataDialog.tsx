@@ -7,7 +7,7 @@ import { ProjectInfoWorkspace, type InfoTab } from './ProjectInfoWorkspace';
 import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
 import { MetadataDisclosure } from './MetadataDisclosure';
 import '../styles/pages/desktop-fieldwork.css';
-import { FormActionButtons } from '../components/ui/FormLayout';
+import { FormActionButtons, FormSectionHeading } from '../components/ui/FormLayout';
 import { LegacyInfoPage } from './LegacyInfoPage';
 
 import {
@@ -229,6 +229,7 @@ export function DesktopMetadataDialog({
           hideCloseButton
           containerRef={formRoot}
           {...controls}
+          titleClassName="form-page-title"
           isOpen={!location && registration === null && !model.leaving}
           onClose={model.close}
           closeDisabled={model.busy || model.unknown}
@@ -241,12 +242,12 @@ export function DesktopMetadataDialog({
           {model.snapshot &&
             (grouped ? (
               <div className="metadata-groups">
-                <h3>{t(locale, 'app.metadata.basic')}</h3>
+                <FormSectionHeading>{t(locale, 'app.metadata.basic')}</FormSectionHeading>
                 {basic}
                 <TranscriptSource
                   {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
                 />
-                <h3>{t(locale, 'app.metadata.languageGroup')}</h3>
+                <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
                 {languages}
                 {material}
                 <MetadataDisclosure

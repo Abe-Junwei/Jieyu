@@ -1,3 +1,4 @@
+import { expectFormType } from './form-typography';
 import { interruptSave } from './fieldwork-interrupt';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -157,6 +158,9 @@ if (
         await expect(dialog.getByText(/移除角色|Remove roles/).first()).toBeVisible();
         await impact.press('Space');
         await tables.last().scrollIntoViewIfNeeded();
+        await expectFormType(dialog.locator('h2.dialog-shell__title'), 'page');
+        await expectFormType(dialog.locator('.batch-form summary'), 'section');
+        await expectFormType(dialog.locator('.batch-line .dialog-field-label'), 'label');
         await capturePanelThemes(dialog, 'batch-replace');
         await page.keyboard.press('Escape');
         await dialog.getByRole('button', { name: /^(丢弃修改|Discard changes)$/ }).click();

@@ -5,7 +5,6 @@ import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { ObservationEditor } from './ObservationEditor';
 import { FormActionBar } from '../components/ui/FormLayout';
-import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { ObservationTable } from './ObservationTable';
 import { useId, useEffect, useRef, useState } from 'react';
@@ -22,7 +21,6 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const locale = useLocale();
   const records = language.profile?.observations ?? emptyRecords;
   const inline = featureFlags.desktopProjectInfoLayoutEnabled;
-  const Section = inline ? FormDisclosure : DirectoryDisclosure;
   const prefix = useId();
   const [version, reset] = useState(0);
   const previous = useRef(editing);
@@ -153,7 +151,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           const years = new Set(rows.flatMap((r) => (r.year == null ? [] : [r.year]))).size;
           const count = tf(locale, 'app.info.records', { count: rows.length });
           return (
-            <Section
+            <DirectoryDisclosure
               key={k}
               initial={k === 'population'}
               title={t(locale, `app.directory.${k}`)}
@@ -192,10 +190,10 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
                   {t(locale, 'app.directory.addRecord')}
                 </PanelButton>
               </div>
-            </Section>
+            </DirectoryDisclosure>
           );
         })}
-        <Section
+        <DirectoryDisclosure
           title={t(locale, 'app.directory.research')}
           caption={new Intl.ListFormat(locale, { style: 'narrow' }).format(domains)}
         >
@@ -225,7 +223,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               </PanelButton>
             </div>
           )}
-        </Section>
+        </DirectoryDisclosure>
       </div>
       {inline && !!editing && (
         <FormActionBar

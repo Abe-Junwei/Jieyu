@@ -1,3 +1,4 @@
+import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
 import { projectInfoLayout } from './fieldwork-flags';
@@ -837,6 +838,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await win.evaluate((w) => w.setContentSize(1271, 850));
             await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(1271);
             await expect(groups.locator('.metric-scroll').first()).toBeVisible();
+            await expectFormType(workspace.locator('h1'), 'page');
+            await expectFormType(
+              workspace.locator('.directory-groups > details > summary'),
+              'section',
+            );
             await capturePanelThemes(workspace, 'info-usage-wide');
             await win.evaluate((w) => w.setContentSize(1560, 960));
             await capturePanelThemes(workspace, 'info-vitality-columns');

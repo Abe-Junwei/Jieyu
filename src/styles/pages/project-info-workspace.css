@@ -18,12 +18,11 @@
   padding: 12px var(--project-inset);
   border-bottom: 1px solid var(--border-subtle);
 }
-.info-workspace h1,
 .info-workspace .info-title h2,
 .info-workspace .directory aside header h2 {
   margin: 0;
   font-size: var(--type-sub-h-size);
-  line-height: 1.5;
+  line-height: var(--type-sub-h-line);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

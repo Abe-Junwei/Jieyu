@@ -26,7 +26,6 @@ export function MetadataDisclosure({ page, group, initial = false, ...props }: P
     <FormDisclosureState.Provider value={null}>
       <FormDisclosure
         {...props}
-        compact
         initial={open}
         onManualChange={(next) => {
           try {
