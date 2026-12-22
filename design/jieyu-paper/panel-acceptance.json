@@ -1618,26 +1618,41 @@
     "error": "解除录音关联失败后重试"
   },
   {
-    "capturedAt": "2026-12-12T13:28:17.769Z",
-    "scope": "layer-properties-general",
-    "spec": "tests/e2e-desktop/layer-records.spec.ts",
+    "capturedAt": "2026-12-22T03:17:16.394Z",
+    "scope": "material-transcript-top",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
     "files": {
-      "src/styles/foundation/panel-design-presets.css": "5ec27360b5c32ee1"
+      "src/styles/foundation/panel-design-presets.css": "747a9a6e54a687bb"
     },
     "light": {
-      "image": "84bd5227dd5598b0",
-      "focused": 12
+      "image": "de85d68e9009d6c3",
+      "focused": 10
     },
     "dark": {
-      "image": "146afe21f91ea7ce",
-      "focused": 12
+      "image": "4b5eb1658741344b",
+      "focused": 10
     },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "常规页层名获得焦点，语言选择沿用公共交互",
+    "keyboard": "亮暗主题下核对资料与转写稿页面标题层级、表单焦点及键盘操作。",
+    "error": "核对标题保持 20px 基准，避免被普通弹窗的 16px 标题规则覆盖。",
     "exceptions": {
       "1f119f0fec829efb": "旧层操作选择器为公共下拉箭头预留空间",
       "8ce56a5b8980685a": "复合语言字段标题沿用公共标签层级"
-    }
+    },
+    "related": [
+      {
+        "scope": "layer-properties-general",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-12T13:28:17.769Z",
+        "light": {
+          "image": "84bd5227dd5598b0",
+          "focused": 12
+        },
+        "dark": {
+          "image": "146afe21f91ea7ce",
+          "focused": 12
+        }
+      }
+    ]
   },
   {
     "scope": "asset-toolbar",
@@ -9312,21 +9327,21 @@
   },
   {
     "files": {
-      "src/styles/foundation/form-layout.css": "419989113fa9cffb"
+      "src/styles/foundation/form-layout.css": "4f1b300b22d4785a"
     },
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:34.213Z",
+    "capturedAt": "2026-12-22T03:17:20.481Z",
     "light": {
-      "image": "0b6f94717974a880",
+      "image": "48589985c2569fa1",
       "focused": 6
     },
     "dark": {
-      "image": "f2cc5cd23c97844d",
+      "image": "0105bdacebcf3861",
       "focused": 6
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "亮暗主题下核对资料与转写稿页面标题层级、表单焦点及键盘操作。",
+    "error": "核对标题保持 20px 基准，避免被普通弹窗的 16px 标题规则覆盖。",
     "related": [
       {
         "scope": "capture-form",

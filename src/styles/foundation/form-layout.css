@@ -61,12 +61,6 @@
 .form-disclosure[data-compact='true'] > .form-disclosure-body {
   padding-bottom: 13px;
 }
-.dialog-shell__title.form-page-title {
-  color: var(--text-primary);
-  font-size: var(--type-main-h-size);
-  line-height: var(--type-main-h-line);
-  font-weight: 600;
-}
 .form-group-heading {
   color: var(--text-primary);
   font-size: var(--type-body-reg-size);
