@@ -8475,18 +8475,18 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "06c7e9a86af7f62c"
+      "src/pages/DesktopLanguageDirectory.tsx": "d0c6c0930416d999"
     },
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T15:34:43.951Z",
+    "capturedAt": "2026-12-22T01:35:09.627Z",
     "light": {
-      "image": "857c5521459bb7d2",
-      "focused": 11
+      "image": "36cf85c76da4a603",
+      "focused": 14
     },
     "dark": {
-      "image": "04accfc654b13422",
-      "focused": 11
+      "image": "c8cadebdd5345e80",
+      "focused": 14
     },
     "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
     "error": "同名不合并，项目内路径按层级连接，保留名称中的斜杠。"
@@ -9771,71 +9771,71 @@
   {
     "scope": "history-language",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-22T00:44:37.907Z",
+    "capturedAt": "2026-12-22T01:34:41.447Z",
     "light": {
-      "image": "67a9b5bcc7c4324f",
+      "image": "269ad2971add90c3",
       "focused": 15
     },
     "dark": {
-      "image": "401cfb5f72f7d892",
+      "image": "4aa46c74a6c2c6bf",
       "focused": 15
     },
     "files": {
       "src/pages/DesktopMetadataDialog.tsx": "ef0f928bbfb8bd92",
-      "src/pages/ProjectInfoWorkspace.tsx": "445d3797b18b9ce0"
+      "src/pages/ProjectInfoWorkspace.tsx": "73ca38c8de3157c9"
     },
-    "keyboard": "项目语言聚焦标签按 ⌘Z 和 ⇧⌘Z，英文基本信息点两个箭头和历史时钟，Esc 返回时钟。800×600 和 140% 时核对两种语言的操作区。",
+    "keyboard": "中英文 800×600、140% 核对顶部操作区。人口与使用页签执行撤销和重做，监测非当前页签与侧栏按钮未切换禁用状态，原目录节点保持挂载。项目语言改名回放后重启读回。",
     "error": "修改名称时撤销和历史时钟禁用。取消草稿后可回放，重启读回新名称和语言关系。",
     "related": [
       {
         "scope": "history-language",
         "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-        "capturedAt": "2026-12-22T00:44:37.907Z",
+        "capturedAt": "2026-12-22T01:34:41.447Z",
         "light": {
-          "image": "67a9b5bcc7c4324f",
+          "image": "269ad2971add90c3",
           "focused": 15
         },
         "dark": {
-          "image": "401cfb5f72f7d892",
+          "image": "4aa46c74a6c2c6bf",
           "focused": 15
         }
       },
       {
         "scope": "history-heading",
         "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-        "capturedAt": "2026-12-22T00:44:32.202Z",
+        "capturedAt": "2026-12-22T01:34:32.109Z",
         "light": {
-          "image": "79fa1f66f991c9d6",
+          "image": "4aa5968ee1909fd1",
           "focused": 4
         },
         "dark": {
-          "image": "1782f19fcaee2078",
+          "image": "78144e340a86684e",
           "focused": 4
         }
       },
       {
         "scope": "history-en-narrow",
         "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-        "capturedAt": "2026-12-22T00:44:32.499Z",
+        "capturedAt": "2026-12-22T01:34:32.390Z",
         "light": {
-          "image": "436904947c1827fa",
+          "image": "6e22d0546e6b8379",
           "focused": 4
         },
         "dark": {
-          "image": "d363b8db5ae2b681",
+          "image": "788dec2493ffea38",
           "focused": 4
         }
       },
       {
         "scope": "history-zh-narrow",
         "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-        "capturedAt": "2026-12-22T00:44:38.179Z",
+        "capturedAt": "2026-12-22T01:34:41.755Z",
         "light": {
-          "image": "2d1f0433c3d91d14",
+          "image": "50f3b31fb9585043",
           "focused": 4
         },
         "dark": {
-          "image": "b2f34a9f24f4fcab",
+          "image": "afac4c947e494986",
           "focused": 4
         }
       }

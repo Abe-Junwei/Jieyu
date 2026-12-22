@@ -51,7 +51,7 @@ type Props = {
 export function ProjectInfoWorkspace({
   host,
   sessionId,
-  model,
+  model: controller,
   leave,
   root,
   tab,
@@ -65,6 +65,10 @@ export function ProjectInfoWorkspace({
   onParticipantEdit,
 }: Props) {
   const history = useContext(ProjectHistoryContext);
+  // Replay locks the whole content area. Keep the displayed controls stable
+  // while the controller still blocks saves, navigation and duplicate commands.
+  const replaying = !!history?.busy || controller.historyRefreshing;
+  const model = controller.historyRefreshing ? { ...controller, busy: false } : controller;
   const locale = useLocale();
   const title = t(locale, 'app.workspace.info');
   const [selectedNode, selectNode] = useState('');
@@ -83,7 +87,7 @@ export function ProjectInfoWorkspace({
     !!model.snapshot,
   );
   const { snapshot, recordOpen, busy, unknown } = model;
-  const disabled = busy || unknown || !!history?.busy;
+  const disabled = busy || unknown;
   const collapsed = useRef(new Map<string, Set<string>>());
   const counts = [...profiles.values()];
   const known = counts.length === model.nodes.length;
@@ -115,7 +119,7 @@ export function ProjectInfoWorkspace({
     }));
   const active = items.find((i) => i.id === tab)?.id ?? 'basic';
   const go = (next: InfoTab | 'close') => {
-    if (next === active) return;
+    if (replaying || next === active) return;
     leave.guard(() => {
       setDetail(false);
       navigate(next);
@@ -194,12 +198,12 @@ export function ProjectInfoWorkspace({
                 </select>
               )}
               <div className="info-actions history-actions">
-                {history?.toolbar(blocksHistory(model, editingParticipant), model.snapshot)}
+                {history?.toolbar(blocksHistory(controller, editingParticipant), model.snapshot)}
                 <button
                   type="button"
                   className="icon-btn"
                   aria-label={t(locale, 'app.dashboard.close')}
-                  disabled={disabled}
+                  disabled={disabled || replaying}
                   onClick={() => go('close')}
                 >
                   <JieyuIcon name="X" />
@@ -209,7 +213,7 @@ export function ProjectInfoWorkspace({
           }
         />
       </div>
-      <div className="project-info-scroll" inert={history?.busy}>
+      <div className="project-info-scroll" inert={replaying}>
         <div
           className="desktop-creation-dialog panel-design-match project-info-fields"
           data-directory="true"
@@ -263,7 +267,7 @@ export function ProjectInfoWorkspace({
                   )
                 ) : (
                   <DesktopLanguageDirectory
-                    key={active + '/' + model.historyVersion}
+                    key={active}
                     {...{ host, sessionId, model, selectedNode, selectNode, openDetail }}
                     layout={{
                       profiles,

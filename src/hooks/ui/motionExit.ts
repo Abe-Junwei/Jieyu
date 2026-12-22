@@ -14,6 +14,15 @@ export function exitCopy(source: HTMLElement) {
   )
     return;
   const copy = source.cloneNode(true) as HTMLElement;
+  // cloneNode uses the default selection. Preserve live selections by index, even
+  // when labels share a value or the original select has no selection.
+  const selects = copy.querySelectorAll('select');
+  source.querySelectorAll('select').forEach((select, i) => {
+    const target = selects[i]!;
+    if (select.multiple) {
+      for (const option of select.options) target.options[option.index]!.selected = option.selected;
+    } else target.selectedIndex = select.selectedIndex;
+  });
   copy.inert = true;
   copy.setAttribute('aria-hidden', 'true');
   copy.dataset.motionExit = '';

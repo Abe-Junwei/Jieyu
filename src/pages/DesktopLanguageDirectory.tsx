@@ -80,7 +80,12 @@ export function DesktopLanguageDirectory({
   const selectedScheme = layout ? (layout.schemes.get(id) ?? '') : localScheme;
   const selectScheme = (value: string) =>
     layout ? layout.setSchemes(new Map(layout.schemes).set(id, value)) : setLocalScheme(value);
-  const { detail, setDetail, failed, reload } = useDirectoryDetail(host, sessionId, id);
+  const { detail, setDetail, failed, reload, loadedVersion, refreshing } = useDirectoryDetail(
+    host,
+    sessionId,
+    id,
+    model.historyVersion,
+  );
   const deleting = editing.startsWith('delete/') ? editing.slice(7) : '';
   const roots = options.filter((o) => !o.parent);
   const index = roots.findIndex((row) => row.id === deleting);
@@ -295,6 +300,8 @@ export function DesktopLanguageDirectory({
         data-unconfirmed={!!retrySave}
       >
         <fieldset
+          key={loadedVersion}
+          inert={refreshing}
           className="directory-fields"
           disabled={busy || model.busy || model.unknown || !!retrySave}
         >
