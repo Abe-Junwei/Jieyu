@@ -63,7 +63,10 @@ export function saveDailyProjectBackup(input: {
   // Valid backups are a subset of the candidates. Only pruning needs their identities.
   const candidates = backupDayCandidates(backupRoot);
   if (candidates.length <= DAILY_BACKUP_KEEP) return target;
-  const names = validBackupFiles(backupRoot, candidates);
+  const names = validBackupFiles(backupRoot, candidates, undefined, {
+    name: path.basename(target),
+    bytes,
+  });
   for (const name of names.slice(0, Math.max(0, names.length - DAILY_BACKUP_KEEP))) {
     rmSync(path.join(backupRoot, name));
   }
@@ -116,11 +119,21 @@ function validBackupFiles(
   backupRoot: string,
   candidates: string[],
   expectedProjectId?: string,
+  verified?: { name: string; bytes: Uint8Array },
 ): string[] {
   return candidates
-    .filter((name) =>
-      isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name)), expectedProjectId),
-    )
+    .filter((name) => {
+      const current = readFileSync(path.join(backupRoot, name));
+      // Only this save's byte-for-byte verified publication can skip a second restore.
+      // A project-specific listing always needs its own identity check.
+      if (
+        expectedProjectId === undefined &&
+        verified?.name === name &&
+        current.equals(verified.bytes)
+      )
+        return true;
+      return isCurrentDesktopBackup(current, expectedProjectId);
+    })
     .sort();
 }
 

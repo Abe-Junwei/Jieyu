@@ -7,7 +7,7 @@ import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { listDailyBackupDays, saveDailyProjectBackup } from './dailyBackup';
 import * as exchange from './projectExchange';
 
-const fault = vi.hoisted(() => ({ corruptRead: false, denyWrite: false }));
+const fault = vi.hoisted(() => ({ corruptRead: false, denyWrite: false, published: 'normal' }));
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs')>();
   return {
@@ -18,6 +18,13 @@ vi.mock('node:fs', async (importOriginal) => {
     },
     readFileSync(...args: Parameters<typeof fs.readFileSync>) {
       if (fault.corruptRead && String(args[0]).endsWith('.jym.tmp')) return Buffer.from('partial');
+      if (String(args[0]).endsWith('2026-12-04.jym')) {
+        if (fault.published === 'unreadable') throw new Error('EACCES');
+        if (fault.published === 'replaced') {
+          const bytes = fs.readFileSync(String(args[0]));
+          fs.writeFileSync(String(args[0]), Buffer.alloc(bytes.length));
+        }
+      }
       return fs.readFileSync(...args);
     },
   };
@@ -26,6 +33,7 @@ vi.mock('node:fs', async (importOriginal) => {
 const roots: string[] = [];
 afterEach(() => {
   fault.corruptRead = false;
+  fault.published = 'normal';
   vi.restoreAllMocks();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
@@ -56,7 +64,7 @@ it('checks the replacement and new bytes, scanning all candidates only for pruni
       [2, 1],
       [3, 1],
       [3, 2],
-      [4, 5],
+      [4, 4],
     ] as const) {
       check.mockClear();
       save(day);
@@ -122,3 +130,23 @@ it.each(['readback', 'permission'])('preserves all previous bytes on %s failure'
     project.close();
   }
 });
+
+it.each(['replaced', 'unreadable'])(
+  'retains all three older backups if the published package is %s before pruning',
+  (mode) => {
+    const { project, save, backupDir } = fixture();
+    try {
+      const older = [1, 2, 3].map((day) => save(day));
+      const original = older.map((file) => readFileSync(file));
+      fault.published = mode;
+      if (mode === 'unreadable') expect(() => save(4)).toThrow('EACCES');
+      else save(4);
+      fault.published = 'normal';
+      expect(older.map((file) => readFileSync(file))).toEqual(original);
+      if (mode === 'replaced')
+        expect(listDailyBackupDays(backupDir)).toEqual(['2026-12-03', '2026-12-02', '2026-12-01']);
+    } finally {
+      project.close();
+    }
+  },
+);
