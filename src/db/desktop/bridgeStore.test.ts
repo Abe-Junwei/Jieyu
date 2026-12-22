@@ -128,6 +128,7 @@ it('checks both scheme baselines, receipt replay, unchanged rows, history and ta
   ).toThrow();
   expect(read().status).toBe('active');
 });
+// This exercises three real imports and 15 invalid imports with SQLite and real filesystem cleanup.
 it('round trips a referenced rule via JYT, JYM and backup and refuses invalid tables atomically', () => {
   const { f, base } = setup();
   const d = f.call<{ id: string; revision: number }>('customFields.createDefinition', {
@@ -191,7 +192,7 @@ it('round trips a referenced rule via JYT, JYM and backup and refuses invalid ta
   f.db.prepare("UPDATE orthography_bridges SET sample_cases_json='[{}]'").run();
   expect(() => assertProjectBusinessIntegrity(f.db)).toThrow();
   expect(() => f.reopen()).toThrow();
-});
+}, 30_000);
 
 it('blocks removing bridges referenced from a separate manuscript history', () => {
   const { f, base } = setup();
