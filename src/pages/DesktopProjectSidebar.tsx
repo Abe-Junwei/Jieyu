@@ -1,6 +1,7 @@
+import { ProjectHistoryContext } from './ProjectHistorySession';
 import type { CloseEditor } from '../desktop/projectClose';
 import { DesktopProjectClose } from './DesktopProjectClose';
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
@@ -25,12 +26,18 @@ export function DesktopProjectSidebar({
   const leaveRef = useRef<((next: () => void) => void) | null>(null);
   const locale = useLocale();
   const project = model.overview.data?.project;
+  const history = useContext(ProjectHistoryContext);
   useRegisterAppSidePane({
     title: t(locale, 'app.workspace.projects'),
     subtitle: '',
     content: (
       <DesktopDashboardProjects
-        leave={(next) => (leaveRef.current ? leaveRef.current(next) : next())}
+        leave={(next) => {
+          if (!history?.busy) {
+            if (leaveRef.current) leaveRef.current(next);
+            else next();
+          }
+        }}
         actions={model.recent}
         openedProjects={model.openedProjects}
         currentPath={model.currentPath}

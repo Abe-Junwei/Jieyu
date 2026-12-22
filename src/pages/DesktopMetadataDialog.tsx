@@ -1,4 +1,5 @@
 import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
@@ -18,7 +19,7 @@ import {
 import { featureFlags } from '../ai/config/featureFlags';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { type ProjectInfoTab } from './DesktopProjectInfoPage';
-import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
+import { useContext, useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
@@ -90,6 +91,13 @@ export function DesktopMetadataDialog({
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [editingParticipant, setEditingParticipant] = useState(false);
+  const history = useContext(ProjectHistoryContext);
+  useImperativeHandle(page ? history?.editor : null, () => ({
+    blocked: blocksHistory(model, editingParticipant),
+    refresh: model.reloadHistory,
+    dirty:
+      model.dirty || model.recordOpen || editingParticipant || model.unknown || !!model.conflict,
+  }));
   const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
   useProjectCloseEditor(
     closeEditor,

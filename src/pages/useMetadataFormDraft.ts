@@ -119,6 +119,7 @@ export function useMetadataFormDraft(
   return {
     refreshSource,
     snapshot,
+    clearSnapshot: () => setSnapshot(null),
     material,
     setMaterial,
     conflict,

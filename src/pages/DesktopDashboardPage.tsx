@@ -1,10 +1,8 @@
-import { ModalPanel } from '../components/ui/ModalPanel';
-import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
-import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
-import { useRef, useState } from 'react';
+import { ProjectHistoryContext } from './ProjectHistorySession';
+import { useContext, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptInfo } from './DesktopTranscriptInfo';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
@@ -32,6 +30,7 @@ export function DesktopDashboardPage({
   switching?: boolean;
 }) {
   const locale = useLocale();
+  const history = useContext(ProjectHistoryContext);
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
   const [search, setSearch] = useSearchParams();
@@ -66,26 +65,11 @@ export function DesktopDashboardPage({
       inert={switching}
       aria-busy={switching || model.overview.isFetching}
     >
-      <ModalPanel
-        isOpen={model.blockedProof}
-        hideCloseButton
-        onClose={model.closeProofBlock}
-        title={t(locale, 'app.history.proofBlockTitle')}
-        className="desktop-creation-dialog"
-        titleClassName="creation-dialog-title"
-        headerClassName="creation-dialog-header"
-        bodyClassName="creation-dialog-body"
-        footerClassName="creation-dialog-footer"
-        footer={
-          <PanelButton onClick={model.closeProofBlock}>
-            {t(locale, 'app.history.close')}
-          </PanelButton>
-        }
+      <DesktopPageHeader
+        className="dashboard-header"
+        title={title}
+        action={history?.toolbar(!data || switching, data)}
       >
-        <p>{t(locale, 'app.history.proofInUse')}</p>
-        <p className="participant-field-hint">{t(locale, 'app.history.proofUnchanged')}</p>
-      </ModalPanel>
-      <DesktopPageHeader className="dashboard-header" title={title}>
         {data && (
           <>
             <dl className="dashboard-language-summary">
@@ -146,16 +130,6 @@ export function DesktopDashboardPage({
             setCreating(true);
           }}
         />
-      )}
-      {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
-        <footer className="dashboard-history-bar">
-          <DesktopHistoryEntry
-            key={sessionId}
-            host={host}
-            sessionId={sessionId}
-            scopeId={`project/${data.project.id}`}
-          />
-        </footer>
       )}
       {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
         <DesktopManuscriptAttachments

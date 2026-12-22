@@ -20,6 +20,7 @@ const details = [
   'language_distribution_places',
   'language_observations',
 ] as const;
+export { details as catalogDetailTables };
 type Target = keyof typeof tables;
 type Row = Record<string, string | number | null>;
 type Snapshot = { row: Row; details: Row[][]; fields: Row[] };

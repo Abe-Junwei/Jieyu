@@ -1,3 +1,4 @@
+import { interruptSave } from './fieldwork-interrupt';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
@@ -23,11 +24,19 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   const folder = join(root, 'project');
   cpSync(seed, folder, { recursive: true });
   rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
-  const app = await launch('input-history');
+  const profile = join(root, 'profile');
+  let app = await launch('input-history', profile);
   try {
     const page = await app.firstWindow();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const rejections = await page.evaluateHandle(() => {
+      const reasons: string[] = [];
+      window.addEventListener('unhandledrejection', (event) => {
+        reasons.push(event.reason instanceof Error ? event.reason.message : String(event.reason));
+      });
+      return reasons;
+    });
     await stubFolderDialog(app, folder);
     await page
       .locator('main')
@@ -70,6 +79,8 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await page.clock.install();
     const body = async () =>
       (await desktopCall<{ text: string }>(page, sessionId, 'units.get', { id: unitId })).text;
+    const draftTarget = { unitId, textLayerId: layerId };
+    const readDraft = () => desktopCall(page, sessionId, 'units.readTextDraft', draftTarget);
     const state = () =>
       desktopCall<ReturnType<typeof historyState>>(page, sessionId, 'history.state', {
         scopeId: `manuscript/${manuscriptId}`,
@@ -141,7 +152,9 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     expect(imeFrame.groupId).not.toBe(beforeIme.undo.at(-1)!.groupId);
     expect(imeFrame.operationIds).toHaveLength(1);
     expect(errors).toEqual([]);
-    await app.evaluate((electron) => {
+    // Also catch stale writes if the renderer handles their rejections.
+    const draftFailures = await app.evaluateHandle((electron) => {
+      const failures: string[] = [];
       const ipc = (
         electron as unknown as {
           ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
@@ -154,6 +167,14 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       });
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply = release;
       ipc._invokeHandlers.set('desktop:call', async (...args) => {
+        if (args[2] === 'units.putTextDraft') {
+          try {
+            return await original(...args);
+          } catch (error) {
+            failures.push(String(error));
+            throw error;
+          }
+        }
         const value = await original(...args);
         if (args[2] === 'units.updateText' && (args[3] as { text?: string }).text === 'draft') {
           await held;
@@ -161,6 +182,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
         }
         return value;
       });
+      return failures;
     });
     const beforeQueued = await state();
     await editor.fill('draft');
@@ -177,9 +199,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     );
     await page.clock.runFor(600);
     await expect.poll(body).toBe('AdraftB');
-    expect(
-      await desktopCall(page, sessionId, 'units.readTextDraft', { unitId, textLayerId: layerId }),
-    ).toBeNull();
+    expect(await readDraft()).toBeNull();
     expect((await state()).undo.length).toBe(beforeQueued.undo.length + 3);
     await editor.blur();
     for (const text of ['Adraft', 'draft', '你好']) {
@@ -198,20 +218,57 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await expect(editor).toBeVisible();
     await expect(editor).toHaveValue('你好');
     const beforeCancel = await state();
+    // Let SQLite round trips finish without racing the 500 ms idle save.
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
     await editor.fill('cancelled before autosave');
+    await expect.poll(readDraft).toMatchObject({
+      rawInput: 'cancelled before autosave',
+      baseBody: '你好',
+      matchesCurrent: true,
+    });
     await editor.press('Escape');
+    await expect.poll(readDraft).toBeNull();
+    await page.clock.resume();
     await page.clock.runFor(600);
     expect(await body()).toBe('你好');
     expect(await state()).toEqual(beforeCancel);
+    expect(await readDraft()).toBeNull();
+    await expect(editor).toHaveCount(0);
+
+    // Start a new history branch after undo. The cancelled draft must not reappear.
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('alphabc');
+    await annotation.getByText('alphabc', { exact: true }).click();
+    await expect(editor).toHaveValue('alphabc');
+    await editor.fill('after undo');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('after undo');
+    await editor.blur();
+    expect((await state()).redo).toEqual([]);
+    expect(await readDraft()).toBeNull();
+    expect(await rejections.jsonValue()).toEqual([]);
+    expect(await draftFailures.jsonValue()).toEqual([]);
+    expect(errors).toEqual([]);
+
+    await app.close();
+    app = await launch('input-history-reopen', profile);
+    const reopened = await app.firstWindow();
+    reopened.on('pageerror', (error) => errors.push(error.message));
+    const next = await restoreStartupSession(reopened);
+    expect(await desktopCall(reopened, next, 'units.get', { id: unitId })).toMatchObject({
+      text: 'after undo',
+    });
+    expect(await desktopCall(reopened, next, 'units.readTextDraft', draftTarget)).toBeNull();
     expect(errors).toEqual([]);
   } finally {
-    await app.evaluate((electron) => {
-      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
-      const host = electron as unknown as {
-        BrowserWindow: { getAllWindows: () => { destroy: () => void }[] };
-      };
-      for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
-    });
+    if (app.windows().length)
+      await app.evaluate((electron) => {
+        (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
+        const host = electron as unknown as {
+          BrowserWindow: { getAllWindows: () => { destroy: () => void }[] };
+        };
+        for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
+      });
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }
@@ -256,7 +313,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
     const enabled = historyUiEnabled;
     if (enabled) {
       await expect(
-        page.locator('.dashboard-history-bar').getByRole('button', { name: /^Operation history/ }),
+        page.locator('.dashboard-header').getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toContainText('Project');
@@ -297,7 +354,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expect(
         page
-          .getByTestId('desktop-transcription-status')
+          .getByTestId('desktop-playback-bar')
           .getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
       await entry.click();
@@ -444,22 +501,73 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await panel.getByRole('button', { name: 'View related history' }).click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Clip', exact: true }).click({ timeout: 5000 });
+      const clipRow = page.getByRole('button', { name: 'Clip', exact: true });
+      const home = page.locator('.dashboard-header .history-tools');
+      const homeUndo = home.getByRole('button', { name: /^Undo/ });
+      await clipRow.focus();
+      await expect(homeUndo).toBeEnabled();
+      await page.locator('.dashboard-header h1').click();
+      await expect(homeUndo).toBeDisabled();
+      await clipRow.focus();
+      await homeUndo.click();
+      await expect(home.getByRole('button', { name: /^Redo/ })).toBeEnabled();
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }))
+        .toMatchObject({ text: 'Later' });
+      expect((await project()).current).toBe(snapshot.current);
+      await clipRow.click({ timeout: 5000 });
       await expect(
         page
-          .getByTestId('desktop-transcription-status')
+          .getByTestId('desktop-playback-bar')
           .getByRole('button', { name: /^Operation history/ }),
       ).toBeInViewport();
+      const bar = page.getByTestId('desktop-playback-bar');
+      const tools = bar.locator('.history-tools');
+      await expect(
+        page.getByTestId('desktop-transcription-status').locator('.history-tools'),
+      ).toHaveCount(0);
+      const undo = tools.getByRole('button', { name: /^Undo/ });
+      const redo = tools.getByRole('button', { name: /^Redo/ });
+      await expect(undo).toBeEnabled();
+      await expect(redo).toBeDisabled();
+      await capturePanelThemes(tools, 'history-tx-tools');
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1620, 900));
+      await page.mouse.move(2, 2);
+      await expect(undo).toBeInViewport({ ratio: 1 });
+      await capturePanelThemes(bar, 'history-tx-bar');
+      await interruptSave(app, 'after', 'units.undo');
+      await undo.click();
+      const check = page.getByRole('button', { name: 'Check result' });
+      await expect(check).toBeVisible();
+      await capturePanelThemes(panel, 'history-tx-receipt');
+      const once = await call('history.state', { scopeId });
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await check.click();
+      await expect(redo).toBeEnabled();
+      expect(await call('history.state', { scopeId })).toEqual(once);
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await redo.click();
+      await expect(redo).toBeDisabled();
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }))
+        .toMatchObject({ text: 'Later' });
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       const current = panel.locator('[aria-current="step"]');
       await expect(current).toContainText('Edit text');
       await capturePanelThemes(panel, 'operation-history');
       await current.press('ArrowDown');
+      await expect(panel.locator('.desktop-history-hint')).toHaveText('Undo 1 step');
       await page.keyboard.press('Enter');
       await expect(current).toContainText('Rename material · Shared clip');
       expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
-      await panel.getByRole('button', { name: /Edit text.*Can redo/ }).click({ timeout: 5000 });
+      const redoRow = panel.getByRole('button', { name: /Edit text.*Can redo/ });
+      await redoRow.hover();
+      await expect(panel.locator('.desktop-history-hint')).toHaveText('Redo 1 step');
+      await capturePanelThemes(panel, 'history-redo');
+      await redoRow.click({ timeout: 5000 });
       await expect(current).toContainText('Edit text');
       await page.keyboard.press('Escape');
       await expect(panel).toHaveCount(0);

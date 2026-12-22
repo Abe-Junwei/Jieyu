@@ -50,6 +50,7 @@ export function historyRowLabel(locale: Locale, row: Row | null, pending: boolea
       areas: [],
     });
   }
+  if (row.change) return { title: t(locale, `app.history.change.${row.change}`), detail: '' };
   const action = t(locale, row.renamed ? 'app.history.rename' : `app.history.kind.${row.kind}`);
   const title = [
     action,
