@@ -2580,7 +2580,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(marker).toHaveText('1');
         await marker.click({ timeout: 5000 });
         await expect(editor.locator('.directory-row[aria-current=true]')).toBeFocused();
-        await window.evaluate((win) => win.setContentSize(720, 860));
+        await window.evaluate((win) => win.setContentSize(720, 800));
         await expect(editor.locator('.directory-narrow')).toBeVisible();
         await expect(editor.locator('.directory-split')).toBeHidden();
         await page.evaluate(() => {
@@ -2590,6 +2590,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('button', { name: zh ? '添加地点' : 'Add place' }).click();
         const footer = editor.locator('.directory-footer');
         await expect(footer).toHaveCSS('border-top-width', '1px');
+        await expect(footer).toBeInViewport({ ratio: 0.95 });
+        await window.evaluate((win) => win.setContentSize(720, 860));
         await expect(footer).toBeInViewport({ ratio: 0.95 });
         for (const locator of [footer, editor.locator('.directory-content')]) {
           expect(

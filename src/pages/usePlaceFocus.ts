@@ -1,9 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Place } from '../app/desktopProjectReadPageAccess';
 
 export function usePlaceFocus(editing: string, places: Place[], select: (id: string) => void) {
   const restore = useRef<{ id: string | null; remove?: boolean } | null>(null);
   const add = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (editing !== 'place') return;
+    // The legacy footer cannot stick above its form when the map fills the viewport.
+    document
+      .querySelector('.distribution-place-form > .directory-footer')
+      ?.closest('form')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [editing]);
   useEffect(() => {
     const target = restore.current;
     if (!target) return;
