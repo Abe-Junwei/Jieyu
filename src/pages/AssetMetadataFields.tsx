@@ -108,7 +108,6 @@ export function AssetMetadataFields({
           value={(model.conflict ?? model.snapshot).sensitivity}
         />
       )}
-      <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
       <DesktopAssetLanguages
         host={host}
         sessionId={sessionId}

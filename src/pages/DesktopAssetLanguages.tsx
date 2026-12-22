@@ -1,3 +1,4 @@
+import { FormSectionHeading } from '../components/ui/FormLayout';
 import { allowsAssetOrthography } from '../desktop/assetLanguagePolicy';
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -102,7 +103,7 @@ export function DesktopAssetLanguages({
     );
     confirm(null);
   };
-  return (
+  const bindings = rows.length > 0 && (
     <fieldset disabled={disabled} className="asset-language-fields">
       <legend className="form-group-heading">{t(locale, 'app.metadata.projectLanguages')}</legend>
       {rows.map((row) => {
@@ -192,20 +193,29 @@ export function DesktopAssetLanguages({
           </div>
         );
       })}
-      {choices('').length > 0 && (
+    </fieldset>
+  );
+  const available = choices('');
+  return (
+    <>
+      {available.length > 0 && (
         <FormField label={t(locale, 'app.directory.addBinding')}>
           <select
-            disabled={!!pending}
+            disabled={disabled || !!pending}
             value=""
             onChange={(e) => change([...rows, { languageId: e.target.value, orthographyId: null }])}
           >
             <option disabled value="">
               —
             </option>
-            {choices('')}
+            {available}
           </select>
         </FormField>
       )}
-    </fieldset>
+      {bindings && (
+        <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
+      )}
+      {bindings}
+    </>
   );
 }

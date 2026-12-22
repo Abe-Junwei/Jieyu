@@ -281,8 +281,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(captureGroup).toHaveJSProperty('open', false);
       await expect(asset.locator('.metadata-original')).toContainText(/录音|Audio/);
       await expectMaterialType(asset);
-      await expectFormType(asset.locator('.asset-language-fields legend'), 'group');
+      const addLanguage = asset.getByRole('combobox', { name: /^(添加语言|Add language)$/ });
+      const languageHeading = asset.getByRole('heading', { name: /^(语言信息|Languages)$/ });
+      await expect(addLanguage).toBeVisible();
+      await expect(languageHeading).toHaveCount(0);
+      await expect(asset.locator('.asset-language-fields')).toHaveCount(0);
+      await expect(addLanguage.locator('xpath=preceding::h3[1]')).toHaveText(
+        /^(基本信息|Basic information)$/,
+      );
       await capturePanelThemes(asset, 'material-asset-top');
+      await addLanguage.selectOption({ index: 1 });
+      await expect(languageHeading).toBeVisible();
+      const linked = asset.locator('.asset-language-fields');
+      await expectFormType(linked.locator('legend'), 'group');
+      await linked.getByRole('combobox').first().focus();
+      await capturePanelThemes(asset, 'material-asset-bound');
+      await linked.getByRole('button', { name: /^(移除|Remove) · / }).click();
+      await expect(languageHeading).toHaveCount(0);
+      await expect(addLanguage).toBeVisible();
       await captureGroup.locator('summary').press('Space');
       await expect(captureDate).toBeVisible();
       await captureDate.focus();

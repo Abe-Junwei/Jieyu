@@ -766,13 +766,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(start).toBeVisible();
         await checkMetadataFooter(asset);
         const bindings = asset.locator('.asset-language-fields');
-        await expect(bindings).toBeVisible();
-        const addLanguage = bindings.getByRole('combobox', {
+        await expect(bindings).toHaveCount(0);
+        const addLanguage = asset.getByRole('combobox', {
           name: locale === 'zh-CN' ? '添加语言' : 'Add language',
           exact: true,
         });
         await expect(addLanguage).toBeVisible();
         const [languageId] = await addLanguage.selectOption({ index: 1 });
+        await expect(addLanguage).toHaveCount(0);
         const bound = bindings.getByRole('combobox', {
           name: locale === 'zh-CN' ? /^选择语言 · .+/ : /^Select language · .+/,
         });

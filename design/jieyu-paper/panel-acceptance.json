@@ -7548,20 +7548,20 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.897Z",
+    "capturedAt": "2026-12-22T00:07:27.219Z",
     "light": {
-      "image": "e9342f2b3e33a51f",
+      "image": "dff7e66035722c9c",
       "focused": 8
     },
     "dark": {
-      "image": "0f2a7e6e0ccd9bf0",
+      "image": "923ebbc0fcf68950",
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopAssetLanguages.tsx": "127dd02d2364478d"
+      "src/pages/DesktopAssetLanguages.tsx": "f595997af6458096"
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "资料名称与敏感类别下方选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
+    "error": "未关联时无空标题。音视频没有正字法选择，文档更换语言时保留原正字法解除确认和取消。",
     "related": [
       {
         "scope": "fieldwork-asset",
@@ -7577,28 +7577,41 @@
         }
       },
       {
-        "scope": "media-language-video",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-21T15:34:43.949Z",
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:07:27.217Z",
         "light": {
-          "image": "cf6ad9546281ae08",
-          "focused": 17
+          "image": "48af5467daf9ca6d",
+          "focused": 9
         },
         "dark": {
-          "image": "0e873892c918cf9e",
-          "focused": 17
+          "image": "ca08b96d1b84eccc",
+          "focused": 9
+        }
+      },
+      {
+        "scope": "media-language-video",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-22T00:07:27.221Z",
+        "light": {
+          "image": "942be79e021ef158",
+          "focused": 10
+        },
+        "dark": {
+          "image": "1af270ae6bac5319",
+          "focused": 10
         }
       },
       {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.746Z",
+        "capturedAt": "2026-12-22T00:07:27.214Z",
         "light": {
-          "image": "fb8082f361086713",
+          "image": "63695fac54892659",
           "focused": 14
         },
         "dark": {
-          "image": "5890aa99e8cb524d",
+          "image": "1e879f5c53219c22",
           "focused": 14
         }
       }
@@ -9370,21 +9383,21 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "2cb51515ecce5205"
+      "src/pages/AssetMetadataFields.tsx": "a357134553e88734"
     },
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.897Z",
+    "capturedAt": "2026-12-22T00:07:27.219Z",
     "light": {
-      "image": "e9342f2b3e33a51f",
+      "image": "dff7e66035722c9c",
       "focused": 8
     },
     "dark": {
-      "image": "0f2a7e6e0ccd9bf0",
+      "image": "923ebbc0fcf68950",
       "focused": 8
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "资料名称与敏感类别下方选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
+    "error": "未关联时无空标题。音视频没有正字法选择，文档更换语言时保留原正字法解除确认和取消。",
     "related": [
       {
         "scope": "capture-date-error",
@@ -9413,15 +9426,41 @@
         }
       },
       {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:07:27.217Z",
+        "light": {
+          "image": "48af5467daf9ca6d",
+          "focused": 9
+        },
+        "dark": {
+          "image": "ca08b96d1b84eccc",
+          "focused": 9
+        }
+      },
+      {
+        "scope": "media-language-video",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-22T00:07:27.221Z",
+        "light": {
+          "image": "942be79e021ef158",
+          "focused": 10
+        },
+        "dark": {
+          "image": "1af270ae6bac5319",
+          "focused": 10
+        }
+      },
+      {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.746Z",
+        "capturedAt": "2026-12-22T00:07:27.214Z",
         "light": {
-          "image": "fb8082f361086713",
+          "image": "63695fac54892659",
           "focused": 14
         },
         "dark": {
-          "image": "5890aa99e8cb524d",
+          "image": "1e879f5c53219c22",
           "focused": 14
         }
       }

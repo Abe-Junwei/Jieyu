@@ -751,9 +751,10 @@ test('project assets filters and plays an imported silent video after reopening'
       await page.getByRole('button', { name: 'Asset information', exact: true }).click();
       const info = page.getByRole('dialog', { name: 'Asset information' });
       const languages = info.locator('.asset-language-fields');
-      await languages
-        .getByRole('combobox', { name: 'Add language' })
-        .selectOption(current.objectLanguages[0]!.languageId);
+      const addLanguage = info.getByRole('combobox', { name: 'Add language' });
+      await addLanguage.selectOption(current.objectLanguages[0]!.languageId);
+      await expect(addLanguage).toBeVisible();
+      await expect(languages.getByRole('combobox', { name: 'Add language' })).toHaveCount(0);
       const bound = languages.getByRole('combobox', { name: /^Select language/ });
       await bound.selectOption(chosen);
       await expect(bound).toHaveValue(chosen);
