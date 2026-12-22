@@ -7781,6 +7781,10 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
+    "src/db/desktop/dailyBackup.ts#validBackupFiles|domain-call:isCurrentDesktopBackup": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call"]
+    },
     "src/db/desktop/dailyBackup.ts#saveDailyProjectBackup|domain-call:isCurrentDesktopBackup": {
       "count": 2,
       "cases": ["exchange.exportJym|project|desktop:call"]

@@ -60,7 +60,10 @@ export function saveDailyProjectBackup(input: {
     rmSync(temporary, { force: true });
     throw error;
   }
-  const names = backupDayFiles(backupRoot);
+  // Valid backups are a subset of the candidates. Only pruning needs their identities.
+  const candidates = backupDayCandidates(backupRoot);
+  if (candidates.length <= DAILY_BACKUP_KEEP) return target;
+  const names = validBackupFiles(backupRoot, candidates);
   for (const name of names.slice(0, Math.max(0, names.length - DAILY_BACKUP_KEEP))) {
     rmSync(path.join(backupRoot, name));
   }
@@ -69,7 +72,8 @@ export function saveDailyProjectBackup(input: {
 
 export function listDailyBackupDays(backupDir: string, expectedProjectId?: string): string[] {
   if (!existsSync(backupDir)) return [];
-  return backupDayFiles(formatBackupRoot(backupDir), expectedProjectId)
+  const root = formatBackupRoot(backupDir);
+  return validBackupFiles(root, backupDayCandidates(root), expectedProjectId)
     .map((name) => DAY_FILE.exec(name)?.[1])
     .filter((day): day is string => day !== undefined)
     .sort((left, right) => right.localeCompare(left))
@@ -101,10 +105,19 @@ function formatBackupRoot(base: string): string {
   return root;
 }
 
-function backupDayFiles(backupRoot: string, expectedProjectId?: string): string[] {
+function backupDayCandidates(backupRoot: string): string[] {
   if (!existsSync(backupRoot)) return [];
-  return readdirSync(backupRoot)
-    .filter((name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile())
+  return readdirSync(backupRoot).filter(
+    (name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile(),
+  );
+}
+
+function validBackupFiles(
+  backupRoot: string,
+  candidates: string[],
+  expectedProjectId?: string,
+): string[] {
+  return candidates
     .filter((name) =>
       isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name)), expectedProjectId),
     )
