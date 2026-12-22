@@ -765,15 +765,15 @@ test('project assets filters and plays an imported silent video after reopening'
         expect(index).toBeGreaterThanOrEqual(0);
         await choices.nth(index).check();
       }
-      await picker.getByRole('button', { name: 'Add selected (2)' }).click();
-      const selects = languages.getByRole('combobox', { name: /^Select language/ });
-      await expect(selects).toHaveCount(2);
-      const bound = languages.getByRole('combobox', { name: /Select language .*Valley \/ Field/ });
-      await expect(bound).toHaveValue(chosen);
+      await picker.getByRole('button', { name: 'Confirm' }).click();
+      const tags = languages.locator('.token-item');
+      await expect(tags).toHaveCount(2);
+      const bound = tags.filter({ hasText: 'Valley / Field' });
+      await expect(bound).toHaveAttribute('data-language-id', chosen);
       await expect(info.getByRole('heading', { name: 'Languages' })).toHaveCount(0);
       await expect(languages.getByRole('searchbox')).toHaveCount(0);
       await expect(languages.getByRole('combobox', { name: /Orthograph/ })).toHaveCount(0);
-      await bound.focus();
+      await addLanguage.focus();
       await capturePanelThemes(info, 'media-language-video');
       await info.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(info).toHaveCount(0);
@@ -789,16 +789,15 @@ test('project assets filters and plays an imported silent video after reopening'
     if (fieldwork) {
       await reopened.getByRole('button', { name: 'Asset information', exact: true }).click();
       const info = reopened.getByRole('dialog', { name: 'Asset information' });
-      await expect(
-        info.getByRole('combobox', { name: /Select language .*Valley \/ Field/ }),
-      ).toHaveValue(chosen);
-      const restored = info
-        .locator('.asset-language-fields')
-        .getByRole('combobox', { name: /^Select language/ });
+      const restored = info.locator('.asset-language-fields .token-item');
+      await expect(restored.filter({ hasText: 'Valley / Field' })).toHaveAttribute(
+        'data-language-id',
+        chosen,
+      );
       await expect(restored).toHaveCount(2);
       expect(
         await restored.evaluateAll((nodes) =>
-          nodes.map((n) => (n as HTMLSelectElement).value).sort(),
+          nodes.map((n) => n.getAttribute('data-language-id')).sort(),
         ),
       ).toEqual([original, chosen].sort());
       await expect(

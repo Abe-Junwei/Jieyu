@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
@@ -110,58 +110,54 @@ it('keeps distinct language identities and long prefixes in metadata, people, re
   ]);
 });
 
-it.each(['audio', 'video'])(
-  'selects multiple existing project languages for %s and distinguishes same-named varieties',
-  async (kind) => {
-    const { sessionId, host } = setup();
-    const change = vi.fn();
-    const ui = (id?: string) => (
-      <LocaleProvider locale="en-US">
-        <DesktopAssetLanguages
-          host={host}
-          sessionId={sessionId}
-          assetId={kind}
-          rows={id ? [{ languageId: id, orthographyId: null }] : []}
-          pending={null}
-          confirm={vi.fn()}
-          change={change}
-          disabled={false}
-        />
-      </LocaleProvider>
-    );
-    const view = render(ui());
-    const open = await screen.findByRole('button', { name: 'Select project languages' });
-    fireEvent.click(open);
-    const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name });
-    expect(screen.getByRole('button', { name: 'Add selected (0)' })).toBeDisabled();
-    expect(screen.getAllByRole('checkbox', { name: /Root > Hill > River/ })).toHaveLength(2);
-    fireEvent.click(checkbox(/common-AA/));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(change).not.toHaveBeenCalled();
-    fireEvent.click(open);
-    expect(checkbox(/common-AA/)).not.toBeChecked();
-    fireEvent.click(checkbox(/common-AB/));
-    fireEvent.click(checkbox(/^Root > Hill$/));
-    expect(change).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Add selected (2)' }));
-    expect(change).toHaveBeenCalledTimes(1);
-    expect(change).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        { languageId: 'common-AB', orthographyId: null },
-        { languageId: 'dialect', orthographyId: null },
-      ]),
-    );
-    view.rerender(ui('common-AB'));
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.getByRole('combobox', { name: /River · #common-AB/ })).toHaveValue('common-AB');
-    expect(
-      screen.getByRole('button', { name: /Remove · Root > Hill > River · #common-AB/ }),
-    ).toBeEnabled();
-    expect(screen.getAllByRole('combobox')).toHaveLength(1);
-    fireEvent.click(open);
-    expect(screen.queryByRole('checkbox', { name: /common-AB/ })).toBeNull();
-  },
-);
+it('selects multiple existing project languages and distinguishes same-named varieties', async () => {
+  const { sessionId, host } = setup();
+  const change = vi.fn();
+  const ui = (id?: string) => (
+    <LocaleProvider locale="en-US">
+      <DesktopAssetLanguages
+        host={host}
+        sessionId={sessionId}
+        original={[]}
+        rows={id ? [{ languageId: id, orthographyId: null }] : []}
+        change={change}
+        disabled={false}
+      />
+    </LocaleProvider>
+  );
+  const view = render(ui());
+  const open = await screen.findByRole('button', { name: 'Select project languages' });
+  await waitFor(() => expect(open).toBeEnabled());
+  fireEvent.click(open);
+  const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name });
+  expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  expect(screen.getAllByRole('checkbox', { name: /Root > Hill > River/ })).toHaveLength(2);
+  fireEvent.click(checkbox(/common-AA/));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(open);
+  expect(checkbox(/common-AA/)).not.toBeChecked();
+  fireEvent.click(checkbox(/common-AB/));
+  fireEvent.click(checkbox(/^Root > Hill$/));
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledWith(
+    expect.arrayContaining([
+      { languageId: 'common-AB', orthographyId: null },
+      { languageId: 'dialect', orthographyId: null },
+    ]),
+  );
+  view.rerender(ui('common-AB'));
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(screen.getByText(/River · #common-AB/)).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: /Remove · Root > Hill > River · #common-AB/ }),
+  ).toBeEnabled();
+  expect(screen.queryByRole('combobox')).toBeNull();
+  fireEvent.click(open);
+  expect(checkbox(/common-AB/)).toBeChecked();
+});
 
 it('uses codes before ID hints, preserves parent distinctions and terminates on damaged chains', () => {
   const paths = languagePaths([
@@ -183,68 +179,38 @@ it('keeps generated code suffixes distinct from user-entered names', () => {
   expect(new Set([...paths.values()].map((node) => node.path)).size).toBe(3);
 });
 
-it('scopes document schemes to language IDs and preserves the other binding through cancel and confirm', async () => {
+it('hides document schemes and preserves hidden bindings during multi-selection and re-selection', async () => {
   const { sessionId, host } = setup();
-  const documentHost: DesktopReadHost = {
-    ...host,
-    desktopCall: async (id, method, input) =>
-      method === 'assets.inspect'
-        ? { previewKind: null, kind: 'document', mimeType: 'text/plain' }
-        : callDesktopSession(id, method, input),
-  };
-  const scheme = (languageId: string) =>
-    (
-      callDesktopSession(sessionId, 'orthographies.create', {
-        languageId,
-        name: { und: 'Practical' },
-        scriptTag: 'Latn',
-        sourceType: 'user-custom',
-      }) as { id: string }
-    ).id;
-  const a = scheme('common-AA'),
-    b = scheme('common-AB'),
-    root = scheme('root');
-  const rows = [
-    { languageId: 'common-AA', orthographyId: a },
-    { languageId: 'root', orthographyId: root },
+  const original = [
+    { languageId: 'common-AA', orthographyId: 'existing' },
+    { languageId: 'root', orthographyId: 'root-scheme' },
   ];
-  const change = vi.fn(),
-    confirm = vi.fn();
-  const ui = (pending: { from: string; to: string } | null) => (
+  const change = vi.fn();
+  const ui = (rows: typeof original) => (
     <LocaleProvider locale="en-US">
       <DesktopAssetLanguages
-        host={documentHost}
+        host={host}
         sessionId={sessionId}
-        assetId="document"
+        original={original}
         rows={rows}
-        pending={pending}
-        confirm={confirm}
         change={change}
         disabled={false}
       />
     </LocaleProvider>
   );
-  const view = render(ui(null));
-  const language = await screen.findByRole('combobox', { name: /Select language .*#common-AA/ });
-  const spelling = screen.getByRole('combobox', { name: /Orthographies .*#common-AA/ });
-  expect(spelling).toHaveValue(a);
-  expect(Array.from((spelling as HTMLSelectElement).options, (o) => o.value)).toEqual(['', a]);
-  expect(a).not.toEqual(b);
-  const pending = { from: 'common-AA', to: 'common-AB' };
-  const switchLanguage = () => {
-    fireEvent.change(language, { target: { value: pending.to } });
-    expect(confirm).toHaveBeenLastCalledWith(pending);
-    view.rerender(ui(pending));
-    expect(screen.getByRole('alert')).toHaveTextContent(/common-AA.*common-AB/);
-  };
-  switchLanguage();
-  fireEvent.click(screen.getByRole('button', { name: 'Keep original language' }));
-  expect(confirm).toHaveBeenLastCalledWith(null);
-  expect(change).not.toHaveBeenCalled();
-  view.rerender(ui(null));
-  expect(spelling).toHaveValue(a);
-  switchLanguage();
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
-  expect(change).toHaveBeenCalledWith([{ languageId: 'common-AB', orthographyId: null }, rows[1]]);
-  expect(confirm).toHaveBeenLastCalledWith(null);
+  const view = render(ui(original));
+  const remove = await screen.findByRole('button', { name: /Remove .*common-AA/ });
+  expect(screen.queryByRole('combobox')).toBeNull();
+  fireEvent.click(remove);
+  expect(change).toHaveBeenCalledWith([original[1]]);
+  view.rerender(ui(original.slice(1)));
+  fireEvent.click(screen.getByRole('button', { name: 'Select project languages' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /common-AA/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /common-AB/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(change).toHaveBeenLastCalledWith([
+    original[1],
+    original[0],
+    { languageId: 'common-AB', orthographyId: null },
+  ]);
 });

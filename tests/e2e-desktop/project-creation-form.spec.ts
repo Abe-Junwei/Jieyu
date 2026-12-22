@@ -745,7 +745,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const description = manuscriptInfo.locator('#metadata-description');
         await expect(view).toBeVisible();
         expect((await view.boundingBox())!.y).toBeLessThan(
-          (await manuscriptInfo.locator('.creation-language-row').first().boundingBox())!.y,
+          (await manuscriptInfo.locator('.language-multi-field').first().boundingBox())!.y,
         );
         if (!(await description.isVisible()))
           await description.locator('xpath=ancestor::details').locator('summary').click();
@@ -767,7 +767,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(start).toBeVisible();
         await checkMetadataFooter(asset);
         const bindings = asset.locator('.asset-language-fields');
-        await expect(bindings).toHaveCount(0);
+        await expect(bindings.locator('.token-item')).toHaveCount(0);
         const addLanguage = asset.getByRole('button', {
           name: locale === 'zh-CN' ? '选择项目语言' : 'Select project languages',
           exact: true,
@@ -780,20 +780,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const checkbox = picker.getByRole('checkbox').first();
         const languageId = await checkbox.inputValue();
         await checkbox.check();
-        await picker.getByRole('button', { name: /^(添加所选语言|Add selected)/ }).click();
-        await expect(addLanguage).toHaveCount(0);
-        const bound = bindings.getByRole('combobox', {
-          name: locale === 'zh-CN' ? /^选择语言 · .+/ : /^Select language · .+/,
-        });
-        await expect(bound).toHaveValue(languageId!);
-        await expect(bindings.getByRole('combobox')).toHaveCount(1);
-        await bound.focus();
-        const languageBox = (await bound.boundingBox())!;
-        const removeBox = (await bindings.getByRole('button').boundingBox())!;
-        expect(
-          Math.abs(removeBox.y + removeBox.height - languageBox.y - languageBox.height),
-        ).toBeLessThanOrEqual(1);
-        expect(languageBox.width).toBeGreaterThan(200);
+        await picker.getByRole('button', { name: /^(确定|Confirm)$/ }).click();
+        await expect(addLanguage).toBeEnabled();
+        const bound = bindings.locator('.token-item');
+        await expect(bound).toHaveAttribute('data-language-id', languageId);
+        await expect(bindings.locator('select')).toHaveCount(0);
+        await addLanguage.click();
+        await expect(checkbox).toBeChecked();
+        await picker.getByRole('button', { name: /^(取消|Cancel)$/ }).click();
+        await expect(addLanguage).toBeFocused();
+        const box = (await addLanguage.boundingBox())!;
+        expect(box.width).toBeGreaterThan(200);
         await page.screenshot({ path: test.info().outputPath('audio-binding.png') });
         await start.fill('1985-06');
         await asset.locator('#capture-startTime').fill('09');
@@ -828,14 +825,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .getByRole('button', { name: locale === 'zh-CN' ? '放弃后前往' : 'Discard and continue' })
           .click();
         await expect(start).toHaveValue('1985-06');
-        await expect(bound).toHaveValue(languageId!);
+        await expect(bound).toHaveAttribute('data-language-id', languageId);
         await expect(asset.locator('#capture-longitude')).toHaveValue('120.5');
         await asset.getByRole('button', { name: labels.cancel, exact: true }).click();
         await expect(description).toHaveValue('Field notes');
       }
-      for (const orthography of await manuscriptInfo
-        .locator('.creation-language-row select')
-        .all()) {
+      const schemeSection = manuscriptInfo.locator('.language-orthography details');
+      await schemeSection.locator('summary').click();
+      await expect(schemeSection.locator('.language-scheme-row')).toHaveCount(2);
+      for (const orthography of await manuscriptInfo.locator('.language-scheme-row select').all()) {
         await expect(orthography).toHaveCSS('height', '32px');
         await expect(orthography.locator('selectedcontent')).toHaveCSS('white-space', 'nowrap');
       }

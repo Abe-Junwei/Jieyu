@@ -6828,17 +6828,17 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:16.749Z",
+    "capturedAt": "2026-12-22T02:47:50.924Z",
     "light": {
-      "image": "57f7e0388bb16714",
+      "image": "82217f7e3ddb9d1d",
       "focused": 6
     },
     "dark": {
-      "image": "1cf22067451ed368",
+      "image": "1c566ad0f825532d",
       "focused": 6
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "b7f1ad7c3de5e72c"
+      "src/styles/pages/desktop-fieldwork.css": "80190dbde1bf66cb"
     },
     "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
     "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
@@ -6970,27 +6970,40 @@
       {
         "scope": "material-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:17.522Z",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
         "light": {
-          "image": "c3a8d88cc3085050",
+          "image": "245ea0ed57be80aa",
           "focused": 7
         },
         "dark": {
-          "image": "fa41e0d94ff75598",
+          "image": "28c03660af8853fb",
           "focused": 7
         }
       },
       {
         "scope": "material-asset-bound",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:17.932Z",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
         "light": {
-          "image": "b9db77cb8f6b3db2",
-          "focused": 9
+          "image": "531e63f3c1c719bf",
+          "focused": 8
         },
         "dark": {
-          "image": "80490cfb9ed97fda",
-          "focused": 9
+          "image": "343057e8be620294",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "transcript-schemes",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:48.068Z",
+        "light": {
+          "image": "7f3a4c0b2f8f430a",
+          "focused": 16
+        },
+        "dark": {
+          "image": "0674cb41449d921e",
+          "focused": 16
         }
       }
     ]
@@ -7268,20 +7281,20 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:16.749Z",
+    "capturedAt": "2026-12-22T02:47:50.924Z",
     "light": {
-      "image": "57f7e0388bb16714",
+      "image": "82217f7e3ddb9d1d",
       "focused": 6
     },
     "dark": {
-      "image": "1cf22067451ed368",
+      "image": "1c566ad0f825532d",
       "focused": 6
     },
     "files": {
-      "src/pages/DesktopAssetLanguages.tsx": "f9b349f3be25344a"
+      "src/pages/DesktopAssetLanguages.tsx": "c9af108d0a7b08c6"
     },
-    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
-    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
+    "keyboard": "在标签框按 Enter 展开，空格多选，Esc 放弃勾选并回到触发框。点 × 仅移除对应关联。",
+    "error": "已选项可取消勾选，资料允许清空。保留现有关联时不改变隐藏的正字法。",
     "related": [
       {
         "scope": "fieldwork-asset",
@@ -7299,27 +7312,27 @@
       {
         "scope": "material-asset-bound",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:17.932Z",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
         "light": {
-          "image": "b9db77cb8f6b3db2",
-          "focused": 9
+          "image": "531e63f3c1c719bf",
+          "focused": 8
         },
         "dark": {
-          "image": "80490cfb9ed97fda",
-          "focused": 9
+          "image": "343057e8be620294",
+          "focused": 8
         }
       },
       {
         "scope": "media-language-video",
         "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-22T02:23:39.349Z",
+        "capturedAt": "2026-12-22T02:48:14.664Z",
         "light": {
-          "image": "6661326e3f34e2f9",
-          "focused": 10
+          "image": "3d0f967da92a853c",
+          "focused": 9
         },
         "dark": {
-          "image": "7f95c9babc1892b3",
-          "focused": 10
+          "image": "b348378bfccb2051",
+          "focused": 9
         }
       },
       {
@@ -7338,13 +7351,13 @@
       {
         "scope": "material-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:17.522Z",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
         "light": {
-          "image": "c3a8d88cc3085050",
+          "image": "245ea0ed57be80aa",
           "focused": 7
         },
         "dark": {
-          "image": "fa41e0d94ff75598",
+          "image": "28c03660af8853fb",
           "focused": 7
         }
       }
@@ -8545,17 +8558,17 @@
   },
   {
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "7433990c24a2a6ae"
+      "src/pages/DesktopAssetForm.tsx": "a4dbac72689b498a"
     },
     "scope": "material-asset",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:37.543Z",
+    "capturedAt": "2026-12-22T02:47:55.946Z",
     "light": {
-      "image": "ddb5e88bdd169b46",
+      "image": "d310f7eb304fc0b3",
       "focused": 18
     },
     "dark": {
-      "image": "f3ce759c8e66021f",
+      "image": "ae36ec0bfc4476df",
       "focused": 18
     },
     "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
@@ -8616,13 +8629,13 @@
       {
         "scope": "material-asset-bound",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:34.745Z",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
         "light": {
-          "image": "8318a2aba6a7dfdb",
+          "image": "531e63f3c1c719bf",
           "focused": 8
         },
         "dark": {
-          "image": "c6c0b93b4d8d07f1",
+          "image": "343057e8be620294",
           "focused": 8
         }
       },
@@ -8637,6 +8650,32 @@
         "dark": {
           "image": "80423ed1af4c4dc3",
           "focused": 13
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
+        "light": {
+          "image": "245ea0ed57be80aa",
+          "focused": 7
+        },
+        "dark": {
+          "image": "28c03660af8853fb",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "media-language-video",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-22T02:48:14.664Z",
+        "light": {
+          "image": "3d0f967da92a853c",
+          "focused": 9
+        },
+        "dark": {
+          "image": "b348378bfccb2051",
+          "focused": 9
         }
       }
     ]
@@ -9070,17 +9109,17 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "ca59ef74e833c159"
+      "src/pages/AssetMetadataFields.tsx": "b2ba539aac90b8bc"
     },
     "scope": "material-asset",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:37.543Z",
+    "capturedAt": "2026-12-22T02:47:55.946Z",
     "light": {
-      "image": "ddb5e88bdd169b46",
+      "image": "d310f7eb304fc0b3",
       "focused": 18
     },
     "dark": {
-      "image": "f3ce759c8e66021f",
+      "image": "ae36ec0bfc4476df",
       "focused": 18
     },
     "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
@@ -9115,14 +9154,14 @@
       {
         "scope": "media-language-video",
         "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-22T00:07:27.221Z",
+        "capturedAt": "2026-12-22T02:48:14.664Z",
         "light": {
-          "image": "942be79e021ef158",
-          "focused": 10
+          "image": "3d0f967da92a853c",
+          "focused": 9
         },
         "dark": {
-          "image": "1af270ae6bac5319",
-          "focused": 10
+          "image": "b348378bfccb2051",
+          "focused": 9
         }
       },
       {
@@ -9154,13 +9193,13 @@
       {
         "scope": "material-asset-bound",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:34.745Z",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
         "light": {
-          "image": "8318a2aba6a7dfdb",
+          "image": "531e63f3c1c719bf",
           "focused": 8
         },
         "dark": {
-          "image": "c6c0b93b4d8d07f1",
+          "image": "343057e8be620294",
           "focused": 8
         }
       },
@@ -9175,6 +9214,19 @@
         "dark": {
           "image": "80423ed1af4c4dc3",
           "focused": 13
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
+        "light": {
+          "image": "245ea0ed57be80aa",
+          "focused": 7
+        },
+        "dark": {
+          "image": "28c03660af8853fb",
+          "focused": 7
         }
       }
     ]
@@ -10039,79 +10091,105 @@
   },
   {
     "files": {
-      "src/pages/ProjectLanguagePicker.tsx": "44b0c09588f94f4a"
+      "src/pages/ProjectLanguagePicker.tsx": "06fd8831c41f816f"
     },
     "scope": "material-language-picker",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:17.522Z",
+    "capturedAt": "2026-12-22T02:47:52.896Z",
     "light": {
-      "image": "c3a8d88cc3085050",
+      "image": "245ea0ed57be80aa",
       "focused": 7
     },
     "dark": {
-      "image": "fa41e0d94ff75598",
+      "image": "28c03660af8853fb",
       "focused": 7
     },
-    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
-    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
+    "keyboard": "在标签框按 Enter 展开，空格多选，Esc 放弃勾选并回到触发框。点 × 仅移除对应关联。",
+    "error": "已选项可取消勾选，资料允许清空。保留现有关联时不改变隐藏的正字法。",
     "related": [
       {
         "scope": "transcript-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "capturedAt": "2026-12-22T02:47:47.461Z",
         "light": {
-          "image": "ae3bc97b4702cb82",
+          "image": "3a587678ba7eb23f",
           "focused": 5
         },
         "dark": {
-          "image": "f80b07138a1c185f",
+          "image": "d6ea8edb8887e718",
           "focused": 5
         }
       },
       {
         "scope": "material-transcript-top",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:12.994Z",
+        "capturedAt": "2026-12-22T02:47:46.950Z",
         "light": {
-          "image": "facbdd604341a8e5",
+          "image": "dc22ae8e45c3083a",
           "focused": 10
         },
         "dark": {
-          "image": "4d0fdf198c415b31",
+          "image": "65aa14349597f998",
           "focused": 10
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
+        "light": {
+          "image": "531e63f3c1c719bf",
+          "focused": 8
+        },
+        "dark": {
+          "image": "343057e8be620294",
+          "focused": 8
         }
       }
     ]
   },
   {
     "files": {
-      "src/pages/TranscriptLanguageFields.tsx": "98caccde364e6f30"
+      "src/pages/TranscriptLanguageFields.tsx": "b9df841c6189294d"
     },
     "scope": "material-transcript-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:23:12.994Z",
+    "capturedAt": "2026-12-22T02:47:46.950Z",
     "light": {
-      "image": "facbdd604341a8e5",
+      "image": "dc22ae8e45c3083a",
       "focused": 10
     },
     "dark": {
-      "image": "4d0fdf198c415b31",
+      "image": "65aa14349597f998",
       "focused": 10
     },
-    "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
-    "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
+    "keyboard": "对象与工作语言分别多选，展开可选正字法并指定方案，保存重开核对选择与目录。",
+    "error": "每类至少一种，取消最后一项勾选后禁止确认。无可用方案时不显示空下拉。",
     "related": [
       {
         "scope": "transcript-language-picker",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "capturedAt": "2026-12-22T02:47:47.461Z",
         "light": {
-          "image": "ae3bc97b4702cb82",
+          "image": "3a587678ba7eb23f",
           "focused": 5
         },
         "dark": {
-          "image": "f80b07138a1c185f",
+          "image": "d6ea8edb8887e718",
           "focused": 5
+        }
+      },
+      {
+        "scope": "transcript-schemes",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:48.068Z",
+        "light": {
+          "image": "7f3a4c0b2f8f430a",
+          "focused": 16
+        },
+        "dark": {
+          "image": "0674cb41449d921e",
+          "focused": 16
         }
       }
     ]

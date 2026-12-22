@@ -102,7 +102,6 @@ export function DesktopAssetForm({
               <PanelButton
                 variant="primary"
                 disabled={
-                  !!model.binding ||
                   retained ||
                   (!model.dirty && !model.unknown && model.captureEnabled) ||
                   model.busy ||
@@ -243,7 +242,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={!!model.binding || model.conflict !== null}
+                disabled={model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}

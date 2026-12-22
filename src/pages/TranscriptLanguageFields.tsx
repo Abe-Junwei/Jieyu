@@ -1,7 +1,14 @@
-import { CreationLanguageMember } from '../components/desktop/CreationLanguageMember';
-import { t, useLocale } from '../i18n';
+import { createElement } from 'react';
+import { t, tf, useLocale } from '../i18n';
+import { MetadataDisclosure } from './MetadataDisclosure';
 import { ProjectLanguagePicker } from './ProjectLanguagePicker';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
+
+const roles = ['object', 'working'] as const;
+const item = ({ language }: CreationLanguageLists['object'][number]) => ({
+  id: language.draftId,
+  label: language.label,
+});
 
 export function TranscriptLanguageFields({
   allowed,
@@ -17,68 +24,100 @@ export function TranscriptLanguageFields({
   validate: boolean;
 }) {
   const locale = useLocale();
+  const assigned = roles.flatMap((role) => lists[role]).filter((row) => row.orthographyId).length;
   return (
     <>
-      {(['object', 'working'] as const).map((role) => {
-        const label = t(locale, `app.creation.${role}`);
+      {roles.map((role) => {
         const rows = lists[role];
         const options = allowed[role];
-        const selected = rows.map((row) => row.language.draftId);
         return (
-          <section
-            key={role}
-            className="creation-languages"
-            data-metadata-role={role}
-            aria-label={label}
-          >
-            <span className="dialog-field-label">{label}</span>
-            {rows.map((row) => (
-              <CreationLanguageMember
-                key={row.language.draftId}
-                label={row.language.label}
-                row={row}
-                varieties={undefined}
-                disabled={disabled}
-                onRemove={() => change({ ...lists, [role]: rows.filter((r) => r !== row) })}
-                onOrthography={(orthographyId) =>
-                  change({
-                    ...lists,
-                    [role]: rows.map((r) => (r === row ? { ...row, orthographyId } : r)),
-                  })
-                }
-              />
-            ))}
+          <div key={role} data-metadata-role={role}>
             <ProjectLanguagePicker
+              label={t(locale, `app.creation.${role}`)}
               title={t(
                 locale,
                 role === 'object' ? 'app.metadata.chooseObject' : 'app.metadata.chooseWorking',
               )}
               disabled={disabled}
-              selected={selected}
+              required
+              selected={rows.map(item)}
+              options={options.map(item)}
               error={
                 validate && !rows.length ? t(locale, `app.metadata.${role}Required`) : undefined
               }
-              options={options.map(({ language }) => ({
-                id: language.draftId,
-                label: language.label,
-              }))}
               apply={(ids) => {
-                // Existing rows keep their order and orthography, including legacy bindings outside the current project defaults.
-                const kept = rows.filter(
-                  ({ language }) =>
-                    ids.includes(language.draftId) ||
-                    !options.some((r) => r.language.draftId === language.draftId),
-                );
+                // Preserve current order, schemes and legacy associations until explicitly removed.
+                const kept = rows.filter((row) => ids.includes(row.language.draftId));
                 const added = options.filter(
-                  ({ language }) =>
-                    ids.includes(language.draftId) && !selected.includes(language.draftId),
+                  (row) =>
+                    ids.includes(row.language.draftId) &&
+                    !rows.some((r) => r.language.draftId === row.language.draftId),
                 );
                 change({ ...lists, [role]: [...kept, ...added] });
               }}
             />
-          </section>
+          </div>
         );
       })}
+      <div className="language-orthography">
+        <MetadataDisclosure
+          page="manuscript"
+          group="orthography"
+          title={t(locale, 'app.metadata.optionalSchemes')}
+          caption={tf(locale, 'app.metadata.schemeCount', { count: assigned })}
+        >
+          {roles.map(
+            (role) =>
+              lists[role].length > 0 && (
+                <div className="language-schemes" key={role}>
+                  <span className="dialog-field-label">
+                    {t(locale, `app.creation.${role}Title`)}
+                  </span>
+                  {lists[role].map((row) => {
+                    const { language } = row;
+                    return (
+                      <div key={language.draftId} className="language-scheme-row">
+                        <span>{language.label}</span>
+                        {language.orthographies.length ? (
+                          <select
+                            className="select-caret"
+                            value={row.orthographyId ?? ''}
+                            disabled={disabled}
+                            aria-label={[
+                              t(locale, `app.creation.${role}Title`),
+                              language.label,
+                              t(locale, 'app.creation.orthography'),
+                            ].join(' · ')}
+                            onChange={(e) =>
+                              change({
+                                ...lists,
+                                [role]: lists[role].map((r) =>
+                                  r === row ? { ...r, orthographyId: e.target.value || null } : r,
+                                ),
+                              })
+                            }
+                          >
+                            <button type="button">{createElement('selectedcontent')}</button>
+                            <option value="">{t(locale, 'app.creation.noOrthography')}</option>
+                            {language.orthographies.map((s) => (
+                              <option key={s.draftId} value={s.draftId}>
+                                {s.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="metadata-stamp">
+                            {t(locale, 'app.metadata.noSchemeOptions')}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ),
+          )}
+        </MetadataDisclosure>
+      </div>
     </>
   );
 }

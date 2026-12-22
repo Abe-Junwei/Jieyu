@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 import { featureFlags } from '../ai/config/featureFlags';
 
 import { StrictMode } from 'react';
@@ -459,3 +460,70 @@ it.each([false, true])(
     }
   },
 );
+
+it('keeps hidden document bindings when adding a language and reopening the project', async () => {
+  const { desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: true });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
+  });
+  const f = await fixture(),
+    folder = dirname(f.sourcePath);
+  const { id } = f.call<{ id: string }>('project.get');
+  const base = f.call<MetadataSnapshot>('project.metadata.get', { id });
+  const project = f.call<MetadataSnapshot>('project.metadata.update', {
+    id,
+    operationId: crypto.randomUUID(),
+    expectedRevision: base.revision,
+    patch: {
+      newLanguages: ['River', 'Hill'].map((draftId) => ({
+        draftId,
+        definition: { name: { und: draftId }, sourceType: 'user-custom' },
+      })),
+      objectLanguages: [{ languageId: 'River' }],
+      workingLanguages: [{ languageId: 'Hill' }],
+    },
+  });
+  const languageId = project.objectLanguages[0]!.languageId;
+  const { id: orthographyId } = f.call<{ id: string }>('orthographies.create', {
+    languageId,
+    name: { und: 'Record Latin' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const { asset } = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Notes' } },
+    association: null,
+  });
+  const assetId = asset.id;
+  f.call('assets.patch', {
+    assetId,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: crypto.randomUUID(),
+    patch: { languages: [{ languageId, orthographyId }] },
+  });
+  const edit = show(f, { kind: 'edit', assetId });
+  await screen.findByRole('button', { name: 'Remove · River' });
+  expect(screen.queryByText('Record Latin')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Select project languages' }));
+  expect(screen.getByRole('checkbox', { name: 'River' })).toBeChecked();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hill' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(edit.closed()).toBe(true));
+  edit.unmount();
+  resetDesktopSessions();
+  const session = openDesktopSession(folder, [folder]);
+  const reopened = callDesktopSession(session.sessionId, 'assets.get', {
+    assetId,
+  }) as AssetSnapshot;
+  expect(reopened.languages).toEqual(
+    expect.arrayContaining([
+      { languageId, orthographyId },
+      { languageId: project.workingLanguages[0]!.languageId, orthographyId: null },
+    ]),
+  );
+});

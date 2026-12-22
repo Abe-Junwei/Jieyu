@@ -45,7 +45,7 @@
   min-width: 0;
   align-self: flex-start;
 }
-.metadata-groups :is(.metadata-source, .asset-language-row) {
+.metadata-groups .metadata-source {
   justify-content: flex-end;
 }
 .metadata-groups .metadata-actions {
@@ -101,38 +101,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.project-language-choices {
-  display: grid;
-  gap: 8px;
-  grid-auto-rows: minmax(32px, auto);
-  overflow-wrap: anywhere;
-}
-.asset-language-fields {
-  min-width: 0;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.asset-language-fields legend {
-  padding: 0 0 12px;
-}
-.asset-language-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-}
-.asset-language-row .dialog-field {
-  min-width: 0;
-  flex: 1 1 140px;
-}
-.asset-language-row select {
-  width: 100%;
-  min-width: 0;
-}
-
 :is(.metadata-source, .creation-location) .panel-button.panel-button--ghost {
   border: 0;
   background: transparent;
@@ -180,11 +148,12 @@
   --recovery-space: calc(64px + env(safe-area-inset-bottom, 0px) + min(30vh, 240px));
 }
 .material-term-field,
+.language-multi-field,
 .material-term-options {
   width: 100%;
   box-sizing: border-box;
 }
-.material-term-field .token-item {
+:is(.material-term-field, .language-multi-field) .token-item {
   padding-inline-start: 6px;
 }
 
@@ -250,7 +219,7 @@
   anchor-scope: --material-terms;
   min-width: 0;
 }
-.material-combo .material-term-field {
+.material-combo :is(.material-term-field, .language-multi-field) {
   anchor-name: --material-terms;
   min-height: 32px;
   padding: 3px 6px;
@@ -295,4 +264,118 @@
 
 .material-combo .material-term-field:has(.token-editor:focus-visible) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-color) 32%, transparent);
+}
+
+.language-multi,
+.language-schemes {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.material-combo .language-multi-field {
+  position: relative;
+  padding-inline-end: 32px;
+  min-height: 34px;
+  gap: 6px;
+}
+.language-multi-field .language-multi-trigger {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: inherit;
+}
+.language-multi-trigger:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+.language-multi-field:has([aria-expanded='true']) {
+  border-color: var(--focus-color);
+}
+.language-multi-field:has([aria-invalid='true']) {
+  border-color: var(--state-danger-solid);
+}
+.language-multi-field .token-item {
+  position: relative;
+  pointer-events: none;
+}
+.language-multi-field .token-remove {
+  pointer-events: auto;
+}
+.language-placeholder {
+  position: relative;
+  pointer-events: none;
+  color: var(--text-secondary);
+  padding-inline-start: 6px;
+}
+.language-popup,
+.language-popup:popover-open {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.language-popup:popover-open {
+  position-try-order: most-height;
+  max-height: min(320px, 60dvh, 100% - 8px);
+}
+.project-language-choices {
+  overflow: auto;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.language-choice {
+  min-height: 40px;
+  padding: 4px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.language-choice:hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-panel));
+}
+.language-popup-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.language-popup-actions > span:first-child {
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+.language-scheme-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.language-scheme-row select {
+  min-width: 0;
+  width: 100%;
+}
+
+.language-orthography .form-disclosure {
+  border-top: 0;
+  padding-block: 0;
+}
+.language-orthography summary > svg {
+  order: -1;
+}
+.language-orthography summary {
+  color: var(--text-secondary);
+  font-weight: 500;
 }

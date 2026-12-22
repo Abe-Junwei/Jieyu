@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { FormDisclosure, FormDisclosureState } from '../components/ui/FormDisclosure';
 
-type Group = 'participants' | 'terms' | 'capture' | 'source' | 'access' | 'custom';
+type Group = 'participants' | 'terms' | 'capture' | 'source' | 'access' | 'custom' | 'orthography';
 type Props = {
   page: 'asset' | 'manuscript';
   group: Group;
@@ -26,6 +26,7 @@ export function MetadataDisclosure({ page, group, initial = false, ...props }: P
     <FormDisclosureState.Provider value={null}>
       <FormDisclosure
         {...props}
+        compact={group === 'orthography'}
         showCount={group === 'participants' || group === 'terms'}
         initial={open}
         onManualChange={(next) => {

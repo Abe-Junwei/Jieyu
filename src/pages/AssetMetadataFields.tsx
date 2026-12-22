@@ -110,10 +110,8 @@ export function AssetMetadataFields({
       <DesktopAssetLanguages
         host={host}
         sessionId={sessionId}
-        assetId={model.snapshot!.asset.id}
+        original={model.snapshot!.languages ?? []}
         rows={model.languages}
-        pending={model.binding}
-        confirm={model.setBinding}
         change={model.setLanguages}
         disabled={disabled}
       />

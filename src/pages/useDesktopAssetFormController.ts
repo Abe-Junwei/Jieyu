@@ -36,7 +36,6 @@ export function useDesktopAssetFormController(
     source.kind === 'import' ? (source.association ?? null) : null,
   );
   const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
-  const [binding, setBinding] = useState<{ from: string; to: string } | null>(null);
   const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
@@ -61,7 +60,6 @@ export function useDesktopAssetFormController(
     const next = assetInformation(value.asset);
     setSnapshot(value);
     resetMaterial();
-    setBinding(null);
     setLanguages(value.languages ?? []);
     setCapture(captureDraft(value.capture));
     setFields(next);
@@ -181,7 +179,6 @@ export function useDesktopAssetFormController(
     } else setUnknown(true);
   };
   const save = async () => {
-    if (binding) return;
     if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
     const missingName = source.kind !== 'reconnect' && !reuse && !fields.displayName.trim();
     const parsed = captureChanged ? parseCapture(capture) : null;
@@ -249,8 +246,6 @@ export function useDesktopAssetFormController(
     ...draft,
     dirty,
     captureEnabled,
-    binding,
-    setBinding,
     languages,
     setLanguages,
     capture,

@@ -137,6 +137,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           },
         },
       );
+      const schemeLanguage = project.objectLanguages.at(-1)!.languageId;
+      const scheme = await desktopCall<{ id: string }>(page, session, 'orthographies.create', {
+        languageId: schemeLanguage,
+        name: { und: 'Field Latin' },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+      });
+      const originalSchemes = await desktopCall<{ id: string }[]>(
+        page,
+        session,
+        'orthographies.list',
+        {
+          languageId: schemeLanguage,
+        },
+      );
       const initial = await read();
       if (hidden) {
         expect(initial.relations?.people).toHaveLength(1);
@@ -180,6 +195,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(choices).toHaveCount(
           project[(role + 'Languages') as 'objectLanguages' | 'workingLanguages'].length,
         );
+        const currentChoice = picker.getByRole('checkbox', { name: 'Synthetic language' });
+        await expect(currentChoice).toBeChecked();
+        await currentChoice.uncheck();
+        await expect(picker.getByRole('button', { name: /^(确定|Confirm)$/ })).toBeDisabled();
+        await currentChoice.check();
         const names = role === 'object' ? ['Object A', 'Object B'] : ['Working C', 'Working D'];
         await expect(
           picker.getByRole('checkbox', { name: role === 'object' ? /Working C/ : /Object A/ }),
@@ -189,6 +209,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await picker.getByRole('button', { name: /^(确定|Confirm)$/ }).click();
         for (const name of names) await expect(field).toContainText(name);
       }
+      const schemes = dialog.locator('.language-orthography details');
+      await expect(schemes).toHaveJSProperty('open', false);
+      await expect(schemes.locator('select')).toBeHidden();
+      await schemes.locator('summary').click();
+      await expect(schemes.locator('.language-scheme-row')).toHaveCount(6);
+      const spelling = schemes.getByRole('combobox');
+      await expect(spelling).toHaveCount(1);
+      await spelling.selectOption(scheme.id);
+      await expect(spelling).toHaveValue(scheme.id);
+      await capturePanelThemes(dialog, 'transcript-schemes');
+      await schemes.locator('summary').click();
       await sourceGroup.locator('summary').press('Enter');
       await expect(notes).toBeVisible();
       expect(await read()).toEqual(initial);
@@ -217,9 +248,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const key of ['objectLanguages', 'workingLanguages'] as const) {
         expect(saved[key]).toEqual([
           ...initial[key],
-          ...project[key]
-            .slice(-2)
-            .map(({ languageId, orthographyId }) => ({ languageId, orthographyId })),
+          ...project[key].slice(-2).map(({ languageId, orthographyId }) => ({
+            languageId,
+            orthographyId: languageId === schemeLanguage ? scheme.id : orthographyId,
+          })),
         ]);
       }
       const change = async (base: MetadataSnapshot, description: string) =>
@@ -357,7 +389,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const languageHeading = asset.getByRole('heading', { name: /^(语言信息|Languages)$/ });
       await expect(addLanguage).toBeVisible();
       await expect(languageHeading).toHaveCount(0);
-      await expect(asset.locator('.asset-language-fields')).toHaveCount(0);
+      await expect(asset.locator('.asset-language-fields .token-item')).toHaveCount(0);
       await expect(addLanguage.locator('xpath=preceding::h3[1]')).toHaveText(
         /^(基本信息|Basic information)$/,
       );
@@ -367,12 +399,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: /^(选择项目语言|Select project languages)$/,
       });
       await picker.getByRole('checkbox').first().press('Space');
+      await page.keyboard.press('Escape');
+      await expect(addLanguage).toBeFocused();
+      await addLanguage.press('Enter');
+      await expect(picker.getByRole('checkbox').first()).not.toBeChecked();
+      await picker.getByRole('checkbox').first().press('Space');
       await capturePanelThemes(picker, 'material-language-picker');
-      await picker.getByRole('button', { name: /^(添加所选语言|Add selected)/ }).click();
+      await picker.getByRole('button', { name: /^(确定|Confirm)$/ }).click();
       await expect(languageHeading).toHaveCount(0);
       const linked = asset.locator('.asset-language-fields');
-      await expectFormType(linked.locator('legend'), 'group');
-      await linked.getByRole('combobox').first().focus();
+      await expectFormType(linked.locator('.dialog-field-label'), 'label');
+      await expect(linked.locator('select')).toHaveCount(0);
+      await addLanguage.focus();
       await capturePanelThemes(asset, 'material-asset-bound');
       await linked.getByRole('button', { name: /^(移除|Remove) · / }).click();
       await expect(languageHeading).toHaveCount(0);
@@ -451,7 +489,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       };
       if (rosterEnabled) {
         const fields = roster(asset);
-        await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
+        await expect(fields.locator(':scope > details').first()).toHaveJSProperty('open', true);
         await fields.getByRole('button', { name: 'Add participant' }).press('Enter');
         const picker = page.getByRole('dialog', { name: 'Add participant' });
         await capturePanelThemes(picker, 'material-person-picker');
@@ -516,7 +554,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(view).toBeFocused();
       if (rosterEnabled) {
         const fields = roster(dialog);
-        await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
+        await expect(fields.locator(':scope > details').first()).toHaveJSProperty('open', true);
         const management = fields.getByRole('button', { name: 'Delete unused term' });
         await management.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await capturePanelThemes(dialog, 'material-management');
@@ -610,6 +648,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(after[key]).toEqual(saved[key]);
         expect(stillProject[key]).toEqual(project[key]);
       }
+      expect(
+        await desktopCall(reopened, afterSession, 'orthographies.list', {
+          languageId: schemeLanguage,
+        }),
+      ).toEqual(
+        originalSchemes.map((item) =>
+          item.id === scheme.id ? { ...item, references: ['schemeManuscript'] } : item,
+        ),
+      );
+      await expect(restored.locator('.language-orthography select')).toHaveValue(scheme.id);
       await expect(restored.locator('#metadata-description')).toBeVisible();
       await expect(restored.locator('#metadata-description')).toHaveValue(longNote);
       if (hidden) {
@@ -624,7 +672,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       if (rosterEnabled) {
         // desktop-selector-locale: This branch reopens the English project in zh-CN.
-        await expect(restored.locator('.metadata-groups details').first()).toHaveJSProperty(
+        await expect(restored.locator('.metadata-groups > details').first()).toHaveJSProperty(
           'open',
           true,
         );
