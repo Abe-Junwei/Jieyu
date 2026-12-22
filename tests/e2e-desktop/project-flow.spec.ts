@@ -3241,10 +3241,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(1);
       const originalNotes = await desktopCall<{ id: string; unitTextId: string }[]>(page, session, 'notes.list', { manuscriptId: manuscript.id });
       expect(new Set(originalNotes.map(note => note.id)).size).toBe(3);
+      const readNotes = () => desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id });
       await page.keyboard.press('Meta+z');
-      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual([]);
+      await expect.poll(readNotes).toEqual([]);
+      for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(0);
       await page.keyboard.press('Meta+Shift+z');
-      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual(originalNotes);
+      await expect.poll(readNotes).toEqual(originalNotes);
+      for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(1);
       const firstBox = await selected[0]!.boundingBox();
       const waveBox = await page.getByTestId('desktop-waveform').boundingBox();
       if (!firstBox || !waveBox) throw new Error('wave geometry missing');
