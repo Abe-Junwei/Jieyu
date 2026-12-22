@@ -518,7 +518,7 @@
   {
     "scope": "qing-bridge",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:03:10.984Z",
+    "capturedAt": "2026-12-22T03:47:49.554Z",
     "light": {
       "image": "05e751a8c4e575ab",
       "focused": 3
@@ -528,7 +528,7 @@
       "focused": 3
     },
     "files": {
-      "src/pages/DesktopCatalogPage.tsx": "962a9a93356b84aa"
+      "src/pages/DesktopCatalogPage.tsx": "37ba537c0aae52af"
     },
     "keyboard": "独立目录沿用导航控件焦点，图像不进入 Tab 顺序。",
     "error": "目录读取失败不显示无规则插画。",
@@ -536,7 +536,7 @@
       {
         "scope": "ink-bridge",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:10.721Z",
+        "capturedAt": "2026-12-22T03:47:49.295Z",
         "light": {
           "image": "35e66e4146f9745b",
           "focused": 3
