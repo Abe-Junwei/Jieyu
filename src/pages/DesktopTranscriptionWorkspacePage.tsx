@@ -427,6 +427,9 @@ function DesktopTranscriptionWorkspace() {
   if (host === null) return <Navigate to="/" replace />;
   return (
     <section
+      data-dense-axis={
+        (featureFlags.desktopDenseTimelineEnabled && hasMedia && !paired) || undefined
+      }
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
@@ -632,6 +635,8 @@ function DesktopTranscriptionWorkspace() {
                 }}
                 onPreserveBody={draft.persistForStructure}
                 timelineKeys={timelinePlayer.keys}
+                atMaxZoom={playback.zoomPercent >= playback.maxZoomPercent}
+                zoomToUnit={playback.zoomToUnit}
                 revealTime={playback.revealTime}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();

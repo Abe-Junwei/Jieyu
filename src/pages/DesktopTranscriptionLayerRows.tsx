@@ -22,7 +22,10 @@ import {
   type ReactNode,
 } from 'react';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
-import { desktopAnnotationStyle, desktopSegmentMetrics } from '../utils/layerDisplayStyle';
+import { annotationStyle } from './desktopTimelineStyle';
+export { annotationStyle, mainAnnotationStyle } from './desktopTimelineStyle';
+import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
+import { densityProjection } from './desktopDensity';
 import {
   layerStyleFields,
   styleMenuProps,
@@ -47,7 +50,7 @@ import {
   seamLeft,
 } from './desktopTranscriptionEdgeView';
 import type { ShownPreview } from './desktopTranscriptionEdgePointer';
-import { layerPlaybackUnits } from './desktopTranscriptionSpeakerFilter';
+import { useTimelineLayerRows } from './useTimelineLayerRows';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import {
@@ -128,6 +131,7 @@ export function DesktopTranscriptionLayerRows(props: {
   mediaDuration?: number;
   duration: number;
   zoomPxPerSec: number;
+  densityActions?: DensityActions | undefined;
   menuUnitId?: string | undefined;
   timeWindow?: import('./desktopTimeWindow').TimeWindow | undefined;
   scrollLeftPx: number;
@@ -198,10 +202,7 @@ export function DesktopTranscriptionLayerRows(props: {
     moreHosts: 0,
     otherHostIds: [],
   };
-  const rows = props.tree.flatMap((row) => {
-    const layer = props.layers.find((item) => item.id === row.layerId);
-    return layer ? [{ row, layer }] : [];
-  });
+  const rows = useTimelineLayerRows(props);
   const pendingBodies: ReactNode[] = [];
   // A spelling switch changes the active lane, never the host queue's React parent or key.
   function queue(
@@ -247,17 +248,12 @@ export function DesktopTranscriptionLayerRows(props: {
         />,
       );
   }
-  const body = rows.map(({ row, layer }, index) => {
+  const body = rows.map(({ row, layer, units }, index) => {
     const next = rows[index + 1]?.row;
     const groupContinues = next !== undefined && (next.depth > 0 || next.hostId !== null);
     if (layer.id === props.mainLayerId)
       return <Fragment key={layer.id}>{props.renderMain(row, groupContinues)}</Fragment>;
     const painted = annotationStyle(layer);
-    const originals = new Map(layer.units.map((unit) => [unit.id, unit]));
-    const units = layerPlaybackUnits(layer.units, props.layers, {
-      hasAudio: props.hasAudio ?? true,
-      playbackSeconds: props.mediaDuration ?? props.duration,
-    }).map((unit) => ({ ...unit, parentUnitId: originals.get(unit.id)?.parentUnitId ?? null }));
     const { groups, groupedIds } = pendingLayout(
       units,
       props.zoomPxPerSec,
@@ -265,10 +261,19 @@ export function DesktopTranscriptionLayerRows(props: {
       layer.tierType,
       featureFlags.desktopTranscriptionUntimedEnabled,
     );
+    const density = densityProjection(
+      units,
+      props.zoomPxPerSec,
+      layer.modality === 'audio' ? undefined : props.timeWindow,
+    );
     const rendered = units.filter(
       (unit) =>
         !groupedIds.has(unit.id) &&
-        (keepTimed(props.timeWindow, unit, props.focus?.unitId, props.preview) ||
+        ((!density.hidden.has(unit.id) &&
+          keepTimed(props.timeWindow, unit, props.focus?.unitId, props.preview)) ||
+          props.preview?.unitId === unit.id ||
+          props.preview?.otherId === unit.id ||
+          props.focus?.unitId === unit.id ||
           props.menuUnitId === unit.id ||
           props.editing?.unitId === unit.id ||
           props.navigation?.(layer.id, unit.id, true)?.tabIndex === 0),
@@ -414,6 +419,14 @@ export function DesktopTranscriptionLayerRows(props: {
                   if (!props.textLayout) props.onCreate(event, layer.id, timed);
                 }}
               >
+                <DesktopDensityBands
+                  bands={density.bands}
+                  scale={props.zoomPxPerSec}
+                  range={props.timeWindow}
+                  layer={layer.id}
+                  actions={props.densityActions}
+                  selected={props.focus?.layerId === layer.id ? props.focus.unitId : null}
+                />
                 {rendered.map((rowUnit, index) => {
                   const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
                   const pixelFrame = props.textLayout?.frames.get(
@@ -469,6 +482,7 @@ export function DesktopTranscriptionLayerRows(props: {
                         width={frame.width ?? 0}
                         isSelected={selected}
                         isSelectionMember={!sameCard(props.focus, card)}
+                        densityAnchor={density.hidden.has(unit.id)}
                         isActive={selected && sameCard(props.editing, card)}
                         isCompact={props.compact}
                         {...metadataPaint(props.lanes, layer.id, unit.id)}
@@ -666,20 +680,6 @@ export function laneHeightStyle(
   return { '--lane-height': `${painted}px`, '--tx-speaker-rows': rows } as CSSProperties;
 }
 
-export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined {
-  const style = desktopAnnotationStyle({
-    displayFont: layer.displayFont ?? layer.orthographyFont ?? null,
-    ...(layer.displayFontSize === undefined ? {} : { displayFontSize: layer.displayFontSize }),
-    ...(layer.displayBold === undefined ? {} : { displayBold: layer.displayBold }),
-    ...(layer.displayItalic === undefined ? {} : { displayItalic: layer.displayItalic }),
-    ...(layer.orthographyScriptTag === undefined ? {} : { scriptTag: layer.orthographyScriptTag }),
-    ...(layer.languageId === undefined ? {} : { languageId: layer.languageId }),
-  });
-  if (typeof style.fontSize === 'string')
-    style.fontSize = `var(--tx-widget-preview-font, ${style.fontSize})`;
-  return { ...desktopSegmentMetrics(layer.displayFontSize ?? 14).css, ...style };
-}
-
 export function layerLabel(
   name: Record<string, string> | undefined,
   locale: string,
@@ -703,14 +703,6 @@ export function DesktopTranscriptionJoins(props: {
       style={{ left: seamLeft(mark, props.duration, props.zoomPxPerSec) }}
     />
   ));
-}
-
-export function mainAnnotationStyle(
-  layers: readonly LayerRowLayer[] | undefined,
-  layerId: string | null,
-): CSSProperties | undefined {
-  const layer = layers?.find((item) => item.id === layerId);
-  return layer === undefined ? undefined : annotationStyle(layer);
 }
 
 export function timedOf(unit: { id: string; startMs: number | null; endMs: number | null }) {

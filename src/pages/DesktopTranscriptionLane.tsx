@@ -1,3 +1,7 @@
+import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
+import { useLatest } from '../hooks/ui/useLatest';
+import { zoomDenseEditor } from './desktopDenseEditorZoom';
+import { densityProjection } from './desktopDensity';
 import { keepTimed } from './desktopTimeWindow';
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
@@ -22,7 +26,7 @@ import { DesktopTranscriptionFoldedStrip } from './DesktopTranscriptionLayerLabe
 import { buildLayerTree, type LayerTreeRow } from './desktopTranscriptionLayerTree';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import { DesktopTranscriptionLaneResize } from './DesktopTranscriptionLaneResize';
-import { DesktopWaveformEdges } from './DesktopWaveformEdges';
+import { DesktopLaneWaveOverlay } from './DesktopLaneWaveOverlay';
 import { type LayerCreateActions } from './DesktopTranscriptionLayerStyleMenu';
 import { t, tf } from '../i18n';
 import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
@@ -183,13 +187,17 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   );
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
+  const activateEditor = useLatest((card: LayerCardRef) => {
+    zoomDenseEditor(card, props);
+    setEditing(card);
+  });
   const openEdit = (card: LayerCardRef, savedText: string, current?: () => boolean) => {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
       if (current && !current()) return;
       setFocus(main ? null : card);
       void onOpenBody(card.layerId, card.unitId, savedText, current).then((ready) => {
-        if (ready && (!current || current())) setEditing(card);
+        if (ready && (!current || current())) activateEditor.current(card);
       });
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
@@ -221,9 +229,17 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     if (unit)
       void onOpenBody(request.layerId, request.unitId, unit.text ?? '').then((ready) => {
         if (ready && handledEditRequest.current === request.nonce)
-          setEditing({ layerId: request.layerId, unitId: request.unitId });
+          activateEditor.current({ layerId: request.layerId, unitId: request.unitId });
       });
-  }, [props.editRequest, props.allLayers, props.layers, props.layerId, props.paired, onOpenBody]);
+  }, [
+    props.editRequest,
+    props.allLayers,
+    props.layers,
+    props.layerId,
+    props.paired,
+    onOpenBody,
+    activateEditor,
+  ]);
   const waveTarget = useRef<string | null>(null);
   waveTarget.current = props.layerId;
   const waveCreateEnabled = useRef(props.waveCreateEnabled);
@@ -309,49 +325,6 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     const hit = props.units.find((unit) => unit.id === unitId);
     if (hit) props.onSelectUnit(hit, modifiers);
   };
-  const shownIds = new Set(props.units.map((unit) => unit.id));
-  const waveEdges =
-    props.waveStage && props.hasAudio && props.zoomPxPerSec > 0
-      ? createPortal(
-          <DesktopWaveformEdges
-            metadata={props.lanes?.metadata}
-            units={timedUnits.filter(
-              (unit) =>
-                shownIds.has(unit.id) &&
-                keepTimed(
-                  props.timeWindow,
-                  { id: unit.id, startTime: unit.startMs / 1000, endTime: unit.endMs / 1000 },
-                  props.selectedUnitId,
-                  edges.ui.preview,
-                ),
-            )}
-            preview={edges.ui.preview}
-            zoomPxPerSec={props.zoomPxPerSec}
-            scrollLeftPx={props.scrollLeftPx}
-            selectedUnitId={props.selectedUnitId}
-            selectedUnitIds={props.selectedUnitIds}
-            onEdge={(unitId, edge, event) => {
-              pickUnit(unitId);
-              edges.beginDrag(unitId, edge, event);
-            }}
-            onMove={(unitId, event, seekSec) =>
-              edges.beginMove(unitId, event, () => {
-                if (
-                  unitId === props.selectedUnitId &&
-                  !event.metaKey &&
-                  !event.ctrlKey &&
-                  !event.shiftKey
-                ) {
-                  props.onSeek(seekSec);
-                  pickUnit(unitId);
-                } else pickUnit(unitId, event);
-              })
-            }
-            onContextMenu={props.onWaveSegmentMenu}
-          />,
-          props.waveStage,
-        )
-      : null;
   const seconds = seamSeconds(edges.ui.edge, edges.ui.preview, props.units);
   const tree = useMemo(
     () => buildLayerTree(props.layers ?? [], props.links ?? [], props.view.fold),
@@ -385,6 +358,17 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         );
     },
   });
+  const density = densityProjection(props.units, props.zoomPxPerSec, props.timeWindow);
+  const densityActions: DensityActions | undefined =
+    props.timeWindow && props.zoomToUnit && navigation.locate
+      ? {
+          leave: props.onLeave,
+          seek: props.onSeek,
+          zoom: props.zoomToUnit,
+          atMaxZoom: !!props.atMaxZoom,
+          choose: navigation.locate,
+        }
+      : undefined;
   // A fold that hides the focused layer hands focus to its host and saves the draft first.
   const handOff = (hiddenIds: readonly string[], hostId: string | null, apply: () => void) => {
     const affects =
@@ -536,7 +520,16 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
                   onAdd={props.onAddUntimed}
                 />
               ) : null}
+              <DesktopDensityBands
+                bands={density.bands}
+                scale={props.zoomPxPerSec}
+                range={props.timeWindow}
+                layer={mainId}
+                actions={densityActions}
+                selected={selectedId}
+              />
               <DesktopTranscriptionMainCards
+                crowded={density.hidden}
                 navigation={navigation}
                 props={props}
                 textLayout={text.layout}
@@ -558,6 +551,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
                   .filter(
                     (unit) =>
                       !groupedIds.has(unit.id) &&
+                      !density.hidden.has(unit.id) &&
                       keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview),
                   )
                   .map((unit) => playbackWithPreview(unit, edges.ui.preview))}
@@ -683,7 +677,9 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         />
       )}
       {wavePreview}
-      {waveEdges}
+      <DesktopLaneWaveOverlay
+        {...{ props, timedUnits, edges, density, densityActions, pickUnit }}
+      />
       {props.hasAudio && (props.layers ?? []).length === 0 ? (
         <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
           <div className="desktop-tx-no-layers__body">
@@ -745,6 +741,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           duration={duration}
           zoomPxPerSec={props.zoomPxPerSec}
           scrollLeftPx={props.scrollLeftPx}
+          densityActions={densityActions}
           menuUnitId={edges.ui.menu?.unitId}
           timeWindow={props.timeWindow}
           focus={focus}

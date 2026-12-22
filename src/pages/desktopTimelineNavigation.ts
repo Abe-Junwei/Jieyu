@@ -1,3 +1,5 @@
+import type { TimelineAnnotationItemProps } from '../components/TimelineAnnotationItem';
+import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
 import type { LayerRowLayer } from './DesktopTranscriptionLayerRows';
 import type { DesktopPlaybackUnit } from './desktopPlaybackPreferences';
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
@@ -118,3 +120,12 @@ export function neighbor(
       : a,
   );
 }
+
+export type TimelineNavigation = ((
+  layerId: string,
+  unitId: string,
+  entryOnly?: boolean,
+) => TimelineAnnotationItemProps['navigation']) & {
+  locate?: (layer: string, id: string) => void;
+  pendingEntry?: LayerCardRef | undefined;
+};

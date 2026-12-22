@@ -1811,6 +1811,9 @@ export const enUSDictionary = {
     'The filter changed. This edit was not submitted; try again.',
   'app.desktopTranscription.speakerFilterHidden':
     'This edit would affect hidden segments. Show all speakers and try again.',
+  'app.desktopTranscription.denseLegend':
+    'Stronger color indicates more segments in that time interval. A solid mark shows the selected segment.',
+  'app.desktopTranscription.denseRange': '{start} – {end} · Segments ({count})',
   'app.desktopTranscription.speakerFilterRestore': 'Show all speakers before this operation.',
   'app.desktopTranscription.speakerDirectoryEmpty': 'No matching speakers',
   'app.desktopTranscription.speakerCreateNeedsSelection':

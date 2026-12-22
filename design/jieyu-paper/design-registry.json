@@ -234,6 +234,18 @@
       ]
     },
     {
+      "scope": "desktop/transcription-local-density",
+      "status": "current",
+      "basis": "2026-12-22 用户采用局部密度四态。补充专项 03 全稿适配时的密集区，单击定位并可展开段数，双击放大，键盘定位保留比例，编辑才放大。稿外图例从低反差到高反差表示相同时间范围内不同宿主语段由少到多。其余轨道沿用专项 03。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:131843"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:131844"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:132082"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:132325"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:132572"}
+      ]
+    },
+    {
       "scope": "desktop/transcription-timeline-03",
       "status": "current",
       "basis": "2026-12-20 用户确认采用专项 03，18 帧覆盖手测 42、43、47、窄窗、短段、标记与恢复。波形下缘截止播放头，独立时间尺与首轨留白。语段和整卡预览沿用专项 02 上说话人、下受话人，空间不足保留正文。播放与编辑语义沿用现行稿。",

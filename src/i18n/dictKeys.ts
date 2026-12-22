@@ -1631,6 +1631,8 @@ export const DICT_KEYS = [
   'app.desktopTranscription.speakerAllSummary',
   'app.desktopTranscription.speakerFilterChanged',
   'app.desktopTranscription.speakerFilterHidden',
+  'app.desktopTranscription.denseLegend',
+  'app.desktopTranscription.denseRange',
   'app.desktopTranscription.speakerFilterRestore',
   'app.desktopTranscription.speakerDirectoryEmpty',
   'app.desktopTranscription.speakerCreateNeedsSelection',

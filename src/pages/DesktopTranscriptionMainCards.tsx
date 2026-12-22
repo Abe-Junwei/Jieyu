@@ -35,10 +35,12 @@ export function DesktopTranscriptionMainCards({
   resetMainFocus,
   stopEdit,
   commitBody,
+  crowded,
   excludedIds,
   textLayout,
 }: {
   navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
+  crowded: ReadonlySet<string>;
   excludedIds: ReadonlySet<string>;
   textLayout?: DesktopTextViewport | undefined;
   props: Pick<
@@ -83,7 +85,11 @@ export function DesktopTranscriptionMainCards({
         .filter((unit) => !excludedIds.has(unit.id))
         .map((unit, index) => {
           if (
-            !keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview) &&
+            (crowded.has(unit.id) ||
+              !keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview)) &&
+            unit.id !== props.selectedUnitId &&
+            unit.id !== edges.ui.preview?.unitId &&
+            unit.id !== edges.ui.preview?.otherId &&
             edges.ui.menu?.unitId !== unit.id &&
             editing?.unitId !== unit.id &&
             navigation(props.layerId ?? '', unit.id, true)?.tabIndex !== 0
@@ -135,6 +141,7 @@ export function DesktopTranscriptionMainCards({
                 width={frame.width ?? 0}
                 isSelected={shownSelected}
                 isSelectionMember={!selected}
+                densityAnchor={crowded.has(unit.id)}
                 isActive={active}
                 isCompact={props.view.compact}
                 skipProcessing={unit.skipProcessing === true}

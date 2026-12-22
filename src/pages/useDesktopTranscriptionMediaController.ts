@@ -1,5 +1,5 @@
 import { useDesktopWaveRegions } from './useDesktopWaveRegions';
-import { timeWindow } from './desktopTimeWindow';
+import { timeWindow, loadingWindow } from './desktopTimeWindow';
 import {
   applyWaveSurferZoomWhenDecoded,
   desktopWaveformZoom,
@@ -240,7 +240,8 @@ export function useDesktopTranscriptionMediaController(input: {
     waveWidth,
     timeWindow:
       featureFlags.desktopDenseTimelineEnabled && !textAxis
-        ? timeWindow(waveWidth, scrollLeftPx, zoomPxPerSec)
+        ? (timeWindow(waveWidth, scrollLeftPx, zoomPxPerSec) ??
+          loadingWindow(player, input.units.length))
         : undefined,
     zoomPercent,
     fitPxPerSec,

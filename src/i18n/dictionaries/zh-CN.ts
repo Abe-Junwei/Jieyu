@@ -1671,6 +1671,9 @@ export const zhCNDictionary = {
   'app.desktopTranscription.speakerAllSummary': '全部 · {count}',
   'app.desktopTranscription.speakerFilterChanged': '筛选已改变，本次操作未提交，请重试。',
   'app.desktopTranscription.speakerFilterHidden': '操作会影响隐藏的句段，请恢复全部说话人后重试。',
+  'app.desktopTranscription.denseLegend':
+    '色条越鲜明，同一时间范围内的语段越多。选中段以实色标出。',
+  'app.desktopTranscription.denseRange': '{start} – {end} · {count} 段',
   'app.desktopTranscription.speakerFilterRestore': '请先恢复全部说话人，再执行此操作。',
   'app.desktopTranscription.speakerDirectoryEmpty': '没有匹配的说话人',
   'app.desktopTranscription.speakerCreateNeedsSelection': '先选择语段，再新建并指派说话人',

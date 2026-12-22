@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { regionIndex, timeWindow, keepTimed, waveRegionWindow } from './desktopTimeWindow';
+import {
+  loadingWindow,
+  regionIndex,
+  timeWindow,
+  keepTimed,
+  waveRegionWindow,
+} from './desktopTimeWindow';
 
 it('includes long, unsorted and overlapping spans, without retaining every earlier segment', () => {
   const data = [
@@ -31,5 +37,12 @@ it('delays region creation until dimensions exist and reuses the same overscan b
   expect(before.length).toBeLessThan(100);
   expect(query(5000, 1)).toBe(before);
   expect(query(5000, 79200).at(-1)?.id).toBe('4999');
-  expect(waveRegionWindow(data, 800, 100)(5000, 0)).toHaveLength(5000);
+  expect(waveRegionWindow(data, 800, 100)(5000, 0)).toHaveLength(0);
+});
+it('only defers a large timed lane while media scale is unavailable', () => {
+  const waiting = { isReady: false, loadError: null };
+  expect(loadingWindow(waiting, 5000)).toEqual({ start: 0, end: 0 });
+  expect(loadingWindow(waiting, 10)).toBeUndefined();
+  expect(loadingWindow({ ...waiting, isReady: true }, 5000)).toBeUndefined();
+  expect(loadingWindow({ ...waiting, loadError: 'decode' }, 5000)).toBeUndefined();
 });

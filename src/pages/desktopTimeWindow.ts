@@ -1,9 +1,15 @@
+import { densityProjection } from './desktopDensity';
 import type { WaveSurferRegion } from '../hooks/media/useWaveSurfer';
 import { desktopWaveformZoom } from './desktopWaveformFit';
 
 export interface TimeWindow {
   start: number;
   end: number;
+}
+// Avoid mounting a full long recording between linking the source and receiving
+// its first valid scale. Keep the existing fallback if decoding failed.
+export function loadingWindow(player: { isReady: boolean; loadError: unknown }, count: number) {
+  return !player.isReady && !player.loadError && count > 100 ? { start: 0, end: 0 } : undefined;
 }
 export function timeWindow(width: number, left: number, scale: number): TimeWindow | undefined {
   if (!(width > 0 && scale > 0)) return;
@@ -55,11 +61,18 @@ export function waveRegionWindow(regions: WaveSurferRegion[], width: number, zoo
   let last: TimeWindow | undefined;
   let visible: WaveSurferRegion[] = [];
   return (duration: number, left: number) => {
-    const range = timeWindow(width, left, desktopWaveformZoom(width, duration, zoom).zoomPxPerSec);
+    const scale = desktopWaveformZoom(width, duration, zoom).zoomPxPerSec;
+    const range = timeWindow(width, left, scale);
     if (!range) return [];
     if (last?.start !== range.start || last.end !== range.end) {
       last = range;
-      visible = range.start === 0 && range.end >= duration ? regions : query(range);
+      const candidates = range.start === 0 && range.end >= duration ? regions : query(range);
+      const { hidden } = densityProjection(
+        candidates.map((r) => ({ id: r.id, startTime: r.start, endTime: r.end })),
+        scale,
+        range,
+      );
+      visible = hidden.size ? candidates.filter((r) => !hidden.has(r.id)) : candidates;
     }
     return visible;
   };

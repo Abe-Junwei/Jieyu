@@ -10,15 +10,10 @@ import { midpoint, neighbor, timelineRows, type TimelineTarget } from './desktop
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
 import type { LayerTreeRow } from './desktopTranscriptionLayerTree';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
-import type { TimelineAnnotationItemProps } from '../components/TimelineAnnotationItem';
 import { textKey } from './desktopTranscriptionTextKey';
 
-export type TimelineNavigation = ((
-  layerId: string,
-  unitId: string,
-  entryOnly?: boolean,
-) => TimelineAnnotationItemProps['navigation']) & { pendingEntry?: LayerCardRef | undefined };
-
+import type { TimelineNavigation } from './desktopTimelineNavigation';
+export type { TimelineNavigation } from './desktopTimelineNavigation';
 export function useDesktopTimelineNavigation(
   props: DesktopTranscriptionLaneProps,
   tree: readonly LayerTreeRow[],
@@ -211,7 +206,6 @@ export function useDesktopTimelineNavigation(
       } else if (e.key === 'Tab') state.clearEdge();
       return;
     }
-    // A range can have a different primary unit and focused endpoint.
     if (props.selectedUnitIds.length > 1 && edgeKeyAction(e.nativeEvent) === 'cycleEdge') {
       e.preventDefault();
       e.stopPropagation();
@@ -272,7 +266,7 @@ export function useDesktopTimelineNavigation(
   }
 
   const navigate: TimelineNavigation = (layer, id, entryOnly) => {
-    if (!enabled) return;
+    if (!enabled || (entryOnly && (entry?.unitId !== id || entry.layerId !== layer))) return;
     const card = lookup.get(textKey(layer, id));
     if (!card || (entryOnly && entry !== card)) return;
     return {
@@ -294,6 +288,10 @@ export function useDesktopTimelineNavigation(
       },
       onKeyDownCapture: (e) => handle(e, card),
     };
+  };
+  navigate.locate = (layer, id) => {
+    const target = lookup.get(textKey(layer, id));
+    if (target) move(target, false, false, 'browse');
   };
   navigate.pendingEntry = entry?.pending ? entry : undefined;
   return navigate;

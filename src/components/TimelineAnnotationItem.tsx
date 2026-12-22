@@ -55,6 +55,7 @@ export interface TimelineAnnotationItemProps {
     | undefined;
   left: number | string;
   width: number | string;
+  densityAnchor?: boolean;
   isSelected: boolean;
   isSelectionMember?: boolean;
   isLayerCurrent?: boolean;
@@ -127,6 +128,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   navigation,
   left,
   width,
+  densityAnchor,
   isSelected,
   isSelectionMember,
   isLayerCurrent,
@@ -254,6 +256,8 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     >
       <div
         ref={cardRef}
+        data-density-editor={(densityAnchor && isActive) || undefined}
+        data-density-anchor={(densityAnchor && !isActive) || undefined}
         data-text-flow={textFlow}
         data-layer-records={featureFlags.desktopLayerRecordsEnabled ? '' : undefined}
         data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}

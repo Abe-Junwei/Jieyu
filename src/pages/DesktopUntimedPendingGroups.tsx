@@ -76,7 +76,7 @@ export function DesktopUntimedPendingGroups(props: {
       <ol
         className="desktop-tx-alignment-list__rows"
         ref={list}
-        style={track && { overflowAnchor: 'none' }}
+        data-virtualized={track ? true : undefined}
         onFocusCapture={
           track &&
           ((event) => track(event.target.closest<HTMLElement>('li[data-unit-id]')?.dataset.unitId))

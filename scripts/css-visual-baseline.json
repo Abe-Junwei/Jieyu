@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T01:30:26.810Z",
-  "aggregate": "721cfbe391f53441b3488fcb0579553c4f09926ff79006cf761cdb3792883b4b",
+  "generatedAt": "2026-12-22T04:01:20.396Z",
+  "aggregate": "ce18070ad68512ba5fddc3c85bb2dff50932dc82227712401a667298512e68d6",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -37,6 +37,7 @@
     "src/styles/pages/dashboard-batch-selection.css": "c6d6c7b90895e556f077d4a71a847f7ac32b45018b22e081dc328e689fb2e4e4",
     "src/styles/pages/desktop-collection-state.css": "1d7de52555d7f6cd4ea9ad4e247c16cb4d60a4de87bcdad467f47a761ed66ba6",
     "src/styles/pages/desktop-dashboard.css": "b7f504875ea0e588ad9f68b654f5af8bc786b866cec95b1da516563322e70814",
+    "src/styles/pages/desktop-density.css": "32919605def5d27cde056d7595b75be2524343dc2bd520c46c3a9e6514de89a8",
     "src/styles/pages/desktop-fieldwork-batch.css": "78a16959be10843f62ca87e71b3584f429292570de4b9a38f8c107e1bf2c5742",
     "src/styles/pages/desktop-fieldwork.css": "76517b263b7b4fd10dd3745dab7fd0c5d41d62b226364d9eb1edde655f2bcdf9",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
@@ -53,7 +54,7 @@
     "src/styles/pages/desktop-project-info.css": "e101b033a9074f730d9e28ad09bacaa4bf159d39f05e2ed1ff581e7c34ed5fd8",
     "src/styles/pages/desktop-project-read.css": "1f86186ca33be0466ed0f394e3d3b1dd7077e1b47f6ef4e01518e5f01f3fd499",
     "src/styles/pages/desktop-recent-projects.css": "669406d39d1f72a3896ce19dbc684e99427d8bcd31ea97790611a6f187ad23c0",
-    "src/styles/pages/desktop-transcription-workspace.css": "397b0c8f45c622ecac09391afa75db920a08292de1ed5c18efbdc8b2d2599ac1",
+    "src/styles/pages/desktop-transcription-workspace.css": "11738eb0d1efc56af2276681bc3fd94a2423be4157fb1a9a99e17176c95763c9",
     "src/styles/pages/desktop-video-workspace.css": "609516fc5b97755e32d7d3664da487552858ee8d33e69ff1e5d96190db3cc42a",
     "src/styles/pages/desktop-waveform-scroll.css": "da50c4f813b0dce6a2f6f5c1adf80e911072c4371d4562008922d7f1876b2e79",
     "src/styles/pages/feature-availability.css": "cd02d508ee77669e1f414677b073ca09b31ee617e8fb3b22ef42a268d9f97778",

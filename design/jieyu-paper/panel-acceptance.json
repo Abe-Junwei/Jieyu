@@ -6280,38 +6280,38 @@
     }
   },
   {
-    "scope": "timeline-pending-keys",
-    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
-    "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7628ecd04c333965"
-    },
-    "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
-    "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。",
-    "exceptions": {
-      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
-      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
-      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
-      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
-      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
-      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
-      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
-      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
-      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
-      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
-      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
-      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
-      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
-    },
-    "capturedAt": "2026-12-20T16:14:23.316Z",
+    "scope": "timeline-pending-end",
+    "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+    "capturedAt": "2026-12-22T03:59:46.357Z",
     "light": {
-      "image": "5f77e8d0420860a8",
-      "focused": 1
+      "image": "03a1dd642cca8226",
+      "focused": 3
     },
     "dark": {
-      "image": "24acc0bb3c2c6738",
-      "focused": 1
+      "image": "e417bbf00e1a8481",
+      "focused": 3
     },
+    "files": {
+      "src/pages/DesktopUntimedPendingGroups.tsx": "d8829f363c842302"
+    },
+    "keyboard": "首行正文激活后 End 移至末段 Pending 119，键盘焦点保留在正文。亮暗核对正文、插入和补时间。",
+    "error": "窗口定位不写入，不产生业务错误。跨窗定位后检查末行可见和焦点，不留在已卸载的首行。",
     "related": [
+      {
+        "scope": "timeline-pending-keys",
+        "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
+        "capturedAt": "2026-12-20T16:14:23.316Z",
+        "light": {
+          "image": "5f77e8d0420860a8",
+          "focused": 1
+        },
+        "dark": {
+          "image": "24acc0bb3c2c6738",
+          "focused": 1
+        },
+        "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
+        "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。"
+      },
       {
         "scope": "pending-time-fields",
         "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
@@ -6341,35 +6341,56 @@
           "focused": 5
         }
       }
-    ]
+    ],
+    "exceptions": {
+      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
+      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
+      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
+      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
+      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
+      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
+      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
+      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
+      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
+      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
+      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
+      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
+    }
   },
   {
-    "scope": "timeline-keyboard-scroll",
+    "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-20T16:14:33.736Z",
+    "capturedAt": "2026-12-22T04:00:05.025Z",
     "light": {
-      "image": "b0da6ed85766408a",
+      "image": "37174eecde59773b",
       "focused": 1
     },
     "dark": {
-      "image": "be21bd4ef1289ded",
+      "image": "4db852f739136437",
       "focused": 1
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "397b0c8f45c622ec"
+      "src/styles/pages/desktop-transcription-workspace.css": "11738eb0d1efc56a"
     },
-    "keyboard": "墨色与青绿亮暗均连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
-    "error": "修正最下层获得焦点却不可见的情况，验证末层与首层均能回到视口，横向移动不跳转录音。",
-    "exceptions": {
-      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。",
-      "0871efe9108a8705": "专项 02 时间轨身份按钮，上下等宽，目标高度从 24 增至 27 像素，避免正文挤压。",
-      "d9b51f4dab407cba": "身份标签悬停仅提升文字对比度，保持卡片选中态和时间边界。",
-      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。",
-      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
-      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
-      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。"
-    },
+    "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
+    "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。",
     "related": [
+      {
+        "scope": "timeline-keyboard-scroll",
+        "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+        "capturedAt": "2026-12-20T16:14:33.736Z",
+        "light": {
+          "image": "b0da6ed85766408a",
+          "focused": 1
+        },
+        "dark": {
+          "image": "be21bd4ef1289ded",
+          "focused": 1
+        },
+        "keyboard": "墨色与青绿亮暗均连续向下九次，检查第十层焦点环和偏移，向上返回并在高倍缩放下用 End 定位。",
+        "error": "修正最下层获得焦点却不可见的情况，验证末层与首层均能回到视口，横向移动不跳转录音。"
+      },
       {
         "scope": "density-wave",
         "spec": "tests/e2e-desktop/appearance-density.spec.ts",
@@ -6385,7 +6406,16 @@
         "keyboard": "键盘模式聚焦波形吸附按钮，核对亮暗焦点环和偏移。",
         "error": "真实录音末段检查已播放波形未被重复透明度遮罩淡化。"
       }
-    ]
+    ],
+    "exceptions": {
+      "45828b5ce8d99b20": "青绿文本选择沿用原生选择行为，以文本选择色区分语段选中和查找命中。",
+      "0871efe9108a8705": "专项 02 时间轨身份按钮，上下等宽，目标高度从 24 增至 27 像素，避免正文挤压。",
+      "d9b51f4dab407cba": "身份标签悬停仅提升文字对比度，保持卡片选中态和时间边界。",
+      "4a02e712214ba0ad": "卡片裁切到语段宽度，两行间隔仅 2 像素，同色内焦点环避免跨段或截断。",
+      "024ca2dbb03f0177": "07 配色卡将缩略图和名称合并到原生标签，整卡点击选中。",
+      "f064c9226279f8fa": "原生同名单选支持方向键和选中语义，允许再次点选当前卡保存。",
+      "9ce6a920456f773f": "仅调整缩略卡单选的间距和强调色，保留共享键盘焦点。"
+    }
   },
   {
     "scope": "timeline-point-keys",
@@ -6410,23 +6440,38 @@
     }
   },
   {
-    "scope": "layer-source-protection",
-    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "8156c02c22108317"
-    },
-    "keyboard": "Shift+F10 打开菜单，禁用项可聚焦，Enter 不执行，Esc 关闭提示与菜单。",
-    "error": "悬停显示共享原因，解除依赖后删除入口恢复。写法层可删除和撤销。",
-    "capturedAt": "2026-12-22T00:24:55.382Z",
+    "scope": "timeline-keyboard",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-22T04:00:05.025Z",
     "light": {
-      "image": "672a64fb8e4ce626",
-      "focused": 7
+      "image": "37174eecde59773b",
+      "focused": 1
     },
     "dark": {
-      "image": "c213f3eb68b2dafe",
-      "focused": 7
+      "image": "4db852f739136437",
+      "focused": 1
     },
+    "files": {
+      "src/pages/DesktopTranscriptionLane.tsx": "2277bf9123b8b491"
+    },
+    "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
+    "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。",
     "related": [
+      {
+        "scope": "layer-source-protection",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.382Z",
+        "light": {
+          "image": "672a64fb8e4ce626",
+          "focused": 7
+        },
+        "dark": {
+          "image": "c213f3eb68b2dafe",
+          "focused": 7
+        },
+        "keyboard": "Shift+F10 打开菜单，禁用项可聚焦，Enter 不执行，Esc 关闭提示与菜单。",
+        "error": "悬停显示共享原因，解除依赖后删除入口恢复。写法层可删除和撤销。"
+      },
       {
         "scope": "conversion-preview",
         "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
@@ -7322,8 +7367,7 @@
       "focused": 7
     },
     "files": {
-      "src/components/desktop/DesktopSingleReference.tsx": "9db23a206362ec22",
-      "src/pages/useConversion.tsx": "28cd1ff9e77a65e6"
+      "src/components/desktop/DesktopSingleReference.tsx": "9db23a206362ec22"
     },
     "keyboard": "Shift+F10 从文字层进入新建菜单，核对设置和预览的亮暗焦点。必填字段失效展开并定位首错。",
     "error": "同名禁用预览，未提交可修正。丢失响应仅查询原操作，复核阻断页和过期提示。",
@@ -7962,8 +8006,7 @@
     },
     "files": {
       "src/pages/DesktopTranscriptionSplitDialog.tsx": "13c2c063c9eaef8f",
-      "src/pages/useDesktopSplitConfirmation.tsx": "b450f0424dc9cead",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "d1d36ca03b2f03e8"
+      "src/pages/useDesktopSplitConfirmation.tsx": "b450f0424dc9cead"
     },
     "keyboard": "焦点进入右段必填项，Esc 取消不产生写入，快捷键直接拆分。",
     "error": "缺项禁用提交，取消不拆分，失回执原号核实，过期拒绝并重新预检。",
@@ -8103,5 +8146,67 @@
         }
       }
     ]
+  },
+  {
+    "scope": "timeline-keyboard",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-22T04:00:05.025Z",
+    "light": {
+      "image": "37174eecde59773b",
+      "focused": 1
+    },
+    "dark": {
+      "image": "4db852f739136437",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "8ec45cbd9ee055c3"
+    },
+    "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
+    "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。"
+  },
+  {
+    "scope": "conversion-preview",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T03:59:54.031Z",
+    "light": {
+      "image": "e2d7613fa55dd85e",
+      "focused": 7
+    },
+    "dark": {
+      "image": "d9c008c3fabf9e19",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/useConversion.tsx": "67c6cbf08235f3cc"
+    },
+    "keyboard": "转换预览表单逐项核对焦点，重新预览后生成，检查共享语段。",
+    "error": "核对未匹配正文提示和来源保护。切换写法后同一语段的两种正文独立读回。"
+  },
+  {
+    "scope": "timeline-density",
+    "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+    "capturedAt": "2026-12-22T03:59:44.707Z",
+    "light": {
+      "image": "8cd5690f162035fa",
+      "focused": 17
+    },
+    "dark": {
+      "image": "9f188d6953cd2a03",
+      "focused": 17
+    },
+    "files": {
+      "src/pages/DesktopLaneWaveOverlay.tsx": "e2a2e54cc6b9bd4c",
+      "src/styles/pages/desktop-density.css": "32919605def5d27c",
+      "src/pages/DesktopDensityBands.tsx": "950a2c5c292b52e9"
+    },
+    "keyboard": "单击定位后焦点在段数入口。向下键展开并聚焦最近段，Esc 返回密度条。再次打开用 Enter 选择，F2 进入编辑，Esc 返回该段。亮暗逐项聚焦入口和 16 个候选。",
+    "error": "取消候选不提交。相同时间和已到缩放上限通过组件用例确认可展开；候选列表自身没有表单提交。",
+    "exceptions": {
+      "419e5e2ec7a8bf01": "时间候选使用 desktop-popover 外框，原编号、等宽时间与正文按行对齐，行内文本保持原方向。",
+      "1280a28e8b39132d": "候选的悬停和方向键焦点共用主题强调色，焦点另有实线轮廓。",
+      "62914dc7834b7f4e": "滚动浏览时段数展开按钮固定在列表顶端，沿用公共面板底色以遮挡后方行。",
+      "ee04ba4f91dd080c": "沿用公共焦点色和 1.5 像素环，向内绘制避免滚动容器裁剪首末候选。"
+    }
   }
 ]
