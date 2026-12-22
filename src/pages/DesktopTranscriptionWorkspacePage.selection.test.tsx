@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as windowing from './desktopTimeWindow';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
@@ -1290,5 +1291,41 @@ it('mounts distant pending targets before moving focus and keeps the composing n
     flags.desktopPendingVirtualizationEnabled = old;
     height.mockRestore();
     rowHeight.mockRestore();
+  }
+});
+
+it('selects and mounts an offscreen timed card before focus, edit and return', async () => {
+  const flags = featureFlags as { desktopDenseTimelineEnabled: boolean };
+  const old = flags.desktopDenseTimelineEnabled;
+  const window = vi.spyOn(windowing, 'timeWindow').mockReturnValue({ start: 0, end: 3 });
+  flags.desktopDenseTimelineEnabled = true;
+  try {
+    const base = readState.base();
+    const units = Array.from({ length: 120 }, (_, i) => ({
+      ...base.units[0]!,
+      id: 'time-' + i,
+      text: 'timed ' + i,
+      startMs: i * 1000,
+      endMs: i * 1000 + 950,
+    }));
+    Object.assign(readState.model, { units, layers: [{ ...base.layers[0], units }] });
+    renderWorkspace();
+    const first = annotation('timed 0') as HTMLElement;
+    expect(first).toBeTruthy();
+    expect(annotation('timed 119')).toBeNull();
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End' });
+    await waitFor(() => expect(document.activeElement).toBe(annotation('timed 119')));
+    const last = annotation('timed 119')!;
+    fireEvent.keyDown(last, { key: 'F2' });
+    await waitFor(() => expect(bodyInput().value).toBe('timed 119'));
+    fireEvent.keyDown(bodyInput(), { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(annotation('timed 119')));
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(annotation('timed 119')).toBeNull();
+  } finally {
+    window.mockRestore();
+    flags.desktopDenseTimelineEnabled = old;
   }
 });

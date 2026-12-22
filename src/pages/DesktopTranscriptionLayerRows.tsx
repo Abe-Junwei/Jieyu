@@ -1,3 +1,4 @@
+import { keepTimed } from './desktopTimeWindow';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textFrameVisible } from './desktopTextDocumentLayout';
@@ -127,6 +128,8 @@ export function DesktopTranscriptionLayerRows(props: {
   mediaDuration?: number;
   duration: number;
   zoomPxPerSec: number;
+  menuUnitId?: string | undefined;
+  timeWindow?: import('./desktopTimeWindow').TimeWindow | undefined;
   scrollLeftPx: number;
   focus: LayerCardRef | null;
   selectedUnitIds?: readonly string[];
@@ -261,6 +264,14 @@ export function DesktopTranscriptionLayerRows(props: {
       props.hasAudio ?? true,
       layer.tierType,
       featureFlags.desktopTranscriptionUntimedEnabled,
+    );
+    const rendered = units.filter(
+      (unit) =>
+        !groupedIds.has(unit.id) &&
+        (keepTimed(props.timeWindow, unit, props.focus?.unitId, props.preview) ||
+          props.menuUnitId === unit.id ||
+          props.editing?.unitId === unit.id ||
+          props.navigation?.(layer.id, unit.id, true)?.tabIndex === 0),
     );
     const layerPreviewFrame =
       (props.createLayerId === layer.id ? props.createFrame : null) ??
@@ -403,148 +414,148 @@ export function DesktopTranscriptionLayerRows(props: {
                   if (!props.textLayout) props.onCreate(event, layer.id, timed);
                 }}
               >
-                {units
-                  .filter((unit) => !groupedIds.has(unit.id))
-                  .map((rowUnit, index) => {
-                    const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
-                    const pixelFrame = props.textLayout?.frames.get(
-                      textFlowFrameKey(layer.id, rowUnit.id),
-                    );
-                    if (
-                      props.textLayout &&
-                      !textFrameVisible(
-                        pixelFrame,
-                        props.textLayout.scrollLeft,
-                        props.textLayout.viewportWidth,
-                        sameCard(props.editing, { layerId: layer.id, unitId: rowUnit.id }) ||
-                          sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }) ||
-                          props.navigation?.(layer.id, rowUnit.id, true)?.tabIndex === 0,
-                      )
+                {rendered.map((rowUnit, index) => {
+                  const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
+                  const pixelFrame = props.textLayout?.frames.get(
+                    textFlowFrameKey(layer.id, rowUnit.id),
+                  );
+                  if (
+                    props.textLayout &&
+                    !textFrameVisible(
+                      pixelFrame,
+                      props.textLayout.scrollLeft,
+                      props.textLayout.viewportWidth,
+                      sameCard(props.editing, { layerId: layer.id, unitId: rowUnit.id }) ||
+                        sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }) ||
+                        props.navigation?.(layer.id, rowUnit.id, true)?.tabIndex === 0,
                     )
-                      return null;
-                    const frame =
-                      pixelFrame ??
-                      desktopSegmentFrame(
-                        unit,
-                        props.duration,
-                        index,
-                        units.length,
-                        props.zoomPxPerSec,
-                      );
-                    const key = textKey(layer.id, unit.id);
-                    const card = { layerId: layer.id, unitId: unit.id };
-                    const selected =
-                      props.focus?.layerId === layer.id &&
-                      (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
-
-                    return (
-                      <DesktopTranscriptionSegmentAdd
-                        key={unit.id}
-                        pixelLayout={!!props.textLayout}
-                        disabled={props.addDisabled === true}
-                        onAdd={
-                          props.onAddUntimed &&
-                          layer.modality !== 'audio' &&
-                          ['time-aligned', 'time-subdivision'].includes(layer.tierType ?? '')
-                            ? () => props.onAddUntimed?.(layer.id, unit.id)
-                            : undefined
-                        }
-                      >
-                        <TimelineAnnotationItem
-                          textFlow={props.textLayout ? 'wrap' : undefined}
-                          key={unit.id}
-                          editorDisabled={props.bodyDisabled === true}
-                          unitId={unit.id}
-                          navigation={props.navigation?.(layer.id, unit.id)}
-                          left={frame.left ?? 0}
-                          width={frame.width ?? 0}
-                          isSelected={selected}
-                          isSelectionMember={!sameCard(props.focus, card)}
-                          isActive={selected && sameCard(props.editing, card)}
-                          isCompact={props.compact}
-                          {...metadataPaint(props.lanes, layer.id, unit.id)}
-                          skipProcessing={unit.skipProcessing === true}
-                          title={unit.text}
-                          draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
-                          {...(typeof unit.confidence === 'number'
-                            ? { confidence: unit.confidence }
-                            : {})}
-                          {...(props.audioTools !== undefined && layer.modality === 'audio'
-                            ? { content: props.audioTools(layer.id, unit.id) }
-                            : {})}
-                          {...(painted === undefined ? {} : { layerStyle: painted })}
-                          {...speakerPaint(
-                            props.lanes,
-                            layer.id,
-                            unit.id,
-                            layer.contentType !== 'translation',
-                            unit.speakerId ?? null,
-                            props.textLayout ? 'text' : 'time',
-                          )}
-                          onClick={(event) =>
-                            props.onPick(
-                              card,
-                              unit,
-                              featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                                (event.metaKey || event.ctrlKey || event.shiftKey)
-                                ? {
-                                    metaKey: event.metaKey,
-                                    ctrlKey: event.ctrlKey,
-                                    shiftKey: event.shiftKey,
-                                  }
-                                : undefined,
-                            )
-                          }
-                          onContextMenu={(event) => props.onRowMenu(card, name, event)}
-                          onDoubleClick={ignore}
-                          retainedTime={props.textLayout ? retainedTimeLabel(unit) : undefined}
-                          resizable={!props.textLayout && unit.timed !== false}
-                          onResizeStartPointerDown={(event) =>
-                            props.onRowResize(unit.id, 'start', event)
-                          }
-                          onResizeEndPointerDown={(event) =>
-                            props.onRowResize(unit.id, 'end', event)
-                          }
-                          onChange={(event) =>
-                            props.onEditBody(
-                              key,
-                              event.target.value,
-                              unit.text,
-                              nativeTextEdit(event),
-                            )
-                          }
-                          onCompositionStart={() => props.onComposeBody(true)}
-                          onCompositionEnd={() => props.onComposeBody(false)}
-                          onBlur={() => props.onCommitBody()}
-                          onKeyDown={(event) =>
-                            restoreBody(
-                              props.onEditBody,
-                              key,
-                              unit,
-                              event,
-                              props.onStopEdit,
-                              props.onNextBody &&
-                                (layer.tierType === 'time-subdivision' ||
-                                  layer.tierType === 'time-aligned')
-                                ? () =>
-                                    props.onNextBody?.(
-                                      layer.id,
-                                      unit.id,
-                                      event.currentTarget.value,
-                                      unit.text,
-                                    )
-                                : undefined,
-                            )
-                          }
-                        />
-                      </DesktopTranscriptionSegmentAdd>
+                  )
+                    return null;
+                  const frame =
+                    pixelFrame ??
+                    desktopSegmentFrame(
+                      unit,
+                      props.duration,
+                      index,
+                      units.length,
+                      props.zoomPxPerSec,
                     );
-                  })}
+                  const key = textKey(layer.id, unit.id);
+                  const card = { layerId: layer.id, unitId: unit.id };
+                  const selected =
+                    props.focus?.layerId === layer.id &&
+                    (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
+
+                  return (
+                    <DesktopTranscriptionSegmentAdd
+                      key={unit.id}
+                      pixelLayout={!!props.textLayout}
+                      disabled={props.addDisabled === true}
+                      onAdd={
+                        props.onAddUntimed &&
+                        layer.modality !== 'audio' &&
+                        ['time-aligned', 'time-subdivision'].includes(layer.tierType ?? '')
+                          ? () => props.onAddUntimed?.(layer.id, unit.id)
+                          : undefined
+                      }
+                    >
+                      <TimelineAnnotationItem
+                        textFlow={props.textLayout ? 'wrap' : undefined}
+                        key={unit.id}
+                        editorDisabled={props.bodyDisabled === true}
+                        unitId={unit.id}
+                        navigation={props.navigation?.(layer.id, unit.id)}
+                        left={frame.left ?? 0}
+                        width={frame.width ?? 0}
+                        isSelected={selected}
+                        isSelectionMember={!sameCard(props.focus, card)}
+                        isActive={selected && sameCard(props.editing, card)}
+                        isCompact={props.compact}
+                        {...metadataPaint(props.lanes, layer.id, unit.id)}
+                        skipProcessing={unit.skipProcessing === true}
+                        title={unit.text}
+                        draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
+                        {...(typeof unit.confidence === 'number'
+                          ? { confidence: unit.confidence }
+                          : {})}
+                        {...(props.audioTools !== undefined && layer.modality === 'audio'
+                          ? { content: props.audioTools(layer.id, unit.id) }
+                          : {})}
+                        {...(painted === undefined ? {} : { layerStyle: painted })}
+                        {...speakerPaint(
+                          props.lanes,
+                          layer.id,
+                          unit.id,
+                          layer.contentType !== 'translation',
+                          unit.speakerId ?? null,
+                          props.textLayout ? 'text' : 'time',
+                        )}
+                        onClick={(event) =>
+                          props.onPick(
+                            card,
+                            unit,
+                            featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                              (event.metaKey || event.ctrlKey || event.shiftKey)
+                              ? {
+                                  metaKey: event.metaKey,
+                                  ctrlKey: event.ctrlKey,
+                                  shiftKey: event.shiftKey,
+                                }
+                              : undefined,
+                          )
+                        }
+                        onContextMenu={(event) => props.onRowMenu(card, name, event)}
+                        onDoubleClick={ignore}
+                        retainedTime={props.textLayout ? retainedTimeLabel(unit) : undefined}
+                        resizable={!props.textLayout && unit.timed !== false}
+                        onResizeStartPointerDown={(event) =>
+                          props.onRowResize(unit.id, 'start', event)
+                        }
+                        onResizeEndPointerDown={(event) => props.onRowResize(unit.id, 'end', event)}
+                        onChange={(event) =>
+                          props.onEditBody(
+                            key,
+                            event.target.value,
+                            unit.text,
+                            nativeTextEdit(event),
+                          )
+                        }
+                        onCompositionStart={() => props.onComposeBody(true)}
+                        onCompositionEnd={() => props.onComposeBody(false)}
+                        onBlur={() => props.onCommitBody()}
+                        onKeyDown={(event) =>
+                          restoreBody(
+                            props.onEditBody,
+                            key,
+                            unit,
+                            event,
+                            props.onStopEdit,
+                            props.onNextBody &&
+                              (layer.tierType === 'time-subdivision' ||
+                                layer.tierType === 'time-aligned')
+                              ? () =>
+                                  props.onNextBody?.(
+                                    layer.id,
+                                    unit.id,
+                                    event.currentTarget.value,
+                                    unit.text,
+                                  )
+                              : undefined,
+                          )
+                        }
+                      />
+                    </DesktopTranscriptionSegmentAdd>
+                  );
+                })}
 
                 <DesktopTranscriptionJoins
-                  units={(props.textLayout ? [] : units)
-                    .filter((unit) => !groupedIds.has(unit.id))
-                    .map((unit) => playbackWithPreview(unit, props.preview, unit.parentUnitId))}
+                  units={
+                    props.textLayout
+                      ? []
+                      : rendered.map((unit) =>
+                          playbackWithPreview(unit, props.preview, unit.parentUnitId),
+                        )
+                  }
                   duration={props.duration}
                   zoomPxPerSec={props.zoomPxPerSec}
                 />

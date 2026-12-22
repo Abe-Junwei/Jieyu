@@ -1,3 +1,5 @@
+import { useDesktopWaveRegions } from './useDesktopWaveRegions';
+import { timeWindow } from './desktopTimeWindow';
 import {
   applyWaveSurferZoomWhenDecoded,
   desktopWaveformZoom,
@@ -17,7 +19,6 @@ import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
-  desktopPlaybackRegions,
   type DesktopPlaybackUnit,
   desktopRangeActions,
   desktopReplayActions,
@@ -82,11 +83,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const selectedRef = useRef(input.selectedUnitId);
   unitsRef.current = input.units;
   selectedRef.current = input.selectedUnitId;
-  const regions = useMemo(() => desktopPlaybackRegions(input.units), [input.units]);
-  const activeRegionIds = useMemo(
-    () => new Set(input.selectedUnitIds ?? (input.selectedUnitId ? [input.selectedUnitId] : [])),
-    [input.selectedUnitId, input.selectedUnitIds],
-  );
+  const waveRegions = useDesktopWaveRegions(input, waveWidth, requestedZoom, scrollLeftPx);
   const seekToRef = useRef<(time: number) => void>(() => undefined);
   const waveformOptions: UseWaveSurferOptions = {
     mediaUrl: input.mediaUrl ?? undefined,
@@ -94,8 +91,7 @@ export function useDesktopTranscriptionMediaController(input: {
     videoOnly: input.videoOnly ?? false,
     playbackScope: input.playbackScope,
     playbackSourceIdentity: input.playbackSourceIdentity,
-    regions,
-    activeRegionIds,
+    ...waveRegions,
     ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
       ? { autoScrollDuringPlayback: false }
       : {}),
@@ -242,6 +238,10 @@ export function useDesktopTranscriptionMediaController(input: {
     duration: player.duration,
     documentSpanSec: spanSec,
     waveWidth,
+    timeWindow:
+      featureFlags.desktopDenseTimelineEnabled && !textAxis
+        ? timeWindow(waveWidth, scrollLeftPx, zoomPxPerSec)
+        : undefined,
     zoomPercent,
     fitPxPerSec,
     maxZoomPercent,

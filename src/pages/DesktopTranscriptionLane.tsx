@@ -1,3 +1,4 @@
+import { keepTimed } from './desktopTimeWindow';
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
@@ -308,12 +309,22 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     const hit = props.units.find((unit) => unit.id === unitId);
     if (hit) props.onSelectUnit(hit, modifiers);
   };
+  const shownIds = new Set(props.units.map((unit) => unit.id));
   const waveEdges =
     props.waveStage && props.hasAudio && props.zoomPxPerSec > 0
       ? createPortal(
           <DesktopWaveformEdges
             metadata={props.lanes?.metadata}
-            units={timedUnits.filter((unit) => props.units.some((shown) => shown.id === unit.id))}
+            units={timedUnits.filter(
+              (unit) =>
+                shownIds.has(unit.id) &&
+                keepTimed(
+                  props.timeWindow,
+                  { id: unit.id, startTime: unit.startMs / 1000, endTime: unit.endMs / 1000 },
+                  props.selectedUnitId,
+                  edges.ui.preview,
+                ),
+            )}
             preview={edges.ui.preview}
             zoomPxPerSec={props.zoomPxPerSec}
             scrollLeftPx={props.scrollLeftPx}
@@ -544,7 +555,11 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
               />
               <DesktopTranscriptionJoins
                 units={(text.layout ? [] : props.units)
-                  .filter((unit) => !groupedIds.has(unit.id))
+                  .filter(
+                    (unit) =>
+                      !groupedIds.has(unit.id) &&
+                      keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview),
+                  )
                   .map((unit) => playbackWithPreview(unit, edges.ui.preview))}
                 duration={duration}
                 zoomPxPerSec={props.zoomPxPerSec}
@@ -730,6 +745,8 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           duration={duration}
           zoomPxPerSec={props.zoomPxPerSec}
           scrollLeftPx={props.scrollLeftPx}
+          menuUnitId={edges.ui.menu?.unitId}
+          timeWindow={props.timeWindow}
           focus={focus}
           selectedUnitIds={props.selectedUnitIds}
           editing={editing}

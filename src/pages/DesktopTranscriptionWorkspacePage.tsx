@@ -648,6 +648,7 @@ function DesktopTranscriptionWorkspace() {
                 onSeek={playback.seekTo}
                 reload={() => read.refresh()}
                 tierRef={tierRef}
+                timeWindow={paired ? undefined : playback.timeWindow}
                 scrollLeftPx={playback.scrollLeftPx}
                 waveCreateRef={waveCreateRef}
                 waveCreateEnabled={!read.selectionPending}

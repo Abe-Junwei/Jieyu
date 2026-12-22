@@ -68,6 +68,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   reload: () => Promise<unknown>;
   tierRootRef?: RefObject<HTMLDivElement | null>;
   tierRef: RefObject<HTMLDivElement | null>;
+  timeWindow?: import('./desktopTimeWindow').TimeWindow | undefined;
   scrollLeftPx: number;
   waveCreateRef: MutableRefObject<WaveCreate | null>;
   waveCreateEnabled: boolean;

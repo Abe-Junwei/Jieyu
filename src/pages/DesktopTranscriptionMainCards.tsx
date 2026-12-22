@@ -1,3 +1,4 @@
+import { keepTimed } from './desktopTimeWindow';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textFrameVisible } from './desktopTextDocumentLayout';
@@ -45,6 +46,7 @@ export function DesktopTranscriptionMainCards({
     | 'sourceAlign'
     | 'units'
     | 'selectedUnitId'
+    | 'timeWindow'
     | 'selectedUnitIds'
     | 'bodyDraft'
     | 'layerId'
@@ -80,6 +82,13 @@ export function DesktopTranscriptionMainCards({
       {props.units
         .filter((unit) => !excludedIds.has(unit.id))
         .map((unit, index) => {
+          if (
+            !keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview) &&
+            edges.ui.menu?.unitId !== unit.id &&
+            editing?.unitId !== unit.id &&
+            navigation(props.layerId ?? '', unit.id, true)?.tabIndex !== 0
+          )
+            return null;
           const shown = playbackWithPreview(unit, edges.ui.preview);
           const pixelFrame = textLayout?.frames.get(textFlowFrameKey(props.layerId ?? '', unit.id));
           if (

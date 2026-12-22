@@ -83,7 +83,7 @@ export function useDesktopTimelineNavigation(
     const origin = previousFocus.current;
     previousFocus.current = null;
     const stale = entry?.layerId !== target.layerId || entry.unitId !== target.unitId;
-    if (target.pending && origin && stale) return;
+    if ((target.pending || props.timeWindow) && origin && stale) return;
     const el = timelineElement(props.tierRootRef?.current, target);
     if (
       el &&
@@ -101,7 +101,8 @@ export function useDesktopTimelineNavigation(
     intent: 'restore' | 'browse' | 'playhead' = 'restore',
   ) {
     const el = timelineElement(props.tierRootRef?.current, card);
-    if (!el && ((hasAudio && !card.pending) || intent === 'playhead')) return false;
+    const windowed = !!props.timeWindow && !card.point;
+    if (!el && !windowed && ((hasAudio && !card.pending) || intent === 'playhead')) return false;
     const source = document.activeElement;
     props.onLeave(() => {
       if (el && !el.isConnected) return;
