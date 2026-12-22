@@ -4,6 +4,7 @@ import {
   pendingProjectClose,
   projectTask,
   runProjectTask,
+  runStartupProjectTask,
 } from './projectClose';
 import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
@@ -18,6 +19,7 @@ import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { setImportLanguageCatalogRoot } from '../src/desktop/importLanguageCatalog';
 import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerWorkspaceViewIpc } from './workspaceViewIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
@@ -92,6 +94,7 @@ import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile'
 import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
+  desktopSessionClosing,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -392,6 +395,8 @@ async function readStoredSecret(): Promise<string | null> {
 function handle<T extends unknown[]>(channel: string, listener: (...args: T) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: T) => {
     void event;
+    if (channel === 'desktop:restore-startup-project')
+      return runStartupProjectTask(() => listener(...args));
     if (channel.startsWith('desktop:')) return runProjectTask(() => listener(...args));
     return listener(...args);
   });
@@ -457,7 +462,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
   try {
     identity = readExistingProjectIdentity(folder);
   } finally {
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'temporary');
   }
   const opened = openPreparedDesktopSession(
     folder,
@@ -608,11 +613,13 @@ function registerIpc(ffmpeg: string | null): void {
     onProjectOpened(opened.sessionId);
     return rememberOpened(opened);
   });
+  const languageRoot = app.isPackaged
+    ? path.join(app.getAppPath(), 'dist/data/language-support')
+    : path.join(process.cwd(), 'public/data/language-support');
+  setImportLanguageCatalogRoot(languageRoot);
   registerProjectCreationIpc(
     app.getPath('userData'),
-    app.isPackaged
-      ? path.join(app.getAppPath(), 'dist/data/language-support')
-      : path.join(process.cwd(), 'public/data/language-support'),
+    languageRoot,
     trustedHelpSender,
     onProjectOpened,
     rememberOpened,
@@ -1146,6 +1153,7 @@ async function openWindow(): Promise<BrowserWindow> {
     void Promise.resolve(pendingProjectClose())
       .then(() => expireAndSweepAttachments(trashFile))
       .finally(() => {
+        if (desktopSessionClosing()) return; // The replacement renderer owns release retry.
         const abandoned = abandonDesktopSession();
         if (abandoned !== null) releaseDesktopMediaSession(abandoned);
       });

@@ -1,3 +1,4 @@
+import { qingEmptyZh } from './dictionaries/qingEmpty';
 import { projectCloseZh } from './dictionaries/projectClose';
 import { menuZh } from './dictionaries/interlocutorMenu';
 import { conflictZh } from './dictionaries/interlocutorConflict';
@@ -8,6 +9,7 @@ import { participantFieldKeys } from './dictionaries/participantFields';
 // 2) at least 2 segments: <domain>.<name>[.<name>...]
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
+  ...(Object.keys(qingEmptyZh) as (keyof typeof qingEmptyZh)[]),
   ...(Object.keys(projectCloseZh) as (keyof typeof projectCloseZh)[]),
   ...(Object.keys(menuZh) as (keyof typeof menuZh)[]),
   ...(Object.keys(conflictZh) as (keyof typeof conflictZh)[]),
@@ -129,7 +131,6 @@ export const DICT_KEYS = [
   'transcription.video.fullscreenFailed',
 
   'app.center.restoredCopy',
-  'app.center.editProject',
   'app.center.openedProjects',
   'app.center.openedMore',
   'app.center.columnProject',
@@ -1197,6 +1198,7 @@ export const DICT_KEYS = [
   'app.workspace.new',
   'app.workspace.notAvailable',
   'app.workspace.details',
+  'app.workspace.overview',
   'app.workspace.info',
   'app.workspace.manuscriptInfo',
   'app.workspace.recordingType',
@@ -1591,6 +1593,7 @@ export const DICT_KEYS = [
   'app.subtitle',
   'app.nav.transcription',
   'app.nav.home',
+  'app.nav.project',
   'app.nav.annotation',
   'app.nav.analysis',
   'app.nav.corpus',
@@ -2362,6 +2365,7 @@ export const DICT_KEYS = [
   'transcription.ctxMenu.clearSelection',
   'app.nav.summary.transcription',
   'app.nav.summary.home',
+  'app.nav.summary.project',
   'app.nav.summary.annotation',
   'app.nav.summary.analysis',
   'app.nav.summary.corpus',

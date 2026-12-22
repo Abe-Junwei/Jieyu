@@ -59,7 +59,7 @@ export function DesktopAssetLanguages({
   }, [host.desktopCall, sessionId, locale]);
   if (failed) return <p role="alert">{t(locale, 'app.directory.error')}</p>;
   return (
-    <div className="asset-language-fields">
+    <div data-asset-language-fields="">
       <ProjectLanguagePicker
         title={t(locale, 'app.directory.addBinding')}
         label={t(locale, 'app.metadata.projectLanguages')}

@@ -1,0 +1,24 @@
+.participant-empty-single {
+  display: none;
+}
+
+.participant-empty-detail,
+.participant-empty-single,
+aside > div:has(> .participant-empty-single) {
+  flex: 1 0 auto;
+}
+
+.participant-empty-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+@container project (width < 800px) {
+  p:has(+ .participant-empty-single) {
+    display: none;
+  }
+  .participant-empty-single {
+    display: flex;
+    flex-direction: column;
+  }
+}

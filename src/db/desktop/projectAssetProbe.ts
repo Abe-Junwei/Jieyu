@@ -59,9 +59,10 @@ export function existingTimedMedia(db: InstanceType<typeof Database>, digest: st
 // no custom field editor, so retain the ordinary attachment path when required.
 export function timingForImport(db: InstanceType<typeof Database>, candidate: AssetCandidate) {
   const { mediaQualification, previewDurationSec } = candidate;
-  if (previewDurationSec === undefined) return { mediaQualification };
+  if (assetPreviewDuration(candidate) === undefined) return { mediaQualification };
   const existing = existingTimedMedia(db, candidate.digest);
   if (existing) {
+    if (previewDurationSec === undefined) return { mediaQualification };
     // A legacy recording can have a valid playback path outside the set of
     // paths approved for managed assets. Never broaden that set for a proof.
     try {
@@ -76,10 +77,15 @@ export function timingForImport(db: InstanceType<typeof Database>, candidate: As
         "SELECT 1 FROM custom_field_definitions WHERE target_type='media' AND required=1 LIMIT 1",
       )
       .get() !== undefined
-  )
-    return { mediaQualification };
-  return { mediaQualification, previewDurationSec };
-}
-export function durationForImport(db: InstanceType<typeof Database>, candidate: AssetCandidate) {
-  return assetPreviewDuration(timingForImport(db, candidate));
+  ) {
+    // A ready qualification requires a media row. Hide its clock in the picker
+    // as well, so a whole-file attachment cannot acquire an invalid time range.
+    return {
+      mediaQualification:
+        mediaQualification && 'durationSec' in mediaQualification ? null : mediaQualification,
+    };
+  }
+  return previewDurationSec === undefined
+    ? { mediaQualification }
+    : { mediaQualification, previewDurationSec };
 }

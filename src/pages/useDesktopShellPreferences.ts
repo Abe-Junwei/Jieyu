@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   LOCALE_PREFERENCE_STORAGE_KEY,
   detectLocale,
@@ -16,6 +16,7 @@ import { useDesktopPalette } from './useDesktopPalette';
 
 export function useDesktopShellPreferences() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale());
+  const localeRequest = useRef(0);
   const palette = useDesktopPalette();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
@@ -43,15 +44,21 @@ export function useDesktopShellPreferences() {
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === LOCALE_PREFERENCE_STORAGE_KEY) {
+        localeRequest.current += 1;
         setLocale(detectLocale());
       }
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    return () => {
+      localeRequest.current += 1;
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const handleLocaleChange = useCallback(async (nextLocale: Locale) => {
+    const request = ++localeRequest.current;
     await preloadLocaleDictionary(nextLocale);
+    if (request !== localeRequest.current) return;
     setStoredLocalePreference(nextLocale);
     setLocale(nextLocale);
   }, []);

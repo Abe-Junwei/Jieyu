@@ -95,7 +95,7 @@ if (historyUiEnabled && projectInfoLayout)
           });
         };
         if (direction === 'redo') await move('undo');
-        await page.getByRole('button', { name: /^Edit project / }).click();
+        await page.getByRole('button', { name: 'Project details', exact: true }).click();
         const name = page.locator('#metadata-name');
         const initial = direction === 'undo' ? 'Revised title' : 'Synthetic flow project';
         const result = direction === 'undo' ? 'Synthetic flow project' : 'Revised title';
@@ -132,7 +132,7 @@ if (historyUiEnabled && projectInfoLayout)
           await expect(home.getByRole('heading')).toHaveText(result);
           await home.getByRole('button', { name: /^Redo/ }).click();
           await expect(home.getByRole('heading')).toHaveText(initial);
-          await page.getByRole('button', { name: /^Edit project / }).click();
+          await page.getByRole('button', { name: 'Project details', exact: true }).click();
           await expect(name).toHaveValue(initial);
         }
         for (const tab of [
@@ -256,7 +256,7 @@ if (historyUiEnabled && projectInfoLayout)
         .click();
       const open = async () => {
         await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1500, 900));
-        await page.getByRole('button', { name: /^(编辑项目|Edit project) / }).click();
+        await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
         await page.locator('#project-info-languages-tab').click();
         return page.locator('.directory-content input[name=name]').first();
       };

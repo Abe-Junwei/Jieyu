@@ -54,6 +54,7 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         host={host}
         sessionId={session}
         model={sidebar}
+        onReturnToOverview={inCenter ? () => void navigate('/') : undefined}
         onCreate={() => setCreating(true)}
       />
       {info ? null : inCenter ? (

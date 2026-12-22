@@ -1,3 +1,4 @@
+import { qingEmptyEn } from './qingEmpty';
 import { projectCloseEn } from './projectClose';
 import { menuEn } from './interlocutorMenu';
 import { conflictEn } from './interlocutorConflict';
@@ -6,6 +7,7 @@ import { participantFieldEn } from './participantFields';
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  ...qingEmptyEn,
   ...projectCloseEn,
   ...menuEn,
   ...conflictEn,
@@ -136,7 +138,6 @@ export const enUSDictionary = {
   'transcription.video.audio': 'Continue with audio',
   'transcription.video.fullscreenFailed': 'Could not enter full screen. Try again.',
   'app.center.restoredCopy': 'Restored copy',
-  'app.center.editProject': 'Edit project',
   'app.center.openedProjects': 'Opened projects',
   'app.center.openedMore': 'Opened project actions',
   'app.center.columnProject': 'Project',
@@ -471,7 +472,7 @@ export const enUSDictionary = {
   'app.center.openRecycle': 'Open recycle bin',
   'app.center.recycle': 'Recycle bin',
   'app.center.backups': 'Backup center',
-  'app.center.back': 'Back to home',
+  'app.center.back': 'Back to project',
   'app.center.scope': 'All registered projects',
   'app.center.recycleHint': 'Restore to the owning project without switching the current project.',
   'app.center.purgeManuscriptHint':
@@ -1304,6 +1305,7 @@ export const enUSDictionary = {
   'app.workspace.new': 'New transcript',
   'app.workspace.notAvailable': 'This action is not available yet',
   'app.workspace.details': 'View project details',
+  'app.workspace.overview': 'Project overview',
   'app.workspace.info': 'Project details',
   'app.workspace.manuscriptInfo': 'Transcript details',
   'app.workspace.recordingType': 'Transcript',
@@ -1768,6 +1770,7 @@ export const enUSDictionary = {
   'app.title': 'Jieyu',
   'app.subtitle': 'Endangered Language Research Platform',
   'app.nav.transcription': 'Transcription',
+  'app.nav.project': 'Project',
   'app.nav.home': 'Home',
   'app.nav.annotation': 'Annotation',
   'app.nav.analysis': 'Analysis',
@@ -2655,6 +2658,8 @@ export const enUSDictionary = {
   'transcription.ctxMenu.zoomOut': 'Zoom out',
   'transcription.ctxMenu.clearSelection': 'Clear selection',
   'app.nav.summary.transcription': 'Speech transcription, segmentation, and timeline editing',
+  'app.nav.summary.project':
+    'View the project overview, transcripts and assets, or edit project details',
   'app.nav.summary.home': 'Project overview and transcript progress',
   'app.nav.summary.annotation': 'Edit words, morpheme glosses, parts of speech, and lexicon links',
   'app.nav.summary.analysis': 'View the current segment analysis and review candidates',

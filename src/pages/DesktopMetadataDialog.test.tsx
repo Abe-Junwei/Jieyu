@@ -1616,7 +1616,7 @@ function workspaceFixture(unknown = false, custom = true, schemes = false) {
     callDesktopSession(session, 'speakers.create', { name: 'Nima', operationId: 'nima' });
   });
 }
-it('keeps project edits scoped to the detail, guards summary navigation and reopens committed data', async () => {
+it('keeps project edits scoped to the detail, guards tab navigation and reopens committed data', async () => {
   const context = workspaceFixture();
   const name = await screen.findByDisplayValue('Original');
   expect(screen.getAllByRole('tab')).toHaveLength(7);
@@ -1628,10 +1628,19 @@ it('keeps project edits scoped to the detail, guards summary navigation and reop
   fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
   fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
   expect(name).toHaveValue('Revised');
-  fireEvent.click(screen.getByRole('button', { name: /Participants/ }));
+  const summary = within(document.querySelector<HTMLElement>('.info-module-list')!)
+    .getByText('Participants')
+    .closest('summary')!;
+  fireEvent.click(summary);
+  expect(summary.parentElement).toHaveAttribute('open');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(name).toHaveValue('Revised');
+  fireEvent.click(summary);
+  expect(summary.parentElement).not.toHaveAttribute('open');
+  fireEvent.click(screen.getByRole('tab', { name: 'Participants' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
   expect(await screen.findByRole('searchbox')).toBeVisible();
-  expect(screen.getByRole('heading', { name: 'Nima' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Nima' })).toBeVisible();
   expect(context.close).not.toHaveBeenCalled();
   expect(context.read().title.und).toBe('Revised');
   fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));

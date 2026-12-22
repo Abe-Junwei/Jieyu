@@ -51,7 +51,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface DesktopProject {
   readonly db: SqliteDatabase;
-  close(mode?: 'retire'): void;
+  close(mode?: 'retire' | 'temporary'): void;
   manuscripts: {
     create(input: ManuscriptCreate): Manuscript;
     get(id: string): Manuscript | null;
@@ -157,7 +157,7 @@ export function openProject(
       releaseProjectLock(folder, mode);
     });
   } catch (error) {
-    releaseProjectLock(folder);
+    releaseProjectLock(folder, 'retire');
     throw error;
   }
 }

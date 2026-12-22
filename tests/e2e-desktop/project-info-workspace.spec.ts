@@ -1,7 +1,8 @@
 import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
+import { expectDisclosureMotion } from './motion-frames';
 import { setFontScale } from './participant-layout';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -135,9 +136,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             operationId: randomUUID(),
           },
         );
-        const readOnly = !/^(1|true)$/i.test(
-          process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED?.trim() ?? '',
-        );
+        const readOnly = !participantsEnabled;
         if (readOnly) {
           const { id: manuscriptId } = await desktopCall<{ id: string }>(
             page,
@@ -181,7 +180,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await setFontScale(page, 100);
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork' : 'Edit project Fieldwork',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -210,6 +209,53 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await name.fill('Fieldwork II');
         const bar = workspace.locator('.form-action-bar');
         await expect(bar).toBeVisible();
+        const modules = workspace.locator('.info-module-list');
+        const sections = modules.locator('details');
+        await expect(sections).toHaveCount(6);
+        expect(
+          await sections.evaluateAll((nodes) =>
+            nodes
+              .slice(1)
+              .every(
+                (el, i) =>
+                  Math.abs(
+                    el.getBoundingClientRect().top - nodes[i]!.getBoundingClientRect().bottom,
+                  ) < 1,
+              ),
+          ),
+        ).toBe(true);
+        const languages = sections.first();
+        const participants = sections.nth(4);
+        await languages.locator('summary').click();
+        await expect(languages.locator('dd').first()).toContainText(zh ? '英语' : 'English');
+        await participants.locator('summary').press('Enter');
+        await expect(participants.locator('dd').first()).toHaveText(onePerson);
+        await expect(languages.locator('dl')).toBeVisible();
+        await expect(workspace.locator('#project-info-basic-tab')).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await expect(name).toHaveValue('Fieldwork II');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await modules.screenshot({
+          path: testInfo.outputPath('basic-expanded.png'),
+          animations: 'disabled',
+          scale: 'css',
+        });
+        await participants.locator('summary').press('Space');
+        await expect(participants).not.toHaveAttribute('open', '');
+        await expectDisclosureMotion(languages);
+        const workingFold = workspace.locator(
+          'details:has(> .form-disclosure-body > .info-working)',
+        );
+        const workingHeader = workingFold.locator('summary');
+        await workingHeader.evaluate((el) => (el.style.inlineSize = '190px'));
+        await expectDisclosureMotion(workingFold);
+        await expect(workingHeader.locator('.form-caption')).toBeVisible();
+        await expectDisclosureMotion(workingFold);
+        await expect(workingHeader.locator('.form-caption')).toBeHidden();
+        await workingHeader.evaluate((el) => el.style.removeProperty('inline-size'));
+        await name.focus();
         await capture('basic');
         await workspace.locator('#project-info-languages-tab').click();
         await expect(page.getByRole('dialog')).toBeVisible();
@@ -400,6 +446,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 zh ? '只读' : 'Read only',
               );
               await expect(workspace.locator('.info-people header button')).toHaveCount(0);
+            } else {
+              const create = workspace.getByRole('button', {
+                name: zh ? '新建参与者' : 'New participant',
+                exact: true,
+              });
+              await expect(create).toBeVisible();
+              await expect(create).toBeEnabled();
             }
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
@@ -1266,7 +1319,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         if ((await pane.getAttribute('aria-expanded')) === 'false') await pane.click();
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Fieldwork II' : 'Edit project Fieldwork II',
+            name: zh ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();

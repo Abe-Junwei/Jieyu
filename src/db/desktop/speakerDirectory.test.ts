@@ -249,3 +249,34 @@ it('includes an alias search key for real names only under explicit open access 
   }
   expect(JSON.stringify(list())).not.toContain('Private');
 });
+
+it.each(['restricted', 'confidential'])(
+  'refuses new field edits to a %s profile without blocking receipts or undo',
+  (accessRights) => {
+    const { f, create, move } = directory();
+    const { id } = create('Original', 'create');
+    const protect = { id, operationId: 'protect', accessRights: set(accessRights) };
+    f.call('speakers.patch', protect);
+    const stored = () => f.db.prepare('SELECT * FROM speakers WHERE id=?').get(id);
+    const original = stored();
+    const history = f.histories();
+    expect(() =>
+      f.call('speakers.patch', {
+        id,
+        operationId: 'overwrite',
+        name: set('Overwrite'),
+        accessRights: set('open', 1),
+      }),
+    ).toThrow('participant is restricted');
+    expect(f.call('speakers.patch', protect)).toMatchObject({ profileRevision: 1 });
+    expect(stored()).toEqual(original);
+    expect(f.histories()).toEqual(history);
+    move('undo', 'undo-protect');
+    expect(stored()).toMatchObject({ name: 'Original', access_rights: null });
+    move('redo', 'redo-protect');
+    const replayed = stored();
+    expect(replayed).toMatchObject({ name: 'Original', access_rights: accessRights });
+    f.reopen();
+    expect(stored()).toEqual(replayed);
+  },
+);

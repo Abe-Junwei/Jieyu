@@ -1,5 +1,6 @@
 import { profileFields, profileColumns, type ProfileField } from './personFieldNames';
 import type Database from 'better-sqlite3';
+import { participantRestricted } from './participantRead';
 import { editDigest } from './editReceipts';
 import type { DiagnosticReceipt } from './diagnosticDelivery';
 import {
@@ -84,6 +85,7 @@ function applyPatch(
     return { reading: { ...replay.reading, delivery: replay.status }, receipt: replay.receipt };
   const current = readProfile(db, input.id);
   if (!current) throw Error('speaker is missing');
+  if (source === 'edit' && participantRestricted(current)) throw Error('participant is restricted');
   const next = { ...current, revisions: { ...current.revisions } };
   const changed: PatchField[] = [];
   for (const key of patchFields) {

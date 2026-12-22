@@ -1,3 +1,4 @@
+import { QingEmpty, QingEmptyLayout } from '../components/QingEmpty';
 import type { ReactNode } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
@@ -6,15 +7,24 @@ import '../styles/pages/desktop-collection-state.css';
 
 export function DesktopEmptyState({
   icon,
+  centered = Boolean(icon),
   title,
   description,
   children,
 }: {
   icon?: ReactNode;
+  centered?: boolean;
   title: string;
   description: string;
   children?: ReactNode;
 }) {
+  if (centered) {
+    return (
+      <QingEmptyLayout art={icon} title={title} hint={description}>
+        {children}
+      </QingEmptyLayout>
+    );
+  }
   return (
     <div className="desktop-empty-state">
       {icon}
@@ -27,12 +37,16 @@ export function DesktopEmptyState({
 
 export function DesktopCollectionState({
   assets = false,
+  hasMaterials = false,
+  suppressIllustration = false,
   query,
   total,
   matches,
   filtered,
 }: {
   assets?: boolean;
+  hasMaterials?: boolean;
+  suppressIllustration?: boolean;
   query: { isFetching: boolean; isError: boolean; refetch: () => Promise<unknown> };
   total: number | undefined;
   matches: number;
@@ -60,10 +74,11 @@ export function DesktopCollectionState({
       </div>
     );
   if (total === undefined || (!filtered && matches > 0)) return null;
+  const showEmpty = matches === 0 && !suppressIllustration;
   const empty = assets ? 'app.assets.empty' : 'app.workspace.empty';
   const noResults = assets ? 'app.assets.noResults' : 'app.workspace.noResults';
   return (
-    <div className="desktop-collection-state" role="status">
+    <div className={showEmpty ? 'qing-empty-collection' : 'desktop-collection-state'} role="status">
       {filtered && total > 0 && (
         <span>
           {tf(locale, assets ? 'app.assets.matches' : 'app.workspace.matches', {
@@ -72,7 +87,14 @@ export function DesktopCollectionState({
           })}
         </span>
       )}
-      {matches === 0 && <span>{t(locale, total ? noResults : empty)}</span>}
+      {showEmpty && total > 0 && (
+        <QingEmpty scene="search" variant={assets ? undefined : 'manuscripts'} copy />
+      )}
+      {showEmpty && !total && assets && <QingEmpty scene="assets" copy />}
+      {showEmpty && !total && !assets && (
+        <QingEmpty scene={hasMaterials ? 'transcript' : 'project'} copyScene="project" copy />
+      )}
+      {!showEmpty && matches === 0 && <span>{t(locale, total ? noResults : empty)}</span>}
     </div>
   );
 }

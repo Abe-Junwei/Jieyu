@@ -168,7 +168,7 @@ const desktopProjectInfoLayoutEnabled =
 
 const desktopParticipantsEnabled =
   desktopProjectInfoLayoutEnabled &&
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PARTICIPANTS_ENABLED) === true;
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PARTICIPANTS_ENABLED) !== false;
 const desktopLayerRecordsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true;
 

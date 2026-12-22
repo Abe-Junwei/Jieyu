@@ -168,7 +168,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let manuscripts = await desktopCall<Manuscript[]>(page, sessionId, 'manuscripts.list', {});
       const first = manuscripts.find((row) => row.title.und === 'Selected original')!;
       expect(first).toMatchObject({ assetId: original.id, mediaId: original.media_id });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       form = await openAsset(duplicate.asset.id);
       await form.getByRole('button', { name: 'Independent source', exact: true }).click();
       picker = page.getByRole('dialog', {
@@ -196,7 +196,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       manuscripts = await desktopCall<Manuscript[]>(page, sessionId, 'manuscripts.list', {});
       const second = manuscripts.find((row) => row.title.und === 'Selected independent')!;
       expect(second).toMatchObject({ assetId: duplicate.asset.id, mediaId: original.media_id });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toHaveCount(0);
       const create = page.getByRole('button', { name: zh ? '新建文稿' : 'New transcript', exact: true });
       await expect(create).toBeEnabled();

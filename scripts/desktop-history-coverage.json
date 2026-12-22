@@ -3374,6 +3374,62 @@
       "count": 1,
       "cases": ["units.updateText|grouped|desktop:call"]
     },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:hydrateIso6393SeedsFromRows": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:primeLanguageCatalogRuntimeCacheForSession": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:buildBaselineLanguageCatalogRuntimeCacheFromPublicRecords": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "electron/main.ts#handle|domain-call:runStartupProjectTask": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#registerIpc|domain-call:setImportLanguageCatalogRoot": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "electron/main.ts#openWindow|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#runStartupProjectTask.live|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/projectClose.ts#runStartupProjectTask|domain-call:desktopSessionClosing": {
+      "count": 1,
+      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/db/desktop/foreignImport.ts#eafTiers|domain-call:ensureImportLanguageCatalog": {
+      "count": 1,
+      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.timing|domain-call:timingForImport": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:assetPreviewDuration": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.timing|domain-call:timingForImport": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.duration|domain-call:assetPreviewDuration": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:participantRestricted": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
     "src/db/desktop/projectAssetHistoryHolds.ts#orderedAliases.books|domain-call:readHistory": {
       "count": 1,
       "cases": [
@@ -3422,7 +3478,7 @@
         "assets.import|standalone|desktop:call"
       ]
     },
-    "src/db/desktop/projectAssetProbe.ts#durationForImport|domain-call:assetPreviewDuration": {
+    "src/db/desktop/projectAssetProbe.ts#timingForImport|domain-call:assetPreviewDuration": {
       "count": 1,
       "cases": [
         "assets.candidate|duplicate|desktop:call",
@@ -3522,10 +3578,6 @@
         "media.create|register|desktop:call"
       ]
     },
-    "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:durationForImport": {
-      "count": 1,
-      "cases": ["participants.save|localProof|desktop:call"]
-    },
     "src/db/desktop/projectAssetCandidates.ts#prepareAssetCandidate.timing|domain-call:probeAssetMedia": {
       "count": 1,
       "cases": [
@@ -3541,10 +3593,6 @@
         "participants.save|localProof|desktop:call",
         "assets.import|standalone|desktop:call"
       ]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.duration|domain-call:durationForImport": {
-      "count": 1,
-      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:verifyFile": {
       "count": 2,

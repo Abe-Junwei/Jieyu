@@ -335,7 +335,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     expect(visibleStatus?.x).toBeGreaterThanOrEqual(recordingCard?.x ?? Infinity);
     await page.screenshot({ path: test.info().outputPath('oral-recording-controls.png') });
     if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       const leave = page.getByRole('dialog', { name: /^(This recording is still open|这段录音还没结束)$/ });
       await capturePanelThemes(leave, 'oral-leave');
       await leave.getByRole('button', { name: /^(Stay here|留在这里)$/ }).click();
@@ -2922,7 +2922,7 @@ test('panel audit opens text draft leave and conflict in the transcription works
     await card.click();
     await injectTextFault(app, 'before', 0);
     await card.locator('.timeline-annotation-input').fill('Draft audit text');
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     const leave = page.getByRole('dialog', { name: /^(This text is not saved yet|正文还没保存)$/ });
     await capturePanelThemes(leave, 'text-draft-leave');
     await leave.getByRole('button', { name: /^(Discard this edit|放弃这段修改)$/ }).click();
@@ -3973,7 +3973,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const first = originals[0];
     if (!first) throw new Error('fixture segment missing');
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: '' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const emptyOwner = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await expect(emptyOwner).toBeVisible();
@@ -4019,7 +4019,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
       }
       await page.screenshot({ path: test.info().outputPath(`orthography-${surface}-create.png`) });
       await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await waitForAudio(page);
     }
@@ -4033,7 +4033,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: first.text });
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: spelling.id, text: 'ka' });
     await desktopCall(page, sessionId, 'units.putTextDraft', { unitId: first.id, textLayerId: spelling.id, rawInput: 'kaa' });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const rootCard = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
     await rootCard.click();
@@ -4053,7 +4053,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect.poll(async () => (await desktopCall<{ text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[0]).toMatchObject({ text: '', draftText: null });
     expect((await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId }))[0]?.text).toBe(first.text);
     // Prepare the structural fixture off the editor: it must not race its autosave or cached rows.
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
     await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
     const draftTarget = { unitId: first.id, textLayerId: spelling.id };
     const restored = await desktopCall<{ rawInput: string; matchesCurrent: boolean }>(page, sessionId, 'units.readTextDraft', draftTarget);
@@ -4686,6 +4686,86 @@ test('context menu host creation uses the clicked layer preferred host', async (
   });
 });
 
+test('mixed timeline selection clears only the two visible translation cells', async () => {
+  await run1b4Window('mixed-translation', async ({ page, session, layerId }) => {
+    const read = (id: string) =>
+      desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: id });
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [(await read(layerId))[0]!.id], texts: ['pending'],
+    });
+    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-translation', name: { und: 'Translation' },
+      tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
+    });
+    for (const unit of await read(layerId))
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: unit.id, textLayerId: translation.id, text: 'translated ' + unit.text,
+      });
+    const original = await read(layerId);
+    const pending = (await read(translation.id))[1]!;
+    await open1b4(page);
+    const row = page.locator(`[data-layer-id="${translation.id}"] .timeline-annotation[data-unit-id]`);
+    await expect(row).toHaveCount(2);
+    await row.first().click();
+    await row.last().click({ modifiers: ['Shift'] });
+    await expect(page.getByTestId('desktop-transcription-status')).toContainText('2 segments selected');
+    await row.first().click();
+    await row.first().press('Shift+ArrowRight');
+    await expect(row.last()).toBeFocused();
+    await expect(row.last()).toHaveAccessibleDescription(/Selected: 2 segment/);
+    await capturePanelThemes(page.locator('.desktop-tx-workspace'), 'mixed-translation-selection', {
+      target: row.last(),
+      inset: false,
+    });
+    await row.last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Clear “/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear this layer’s text and drafts' }).click();
+    await expect.poll(async () => (await read(translation.id)).map(unit => unit.text))
+      .toEqual(['', 'translated pending', '']);
+    expect((await read(translation.id))[1]).toEqual(pending);
+    expect(await read(layerId)).toEqual(original);
+  });
+});
+
+test('mixed timeline playback keys on pending and point buttons never activate the button', async () => {
+  await run1b4Window('mixed-playback', async ({ page, session, layerId }) => {
+    const manuscript = (await desktopCall<{ id: string; title: { und: string } }[]>(
+      page, session, 'manuscripts.list', {},
+    )).find(item => item.title.und === 'Clip')!;
+    const units = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
+    await desktopCall(page, session, 'units.createUntimed', {
+      layerId, afterIds: [units[0]!.id], texts: ['pending'],
+    });
+    const events = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'mixed-point', name: { und: 'Events' },
+      tierType: 'time-aligned', contentType: 'point',
+    });
+    await desktopCall(page, session, 'points.create', { layerId: events.id, timeMs: 180, label: 'Event' });
+    await open1b4(page);
+    const audio = page.locator('audio').first();
+    await audio.evaluate((el: HTMLAudioElement) => { el.muted = true; });
+    const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+    for (const selector of ['.desktop-tx-alignment-content', '.desktop-tx-pin__mark']) {
+      const card = page.locator(selector);
+      await page.keyboard.press('Tab');
+      await card.focus();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Shift+Space');
+      await expect(card).toBeFocused();
+      expect(await paused()).toBe(true);
+      await page.keyboard.press('Space');
+      await expect.poll(paused, { timeout: 3000 }).toBe(false);
+      await page.keyboard.press('Space');
+      await expect.poll(paused).toBe(true);
+      await expect(card).toBeFocused();
+      await expect(page.locator('.desktop-tx-alignment-editor,.desktop-tx-pin__input')).toHaveCount(0);
+    }
+  });
+});
+
 test('context menu waveform delete remains a unit delete on an active translation layer', async () => {
   await run1b4Window('context-delete', async ({ page, session, layerId }) => {
     const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
@@ -4816,7 +4896,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('dialog')).toContainText('Keyboard note');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        await page.getByRole('link', { name: /^(Home|首页)$/ }).focus();
+        await page.getByRole('link', { name: /^(Project|项目)$/ }).focus();
         await note.hover();
         await expect(note).toHaveCSS('color', emphasized);
         await card.click({ button: 'right' });
@@ -5138,7 +5218,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dialog).toHaveCount(0);
       expect(await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).toMatchObject({startMs:1000,endMs:1200});
       await desktopCall(page, session, 'units.undo', { manuscriptId });
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const timed = before.find(unit => unit.text === 'two')!;
@@ -5150,7 +5230,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const merged = (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).find(unit => unit.text.includes('𠀀甲'))!;
       expect(merged).toMatchObject({startMs:null,endMs:null});
       await desktopCall(page, session, 'units.undo', {manuscriptId});
-      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
       await open1b4(page);
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       await documentAction(page, /^(Unlink recording|解除录音关联)$/);

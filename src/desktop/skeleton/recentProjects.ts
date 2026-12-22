@@ -121,7 +121,7 @@ export class RecentProjectsStore {
       try {
         return await run();
       } finally {
-        releaseProjectLock(folder);
+        releaseProjectLock(folder, 'temporary');
       }
     };
     const next = previous.then(locked, locked);

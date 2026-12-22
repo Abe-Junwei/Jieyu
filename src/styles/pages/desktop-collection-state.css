@@ -41,3 +41,10 @@
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
+
+.qing-empty-collection {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-align: center;
+}

@@ -53,7 +53,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             { manuscriptId: manuscript.id },
           );
         const home = async () => {
-          await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+          await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
           await expect(page.locator('.desktop-dashboard')).toBeVisible();
         };
         await home();

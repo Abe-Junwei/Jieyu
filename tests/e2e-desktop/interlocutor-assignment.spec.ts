@@ -1,3 +1,4 @@
+import { participantsEnabled } from './fieldwork-flags';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -95,7 +96,7 @@ type Row = {
 };
 const enabled =
   process.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1' &&
+  participantsEnabled &&
   process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED === '1';
 if (enabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
@@ -322,7 +323,10 @@ if (enabled)
         const confirm = view.getByRole('button', { name: /^(确认改派|Confirm reassignment)$/ });
         await expect(confirm).toBeVisible();
         await capturePanelThemes(conflict, 'interlocutor-reassign');
+        // The portal can paint before the focus trap starts handling Escape.
+        await expect(conflict.getByRole('button', { name: /^(取消|Cancel)$/ })).toBeFocused();
         await view.keyboard.press('Escape');
+        await expect(conflict).toBeHidden();
         await check(0, [ada]);
         await expect(entry(ada)).toBeFocused();
         await entry(ada).click();

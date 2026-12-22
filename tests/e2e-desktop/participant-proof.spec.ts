@@ -1,6 +1,6 @@
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
-import { projectInfoLayout } from './fieldwork-flags';
+import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -18,11 +18,7 @@ import {
 } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
 
-if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  projectInfoLayout &&
-  process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1'
-) {
+if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant local proof ${locale}`, async () => {
       const zh = locale === 'zh-CN';
@@ -72,7 +68,7 @@ if (
           sha256: createHash('sha256').update(fs.readFileSync(wav)).digest('hex'),
         });
 
-        await page.getByRole('button', { name: /^(编辑项目|Edit project) Fieldwork$/ }).click();
+        await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
         const navigation = page.locator(
           '.info-heading select:visible, #project-info-people-tab:visible',
         );
@@ -111,7 +107,10 @@ if (
         const name = link.getByLabel(zh ? '资料名称（必填）' : 'Asset name (required)');
         await choose(file);
         await expect(name).toHaveValue('signed.png');
+        // Choosing a file replaces the focused control. Wait for the dialog to reclaim focus.
+        await expect.poll(() => link.evaluate((el) => el.contains(document.activeElement))).toBe(true);
         await page.keyboard.press('Escape');
+        await expect(link).toBeHidden();
         await expect.poll(temp).toBe(0);
         await choose(file);
         await confirm();

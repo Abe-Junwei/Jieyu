@@ -240,6 +240,7 @@ export function ProjectInfoWorkspace({
                 (active === 'basic' || active === 'custom' ? (
                   <ProjectInfoDetails
                     {...{ host, sessionId, model, items, go, custom, footer, onLocation }}
+                    summary={{ profiles, roster }}
                     tab={active}
                   />
                 ) : active === 'people' ? (

@@ -317,11 +317,14 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       ).toBeInViewport();
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toContainText('Project');
-      await page.keyboard.press('Escape');
-      await expect(panel).toHaveCount(0);
-      await expect
-        .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
-        .toBe(true);
+      const closeEmptyHistory = async () => {
+        // Escape belongs to the modal only once focus has entered it.
+        await expect(panel.getByRole('combobox')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(panel).toHaveCount(0);
+        await expect(entry).toBeFocused({ timeout: 3000 });
+      };
+      await closeEmptyHistory();
       expect(
         await app.evaluate((main) => {
           const { Menu, BrowserWindow } = main as unknown as HistoryMenuHost;
@@ -332,7 +335,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
         }),
       ).toBe('CommandOrControl+Alt+Z');
       await expect(panel).toBeVisible();
-      await page.keyboard.press('Escape');
+      await closeEmptyHistory();
     } else {
       await expect(entry).toHaveCount(0);
       expect(
@@ -384,7 +387,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(
         page.getByRole('button', { name: 'Add first paragraph', exact: true }),
       ).toBeVisible({ timeout: 5000 });
-      await page.getByRole('link', { name: 'Home', exact: true }).click();
+      await page.getByRole('link', { name: 'Project', exact: true }).click();
     }
     const call = <T = unknown>(method: string, args: unknown) =>
       desktopCall<T>(page, sessionId, method, args);

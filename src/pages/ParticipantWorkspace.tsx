@@ -1,3 +1,4 @@
+import { ParticipantCreateButton, ParticipantEmpty } from './ParticipantEmpty';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -152,16 +153,20 @@ export function ParticipantWorkspace(props: Props) {
     }
     reload();
   }
+  const onCreate = () => choose('all');
   const failed = (again: () => void) => (
-    <div role="alert">
+    <div role="alert" className="participant-line">
       {t(locale, 'app.workspace.firstLoadFailed')}
       <PanelButton variant="subtle" icon="RotateCcw" onClick={again}>
         {t(locale, 'app.directory.retry')}
       </PanelButton>
+      {directory && id != null && <ParticipantCreateButton onCreate={onCreate} />}
     </div>
   );
   const loading = <span role="status">{t(locale, 'app.workspace.loading')}</span>;
   if (!directory) return directory === null ? failed(reload) : loading;
+  const empty = id === undefined && !props.editing;
+  const noMatch = all.length > 0 && !!query.trim();
   const back = (
     <DirectoryReturn
       directoryRef={aside}
@@ -177,7 +182,7 @@ export function ParticipantWorkspace(props: Props) {
       catalog
       width={width ?? undefined}
       setWidth={setWidth}
-      narrowDetail={narrow || props.editing || creating !== null}
+      narrowDetail={!empty && (narrow || props.editing || creating !== null)}
     >
       <aside ref={aside} className="info-people participant-directory">
         <header>
@@ -189,9 +194,7 @@ export function ParticipantWorkspace(props: Props) {
                 {participantCount(locale, all.length)}
               </small>
             </h2>
-            <PanelButton variant="subtle" icon="Plus" onClick={() => choose('all')}>
-              {t(locale, 'app.participant.add')}
-            </PanelButton>
+            {!empty && <ParticipantCreateButton onCreate={onCreate} />}
           </div>
           <input
             className="input"
@@ -251,8 +254,9 @@ export function ParticipantWorkspace(props: Props) {
             );
           })}
           {!rows.length && (
-            <p>{t(locale, query ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
+            <p>{t(locale, noMatch ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
           )}
+          {empty && <ParticipantEmpty narrow search={noMatch} onCreate={onCreate} />}
         </div>
       </aside>
       <div
@@ -264,7 +268,9 @@ export function ParticipantWorkspace(props: Props) {
         }}
       >
         {!detail && back}
-        {id === undefined ? (
+        {empty ? (
+          <ParticipantEmpty search={noMatch} onCreate={onCreate} />
+        ) : id === undefined ? (
           <p>{t(locale, query ? 'app.participant.noMatch' : 'app.participant.empty')}</p>
         ) : detail === undefined ? (
           loading
@@ -278,6 +284,7 @@ export function ParticipantWorkspace(props: Props) {
             <ParticipantProfile
               key={key}
               {...props}
+              onCreate={onCreate}
               back={back}
               detail={detail}
               initialRole={creating ?? ''}

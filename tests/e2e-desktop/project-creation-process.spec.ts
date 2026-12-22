@@ -25,7 +25,8 @@ type NativeHost = {
 
 // Build the isolated fault harness against the same production DDL and storage driver.
 test('1d-1 native creation process publishes and recovers after SIGKILL', async () => {
-  test.setTimeout(150_000);
+  // Windows CI can spend over two minutes starting isolated workers for the 12 crash points.
+  test.setTimeout(process.platform === 'win32' ? 240_000 : 150_000);
   const root = fs.realpathSync.native(
     fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')),
   );

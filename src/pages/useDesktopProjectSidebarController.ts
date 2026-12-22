@@ -9,7 +9,6 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
-import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 export function useDesktopProjectSidebarController(
   host: DesktopReadHost,
@@ -92,9 +91,5 @@ export function useDesktopProjectSidebarController(
     overview,
     info: infoSession !== null && infoSession === sessionId,
     setInfo: (open: boolean) => setInfoSession(open ? sessionId : null),
-    openInfo: (entry?: RecentProject) => {
-      if (!entry || entry.absolutePath === location.data) setInfoSession(sessionId);
-      else void recent.open(entry, setInfoSession);
-    },
   };
 }

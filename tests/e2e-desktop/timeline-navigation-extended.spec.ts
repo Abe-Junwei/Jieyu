@@ -212,7 +212,7 @@ for (const theme of ['light', 'dark'] as const)
         );
         expect(units.map((u) => u.text)).toEqual(['one', 'Pending A', 'Pending B', 'two']);
         expect(units).toEqual(original);
-        await page.getByRole('link', { name: /^(首页|Home)$/ }).click();
+        await page.getByRole('link', { name: /^(项目|Project)$/ }).click();
         await page.getByRole('button', { name: 'Notebook', exact: true }).click();
         await expect(cards.first()).toBeVisible({ timeout: 5000 });
         await go(cards.first());

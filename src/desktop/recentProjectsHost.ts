@@ -21,6 +21,7 @@ export type RecentProjectsResult =
   { status: 'ok'; entries: RecentProject[] } | { status: 'unavailable' };
 
 export type RecentProjectStartupResult =
+  | { status: 'release-pending'; sessionId: string }
   | { status: 'opened'; sessionId: string; recentProjectsUnavailable?: true }
   | { status: 'skipped'; sessionId?: string }
   | {
@@ -129,7 +130,7 @@ export function registerRecentProjectsHost(
     try {
       projectId = readExistingProjectIdentity(folder);
     } finally {
-      releaseProjectLock(folder);
+      releaseProjectLock(folder, 'temporary');
     }
     assertCurrent();
     const opened = openPreparedDesktopSession(
@@ -169,7 +170,7 @@ export function registerRecentProjectsHost(
         const entries = await store.relocate(projectId, previousPath, folder);
         return { status: 'ok', entries };
       } finally {
-        if (!alreadyHeld) releaseProjectLock(folder);
+        if (!alreadyHeld) releaseProjectLock(folder, 'temporary');
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : '';

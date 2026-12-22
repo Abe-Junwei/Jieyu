@@ -390,7 +390,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const languageHeading = asset.getByRole('heading', { name: /^(语言信息|Languages)$/ });
       await expect(addLanguage).toBeVisible();
       await expect(languageHeading).toHaveCount(0);
-      await expect(asset.locator('.asset-language-fields .token-item')).toHaveCount(0);
+      await expect(asset.locator('[data-asset-language-fields] .token-item')).toHaveCount(0);
       await expect(addLanguage.locator('xpath=preceding::h3[1]')).toHaveText(
         /^(基本信息|Basic information)$/,
       );
@@ -419,7 +419,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(picker, 'material-language-picker');
       await picker.getByRole('button', { name: /^(确定|Confirm)$/ }).click();
       await expect(languageHeading).toHaveCount(0);
-      const linked = asset.locator('.asset-language-fields');
+      const linked = asset.locator('[data-asset-language-fields]');
       await expectFormType(linked.locator('.dialog-field-label'), 'label');
       await expect(linked.locator('select')).toHaveCount(0);
       await addLanguage.focus();

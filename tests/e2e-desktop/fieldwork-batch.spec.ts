@@ -77,8 +77,8 @@ if (
             operationId: randomUUID(),
           });
         }
-        const checks = page.locator('input.dashboard-batch-check');
-        const open = page.locator('button.dashboard-batch-open');
+        const checks = page.locator('input[data-dashboard-batch-check]');
+        const open = page.locator('button[data-dashboard-batch-open]');
         const dialog = page.getByRole('dialog');
         const save = dialog.getByRole('button', { name: /^(保存|Save)$/ });
         async function selectBoth() {
@@ -115,7 +115,7 @@ if (
         await expect(dialog).toBeHidden();
         await expect(open).toBeFocused();
         expect(await read('manuscript')).toEqual(initial);
-        await expect(page.locator('.dashboard-batch-check:checked')).toHaveCount(2);
+        await expect(page.locator('[data-dashboard-batch-check]:checked')).toHaveCount(2);
         await open.click();
         const people = dialog.locator('select[name=people]');
         await people.selectOption('replace');

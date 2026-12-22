@@ -99,3 +99,18 @@
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
+
+.desktop-project-read:has(.qing-empty) {
+  flex: 1;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.desktop-project-read-query:has(> .qing-empty) {
+  flex: 1;
+}
+
+.desktop-project-read:has(.qing-empty)
+  :is(.desktop-project-read-entries, .desktop-project-read-units):empty {
+  display: none;
+}

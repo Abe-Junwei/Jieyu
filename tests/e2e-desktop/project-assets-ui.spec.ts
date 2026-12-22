@@ -125,6 +125,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await expect(panel.locator('.desktop-asset-item').first()).toBeVisible();
       };
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await failCatalogRead();
+      // The tabs mount while the dashboard is still inert during a project switch.
+      await expect(page.locator('.desktop-dashboard')).toHaveAttribute('aria-busy', 'false');
       await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).press('ArrowRight');
       await expect(assetsTab).toBeFocused();
       await expect(assetsTab).toHaveAttribute('aria-selected', 'true');
@@ -288,11 +290,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const assetCard = page.locator('.desktop-asset-item').first();
       await assetCard.click({ position: { x: 4, y: 4 } });
       await expect(assetCard).toBeFocused();
-      await assetCard.locator('.dashboard-entry-menu').hover();
-      await expect(page.locator('.jieyu-icon-tip')).toBeVisible();
+      const entryMenu = assetCard.locator('.dashboard-entry-menu');
+      const tip = page.locator('.jieyu-icon-tip').filter({ hasText: /^(Project actions|项目操作)$/ });
+      // Re-enter from the focused card if the native pointer left during the hover delay.
+      await expect(async () => {
+        await assetCard.hover({ position: { x: 4, y: 4 } });
+        await entryMenu.hover();
+        await expect(entryMenu).toHaveCSS('opacity', '1');
+        await expect(tip).toBeVisible({ timeout: 2500 });
+      }).toPass({ timeout: 10000 });
+      await expect(assetCard).toBeFocused();
       await expect(assetCard).toHaveCSS('box-shadow', 'none');
       await capturePanelThemes(assetCard, 'asset-card-actions');
-      const entryMenu = assetCard.locator('.dashboard-entry-menu');
       await entryMenu.press('Enter');
       const actions = page.getByRole('menu');
       await expect(actions.getByRole('menuitem').nth(3)).toBeVisible();
@@ -338,9 +347,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       ).toBeVisible();
       const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
       await search.fill('no-such-material-072');
-      await expect(page.locator('#dashboard-assets .desktop-collection-state')).toContainText(
-        /No matching project materials|没有匹配的项目资料/,
-      );
+      await expect(
+        page.locator('#dashboard-assets').getByRole('status').getByRole('heading', {
+          name: /^(No matching project materials|没有匹配的项目资料)$/,
+        }),
+      ).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'asset-no-results');
       await search.press('Escape');
       await expect(search).toHaveValue('');
@@ -609,7 +620,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletedDocument.hover();
       await deletedDocument.getByRole('button', { name: restoreLabel }).click();
       await page.getByRole('dialog').getByRole('button', { name: restoreLabel }).click();
-      await page.getByRole('button', { name: /^(Back to home|返回首页)$/ }).click();
+      await page.getByRole('button', { name: /^(Back to project|返回项目)$/ }).click();
       await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
       await expect(documentCard()).toBeVisible();
       expect(
@@ -751,7 +762,7 @@ test('project assets filters and plays an imported silent video after reopening'
       await page.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
       await page.getByRole('button', { name: 'Asset information', exact: true }).click();
       const info = page.getByRole('dialog', { name: 'Asset information' });
-      const languages = info.locator('.asset-language-fields');
+      const languages = info.locator('[data-asset-language-fields]');
       original = current.objectLanguages[0]!.languageId;
       const addLanguage = info.getByRole('button', { name: 'Select project languages' });
       await addLanguage.click();
@@ -789,7 +800,7 @@ test('project assets filters and plays an imported silent video after reopening'
     if (fieldwork) {
       await reopened.getByRole('button', { name: 'Asset information', exact: true }).click();
       const info = reopened.getByRole('dialog', { name: 'Asset information' });
-      const restored = info.locator('.asset-language-fields .token-item');
+      const restored = info.locator('[data-asset-language-fields] .token-item');
       await expect(restored.filter({ hasText: 'Valley / Field' })).toHaveAttribute(
         'data-language-id',
         chosen,
@@ -801,7 +812,7 @@ test('project assets filters and plays an imported silent video after reopening'
         ),
       ).toEqual([original, chosen].sort());
       await expect(
-        info.locator('.asset-language-fields').getByRole('combobox', { name: /Orthograph/ }),
+        info.locator('[data-asset-language-fields]').getByRole('combobox', { name: /Orthograph/ }),
       ).toHaveCount(0);
       await info.getByRole('button', { name: 'Cancel', exact: true }).click();
       if (!(await reopened.getByRole('dialog', { name: 'Video preview' }).isVisible()))
@@ -873,7 +884,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
     await form.getByLabel('Transcript name (required)').fill('Silent direct');
     await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
     await expect(form).toHaveCount(0);
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('link', { name: 'Project', exact: true }).click();
     await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
     const silent = page.locator('.desktop-asset-item').filter({ hasText: 'Silent clip.webm' });
     await expect(silent.locator('[data-qualified=true]')).toHaveText('Ready for video annotation');
@@ -944,7 +955,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
           ? { width: 1440, height: 900 }
           : { width: 800, height: 568 },
       );
-      await page.getByRole('link', { name: 'Home', exact: true }).click();
+      await page.getByRole('link', { name: 'Project', exact: true }).click();
       await page.getByRole('tab', { name: 'Transcripts', exact: true }).click();
       await page
         .getByRole('button', { name: new RegExp(manuscript.title.und!) })

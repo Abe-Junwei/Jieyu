@@ -215,6 +215,9 @@
   min-height: 0;
   overflow: auto;
 }
+.dashboard-collection:has(> .qing-empty-collection) .dashboard-grid:empty {
+  display: none;
+}
 .dashboard-grid {
   display: grid;
   list-style: none;
@@ -496,13 +499,7 @@
   inset-inline-end: 4px;
   top: 8px;
 }
-.dashboard-project-row--opened .dashboard-project-name {
-  padding-inline-end: 72px;
-}
-.dashboard-project-row--opened .dashboard-project-more:not(.dashboard-opened-project-menu) {
-  inset-inline-end: 36px;
-}
-.dashboard-project-row--opened .dashboard-opened-project-menu[aria-expanded='true'] {
+.dashboard-opened-project-menu[aria-expanded='true'] {
   --icon-btn-background: var(--border-soft);
   --icon-btn-hover-background: var(--border-soft);
 }

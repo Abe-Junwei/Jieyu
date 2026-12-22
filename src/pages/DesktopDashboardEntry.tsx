@@ -58,7 +58,7 @@ export function DesktopDashboardEntry({
           <span className="dashboard-batch-target">
             <label className="panel-checkbox">
               <input
-                className="dashboard-batch-check"
+                data-dashboard-batch-check=""
                 type="checkbox"
                 aria-label={tf(locale, 'app.batch.selectItem', { name: title })}
                 checked={selection.ids.has(id)}

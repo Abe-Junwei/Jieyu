@@ -102,7 +102,7 @@ describe('DesktopApp', () => {
     );
 
     expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /首页|Home/ }).className).toContain(
+    expect(screen.getByRole('link', { name: /^(项目|Project)$/ }).className).toContain(
       'left-rail-btn-active',
     );
   });
@@ -143,7 +143,7 @@ describe('DesktopApp', () => {
     ).toBe('272px');
   });
 
-  it('canonicalizes the folder page to Home', async () => {
+  it('canonicalizes the folder page to Project', async () => {
     installDesktopHost(() => Promise.resolve([]));
     render(
       <MemoryRouter initialEntries={['/desktop-project']}>
@@ -152,7 +152,7 @@ describe('DesktopApp', () => {
     );
 
     expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /首页|Home/ }).className).toContain(
+    expect(screen.getByRole('link', { name: /^(项目|Project)$/ }).className).toContain(
       'left-rail-btn-active',
     );
   });

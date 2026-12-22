@@ -1,3 +1,4 @@
+import { QingEmpty } from '../components/QingEmpty';
 import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -11,6 +12,7 @@ export function DesktopNoAudioState(props: {
   onImport: () => void;
   onNewText?: () => void;
   busy?: boolean;
+  hideIllustration?: boolean;
 }) {
   const locale = useLocale();
   const help = useDesktopHelpController(locale);
@@ -18,6 +20,11 @@ export function DesktopNoAudioState(props: {
   return (
     <div className="desktop-tx-no-audio" data-testid="desktop-no-audio">
       <DesktopEmptyState
+        icon={
+          props.hideIllustration ? null : (
+            <QingEmpty scene={props.onNewText ? 'transcript' : 'recording'} />
+          )
+        }
         title={t(
           locale,
           props.onNewText

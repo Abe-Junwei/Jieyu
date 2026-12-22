@@ -1,3 +1,4 @@
+import { QingEmptyContext } from './components/QingEmpty';
 import './styles/pages/desktop-help-updates.css';
 import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesController';
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
@@ -16,7 +17,7 @@ import { DesktopRoute, DesktopUnavailable } from './components/DesktopRoute';
 import { JieyuIcon } from './components/ui/JieyuIcon';
 import { IconTipTrigger } from './components/ui/IconTip';
 import { AiPanelProvider } from './contexts/AiPanelContext';
-import { AppSidePaneProvider } from './contexts/AppSidePaneContext';
+import { AppSidePaneProvider, DismissTemporaryPaneContext } from './contexts/AppSidePaneContext';
 import { AssetPanelProvider, type AssetPanelContextValue } from './contexts/AssetPanelContext';
 import { LocaleProvider, t } from './i18n';
 import { JIEYU_ICON_NAV } from './utils/jieyuIcon';
@@ -87,7 +88,7 @@ export function DesktopApp() {
     pane.setIsSidePaneCollapsed((prev) => !prev);
   };
 
-  return (
+  const shell = (
     <ErrorBoundary>
       <LocaleProvider locale={prefs.locale}>
         <ToastProvider>
@@ -163,13 +164,11 @@ export function DesktopApp() {
                         item.to === '/'
                           ? path === '/'
                           : path === item.to || path.startsWith(`${item.to}/`);
-                      return current ? (
+                      return (
                         <div key={item.to} className="desktop-rail-subnav-host">
                           {link}
-                          <div ref={setRailSubnavSlot} />
+                          <div data-route={item.to} ref={current ? setRailSubnavSlot : undefined} />
                         </div>
-                      ) : (
-                        link
                       );
                     })}
                   </nav>
@@ -261,11 +260,34 @@ export function DesktopApp() {
                   <AiPanelProvider>
                     <AssetPanelProvider value={assetPanelCtx}>
                       <Suspense fallback={<div className="app-route-loading" aria-busy="true" />}>
-                        <DesktopRailSubnavSlotContext.Provider value={railSubnavSlot}>
+                        <DesktopRailSubnavSlotContext.Provider
+                          value={
+                            railSubnavSlot?.dataset.route === activeNavItem?.to
+                              ? railSubnavSlot
+                              : null
+                          }
+                        >
                           <Routes location={pane.location}>
                             <Route
                               path="/"
-                              element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
+                              element={
+                                <DesktopRoute
+                                  folder
+                                  desktop={() => (
+                                    <DismissTemporaryPaneContext.Provider
+                                      value={
+                                        pane.dashboardContextPane &&
+                                        pane.dashboardNarrow &&
+                                        !pane.isSidePaneCollapsed
+                                          ? () => pane.setIsSidePaneCollapsed(true)
+                                          : undefined
+                                      }
+                                    >
+                                      <DesktopHomePage />
+                                    </DismissTemporaryPaneContext.Provider>
+                                  )}
+                                />
+                              }
                             />
                             <Route
                               path="/desktop-project"
@@ -396,5 +418,10 @@ export function DesktopApp() {
         </ToastProvider>
       </LocaleProvider>
     </ErrorBoundary>
+  );
+  return (
+    <QingEmptyContext.Provider value={prefs.appearanceControl.value === 'qing'}>
+      {shell}
+    </QingEmptyContext.Provider>
   );
 }

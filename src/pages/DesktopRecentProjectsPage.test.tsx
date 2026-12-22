@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QingEmptyContext } from '../components/QingEmpty';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,7 +65,6 @@ function Harness({ api, opened }: { api: DesktopReadHost; opened: (id: string) =
       projectId=""
       title=""
       onCreate={() => undefined}
-      onInfo={() => undefined}
     />
   );
 }
@@ -214,7 +214,7 @@ it('adopts the existing host session on renderer reload', async () => {
 });
 
 it.each([false, true])(
-  'keeps project editing and recent actions separate with close enabled=%s',
+  'keeps project rows free of edit buttons and preserves recent actions with close enabled=%s',
   async (enabled) => {
     const previous = featureFlags.desktopProjectCloseEnabled;
     Object.assign(featureFlags, { desktopProjectCloseEnabled: enabled });
@@ -230,7 +230,6 @@ it.each([false, true])(
       displayTitle: { und: 'Other project' },
     };
     const api = host();
-    const onEdit = vi.fn();
     const opened = () => undefined;
     function OpenedProjects() {
       const actions = useDesktopRecentProjectsController(api, opened, false);
@@ -242,7 +241,6 @@ it.each([false, true])(
           openedProjects={[entry, other]}
           title="Field notes"
           onCreate={() => undefined}
-          onInfo={onEdit}
         />
       );
     }
@@ -255,10 +253,9 @@ it.each([false, true])(
         </ToastProvider>
       </LocaleProvider>,
     );
-    const edit = await screen.findByRole('button', { name: 'Edit project Other project' });
-    await waitFor(() => expect(edit).toBeEnabled());
-    fireEvent.click(edit);
-    expect(onEdit).toHaveBeenCalledWith(other);
+    const row = await screen.findByRole('button', { name: 'Other project' });
+    await waitFor(() => expect(row).toBeEnabled());
+    expect(screen.queryByRole('button', { name: /^Edit project / })).toBeNull();
     const current = screen.queryByRole('button', { name: 'Current project actions Field notes' });
     if (!enabled) {
       expect(current).toBeNull();
@@ -266,7 +263,7 @@ it.each([false, true])(
       const otherMore = screen.getByRole('button', {
         name: 'Opened project actions Other project',
       });
-      fireEvent.keyDown(edit, { key: 'F10', shiftKey: true });
+      fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
       const item = screen.getByRole('menuitem', { name: 'Close project' });
       expect(item).toHaveFocus();
       expect(otherMore).toHaveAttribute('aria-expanded', 'true');
@@ -274,7 +271,7 @@ it.each([false, true])(
       expect(otherMore).toHaveFocus();
       expect(otherMore).toHaveAttribute('aria-expanded', 'false');
       expect(close).not.toHaveBeenCalled();
-      fireEvent.contextMenu(edit, { clientX: 18, clientY: 32 });
+      fireEvent.contextMenu(row, { clientX: 18, clientY: 32 });
       expect(screen.getAllByRole('menuitem')).toHaveLength(1);
       fireEvent.click(screen.getByRole('menuitem', { name: 'Close project' }));
       expect(close).toHaveBeenCalledWith(
@@ -283,7 +280,6 @@ it.each([false, true])(
       fireEvent.click(current!);
       fireEvent.click(screen.getByRole('menuitem', { name: 'Close project' }));
       expect(close).toHaveBeenLastCalledWith(expect.objectContaining({ entry, trigger: current }));
-      expect(onEdit).toHaveBeenCalledTimes(1);
     }
     expect(screen.queryByRole('button', { name: 'Recent projects actions' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
@@ -293,3 +289,26 @@ it.each([false, true])(
     ]);
   },
 );
+
+it('shows Qing welcome only after a successful empty read', async () => {
+  const api = host({ listRecentProjects: async () => ({ status: 'ok', entries: [] }) });
+  function Main() {
+    const actions = useDesktopRecentProjectsController(api, vi.fn());
+    return <DesktopRecentProjectsPage actions={actions} onCreate={vi.fn()} />;
+  }
+  const { container } = render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <MemoryRouter>
+          <QingEmptyContext.Provider value={true}>
+            <Main />
+          </QingEmptyContext.Provider>
+        </MemoryRouter>
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  expect(container.querySelector('[data-qing-empty]')).toBeNull();
+  await screen.findByRole('heading', { name: 'No recent projects' });
+  expect(container.querySelector('[data-qing-empty="welcome"]')).toBeTruthy();
+  expect(container.querySelector('[data-open-project]')).toBeEnabled();
+});

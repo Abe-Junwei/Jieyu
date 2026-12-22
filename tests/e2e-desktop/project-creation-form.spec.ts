@@ -364,19 +364,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       const showProjectSidebar = async () => {
         await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
-        // The narrow layout can still be collapsing the pane when Electron returns from resize.
+        // Narrow overlays and docked panes keep separate preferences. Wait for both
+        // the renderer resize and React's switch to the docked pane before toggling.
+        await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1280);
+        const pane = page.locator('.app-side-pane');
+        await expect(pane).toHaveCount(1);
+        await expect(pane).not.toHaveAttribute('tabindex', '-1');
         const toggle = page.locator('.app-left-rail-pane-toggle');
-        await expect(async () => {
-          if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
-          await expect(page.locator('.app-side-pane')).toBeVisible({ timeout: 500 });
-          await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-        }).toPass({ timeout: 5000 });
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(pane).toHaveAttribute('aria-hidden', 'false');
       };
       await showProjectSidebar();
       await capturePanelThemes(page.locator('.app-side-pane'), 'project-info-sidebar');
       await page
         .getByRole('button', {
-          name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${name}`,
+          name: locale === 'zh-CN' ? '项目信息' : 'Project details',
           exact: true,
         })
         .click();
@@ -470,7 +473,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await showProjectSidebar();
         await page
           .getByRole('button', {
-            name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${renamed}`,
+            name: locale === 'zh-CN' ? '项目信息' : 'Project details',
             exact: true,
           })
           .click();
@@ -594,7 +597,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toMatchObject({ title: { und: 'Synthetic manuscript' } });
       await expect(page.locator('.desktop-tx-unit')).toHaveCount(0);
       const home = page.getByRole('link', {
-        name: locale === 'zh-CN' ? '首页' : 'Home',
+        name: locale === 'zh-CN' ? '项目' : 'Project',
         exact: true,
       });
       await home.click();
@@ -602,9 +605,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: /^(Search transcript titles|搜索转写稿标题)$/,
       });
       await query.fill('no-such-transcript-072');
-      await expect(page.locator('#dashboard-manuscripts .desktop-collection-state')).toContainText(
-        /No matching transcripts|没有匹配的转写稿/,
-      );
+      await expect(
+        page
+          .locator('#dashboard-manuscripts')
+          .getByRole('status')
+          .getByRole('heading', {
+            name: /^(No matching transcripts|没有匹配的转写稿)$/,
+          }),
+      ).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'manuscript-no-results');
       await query.press('Escape');
       await expect(query).toHaveValue('');
@@ -766,7 +774,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await start.locator('xpath=ancestor::details').locator('summary').click();
         await expect(start).toBeVisible();
         await checkMetadataFooter(asset);
-        const bindings = asset.locator('.asset-language-fields');
+        const bindings = asset.locator('[data-asset-language-fields]');
         await expect(bindings.locator('.token-item')).toHaveCount(0);
         const addLanguage = asset.getByRole('button', {
           name: locale === 'zh-CN' ? '选择项目语言' : 'Select project languages',
@@ -1392,7 +1400,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: '对象语言（至少一种）',
             working: '工作语言（至少一种）',
             language: '英语',
-            detailsButton: '编辑项目 Language directory fixture',
             details: '项目信息',
           }
         : {
@@ -1405,7 +1412,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: 'Object languages (at least one)',
             working: 'Working languages (at least one)',
             language: 'English',
-            detailsButton: 'Edit project Language directory fixture',
             details: 'Project details',
           };
     test.skip(!enabled, 'Dashboard feature is disabled');
@@ -1571,7 +1577,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .evaluate((node) => node.classList.contains('app-side-pane-collapsed'))
         )
           await page.locator('.app-left-rail-pane-toggle').click();
-        await page.getByRole('button', { name: labels.detailsButton, exact: true }).click();
+        await page.getByRole('button', { name: labels.details, exact: true }).click();
         const editor = page.getByRole('region', { name: labels.details, exact: true });
         const zh = locale === 'zh-CN';
         const action = (name: string) => editor.getByRole('button', { name, exact: true });
@@ -2709,7 +2715,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
       )
         await page.locator('.app-left-rail-pane-toggle').click();
-      const editProject = page.getByRole('button', { name: labels.detailsButton, exact: true });
+      const editProject = page.getByRole('button', { name: labels.details, exact: true });
       await editProject.click();
       const details = page.getByRole(tabbed ? 'region' : 'dialog', { name: labels.details });
       if (fieldwork) {

@@ -1,3 +1,4 @@
+import { ParticipantEmpty } from './ParticipantEmpty';
 import { useRef, useState } from 'react';
 import type { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
@@ -87,8 +88,15 @@ export function ProjectParticipants({
     ) : (
       <span role="status">{t(locale, 'app.workspace.loading')}</span>
     );
+  const empty = !current;
+  const noMatch = people.length > 0 && !!query.trim();
   return (
-    <ProjectColumns catalog width={width ?? undefined} setWidth={setWidth} narrowDetail={detail}>
+    <ProjectColumns
+      catalog
+      width={width ?? undefined}
+      setWidth={setWidth}
+      narrowDetail={!empty && detail}
+    >
       <aside className="info-people" ref={directory}>
         <header>
           <h2>
@@ -139,13 +147,9 @@ export function ProjectParticipants({
           );
         })}
         {!current && (
-          <p>
-            {t(
-              locale,
-              query ? 'app.desktopTranscription.speakerDirectoryEmpty' : 'app.projectInfo.empty',
-            )}
-          </p>
+          <p>{t(locale, noMatch ? 'app.participant.noMatch' : 'app.projectInfo.empty')}</p>
         )}
+        {empty && <ParticipantEmpty narrow readOnly search={noMatch} />}
       </aside>
       <div className="info-detail">
         <DirectoryReturn directoryRef={directory} scroll={scroll} back={() => show(false)} />
@@ -171,7 +175,7 @@ export function ProjectParticipants({
             </FormDisclosure>
           </div>
         ) : (
-          <h2>{title}</h2>
+          <ParticipantEmpty readOnly search={noMatch} />
         )}
       </div>
     </ProjectColumns>

@@ -307,6 +307,7 @@ export function importFromEaf(xmlString: string, options?: EafImportOptions): Ea
 
   if (wordTierEntries.length > 0 && units.length > 0) {
     attachEafWordTiers({
+      unmappedTierIds,
       doc,
       units,
       extraUnits: extraTranscriptionTiers.map((entry) => entry.units),

@@ -11,6 +11,7 @@ import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { CreationStamp } from './desktopMetadataSections';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { ContentRows } from './ProjectBasicInfo';
+import { ProjectModuleSummaries, type SummaryData } from './ProjectModuleSummaries';
 import { ProjectColumns } from './ProjectColumns';
 import type { InfoModel, InfoTab } from './ProjectInfoWorkspace';
 export function InfoSummary({ rows }: { rows: string[][] }) {
@@ -27,6 +28,7 @@ export function InfoSummary({ rows }: { rows: string[][] }) {
 }
 type Props = {
   model: InfoModel;
+  summary: SummaryData;
   host: DesktopReadHost;
   sessionId: string;
   tab: 'basic' | 'custom';
@@ -38,6 +40,7 @@ type Props = {
 };
 export function ProjectInfoDetails({
   model,
+  summary,
   host,
   sessionId,
   tab,
@@ -82,22 +85,26 @@ export function ProjectInfoDetails({
         <header>
           <h2>{name}</h2>
         </header>
-        {items
-          .filter((item) => item.id !== tab)
-          .map((item) => (
-            <PanelButton
-              key={item.id}
-              variant="subtle"
-              onClick={() => go(item.id)}
-              disabled={model.busy || model.unknown}
-            >
-              <span>
-                {item.label}
-                <small>{item.caption || name}</small>
-              </span>
-              <JieyuIcon name="ChevronRight" />
-            </PanelButton>
-          ))}
+        {tab === 'basic' ? (
+          <ProjectModuleSummaries {...summary} {...{ items, model, labels }} />
+        ) : (
+          items
+            .filter((item) => item.id !== tab)
+            .map((item) => (
+              <PanelButton
+                key={item.id}
+                variant="subtle"
+                onClick={() => go(item.id)}
+                disabled={model.busy || model.unknown}
+              >
+                <span>
+                  {item.label}
+                  <small>{item.caption || name}</small>
+                </span>
+                <JieyuIcon name="ChevronRight" />
+              </PanelButton>
+            ))
+        )}
       </aside>
       <div className="info-detail" key={tab}>
         <div className="info-title">

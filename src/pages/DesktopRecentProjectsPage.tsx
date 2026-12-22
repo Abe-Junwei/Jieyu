@@ -1,3 +1,4 @@
+import { QingEmpty } from '../components/QingEmpty';
 import { useLayoutEffect, useRef } from 'react';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopEmptyState } from './DesktopCollectionState';
@@ -14,6 +15,7 @@ export function DesktopRecentProjectsPage({
   onCreate: () => void;
 }) {
   const locale = useLocale();
+  const firstUse = !actions.entries.length && !actions.unavailable && !actions.busy;
   const retrying = useRef(false);
   const retry = useRef<HTMLButtonElement>(null);
   const openFolder = useRef<HTMLButtonElement>(null);
@@ -28,12 +30,9 @@ export function DesktopRecentProjectsPage({
         <p>{t(locale, 'app.dashboard.subtitle')}</p>
       </DesktopPageHeader>
       <DesktopEmptyState
-        title={t(
-          locale,
-          actions.entries.length || actions.unavailable || actions.busy
-            ? 'app.center.chooseProject'
-            : 'app.center.noRecent',
-        )}
+        centered={!actions.busy && !actions.unavailable}
+        icon={firstUse && <QingEmpty scene="welcome" />}
+        title={t(locale, firstUse ? 'app.center.noRecent' : 'app.center.chooseProject')}
         description={t(locale, 'app.dashboard.empty')}
       >
         {actions.busy && <p role="status">{t(locale, 'app.dashboard.opening')}</p>}

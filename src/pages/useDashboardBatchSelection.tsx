@@ -49,7 +49,7 @@ export function useDashboardBatchSelection({
         if (document.activeElement !== document.body) return;
         const target = previous?.isConnected
           ? previous
-          : list?.querySelector<HTMLInputElement>('.dashboard-batch-check');
+          : list?.querySelector<HTMLInputElement>('[data-dashboard-batch-check]');
         target?.focus();
       });
     }
@@ -85,7 +85,8 @@ export function useDashboardBatchSelection({
         ref={trackButton}
         size="compact"
         variant="subtle"
-        className="dashboard-collection-action dashboard-batch-open"
+        className="dashboard-collection-action"
+        data-dashboard-batch-open=""
         disabled={disabled}
         onClick={() => setDraft({ sessionId, items: chosen })}
       >

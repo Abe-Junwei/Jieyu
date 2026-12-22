@@ -110,7 +110,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await page.locator('.app-left-rail-pane-toggle').click();
         await page
           .getByRole('button', {
-            name: zh ? '编辑项目 Synthetic flow project' : 'Edit project Synthetic flow project',
+            name: zh ? '项目信息' : 'Project details',
           })
           .click();
       };
