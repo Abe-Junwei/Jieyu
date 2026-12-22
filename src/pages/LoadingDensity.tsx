@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { desktopPeakOverviewUrl, DESKTOP_PEAK_MAX_DURATION_SEC } from '../utils/desktopWaveform';
 import { densityProjection } from './desktopDensity';
-import { bars } from './DesktopDensityBands';
+import { DensityTrack } from './DesktopDensityBands';
 import type { DesktopPlaybackUnit } from './desktopPlaybackPreferences';
 
 // Mounted only for the current grant while the waveform is pending. The duration
@@ -37,27 +37,7 @@ export function LoadingDensity({
   }, [url]);
   if (!duration || !(width > 0)) return null;
   const scale = width / duration;
-  const { bands } = densityProjection(units, scale, { start: 0, end: duration });
-  return (
-    <>
-      {bands.map((b) => {
-        const left = Math.max(0, b.start) * scale,
-          right = Math.min(duration, b.end) * scale;
-        return right > left ? (
-          <span
-            key={b.start}
-            data-overview-preview=""
-            aria-hidden="true"
-            className="desktop-tx-density"
-            style={{
-              pointerEvents: 'none',
-              left,
-              width: Math.max(1, right - left),
-              backgroundImage: bars(b, scale, left, right),
-            }}
-          />
-        ) : null;
-      })}
-    </>
-  );
+  const range = { start: 0, end: duration };
+  const { bands } = densityProjection(units, scale, range);
+  return <DensityTrack bands={bands} scale={scale} range={range} />;
 }

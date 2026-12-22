@@ -9,6 +9,9 @@
   cursor: zoom-in;
   pointer-events: auto;
 }
+.desktop-tx-density[data-overview-preview] {
+  pointer-events: none;
+}
 .desktop-tx-density[data-wave] {
   inset-block: 0;
   z-index: var(--z-header-float);

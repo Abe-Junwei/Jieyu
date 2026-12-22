@@ -20,10 +20,10 @@ interface Location {
   time: number;
   start: number;
   expanded: boolean;
-  trigger: HTMLButtonElement;
+  trigger: HTMLElement;
 }
 
-export function bars(band: Band, scale: number, start: number, end: number) {
+function bars(band: Band, scale: number, start: number, end: number) {
   const first = Math.floor(start / 4);
   const bins = densityBins(band.items, scale, first, Math.ceil(end / 4) - first);
   const stops: string[] = [];
@@ -66,7 +66,6 @@ export function DesktopDensityBands({
   const pop = useRef<HTMLDivElement>(null);
   const band = bands.find((b) => b.start === at?.start);
   const stillVisible = !!band;
-  const wave = waveOffset !== undefined;
   useLayoutEffect(() => {
     if (!at) return;
     if (!stillVisible || !at.trigger.isConnected) {
@@ -104,7 +103,7 @@ export function DesktopDensityBands({
     };
   }, [at, stillVisible]);
   if (!actions || !range || !bands.length) return null;
-  function activate(e: MouseEvent<HTMLButtonElement>, b: Band, left: number) {
+  function activate(e: MouseEvent<HTMLElement>, b: Band, left: number) {
     const trigger = e.currentTarget,
       box = trigger.getBoundingClientRect();
     const x = e.detail ? e.clientX : box.left + box.width / 2;
@@ -153,44 +152,19 @@ export function DesktopDensityBands({
     });
   return (
     <>
-      {bands.map((b) => {
-        const left = Math.max(range.start, b.start) * scale,
-          right = Math.min(range.end, b.end) * scale;
-        if (right <= left) return null;
-        const current = selected ? b.items.find((u) => u.id === selected) : null;
-        return (
-          <button
-            key={b.start}
-            type="button"
-            className="desktop-tx-density"
-            tabIndex={-1}
-            aria-label={title(b)}
-            title={title(b) + '\n' + tf(locale, 'app.desktopTranscription.denseLegend', {})}
-            aria-expanded={b === band}
-            data-wave={wave || undefined}
-            style={{
-              left: left - (waveOffset ?? 0),
-              width: Math.max(1, right - left),
-              backgroundImage: wave ? undefined : bars(b, scale, left, right),
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              activate(e, b, left);
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-          >
-            {current && (
-              <span
-                style={{
-                  left: current.startTime * scale - left,
-                  width: Math.max(2, (current.endTime - current.startTime) * scale),
-                }}
-              />
-            )}
-          </button>
-        );
-      })}
+      <DensityTrack
+        bands={bands}
+        scale={scale}
+        range={range}
+        selected={selected}
+        waveOffset={waveOffset}
+        controls={{
+          title,
+          legend: tf(locale, 'app.desktopTranscription.denseLegend', {}),
+          band,
+          activate,
+        }}
+      />
       {at &&
         band &&
         candidates.length > 0 &&
@@ -256,6 +230,77 @@ export function DesktopDensityBands({
           </div>,
           document.body,
         )}
+    </>
+  );
+}
+
+export function DensityTrack({
+  bands,
+  scale,
+  range,
+  selected,
+  waveOffset,
+  controls,
+}: {
+  bands: Band[];
+  scale: number;
+  range: TimeWindow;
+  selected?: string | null | undefined;
+  waveOffset?: number | undefined;
+  controls?: {
+    title: (band: Band) => string;
+    legend: string;
+    band: Band | undefined;
+    activate: (event: MouseEvent<HTMLElement>, band: Band, left: number) => void;
+  };
+}) {
+  const wave = waveOffset !== undefined;
+  const Strip = controls ? 'button' : 'span';
+  return (
+    <>
+      {' '}
+      {bands.map((b) => {
+        const left = Math.max(range.start, b.start) * scale,
+          right = Math.min(range.end, b.end) * scale;
+        if (right <= left) return null;
+        const current = selected ? b.items.find((u) => u.id === selected) : null;
+        return (
+          <Strip
+            key={b.start}
+            className="desktop-tx-density"
+            {...(controls
+              ? {
+                  type: 'button' as const,
+                  tabIndex: -1,
+                  'aria-label': controls.title(b),
+                  title: controls.title(b) + '\n' + controls.legend,
+                  'aria-expanded': b === controls.band,
+                  onPointerDown: (e: MouseEvent<HTMLElement>) => e.stopPropagation(),
+                  onClick: (e: MouseEvent<HTMLElement>) => {
+                    e.stopPropagation();
+                    controls.activate(e, b, left);
+                  },
+                  onDoubleClick: (e: MouseEvent<HTMLElement>) => e.stopPropagation(),
+                }
+              : { 'aria-hidden': true, 'data-overview-preview': '' })}
+            data-wave={wave || undefined}
+            style={{
+              left: left - (waveOffset ?? 0),
+              width: Math.max(1, right - left),
+              backgroundImage: wave ? undefined : bars(b, scale, left, right),
+            }}
+          >
+            {current && (
+              <span
+                style={{
+                  left: current.startTime * scale - left,
+                  width: Math.max(2, (current.endTime - current.startTime) * scale),
+                }}
+              />
+            )}
+          </Strip>
+        );
+      })}
     </>
   );
 }

@@ -64,11 +64,10 @@ export function desktopMediaPlayUrl(
     media.duration <= DESKTOP_PEAK_MAX_DURATION_SEC;
   const token = grantDesktopMedia(sessionId, absolute, peaks ? media.duration : null, mediaId);
   const url = `jieyu-media://local/${token}`;
-  if (!peaks) return { url };
-  const overview = new URL(markDesktopPeakOverview(url));
-  if (/\.(wav|flac|mp3|m4a|aac|ogg|opus)$/i.test(relative))
-    overview.searchParams.set('overview-duration', String(media.duration));
-  return { url: overview.href };
+  const previewDuration = /\.(wav|flac|mp3|m4a|aac|ogg|opus)$/i.test(relative)
+    ? media.duration
+    : undefined;
+  return { url: peaks ? markDesktopPeakOverview(url, previewDuration) : url };
 }
 
 /** Duplicate recording imports must use the registered identity and its playback hold. */

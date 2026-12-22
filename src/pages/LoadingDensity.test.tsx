@@ -30,7 +30,7 @@ it('waits for matching metadata and never mounts interactive bands in the previe
   Object.defineProperty(probe, 'duration', { value: 500 });
   fireEvent.loadedMetadata(probe);
   expect(band()?.style.width).toBe('3px');
-  expect(band()?.style.pointerEvents).toBe('none');
+  expect(band()?.getAttribute('aria-hidden')).toBe('true');
   expect(container.querySelector('button')).toBeNull();
   rerender(<LoadingDensity url={url} width={1000} units={units} />);
   expect(band()?.style.width).toBe('6px');

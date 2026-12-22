@@ -8186,19 +8186,19 @@
   {
     "scope": "timeline-density",
     "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
-    "capturedAt": "2026-12-22T05:33:51.901Z",
+    "capturedAt": "2026-12-22T05:44:53.955Z",
     "light": {
-      "image": "8cd5690f162035fa",
+      "image": "2c08d3e25e58a449",
       "focused": 17
     },
     "dark": {
-      "image": "9f188d6953cd2a03",
+      "image": "51cf757642f5838e",
       "focused": 17
     },
     "files": {
       "src/pages/DesktopLaneWaveOverlay.tsx": "4955707b81a66130",
-      "src/styles/pages/desktop-density.css": "32919605def5d27c",
-      "src/pages/DesktopDensityBands.tsx": "dca8c5370e54f095"
+      "src/styles/pages/desktop-density.css": "626c5cea11287c2a",
+      "src/pages/DesktopDensityBands.tsx": "676a8c27ba95d41c"
     },
     "keyboard": "单击定位后焦点在段数入口。向下键展开并聚焦最近段，Esc 返回密度条。再次打开用 Enter 选择，F2 进入编辑，Esc 返回该段。亮暗逐项聚焦入口和 16 个候选。",
     "error": "取消候选不提交。相同时间和已到缩放上限通过组件用例确认可展开；候选列表自身没有表单提交。",
