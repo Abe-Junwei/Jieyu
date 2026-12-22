@@ -209,7 +209,6 @@ export const zhCNDictionary = {
   'app.assets.targetUnavailable': '对象已保留或不可用',
   'app.assets.locateFailed': '无法定位，目标可能已变化。请刷新使用位置后重试。',
   'app.assets.sensitivity': '敏感类别',
-  'app.assets.noSensitivity': '无',
   'app.assets.identity': '身份证明',
   'app.assets.confidentialAgreement': '保密协议',
   'app.assets.consent': '知情同意证明',

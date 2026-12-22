@@ -206,7 +206,6 @@ export const DICT_KEYS = [
   'app.assets.targetUnavailable',
   'app.assets.locateFailed',
   'app.assets.sensitivity',
-  'app.assets.noSensitivity',
   'app.assets.identity',
   'app.assets.confidentialAgreement',
   'app.assets.consent',

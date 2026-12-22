@@ -281,6 +281,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(captureGroup).toHaveJSProperty('open', false);
       await expect(asset.locator('.metadata-original')).toContainText(/录音|Audio/);
       await expectMaterialType(asset);
+      await expect(asset.getByText(/^(敏感类别|Sensitivity)$/, { exact: true })).toHaveCount(0);
+      await expect(asset.locator('.desktop-asset-use-group')).toHaveCount(0);
       const addLanguage = asset.getByRole('combobox', { name: /^(添加语言|Add language)$/ });
       const languageHeading = asset.getByRole('heading', { name: /^(语言信息|Languages)$/ });
       await expect(addLanguage).toBeVisible();

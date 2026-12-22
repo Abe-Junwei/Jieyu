@@ -10,13 +10,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
 import type { useDesktopAssetFormController } from './useDesktopAssetFormController';
 import { MetadataDisclosure } from './MetadataDisclosure';
-const fieldKeys = [
-  'displayName',
-  'description',
-  'sourceText',
-  'licenseText',
-  'accessText',
-] as const;
+type FieldKey = 'displayName' | 'description' | 'sourceText' | 'licenseText' | 'accessText';
 
 export function AssetMetadataFields({
   model,
@@ -33,7 +27,7 @@ export function AssetMetadataFields({
 }) {
   const locale = useLocale();
   const missingName = model.invalid && !model.fields.displayName.trim();
-  const field = (key: (typeof fieldKeys)[number]) => {
+  const field = (key: FieldKey) => {
     const Field = model.captureEnabled && key !== 'displayName' ? 'textarea' : 'input';
     return (
       <Fragment key={key}>
@@ -90,11 +84,22 @@ export function AssetMetadataFields({
       />
     </FormField>
   );
+  const sensitivity = model.loadFailed ? null : (model.conflict ?? model.snapshot)?.sensitivity;
+  const access = (
+    <>
+      {sensitivity && <DesktopAssetSensitivity mode="info" value={sensitivity} />}
+      {field('licenseText')}
+      {field('accessText')}
+      {sharing}
+    </>
+  );
   if (!model.captureEnabled)
     return (
       <>
-        {fieldKeys.map(field)}
-        {sharing}
+        {field('displayName')}
+        {field('description')}
+        {field('sourceText')}
+        {access}
       </>
     );
   const capture = model.capture;
@@ -102,12 +107,6 @@ export function AssetMetadataFields({
     <div className="metadata-groups">
       <FormSectionHeading>{t(locale, 'app.metadata.basic')}</FormSectionHeading>
       {field('displayName')}
-      {model.snapshot && !model.loadFailed && (
-        <DesktopAssetSensitivity
-          mode="info"
-          value={(model.conflict ?? model.snapshot).sensitivity}
-        />
-      )}
       <DesktopAssetLanguages
         host={host}
         sessionId={sessionId}
@@ -157,11 +156,14 @@ export function AssetMetadataFields({
         page="asset"
         group="access"
         title={t(locale, 'app.metadata.accessGroup')}
-        caption={model.fields.accessText || model.fields.licenseText || ''}
+        caption={[
+          sensitivity && t(locale, 'app.assets.sensitivity'),
+          model.fields.accessText || model.fields.licenseText,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       >
-        {field('licenseText')}
-        {field('accessText')}
-        {sharing}
+        {access}
       </MetadataDisclosure>
     </div>
   );

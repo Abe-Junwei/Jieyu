@@ -5669,112 +5669,125 @@
     ]
   },
   {
-    "scope": "material-asset-top",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.897Z",
+    "scope": "consent-info",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-22T00:20:38.042Z",
     "light": {
-      "image": "e9342f2b3e33a51f",
-      "focused": 8
+      "image": "afb63d75d7c7e9bd",
+      "focused": 11
     },
     "dark": {
-      "image": "0f2a7e6e0ccd9bf0",
-      "focused": 8
+      "image": "a8604b7a2183d830",
+      "focused": 11
     },
     "files": {
-      "src/pages/DesktopAssetSensitivity.tsx": "e80da11c4d653cd2"
+      "src/pages/DesktopAssetSensitivity.tsx": "3b15f4d6b491e283"
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
+    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
     "related": [
       {
-        "scope": "consent-card",
+        "scope": "consent-retained-info",
         "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:25:30.004Z",
+        "capturedAt": "2026-12-22T00:20:38.048Z",
         "light": {
-          "image": "ddac59cc65bcea43",
-          "focused": 2
+          "image": "17e90eb7f43900ea",
+          "focused": 11
         },
         "dark": {
-          "image": "6cbea89a4b63517a",
-          "focused": 2
+          "image": "300df3b0f66492e8",
+          "focused": 11
         }
       },
       {
-        "scope": "consent-retained-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:25:03.672Z",
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.037Z",
         "light": {
-          "image": "b3cf1460225fdf80",
-          "focused": 2
+          "image": "9e6b2a7a6d3871d4",
+          "focused": 8
         },
         "dark": {
-          "image": "c595a0e1db5de90d",
-          "focused": 2
+          "image": "4208518e3656e18f",
+          "focused": 8
         }
       },
       {
-        "scope": "consent-retained-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:25:35.121Z",
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.035Z",
         "light": {
-          "image": "4636bd84e0f8f4b2",
-          "focused": 2
+          "image": "c50937a29d8048c8",
+          "focused": 9
         },
         "dark": {
-          "image": "03a81505888f4747",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-other-record",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:24:59.187Z",
-        "light": {
-          "image": "cab15f5f12b4e2f7",
-          "focused": 1
-        },
-        "dark": {
-          "image": "9996f0eb32ea2bf5",
-          "focused": 1
-        }
-      },
-      {
-        "scope": "consent-other-record",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:25:30.486Z",
-        "light": {
-          "image": "33d8d8f541ff49f5",
-          "focused": 1
-        },
-        "dark": {
-          "image": "663aafef308b19fa",
-          "focused": 1
-        }
-      },
-      {
-        "scope": "consent-card",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-20T02:24:58.722Z",
-        "light": {
-          "image": "8ecc10f00d1c53c0",
-          "focused": 2
-        },
-        "dark": {
-          "image": "a1e29b7e40c741e5",
-          "focused": 2
+          "image": "d4f630d89aa10373",
+          "focused": 9
         }
       },
       {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.746Z",
+        "capturedAt": "2026-12-22T00:20:38.032Z",
         "light": {
-          "image": "fb8082f361086713",
+          "image": "3a8cf17c18edc97a",
           "focused": 14
         },
         "dark": {
-          "image": "5890aa99e8cb524d",
+          "image": "5a37f113425f18d9",
           "focused": 14
+        }
+      },
+      {
+        "scope": "consent-card",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.040Z",
+        "light": {
+          "image": "3668ed69a2ef2069",
+          "focused": 3
+        },
+        "dark": {
+          "image": "2d9034d779ba567b",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "consent-other-record",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.044Z",
+        "light": {
+          "image": "f943beeb54d6f179",
+          "focused": 1
+        },
+        "dark": {
+          "image": "4a73019379283be4",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "consent-retained-card",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.046Z",
+        "light": {
+          "image": "dab7c8c8736c2ada",
+          "focused": 3
+        },
+        "dark": {
+          "image": "09d01fca9cf81ea7",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "consent-blocked",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.038Z",
+        "light": {
+          "image": "51996aef2216c3e9",
+          "focused": 2
+        },
+        "dark": {
+          "image": "c74cf4cf2892b5c4",
+          "focused": 2
         }
       }
     ]
@@ -7560,7 +7573,7 @@
     "files": {
       "src/pages/DesktopAssetLanguages.tsx": "f595997af6458096"
     },
-    "keyboard": "资料名称与敏感类别下方选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
+    "keyboard": "基本信息末尾选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
     "error": "未关联时无空标题。音视频没有正字法选择，文档更换语言时保留原正字法解除确认和取消。",
     "related": [
       {
@@ -8897,21 +8910,21 @@
   },
   {
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "71246658815cdbfd"
+      "src/pages/DesktopAssetForm.tsx": "40558fca3981d07c"
     },
-    "scope": "material-asset-top",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.897Z",
+    "scope": "consent-info",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-22T00:20:38.042Z",
     "light": {
-      "image": "e9342f2b3e33a51f",
-      "focused": 8
+      "image": "afb63d75d7c7e9bd",
+      "focused": 11
     },
     "dark": {
-      "image": "0f2a7e6e0ccd9bf0",
-      "focused": 8
+      "image": "a8604b7a2183d830",
+      "focused": 11
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
+    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
     "related": [
       {
         "scope": "capture-date-error",
@@ -8940,15 +8953,54 @@
         }
       },
       {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.048Z",
+        "light": {
+          "image": "17e90eb7f43900ea",
+          "focused": 11
+        },
+        "dark": {
+          "image": "300df3b0f66492e8",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.037Z",
+        "light": {
+          "image": "9e6b2a7a6d3871d4",
+          "focused": 8
+        },
+        "dark": {
+          "image": "4208518e3656e18f",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.035Z",
+        "light": {
+          "image": "c50937a29d8048c8",
+          "focused": 9
+        },
+        "dark": {
+          "image": "d4f630d89aa10373",
+          "focused": 9
+        }
+      },
+      {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.746Z",
+        "capturedAt": "2026-12-22T00:20:38.032Z",
         "light": {
-          "image": "fb8082f361086713",
+          "image": "3a8cf17c18edc97a",
           "focused": 14
         },
         "dark": {
-          "image": "5890aa99e8cb524d",
+          "image": "5a37f113425f18d9",
           "focused": 14
         }
       }
@@ -9383,21 +9435,21 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "a357134553e88734"
+      "src/pages/AssetMetadataFields.tsx": "98ed44a703c66945"
     },
-    "scope": "material-asset-top",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:07:27.219Z",
+    "scope": "consent-info",
+    "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+    "capturedAt": "2026-12-22T00:20:38.042Z",
     "light": {
-      "image": "dff7e66035722c9c",
-      "focused": 8
+      "image": "afb63d75d7c7e9bd",
+      "focused": 11
     },
     "dark": {
-      "image": "923ebbc0fcf68950",
-      "focused": 8
+      "image": "a8604b7a2183d830",
+      "focused": 11
     },
-    "keyboard": "资料名称与敏感类别下方选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
-    "error": "未关联时无空标题。音视频没有正字法选择，文档更换语言时保留原正字法解除确认和取消。",
+    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
+    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
     "related": [
       {
         "scope": "capture-date-error",
@@ -9426,19 +9478,6 @@
         }
       },
       {
-        "scope": "material-asset-bound",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:07:27.217Z",
-        "light": {
-          "image": "48af5467daf9ca6d",
-          "focused": 9
-        },
-        "dark": {
-          "image": "ca08b96d1b84eccc",
-          "focused": 9
-        }
-      },
-      {
         "scope": "media-language-video",
         "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
         "capturedAt": "2026-12-22T00:07:27.221Z",
@@ -9452,15 +9491,54 @@
         }
       },
       {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.048Z",
+        "light": {
+          "image": "17e90eb7f43900ea",
+          "focused": 11
+        },
+        "dark": {
+          "image": "300df3b0f66492e8",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.037Z",
+        "light": {
+          "image": "9e6b2a7a6d3871d4",
+          "focused": 8
+        },
+        "dark": {
+          "image": "4208518e3656e18f",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.035Z",
+        "light": {
+          "image": "c50937a29d8048c8",
+          "focused": 9
+        },
+        "dark": {
+          "image": "d4f630d89aa10373",
+          "focused": 9
+        }
+      },
+      {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:07:27.214Z",
+        "capturedAt": "2026-12-22T00:20:38.032Z",
         "light": {
-          "image": "63695fac54892659",
+          "image": "3a8cf17c18edc97a",
           "focused": 14
         },
         "dark": {
-          "image": "1e879f5c53219c22",
+          "image": "5a37f113425f18d9",
           "focused": 14
         }
       }

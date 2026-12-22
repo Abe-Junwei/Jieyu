@@ -1,5 +1,4 @@
 import { AssetMetadataFields } from './AssetMetadataFields';
-import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import '../styles/pages/desktop-fieldwork.css';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
@@ -155,12 +154,6 @@ export function DesktopAssetForm({
               </fieldset>
             )}
           </>
-        )}
-        {!model.captureEnabled && model.snapshot && !model.loadFailed && (
-          <DesktopAssetSensitivity
-            mode="info"
-            value={(model.conflict ?? model.snapshot).sensitivity}
-          />
         )}
         {!model.captureEnabled && item && <p>{assetMetadata(item.content, locale)}</p>}
         {!model.captureEnabled && model.snapshot && (

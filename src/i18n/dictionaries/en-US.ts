@@ -225,7 +225,6 @@ export const enUSDictionary = {
   'app.assets.locateFailed':
     'Could not locate the target. It may have changed. Reload usage locations and try again.',
   'app.assets.sensitivity': 'Sensitivity',
-  'app.assets.noSensitivity': 'None',
   'app.assets.identity': 'Identity document',
   'app.assets.confidentialAgreement': 'Confidentiality agreement',
   'app.assets.consent': 'Consent evidence',

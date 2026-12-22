@@ -414,3 +414,47 @@ it.each([false, true])(
     ).toEqual([]);
   },
 );
+
+it.each([false, true])(
+  'places only assigned sensitivity labels with the access fields (grouped=%s)',
+  async (grouped) => {
+    const { desktopFieldworkPanelsEnabled } = featureFlags;
+    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: grouped });
+    onTestFinished(() => {
+      Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
+    });
+    const f = await fixture();
+    const saved = f.call<AssetSnapshot>('assets.import', {
+      candidateId: f.candidate.candidateId,
+      operationId: crypto.randomUUID(),
+      choice: { kind: 'new', information: { displayName: 'Test document' } },
+      association: null,
+    });
+    const assetId = saved.asset.id;
+    const unmarked = show(f, { kind: 'edit', assetId });
+    await screen.findByDisplayValue('Test document');
+    expect(screen.queryByText('Sensitivity')).toBeNull();
+    unmarked.unmount();
+
+    requireDesktopSession(f.sessionId)
+      .db.prepare(
+        "INSERT INTO asset_sensitivity VALUES (?,'identity'), (?,'confidential-agreement')",
+      )
+      .run(assetId, assetId);
+    show(f, { kind: 'edit', assetId });
+    const identity = await screen.findByText('Identity document');
+    const agreement = screen.getByText('Confidentiality agreement');
+    const license = screen.getByLabelText('License (optional)');
+    expect(
+      agreement.compareDocumentPosition(license) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText('Consent evidence')).toBeNull();
+    if (grouped) {
+      const access = screen.getByText('Access and sharing').closest('details')!;
+      expect(access).toContainElement(identity);
+      expect(access).toContainElement(agreement);
+      expect(access).toContainElement(license);
+      expect(access.querySelector('summary')).toHaveTextContent('Sensitivity');
+    }
+  },
+);
