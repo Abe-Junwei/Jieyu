@@ -181,7 +181,7 @@ export function LanguageBindings({
           </p>
         )}
       </FormDisclosure>
-      <div className="language-scheme-overview">
+      <div data-language-scheme-overview="">
         <FormDisclosure
           title={t(locale, 'app.directory.defaultOrthography')}
           initial={!featureFlags.desktopProjectInfoLayoutEnabled}

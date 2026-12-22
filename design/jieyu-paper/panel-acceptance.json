@@ -10682,17 +10682,17 @@
   {
     "scope": "directory-scheme-default",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T00:26:06.165Z",
+    "capturedAt": "2026-12-22T15:07:49.528Z",
     "light": {
-      "image": "7c8d9608e9e74d78",
+      "image": "1e89363737e0ff8d",
       "focused": 2
     },
     "dark": {
-      "image": "6caa2223d02fd8e9",
+      "image": "74a722a7505880a9",
       "focused": 2
     },
     "files": {
-      "src/pages/LanguageBindings.tsx": "c6625bce3dbcc88f",
+      "src/pages/LanguageBindings.tsx": "d9e1a7038bb46bb3",
       "src/pages/LanguageDirectoryNavigation.tsx": "2cb62a52cc627c53"
     },
     "keyboard": "对象语言 Tab 到工作语言，双栏与单列顺序不变，取消恢复原绑定。",

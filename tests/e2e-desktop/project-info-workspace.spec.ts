@@ -1134,7 +1134,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               await workspace.locator('#project-info-languages-tab').click();
               const language = workspace.locator(`.directory-choice[data-node="${selected}"]`);
               if ((await language.getAttribute('aria-current')) !== 'true') await language.click();
-              const group = workspace.locator('.language-scheme-overview');
+              const group = workspace.locator('[data-language-scheme-overview]');
               const selector = group.locator(`select[name="${role}Default"]`);
               await expect(selector).toBeAttached();
               if (!(await selector.isVisible())) await group.locator('summary').click();

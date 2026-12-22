@@ -2753,12 +2753,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).toBeChecked();
         await expect(details.locator('.language-bindings select')).toHaveCount(2);
-        await expect(
-          details
-            .locator('.language-bindings')
-            .getByRole('listitem')
-            .filter({ hasText: 'Field script' }),
-        ).toContainText(locale === 'zh-CN' ? '默认用于 工作语言' : 'Default for Working languages');
+        const defaults = details.locator('.language-bindings');
+        await expect(defaults.locator('select[name=workingDefault] option:checked')).toHaveText(
+          'Field script · Latn',
+        );
+        await expect(defaults.locator('select[name=objectDefault]')).toHaveValue('');
         await expect(details.locator('.directory aside .directory-choice')).toHaveCount(2);
         await details.locator('.directory aside .directory-choice[aria-current=false]').click();
         await expect(checks.nth(0)).toBeChecked();
