@@ -8202,38 +8202,38 @@
   {
     "scope": "batch-replace",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-22T00:01:07.741Z",
+    "capturedAt": "2026-12-22T01:21:51.217Z",
     "light": {
-      "image": "a394adedd73d874b",
+      "image": "9480625e9d249489",
       "focused": 18
     },
     "dark": {
-      "image": "5933d11e3e691c65",
+      "image": "eacd78823faf8eb9",
       "focused": 18
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork-batch.css": "25186a9e01e17262"
+      "src/styles/pages/desktop-fieldwork-batch.css": "9d2da4ae75b4ecde"
     },
-    "keyboard": "批量编辑按 140% 缩放复核主标题、折叠区与字段标签，键盘选人物与角色后检查预览，确认冲突提示和取消。",
+    "keyboard": "800×600、140% 字号下用键盘选择参与者和角色。逐份核对修改后摘要，折叠保留数量和焦点，展开后可取消。",
     "error": "未产生改动时禁用保存。冲突后重读，保留撤销、重做和重开验证。",
     "related": [
       {
         "scope": "batch-place",
         "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-        "capturedAt": "2026-12-21T15:08:53.343Z",
+        "capturedAt": "2026-12-22T01:21:52.552Z",
         "light": {
-          "image": "2edb83f2a6c54a38",
-          "focused": 16
+          "image": "053851af53735938",
+          "focused": 15
         },
         "dark": {
-          "image": "16d356d02c98c979",
-          "focused": 16
+          "image": "e5eff5e4151ed5df",
+          "focused": 15
         }
       },
       {
         "scope": "batch-conflict",
         "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.736Z",
+        "capturedAt": "2026-12-22T01:21:52.237Z",
         "light": {
           "image": "4e866f2fb1deccac",
           "focused": 2
@@ -8246,7 +8246,7 @@
       {
         "scope": "batch-manuscripts",
         "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.739Z",
+        "capturedAt": "2026-12-22T01:21:50.100Z",
         "light": {
           "image": "610fc1aeff007232",
           "focused": 18
@@ -8259,13 +8259,13 @@
       {
         "scope": "batch-assets",
         "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-        "capturedAt": "2026-12-22T00:01:07.733Z",
+        "capturedAt": "2026-12-22T01:21:52.819Z",
         "light": {
-          "image": "68aea22efb710571",
+          "image": "a4a2edf0c571c29e",
           "focused": 15
         },
         "dark": {
-          "image": "dbc3a939c86b6652",
+          "image": "f0d39ebdb8fc63c9",
           "focused": 15
         }
       }

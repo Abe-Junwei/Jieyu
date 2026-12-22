@@ -202,11 +202,8 @@ export type Preview = {
   field?: Field | undefined;
   input?: BatchInput;
   changes: {
-    before: Row;
     after: Row;
     id: string;
-    removedPeople: string[];
-    removedRoles: string[];
     fields: Field[];
   }[];
   issue?: 'invalidPair' | 'invalidDate' | 'dateFormat' | 'reversed' | 'requiredDate' | undefined;
@@ -222,25 +219,11 @@ export function previewBatch(data: BatchRead, draft: Draft, options: Options): P
       target = row.id;
       const result = planBatchTarget(row, input.patch);
       if (!result.changed) continue;
-      const removedPeople: string[] = [];
-      const removedRoles: string[] = [];
-      if (input.patch.people?.action === 'replace')
-        for (const p of row.relations.people) {
-          const next = result.relations.people.find((person) => person.personId === p.personId);
-          const roles = p.roles.filter((id) => !next?.roles.includes(id));
-          if (!next) removedPeople.push(options.people.get(p.personId) ?? p.personId);
-          else if (roles.length > 0)
-            removedRoles.push(
-              [options.people.get(p.personId), ...roles.map((r) => options.roles.get(r))].join(
-                ' · ',
-              ),
-            );
-        }
       const after = { ...row, ...result };
       const diff = activeFields(draft).filter(
         (field) => fieldKey(row, field) !== fieldKey(after, field),
       );
-      changes.push({ before: row, after, id: row.id, removedPeople, removedRoles, fields: diff });
+      changes.push({ after, id: row.id, fields: diff });
     }
     return { input, changes };
   } catch (e) {

@@ -147,15 +147,17 @@ if (
         const impact = dialog.locator('details').last().locator('summary');
         await expect(impact).toHaveCSS('font-weight', '600');
         await expect(tables).toHaveCount(2);
-        await expect(tables.first().getByRole('columnheader')).toHaveCount(3);
-        await expect(tables.first().getByRole('rowheader')).toHaveCount(1);
-        await expect(tables.first().getByRole('rowheader')).toContainText('River');
-        await expect(tables.first().getByRole('cell').last()).toHaveText(/未填写|Empty/);
+        await expect(impact).toContainText(/修改后摘要|Preview after editing/);
+        for (const table of await tables.all()) {
+          await expect(table.getByRole('rowheader')).toHaveCount(1);
+          await expect(table.getByRole('cell')).toHaveText(/River/);
+          await expect(table).not.toContainText(/修改前|Before|移除|Removed/);
+        }
         await impact.press('Enter');
         await expect(impact).toContainText('2');
         await expect(impact).toBeFocused();
         await expect(tables).toHaveCount(0);
-        await expect(dialog.getByText(/移除角色|Remove roles/).first()).toBeVisible();
+        await expect(dialog.getByText(/移除角色|Remove roles/)).toHaveCount(0);
         await impact.press('Space');
         await tables.last().scrollIntoViewIfNeeded();
         await expectFormType(dialog.locator('h2.dialog-shell__title'), 'page');

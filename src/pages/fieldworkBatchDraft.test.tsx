@@ -44,13 +44,11 @@ it('counts only actual changes and omits kept fields and their term revisions', 
   draft.languages = ['l'];
   draft.genres = ['g'];
   const preview = previewBatch(data, draft, options);
-  expect(preview.changes).toMatchObject([
-    { id: 'b', removedPeople: [], removedRoles: [], fields: ['languages'] },
-  ]);
+  expect(preview.changes).toMatchObject([{ id: 'b', fields: ['languages'] }]);
   expect(preview.input?.termRevisions).toEqual({});
   expect(preview.input?.patch).not.toHaveProperty('genres');
 });
-it('describes removed roles per target and never accepts an empty replacement', () => {
+it('computes the final roster per target and never accepts an empty replacement', () => {
   const { draft, data, options } = fixture();
   draft.actions.people = 'replace';
   expect(previewBatch(data, draft, options)).toMatchObject({
@@ -58,18 +56,16 @@ it('describes removed roles per target and never accepts an empty replacement', 
     error: 'incomplete',
   });
   draft.people = ['p', 'q'];
-  expect(previewBatch(data, draft, options).changes.map((c) => c.removedRoles)).toEqual([
-    ['River · Translator'],
-    ['River · Translator'],
-  ]);
+  for (const change of previewBatch(data, draft, options).changes) {
+    expect(change.after.relations.people).toEqual([
+      { personId: 'p', roles: [] },
+      { personId: 'q', roles: [] },
+    ]);
+  }
   draft.people = ['q'];
-  expect(previewBatch(data, draft, options).changes[0]).toMatchObject({
-    removedPeople: ['River'],
-    removedRoles: [],
-  });
-  draft.people = ['p', 'q'];
-  draft.roles.set('p', ['r']);
-  expect(previewBatch(data, draft, options).changes[0]?.removedRoles).toEqual([]);
+  expect(previewBatch(data, draft, options).changes[0]?.after.relations.people).toEqual([
+    { personId: 'q', roles: [] },
+  ]);
 });
 it('locates reversed dates and sends explicit clears only', () => {
   const { data, options, draft } = fixture();
