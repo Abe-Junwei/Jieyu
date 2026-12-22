@@ -1,3 +1,4 @@
+import { useDraftSelector, type DraftTextSource } from '../desktop/useDesktopDraftChannel';
 import { useSpeakerMenuSnapshot } from './useSpeakerMenuSnapshot';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -48,6 +49,9 @@ export function DesktopTranscriptionEdgeChrome(props: {
   /** A display-only span has no stored time to show. */
   hideTimes?: boolean;
   saved: boolean;
+  draftSource?: DraftTextSource | undefined;
+  selectedTextKey?: string | undefined;
+  selectedText?: string | undefined;
   hasMedia: boolean;
   tip: { text: string; x: number; y: number } | null;
   edgeFocus: ReturnType<typeof edgeFocusKind> | null;
@@ -95,6 +99,11 @@ export function DesktopTranscriptionEdgeChrome(props: {
   speakers?: TranscriptionSpeakerMenu;
 }) {
   const { locale } = props;
+  const dirty = useDraftSelector(
+    props.draftSource,
+    (draft) =>
+      draft !== null && draft.unitId === props.selectedTextKey && draft.text !== props.selectedText,
+  );
   const speakers = useSpeakerMenuSnapshot(props.menu, props.speakers);
 
   const host = useContext(DesktopTranscriptionStatusHost);
@@ -129,7 +138,9 @@ export function DesktopTranscriptionEdgeChrome(props: {
               />
             </>
           )}
-          {props.saved ? <span>{t(locale, 'app.desktopTranscription.draftSaved')}</span> : null}
+          {props.saved || dirty ? (
+            <span>{t(locale, 'app.desktopTranscription.draftSaved')}</span>
+          ) : null}
           {props.hasMedia ? null : (
             <span>{t(locale, 'app.desktopTranscription.noMediaLinked')}</span>
           )}

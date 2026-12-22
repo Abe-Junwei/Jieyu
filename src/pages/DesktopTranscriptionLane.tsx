@@ -200,7 +200,8 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       });
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
-    if (props.bodyDraft === null || props.bodyDraft.unitId === key) go();
+    const currentDraft = props.draftSource ? props.draftSource.getSnapshot() : props.bodyDraft;
+    if (currentDraft === null || currentDraft.unitId === key) go();
     else props.onLeave(go);
   };
   const handledEditRequest = useRef<string | null>(null);
@@ -608,6 +609,9 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       start={edges.ui.raw.start ?? (selected ? formatPlaybackTime(selected.startTime) : '')}
       end={edges.ui.raw.end ?? (selected ? formatPlaybackTime(selected.endTime) : '')}
       hideTimes={props.paired || !props.hasAudio || selected?.timed === false}
+      draftSource={props.draftSource}
+      selectedTextKey={selected ? keyOf(selected.id) : undefined}
+      selectedText={selected?.text}
       saved={
         (!props.paired && edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
         (props.bodyDraft !== null &&
@@ -748,6 +752,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           createLayerId={createLayerId}
           createFrame={previewFrame}
           bodyDraft={props.bodyDraft}
+          draftSource={props.draftSource}
           preview={edges.ui.preview}
           onRowMenu={(card, name, event) => {
             const linked = props.units.some((unit) => unit.id === card.unitId);

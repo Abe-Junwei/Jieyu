@@ -21,7 +21,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
+import { DesktopDraftCard } from './DesktopDraftCard';
 import { annotationStyle } from './desktopTimelineStyle';
 export { annotationStyle, mainAnnotationStyle } from './desktopTimelineStyle';
 import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
@@ -142,6 +142,7 @@ export function DesktopTranscriptionLayerRows(props: {
   createLayerId: string | null;
   createFrame: CSSProperties | null;
   bodyDraft: { unitId: string; text: string } | null;
+  draftSource?: import('../desktop/useDesktopDraftChannel').DraftTextSource | undefined;
   /** Live drag preview of an edge; rows shift the matching card with it. */
   preview: ShownPreview | null;
   onRowMenu: (card: LayerCardRef, name: string, event: ReactMouseEvent<Element>) => void;
@@ -473,7 +474,11 @@ export function DesktopTranscriptionLayerRows(props: {
                           : undefined
                       }
                     >
-                      <TimelineAnnotationItem
+                      <DesktopDraftCard
+                        draftKey={key}
+                        source={
+                          selected && sameCard(props.editing, card) ? props.draftSource : undefined
+                        }
                         textFlow={props.textLayout ? 'wrap' : undefined}
                         key={unit.id}
                         editorDisabled={props.bodyDisabled === true}

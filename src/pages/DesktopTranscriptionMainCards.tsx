@@ -9,7 +9,7 @@ import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaControll
 import { useRef, type ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
-import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
+import { DesktopDraftCard } from './DesktopDraftCard';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import {
   mainAnnotationStyle,
@@ -51,6 +51,7 @@ export function DesktopTranscriptionMainCards({
     | 'timeWindow'
     | 'selectedUnitIds'
     | 'bodyDraft'
+    | 'draftSource'
     | 'layerId'
     | 'layers'
     | 'zoomPxPerSec'
@@ -131,7 +132,9 @@ export function DesktopTranscriptionMainCards({
                   : undefined
               }
             >
-              <TimelineAnnotationItem
+              <DesktopDraftCard
+                draftKey={keyOf(unit.id)}
+                source={active ? props.draftSource : undefined}
                 textFlow={textLayout ? 'wrap' : undefined}
                 editorDisabled={props.bodyDisabled === true}
                 key={unit.id}

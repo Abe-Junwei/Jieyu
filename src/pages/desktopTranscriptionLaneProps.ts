@@ -46,6 +46,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   selectedUnitId: string | null;
   selectedUnitIds: readonly string[];
   bodyDraft: { unitId: string; text: string } | null;
+  draftSource?: import('../desktop/useDesktopDraftChannel').DraftTextSource | undefined;
   onEditBody: (
     unitId: string,
     text: string,

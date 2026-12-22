@@ -1,3 +1,4 @@
+import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
 import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -49,7 +50,9 @@ export function DesktopTranscriptionFeedback(props: {
       />
     ) : null;
 
-  const status = draft.saving
+  const pending = useDraftSelector(draft.source, () => draft.pending);
+  const saving = useDraftSelector(draft.source, () => draft.saving);
+  const status = saving
     ? 'saving'
     : draft.conflict
       ? 'conflict'
@@ -57,7 +60,7 @@ export function DesktopTranscriptionFeedback(props: {
         ? 'unknown'
         : outcome === 'refresh-failed'
           ? outcome
-          : draft.pending
+          : pending
             ? (outcome ?? 'pending')
             : 'saved';
   return (
@@ -84,7 +87,7 @@ export function DesktopTranscriptionFeedback(props: {
         <DesktopDraftLeaveDialog
           failed={draft.prompt.failed}
           unknown={draft.unknown}
-          saving={draft.saving}
+          saving={saving}
           canRetry={draft.canRetry}
           onRetry={draft.retry}
           onDiscard={draft.discard}

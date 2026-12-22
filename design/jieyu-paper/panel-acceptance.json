@@ -1317,18 +1317,18 @@
     "error": "模拟旧基线草稿，复验冲突与放弃草稿"
   },
   {
-    "capturedAt": "2026-12-22T01:29:59.745Z",
+    "capturedAt": "2026-12-22T09:07:44.920Z",
     "scope": "conversion-delete-shared",
     "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "4a054275f1906181"
+      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "b5d36691f5ef0471"
     },
     "light": {
-      "image": "8ef3d0fa09d355fd",
+      "image": "1201f291caaea250",
       "focused": 2
     },
     "dark": {
-      "image": "8d4e47256ba47f1a",
+      "image": "08ad581d2300bc86",
       "focused": 2
     },
     "keyboard": "亮暗检查删除与取消焦点环。删除后用键盘撤销，原层和共享写法按原语段读回。",
@@ -2361,9 +2361,9 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-22T05:10:10.383Z",
+    "capturedAt": "2026-12-22T09:07:50.619Z",
     "light": {
-      "image": "209200c6e9d63c81",
+      "image": "c7088e03b5c374ce",
       "focused": 3
     },
     "dark": {
@@ -2374,7 +2374,7 @@
       "src/styles/pages/desktop-operation-history.css": "0996c40147c54eb4",
       "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
       "src/pages/DesktopOperationHistoryPanel.tsx": "7b0cdb9e566e20cf",
-      "src/pages/DesktopTranscriptionFeedback.tsx": "240a3a2daa031f74",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "e6ce4fa18b7c34ca",
       "src/pages/DesktopHistoryRows.tsx": "dbf806fd070a3be6"
     },
     "keyboard": "中英文用方向键、Home、End 浏览，当前位置不动。Enter 和空格跳回，Esc 关闭后返回入口。大字号长列表可滚动至两端。等待更新期间禁用关闭和重复操作。",
@@ -6442,17 +6442,17 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T05:33:58.131Z",
+    "capturedAt": "2026-12-22T09:07:57.458Z",
     "light": {
-      "image": "37174eecde59773b",
+      "image": "75e8f5fb304d7ee8",
       "focused": 1
     },
     "dark": {
-      "image": "4db852f739136437",
+      "image": "b4320edd2422bf39",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "2eb01532b7887815"
+      "src/pages/DesktopTranscriptionLane.tsx": "8ec59dcdc616b0d3"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。",
@@ -8150,17 +8150,17 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T05:33:58.131Z",
+    "capturedAt": "2026-12-22T09:07:57.458Z",
     "light": {
-      "image": "37174eecde59773b",
+      "image": "75e8f5fb304d7ee8",
       "focused": 1
     },
     "dark": {
-      "image": "4db852f739136437",
+      "image": "b4320edd2422bf39",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9bfa3a1806b0b53e"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "2fb15f755b7041bb"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。"

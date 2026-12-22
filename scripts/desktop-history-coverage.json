@@ -9094,6 +9094,30 @@
       "count": 1,
       "cases": ["history.readSummary|release|desktop:close-project-session"]
     },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.{ draftRef, show, notifySaving, source }|domain-call:useDesktopDraftChannel": {
+      "count": 1,
+      "cases": ["units.putTextDraft|pending|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.actions.resolveConflict.basis|sql:prepare:d39ce856619e": {
+      "count": 1,
+      "cases": ["units.updateText|grouped|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.actions.persistForStructure|domain-call:persistStructuralDraft": {
+      "count": 1,
+      "cases": ["units.putTextDraft|pending|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.actions.edit.replacement|domain-call:nativeTextReplacement": {
+      "count": 1,
+      "cases": ["units.updateText|grouped|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.actions.restore.basis|domain-call:storedTextBasis": {
+      "count": 1,
+      "cases": ["units.readTextDraft|draft|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard|domain-call:useDraftCommands": {
+      "count": 1,
+      "cases": ["units.updateText|grouped|desktop:call"]
+    },
     "src/desktop/projectClose.ts#requestProjectClose.session|domain-call:readOpenProjectSession": {
       "count": 1,
       "cases": ["history.readSummary|inspect|desktop:inspect-project-close"]

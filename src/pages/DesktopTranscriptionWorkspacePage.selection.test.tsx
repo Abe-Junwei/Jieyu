@@ -586,32 +586,47 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     });
   });
 
-  it('saves when an IME composition ends and holds the leave dialog while it is open', async () => {
-    renderWorkspace();
-    fireEvent.click(screen.getByText('alpha'));
-    fireEvent.click(screen.getByText('alpha'));
-    const input = await waitFor(bodyInput);
-    fireEvent.compositionStart(input);
-    fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
-    fireEvent.click(screen.getByText('beta'));
-    expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
-    expect(saveText).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
-    await waitFor(() => expect(document.activeElement).toBe(input));
-    fireEvent.change(input, { target: { value: '你' }, isComposing: true });
-    fireEvent.compositionEnd(input);
-    await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith(
-        'u-a',
-        '你',
-        expect.any(String),
-        'layer-1',
-        undefined,
-        true,
-        expect.objectContaining({ groupId: expect.any(String) }),
-      );
-    });
-  });
+  it.each([false, true])(
+    'saves on IME confirmation and guards leave (local draft %s)',
+    async (local) => {
+      const flags = featureFlags as { desktopLocalDraftEnabled: boolean };
+      const prior = flags.desktopLocalDraftEnabled;
+      flags.desktopLocalDraftEnabled = local;
+      try {
+        renderWorkspace();
+        fireEvent.click(screen.getByText('alpha'));
+        fireEvent.click(screen.getByText('alpha'));
+        const input = await waitFor(bodyInput);
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: 'n' }, isComposing: true });
+        expect(bodyInput()).toBe(input);
+        expect(input.value).toBe('n');
+        fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
+        expect(bodyInput()).toBe(input);
+        expect(input.value).toBe('ni');
+        fireEvent.click(screen.getByText('beta'));
+        expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
+        expect(saveText).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
+        await waitFor(() => expect(document.activeElement).toBe(input));
+        fireEvent.change(input, { target: { value: '你' }, isComposing: true });
+        fireEvent.compositionEnd(input);
+        await waitFor(() => {
+          expect(saveText).toHaveBeenCalledWith(
+            'u-a',
+            '你',
+            expect.any(String),
+            'layer-1',
+            undefined,
+            true,
+            expect.objectContaining({ groupId: expect.any(String) }),
+          );
+        });
+      } finally {
+        flags.desktopLocalDraftEnabled = prior;
+      }
+    },
+  );
 
   it('edits a linked layer row’s own text and guards switching away from it', async () => {
     readState.model = {

@@ -2,6 +2,7 @@ import type { UnitTextBasis } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef } from 'react';
 import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
 import { useToast } from '../contexts/ToastContext';
+import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
 import { layerTextStore, splitTextKey, textKey } from './desktopTranscriptionTextKey';
@@ -14,6 +15,7 @@ export function useDesktopWorkspaceTextDraft(
   paired: boolean,
   locale: Locale,
   host: DesktopReadHost | null,
+  local: boolean,
 ) {
   const toast = useToast();
   const opening = useRef(0);
@@ -77,6 +79,7 @@ export function useDesktopWorkspaceTextDraft(
     store.store,
     navigationGate,
     paired,
+    local,
   );
   latest.current = draft;
   useEffect(() => {
@@ -142,7 +145,9 @@ export function useDesktopWorkspaceTextDraft(
       return false;
     }
   }
-  return { draft, textSave, openBody };
+  // A prior failure only belongs to the exact text that was submitted.
+  const outcome = useDraftSelector(draft.source, () => textSave.outcome(draft.draft));
+  return { draft, outcome, openBody };
 }
 
 /** Selection previews are disposable. A split or undo can replace the ID before IPC returns. */

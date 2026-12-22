@@ -125,21 +125,6 @@ function DesktopTranscriptionWorkspace() {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const { draft, textSave, openBody } = useDesktopWorkspaceTextDraft(
-    read,
-    oralGate,
-    paired,
-    locale,
-    host,
-  );
-  const timing = useDesktopTranscriptionTiming(
-    locale,
-    { ...read, scopeKey: viewScope },
-    host?.desktopCall,
-    (go) => filter.leaveRef.current(go),
-  );
-  const shownUnits = viewModel?.units;
-  const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const {
     hasAudio: hasMedia,
     recordingLinked,
@@ -154,6 +139,26 @@ function DesktopTranscriptionWorkspace() {
     !videoOnly &&
     featureFlags.desktopTranscriptionUntimedEnabled &&
     hasUntimedLayerUnit(viewModel?.layers);
+  const { draft, outcome, openBody } = useDesktopWorkspaceTextDraft(
+    read,
+    oralGate,
+    paired,
+    locale,
+    host,
+    featureFlags.desktopLocalDraftEnabled &&
+      hasMedia &&
+      !videoOnly &&
+      !paired &&
+      !hasUntimedLayerUnit(viewModel?.layers),
+  );
+  const timing = useDesktopTranscriptionTiming(
+    locale,
+    { ...read, scopeKey: viewScope },
+    host?.desktopCall,
+    (go) => filter.leaveRef.current(go),
+  );
+  const shownUnits = viewModel?.units;
+  const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const selection = useDesktopTranscriptionSelectionController(
     locate?.unitId ?? null,
     transcriptionSelectionScope(read.sessionId, viewModel),
@@ -616,6 +621,7 @@ function DesktopTranscriptionWorkspace() {
                 selectedUnitId={selection.selectedUnitId}
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
+                draftSource={draft.source}
                 editRequest={untimed.editRequest}
                 finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
@@ -733,7 +739,7 @@ function DesktopTranscriptionWorkspace() {
           if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
             filter.leaveRef.current(() => historyGate.current?.(show));
         }}
-        outcome={textSave.outcome(draft.draft)}
+        outcome={outcome}
         manuscriptId={viewModel?.manuscriptId ?? null}
         index={statusUnits.findIndex((unit) => unit.id === selection.selectedUnitId) + 1}
         total={statusUnits.length}
