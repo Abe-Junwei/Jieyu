@@ -4161,6 +4161,14 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call"]
     },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.restoreTextRevision|sql:prepare:38e7f8091d13": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.insert|sql:prepare:0196db1c8ea7": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|commit:run": {
       "count": 6,
       "cases": ["assets.patch|shared|desktop:call", "exchange.importFile|annotation|desktop:call"]

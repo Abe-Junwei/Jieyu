@@ -62,9 +62,17 @@ export function insertProjectPayload(
   const write = db.transaction(() => {
     db.exec('PRAGMA defer_foreign_keys = ON');
     const deferred: Array<{ table: string; row: Row }> = [];
+    const countRole = db.prepare(
+      'SELECT COUNT(*) AS n FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?',
+    );
     for (const name of order) {
+      const rows = tables[name] ?? [];
+      if (rows.length === 0) continue;
       const cols = projectColumnNames(db, name);
-      for (const row of tables[name] ?? []) {
+      const insert = db.prepare(
+        `INSERT INTO ${name} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      );
+      for (const row of rows) {
         if (
           Object.keys(row).length !== cols.length ||
           cols.some((col) => !Object.prototype.hasOwnProperty.call(row, col))
@@ -111,11 +119,7 @@ export function insertProjectPayload(
           ) {
             throw new Error('desktop package is unreadable');
           }
-          const existing = db
-            .prepare(
-              'SELECT COUNT(*) AS n FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?',
-            )
-            .get(unitId, layerId, role) as { n: number };
+          const existing = countRole.get(unitId, layerId, role) as { n: number };
           if (existing.n !== 0) throw new Error('unit text role is duplicated');
         }
         if (name === 'manuscripts' || name === 'media' || name === 'project_assets') {
@@ -123,12 +127,11 @@ export function insertProjectPayload(
           deferred.push({ table: name, row });
           for (const col of DEFERRED_COLUMNS) storing[col] = null;
         }
-        const sql = `INSERT INTO ${name} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
-        db.prepare(sql).run(...cols.map((col) => storing[col]));
+        insert.run(...cols.map((col) => storing[col]));
       }
     }
-    for (const row of tables.unit_texts ?? [])
-      db.prepare('UPDATE unit_texts SET form_revision=? WHERE id=?').run(row.form_revision, row.id);
+    const restoreTextRevision = db.prepare('UPDATE unit_texts SET form_revision=? WHERE id=?');
+    for (const row of tables.unit_texts ?? []) restoreTextRevision.run(row.form_revision, row.id);
     db.prepare('UPDATE project SET form_revision=? WHERE id=?').run(revision, project!.id);
     const restoreAssetRevision = db.prepare(
       'UPDATE project_assets SET metadata_revision=? WHERE id=?',
