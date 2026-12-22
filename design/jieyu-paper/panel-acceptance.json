@@ -771,18 +771,18 @@
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T20:02:35.037Z",
+    "capturedAt": "2026-12-22T03:47:50.912Z",
     "light": {
-      "image": "df20f48b42c25872",
+      "image": "81e743ba25c3e0cf",
       "focused": 8
     },
     "dark": {
-      "image": "345b61b9b999cb5f",
+      "image": "728c227c5caaa1ae",
       "focused": 8
     },
     "files": {
       "src/pages/DesktopNoAudioState.tsx": "cbd1a9aa2231074f",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "fb0b975ae9f3e2ff"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "9beea8f37fd98912"
     },
     "keyboard": "导入与新建转写稿保持键盘可达。",
     "error": "无纯文本入口时仅提示导入录音，读入失败不显示空态。",
@@ -921,7 +921,7 @@
       {
         "scope": "ink-transcription",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:11.570Z",
+        "capturedAt": "2026-12-22T03:47:50.663Z",
         "light": {
           "image": "ebf75213381168a2",
           "focused": 8
@@ -8873,7 +8873,7 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T16:12:24.412Z",
+    "capturedAt": "2026-12-22T03:47:58.129Z",
     "light": {
       "image": "29148ade2f7dfd93",
       "focused": 3
@@ -8884,7 +8884,7 @@
     },
     "files": {
       "src/styles/pages/desktop-operation-history.css": "297875b860ad0dae",
-      "src/pages/DesktopHistoryEntry.tsx": "e25a32a95fc69544",
+      "src/pages/DesktopHistoryEntry.tsx": "039d7b2d5d622072",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
       "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
@@ -8909,7 +8909,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -8935,7 +8935,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -9201,7 +9201,7 @@
   {
     "scope": "history-tx-receipt",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T14:53:32.653Z",
+    "capturedAt": "2026-12-22T03:47:57.465Z",
     "light": {
       "image": "0f505ea25b95650d",
       "focused": 1
@@ -9211,7 +9211,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/useTranscriptionHistory.tsx": "4c616636baec813f"
+      "src/pages/useTranscriptionHistory.tsx": "9a5ef38c21d9f666"
     },
     "keyboard": "核实按钮可从键盘聚焦，期间快捷键不穿透。重新读取后可正常重做。",
     "error": "丢失转写撤销答复与首次查证答复，再次核实只查原请求，栈状态不变。",

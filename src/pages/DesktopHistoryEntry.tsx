@@ -15,10 +15,11 @@ type Props = HistoryProps & {
   blockUndo?: boolean;
   disabled?: boolean;
   version: unknown;
+  notesVersion?: unknown;
   step: (action: Direction, scope: HistoryScope) => void | Promise<void>;
 };
 
-function useAvailableSteps({ host, sessionId, scopeId, version, disabled }: Props) {
+function useAvailableSteps({ host, sessionId, scopeId, version, notesVersion, disabled }: Props) {
   const [state, setState] = useState<{ scope: HistoryScope; undo: boolean; redo: boolean }>();
   const call = host.desktopCall;
   useEffect(() => {
@@ -57,7 +58,7 @@ function useAvailableSteps({ host, sessionId, scopeId, version, disabled }: Prop
       unsubscribe();
       window.removeEventListener('focus', changed);
     };
-  }, [sessionId, scopeId, call, version, disabled]);
+  }, [sessionId, scopeId, call, version, notesVersion, disabled]);
   return state?.scope === scopeId ? state : undefined;
 }
 

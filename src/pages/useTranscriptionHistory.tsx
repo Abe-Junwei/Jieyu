@@ -29,16 +29,18 @@ export function useTranscriptionHistory({
   playback,
   leave,
   disabled,
+  saving = false,
   blockUndo,
 }: {
   read: Pick<
     ReturnType<typeof useDesktopProjectReadController>,
     'sessionId' | 'model' | 'historyManuscriptId' | 'refresh'
-  >;
+  > & { notes?: unknown };
   host: DesktopReadHost | null;
   playback: { isPlaying: boolean; togglePlayback: () => void };
   leave: (go: () => void) => void;
   disabled: boolean;
+  saving?: boolean;
   blockUndo: boolean;
 }) {
   const locale = useLocale();
@@ -54,7 +56,15 @@ export function useTranscriptionHistory({
   const sessionId = read.sessionId;
   const manuscriptId = read.model?.manuscriptId ?? read.historyManuscriptId;
   const issue = recovery?.sessionId === sessionId ? recovery : null;
-  const active = useLatest({ sessionId, manuscriptId, disabled, issue, blockUndo, playback });
+  const active = useLatest({
+    sessionId,
+    manuscriptId,
+    disabled,
+    saving,
+    issue,
+    blockUndo,
+    playback,
+  });
   useLayoutEffect(
     () => () => {
       generation.current++;
@@ -133,23 +143,37 @@ export function useTranscriptionHistory({
     }
   };
   // Both keyboard and toolbar wait for the same editor, point label and time-field guards.
+  // A successful leave can resolve before React commits the enabled toolbar.
+  const resume = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (saving) return;
+    const run = resume.current;
+    resume.current = null;
+    run?.();
+  }, [saving]);
   const prepare = (go: (apply: Apply) => void, action?: Direction) => {
     const canRun = () =>
       !pending.current &&
+      !active.current.saving &&
       !active.current.disabled &&
       !active.current.issue &&
       !(action === 'undo' && active.current.blockUndo) &&
       !document.querySelector('[role="dialog"],[role="alertdialog"]');
     if (!canRun()) return;
     const ticket = ++generation.current;
-    leave(() => {
-      if (ticket !== generation.current) return;
+    const proceed = () => {
+      if (ticket !== generation.current || !canRun()) return;
       gate.current?.((apply) => {
         if (ticket !== generation.current || !canRun()) return;
         const player = active.current.playback;
         if (player.isPlaying) player.togglePlayback();
         go(apply);
       });
+    };
+    leave(() => {
+      if (ticket !== generation.current) return;
+      if (active.current.saving) resume.current = proceed;
+      else proceed();
     });
   };
   const step = (action: Direction) => {
@@ -162,7 +186,7 @@ export function useTranscriptionHistory({
   const latestStep = useLatest(step);
   const shortcut = (action: Direction) => {
     if (afterCommit.current) {
-      if (!disabled && !issue && !(blockUndo && action === 'undo'))
+      if (!disabled && !saving && !issue && !(blockUndo && action === 'undo'))
         afterCommit.current.next ??= action;
       return;
     }
@@ -175,7 +199,8 @@ export function useTranscriptionHistory({
         host={host}
         sessionId={sessionId}
         scopeId={`manuscript/${manuscriptId}`}
-        disabled={disabled || busy || !!issue}
+        notesVersion={read.notes}
+        disabled={saving || disabled || busy || !!issue}
         version={read.model}
         blockUndo={blockUndo}
         prepare={prepare}
