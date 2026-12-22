@@ -32,13 +32,20 @@ export function MaterialQuickPerson({
     <ModalPanel
       isOpen
       hideCloseButton
+      className="desktop-creation-dialog"
+      titleClassName="creation-dialog-title"
+      headerClassName="creation-dialog-header"
+      bodyClassName="creation-dialog-body"
+      footerClassName="creation-dialog-footer"
       containerRef={root}
       title={t(locale, 'app.participant.create')}
       onClose={close}
       closeLabel={t(locale, 'app.dashboard.close')}
       footer={
         <>
-          <PanelButton onClick={close}>{t(locale, 'app.dashboard.cancel')}</PanelButton>
+          <PanelButton variant="ghost" onClick={close}>
+            {t(locale, 'app.dashboard.cancel')}
+          </PanelButton>
           <PanelButton
             variant="primary"
             onClick={() => {

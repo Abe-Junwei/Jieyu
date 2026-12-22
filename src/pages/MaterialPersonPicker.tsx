@@ -29,13 +29,23 @@ export function MaterialPersonPicker({
     <ModalPanel
       isOpen
       hideCloseButton
+      className="desktop-creation-dialog"
+      titleClassName="creation-dialog-title"
+      headerClassName="creation-dialog-header"
+      bodyClassName="creation-dialog-body"
+      footerClassName="creation-dialog-footer"
       title={title}
       onClose={close}
       closeLabel={t(locale, 'app.dashboard.close')}
       footer={
-        <PanelButton variant="ghost" onClick={close}>
-          {t(locale, 'app.dashboard.cancel')}
-        </PanelButton>
+        <>
+          <PanelButton variant="ghost" onClick={close}>
+            {t(locale, 'app.dashboard.cancel')}
+          </PanelButton>
+          <PanelButton variant="primary" onClick={() => create(query.trim())}>
+            {t(locale, 'app.participant.create')}
+          </PanelButton>
+        </>
       }
     >
       <FormField label={t(locale, 'app.material.lookup')} htmlFor={id}>
@@ -100,11 +110,6 @@ export function MaterialPersonPicker({
           <span role="status">{t(locale, 'app.material.noMatch')}</span>
         )}
       </FormField>
-      <div>
-        <PanelButton variant="subtle" icon="Plus" onClick={() => create(query.trim())}>
-          {t(locale, 'app.participant.create')}
-        </PanelButton>
-      </div>
     </ModalPanel>
   );
 }

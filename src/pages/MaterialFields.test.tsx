@@ -257,3 +257,23 @@ it('searches only displayed identities and can restore a removed draft with a cu
   fireEvent.click(screen.getByRole('button', { name: /Keep.*P02/ }));
   expect(f.read()).toEqual(before);
 });
+
+it('keeps Cancel and New participant together in the footer with and without matches', async () => {
+  const f = await fixture();
+  fireEvent.click(button('Add participant'));
+  const field = await screen.findByRole('combobox', { name: 'Find a project participant' });
+  const picker = field.closest('[role="dialog"]')!;
+  const actions = () => Array.from(picker.querySelectorAll('.dialog-footer button'));
+  expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+  for (const value of ['', 'No matching alias']) {
+    fireEvent.change(field, { target: { value } });
+    expect(actions()).toEqual([button('Cancel'), button('New participant')]);
+    expect(actions()[0]).toHaveClass('panel-button--ghost');
+    expect(actions()[1]).toHaveClass('panel-button--primary');
+    expect(picker.querySelector('.dialog-body button')).toBeNull();
+  }
+  expect(screen.queryByRole('option')).toBeNull();
+  fireEvent.click(button('Cancel'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(f.read()).toBeUndefined();
+});

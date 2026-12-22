@@ -492,6 +492,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(fields.locator(':scope > details').first()).toHaveJSProperty('open', true);
         await fields.getByRole('button', { name: 'Add participant' }).press('Enter');
         const picker = page.getByRole('dialog', { name: 'Add participant' });
+        const footer = picker.locator('.dialog-footer');
+        const cancelPerson = footer.getByRole('button', { name: 'Cancel' });
+        const createPerson = footer.getByRole('button', { name: 'New participant' });
+        await expect(cancelPerson).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        await expect(createPerson).toHaveClass(/panel-button--primary/);
+        const cancelBox = (await cancelPerson.boundingBox())!;
+        const createBox = (await createPerson.boundingBox())!;
+        expect(createBox.y).toBe(cancelBox.y);
+        expect(createBox.x - cancelBox.x - cancelBox.width).toBeCloseTo(8);
         await capturePanelThemes(picker, 'material-person-picker');
         await picker.getByRole('button', { name: 'New participant' }).click();
         const quick = page.getByRole('dialog', { name: 'New participant' });
