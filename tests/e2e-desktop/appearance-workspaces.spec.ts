@@ -84,7 +84,7 @@ for (const palette of ['qing', 'ink'] as const) {
       const settings = page.getByRole('button', { name: /^(设置|Settings)$/, exact: true });
       await settings.click();
       await page.locator('.desktop-palette input[value="' + palette + '"]').check();
-      await page.getByRole('tab', { name: /^(备份|Backup)$/, exact: true }).click();
+      await page.getByRole('tab', { name: /^(备份|Backups)$/, exact: true }).click();
       await pair(page, 'settings-backup');
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);

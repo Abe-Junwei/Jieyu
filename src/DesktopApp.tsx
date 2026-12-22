@@ -1,11 +1,28 @@
+import {
+  retryViewPreferences,
+  subscribeViewFailures,
+  viewSaveFailed,
+} from './pages/desktopViewPreferences';
+import { PanelButton } from './components/ui/PanelButton';
+import { useNavigate } from 'react-router-dom';
+
 import { QingEmptyContext } from './components/QingEmpty';
 import './styles/pages/desktop-help-updates.css';
 import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesController';
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
 import { HELP_HOST_ATTRIBUTE } from './pages/helpViewState';
 import { useHelpViewLayout } from './pages/useHelpViewLayout';
-import { lazy, Suspense, useMemo, useState, type SyntheticEvent } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  lazy,
+  Suspense,
+  useSyncExternalStore,
+  useRef,
+  useEffect,
+  useMemo,
+  useState,
+  type SyntheticEvent,
+} from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { featureFlags } from './ai/config/featureFlags';
 import { ToastProvider } from './contexts/ToastContext';
 import { AppGlobalToastHost } from './components/AppGlobalToastHost';
@@ -22,14 +39,10 @@ import { AssetPanelProvider, type AssetPanelContextValue } from './contexts/Asse
 import { LocaleProvider, t } from './i18n';
 import { JIEYU_ICON_NAV } from './utils/jieyuIcon';
 import { DesktopSettingsDialog } from './pages/DesktopSettingsDialog';
+import { DesktopPrimaryRail } from './pages/DesktopPrimaryRail';
 import { DesktopRailSubnavSlotContext } from './pages/DesktopRailSubnav';
 import { DesktopShellSidePane } from './pages/DesktopShellSidePane';
-import {
-  activeDesktopNav,
-  desktopPrimaryNav,
-  desktopSecondaryNav,
-  resolveDesktopNavTo,
-} from './pages/desktopShellNav';
+import { activeDesktopNav, desktopPrimaryNav, desktopSecondaryNav } from './pages/desktopShellNav';
 import { useDesktopShellPreferences } from './pages/useDesktopShellPreferences';
 import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
 
@@ -72,10 +85,26 @@ function DesktopNotFound({
 
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
+  const layoutUnsaved = useSyncExternalStore(subscribeViewFailures, viewSaveFailed);
   const [railSubnavSlot, setRailSubnavSlot] = useState<HTMLDivElement | null>(null);
   const help = useDesktopHelpController(prefs.locale);
   const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   const pane = useDesktopShellSidePane();
+  const navigate = useNavigate();
+  const settingsTrigger = useRef<HTMLButtonElement>(null);
+  const { openBackups } = prefs;
+  useEffect(() => {
+    const { pathname, search, hash } = pane.location;
+    const params = new URLSearchParams(search);
+    if (!isDesktopFolderHomePath(pathname) || params.get('center') !== 'backups') return;
+    params.delete('center');
+    void navigate(
+      { pathname, search: params.toString(), hash },
+      { replace: true, state: pane.location.state },
+    );
+    settingsTrigger.current?.focus();
+    openBackups();
+  }, [navigate, openBackups, pane.location]);
   const onRailClickCapture = useHelpViewLayout(help.active, help.close, pane.location.pathname);
   const primaryNav = desktopPrimaryNav(prefs.locale);
   const secondaryNav = desktopSecondaryNav(prefs.locale);
@@ -103,6 +132,14 @@ export function DesktopApp() {
                 {updates.persistenceFailed ? (
                   <p role="status">{t(prefs.locale, 'app.help.updateStorageFailed')}</p>
                 ) : null}
+                {layoutUnsaved && (
+                  <div role="alert">
+                    {t(prefs.locale, 'app.desktopRead.layoutUnsaved')}{' '}
+                    <PanelButton size="compact" onClick={retryViewPreferences}>
+                      {t(prefs.locale, 'app.dashboard.retry')}
+                    </PanelButton>
+                  </div>
+                )}
                 <WorkspaceReturnBanner locale={prefs.locale} />
               </div>
               <div ref={pane.shellBodyRef} className="app-shell-body">
@@ -139,39 +176,12 @@ export function DesktopApp() {
                       </button>
                     </IconTipTrigger>
                   ) : null}
-                  <nav
-                    className="app-left-rail-group app-left-rail-primary"
-                    aria-label={t(prefs.locale, 'app.navGroup.core')}
-                  >
-                    {primaryNav.map((item) => {
-                      const link = (
-                        <IconTipTrigger key={item.to} label={item.label} corner>
-                          <NavLink
-                            to={resolveDesktopNavTo(item.to)}
-                            end={item.to === '/'}
-                            className={({ isActive }) =>
-                              isActive ? 'left-rail-btn left-rail-btn-active' : 'left-rail-btn'
-                            }
-                            aria-label={item.label}
-                          >
-                            <JieyuIcon name={item.icon} aria-hidden className={JIEYU_ICON_NAV} />
-                            <span>{item.label}</span>
-                          </NavLink>
-                        </IconTipTrigger>
-                      );
-                      const path = pane.location.pathname;
-                      const current =
-                        item.to === '/'
-                          ? path === '/'
-                          : path === item.to || path.startsWith(`${item.to}/`);
-                      return (
-                        <div key={item.to} className="desktop-rail-subnav-host">
-                          {link}
-                          <div data-route={item.to} ref={current ? setRailSubnavSlot : undefined} />
-                        </div>
-                      );
-                    })}
-                  </nav>
+                  <DesktopPrimaryRail
+                    items={primaryNav}
+                    path={pane.location.pathname}
+                    locale={prefs.locale}
+                    setSlot={setRailSubnavSlot}
+                  />
                   <div
                     className="app-left-rail-footer"
                     aria-label={t(prefs.locale, 'app.leftRail.aria.footer')}
@@ -219,6 +229,7 @@ export function DesktopApp() {
                         type="button"
                         className="left-rail-btn left-rail-btn-utility"
                         aria-label={t(prefs.locale, 'transcription.voiceWidget.settings.button')}
+                        ref={settingsTrigger}
                         onClick={prefs.openSettings}
                       >
                         <JieyuIcon name="Settings" aria-hidden className={JIEYU_ICON_NAV} />
@@ -401,6 +412,8 @@ export function DesktopApp() {
               {import.meta.env.DEV ? <DevErrorAggregationPanel /> : null}
               <AppGlobalToastHost />
               <DesktopSettingsDialog
+                key={prefs.initialTab}
+                initialTab={prefs.initialTab}
                 isOpen={prefs.isSettingsOpen}
                 onClose={prefs.closeSettings}
                 locale={prefs.locale}
@@ -408,6 +421,7 @@ export function DesktopApp() {
                 themeMode={prefs.themeMode}
                 onThemeChange={prefs.setThemeMode}
                 onLocaleChange={prefs.handleLocaleChange}
+                fontSaved={prefs.fontSaved}
                 fontScale={prefs.uiFontScale}
                 fontScaleMode={prefs.uiFontScaleMode}
                 onFontScaleChange={prefs.handleFontScaleChange}

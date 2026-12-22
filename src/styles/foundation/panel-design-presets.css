@@ -115,8 +115,8 @@
 
 .panel-design-match,
 .panel-design-match-content {
-  --input-min-height: var(--input-h-sm);
-  --input-padding: 6px 8px;
+  --input-min-height: var(--input-h-md);
+  --input-padding: var(--control-4) var(--control-10);
   --input-border-color: var(--border-control);
   --input-border-radius: var(--radius-sm);
   --input-background: var(--panel-design-surface-color);
@@ -124,8 +124,8 @@
   --input-font-size: var(--panel-typography-body-size);
   --input-line-height: 1.5;
   --textarea-min-height: 44px;
-  --btn-min-height: var(--input-h-sm);
-  --btn-padding: 6px 10px;
+  --btn-min-height: var(--btn-h-md);
+  --btn-padding: var(--control-6) var(--control-12);
   --btn-border-radius: var(--radius-sm);
   --btn-border-color: var(--border-control);
   --btn-background: var(--panel-design-surface-color);

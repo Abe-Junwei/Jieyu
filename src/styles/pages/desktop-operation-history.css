@@ -19,8 +19,8 @@
 .history-tools .icon-btn {
   --icon-btn-border: 0;
   --icon-btn-background: transparent;
-  --icon-btn-height: 28px;
-  --icon-btn-min-width: 28px;
+  --icon-btn-height: var(--control-28);
+  --icon-btn-min-width: var(--control-28);
   --icon-btn-border-radius: 4px;
   --icon-btn-hover-background: var(--gray-4);
 }
@@ -37,8 +37,8 @@
 .desktop-history .desktop-history-header {
   flex-shrink: 0;
   padding: 23px 23px 0;
-  --icon-btn-height: 28px;
-  --icon-btn-min-width: 28px;
+  --icon-btn-height: var(--control-28);
+  --icon-btn-min-width: var(--control-28);
   --icon-btn-color: var(--text-primary);
 }
 .desktop-history .desktop-history-title {
@@ -64,7 +64,7 @@
 .desktop-history-scope {
   flex-shrink: 0;
   --input-font-size: var(--type-body-reg-size);
-  --input-padding: 4px 12px;
+  --input-padding: var(--control-4) var(--control-12);
   --input-line-height: var(--type-body-reg-line);
   flex-direction: row;
   gap: 8px;

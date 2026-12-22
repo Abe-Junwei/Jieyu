@@ -23,13 +23,13 @@ it.each(['ink', 'qing'] as Appearance[])(
     const value = () => style.getPropertyValue('--ui-font-scale');
     style.setProperty('--ui-font-scale', '1.05');
     const { result, unmount } = renderHook(useDesktopShellPreferences);
-    expect(value()).toBe('1.05');
+    expect(value()).toBe(String(result.current.uiFontScale));
     act(() => result.current.handleFontScaleChange(1.4));
     expect(value()).toBe('1.4');
     act(() => result.current.appearanceControl.select(appearance === 'ink' ? 'qing' : 'ink'));
     expect(value()).toBe('1.4');
     act(() => result.current.handleFontScaleModeChange('auto'));
-    expect(value()).toBe('1.05');
+    expect(value()).toBe(String(result.current.uiFontScale));
     act(() => result.current.handleFontScaleChange(1.25));
     expect(value()).toBe('1.25');
     unmount();
@@ -61,4 +61,31 @@ it('keeps the last language choice after a slower dictionary finishes and the sh
   await act(() => reopened.result.current.handleLocaleChange('en-US'));
   expect(reopened.result.current.locale).toBe('en-US');
   expect(i18n.getStoredLocalePreference()).toBe('en-US');
+});
+
+it('keeps the effective size after a failed write and can retry both preferences', async () => {
+  i18n.setStoredLocalePreference('en-US');
+  const shell = renderHook(useDesktopShellPreferences);
+  act(() => shell.result.current.handleFontScaleChange(1));
+  const deny = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
+  act(() => shell.result.current.handleFontScaleChange(1.4));
+  expect(shell.result.current.fontSaved).toBe(false);
+  expect(shell.result.current.uiFontScale).toBe(1.4);
+  await act(async () => {
+    await expect(shell.result.current.handleLocaleChange('zh-CN')).rejects.toThrow('not saved');
+  });
+  expect(shell.result.current.locale).toBe('zh-CN');
+  expect(i18n.getStoredLocalePreference()).not.toBe('zh-CN');
+  deny.mockRestore();
+  act(() => shell.result.current.handleFontScaleModeChange('manual'));
+  expect(shell.result.current.fontSaved).toBe(true);
+  await act(() => shell.result.current.handleLocaleChange('zh-CN'));
+  shell.unmount();
+  const reopened = renderHook(useDesktopShellPreferences);
+  expect(reopened.result.current.uiFontScale).toBe(1.4);
+  expect(reopened.result.current.locale).toBe('zh-CN');
+  act(() => reopened.result.current.handleFontScaleModeChange('auto'));
+  expect(reopened.result.current.uiFontScale).toBeGreaterThan(1);
 });

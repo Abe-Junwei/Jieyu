@@ -227,17 +227,17 @@
   );
 
   /* 字号 — 6 档，随设置里的字号缩放（ADR-0104）。最小 12px，旧 --font-size-* 指向这里。 */
-  --type-main-h-size: calc(20px * var(--ui-font-scale, 1));
+  --type-main-h-size: max(12px, calc(20px * var(--ui-font-scale, 1)));
   --type-main-h-line: calc(28px * var(--ui-font-scale, 1));
-  --type-sub-h-size: calc(16px * var(--ui-font-scale, 1));
+  --type-sub-h-size: max(12px, calc(16px * var(--ui-font-scale, 1)));
   --type-sub-h-line: calc(24px * var(--ui-font-scale, 1));
-  --type-body-reg-size: calc(14px * var(--ui-font-scale, 1));
+  --type-body-reg-size: max(12px, calc(14px * var(--ui-font-scale, 1)));
   --type-body-reg-line: calc(22px * var(--ui-font-scale, 1));
-  --type-meta-tool-size: calc(13px * var(--ui-font-scale, 1));
+  --type-meta-tool-size: max(12px, calc(13px * var(--ui-font-scale, 1)));
   --type-meta-tool-line: calc(20px * var(--ui-font-scale, 1));
-  --type-ipa-display-size: calc(16px * var(--ui-font-scale, 1));
+  --type-ipa-display-size: max(12px, calc(16px * var(--ui-font-scale, 1)));
   --type-ipa-display-line: calc(24px * var(--ui-font-scale, 1));
-  --type-code-time-size: calc(12px * var(--ui-font-scale, 1));
+  --type-code-time-size: max(12px, calc(12px * var(--ui-font-scale, 1)));
   --type-code-time-line: calc(18px * var(--ui-font-scale, 1));
 
   --font-size-2xs: var(--type-code-time-size);
@@ -395,24 +395,41 @@
   --z-modal-backdrop: calc(var(--z-modal) - 10);
   --z-modal-topmost: calc(var(--z-modal) + 20);
 
-  --input-h-sm: 30px;
-  --input-h-md: 32px;
-  --input-h-lg: 36px;
-  --input-h-xl: 40px;
+  --ui-control-scale: max(1, var(--ui-font-scale, 1));
+  --control-4: round(nearest, 4px * var(--ui-control-scale), 1px);
+  --control-6: round(nearest, 6px * var(--ui-control-scale), 1px);
+  --control-8: round(nearest, 8px * var(--ui-control-scale), 1px);
+  --control-10: round(nearest, 10px * var(--ui-control-scale), 1px);
+  --control-12: round(nearest, 12px * var(--ui-control-scale), 1px);
+  --control-16: round(nearest, 16px * var(--ui-control-scale), 1px);
+  --control-20: round(nearest, 20px * var(--ui-control-scale), 1px);
+  --control-24: round(nearest, 24px * var(--ui-control-scale), 1px);
+  --control-28: round(nearest, 28px * var(--ui-control-scale), 1px);
+  --control-30: round(nearest, 30px * var(--ui-control-scale), 1px);
+  --control-32: round(nearest, 32px * var(--ui-control-scale), 1px);
+  --control-34: round(nearest, 34px * var(--ui-control-scale), 1px);
+  --control-36: round(nearest, 36px * var(--ui-control-scale), 1px);
+  --control-40: round(nearest, 40px * var(--ui-control-scale), 1px);
+  --control-44: round(nearest, 44px * var(--ui-control-scale), 1px);
+  --input-h-sm: var(--control-30);
+  --input-h-md: var(--control-32);
+  --input-h-lg: var(--control-36);
+  --input-h-xl: var(--control-40);
   --input-h-compact: var(--btn-h-sm);
-  --input-padding-compact: 6px 8px;
-  --input-padding-compact-select: 6px 34px 6px 8px;
+  --input-padding-compact: var(--control-6) var(--control-8);
+  --input-padding-compact-select: var(--control-6) var(--control-34) var(--control-6)
+    var(--control-8);
   --input-padding-micro: 3px 6px;
   --input-line-height-compact: 1.25;
-  --btn-h-sm: 28px;
-  --btn-h-md: 32px;
+  --btn-h-sm: var(--control-28);
+  --btn-h-md: var(--control-32);
   --btn-h-compact: var(--btn-h-sm);
 
   --lane-label-width: 64px;
   /* Timed transcription rows only; layer overrides and text layout stay independent. */
-  --type-tx-row-size: calc(13px * var(--ui-font-scale, 1));
+  --type-tx-row-size: max(12px, calc(13px * var(--ui-font-scale, 1)));
   --type-tx-row-line: calc(18px * var(--ui-font-scale, 1));
-  --type-tx-row-compact-size: calc(12px * var(--ui-font-scale, 1));
+  --type-tx-row-compact-size: max(12px, calc(12px * var(--ui-font-scale, 1)));
   --type-tx-row-compact-line: calc(16px * var(--ui-font-scale, 1));
   --timeline-lane-height: 54px;
 

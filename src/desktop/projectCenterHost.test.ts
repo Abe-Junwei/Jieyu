@@ -1,4 +1,5 @@
 import {
+  readdirSync,
   realpathSync,
   mkdtempSync,
   readFileSync,
@@ -11,7 +12,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import * as catalog from './projectCenterBackups';
 import { openConfiguredFixture } from '../test/desktopConfiguredFixture';
 import { getProjectIdentity } from '../db/desktop/projectIdentity';
 import { deleteManuscript } from '../db/desktop/manuscripts';
@@ -70,8 +72,8 @@ async function setup() {
     async () => choice,
     async (folder) => openPreparedDesktopSession(folder, [folder]),
   );
-  const snapshot = async (): Promise<CenterSnapshot> => {
-    const r = await host.run(1, { action: 'list' });
+  const snapshot = async (scope: 'recycle' | 'backups' = 'recycle'): Promise<CenterSnapshot> => {
+    const r = await host.run(1, { action: 'list', scope });
     if (r.status !== 'listed') throw new Error('no snapshot');
     return r.snapshot;
   };
@@ -145,7 +147,7 @@ it('restores a verified B snapshot to a new directory, owner-binds opening, and 
   if (!a || !b) throw new Error('fixture missing');
   const opened = openPreparedDesktopSession(a.absolutePath, [a.absolutePath]);
   const originals = x.entries.map((e) => readFileSync(join(e.absolutePath, 'project.sqlite')));
-  const item = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+  const item = (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(b))!
     .backups[0]!;
   const destination = join(x.root, 'copy');
   mkdirSync(destination);
@@ -157,12 +159,12 @@ it('restores a verified B snapshot to a new directory, owner-binds opening, and 
   });
   if (restored.status !== 'restored') throw new Error('copy missing');
   expect(liveDesktopSession()?.sessionId).toBe(opened.sessionId);
-  expect((await x.snapshot()).lastRestore).toMatchObject({
+  expect((await x.snapshot('backups')).lastRestore).toMatchObject({
     token: restored.token,
     folder: destination,
     projectKey: centerProjectKey(b),
   });
-  const otherOwner = await x.host.run(2, { action: 'list' });
+  const otherOwner = await x.host.run(2, { action: 'list', scope: 'backups' });
   if (otherOwner.status === 'listed') expect(otherOwner.snapshot.lastRestore).toBeUndefined();
   x.entries.forEach((e, i) =>
     expect(readFileSync(join(e.absolutePath, 'project.sqlite')).equals(originals[i]!)).toBe(true),
@@ -211,7 +213,7 @@ it('retains historical backup locators after verified relocation', async () => {
   renameSync(b.absolutePath, moved);
   x.choose(moved);
   await x.host.run(1, { action: 'relocate', projectKey: centerProjectKey(b) });
-  const rows = (await x.snapshot()).projects;
+  const rows = (await x.snapshot('backups')).projects;
   expect(rows.find((p) => p.key === centerProjectKey({ ...b, absolutePath: moved }))).toMatchObject(
     { status: 'ready', backups: [{ kind: 'backup' }] },
   );
@@ -222,7 +224,7 @@ it('does not list or restore a snapshot carrying another registered project iden
   const x = await setup();
   const [a, b] = x.entries;
   if (!a || !b) throw new Error('fixture missing');
-  const before = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(a))!
+  const before = (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(a))!
     .backups[0]!;
   copyFileSync(
     join(
@@ -236,9 +238,9 @@ it('does not list or restore a snapshot carrying another registered project iden
       '2026-12-05.jym',
     ),
   );
-  expect((await x.snapshot()).projects.find((p) => p.key === centerProjectKey(a))!.backups).toEqual(
-    [],
-  );
+  expect(
+    (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(a))!.backups,
+  ).toEqual([]);
   await expect(
     x.host.run(1, {
       action: 'restore-backup',
@@ -251,7 +253,7 @@ it('does not list or restore a snapshot carrying another registered project iden
 it('rejects a nonempty restore target before writing and allows a corrected target', async () => {
   const x = await setup();
   const b = x.entries[1]!;
-  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+  const backup = (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(b))!
     .backups[0]!;
   const occupied = join(x.root, 'occupied');
   mkdirSync(occupied);
@@ -269,7 +271,12 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
     folder: occupied,
   });
   expect(readFileSync(join(occupied, 'keep.sqlite')).equals(original)).toBe(true);
-  expect((await x.snapshot()).lastRestore).toBeUndefined();
+  expect((await x.snapshot('backups')).lastRestore).toBeUndefined();
+  const nested = join(x.entries[0]!.absolutePath, 'empty');
+  mkdirSync(nested);
+  x.choose(nested);
+  await expect(x.host.run(1, request)).rejects.toThrow('overlaps project');
+  expect(readdirSync(nested)).toEqual([]);
   const empty = join(x.root, 'corrected');
   mkdirSync(empty);
   x.choose(empty);
@@ -282,7 +289,7 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
 it('rejects even a hidden-file destination before a changed package can mask the input error', async () => {
   const x = await setup();
   const b = x.entries[1]!;
-  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+  const backup = (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(b))!
     .backups[0]!;
   const occupied = join(x.root, 'hidden-only');
   mkdirSync(occupied);
@@ -317,7 +324,7 @@ it('rejects even a hidden-file destination before a changed package can mask the
 it('reads the package creation time after reopening the catalog, independent of filesystem time', async () => {
   const x = await setup();
   const b = x.entries[1]!;
-  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+  const backup = (await x.snapshot('backups')).projects.find((p) => p.key === centerProjectKey(b))!
     .backups[0]!;
   expect(Number.isFinite(Date.parse(backup.createdAt!))).toBe(true);
   utimesSync(
@@ -334,7 +341,7 @@ it('reads the package creation time after reopening the catalog, independent of 
     async () => null,
     async (folder) => openPreparedDesktopSession(folder, [folder]),
   );
-  const result = await reopened.run(1, { action: 'list' });
+  const result = await reopened.run(1, { action: 'list', scope: 'backups' });
   if (result.status !== 'listed') throw new Error('no catalog');
   expect(
     result.snapshot.projects.find((p) => p.key === centerProjectKey(b))!.backups[0]!.createdAt,
@@ -359,4 +366,62 @@ it('requires fresh confirmation after restore and re-delete, then allows immedia
   expect(latest.version).not.toEqual(original.version);
   await x.host.run(1, { ...purge, version: latest.version });
   expect(await current()).toBeUndefined();
+});
+
+it('blocks duplicate restores during the chooser and preserves the opening grant if the copy changes identity', async () => {
+  const x = await setup();
+  const a = x.entries[0]!;
+  const b = x.entries[1]!;
+  const projectKey = centerProjectKey(a);
+  const backupId = (await x.snapshot('backups')).projects.find((p) => p.key === projectKey)!
+    .backups[0]!.id;
+  const request = { action: 'restore-backup', projectKey, backupId };
+  const destination = join(x.root, 'copy');
+  mkdirSync(destination);
+  let picks = 0;
+  const host = new ProjectCenterHost(
+    x.profile,
+    async () => {
+      picks++;
+      if (picks === 1) await expect(host.run(1, request)).rejects.toThrow('already in progress');
+      return destination;
+    },
+    async (folder, expected) => openPreparedDesktopSession(folder, [folder], undefined, expected),
+  );
+  const restored = await host.run(1, request);
+  expect(picks).toBe(1);
+  if (restored.status !== 'restored') throw new Error('copy missing');
+  const open = { action: 'open-restored', token: restored.token, expectedSessionId: null };
+  const target = join(destination, 'project.sqlite');
+  renameSync(target, target + '.original');
+  copyFileSync(join(b.absolutePath, 'project.sqlite'), target);
+  await expect(host.run(1, open)).rejects.toThrow('identity changed');
+  expect(liveDesktopSession()).toBeNull();
+  renameSync(target + '.original', target);
+  expect(await host.run(1, open)).toMatchObject({ status: 'opened' });
+  await expect(host.run(1, open)).rejects.toThrow('not granted');
+});
+
+it('loads backups only on demand and keeps recycle rows out of the backup response', async () => {
+  const x = await setup();
+  const scan = vi.spyOn(catalog, 'centerBackups');
+  try {
+    await expect(x.host.run(1, { action: 'list', scope: 'invalid' })).rejects.toThrow(
+      'invalid center list scope',
+    );
+    const bin = await x.snapshot();
+    expect(bin.projects.map((row) => [row.deleted.length, row.backups.length])).toEqual([
+      [1, 0],
+      [1, 0],
+    ]);
+    expect(scan).not.toHaveBeenCalled();
+    const backups = await x.snapshot('backups');
+    expect(scan).toHaveBeenCalledTimes(2);
+    expect(backups.projects.map((row) => [row.deleted.length, row.backups.length])).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+  } finally {
+    scan.mockRestore();
+  }
 });

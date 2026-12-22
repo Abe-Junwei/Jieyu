@@ -1,12 +1,10 @@
-import { featureFlags } from '../ai/config/featureFlags';
-import { SettingsWaveformScrollRow } from '../components/settings/SettingsWaveformScrollRow';
-import { useId, useMemo, useState, useSyncExternalStore } from 'react';
-import { readOpenProjectSession, subscribeOpenProjectSession } from '../desktop/openProjectSession';
-import { readDesktopProjectHost } from '../desktop/projectReadHost';
-import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
+import { PanelButton } from '../components/ui/PanelButton';
+import { useId, useState } from 'react';
+import { DesktopSettingsBackups } from './DesktopSettingsBackups';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { SettingsAppearanceTab } from '../components/settings/SettingsAppearanceTab';
-import { SettingsLanguageTab } from '../components/settings/SettingsLanguageTab';
+
 import { SettingsTabBar } from '../components/settingsModalPrimitives';
 import { DesktopShortcutSettings } from '../components/settings/DesktopShortcutSettings';
 import { getSettingsModalMessages } from '../i18n/messages';
@@ -16,6 +14,7 @@ import type { UiFontScaleMode } from '../utils/panelAdaptiveLayout';
 import '../styles/panels/settings-modal.css';
 
 export function DesktopSettingsDialog(props: {
+  initialTab?: 'appearance' | 'backup';
   isOpen: boolean;
   onClose: () => void;
   locale: Locale;
@@ -25,45 +24,46 @@ export function DesktopSettingsDialog(props: {
   themeMode: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
   onLocaleChange: (locale: Locale) => void | Promise<void>;
+  fontSaved?: boolean;
   fontScale: number;
   fontScaleMode: UiFontScaleMode;
   onFontScaleChange: (scale: number) => void;
   onFontScaleModeChange: (mode: UiFontScaleMode) => void;
 }) {
   const msg = getSettingsModalMessages(props.locale);
-  const [activeTab, setActiveTab] = useState<
-    'appearance' | 'shortcuts' | 'language' | 'playback' | 'backup'
-  >('appearance');
-  const tabId = useId();
-  const projectSession = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
-  const host = projectSession === null ? null : readDesktopProjectHost();
-  const backupHost =
-    host?.listDailyBackups && host.restoreDailyBackup
-      ? { list: host.listDailyBackups, restore: host.restoreDailyBackup, host }
-      : null;
-  const tabs = [
-    { id: 'appearance' as const, label: msg.tabAppearance },
-    { id: 'shortcuts' as const, label: msg.tabShortcuts },
-    { id: 'language' as const, label: msg.tabLanguage },
-    ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
-      ? [{ id: 'playback' as const, label: msg.tabPlayback }]
-      : []),
-    ...(backupHost
-      ? [{ id: 'backup' as const, label: t(props.locale, 'app.desktopRead.backupTab') }]
-      : []),
-  ];
-  const localeOptions = useMemo(
-    () => [
-      { value: 'zh-CN' as const, label: msg.localeChinese },
-      { value: 'en-US' as const, label: msg.localeEnglish },
-    ],
-    [msg],
+  const [activeTab, setActiveTab] = useState<'appearance' | 'shortcuts' | 'backup'>(
+    props.initialTab ?? 'appearance',
   );
-
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<Locale | null>(null);
+  const tabId = useId();
+  const tabs = [
+    {
+      id: 'appearance' as const,
+      label: t(props.locale, 'app.desktopRead.interfaceTab'),
+      icon: <JieyuIcon name="Monitor" />,
+    },
+    { id: 'shortcuts' as const, label: msg.tabShortcuts, icon: <JieyuIcon name="Keyboard" /> },
+    {
+      id: 'backup' as const,
+      label: t(props.locale, 'app.desktopRead.backupTab'),
+      icon: <JieyuIcon name="Archive" />,
+    },
+  ];
+  async function changeLanguage(locale: Locale) {
+    setFailed(null);
+    try {
+      await props.onLocaleChange(locale);
+    } catch {
+      setFailed(locale);
+    }
+  }
   return (
     <ModalPanel
       isOpen={props.isOpen}
-      onClose={props.onClose}
+      onClose={() => {
+        if (!busy) props.onClose();
+      }}
       topmost
       className="pnl-settings-modal pnl-desktop-settings-dialog panel-design-match panel-design-match-dialog"
       ariaLabel={msg.title}
@@ -76,6 +76,7 @@ export function DesktopSettingsDialog(props: {
       <div className="settings-layout">
         <SettingsTabBar
           activeTab={activeTab}
+          disabled={busy}
           onTabChange={setActiveTab}
           tabs={tabs}
           idPrefix={tabId}
@@ -83,12 +84,40 @@ export function DesktopSettingsDialog(props: {
         />
         <div
           key={activeTab}
+          data-tab={activeTab}
           className="settings-tab-content"
           role="tabpanel"
           id={`${tabId}-panel`}
           aria-labelledby={`${tabId}-${activeTab}`}
           tabIndex={0}
         >
+          {activeTab === 'appearance' && <h2>{tabs.find((tab) => tab.id === activeTab)?.label}</h2>}
+          {props.isOpen && activeTab === 'appearance' && (
+            <>
+              <label className="settings-locale dialog-field-label">
+                <JieyuIcon name="Languages" />
+                {msg.localeLabel}
+                <select
+                  className="input"
+                  value={props.locale}
+                  onChange={(event) => void changeLanguage(event.currentTarget.value as Locale)}
+                >
+                  <option value="zh-CN">
+                    {t(props.locale, 'app.desktopRead.simplifiedChinese')}
+                  </option>
+                  <option value="en-US">{msg.localeEnglish}</option>
+                </select>
+              </label>
+              {failed && (
+                <div role="alert">
+                  {t(props.locale, 'app.desktopRead.languageFailed')}
+                  <PanelButton type="button" onClick={() => void changeLanguage(failed)}>
+                    {t(props.locale, 'app.errorBoundary.retry')}
+                  </PanelButton>
+                </div>
+              )}
+            </>
+          )}
           {props.isOpen && activeTab === 'appearance' && (
             <SettingsAppearanceTab
               appearanceControl={props.appearanceControl}
@@ -99,35 +128,17 @@ export function DesktopSettingsDialog(props: {
               onFontScaleChange={props.onFontScaleChange}
               onFontScaleModeChange={props.onFontScaleModeChange}
               msg={msg}
+              previewLabel={t(props.locale, 'app.desktopRead.fontPreview')}
             />
+          )}
+          {activeTab === 'appearance' && props.fontSaved === false && (
+            <p role="alert">{msg.paletteUnsaved}</p>
           )}
           {props.isOpen && activeTab === 'shortcuts' && (
             <DesktopShortcutSettings locale={props.locale} />
           )}
-          {props.isOpen &&
-            activeTab === 'playback' &&
-            featureFlags.desktopWaveformPlaybackScrollV1Enabled && (
-              <SettingsWaveformScrollRow locale={props.locale} />
-            )}
-          {props.isOpen &&
-            activeTab === 'backup' &&
-            backupHost !== null &&
-            projectSession !== null && (
-              <DesktopDailyBackupPanel
-                sessionId={projectSession}
-                listDailyBackups={backupHost.list}
-                restoreDailyBackup={backupHost.restore}
-                listSourceAlignmentBackups={backupHost.host.listSourceAlignmentBackups}
-                restoreSourceAlignmentBackup={backupHost.host.restoreSourceAlignmentBackup}
-              />
-            )}
-          {props.isOpen && activeTab === 'language' && (
-            <SettingsLanguageTab
-              locale={props.locale}
-              localeOptions={localeOptions}
-              onLocaleChange={props.onLocaleChange}
-              msg={msg}
-            />
+          {props.isOpen && activeTab === 'backup' && (
+            <DesktopSettingsBackups onClose={props.onClose} onBusyChange={setBusy} />
           )}
         </div>
       </div>

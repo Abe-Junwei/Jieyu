@@ -1867,12 +1867,24 @@ it('adds population from the section, cancels a draft, then persists zero after 
   fireEvent.click(document.querySelector('#project-info-usage-tab')!);
   const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
   const addRecord = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+  const pane = addRecord.closest<HTMLElement>('.directory-content')!;
+  Object.defineProperties(pane, {
+    scrollHeight: { configurable: true, value: 900 },
+    clientHeight: { configurable: true, value: 530 },
+  });
+  pane.scrollTop = 83;
+  const reveal = vi.fn(() => pane.dataset.scrolled);
+  addRecord.scrollIntoView = reveal;
   fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toBeVisible());
   expect(addRecord).toBeDisabled();
   fireEvent.change(count(), { target: { value: '22' } });
+  pane.scrollTop = 0;
+  pane.dataset.scrolled = 'false';
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
   await waitFor(() => expect(addRecord).toHaveFocus());
+  expect(pane.scrollTop).toBe(83);
+  expect(reveal).toHaveLastReturnedWith('true');
   fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toHaveValue(null));
   fireEvent.change(count(), { target: { value: '0' } });

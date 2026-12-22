@@ -1,7 +1,9 @@
+import { desktopReadAnchor } from './desktopReadAnchor';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   LOCALE_PREFERENCE_STORAGE_KEY,
   detectLocale,
+  getStoredLocalePreference,
   preloadLocaleDictionary,
   setStoredLocalePreference,
   type Locale,
@@ -17,21 +19,25 @@ import { useDesktopPalette } from './useDesktopPalette';
 export function useDesktopShellPreferences() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale());
   const localeRequest = useRef(0);
+  const [fontSaved, setFontSaved] = useState(true);
   const palette = useDesktopPalette();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'appearance' | 'backup' | null>(null);
   const { uiFontScale, uiFontScaleMode } = useUiFontScaleRuntime(locale);
 
-  // Root tokens and portaled dialogs must see the same manual scale.
+  const restoreReadAnchor = useRef<ReturnType<typeof desktopReadAnchor>>(undefined);
+  // Root tokens and portaled dialogs must see the same effective scale.
   useLayoutEffect(() => {
-    if (uiFontScaleMode !== 'manual') return;
     const style = document.documentElement.style;
     const previous = style.getPropertyValue('--ui-font-scale');
     style.setProperty('--ui-font-scale', String(uiFontScale));
+    restoreReadAnchor.current?.();
+    restoreReadAnchor.current = undefined;
     return () => {
+      restoreReadAnchor.current = desktopReadAnchor();
       if (previous) style.setProperty('--ui-font-scale', previous);
       else style.removeProperty('--ui-font-scale');
     };
-  }, [uiFontScale, uiFontScaleMode]);
+  }, [uiFontScale]);
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -59,21 +65,26 @@ export function useDesktopShellPreferences() {
     const request = ++localeRequest.current;
     await preloadLocaleDictionary(nextLocale);
     if (request !== localeRequest.current) return;
-    setStoredLocalePreference(nextLocale);
     setLocale(nextLocale);
+    setStoredLocalePreference(nextLocale);
+    if (getStoredLocalePreference() !== nextLocale)
+      throw new Error('Language preference not saved');
   }, []);
 
   const handleFontScaleChange = useCallback((scale: number) => {
-    persistUiFontScalePreference({ mode: 'manual', manualScale: scale });
+    persistUiFontScalePreference({ mode: 'manual', manualScale: scale }, setFontSaved);
   }, []);
 
   const handleFontScaleModeChange = useCallback(
     (mode: UiFontScaleMode) => {
       const current = readPersistedUiFontScalePreference();
-      persistUiFontScalePreference({
-        mode,
-        manualScale: mode === 'manual' ? uiFontScale : current.manualScale,
-      });
+      persistUiFontScalePreference(
+        {
+          mode,
+          manualScale: mode === 'manual' ? Math.round(uiFontScale * 20) / 20 : current.manualScale,
+        },
+        setFontSaved,
+      );
     },
     [uiFontScale],
   );
@@ -81,9 +92,12 @@ export function useDesktopShellPreferences() {
   return {
     locale,
     ...palette,
-    isSettingsOpen,
-    openSettings: useCallback(() => setIsSettingsOpen(true), []),
-    closeSettings: useCallback(() => setIsSettingsOpen(false), []),
+    fontSaved,
+    isSettingsOpen: settingsTab !== null,
+    initialTab: settingsTab ?? 'appearance',
+    openBackups: useCallback(() => setSettingsTab('backup'), []),
+    openSettings: useCallback(() => setSettingsTab('appearance'), []),
+    closeSettings: useCallback(() => setSettingsTab(null), []),
     uiFontScale,
     uiFontScaleMode,
     handleLocaleChange,

@@ -1028,3 +1028,105 @@
 :root[data-appearance='qing'] .app-side-pane-empty-state {
   background: transparent;
 }
+
+/* The offset and the grid track share the same root calculation. */
+:root {
+  --rail-target: var(--control-44);
+  --left-rail-width: calc(var(--rail-target) + 8px);
+}
+
+:root[data-appearance='qing'] {
+  --left-rail-width: calc(var(--rail-target) + 12px);
+}
+
+.app-left-rail {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.app-left-rail :is(.left-rail-btn, .app-left-rail-pane-toggle) {
+  flex-shrink: 0;
+  width: var(--rail-target);
+  height: var(--rail-target);
+  min-height: var(--rail-target);
+}
+
+.app-left-rail .desktop-rail-subnav {
+  width: var(--rail-target);
+}
+
+.app-left-rail .desktop-rail-subnav__item {
+  width: var(--control-32);
+  height: var(--control-32);
+}
+
+.app-left-rail :is(.left-rail-btn, .app-left-rail-pane-toggle) svg {
+  width: calc(22px * var(--ui-control-scale, 1));
+  height: calc(22px * var(--ui-control-scale, 1));
+}
+
+.app-left-rail .desktop-rail-subnav__item svg {
+  width: var(--control-16);
+  height: var(--control-16);
+}
+
+.desktop-rail-extra {
+  display: contents;
+}
+
+/* Lift the rail stacking context only while the menu overlaps workspace controls. */
+.app-left-rail:has(.desktop-rail-more:not([hidden])) {
+  z-index: calc(var(--z-popover) + 22);
+}
+
+.desktop-rail-more {
+  position: fixed;
+  left: calc(var(--left-rail-offset) + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: max-content;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-md);
+}
+
+.desktop-rail-more-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  min-height: var(--control-36);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: var(--type-body-reg-size);
+  border-radius: var(--radius-sm);
+}
+
+.desktop-rail-more-link:hover {
+  background: var(--overlay-hover-soft);
+}
+
+.desktop-rail-more-link[aria-current='page'] {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+.desktop-rail-more-link:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+@media (max-height: 650px) {
+  .app-left-rail-primary,
+  .app-left-rail-footer {
+    gap: 4px;
+  }
+  .app-left-rail-pane-toggle {
+    margin-bottom: 4px;
+  }
+}

@@ -1,3 +1,4 @@
+import { useDesktopWaveWidth } from './useDesktopWaveWidth';
 import {
   applyWaveSurferZoomWhenDecoded,
   desktopWaveformZoom,
@@ -71,9 +72,8 @@ export function useDesktopTranscriptionMediaController(input: {
   const [volume, setVolume] = useState(1);
   const [loop, setLoop] = useState(false);
   const [requestedZoom, setZoomPercent] = useState(100);
-  const [, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
+  const [zoomMode, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
-  const [waveWidth, setWaveWidth] = useState(0);
   const [waveformDisplayMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
   const peakOverview = desktopPeakOverviewUrl(input.mediaUrl) !== null;
   const [waveformVisualStyle, setWaveformVisualStyle] = useState<WaveformVisualStyle>('line');
@@ -123,6 +123,13 @@ export function useDesktopTranscriptionMediaController(input: {
   const player = useWaveSurfer(waveformOptions);
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
+  const waveWidth = useDesktopWaveWidth(
+    viewportRef,
+    input.mediaUrl,
+    spanSec,
+    zoomMode,
+    setZoomPercent,
+  );
   const textAxis = input.mediaUrl === null;
   const { fitPxPerSec, maxZoomPercent, zoomPercent, zoomPxPerSec } = desktopWaveformZoom(
     waveWidth,
@@ -209,26 +216,13 @@ export function useDesktopTranscriptionMediaController(input: {
   }, [applyVolume, applyRate, volume, playbackRate]);
 
   useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) {
-      setWaveWidth(0);
-      return undefined;
-    }
-    const update = () => setWaveWidth(el.clientWidth);
-    update();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [viewportRef, input.mediaUrl, spanSec]);
-
-  useEffect(() => {
     const ws = player.instanceRef.current;
     if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return undefined;
     return applyWaveSurferZoomWhenDecoded(ws, zoomPxPerSec);
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {
+    waveformHeight: input.waveformHeight ?? 224,
     playbackScroll: viewport.playbackScroll,
     waveformRef: player.waveformRef,
     instanceRef: player.instanceRef,

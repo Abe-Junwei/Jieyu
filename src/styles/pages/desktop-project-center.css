@@ -143,9 +143,6 @@
 .project-center-items[data-view='cards'] .project-center-item > .panel-button {
   margin-top: auto;
 }
-.project-center-items[data-view='cards'][data-kind='backups'] .project-center-item-source {
-  display: none;
-}
 .project-center-columns,
 .project-center-items[data-view='list'] .project-center-item {
   display: grid;
@@ -170,9 +167,6 @@
   border: 0;
   border-bottom: 1px solid var(--border-soft);
   border-radius: 0;
-}
-.project-center-items[data-view='list'][data-kind='backups'] .project-center-card-meta {
-  display: none;
 }
 .project-center-unavailable {
   display: flex;

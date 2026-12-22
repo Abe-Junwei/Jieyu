@@ -3,7 +3,6 @@ import { sweepExpiredProjectAssets } from './projectAssetPurge';
 import { resetAssetPreviews } from './projectAssetPreviews';
 import { randomUUID } from 'node:crypto';
 import { resetAssetCandidates } from './projectAssetCandidates';
-import { resetRestoredProjectGrant } from '../../desktop/restoredProjectGrant';
 import { resetExchangePathGrants } from '../../desktop/exchangePathGrant';
 import { releaseDesktopMediaSession } from '../../desktop/skeleton/desktopMediaGrant';
 import { isAllowedProjectFolder } from '../../desktop/skeleton/desktopSecurity';
@@ -89,7 +88,6 @@ export function openDesktopSession(
   current = undefined;
   if (previous !== undefined) releaseDesktopMediaSession(previous.id);
   expireSessionEdit();
-  resetRestoredProjectGrant();
   resetSourceAlignmentBackupSessionState();
   const project = openProject(folder);
   try {
@@ -132,7 +130,6 @@ export function openPreparedDesktopSession(
   // Once disconnected, a retryable old lock cannot veto the switch.
   try {
     expireSessionEdit();
-    resetRestoredProjectGrant();
     resetSourceAlignmentBackupSessionState();
     resetAssetPreviews();
     resetAssetCandidates();
@@ -179,7 +176,6 @@ export function abandonDesktopSession(): string | null {
   sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
-  resetRestoredProjectGrant();
   resetSourceAlignmentBackupSessionState();
   return id;
 }
@@ -195,7 +191,6 @@ export function closeDesktopSession(sessionId: string): void {
   current = undefined;
   closedSession = sessionId;
   expireSessionEdit();
-  resetRestoredProjectGrant();
   resetSourceAlignmentBackupSessionState(sessionId);
 }
 
@@ -242,7 +237,6 @@ export function reopenDesktopSession(sessionId: string): void {
     current = { id: sessionId, folder, project };
   } catch (error) {
     expireSessionEdit();
-    resetRestoredProjectGrant();
     throw error;
   }
 }
@@ -286,6 +280,5 @@ export function resetDesktopSessions(): void {
   sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
-  resetRestoredProjectGrant();
   resetSourceAlignmentBackupSessionState();
 }

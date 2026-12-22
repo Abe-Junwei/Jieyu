@@ -145,6 +145,12 @@ for (const palette of ['qing', 'ink']) {
         const shot = (name: string) => capture(page, scale + '-' + name);
         await page.getByRole('button', { name: /^(设置|Settings)$/, exact: true }).click();
         await page.locator('.desktop-palette input[value="' + palette + '"]').check();
+        if (scale === 100) {
+          await page.getByRole('button', { name: /^(手动|Manual)$/ }).click();
+          const slider = page.locator('.settings-font-scale-slider');
+          await slider.press('Home');
+          for (let i = 0; i < 3; i++) await slider.press('ArrowRight');
+        }
         if (scale === 140) {
           await page.getByRole('button', { name: /^(手动|Manual)$/, exact: true }).click();
           await page.locator('.settings-font-scale-slider').press('End');
@@ -155,7 +161,7 @@ for (const palette of ['qing', 'ink']) {
           await page.evaluate(() =>
             document.documentElement.style.getPropertyValue('--ui-font-scale'),
           ),
-        ).toBe(enlarged ? '1.4' : '');
+        ).toBe(enlarged ? '1.4' : '1');
         await expect(page.locator('.settings-modal-title')).toHaveCSS(
           'font-size',
           enlarged ? '22.4px' : '16px',
@@ -241,6 +247,23 @@ for (const palette of ['qing', 'ink']) {
             inset: false,
           });
         }
+        if (enlarged) {
+          await page.setViewportSize({ width: 800, height: 600 });
+          await expect(page.locator('.desktop-tx-waveband')).toHaveCSS('height', '265px');
+          await expect
+            .poll(() =>
+              page.evaluate(() => {
+                const x = (sel: string) =>
+                  document.querySelector(sel)!.getBoundingClientRect().left;
+                return Math.abs(
+                  x('.desktop-tx-wave-stage') - x('.desktop-tx-ruler .time-ruler-overlay'),
+                );
+              }),
+            )
+            .toBeLessThanOrEqual(1);
+          await shot('wave-small');
+          await page.setViewportSize({ width: 1466, height: 888 });
+        }
         const media = page.locator('audio').first();
         if (recording) {
           await expect
@@ -288,8 +311,7 @@ for (const palette of ['qing', 'ink']) {
             await expect(page.locator('html')).toHaveCSS('--ui-font-scale', '1.4');
             await expect(page.locator('.settings-modal-title')).toHaveCSS('font-size', '22.4px');
           }
-          await page.getByRole('tab', { name: /^(语言|Language)$/ }).click();
-          await page.getByRole('button', { name: 'English', exact: true }).click();
+          await page.locator('.settings-locale select').selectOption('en-US');
           await expect(page.locator('.settings-modal-title')).toHaveText('Settings');
           await expect(page.locator('.settings-modal-title')).toHaveCSS('font-size', '22.4px');
           await page.keyboard.press('Escape');

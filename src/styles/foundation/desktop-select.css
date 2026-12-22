@@ -22,8 +22,8 @@
     font: inherit;
   }
   select:not([multiple]):not([size]) option {
-    min-height: 32px;
-    padding: 6px 12px;
+    min-height: var(--input-h-md);
+    padding: var(--control-6) var(--control-12);
     border-radius: 4px;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -43,8 +43,8 @@
   select:not([multiple]):not([size])::picker-icon {
     color: var(--text-primary);
     content: '';
-    width: 8px;
-    height: 8px;
+    width: var(--control-8);
+    height: var(--control-8);
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     flex-shrink: 0;

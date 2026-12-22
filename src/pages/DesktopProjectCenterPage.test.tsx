@@ -7,6 +7,7 @@ import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CenterSnapshot } from '../desktop/projectCenterTypes';
 import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
+import { SettingsBackupList } from './DesktopSettingsBackups';
 import { centerBackupTime } from './DesktopProjectCenterItems';
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(cleanup);
@@ -64,11 +65,11 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
   render(
     <LocaleProvider locale="en-US">
       <MemoryRouter>
-        <DesktopProjectCenterPage host={host} tool="backups" onOpened={() => undefined} />
+        <SettingsBackupList host={host} onClose={() => undefined} />
       </MemoryRouter>
     </LocaleProvider>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Restore…' }));
+  const restore = await screen.findByRole('button', { name: 'Restore as a copy' });
   const filterOptions = within(
     screen.getByRole('combobox', { name: 'Filter projects' }),
   ).getAllByRole('option');
@@ -76,7 +77,7 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
     'All projects',
     'Field project',
   ]);
-  expect(screen.queryByText('All registered projects')).toBeNull();
+  fireEvent.click(restore);
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Choose empty folder…' }),
   );
@@ -140,7 +141,11 @@ it.each([
     <LocaleProvider locale="en-US">
       <MemoryRouter>
         <QingEmptyContext.Provider value={true}>
-          <DesktopProjectCenterPage host={host} tool={tool} onOpened={() => undefined} />
+          {tool === 'backups' ? (
+            <SettingsBackupList host={host} onClose={() => undefined} />
+          ) : (
+            <DesktopProjectCenterPage host={host} tool={tool} onOpened={() => undefined} />
+          )}
         </QingEmptyContext.Provider>
       </MemoryRouter>
     </LocaleProvider>,

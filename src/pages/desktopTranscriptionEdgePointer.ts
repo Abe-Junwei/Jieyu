@@ -77,15 +77,49 @@ export function bindEdgeKeys(read: {
   return () => window.removeEventListener('keydown', onKey);
 }
 
-function listen(onMove: (event: PointerEvent) => void, onUp: () => void) {
-  const move = (event: PointerEvent) => onMove(event);
-  const up = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    onUp();
+function listen(
+  pointerId: number,
+  cancel: () => void,
+  onMove: (event: PointerEvent) => void,
+  onUp: () => void,
+) {
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  const stop = () => {
+    controller.abort();
+    cancel();
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerId === pointerId) onMove(e);
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.pointerId !== pointerId) return;
+      controller.abort();
+      onUp();
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointercancel',
+    (e) => {
+      if (e.pointerId === pointerId) stop();
+    },
+    options,
+  );
+  window.addEventListener('blur', stop, options);
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') stop();
+    },
+    options,
+  );
 }
 
 export function startEdgeDrag(input: {
@@ -116,6 +150,7 @@ export function startEdgeDrag(input: {
     event.shiftKey || input.linked ? touchingPair(input.units, input.unitId, input.edge) : null;
   const originMs = shared ? shared.timeMs : input.edge === 'start' ? unit.startMs : unit.endMs;
   const originX = event.clientX;
+  const dragZoom = input.readZoom();
   input.select({
     unitId: input.unitId,
     edge: shared ? 'shared' : input.edge,
@@ -123,13 +158,15 @@ export function startEdgeDrag(input: {
   });
   let time = originMs;
   listen(
+    event.pointerId,
+    () => input.setPreview(null),
     (pointer) => {
       const next = previewDrag({
         unit,
         edge: input.edge,
         shared,
         deltaPx: pointer.clientX - originX,
-        zoomPxPerSec: input.readZoom(),
+        zoomPxPerSec: dragZoom,
         units: input.units,
         playheadMs: input.playheadMs(),
         alt: pointer.altKey || input.snapEnabled?.() === false,
@@ -168,16 +205,19 @@ export function startMoveDrag(input: {
   const unit = input.units.find((item) => item.id === input.unitId);
   if (!unit) return;
   const originX = event.clientX;
+  const dragZoom = input.readZoom();
   let delta = 0;
   let moved = false;
   listen(
+    event.pointerId,
+    () => input.setPreview(null),
     (pointer) => {
       if (!moved && Math.abs(pointer.clientX - originX) <= CREATE_DRAG_PX) return;
       moved = true;
       const next = previewMove({
         unit,
         deltaPx: pointer.clientX - originX,
-        zoomPxPerSec: input.readZoom(),
+        zoomPxPerSec: dragZoom,
         units: input.units,
         playheadMs: input.playheadMs(),
         alt: pointer.altKey || input.snapEnabled?.() === false,
@@ -248,6 +288,8 @@ export function startCreate(input: {
   const originX = event.clientX;
   let range: { startMs: number; endMs: number } | null = null;
   listen(
+    event.pointerId,
+    () => input.setPreview(null),
     (pointer) => {
       if (range === null && Math.abs(pointer.clientX - originX) <= CREATE_DRAG_PX) return;
       const start = snap(pressMs, pointer.altKey).timeMs;

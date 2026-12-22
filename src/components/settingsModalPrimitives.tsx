@@ -4,12 +4,14 @@ export function SettingsTabBar<T extends string>({
   activeTab,
   onTabChange,
   tabs,
+  disabled,
   idPrefix,
   label,
 }: {
   activeTab: T;
   onTabChange: (tab: T) => void;
-  tabs: { id: T; label: string }[];
+  disabled?: boolean;
+  tabs: { id: T; label: string; icon?: ReactNode }[];
   idPrefix: string;
   label: string;
 }) {
@@ -30,6 +32,7 @@ export function SettingsTabBar<T extends string>({
             <button
               type="button"
               role="tab"
+              disabled={disabled}
               id={`${idPrefix}-${tab.id}`}
               aria-controls={`${idPrefix}-panel`}
               tabIndex={isActive ? 0 : -1}
@@ -58,6 +61,7 @@ export function SettingsTabBar<T extends string>({
                   [next]?.focus();
               }}
             >
+              {tab.icon}
               <span className="panel-edge-nav-label">
                 <strong className="panel-edge-nav-title">{tab.label}</strong>
               </span>

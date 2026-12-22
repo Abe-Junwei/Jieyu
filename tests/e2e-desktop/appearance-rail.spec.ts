@@ -73,7 +73,7 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
     await timeline.click();
     await expect(timeline).toHaveAttribute('aria-current', 'page');
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await page.getByRole('tab', { name: 'Interface', exact: true }).click();
     await page.locator('.desktop-palette input[value="ink"]').check();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -115,6 +115,61 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
     await expect(timeline).toBeVisible();
     await expect(group).toHaveCSS('height', '122px');
     expect(await folds.jsonValue()).toEqual(before);
+  } finally {
+    await app.close();
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test('1024px workspace with 420px pane folds and restores the layer header and primary rail', async () => {
+  const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!folder) throw new Error('desktop flow fixture missing');
+  const copy = mkdtempSync(join(tmpdir(), 'jieyu-rail-pane-'));
+  cpSync(folder, copy, { recursive: true });
+  rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launch('rail-pane');
+  try {
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1024, height: 888 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.app-left-rail').waitFor();
+    await page.evaluate(() => {
+      localStorage.setItem('jieyu-side-pane-width', '420');
+      localStorage.setItem('jieyu-side-pane-collapsed', '0');
+    });
+    await page.reload();
+    await stubFolderDialog(app, copy);
+    if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+      await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
+      await expect(page.locator('.dashboard-item').first()).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: 'Open folder', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    }
+    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    const workspace = page.getByTestId('desktop-transcription-workspace');
+    const toggle = page.locator('.app-left-rail-pane-toggle');
+    const more = page
+      .locator('.app-left-rail-primary')
+      .getByRole('button', { name: 'More', exact: true });
+    await expect(workspace).toBeVisible();
+    await expect(page.locator('.app-side-pane')).toHaveCSS('width', '420px');
+    await expect(workspace).toHaveClass(/is-header-folded/);
+    await expect(more).toBeVisible();
+    await toggle.click();
+    await expect(workspace).not.toHaveClass(/is-header-folded/);
+    await expect(more).toHaveCount(0);
+    await toggle.click();
+    await expect(workspace).toHaveClass(/is-header-folded/);
+    await expect(more).toBeVisible();
+    expect(await page.evaluate(() => window.innerWidth)).toBe(1024);
+    expect(
+      await page.evaluate(() =>
+        Object.keys(localStorage).filter((key) =>
+          key.startsWith('jieyu.desktop.layerHeaderFolded.'),
+        ),
+      ),
+    ).toEqual([]);
   } finally {
     await app.close();
     rmSync(copy, { recursive: true, force: true });

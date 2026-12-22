@@ -1,3 +1,4 @@
+import { updateSummary } from './projectInfoScroll';
 import { languageUsageSummary } from './languageUsageSummary';
 import { researchFields } from './LanguageProfileField';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -69,8 +70,13 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
     );
     const section = button?.closest('details');
     if (section) section.open = true;
-    const scroll = button?.closest('.directory-content');
-    if (scroll) scroll.scrollTop = top;
+    const scroll = button?.closest<HTMLElement>('.directory-content');
+    if (scroll) {
+      scroll.scrollTop = top;
+      // Restore the sticky summary before scrollIntoView measures the row.
+      // Waiting for the scroll event would measure against the expanded heading.
+      if (inline) updateSummary(scroll);
+    }
     const table = button?.closest('.metric-scroll');
     if (table) table.scrollLeft = left;
     button?.focus({ preventScroll: true });

@@ -1,12 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { realpathSync, readdirSync } from 'node:fs';
 import { RecentProjectsStore, type RecentProject } from './skeleton/recentProjects';
-import { projectBackupDir, projectBackupKey } from './skeleton/userDataLayout';
-import {
-  listDailyBackupDays,
-  restoreDailyBackup,
-  dailyBackupCreatedAt,
-} from '../db/desktop/dailyBackup';
+import { centerBackups, checkRestoreLocation } from './projectCenterBackups';
+import { assertExistingProjectIdentity } from '../db/desktop/openProject';
 import {
   purgeProjectCenterItem,
   readProjectCenter,
@@ -29,7 +25,11 @@ function request(raw: unknown): ProjectCenterRequest {
   const value = raw as Record<string, unknown>;
   const text = (key: string) =>
     typeof value[key] === 'string' && value[key].length > 0 && value[key].length < 512;
-  if (value.action === 'list') return { action: 'list' };
+  if (value.action === 'list') {
+    const scope = value.scope === undefined ? 'recycle' : value.scope;
+    if (scope !== 'recycle' && scope !== 'backups') throw new Error('invalid center list scope');
+    return { action: 'list', scope };
+  }
   if (
     value.action === 'open-restored' &&
     text('token') &&
@@ -119,14 +119,18 @@ function failure(error: unknown): CenterProject['status'] {
 export class ProjectCenterHost {
   private readonly recent: RecentProjectsStore;
   private readonly registry: RecentProjectsStore;
+  private readonly backupActions = new Set<number>();
   private readonly copies = new Map<
     string,
-    { owner: number; folder: string; projectKey: string; backupId: string }
+    { owner: number; projectId: string; folder: string; projectKey: string; backupId: string }
   >();
   constructor(
     private readonly root: string,
     private readonly chooseFolder: () => Promise<string | null>,
-    private readonly openCopy: (folder: string) => Promise<{ sessionId: string }>,
+    private readonly openCopy: (
+      folder: string,
+      expectedProjectId: string,
+    ) => Promise<{ sessionId: string }>,
     private readonly trash?: MediaTrash,
   ) {
     this.recent = new RecentProjectsStore(root);
@@ -136,20 +140,6 @@ export class ProjectCenterHost {
     await this.registry.seed(await this.recent.list());
     return this.registry.list();
   }
-  private backupFolders(entry: RecentProject) {
-    return [...new Set([...(entry.backupPaths ?? []), entry.absolutePath])];
-  }
-  private backupItems(entry: RecentProject) {
-    return this.backupFolders(entry).flatMap((folder) =>
-      listDailyBackupDays(projectBackupDir(this.root, folder), entry.projectId).map((day) => ({
-        id: `${projectBackupKey(folder)}/${day}`,
-        kind: 'backup' as const,
-        title: { und: day },
-        retainUntil: null,
-        createdAt: dailyBackupCreatedAt(projectBackupDir(this.root, folder), day),
-      })),
-    );
-  }
   async run(owner: number, raw: unknown): Promise<ProjectCenterResult> {
     const input = request(raw);
     if (input.action === 'open-restored') {
@@ -157,36 +147,47 @@ export class ProjectCenterHost {
       if (!copy || copy.owner !== owner) throw new Error('restored project is not granted');
       if ((liveDesktopSession()?.sessionId ?? null) !== input.expectedSessionId)
         throw new Error('project session changed');
-      const opened = await this.openCopy(copy.folder);
-      this.copies.delete(input.token);
-      return { status: 'opened', ...opened };
+      if (this.backupActions.has(owner)) throw new Error('backup restore already in progress');
+      this.backupActions.add(owner);
+      try {
+        if (realpathSync(copy.folder) !== copy.folder)
+          throw new Error('restored project location changed');
+        assertExistingProjectIdentity(copy.folder, copy.projectId);
+        const opened = await this.openCopy(copy.folder, copy.projectId);
+        this.copies.delete(input.token);
+        return { status: 'opened', ...opened };
+      } finally {
+        this.backupActions.delete(owner);
+      }
     }
     const entries = await this.entries();
     if (input.action === 'list') {
-      const projects: CenterProject[] = entries.map((entry) => {
-        const row: CenterProject = {
-          key: centerProjectKey(entry),
-          projectId: entry.projectId,
-          location: entry.absolutePath,
-          title: entry.displayTitle,
-          status: 'ready',
-          backupStatus: 'ready',
-          deleted: [],
-          backups: [],
-        };
-        try {
-          Object.assign(row, readProjectCenter(entry));
-        } catch (error) {
-          row.status = failure(error);
-        }
-        try {
-          row.backups = this.backupItems(entry);
-        } catch {
-          row.backupStatus = 'failed';
-        }
-        return row;
-      });
-      const previous = [...this.copies].find(([, copy]) => copy.owner === owner);
+      const projects: CenterProject[] = await Promise.all(
+        entries.map(async (entry) => {
+          const row: CenterProject = {
+            key: centerProjectKey(entry),
+            projectId: entry.projectId,
+            location: entry.absolutePath,
+            title: entry.displayTitle,
+            status: 'ready',
+            backupStatus: 'ready',
+            deleted: [],
+            backups: [],
+          };
+          try {
+            Object.assign(row, readProjectCenter(entry, input.scope));
+          } catch (error) {
+            row.status = failure(error);
+          }
+          if (input.scope === 'recycle') return row;
+          const catalog = await centerBackups(this.root, entry);
+          row.backups = catalog.backups.map(({ item }) => item);
+          if (catalog.failed) row.backupStatus = 'failed';
+          return row;
+        }),
+      );
+      const previous =
+        input.scope === 'backups' && [...this.copies].find(([, copy]) => copy.owner === owner);
       return {
         status: 'listed',
         snapshot: {
@@ -239,27 +240,41 @@ export class ProjectCenterHost {
         await this.recent.relocate(entry.projectId, entry.absolutePath, folder);
       return { status: 'done', relocatedFrom: entry.absolutePath, relocatedTo: folder };
     }
-    const folder = this.backupFolders(entry).find((folder) =>
-      input.backupId.startsWith(`${projectBackupKey(folder)}/`),
+    if (this.backupActions.has(owner)) throw new Error('backup restore already in progress');
+    this.backupActions.add(owner);
+    try {
+      return await this.restore(owner, entry, input);
+    } finally {
+      this.backupActions.delete(owner);
+    }
+  }
+  private async restore(
+    owner: number,
+    entry: RecentProject,
+    input: Extract<ProjectCenterRequest, { action: 'restore-backup' }>,
+  ): Promise<ProjectCenterResult> {
+    const backup = (await centerBackups(this.root, entry)).backups.find(
+      ({ item }) => item.id === input.backupId,
     );
-    const day = input.backupId.split('/')[1];
-    if (!folder || !day || !this.backupItems(entry).some((row) => row.id === input.backupId))
-      throw new Error('backup is missing');
+    if (!backup) throw new Error('backup is missing');
     const selectedDestination = await this.chooseFolder();
     if (!selectedDestination) return { status: 'cancelled' };
     const destination = realpathSync(selectedDestination);
     // Reject the chosen input before package parsing; keep the importer check for races.
     if (readdirSync(destination).length > 0)
       return { status: 'rejected', reason: 'destination-not-empty', folder: destination };
+    const entries = await this.entries();
+    const active = liveDesktopSession();
+    const extra = Array.from(this.copies.values(), (copy) => copy.folder);
+    if (active) extra.push(active.folder);
+    checkRestoreLocation(this.root, [entry, ...entries], destination, extra);
     try {
-      restoreDailyBackup({
-        backupDir: projectBackupDir(this.root, folder),
-        day,
-        destination,
-        expectedProjectId: entry.projectId,
-      });
+      await backup.restore(destination);
     } catch (error) {
-      if (error instanceof Error && error.message === 'import destination is not empty')
+      if (
+        error instanceof Error &&
+        /^(import|restore) destination is not empty$/.test(error.message)
+      )
         return { status: 'rejected', reason: 'destination-not-empty', folder: destination };
       throw error;
     }
@@ -267,6 +282,7 @@ export class ProjectCenterHost {
     const token = randomUUID();
     this.copies.set(token, {
       owner,
+      projectId: entry.projectId,
       folder: destination,
       projectKey: input.projectKey,
       backupId: input.backupId,

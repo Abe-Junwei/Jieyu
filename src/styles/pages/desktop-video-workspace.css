@@ -89,7 +89,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--control-12);
   font-size: var(--font-size-sm);
 }
 .desktop-video-actions {
@@ -166,8 +166,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--control-28);
+  height: var(--control-28);
   cursor: pointer;
   list-style: none;
   border-radius: var(--radius-sm);
@@ -233,16 +233,16 @@
   content: '';
   position: relative;
   display: block;
-  top: calc(50% - 16px);
+  top: calc(50% - var(--control-32) / 2);
   width: 2px;
-  height: 32px;
+  height: var(--control-32);
   margin: auto;
   border-radius: var(--radius-pill);
   background: var(--border-control);
 }
 .is-top > .desktop-video-separator::after {
   top: 3px;
-  width: 32px;
+  width: var(--control-32);
   height: 2px;
 }
 
@@ -310,8 +310,8 @@
 }
 
 .desktop-video-frame-edges > .btn {
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: var(--control-28);
+  padding: 0 var(--control-8);
   border-color: color-mix(in srgb, var(--video-foreground) 38%, transparent);
   background: transparent;
   color: var(--video-foreground);
@@ -360,8 +360,8 @@
 }
 
 .desktop-video-proxy > .panel-button {
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: var(--control-28);
+  padding: 0 var(--control-8);
   font-size: inherit;
 }
 

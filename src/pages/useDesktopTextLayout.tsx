@@ -204,9 +204,12 @@ export function useDesktopTextLayout(input: {
         key.endsWith(`\n${selectedId}`),
       )?.[1];
       const root = input.bodyRef.current?.closest('.desktop-tx-workspace');
-      if (frame && root)
+      if (frame && root && layout) {
+        // Re-anchor the next layout now. The native scroll event runs after the zoom commit.
+        previous.current = { layout, left: frame.left };
         for (const body of root.querySelectorAll<HTMLElement>('.desktop-tx-lane__body'))
           body.scrollLeft = frame.left;
+      }
     }
     if (compact)
       toast.showToast(t(input.locale, 'app.desktopTranscription.textFitCompact'), 'info');

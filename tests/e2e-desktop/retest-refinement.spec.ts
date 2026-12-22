@@ -104,16 +104,18 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-    await page.getByRole('button', { name: '备份中心', exact: true }).click();
-    await expect(page.locator('.project-center-item h2')).toHaveText('Karang retest');
-    const originalTime = await page.locator('.project-center-card-meta').innerText();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    // desktop-selector-locale: explicit zh-CN design acceptance.
+    await page.getByRole('tab', { name: '备份', exact: true }).click();
+    await expect(page.locator('.settings-backup h3')).toHaveText('Karang retest');
+    const originalTime = (await page.locator('.settings-backup time').getAttribute('title'))!;
     expect(originalTime).toMatch(/\d{1,2}:\d{2}:\d{2}/);
     // desktop-selector-locale: snapshot generation label must be explicit in zh-CN.
     expect(originalTime).toContain('快照产生时间：');
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page
-      .locator('.project-center-item')
-      .getByRole('button', { name: '恢复…', exact: true })
+      .locator('.settings-backup')
+      .getByRole('button', { name: '恢复为副本', exact: true })
       .click();
     const destination = join(root, 'restored-copy');
     mkdirSync(destination);

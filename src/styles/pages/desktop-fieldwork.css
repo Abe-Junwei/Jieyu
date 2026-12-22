@@ -11,7 +11,7 @@
 .metadata-stamp,
 .metadata-original {
   color: var(--text-secondary);
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
   line-height: 1.54;
   user-select: text;
   overflow-wrap: anywhere;
@@ -104,12 +104,12 @@
 :is(.metadata-source, .creation-location) .panel-button.panel-button--ghost {
   border: 0;
   background: transparent;
-  min-height: 32px;
-  padding: 4px 12px;
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  min-height: var(--control-32);
+  padding: var(--control-4) var(--control-12);
+  font-size: var(--type-meta-tool-size);
 }
 :is(.metadata-source, .creation-location) .panel-button.panel-button--ghost.panel-button--compact {
-  min-height: 28px;
+  min-height: var(--control-28);
   padding: 3px 8px;
 }
 :is(.metadata-source, .creation-location)

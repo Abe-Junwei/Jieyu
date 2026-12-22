@@ -130,7 +130,7 @@
 .info-workspace .directory-content::after {
   content: '';
   flex: none;
-  height: 24px;
+  height: var(--control-24);
 }
 .info-workspace
   :is(.info-detail, .directory-content):has(.form-action-bar, .directory-footer)::after {
@@ -484,7 +484,7 @@
 .distribution-map-body .directory-overview {
   left: auto;
   right: 10px;
-  width: 32px;
+  width: var(--control-32);
   padding: 0;
 }
 .distribution-map-body .maplibregl-ctrl-top-right {
@@ -495,8 +495,8 @@
   color: var(--text-primary);
 }
 .distribution-map-body .maplibregl-ctrl-group button {
-  width: 32px;
-  height: 32px;
+  width: var(--control-32);
+  height: var(--control-32);
 }
 .distribution-credit,
 .place-pin-label {
@@ -520,7 +520,7 @@
   align-items: center;
   box-sizing: border-box;
   min-height: var(--btn-h-md);
-  padding: 4px 8px;
+  padding: var(--control-4) var(--control-8);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   left: calc(100% + 8px);
@@ -544,7 +544,7 @@
 .place-heading {
   gap: 8px;
   margin: 0 0 16px;
-  min-height: 32px;
+  min-height: var(--control-32);
 }
 .place-heading h3 {
   margin-inline-end: auto;
@@ -832,8 +832,8 @@
   width: 100%;
 }
 .info-workspace .place-icon {
-  width: 32px;
-  height: 32px;
+  width: var(--control-32);
+  height: var(--control-32);
   padding: 0;
 }
 .distribution-map-panel .place-tools :is(.place-provider, .place-results) {

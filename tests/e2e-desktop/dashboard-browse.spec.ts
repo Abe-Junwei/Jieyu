@@ -1,3 +1,4 @@
+import { checkControlEdges } from './control-edges';
 import { capturePanelThemes } from './panel-theme-capture';
 import { tabbed } from './fieldwork-flags';
 import { test, expect } from '@playwright/test';
@@ -35,6 +36,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(
       page.getByRole('button', { name: 'Sort, Recent activity: Descending' }),
     ).toBeVisible();
+    await checkControlEdges(page.getByRole('button', { name: 'Sort, Recent activity: Descending' }));
     const session = await page.evaluate(async () => {
       const host = (
         window as unknown as {

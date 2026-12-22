@@ -519,6 +519,12 @@
       "scenarios": []
     },
     {
+      "id": "settings-en",
+      "source": "en/settings.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
       "id": "collaboration",
       "source": "collaboration.md",
       "state": "draft",

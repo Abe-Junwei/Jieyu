@@ -1,3 +1,4 @@
+import { useDesignScale } from './desktop-layout';
 import { themeColor } from './appearance-color';
 import { expect, test } from '@playwright/test';
 import { launch, stubFolderDialog, waitForAudio } from './project-flow.fixtures';
@@ -18,6 +19,7 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
         .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
         .click();
       await expect(page.getByText('Clip', { exact: true }).first()).toBeVisible();
+      await useDesignScale(page);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await waitForAudio(page);
       const bar = page.getByTestId('desktop-playback-bar');

@@ -29,7 +29,7 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const tool = search.get('center');
-  const inCenter = tool === 'recycle' || tool === 'backups';
+  const inCenter = tool === 'recycle';
   const opened = useCallback(
     (id: string) => {
       setCreating(false);

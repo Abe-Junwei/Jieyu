@@ -10,7 +10,7 @@
   padding: 20px var(--project-inset);
 }
 .project-info-actions {
-  min-height: 32px;
+  min-height: var(--control-32);
   display: flex;
   gap: 8px;
   align-items: center;
@@ -160,7 +160,7 @@
   line-height: 1.55;
 }
 .project-summary dt {
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
   color: var(--text-secondary);
 }
 .project-summary dd {
