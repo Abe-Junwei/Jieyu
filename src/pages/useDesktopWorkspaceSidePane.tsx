@@ -3,7 +3,7 @@ import { SelectedInterlocutors } from './SelectedInterlocutors';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { type Locale } from '../i18n';
-import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
+import { DesktopTranscriptionSidePane, sideModel } from './DesktopTranscriptionSidePane';
 import { formatManuscriptDuration } from './DesktopTranscriptionWorkspaceControls';
 import { segmentFilterBindings } from './DesktopTranscriptionSegmentFilter';
 import { selectionRow } from './desktopTranscriptionSpeakerFilter';
@@ -104,6 +104,14 @@ export function useDesktopWorkspaceSidePane(input: {
 
   const playbackDuration = playback.duration;
   const readModel = read.model;
+  const summary = useMemo(() => sideModel(readModel), [readModel]);
+  const progress = useMemo(
+    () => ({
+      total: units.length,
+      timed: units.reduce((n, u) => n + Number(u.timed !== false), 0),
+    }),
+    [units],
+  );
   const selectedUnitId = selection.selectedUnitId;
   const { clear, setCriteria, refresh, retryNotes } = filter;
   const { menu, nameOf, conflictPanel: conflict } = laneChrome;
@@ -128,8 +136,9 @@ export function useDesktopWorkspaceSidePane(input: {
     return (
       <DesktopTranscriptionSidePane
         locale={locale}
-        model={readModel}
-        units={units}
+        model={summary}
+        progress={progress}
+        units={visible.result ? [] : units}
         durationLabel={
           hasAudio && playbackDuration > 0 ? formatManuscriptDuration(playbackDuration) : null
         }
@@ -191,6 +200,8 @@ export function useDesktopWorkspaceSidePane(input: {
     locale,
     playbackDuration,
     readModel,
+    summary,
+    progress,
     selectedUnitId,
     menu,
     nameOf,

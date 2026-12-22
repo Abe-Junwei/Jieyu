@@ -495,9 +495,7 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
     .map((segment) => segment.unitId);
   const stale = new Set(staleIds);
   const visibleTexts = active ? scope.texts : new Set([input.mainLayerId]);
-  const rows = listed.map((segment) =>
-    rowOf(segment, input, visibleTexts, stale.has(segment.unitId), layers, scope.texts),
-  );
+  let groups: SegmentFilterGroup[] | undefined;
   const hits = listed.filter((segment) => matchedIds.has(segment.unitId));
   const byPerson = chosen(input.criteria.speakers) || chosen(input.criteria.recipients);
   const identity = countingIdentity(input.units, byPerson);
@@ -508,7 +506,15 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
   const ids = (source: Iterable<string>) => [...new Set(source)].sort();
   return {
     active,
-    groups: grouped(rows, input, !active, count),
+    // Folded side panes only need counts. Materialize previews once per filter snapshot.
+    get groups() {
+      if (groups) return groups;
+      const rows = listed.map((segment) =>
+        rowOf(segment, input, visibleTexts, stale.has(segment.unitId), layers, scope.texts),
+      );
+      groups = grouped(rows, input, !active, count);
+      return groups;
+    },
     hitCount,
     totalCount: active ? count(all) : mainCount,
     titleCount: hitCount,

@@ -2255,43 +2255,43 @@
     "scope": "interlocutor-choices",
     "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "f8fd69c9759db22e"
+      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "1bbb9ada6be8acec"
     },
     "keyboard": "键盘打开筛选，Esc 返回入口。两种身份按编号搜索，交集命中后可分别清除。",
     "error": "筛选没有结果时允许清除，恢复全部语段。",
-    "capturedAt": "2026-12-20T09:20:59.962Z",
+    "capturedAt": "2026-12-22T05:10:14.399Z",
     "light": {
-      "image": "366ab7aa76d69293",
-      "focused": 18
+      "image": "d982184341d886f0",
+      "focused": 20
     },
     "dark": {
-      "image": "50d6e040f757d7f1",
-      "focused": 18
+      "image": "fc12ebb9836fe971",
+      "focused": 20
     },
     "related": [
       {
         "scope": "segment-criteria",
         "spec": "tests/e2e-desktop/segment-search.spec.ts",
-        "capturedAt": "2026-12-12T14:17:41.676Z",
+        "capturedAt": "2026-12-22T05:10:32.313Z",
         "light": {
-          "image": "2f10cbb374002af8",
-          "focused": 10
+          "image": "b26c36c2bbc4d182",
+          "focused": 14
         },
         "dark": {
-          "image": "80ad9892e4165e35",
-          "focused": 10
+          "image": "fcd7c45063266070",
+          "focused": 14
         }
       },
       {
         "scope": "segment-layer-options",
         "spec": "tests/e2e-desktop/segment-search.spec.ts",
-        "capturedAt": "2026-12-12T14:17:41.417Z",
+        "capturedAt": "2026-12-22T05:10:31.596Z",
         "light": {
-          "image": "7dec23d678853819",
+          "image": "943211d5f9b9c4f6",
           "focused": 2
         },
         "dark": {
-          "image": "eff3ec68eea549d3",
+          "image": "17355d64254b4e25",
           "focused": 2
         },
         "result": "检查层范围与 Esc 返回。"
@@ -2361,20 +2361,20 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-20T05:53:29.004Z",
+    "capturedAt": "2026-12-22T05:10:10.383Z",
     "light": {
-      "image": "5b00b3bede9cca23",
+      "image": "209200c6e9d63c81",
       "focused": 3
     },
     "dark": {
-      "image": "3049512154fae985",
+      "image": "e2cce9b66ca50477",
       "focused": 3
     },
     "files": {
       "src/styles/pages/desktop-operation-history.css": "0996c40147c54eb4",
       "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
       "src/pages/DesktopOperationHistoryPanel.tsx": "7b0cdb9e566e20cf",
-      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "240a3a2daa031f74",
       "src/pages/DesktopHistoryRows.tsx": "dbf806fd070a3be6"
     },
     "keyboard": "中英文用方向键、Home、End 浏览，当前位置不动。Enter 和空格跳回，Esc 关闭后返回入口。大字号长列表可滚动至两端。等待更新期间禁用关闭和重复操作。",
@@ -2383,13 +2383,13 @@
       {
         "scope": "history-confirm",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-20T05:53:28.171Z",
+        "capturedAt": "2026-12-22T05:10:09.173Z",
         "light": {
-          "image": "75a7a931bb495597",
+          "image": "e0496c918373375b",
           "focused": 3
         },
         "dark": {
-          "image": "d16cef9bcbd9e5d6",
+          "image": "b343e7d28ee075bb",
           "focused": 3
         },
         "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
@@ -5547,17 +5547,17 @@
   {
     "scope": "timeline-wave",
     "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-    "capturedAt": "2026-12-20T05:30:02.291Z",
+    "capturedAt": "2026-12-22T05:10:06.556Z",
     "light": {
-      "image": "f626bace79d2746f",
+      "image": "b8886e438e92eaf6",
       "focused": 5
     },
     "dark": {
-      "image": "87eb06ba0701bfc2",
+      "image": "43357eeceb5e24ba",
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopTranscriptionWaveBand.tsx": "5d2e98eea32fb11c",
+      "src/pages/DesktopTranscriptionWaveBand.tsx": "4d2bc98b95add9aa",
       "src/pages/DesktopWaveLeftControls.tsx": "cc59bd82b4919d41"
     },
     "keyboard": "键盘调整缩放，折叠层头，点击刻度到 0.2 秒。",
@@ -5579,13 +5579,13 @@
       {
         "scope": "timeline-ruler",
         "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-        "capturedAt": "2026-12-20T05:30:02.469Z",
+        "capturedAt": "2026-12-22T05:10:06.765Z",
         "light": {
-          "image": "220b5f97111580fb",
+          "image": "4c4fa8cc84b1897c",
           "focused": 1
         },
         "dark": {
-          "image": "de981165ef86b2cf",
+          "image": "a425b55009553772",
           "focused": 1
         }
       },
@@ -6442,7 +6442,7 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T04:00:05.025Z",
+    "capturedAt": "2026-12-22T05:10:18.832Z",
     "light": {
       "image": "37174eecde59773b",
       "focused": 1
@@ -6452,7 +6452,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "2277bf9123b8b491"
+      "src/pages/DesktopTranscriptionLane.tsx": "171b55cdb07c1bfb"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。",
@@ -8150,7 +8150,7 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T04:00:05.025Z",
+    "capturedAt": "2026-12-22T05:10:18.832Z",
     "light": {
       "image": "37174eecde59773b",
       "focused": 1
@@ -8160,7 +8160,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "8ec45cbd9ee055c3"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "8bb8c5c94b946392"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。"
@@ -8186,9 +8186,9 @@
   {
     "scope": "timeline-density",
     "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
-    "capturedAt": "2026-12-22T03:59:44.707Z",
+    "capturedAt": "2026-12-22T05:09:48.802Z",
     "light": {
-      "image": "8cd5690f162035fa",
+      "image": "dd601e9bcecdbcc5",
       "focused": 17
     },
     "dark": {
@@ -8196,7 +8196,7 @@
       "focused": 17
     },
     "files": {
-      "src/pages/DesktopLaneWaveOverlay.tsx": "e2a2e54cc6b9bd4c",
+      "src/pages/DesktopLaneWaveOverlay.tsx": "4955707b81a66130",
       "src/styles/pages/desktop-density.css": "32919605def5d27c",
       "src/pages/DesktopDensityBands.tsx": "950a2c5c292b52e9"
     },

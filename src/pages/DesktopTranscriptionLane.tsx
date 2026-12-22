@@ -1,7 +1,7 @@
 import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
 import { useLatest } from '../hooks/ui/useLatest';
 import { zoomDenseEditor } from './desktopDenseEditorZoom';
-import { densityProjection } from './desktopDensity';
+import { useLaneProjection } from './useLaneProjection';
 import { keepTimed } from './desktopTimeWindow';
 import { restoreTimelineOpener } from './desktopTimelineFocus';
 import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
@@ -17,7 +17,7 @@ import {
   alignmentSummary,
   segmentPlace,
 } from './DesktopTranscriptionMainCards';
-import { timedOf, subdivisionRow } from './DesktopTranscriptionLayerRows';
+import { subdivisionRow } from './DesktopTranscriptionLayerRows';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
@@ -26,7 +26,7 @@ import { DesktopTranscriptionFoldedStrip } from './DesktopTranscriptionLayerLabe
 import { buildLayerTree, type LayerTreeRow } from './desktopTranscriptionLayerTree';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import { DesktopTranscriptionLaneResize } from './DesktopTranscriptionLaneResize';
-import { DesktopLaneWaveOverlay } from './DesktopLaneWaveOverlay';
+import { laneWaveOverlay } from './DesktopLaneWaveOverlay';
 import { type LayerCreateActions } from './DesktopTranscriptionLayerStyleMenu';
 import { t, tf } from '../i18n';
 import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
@@ -95,7 +95,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       ? undefined
       : subdivisionRow(props.allLayers ?? props.layers, selectedId);
   const child = childRow?.units.find((unit) => unit.id === selectedId);
-  const timedUnits = (props.sourceUnits ?? []).flatMap(timedOf);
+  const { timedUnits, otherRowUnits, density } = useLaneProjection(props);
   const { snap } = useDesktopWavePreferences();
   const edges = useDesktopTranscriptionEdgeController({
     sessionId: props.sessionId,
@@ -103,9 +103,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     layerId: props.layerId,
     desktopCall: props.desktopCall,
     units: timedUnits,
-    otherRowUnits: (props.allLayers ?? props.layers ?? [])
-      .filter((layer) => layer.id !== props.layerId)
-      .map((layer) => layer.units.flatMap(timedOf)),
+    otherRowUnits,
     hasMedia: props.hasAudio,
     snapEnabled: snap,
     boundaryKeys: !props.paired,
@@ -358,7 +356,6 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         );
     },
   });
-  const density = densityProjection(props.units, props.zoomPxPerSec, props.timeWindow);
   const densityActions: DensityActions | undefined =
     props.timeWindow && props.zoomToUnit && navigation.locate
       ? {
@@ -677,9 +674,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         />
       )}
       {wavePreview}
-      <DesktopLaneWaveOverlay
-        {...{ props, timedUnits, edges, density, densityActions, pickUnit }}
-      />
+      {laneWaveOverlay(props, timedUnits, edges, density, densityActions, pickUnit)}
       {props.hasAudio && (props.layers ?? []).length === 0 ? (
         <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
           <div className="desktop-tx-no-layers__body">

@@ -16,16 +16,11 @@ import {
 } from './DesktopSourceAlignmentSlot';
 import { useClearUnitRangeReview } from './useClearUnitRangeReview';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
-import { useDesktopSplitUnits } from './useDesktopSplitUnits';
+import { usePlaybackRows } from './useDesktopSplitUnits';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
 import { structureFilter } from './DesktopTranscriptionSegmentFilter';
 import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
-import {
-  playbackUnits,
-  createPlaybackProjection,
-  transcriptionSelectionScope,
-  selectionRow,
-} from './desktopTranscriptionSpeakerFilter';
+import { playbackUnits, transcriptionSelectionScope } from './desktopTranscriptionSpeakerFilter';
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
 import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
@@ -169,16 +164,7 @@ function DesktopTranscriptionWorkspace() {
     center = false,
     seek = true,
   ) => {
-    const row = selectionRow(
-      unit.id,
-      units,
-      viewModel?.layers,
-      {
-        hasAudio: hasMedia,
-        playbackSeconds: playback.duration,
-      },
-      projectUnits,
-    );
+    const row = rowFor(unit.id);
     const select = () => {
       selection.selectUnit(unit, event, row, seek);
       if (center) playback.centerUnit(unit);
@@ -216,22 +202,17 @@ function DesktopTranscriptionWorkspace() {
   });
   const receiver = useRef<ReturnToSentence | null>(null);
   const timelinePlayer = timelinePlayback(playback, receiver, paired);
-  const projectUnits = useMemo(
-    () =>
-      createPlaybackProjection(viewModel?.layers, {
-        hasAudio: hasMedia,
-        playbackSeconds: playback.duration,
-      }),
-    [viewModel?.layers, hasMedia, playback.duration],
+  const { units, projectUnits, splitUnits, rowFor } = usePlaybackRows(
+    viewModel,
+    hasMedia,
+    playback.duration,
   );
-  const units = projectUnits(shownUnits);
   const sourceWaveProps = useSourceAlignmentWaveProps(
     locale,
     sourceAlign,
     viewModel?.layers,
     playback.duration,
   );
-  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, projectUnits);
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -430,6 +411,7 @@ function DesktopTranscriptionWorkspace() {
     canUnlinkRecording,
     selectPlaybackUnitRef,
   });
+  const statusUnits = rowFor(selection.selectedUnitId);
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   if (host === null) return <Navigate to="/" replace />;
   return (
@@ -729,17 +711,22 @@ function DesktopTranscriptionWorkspace() {
         </div>
       </div>
       <DesktopTranscriptionFeedback
-        {...{ locale, draft, read, host, playback, units }}
+        {...{ locale, draft, host }}
+        read={{
+          sessionId: read.sessionId,
+          historyManuscriptId: read.historyManuscriptId,
+          refresh: read.refresh,
+        }}
+        playback={{ isPlaying: playback.isPlaying, togglePlayback: playback.togglePlayback }}
         prepareHistory={(show) => {
           if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
             filter.leaveRef.current(() => historyGate.current?.(show));
         }}
         outcome={textSave.outcome(draft.draft)}
-        model={viewModel}
-        selectedUnitId={selection.selectedUnitId}
+        manuscriptId={viewModel?.manuscriptId ?? null}
+        index={statusUnits.findIndex((unit) => unit.id === selection.selectedUnitId) + 1}
+        total={statusUnits.length}
         selectedCount={selection.selectedUnitIds.length}
-        hasAudio={hasMedia}
-        playbackSeconds={playback.duration}
         hint={layerActions.drag.reasonKey ? t(locale, layerActions.drag.reasonKey) : null}
       />
       {split.dialog}

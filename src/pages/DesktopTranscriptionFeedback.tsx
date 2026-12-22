@@ -5,12 +5,7 @@ import type { useDesktopProjectReadController } from './useDesktopProjectReadCon
 import type { Locale } from '../i18n';
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import type { TextSaveResult } from '../desktop/desktopTextDraft';
-import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
-import type {
-  DesktopPlaybackUnit,
-  useDesktopTranscriptionMediaController,
-} from './useDesktopTranscriptionMediaController';
-import { selectionRow } from './desktopTranscriptionSpeakerFilter';
+import type { useDesktopTranscriptionMediaController } from './useDesktopTranscriptionMediaController';
 import { DesktopTranscriptionStatusBar } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
 import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
@@ -29,16 +24,14 @@ export function DesktopTranscriptionFeedback(props: {
   prepareHistory: (show: () => void) => void;
   draft: ReturnType<typeof useDesktopDraftGuard>;
   outcome: TextSaveResult | undefined;
-  model: DesktopProjectRead | null;
-  units: readonly DesktopPlaybackUnit[];
-  selectedUnitId: string | null;
+  manuscriptId: string | null;
+  index: number;
+  total: number;
   selectedCount: number;
-  hasAudio: boolean;
-  playbackSeconds: number;
   hint: string | null;
 }) {
   const { locale, draft, outcome, host, read, playback, prepareHistory } = props;
-  const historyId = props.model?.manuscriptId ?? read.historyManuscriptId;
+  const historyId = props.manuscriptId ?? read.historyManuscriptId;
   const historyEntry =
     featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && historyId ? (
       <DesktopHistoryEntry
@@ -56,10 +49,6 @@ export function DesktopTranscriptionFeedback(props: {
       />
     ) : null;
 
-  const units =
-    props.selectedUnitId === null
-      ? props.units
-      : selectionRow(props.selectedUnitId, props.units, props.model?.layers, props);
   const status = draft.saving
     ? 'saving'
     : draft.conflict
@@ -73,12 +62,12 @@ export function DesktopTranscriptionFeedback(props: {
             : 'saved';
   return (
     <>
-      {props.model?.manuscriptId || historyEntry ? (
+      {props.manuscriptId || historyEntry ? (
         <DesktopTranscriptionStatusBar
           locale={locale}
           status={status}
-          index={units.findIndex((unit) => unit.id === props.selectedUnitId) + 1}
-          total={units.length}
+          index={props.index}
+          total={props.total}
           selectedCount={props.selectedCount}
           hint={props.hint}
           endAction={historyEntry}
