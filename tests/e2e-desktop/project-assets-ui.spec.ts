@@ -723,7 +723,8 @@ test('project assets filters and plays an imported silent video after reopening'
     await expect(
       page.getByRole('button', { name: 'Silent field clip.webm', exact: true }),
     ).toBeVisible();
-    let chosen = '';
+    let chosen = '',
+      original = '';
     if (fieldwork) {
       const session = await chosenSessionId(app);
       const { id } = await desktopCall<{ id: string }>(page, session, 'project.get', {});
@@ -751,13 +752,25 @@ test('project assets filters and plays an imported silent video after reopening'
       await page.getByRole('button', { name: 'Asset information', exact: true }).click();
       const info = page.getByRole('dialog', { name: 'Asset information' });
       const languages = info.locator('.asset-language-fields');
-      const addLanguage = info.getByRole('combobox', { name: 'Add language' });
-      await addLanguage.selectOption(current.objectLanguages[0]!.languageId);
-      await expect(addLanguage).toBeVisible();
-      await expect(languages.getByRole('combobox', { name: 'Add language' })).toHaveCount(0);
-      const bound = languages.getByRole('combobox', { name: /^Select language/ });
-      await bound.selectOption(chosen);
+      original = current.objectLanguages[0]!.languageId;
+      const addLanguage = info.getByRole('button', { name: 'Select project languages' });
+      await addLanguage.click();
+      const picker = page.getByRole('dialog', { name: 'Select project languages' });
+      const choices = picker.getByRole('checkbox');
+      for (const id of [original, chosen]) {
+        const index = await choices.evaluateAll(
+          (nodes, wanted) => nodes.findIndex((n) => (n as HTMLInputElement).value === wanted),
+          id,
+        );
+        expect(index).toBeGreaterThanOrEqual(0);
+        await choices.nth(index).check();
+      }
+      await picker.getByRole('button', { name: 'Add selected (2)' }).click();
+      const selects = languages.getByRole('combobox', { name: /^Select language/ });
+      await expect(selects).toHaveCount(2);
+      const bound = languages.getByRole('combobox', { name: /Select language .*Valley \/ Field/ });
       await expect(bound).toHaveValue(chosen);
+      await expect(info.getByRole('heading', { name: 'Languages' })).toHaveCount(0);
       await expect(languages.getByRole('searchbox')).toHaveCount(0);
       await expect(languages.getByRole('combobox', { name: /Orthograph/ })).toHaveCount(0);
       await bound.focus();
@@ -779,6 +792,15 @@ test('project assets filters and plays an imported silent video after reopening'
       await expect(
         info.getByRole('combobox', { name: /Select language .*Valley \/ Field/ }),
       ).toHaveValue(chosen);
+      const restored = info
+        .locator('.asset-language-fields')
+        .getByRole('combobox', { name: /^Select language/ });
+      await expect(restored).toHaveCount(2);
+      expect(
+        await restored.evaluateAll((nodes) =>
+          nodes.map((n) => (n as HTMLSelectElement).value).sort(),
+        ),
+      ).toEqual([original, chosen].sort());
       await expect(
         info.locator('.asset-language-fields').getByRole('combobox', { name: /Orthograph/ }),
       ).toHaveCount(0);

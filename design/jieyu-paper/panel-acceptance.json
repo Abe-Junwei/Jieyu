@@ -6828,20 +6828,20 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:34.213Z",
+    "capturedAt": "2026-12-22T02:23:16.749Z",
     "light": {
-      "image": "0b6f94717974a880",
+      "image": "57f7e0388bb16714",
       "focused": 6
     },
     "dark": {
-      "image": "f2cc5cd23c97844d",
+      "image": "1cf22067451ed368",
       "focused": 6
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "a9e15e88041f876f"
+      "src/styles/pages/desktop-fieldwork.css": "b7f1ad7c3de5e72c"
     },
-    "keyboard": "中英文资料与转写稿复核 20/28 主标题、16/24 常显和折叠分区、14/22 项目语言及 13/20 标签。键盘展开、收起并保存后定位字段。",
-    "error": "日期错误自动展开并回焦，修正后重开读回。手动折叠偏好不受首次校验展开影响。",
+    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
+    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
     "exceptions": {
       "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
       "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
@@ -6965,6 +6965,32 @@
         "dark": {
           "image": "5933d11e3e691c65",
           "focused": 18
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:17.522Z",
+        "light": {
+          "image": "c3a8d88cc3085050",
+          "focused": 7
+        },
+        "dark": {
+          "image": "fa41e0d94ff75598",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:17.932Z",
+        "light": {
+          "image": "b9db77cb8f6b3db2",
+          "focused": 9
+        },
+        "dark": {
+          "image": "80490cfb9ed97fda",
+          "focused": 9
         }
       }
     ]
@@ -7242,20 +7268,20 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T00:07:27.219Z",
+    "capturedAt": "2026-12-22T02:23:16.749Z",
     "light": {
-      "image": "dff7e66035722c9c",
-      "focused": 8
+      "image": "57f7e0388bb16714",
+      "focused": 6
     },
     "dark": {
-      "image": "923ebbc0fcf68950",
-      "focused": 8
+      "image": "1cf22067451ed368",
+      "focused": 6
     },
     "files": {
-      "src/pages/DesktopAssetLanguages.tsx": "f595997af6458096"
+      "src/pages/DesktopAssetLanguages.tsx": "f9b349f3be25344a"
     },
-    "keyboard": "基本信息末尾选择语言。首条出现后聚焦项目语言，移除末条恢复添加入口。视频资料改选语言，退出应用后重开确认读回。",
-    "error": "未关联时无空标题。音视频没有正字法选择，文档更换语言时保留原正字法解除确认和取消。",
+    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
+    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
     "related": [
       {
         "scope": "fieldwork-asset",
@@ -7273,26 +7299,26 @@
       {
         "scope": "material-asset-bound",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T00:07:27.217Z",
+        "capturedAt": "2026-12-22T02:23:17.932Z",
         "light": {
-          "image": "48af5467daf9ca6d",
+          "image": "b9db77cb8f6b3db2",
           "focused": 9
         },
         "dark": {
-          "image": "ca08b96d1b84eccc",
+          "image": "80490cfb9ed97fda",
           "focused": 9
         }
       },
       {
         "scope": "media-language-video",
         "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-22T00:07:27.221Z",
+        "capturedAt": "2026-12-22T02:23:39.349Z",
         "light": {
-          "image": "942be79e021ef158",
+          "image": "6661326e3f34e2f9",
           "focused": 10
         },
         "dark": {
-          "image": "1af270ae6bac5319",
+          "image": "7f95c9babc1892b3",
           "focused": 10
         }
       },
@@ -7307,6 +7333,19 @@
         "dark": {
           "image": "1e879f5c53219c22",
           "focused": 14
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:17.522Z",
+        "light": {
+          "image": "c3a8d88cc3085050",
+          "focused": 7
+        },
+        "dark": {
+          "image": "fa41e0d94ff75598",
+          "focused": 7
         }
       }
     ]
@@ -7870,20 +7909,20 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:39.642Z",
+    "capturedAt": "2026-12-22T02:23:22.794Z",
     "light": {
-      "image": "079bd9171bbf70f9",
-      "focused": 18
+      "image": "a123170543224aea",
+      "focused": 22
     },
     "dark": {
-      "image": "da52e5a36b5de82c",
-      "focused": 18
+      "image": "195eb85a1cf6a2f6",
+      "focused": 22
     },
     "files": {
-      "src/pages/desktopMetadataSections.tsx": "fb5ee229a5a313ca"
+      "src/pages/desktopMetadataSections.tsx": "3990cb0690779c70"
     },
-    "keyboard": "展开来源与说明，跨页回焦。预览来源并用键盘选择人物及角色，保存后切换语言重开。",
-    "error": "来源变化后不复用待确认预览。冲突重载，取消不写。资料的手动折叠不影响转写稿。",
+    "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
+    "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
     "related": [
       {
         "scope": "material-preview",
@@ -7914,14 +7953,27 @@
       {
         "scope": "material-transcript-top",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:31.029Z",
+        "capturedAt": "2026-12-22T02:23:12.994Z",
         "light": {
-          "image": "6f56af83e04ea45e",
+          "image": "facbdd604341a8e5",
           "focused": 10
         },
         "dark": {
-          "image": "61e8d5464ff4ff8a",
+          "image": "4d0fdf198c415b31",
           "focused": 10
+        }
+      },
+      {
+        "scope": "transcript-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "light": {
+          "image": "ae3bc97b4702cb82",
+          "focused": 5
+        },
+        "dark": {
+          "image": "f80b07138a1c185f",
+          "focused": 5
         }
       }
     ]
@@ -9942,19 +9994,126 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:00:39.642Z",
+    "capturedAt": "2026-12-22T02:23:22.794Z",
     "light": {
-      "image": "079bd9171bbf70f9",
-      "focused": 18
+      "image": "a123170543224aea",
+      "focused": 22
     },
     "dark": {
-      "image": "da52e5a36b5de82c",
-      "focused": 18
+      "image": "195eb85a1cf6a2f6",
+      "focused": 22
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "2e5e1e7fcb749201"
+      "src/pages/DesktopMetadataDialog.tsx": "d0f9ea0d70ff5cca"
     },
-    "keyboard": "转写稿信息从来源带入，键盘逐项选择角色，保存重开核对。",
-    "error": "来源变化后需重新预览，取消保留手工录入。"
+    "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
+    "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
+    "related": [
+      {
+        "scope": "transcript-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "light": {
+          "image": "ae3bc97b4702cb82",
+          "focused": 5
+        },
+        "dark": {
+          "image": "f80b07138a1c185f",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:12.994Z",
+        "light": {
+          "image": "facbdd604341a8e5",
+          "focused": 10
+        },
+        "dark": {
+          "image": "4d0fdf198c415b31",
+          "focused": 10
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/pages/ProjectLanguagePicker.tsx": "44b0c09588f94f4a"
+    },
+    "scope": "material-language-picker",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-22T02:23:17.522Z",
+    "light": {
+      "image": "c3a8d88cc3085050",
+      "focused": 7
+    },
+    "dark": {
+      "image": "fa41e0d94ff75598",
+      "focused": 7
+    },
+    "keyboard": "基本信息末尾回车打开选择器，空格勾选多种已有语言，确认追加或取消。",
+    "error": "已关联的项目语言不再列出，未勾选时无法追加，取消保留原有草稿。",
+    "related": [
+      {
+        "scope": "transcript-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "light": {
+          "image": "ae3bc97b4702cb82",
+          "focused": 5
+        },
+        "dark": {
+          "image": "f80b07138a1c185f",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "material-transcript-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:12.994Z",
+        "light": {
+          "image": "facbdd604341a8e5",
+          "focused": 10
+        },
+        "dark": {
+          "image": "4d0fdf198c415b31",
+          "focused": 10
+        }
+      }
+    ]
+  },
+  {
+    "files": {
+      "src/pages/TranscriptLanguageFields.tsx": "98caccde364e6f30"
+    },
+    "scope": "material-transcript-top",
+    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+    "capturedAt": "2026-12-22T02:23:12.994Z",
+    "light": {
+      "image": "facbdd604341a8e5",
+      "focused": 10
+    },
+    "dark": {
+      "image": "4d0fdf198c415b31",
+      "focused": 10
+    },
+    "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
+    "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
+    "related": [
+      {
+        "scope": "transcript-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:23:13.740Z",
+        "light": {
+          "image": "ae3bc97b4702cb82",
+          "focused": 5
+        },
+        "dark": {
+          "image": "f80b07138a1c185f",
+          "focused": 5
+        }
+      }
+    ]
   }
 ]

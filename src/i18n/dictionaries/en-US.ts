@@ -983,7 +983,10 @@ export const enUSDictionary = {
   'app.directory.removeBinding': 'Changing the language clears this row’s orthography only.',
   'app.directory.keepBinding': 'Keep original language',
   'app.directory.acceptBinding': 'Confirm change',
-  'app.directory.addBinding': 'Add language',
+  'app.metadata.chooseObject': 'Select object languages',
+  'app.metadata.chooseWorking': 'Select working languages',
+  'app.directory.addBinding': 'Select project languages',
+  'app.directory.addSelected': 'Add selected ({count})',
   'app.directory.saveLanguage': 'Save language',
   'app.directory.dropBinding':
     'Removing this language also clears its orthography. Other rows stay unchanged.',

@@ -1,4 +1,4 @@
-import { FormSectionHeading } from '../components/ui/FormLayout';
+import { ProjectLanguagePicker } from './ProjectLanguagePicker';
 import { allowsAssetOrthography } from '../desktop/assetLanguagePolicy';
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -82,15 +82,17 @@ export function DesktopAssetLanguages({
   }, [host.desktopCall, sessionId, assetId, locale]);
   if (failed) return <p role="alert">{t(locale, 'app.directory.error')}</p>;
 
+  const display = ({ language, path }: (typeof options)[number]) =>
+    language.iso6393 && !path.includes(' · ' + language.iso6393)
+      ? path + ' · ' + language.iso6393
+      : path;
+  const assigned = new Set(rows.map((row) => row.languageId));
   const choices = (id: string) =>
     options
-      .filter(
-        ({ language }) => language.id === id || !rows.some((r) => r.languageId === language.id),
-      )
-      .map(({ language, path }) => (
-        <option key={language.id} value={language.id}>
-          {path}{' '}
-          {language.iso6393 && !path.includes(' · ' + language.iso6393) ? language.iso6393 : ''}
+      .filter(({ language }) => language.id === id || !assigned.has(language.id))
+      .map((entry) => (
+        <option key={entry.language.id} value={entry.language.id}>
+          {display(entry)}
         </option>
       ));
   const update = (from: string, to: string) => {
@@ -195,27 +197,20 @@ export function DesktopAssetLanguages({
       })}
     </fieldset>
   );
-  const available = choices('');
+  const available = options.filter(({ language }) => !assigned.has(language.id));
   return (
     <>
-      {available.length > 0 && (
-        <FormField label={t(locale, 'app.directory.addBinding')}>
-          <select
-            disabled={disabled || !!pending}
-            value=""
-            onChange={(e) => change([...rows, { languageId: e.target.value, orthographyId: null }])}
-          >
-            <option disabled value="">
-              —
-            </option>
-            {available}
-          </select>
-        </FormField>
-      )}
-      {bindings && (
-        <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
-      )}
       {bindings}
+      {available.length > 0 && (
+        <ProjectLanguagePicker
+          title={t(locale, 'app.directory.addBinding')}
+          disabled={disabled || !!pending}
+          options={available.map((entry) => ({ id: entry.language.id, label: display(entry) }))}
+          apply={(ids) =>
+            change([...rows, ...ids.map((languageId) => ({ languageId, orthographyId: null }))])
+          }
+        />
+      )}
     </>
   );
 }

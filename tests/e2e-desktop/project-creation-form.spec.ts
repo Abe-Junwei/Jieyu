@@ -364,12 +364,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       const showProjectSidebar = async () => {
         await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
-        if (
-          await page
-            .locator('.app-side-pane')
-            .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
-        )
-          await page.locator('.app-left-rail-pane-toggle').click();
+        // The narrow layout can still be collapsing the pane when Electron returns from resize.
+        const toggle = page.locator('.app-left-rail-pane-toggle');
+        await expect(async () => {
+          if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+          await expect(page.locator('.app-side-pane')).toBeVisible({ timeout: 500 });
+          await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+        }).toPass({ timeout: 5000 });
       };
       await showProjectSidebar();
       await capturePanelThemes(page.locator('.app-side-pane'), 'project-info-sidebar');
@@ -767,12 +768,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await checkMetadataFooter(asset);
         const bindings = asset.locator('.asset-language-fields');
         await expect(bindings).toHaveCount(0);
-        const addLanguage = asset.getByRole('combobox', {
-          name: locale === 'zh-CN' ? '添加语言' : 'Add language',
+        const addLanguage = asset.getByRole('button', {
+          name: locale === 'zh-CN' ? '选择项目语言' : 'Select project languages',
           exact: true,
         });
         await expect(addLanguage).toBeVisible();
-        const [languageId] = await addLanguage.selectOption({ index: 1 });
+        await addLanguage.click();
+        const picker = page.getByRole('dialog', {
+          name: /^(选择项目语言|Select project languages)$/,
+        });
+        const checkbox = picker.getByRole('checkbox').first();
+        const languageId = await checkbox.inputValue();
+        await checkbox.check();
+        await picker.getByRole('button', { name: /^(添加所选语言|Add selected)/ }).click();
         await expect(addLanguage).toHaveCount(0);
         const bound = bindings.getByRole('combobox', {
           name: locale === 'zh-CN' ? /^选择语言 · .+/ : /^Select language · .+/,

@@ -111,7 +111,7 @@ it('keeps distinct language identities and long prefixes in metadata, people, re
 });
 
 it.each(['audio', 'video'])(
-  'lists all project languages directly and selects the second same-named %s language without a scheme',
+  'selects multiple existing project languages for %s and distinguishes same-named varieties',
   async (kind) => {
     const { sessionId, host } = setup();
     const change = vi.fn();
@@ -130,18 +130,36 @@ it.each(['audio', 'video'])(
       </LocaleProvider>
     );
     const view = render(ui());
-    expect(await screen.findByRole('option', { name: 'Root > Hill' })).toBeEnabled();
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.getAllByRole('option', { name: /Root > Hill > River/ })).toHaveLength(2);
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'common-AB' } });
-    expect(change).toHaveBeenCalledWith([{ languageId: 'common-AB', orthographyId: null }]);
+    const open = await screen.findByRole('button', { name: 'Select project languages' });
+    fireEvent.click(open);
+    const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name });
+    expect(screen.getByRole('button', { name: 'Add selected (0)' })).toBeDisabled();
+    expect(screen.getAllByRole('checkbox', { name: /Root > Hill > River/ })).toHaveLength(2);
+    fireEvent.click(checkbox(/common-AA/));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.click(open);
+    expect(checkbox(/common-AA/)).not.toBeChecked();
+    fireEvent.click(checkbox(/common-AB/));
+    fireEvent.click(checkbox(/^Root > Hill$/));
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add selected (2)' }));
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { languageId: 'common-AB', orthographyId: null },
+        { languageId: 'dialect', orthographyId: null },
+      ]),
+    );
     view.rerender(ui('common-AB'));
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.getByRole('combobox', { name: /River · #common-AB/ })).toHaveValue('common-AB');
     expect(
       screen.getByRole('button', { name: /Remove · Root > Hill > River · #common-AB/ }),
     ).toBeEnabled();
-    expect(screen.getAllByRole('combobox')).toHaveLength(2);
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    fireEvent.click(open);
+    expect(screen.queryByRole('checkbox', { name: /common-AB/ })).toBeNull();
   },
 );
 

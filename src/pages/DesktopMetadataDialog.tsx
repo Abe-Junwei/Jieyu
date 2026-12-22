@@ -267,7 +267,6 @@ export function DesktopMetadataDialog({
                 <TranscriptSource
                   {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
                 />
-                <FormSectionHeading>{t(locale, 'app.metadata.languageGroup')}</FormSectionHeading>
                 {languages}
                 {material}
                 <MetadataDisclosure

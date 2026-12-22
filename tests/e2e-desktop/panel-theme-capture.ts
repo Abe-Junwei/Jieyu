@@ -3,17 +3,20 @@ import { writeFile } from 'node:fs/promises';
 
 /** Chromium snaps both outline width and inset to device pixels. */
 export async function expectPanelFocus(target: Locator, inset: boolean, video = false) {
-  const ring = await target.evaluate((el, options) => {
-    const probe = document.createElement('span');
-    probe.style.outline = options.video
-      ? '1.5px solid var(--video-foreground)'
-      : '1.5px solid var(--focus-color)';
-    probe.style.outlineOffset = options.inset ? '-1.5px' : '2px';
-    el.ownerDocument.body.append(probe);
-    const { outline, outlineOffset } = getComputedStyle(probe);
-    probe.remove();
-    return { outline, outlineOffset };
-  }, { inset, video });
+  const ring = await target.evaluate(
+    (el, options) => {
+      const probe = document.createElement('span');
+      probe.style.outline = options.video
+        ? '1.5px solid var(--video-foreground)'
+        : '1.5px solid var(--focus-color)';
+      probe.style.outlineOffset = options.inset ? '-1.5px' : '2px';
+      el.ownerDocument.body.append(probe);
+      const { outline, outlineOffset } = getComputedStyle(probe);
+      probe.remove();
+      return { outline, outlineOffset };
+    },
+    { inset, video },
+  );
   await expect(target).toHaveCSS('outline', ring.outline);
   await expect(target).toHaveCSS('outline-offset', ring.outlineOffset);
 }
@@ -69,11 +72,11 @@ export async function capturePanelThemes(
       if (process.env.JIEYU_PANEL_FOCUS_AUDIT === '1') {
         // Enter keyboard modality without moving the tab stop or changing a field value.
         await page.keyboard.press('Shift');
-        const focus = await panel.evaluate((el, activeOnly) => {
+        const focus = await panel.evaluate(async (el, activeOnly) => {
           const previous = document.activeElement;
-          const controls = activeOnly ? [document.activeElement as HTMLElement] : el.querySelectorAll<HTMLElement>(
-            'input, select, textarea, button, [tabindex]',
-          );
+          const controls = activeOnly
+            ? [document.activeElement as HTMLElement]
+            : el.querySelectorAll<HTMLElement>('input, select, textarea, button, [tabindex]');
           const probe = document.createElement('span');
           probe.style.outline = '1.5px solid var(--focus-color)';
           probe.style.outlineOffset = '-1.5px';
@@ -90,6 +93,11 @@ export async function capturePanelThemes(
             )
               continue;
             node.focus({ preventScroll: true });
+            // Even reduced motion keeps a short transition on checkboxes.
+            if (node.matches('input[type="checkbox"]'))
+              await new Promise<void>((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+              );
             const style = getComputedStyle(node);
             results.push({
               tag: node.tagName,
@@ -99,12 +107,16 @@ export async function capturePanelThemes(
               visible: node.matches(':focus-visible'),
               outline: style.outline,
               offset: style.outlineOffset,
-              expected: node.matches('.panel-button, .icon-btn, input[type="checkbox"], input[type="radio"]')
-                ? expected : undefined,
+              expected: node.matches(
+                '.panel-button, .icon-btn, input[type="checkbox"], input[type="radio"]',
+              )
+                ? expected
+                : undefined,
               expectedOffset: node.matches('button.directory-tree-toggle')
                 ? inset
                 : node.matches('.project-info-page .desktop-tabs-underline button')
-                  ? '-4px' : '2px',
+                  ? '-4px'
+                  : '2px',
               shadow: style.boxShadow,
               invalid: node.getAttribute('aria-invalid'),
             });
@@ -117,7 +129,9 @@ export async function capturePanelThemes(
           (control) =>
             !control.focused ||
             !control.visible ||
-            (control.expected && (control.outline !== control.expected || control.offset !== control.expectedOffset)) ||
+            (control.expected &&
+              (control.outline !== control.expected ||
+                control.offset !== control.expectedOffset)) ||
             (control.outline.includes('none') && control.shadow === 'none'),
         );
         expect(missing, `${scope} (${theme}) controls without keyboard focus cues`).toEqual([]);

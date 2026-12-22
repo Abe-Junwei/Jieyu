@@ -1,3 +1,4 @@
+import { TranscriptLanguageFields } from './TranscriptLanguageFields';
 import { MaterialFields } from './MaterialFields';
 import { LanguageDraftConflict } from '../components/desktop/DesktopCreationLanguageRegistration';
 import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
@@ -101,48 +102,57 @@ export function desktopMetadataSections({
       )}
     </>
   );
-  const languages = (
-    <>
-      <LanguageDraftConflict
+  const languages =
+    kind === 'manuscript' ? (
+      <TranscriptLanguageFields
+        allowed={model.allowedLanguages}
         lists={model.lists}
-        onChange={model.setLists}
-        catalog={model.catalog}
+        change={model.setLists}
         disabled={disabled}
-        fields={{
-          host,
-          sessionId,
-          definitions: model.languageDefinitions.filter((item) => item.required),
-        }}
+        validate={model.validationAttempt > 0}
       />
-      {(['object', 'working'] as const).map((role) => (
-        <div key={role} data-metadata-role={role}>
-          <DesktopCreationLanguageField
-            multipleSelection={kind === 'project'}
-            host={host}
-            error={
-              model.validationAttempt > 0 && !model.lists[role].length
-                ? t(locale, `app.metadata.${role}Required`)
-                : undefined
-            }
-            label={t(locale, `app.creation.${role}`)}
-            selected={model.lists[role]}
-            local={uniqueLanguages([
-              ...model.catalog,
-              ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
-            ])}
-            fields={{
-              host,
-              sessionId,
-              definitions: model.languageDefinitions.filter((item) => item.required),
-            }}
-            disabled={disabled}
-            onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
-            onRegister={() => onRegister(role)}
-          />
-        </div>
-      ))}
-    </>
-  );
+    ) : (
+      <>
+        <LanguageDraftConflict
+          lists={model.lists}
+          onChange={model.setLists}
+          catalog={model.catalog}
+          disabled={disabled}
+          fields={{
+            host,
+            sessionId,
+            definitions: model.languageDefinitions.filter((item) => item.required),
+          }}
+        />
+        {(['object', 'working'] as const).map((role) => (
+          <div key={role} data-metadata-role={role}>
+            <DesktopCreationLanguageField
+              multipleSelection
+              host={host}
+              error={
+                model.validationAttempt > 0 && !model.lists[role].length
+                  ? t(locale, `app.metadata.${role}Required`)
+                  : undefined
+              }
+              label={t(locale, `app.creation.${role}`)}
+              selected={model.lists[role]}
+              local={uniqueLanguages([
+                ...model.catalog,
+                ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+              ])}
+              fields={{
+                host,
+                sessionId,
+                definitions: model.languageDefinitions.filter((item) => item.required),
+              }}
+              disabled={disabled}
+              onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
+              onRegister={() => onRegister(role)}
+            />
+          </div>
+        ))}
+      </>
+    );
   const custom = (
     <DesktopCustomFields
       inlineErrors

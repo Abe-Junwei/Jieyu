@@ -107,6 +107,36 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           },
         });
       }
+      const projectId = (await desktopCall<{ id: string }>(page, session, 'project.get', {})).id;
+      const baseProject = await desktopCall<MetadataSnapshot>(
+        page,
+        session,
+        'project.metadata.get',
+        { id: projectId },
+      );
+      const additional = ['Object A', 'Object B', 'Working C', 'Working D'].map((name) => ({
+        draftId: randomUUID(),
+        definition: { name: { und: name }, sourceType: 'user-custom' },
+      }));
+      const members = additional.map(({ draftId }) => ({
+        languageId: draftId,
+        orthographyId: null,
+      }));
+      const project = await desktopCall<MetadataSnapshot>(
+        page,
+        session,
+        'project.metadata.update',
+        {
+          id: projectId,
+          expectedRevision: baseProject.revision,
+          operationId: randomUUID(),
+          patch: {
+            objectLanguages: [...baseProject.objectLanguages, ...members.slice(0, 2)],
+            workingLanguages: [...baseProject.workingLanguages, ...members.slice(2)],
+            newLanguages: additional,
+          },
+        },
+      );
       const initial = await read();
       if (hidden) {
         expect(initial.relations?.people).toHaveLength(1);
@@ -129,6 +159,36 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(sourceGroup).toHaveJSProperty('open', false);
       await expectMaterialType(dialog);
       await capturePanelThemes(dialog, 'material-transcript-top');
+      await expect(dialog.getByRole('heading', { name: /^(Languages|语言信息)$/ })).toHaveCount(0);
+      await expect(dialog.getByRole('searchbox')).toHaveCount(0);
+      for (const role of ['object', 'working'] as const) {
+        const field = dialog.locator('[data-metadata-role="' + role + '"]');
+        const select = field.getByRole('button', {
+          name:
+            role === 'object'
+              ? /^(选择对象语言|Select object languages)$/
+              : /^(选择工作语言|Select working languages)$/,
+        });
+        await select.click();
+        const picker = page.getByRole('dialog', {
+          name:
+            role === 'object'
+              ? /^(选择对象语言|Select object languages)$/
+              : /^(选择工作语言|Select working languages)$/,
+        });
+        const choices = picker.getByRole('checkbox');
+        await expect(choices).toHaveCount(
+          project[(role + 'Languages') as 'objectLanguages' | 'workingLanguages'].length,
+        );
+        const names = role === 'object' ? ['Object A', 'Object B'] : ['Working C', 'Working D'];
+        await expect(
+          picker.getByRole('checkbox', { name: role === 'object' ? /Working C/ : /Object A/ }),
+        ).toHaveCount(0);
+        for (const name of names) await picker.getByRole('checkbox', { name }).check();
+        if (role === 'object') await capturePanelThemes(picker, 'transcript-language-picker');
+        await picker.getByRole('button', { name: /^(确定|Confirm)$/ }).click();
+        for (const name of names) await expect(field).toContainText(name);
+      }
       await sourceGroup.locator('summary').press('Enter');
       await expect(notes).toBeVisible();
       expect(await read()).toEqual(initial);
@@ -154,6 +214,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(view).toBeDisabled();
       const saved = await read();
       expect(saved).toMatchObject({ description: 'First', revision: initial.revision + 1 });
+      for (const key of ['objectLanguages', 'workingLanguages'] as const) {
+        expect(saved[key]).toEqual([
+          ...initial[key],
+          ...project[key]
+            .slice(-2)
+            .map(({ languageId, orthographyId }) => ({ languageId, orthographyId })),
+        ]);
+      }
       const change = async (base: MetadataSnapshot, description: string) =>
         desktopCall<MetadataSnapshot>(page, session, 'manuscripts.metadata.update', {
           id,
@@ -283,7 +351,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expectMaterialType(asset);
       await expect(asset.getByText(/^(敏感类别|Sensitivity)$/, { exact: true })).toHaveCount(0);
       await expect(asset.locator('.desktop-asset-use-group')).toHaveCount(0);
-      const addLanguage = asset.getByRole('combobox', { name: /^(添加语言|Add language)$/ });
+      const addLanguage = asset.getByRole('button', {
+        name: /^(选择项目语言|Select project languages)$/,
+      });
       const languageHeading = asset.getByRole('heading', { name: /^(语言信息|Languages)$/ });
       await expect(addLanguage).toBeVisible();
       await expect(languageHeading).toHaveCount(0);
@@ -292,8 +362,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         /^(基本信息|Basic information)$/,
       );
       await capturePanelThemes(asset, 'material-asset-top');
-      await addLanguage.selectOption({ index: 1 });
-      await expect(languageHeading).toBeVisible();
+      await addLanguage.press('Enter');
+      const picker = page.getByRole('dialog', {
+        name: /^(选择项目语言|Select project languages)$/,
+      });
+      await picker.getByRole('checkbox').first().press('Space');
+      await capturePanelThemes(picker, 'material-language-picker');
+      await picker.getByRole('button', { name: /^(添加所选语言|Add selected)/ }).click();
+      await expect(languageHeading).toHaveCount(0);
       const linked = asset.locator('.asset-language-fields');
       await expectFormType(linked.locator('legend'), 'group');
       await linked.getByRole('combobox').first().focus();
@@ -517,6 +593,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .click({ button: 'right' });
       await reopened.getByRole('menuitem', { name: nextDetails }).click();
       const restored = reopened.getByRole('dialog', { name: nextDetails });
+      const afterSession = await restoreStartupSession(reopened);
+      const after = await desktopCall<MetadataSnapshot>(
+        reopened,
+        afterSession,
+        'manuscripts.metadata.get',
+        { id },
+      );
+      const stillProject = await desktopCall<MetadataSnapshot>(
+        reopened,
+        afterSession,
+        'project.metadata.get',
+        { id: projectId },
+      );
+      for (const key of ['objectLanguages', 'workingLanguages'] as const) {
+        expect(after[key]).toEqual(saved[key]);
+        expect(stillProject[key]).toEqual(project[key]);
+      }
       await expect(restored.locator('#metadata-description')).toBeVisible();
       await expect(restored.locator('#metadata-description')).toHaveValue(longNote);
       if (hidden) {

@@ -101,6 +101,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.project-language-choices {
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: minmax(32px, auto);
+  overflow-wrap: anywhere;
+}
 .asset-language-fields {
   min-width: 0;
   border: 0;
