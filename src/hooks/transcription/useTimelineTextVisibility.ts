@@ -40,11 +40,17 @@ export function useTimelineTextVisibility(
   const textRef = useRef<HTMLSpanElement>(null);
   const [visibility, setVisibility] = useState({ collapsed: false, overflowing: false });
 
+  // An inline editor replaces the label. Drop the old width during this
+  // render so focusing the input never forces a second layout commit.
+  if (!enabled && (visibility.collapsed || visibility.overflowing)) {
+    setVisibility({ collapsed: false, overflowing: false });
+  }
   const styleKey = JSON.stringify(layerStyle);
   useLayoutEffect(() => {
     const node = textRef.current;
     const lane = node?.closest('.desktop-tx-lane');
-    if (!enabled || !node || !lane) {
+    if (!enabled) return;
+    if (!node || !lane) {
       setVisibility((before) =>
         before.collapsed || before.overflowing ? { collapsed: false, overflowing: false } : before,
       );

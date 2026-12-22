@@ -149,13 +149,14 @@ it('shares lane measurement and updates collapsed labels without resubscribing t
   });
   vi.stubGlobal('ResizeObserver', makeObserver);
   try {
-    const lane = () => (
+    const lane = (editing = false) => (
       <div className="desktop-tx-lane">
         {['a', 'b'].map((id) => (
           <TimelineAnnotationItem
             key={id}
             {...props}
             unitId={id}
+            isActive={editing && id === 'a'}
             layerStyle={{ fontSize: '14px' }}
           />
         ))}
@@ -177,6 +178,13 @@ it('shares lane measurement and updates collapsed labels without resubscribing t
     resize(0);
     expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(true);
     resize(200);
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
+    resize(0);
+    view.rerender(lane(true));
+    expect(document.activeElement).toBe(card.querySelector('.timeline-annotation-input'));
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
+    view.rerender(lane());
+    resize(0); // notification for the detached label
     expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
     view.unmount();
     expect(disconnect).toHaveBeenCalledTimes(1);
