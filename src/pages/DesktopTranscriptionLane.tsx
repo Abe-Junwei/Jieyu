@@ -695,6 +695,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         </div>
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
+          projectUnits={props.projectUnits}
           navigation={navigation}
           locale={props.locale}
           textLayout={text.layout}

@@ -32,6 +32,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   sessionId: string | null;
   manuscriptId: string | null;
   layerId: string | null;
+  projectUnits?: import('./desktopTranscriptionSpeakerFilter').PlaybackProjection | undefined;
   layers: readonly (RouteLayer & LayerRowLayer)[] | undefined;
   links: readonly RouteLink[] | undefined;
   view: DesktopLayerView;

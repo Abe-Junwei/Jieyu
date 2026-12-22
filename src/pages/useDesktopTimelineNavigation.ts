@@ -29,18 +29,26 @@ export function useDesktopTimelineNavigation(
   },
 ): TimelineNavigation {
   const enabled = !props.paired;
-  const { layers, units, layerId, duration, hasAudio } = props;
+  const { projectUnits, layers, units, layerId, duration, hasAudio } = props;
   const includePoints =
     !!props.pointsApi && !props.sourceAlign?.gesture && !props.sourceAlign?.blockedReason;
   const { rows, lookup } = useMemo(() => {
     const rows = enabled
-      ? timelineRows(tree, { layers, units, layerId, duration, hasAudio, includePoints })
+      ? timelineRows(tree, {
+          projectUnits,
+          layers,
+          units,
+          layerId,
+          duration,
+          hasAudio,
+          includePoints,
+        })
       : [];
     const lookup = new Map(
       rows.flatMap((row) => row.map((card) => [textKey(card.layerId, card.unitId), card] as const)),
     );
     return { rows, lookup };
-  }, [tree, enabled, layers, units, layerId, duration, hasAudio, includePoints]);
+  }, [tree, enabled, projectUnits, layers, units, layerId, duration, hasAudio, includePoints]);
   const lead = useRef<string | null>(null);
   const selected =
     props.selectedUnitIds.length > 1 && lead.current && props.selectedUnitIds.includes(lead.current)

@@ -22,7 +22,7 @@ import { structureFilter } from './DesktopTranscriptionSegmentFilter';
 import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
 import {
   playbackUnits,
-  layerPlaybackUnits,
+  createPlaybackProjection,
   transcriptionSelectionScope,
   selectionRow,
 } from './desktopTranscriptionSpeakerFilter';
@@ -169,10 +169,16 @@ function DesktopTranscriptionWorkspace() {
     center = false,
     seek = true,
   ) => {
-    const row = selectionRow(unit.id, units, viewModel?.layers, {
-      hasAudio: hasMedia,
-      playbackSeconds: playback.duration,
-    });
+    const row = selectionRow(
+      unit.id,
+      units,
+      viewModel?.layers,
+      {
+        hasAudio: hasMedia,
+        playbackSeconds: playback.duration,
+      },
+      projectUnits,
+    );
     const select = () => {
       selection.selectUnit(unit, event, row, seek);
       if (center) playback.centerUnit(unit);
@@ -210,21 +216,22 @@ function DesktopTranscriptionWorkspace() {
   });
   const receiver = useRef<ReturnToSentence | null>(null);
   const timelinePlayer = timelinePlayback(playback, receiver, paired);
-  const units = useMemo(
+  const projectUnits = useMemo(
     () =>
-      layerPlaybackUnits(shownUnits, viewModel?.layers, {
+      createPlaybackProjection(viewModel?.layers, {
         hasAudio: hasMedia,
         playbackSeconds: playback.duration,
       }),
-    [shownUnits, viewModel?.layers, hasMedia, playback.duration],
+    [viewModel?.layers, hasMedia, playback.duration],
   );
+  const units = projectUnits(shownUnits);
   const sourceWaveProps = useSourceAlignmentWaveProps(
     locale,
     sourceAlign,
     viewModel?.layers,
     playback.duration,
   );
-  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, hasMedia, playback.duration);
+  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, projectUnits);
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -593,6 +600,7 @@ function DesktopTranscriptionWorkspace() {
               hidden={paired && Boolean(read.model?.manuscriptId)}
             >
               <DesktopTranscriptionLane
+                projectUnits={projectUnits}
                 tierRootRef={textWheelRef}
                 sourceAlign={sourceWaveProps.sourceAlign}
                 locale={locale}

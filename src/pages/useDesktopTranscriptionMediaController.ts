@@ -9,7 +9,7 @@ import {
 import { useGuardedRegionPlay } from './useGuardedRegionPlay';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
 import { useTimelineViewport } from '../hooks/transcription/useTimelineViewport';
 import { TEXT_AXIS_PX_PER_SEC } from './desktopUntimedPlacement';
@@ -204,7 +204,7 @@ export function useDesktopTranscriptionMediaController(input: {
     applyRate(playbackRate);
   }, [applyVolume, applyRate, volume, playbackRate]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = viewportRef.current;
     if (!el) {
       setWaveWidth(0);

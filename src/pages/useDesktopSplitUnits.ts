@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { layerPlaybackUnits } from './desktopTranscriptionSpeakerFilter';
+import type { layerPlaybackUnits, PlaybackProjection } from './desktopTranscriptionSpeakerFilter';
 
 type Layers = readonly {
   modality: string;
@@ -11,8 +11,7 @@ type Layers = readonly {
 export function useDesktopSplitUnits(
   units: ReturnType<typeof layerPlaybackUnits>,
   layers: Layers | undefined,
-  hasAudio: boolean,
-  playbackSeconds: number,
+  projectUnits: PlaybackProjection,
 ) {
   return useMemo(
     () => [
@@ -23,8 +22,8 @@ export function useDesktopSplitUnits(
             layer.modality === 'text' &&
             ['time-aligned', 'time-subdivision'].includes(layer.tierType),
         )
-        .flatMap((layer) => layerPlaybackUnits(layer.units, layers, { hasAudio, playbackSeconds })),
+        .flatMap((layer) => projectUnits(layer.units)),
     ],
-    [units, layers, hasAudio, playbackSeconds],
+    [units, layers, projectUnits],
   );
 }

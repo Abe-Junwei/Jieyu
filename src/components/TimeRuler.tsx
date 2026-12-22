@@ -13,6 +13,7 @@ import {
 } from '../utils/timeRulerTicks';
 
 interface TimeRulerProps {
+  viewportWidth?: number;
   duration: number;
   onViewportBrowse?: (() => void) | undefined;
   /** 省略时由 `transcriptionPlaybackClock` 驱动游标（与无 `currentTime` state 的波形栈对齐） */
@@ -67,6 +68,7 @@ function TimeRulerCursorLine(props: {
 }
 
 export function TimeRuler({
+  viewportWidth,
   duration,
   onViewportBrowse,
   currentTime,
@@ -118,27 +120,37 @@ export function TimeRuler({
 
   const hasRange = windowSec > 0;
   const separated = Boolean(waveformCursor);
-  const [viewWidthPx, setViewWidthPx] = useState(0);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const supplied = viewportWidth !== undefined && viewportWidth > 0;
+  const observeWidth = viewportWidth === undefined;
+  const viewWidthPx = supplied ? viewportWidth : measuredWidth;
   const glyph = useRef<SVGTextElement>(null);
   const [glyphWidth, setGlyphWidth] = useState(0);
   useLayoutEffect(() => {
     const el = waveCanvasRef.current;
-    if (!el) return undefined;
-    const measure = () => {
-      setViewWidthPx(Math.max(0, el.clientWidth));
-      // The desktop clock uses a monospace face. Measure once per font or
-      // viewport change, never force text layout on each scroll frame.
-      if (glyph.current) setGlyphWidth(glyph.current.getBoundingClientRect().width);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (glyph.current) ro.observe(glyph.current);
-    return () => {
-      ro.disconnect();
-    };
-  }, [hasRange, separated, waveCanvasRef]);
+    if (!el) return;
+    const label = glyph.current;
+    if (typeof ResizeObserver === 'undefined') {
+      setMeasuredWidth(el.clientWidth);
+      if (label) setGlyphWidth(label.getBoundingClientRect().width);
+      return;
+    }
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === label) setGlyphWidth(entry.contentRect.width);
+        else setMeasuredWidth(el.clientWidth);
+      }
+    });
+    if (observeWidth) {
+      setMeasuredWidth(el.clientWidth);
+      ro.observe(el);
+    }
+    if (label) {
+      setGlyphWidth(label.getBoundingClientRect().width);
+      ro.observe(label);
+    }
+    return () => ro.disconnect();
+  }, [hasRange, separated, waveCanvasRef, observeWidth]);
 
   const { majorStep, minorStep, fmtLabel } = useMemo(() => {
     const approxPxPerSec = resolveTimeRulerPxPerSec({

@@ -114,6 +114,7 @@ export function DesktopTranscriptionLayerRows(props: {
   locale: Locale;
   textLayout?: DesktopTextViewport | undefined;
   alignmentPreview?: AlignmentDraft | undefined;
+  projectUnits?: import('./desktopTranscriptionSpeakerFilter').PlaybackProjection | undefined;
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
   mainLayerId: string | null;

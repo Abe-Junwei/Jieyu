@@ -171,3 +171,22 @@ it('expands only the chosen group and restores the same front when collapsed', (
     layoutSpeakerLane(all, 'auto', {}, cycles),
   );
 });
+
+it('keeps disjoint single-row cards consistent with the general path, including touching edges', () => {
+  const row = Array.from({ length: 50 }, (_, i) => ({
+    id: String(i),
+    startTime: i,
+    endTime: i + 1,
+    speakerId: i % 2 ? 'b' : null,
+  }));
+  const fast = layoutSpeakerLane(row, 'single', {});
+  expect(fast).toEqual(layoutSpeakerLane([...row].reverse(), 'single', {}));
+  expect(fast.cards.size).toBe(50);
+  const crossing = layoutSpeakerLane(
+    [...row, { id: 'long', startTime: 0, endTime: 50, speakerId: 'a' }],
+    'single',
+    {},
+  );
+  expect(crossing.overlapCount).toBeGreaterThan(0);
+  expect(crossing.cards.get('long')?.cycle).not.toBeNull();
+});

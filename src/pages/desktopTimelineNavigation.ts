@@ -22,13 +22,17 @@ export const midpoint = ({ unit }: TimelineTarget) => (unit.startTime + unit.end
 export function timelineRows(
   tree: readonly LayerTreeRow[],
   {
+    projectUnits,
     layers,
     units,
     layerId,
     duration,
     hasAudio = true,
     includePoints = false,
-  }: Pick<DesktopTranscriptionLaneProps, 'layers' | 'units' | 'layerId' | 'duration'> & {
+  }: Pick<
+    DesktopTranscriptionLaneProps,
+    'projectUnits' | 'layers' | 'units' | 'layerId' | 'duration'
+  > & {
     hasAudio?: boolean;
     includePoints?: boolean;
   },
@@ -56,7 +60,8 @@ export function timelineRows(
     const data =
       layer.id === layerId
         ? units
-        : layerPlaybackUnits(layer.units, layers, { hasAudio, playbackSeconds: duration });
+        : (projectUnits?.(layer.units) ??
+          layerPlaybackUnits(layer.units, layers, { hasAudio, playbackSeconds: duration }));
     const parents = new Map(layer.units.map((u) => [u.id, u.parentUnitId]));
     const targets = data
       .filter((u) => !hasAudio || u.timed !== false || layer.tierType !== 'symbolic-association')

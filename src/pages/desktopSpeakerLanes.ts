@@ -92,6 +92,28 @@ export function layoutSpeakerLane(
   cycleStep: number | Readonly<Record<string, number>> = 0,
   expandedGroups: readonly string[] = [],
 ): SpeakerLaneLayout {
+  // Ordered, disjoint intervals have no cycles, locks or expanded windows in single mode.
+  if (
+    mode === 'single' &&
+    units.every(
+      (unit, i) =>
+        unit.startTime < unit.endTime && (i === 0 || units[i - 1]!.endTime <= unit.startTime),
+    )
+  ) {
+    const cards = new Map<string, SpeakerLaneCard>();
+    for (const unit of units)
+      cards.set(unit.id, {
+        row: 0,
+        front: true,
+        speakerId: unit.speakerId,
+        cycle: null,
+        cycleGroupId: null,
+        nextUnitId: null,
+        windowExpanded: false,
+        overlapControl: true,
+      });
+    return { cards, rowCount: 1, overlapCount: 0, conflictSpeakerIds: [] };
+  }
   const laid = buildSpeakerLayerLayoutWithOptions(
     [...units],
     mode === 'one-per-speaker'
