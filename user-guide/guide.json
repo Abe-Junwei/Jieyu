@@ -582,8 +582,9 @@
         "transcription.video.proxyConfirm",
         "transcription.video.exchange",
         "transcription.video.exchangeOpen",
-        "app.directory.removeBinding",
-        "app.directory.dropBinding"
+        "app.metadata.projectLanguages",
+        "app.metadata.optionalSchemes",
+        "app.metadata.noSchemeOptions"
       ]
     }
   ],
@@ -1334,6 +1335,8 @@
       "flagKeys": ["desktopFieldworkPanelsEnabled"],
       "sourcePaths": [
         "src/pages/DesktopAssetLanguages.tsx",
+        "src/pages/ProjectLanguagePicker.tsx",
+        "src/pages/TranscriptLanguageFields.tsx",
         "src/pages/useDesktopAssetFormController.ts",
         "src/pages/desktopAssetFormDraft.ts",
         "src/db/desktop/projectAssetOperations.ts"

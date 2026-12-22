@@ -1,3 +1,5 @@
+import type { MaterialRelations } from './materialTypes';
+import { readRelations } from './materialRelations';
 import type Database from 'better-sqlite3';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
@@ -10,6 +12,8 @@ import {
 type SqliteDatabase = InstanceType<typeof Database>;
 export type MetadataKind = 'project' | 'manuscript';
 export interface MetadataSnapshot {
+  materialReceipt?: import('./materialTypes').MaterialReceipt;
+  relations?: MaterialRelations;
   kind: MetadataKind;
   id: string;
   title: Record<string, string>;
@@ -61,6 +65,7 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
     id,
     ...(kind === 'manuscript'
       ? {
+          relations: readRelations(db, { kind: 'manuscript', id }),
           createdAt: row.created_at,
           source:
             row.asset_id === null ? null : { assetId: row.asset_id, displayName: row.sourceName },

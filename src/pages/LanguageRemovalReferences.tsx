@@ -1,3 +1,4 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -5,7 +6,6 @@ import type { LanguageRemoval } from '../app/desktopProjectReadPageAccess';
 import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale } from '../i18n';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { useLanguageRemoval } from './useLanguageRemoval';
 
@@ -17,11 +17,7 @@ type Reference = LanguageRemoval['uses'][number];
 type Preview = ReturnType<typeof useLanguageRemoval>;
 
 function removalPath(context: DirectoryContext, id: string, locale: ReturnType<typeof useLocale>) {
-  const node = context.model.nodes.find((node) => node.id === id)!;
-  const parent = context.model.nodes.find((item) => item.id === node.parentId);
-  return [parent && dashboardTitle(parent.name, locale), dashboardTitle(node.name, locale)]
-    .filter(Boolean)
-    .join(' / ');
+  return projectLanguagePaths(context.model.nodes, locale).get(id)?.path ?? id;
 }
 
 function referenceKey(id: string, entry: Reference) {

@@ -37,8 +37,7 @@ export function DesktopProjectSidebar({
   const dismissPane = useContext(DismissTemporaryPaneContext);
   const project = model.overview.data?.project;
   const history = useContext(ProjectHistoryContext);
-  const disabled =
-    !!history?.busy || !sessionId || !project || model.switching || model.recent.busy;
+  const disabled = !sessionId || !project || model.switching || model.recent.busy;
   const disabledReason = !sessionId ? t(locale, 'app.center.noCurrentProject') : undefined;
   const showOverview = () => {
     onReturnToOverview?.();
@@ -49,7 +48,12 @@ export function DesktopProjectSidebar({
     subtitle: '',
     content: (
       <DesktopDashboardProjects
-        leave={(next) => (leaveRef.current ? leaveRef.current(next) : next())}
+        leave={(next) => {
+          if (!history?.busy) {
+            if (leaveRef.current) leaveRef.current(next);
+            else next();
+          }
+        }}
         actions={model.recent}
         openedProjects={model.openedProjects}
         currentPath={model.currentPath}
@@ -91,6 +95,7 @@ export function DesktopProjectSidebar({
                 : 'overview'
         }
         onSelect={(id) => {
+          if (history?.busy) return;
           dismissPane?.();
           if (id === 'info') model.setInfo(true);
           else if (leaveRef.current) leaveRef.current(showOverview);

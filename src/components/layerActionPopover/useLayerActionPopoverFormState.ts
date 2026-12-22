@@ -85,7 +85,6 @@ export function useLayerActionPopoverFormState(props: LayerActionPopoverProps) {
   const [dataCategory, setDataCategory] = useState('');
   const [delimiter, setDelimiter] = useState('');
   const [sortOrderInput, setSortOrderInput] = useState('');
-  const [accessRights, setAccessRights] = useState<'open' | 'restricted' | 'confidential'>('open');
   const [isDefaultLayer, setIsDefaultLayer] = useState(false);
   const [selectedParentLayerId, setSelectedParentLayerId] = useState('');
   const [translationHostIds, setTranslationHostIds] = useState<string[]>([]);
@@ -247,8 +246,6 @@ export function useLayerActionPopoverFormState(props: LayerActionPopoverProps) {
     setDelimiter,
     sortOrderInput,
     setSortOrderInput,
-    accessRights,
-    setAccessRights,
     isDefaultLayer,
     setIsDefaultLayer,
     selectedParentLayerId,

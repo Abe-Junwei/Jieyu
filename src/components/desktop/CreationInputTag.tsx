@@ -5,6 +5,7 @@ import { JieyuIcon } from '../ui/JieyuIcon';
 
 export function CreationInputTag({
   name,
+  id,
   removeLabel,
   disabled,
   onRemove,
@@ -14,6 +15,7 @@ export function CreationInputTag({
   undo,
 }: {
   name: string;
+  id?: string;
   removeLabel: string;
   disabled: boolean;
   onRemove: () => void;
@@ -56,6 +58,8 @@ export function CreationInputTag({
   );
   return (
     <span
+      id={id}
+      tabIndex={id ? -1 : undefined}
       className={pending ? 'creation-pending-language' : 'creation-variety-tag'}
       data-removed={!!undo}
     >

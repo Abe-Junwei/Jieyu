@@ -20,6 +20,9 @@ function paired() {
     sourceOrthographyId: source.id,
     targetOrthographyId: target.id,
     engine: 'table-map',
+    sourceRevision: 0,
+    targetRevision: 0,
+    status: 'draft',
     rules: { mappings: [{ from: 'a', to: 'b' }] },
   };
   return { f, source, target, params };
@@ -52,6 +55,19 @@ function edit<T>(f: ReturnType<typeof fixture>, args: object, read: () => T, val
   };
 }
 export const coverageScenarios = {
+  'materialTerms.remove|unused|desktop:call': (verify) => {
+    const f = fixture();
+    f.db
+      .prepare(
+        "INSERT INTO participant_terms(id,kind,label,name_key) VALUES ('unused','genre','Unused','unused')",
+      )
+      .run();
+    const read = () =>
+      f.db.prepare("SELECT label FROM participant_terms WHERE id='unused'").get() ?? null;
+    const c = edit(f, { id: 'unused', expectedRevision: 0 }, read, null);
+    expect(verify(c.effect)).toEqual({ id: 'unused' });
+    c.check(() => f.call('materialTerms.remove', c.effect.input));
+  },
   'catalog.ensureProjectDefinition|new|desktop:call': (verify) => {
     const f = fixture(),
       params = {
@@ -80,6 +96,72 @@ export const coverageScenarios = {
       'Renamed',
     );
     expect(verify(c.effect)).toMatchObject({ name: { und: 'Renamed' } });
+    c.check(() => f.call('catalog.updateLanguage', c.effect.input));
+  },
+  'catalog.updateLanguage|extensions|desktop:call': (verify) => {
+    const f = fixture();
+    const field = f.call<{ id: string; revision: number }>('customFields.createDefinition', {
+      targetType: 'language',
+      name: { und: 'Field label' },
+      fieldType: 'text',
+      required: false,
+    });
+    const ref = f.call<{ id: string }>('customFields.createDefinition', {
+      targetType: 'manuscript',
+      name: { und: 'Language' },
+      fieldType: 'ref',
+      targetTypes: ['language'],
+      cardinality: 'one',
+    });
+    const read = () => f.call<ProjectLanguage>('catalog.getLanguage', { id: languageId });
+    const patch = (searchAliasChanges: { id: string | null; alias: string | null }[]) => ({
+      id: languageId,
+      expectedRevision: read().revision,
+      change: { action: 'profile', fields: {}, searchAliasChanges },
+    });
+    f.call(
+      'catalog.updateLanguage',
+      patch(['First', 'Second'].map((alias) => ({ id: null, alias }))),
+    );
+    const row = (alias: string) => read().aliases.find((item) => item.alias === alias)!.id;
+    const args = patch([
+      { id: row('First'), alias: 'Revised' },
+      { id: row('Second'), alias: null },
+      { id: null, alias: 'New' },
+    ]);
+    const c = edit(
+      f,
+      {
+        ...args,
+        change: {
+          ...args.change,
+          fieldChanges: [
+            { definitionId: field.id, expectedRevision: field.revision, value: 'Survey' },
+          ],
+        },
+      },
+      () => {
+        const data = read();
+        const matches = f.call<import('./customFieldReferences').CustomReferencePage>(
+          'customFields.searchReferences',
+          {
+            definitionId: ref.id,
+            query: 'Revised',
+            offset: 0,
+          },
+        );
+        return {
+          value: data.profile!.fieldValues[field.id],
+          aliases: data.aliases
+            .filter((item) => item.sourceType === 'user-custom' && item.aliasType === 'search')
+            .map((item) => item.alias)
+            .sort(),
+          ids: matches.entries.map((item) => item.ref.targetId),
+        };
+      },
+      { value: 'Survey', aliases: ['New', 'Revised'], ids: [languageId] },
+    );
+    expect(verify(c.effect)).toMatchObject({ id: languageId });
     c.check(() => f.call('catalog.updateLanguage', c.effect.input));
   },
   'catalog.updateLanguage|place|desktop:call': (verify) => {
@@ -136,8 +218,9 @@ export const coverageScenarios = {
     const c = edit(f, params, () => list().length, list().length + 1);
     const created = verify(c.effect);
     expect(created).toMatchObject({ scriptTag: 'Latn' });
-    c.check(() => f.call('orthographies.create', c.effect.input));
     expect(list()).toContainEqual(created);
+    c.check(() => f.call('orthographies.create', c.effect.input));
+    expect(list()).toContainEqual({ ...(created as ProjectOrthography), revision: 1 });
   },
   'orthographies.update|script|desktop:call': (verify) => {
     const { f, source, params } = paired();
@@ -156,13 +239,15 @@ export const coverageScenarios = {
     expect(f.call('bridges.get', { id: bridge.id })).toEqual(bridge);
   },
   'bridges.create|new|desktop:call': (verify) => {
-    const { f, params } = paired();
+    const { f, params: input } = paired();
+    const { sourceRevision: _s, targetRevision: _t, ...params } = input;
     const list = () => f.call<ProjectBridge[]>('bridges.list');
-    const c = edit(f, params, () => list().length, 1);
+    const c = edit(f, input, () => list().length, 1);
     const created = verify(c.effect);
     expect(created).toMatchObject(params);
-    c.check(() => f.call('bridges.create', c.effect.input));
     expect(list()).toEqual([created]);
+    c.check(() => f.call('bridges.create', c.effect.input));
+    expect(list()).toEqual([{ ...(created as ProjectBridge), revision: 1 }]);
   },
   'bridges.update|rules|desktop:call': (verify) => {
     const { f, params } = paired(),
@@ -170,7 +255,7 @@ export const coverageScenarios = {
       rules = { mappings: [] };
     const c = edit(
       f,
-      { id, rules },
+      { ...params, id, expectedRevision: 0, rules },
       () => f.call<ProjectBridge>('bridges.get', { id }).rules,
       rules,
     );
@@ -217,8 +302,9 @@ export const coverageScenarios = {
     expect(f.call('bridges.get', { id: 'missing' })).toBeNull();
   },
   'bridges.list|project|desktop:call': (verify) => {
-    const { f, params } = paired(),
-      bridge = f.call<ProjectBridge>('bridges.create', params);
+    const { f, params: input } = paired(),
+      bridge = f.call<ProjectBridge>('bridges.create', input);
+    const { sourceRevision: _s, targetRevision: _t, ...params } = input;
     expect(verify(readEffect(f))).toEqual([bridge]);
     expect(f.call('bridges.get', { id: bridge.id })).toMatchObject(params);
   },
@@ -232,7 +318,7 @@ it('replays language and dependent orthography in binding order', () => {
     name: { und: 'Bound' },
     sourceType: 'user-custom',
   });
-  const added = f.call<ProjectOrthography>('orthographies.create', {
+  const initial = f.call<ProjectOrthography>('orthographies.create', {
     languageId: id,
     name: { und: 'Test' },
     scriptTag: 'Latn',
@@ -243,5 +329,7 @@ it('replays language and dependent orthography in binding order', () => {
   expect(f.call('catalog.getLanguage', { id })).toBeNull();
   f.call('history.redo', f.request(f.projectScope, 'redo', 'restore-language'));
   f.call('history.redo', f.request(f.projectScope, 'redo', 'restore-script'));
+  expect(initial.revision).toBe(0);
+  const added = { ...initial, revision: 1 };
   expect(f.call('orthographies.list', { languageId: id })).toEqual([added]);
 });

@@ -172,7 +172,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const role = bindings.locator('input[name=object]');
       await role.uncheck();
       const notice = bindings.getByRole('status');
-      await expect(notice).toContainText(zh ? /已有 .*份转写稿/ : /Transcripts using Valley/);
+      await expect(notice).toContainText(
+        zh
+          ? /已有 .*份转写稿使用「.+ > West > Valley」/
+          : /Transcripts using .+ > West > Valley under Object languages/,
+      );
       await capturePanelThemes(bindings, 'directory-role-removal');
       await role.check();
       await expect(notice).toHaveCount(0);
@@ -184,6 +188,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
       await expect.poll(bound).toEqual([true, true, true]);
     } finally {
+      for (const page of app.windows())
+        await (await app.browserWindow(page)).evaluate((win) => win.destroy());
       await app.close();
       rmSync(root, { recursive: true, force: true });
     }

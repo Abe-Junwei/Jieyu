@@ -116,6 +116,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   /** Symbolic layers offer the hosts command when this is set. */
   layerHosts?: boolean;
   onLayerCommand?: (layerId: string, command: LayerCommandId) => void;
+  onConvert?: LayerCreateActions['onConvert'];
   onCreateLayer?: LayerCreateActions['onCreate'];
   onCreatePair?: LayerCreateActions['onCreatePair'];
   onSelectLayer?: (layerId: string) => void;

@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('project catalog', () => {
-  it('reuses a template row, keeps a glottocode language, and rejects a bad bridge', () => {
+  it('requires a choice for normalized ISO, prefers exact Glottocode, and rejects a bad bridge', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const first = language(session.sessionId, {
@@ -43,14 +43,17 @@ describe('project catalog', () => {
       iso6393: 'eng',
       aliases: [{ alias: 'Example Language', aliasType: 'display' }],
     });
-    const again = language(session.sessionId, {
-      name: { en: 'Other' },
-      sourceType: 'built-in-reviewed',
-      iso6393: 'ENG',
+    expect(() =>
+      language(session.sessionId, {
+        name: { en: 'Other' },
+        sourceType: 'built-in-reviewed',
+        iso6393: 'ENG',
+      }),
+    ).toThrow('language choice required');
+    expect(languageById(session.sessionId, first.id)).toMatchObject({
+      name: { zh: '示例', en: 'Example' },
+      history: ['create'],
     });
-    expect(again.id).toBe(first.id);
-    expect(again.name).toEqual({ zh: '示例', en: 'Example' });
-    expect(again.history).toEqual(['create']);
 
     const glottocodeOnly = language(session.sessionId, {
       name: { zh: '仅代码', en: 'Code only' },
@@ -75,9 +78,11 @@ describe('project catalog', () => {
       sourceOrthographyId: orthography.id,
       targetOrthographyId: other.id,
       engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'draft',
       rules: { mappings: [{ from: 'a', to: 'b' }] },
-      sampleInput: 'a',
-      sampleOutput: 'b',
+
       sampleCases: [{ input: 'a', expectedOutput: 'b' }],
     }) as { id: string; sampleCases: { input: string }[] };
     expect(bridge.sampleCases).toEqual([{ input: 'a', expectedOutput: 'b' }]);
@@ -86,6 +91,9 @@ describe('project catalog', () => {
         sourceOrthographyId: orthography.id,
         targetOrthographyId: other.id,
         engine: 'table-map',
+        sourceRevision: 0,
+        targetRevision: 0,
+        status: 'draft',
         rules: [],
       }),
     ).toThrow('bridge rules must be an object');
@@ -103,14 +111,14 @@ describe('project catalog', () => {
         iso6393: 'english',
       }),
     ).toThrow('iso6393 is invalid');
-    expect(() =>
+    expect(
       language(session.sessionId, {
         name: { en: 'Conflict' },
         sourceType: 'user-custom',
         iso6393: 'eng',
         glottocode: 'demo1234',
       }),
-    ).toThrow('language identity conflicts');
+    ).toEqual(glottocodeOnly);
 
     const media = callDesktopSession(session.sessionId, 'media.create', {
       relpath: 'a.wav',
@@ -160,8 +168,9 @@ describe('project catalog', () => {
     ]);
     expect(callDesktopSession(reopened.sessionId, 'bridges.get', { id: bridge.id })).toMatchObject({
       rules: { mappings: [{ from: 'a', to: 'b' }] },
-      sampleInput: 'a',
-      sampleOutput: 'b',
+      sampleInput: null,
+      sampleOutput: null,
+      sampleCases: [{ input: 'a', expectedOutput: 'b' }],
     });
   });
 
@@ -380,6 +389,9 @@ describe('catalog list and edit', () => {
       sourceOrthographyId: source.id,
       targetOrthographyId: target.id,
       engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'draft',
       rules: { mappings: [{ from: 'a', to: 'b' }] },
     }) as { id: string };
     expect(listBridges(requireDesktopSession(session.sessionId).db)).toEqual([
@@ -387,13 +399,34 @@ describe('catalog list and edit', () => {
     ]);
     const db = requireDesktopSession(session.sessionId).db;
     expect(() =>
-      updateBridge(db, { id: bridge.id, rules: { mappings: [{ from: 'a', to: 'c' }] } }, () => {
-        throw new Error('injected');
-      }),
+      updateBridge(
+        db,
+        {
+          sourceOrthographyId: source.id,
+          targetOrthographyId: target.id,
+          expectedRevision: 0,
+          engine: 'table-map',
+          sourceRevision: 0,
+          targetRevision: 0,
+          status: 'draft',
+          id: bridge.id,
+          rules: { mappings: [{ from: 'a', to: 'c' }] },
+        },
+        () => {
+          throw new Error('injected');
+        },
+      ),
     ).toThrow('injected');
     expect(listBridges(db)[0]?.rules).toEqual({ mappings: [{ from: 'a', to: 'b' }] });
     expect(
       callDesktopSession(session.sessionId, 'bridges.update', {
+        sourceOrthographyId: source.id,
+        targetOrthographyId: target.id,
+        expectedRevision: 0,
+        engine: 'table-map',
+        sourceRevision: 0,
+        targetRevision: 0,
+        status: 'draft',
         id: bridge.id,
         rules: { mappings: [{ from: 'a', to: 'c' }] },
       }),

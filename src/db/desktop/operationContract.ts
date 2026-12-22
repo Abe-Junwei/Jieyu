@@ -1,3 +1,5 @@
+import type { BatchSelection, BatchInput, BatchRead, BatchResult } from './fieldworkBatchTypes';
+import type { MaterialOptions, MaterialTarget } from './materialTypes';
 import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
 import type {
   AssignmentChange,
@@ -100,7 +102,9 @@ import type {
 } from './customFields';
 import type {
   BridgeCreate,
+  BridgeUpdate,
   LanguageEnsure,
+  LanguageRegistration,
   OrthographyCreate,
   ProjectBridge,
   ProjectLanguage,
@@ -232,16 +236,18 @@ function readUnitViewScope(value: unknown): UnitViewScope {
 function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
+  scope: 'unit' | 'none' = 'unit',
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
     output: undefined as O,
     check: (input) => {
+      const guard: UnitViewGuard = {};
+      if (scope === 'none') return { ...check(input), ...guard };
       const { viewScope, expectedAffectedUnitIds, viewBasis, ...body } = input;
       if (viewScope === undefined) {
         if (expectedAffectedUnitIds !== undefined || viewBasis !== undefined)
           throw new Error('viewScope is required');
-        const guard: UnitViewGuard = {};
         return { ...check(body), ...guard };
       }
       const parsed = readUnitViewScope(viewScope);
@@ -314,6 +320,27 @@ function stringMap(value: unknown, name: string): Record<string, string> {
   return out;
 }
 
+function conversionArgs(input: Record<string, unknown>) {
+  if (!Array.isArray(input.targets)) throw Error('invalid targets');
+  const targets = input.targets.map((item) => {
+    const o = objectArg(item);
+    knownKeys(o, ['languageId', 'targetId']);
+    return {
+      languageId: requiredString(o.languageId, 'languageId'),
+      targetId: requiredString(o.targetId, 'targetId'),
+    };
+  });
+  if (new Set(targets.map((t) => t.languageId)).size !== targets.length)
+    throw Error('duplicate conversion language');
+  if (typeof input.name !== 'string') throw Error('invalid name');
+  return {
+    inputLayerId: requiredString(input.inputLayerId, 'inputLayerId'),
+    manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+    name: input.name.trim(),
+    targets,
+    fieldValues: fieldValueMap(input.fieldValues),
+  };
+}
 function fieldValueMap(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('desktop call fieldValues must be an object');
@@ -942,27 +969,36 @@ function bridgeRules(value: unknown): Record<string, unknown> {
 }
 
 function bridgeCreate(input: Record<string, unknown>): BridgeCreate {
-  const sampleCases = input.sampleCases;
+  knownKeys(input, [
+    'engine',
+    'rules',
+    'status',
+    'sampleCases',
+    'sourceOrthographyId',
+    'targetOrthographyId',
+    'sourceRevision',
+    'targetRevision',
+    'fieldValues',
+    'definitionRevisions',
+  ]);
+  const rules = bridgeRules(input.rules);
+  if (input.engine !== 'table-map' || (input.status !== 'draft' && input.status !== 'active'))
+    throw Error('invalid bridge engine or status');
+  if ('sampleCases' in input && !Array.isArray(input.sampleCases))
+    throw Error('invalid bridge samples');
   return {
     sourceOrthographyId: requiredString(input.sourceOrthographyId, 'sourceOrthographyId'),
     targetOrthographyId: requiredString(input.targetOrthographyId, 'targetOrthographyId'),
-    engine: requiredString(input.engine, 'engine'),
-    rules: bridgeRules(input.rules),
-    ...(typeof input.sampleInput === 'string' ? { sampleInput: input.sampleInput } : {}),
-    ...(typeof input.sampleOutput === 'string' ? { sampleOutput: input.sampleOutput } : {}),
-    ...(Array.isArray(sampleCases)
-      ? {
-          sampleCases: sampleCases.map((item) => {
-            const record = objectArg(item);
-            const expectedOutput = record.expectedOutput;
-            return {
-              input: requiredString(record.input, 'input'),
-              ...(typeof expectedOutput === 'string' ? { expectedOutput } : {}),
-            };
-          }),
-        }
-      : {}),
+    sourceRevision: revisionOf(input.sourceRevision, 'sourceRevision'),
+    targetRevision: revisionOf(input.targetRevision, 'targetRevision'),
+    engine: input.engine,
+    status: input.status,
+    rules,
+    sampleCases: (input.sampleCases ?? []) as NonNullable<BridgeCreate['sampleCases']>,
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+    ...('definitionRevisions' in input
+      ? { definitionRevisions: revisionBasis(input.definitionRevisions) }
+      : {}),
   };
 }
 
@@ -1877,7 +1913,7 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     'newLanguages',
     'newOrthographies',
     'fieldValues',
-    ...(project ? ['languageProfile', 'removeLanguages'] : []),
+    ...(project ? ['languageProfile', 'removeLanguages'] : ['material']),
   ]);
   if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
     throw Error('invalid language removals');
@@ -1888,6 +1924,9 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.material === undefined
+        ? {}
+        : { material: inputChecks.checkMaterialEdit(patch.material) }),
       ...(patch.languageProfile === undefined
         ? {}
         : { languageProfile: languageProfileEdit(patch.languageProfile) }),
@@ -2021,6 +2060,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'assets.import',
   'assets.unlink',
   'annotationImport',
+  'layerConversion',
   'layerCreate',
   'layerMetadata',
   'layers.setHosts',
@@ -2089,6 +2129,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'historyUndo',
   'historyRedo',
   'languageEnsure',
+  'fieldworkBatch',
+  'materialTermUpdate',
   'languageUpdate',
   'orthographyCreate',
   'orthographyUpdate',
@@ -3147,6 +3189,56 @@ export const desktopOperations = {
       };
     },
   ),
+  'layers.conversionOptions': spec<
+    'read',
+    { inputLayerId: string },
+    import('../../types/orthographyConversion').ConversionOptions
+  >('read', (input) => {
+    knownKeys(input, ['inputLayerId']);
+    return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
+  }),
+  'layers.previewConversion': spec<
+    'read',
+    import('../../types/orthographyConversion').ConversionInput & {
+      page: number;
+      locateBlocked: boolean;
+    },
+    import('../../types/orthographyConversion').ConversionPreview
+  >('read', (input) => {
+    knownKeys(input, [
+      'inputLayerId',
+      'manuscriptId',
+      'name',
+      'targets',
+      'fieldValues',
+      'page',
+      'locateBlocked',
+    ]);
+    const page = input.page;
+    if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
+      throw Error('invalid page');
+    return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
+  }),
+  'layers.convert': spec<
+    'undoable',
+    import('../../types/orthographyConversion').ConversionCommit & { operationId: string },
+    import('../../types/orthographyConversion').ConversionResult
+  >('undoable', (input) => {
+    knownKeys(input, [
+      'inputLayerId',
+      'manuscriptId',
+      'name',
+      'targets',
+      'fieldValues',
+      'baseline',
+      'operationId',
+    ]);
+    return {
+      ...conversionArgs(input),
+      operationId: requiredString(input.operationId, 'operationId'),
+      baseline: requiredString(input.baseline, 'baseline'),
+    };
+  }),
   'layers.create': spec<'undoable', LayerCreate & { operationId?: string }, Layer>(
     'undoable',
     checkLayerCreate,
@@ -3967,11 +4059,26 @@ export const desktopOperations = {
   }),
   'catalog.ensureProjectDefinition': spec<
     'undoable',
-    LanguageEnsure & { operationId?: string },
+    LanguageRegistration & { operationId?: string },
     ProjectLanguage
   >('undoable', (input) => {
-    const { operationId, ...fields } = input;
-    return { ...languageEnsure(fields), ...editOperationId({ operationId }) };
+    const { operationId, intent, existingId, ...fields } = input;
+    const definition = languageEnsure(fields);
+    const receipt = editOperationId({ operationId });
+    if (intent === 'reuse') {
+      const { id, ...other } = definition;
+      if (id !== undefined) throw Error('custom language identity is invalid');
+      return { ...other, ...receipt, intent, existingId: requiredString(existingId, 'existingId') };
+    }
+    if (
+      'existingId' in input ||
+      (intent !== undefined && intent !== 'ensure' && intent !== 'create')
+    )
+      throw Error('language intent is invalid');
+    // Preserve the original digest when replaying pre-intent ensure calls.
+    return intent === 'create'
+      ? { ...definition, ...receipt, intent }
+      : { ...definition, ...receipt };
   }),
   'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
@@ -4071,18 +4178,19 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'bridges.update': spec<
+  'bridges.update': spec<'undoable', BridgeUpdate & { operationId?: string }, ProjectBridge>(
     'undoable',
-    { operationId?: string; id: string; rules: Record<string, unknown> },
-    ProjectBridge
-  >('undoable', (input) => {
-    knownKeys(input, ['operationId', 'id', 'rules']);
-    return {
-      ...editOperationId(input),
-      id: requiredString(input.id, 'id'),
-      rules: bridgeRules(input.rules),
-    };
-  }),
+    (input) => {
+      const { id, operationId, expectedRevision, ...fields } = input;
+      return {
+        ...bridgeCreate(fields),
+        id: requiredString(id, 'id'),
+        expectedRevision: revisionOf(expectedRevision, 'expectedRevision'),
+        ...editOperationId({ operationId }),
+      };
+    },
+  ),
+
   'lexicon.saveEntry': spec<'undoable', LexemeSave & { operationId?: string }, ProjectLexeme>(
     'undoable',
     checkedEdit(lexemeSave),
@@ -4826,6 +4934,21 @@ export const desktopOperations = {
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
+  'fieldwork.read': spec<'read', BatchSelection, BatchRead>(
+    'read',
+    inputChecks.checkBatchSelection,
+    'none',
+  ),
+  'fieldwork.batch': spec<'undoable', BatchInput, BatchResult>(
+    'undoable',
+    inputChecks.checkBatchInput,
+    'none',
+  ),
+  'material.options': spec<'read', MaterialTarget, MaterialOptions>('read', (input) => {
+    knownKeys(input, ['kind', 'id']);
+    if (input.kind !== 'asset' && input.kind !== 'manuscript') throw Error('invalid material kind');
+    return { kind: input.kind, id: configuredId(input.id, 'id') };
+  }),
   'participants.directory': spec<'read', Record<string, never>, ParticipantRow[]>(
     'read',
     (input) => {
@@ -4836,6 +4959,18 @@ export const desktopOperations = {
   'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: input.id === null ? null : requiredString(input.id, 'id') };
+  }),
+  'materialTerms.remove': spec<
+    'undoable',
+    { id: string; expectedRevision: number; operationId: string },
+    { id: string }
+  >('undoable', (input) => {
+    knownKeys(input, ['id', 'expectedRevision', 'operationId']);
+    return {
+      id: requiredString(input.id, 'id'),
+      expectedRevision: revisionOf(input.expectedRevision, 'term'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
   }),
   'participants.save': spec<'undoable', ParticipantSave, { id: string }>(
     'undoable',

@@ -17,18 +17,22 @@ export const FormDisclosureState = createContext<Map<string, boolean> | null>(nu
 export function FormDisclosure({
   title,
   caption,
+  showCount = false,
   keepCaption = false,
   pending,
   initial = false,
   compact = false,
+  onManualChange,
   children,
 }: {
   title: string;
   caption?: string;
+  showCount?: boolean;
   keepCaption?: boolean;
   pending?: string;
   initial?: boolean;
   compact?: boolean;
+  onManualChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
   const store = useContext(FormDisclosureState);
@@ -41,14 +45,23 @@ export function FormDisclosure({
   return (
     <details
       className="form-disclosure"
+      data-count={showCount || undefined}
       data-compact={compact}
-      data-keep-caption={keepCaption || undefined}
+      data-keep-caption={keepCaption || showCount || undefined}
       open={initialOpen.current}
       onToggle={(event) => {
         store?.set(key, event.currentTarget.open);
       }}
     >
-      <summary>
+      <summary
+        onClick={(event) => {
+          const details = event.currentTarget.closest('details');
+          if (!details || event.defaultPrevented) return;
+          if (details.open && body.current?.contains(document.activeElement))
+            event.currentTarget.focus();
+          onManualChange?.(!details.open);
+        }}
+      >
         <span>{title}</span>
         {pending && <span className="form-pending">{pending}</span>}
         {summary && (

@@ -1,3 +1,5 @@
+import { assertConversionIntegrity } from './conversionSource';
+import { assertBridgeIntegrity } from './bridgeStore';
 import { assertAssetOrthographies } from './assetOrthography';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import { randomUUID } from 'node:crypto';
@@ -262,7 +264,11 @@ function assertExistingProject(file: string, schemaSql: string, business = false
       throw new Error('project.sqlite is not a Jieyu project library');
     }
     if (business) assertProjectBusinessIntegrity(db);
-    else assertAssetOrthographies(db);
+    else {
+      assertAssetOrthographies(db);
+      assertBridgeIntegrity(db);
+      assertConversionIntegrity(db);
+    }
   } finally {
     db.close();
   }
@@ -294,7 +300,11 @@ function assertRecoverableSchema(file: string, schemaSql: string, business: bool
         throw new Error('project.sqlite is not a Jieyu project library');
       }
       if (business) assertProjectBusinessIntegrity(db);
-      else assertAssetOrthographies(db);
+      else {
+        assertAssetOrthographies(db);
+        assertBridgeIntegrity(db);
+        assertConversionIntegrity(db);
+      }
     } finally {
       db.close();
     }

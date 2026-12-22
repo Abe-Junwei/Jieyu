@@ -37,7 +37,6 @@ export function useLayerActionPopoverHandleResetForm(
     setDataCategory,
     setDelimiter,
     setSortOrderInput,
-    setAccessRights,
     setIsDefaultLayer,
     setSelectedParentLayerId,
     setTranslationHostIds,
@@ -72,7 +71,6 @@ export function useLayerActionPopoverHandleResetForm(
       setDataCategory(editingTierSnapshot.dataCategory);
       setDelimiter(editingTierSnapshot.delimiter);
       setSortOrderInput(editingTierSnapshot.sortOrderInput);
-      setAccessRights(editingLayer?.accessRights ?? 'open');
       setIsDefaultLayer(Boolean(editingLayer?.isDefault));
       setSelectedParentLayerId(
         editingLayer?.layerType === 'transcription'
@@ -98,7 +96,6 @@ export function useLayerActionPopoverHandleResetForm(
     setDataCategory('');
     setDelimiter('');
     setSortOrderInput('');
-    setAccessRights('open');
     setIsDefaultLayer(false);
     setSelectedParentLayerId(contextualParentLayerId);
     if (action === 'create-translation') {
@@ -128,7 +125,6 @@ export function useLayerActionPopoverHandleResetForm(
     locale,
     normalizedDefaultOrthographyId,
     pendingDefaultOrthographyIdRef,
-    setAccessRights,
     setAlias,
     setBridgeId,
     setConstraint,

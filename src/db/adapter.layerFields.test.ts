@@ -96,7 +96,6 @@ describe('JY-01: layer fields persisted through TierBackedLayerCollectionAdapter
         italic: true,
         color: '#123',
       },
-      accessRights: 'restricted',
       documentId: 'doc-1',
       parentLayerId: 'layer-parent',
       createdAt: NOW,

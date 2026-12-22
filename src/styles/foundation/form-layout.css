@@ -66,6 +66,12 @@
 .form-disclosure[data-compact='true'] > .form-disclosure-body {
   padding-bottom: 13px;
 }
+.form-group-heading {
+  color: var(--text-primary);
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  font-weight: 600;
+}
 .form-section-heading,
 .form-disclosure[data-compact='false'] > summary {
   color: var(--text-primary);
@@ -237,4 +243,15 @@
 .form-pending {
   display: block;
   color: var(--state-danger-text);
+}
+
+.form-disclosure[data-count='true'] > summary > span:first-child {
+  margin-inline-end: 0;
+}
+.form-disclosure[data-count='true'] > summary > svg {
+  margin-inline-start: auto;
+}
+.form-disclosure[data-count='true'] > summary .form-caption {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** Candidate only. ADR-0188 and ADR-0191. No migration or release approval. */
-export const DESKTOP_PROJECT_USER_VERSION = 51;
+/** Candidate only. ADR-0199. No migration or release approval. */
+export const DESKTOP_PROJECT_USER_VERSION = 53;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -283,6 +283,7 @@ CREATE TABLE orthographies (
 );
 
 CREATE TABLE orthography_bridges (
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(typeof(revision)='integer' AND revision BETWEEN 0 AND 9007199254740991),
   id TEXT PRIMARY KEY,
   source_orthography_id TEXT NOT NULL REFERENCES orthographies(id),
   target_orthography_id TEXT NOT NULL REFERENCES orthographies(id),
@@ -306,7 +307,10 @@ CREATE TABLE layers (
   participant_label TEXT CHECK (participant_label IS NULL OR length(trim(participant_label)) > 0),
   data_category TEXT CHECK (data_category IS NULL OR length(trim(data_category)) > 0),
   delimiter TEXT CHECK (delimiter IS NULL OR length(delimiter) > 0),
-  access_rights TEXT CHECK (access_rights IS NULL OR access_rights IN ('open', 'restricted', 'confidential')),
+  conversion_source_json TEXT CHECK (conversion_source_json IS NULL OR (
+    json_valid(conversion_source_json) AND json_type(conversion_source_json)='object'
+    AND tier_type='symbolic-association' AND content_type='transcription' AND modality='text'
+  )),
   is_default INTEGER NOT NULL DEFAULT 0 CHECK (
     is_default = 0 OR (is_default = 1 AND content_type = 'transcription'
                        AND tier_type = 'time-aligned' AND modality = 'text')
@@ -1784,9 +1788,10 @@ WHEN NEW.capture_period_json IS NOT OLD.capture_period_json OR NEW.location_text
   OR NEW.latitude IS NOT OLD.latitude OR NEW.longitude IS NOT OLD.longitude
 BEGIN UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=NEW.asset_id; END;
 
+CREATE UNIQUE INDEX bridge_active_direction ON orthography_bridges(source_orthography_id,target_orthography_id) WHERE status='active';
 CREATE TRIGGER bridge_protect_layers BEFORE UPDATE OF source_orthography_id,status ON orthography_bridges
 WHEN EXISTS(SELECT 1 FROM layers WHERE bridge_id=OLD.id)
- AND (NEW.source_orthography_id IS NOT OLD.source_orthography_id OR coalesce(NEW.status,'active')<>'active')
+ AND (NEW.source_orthography_id IS NOT OLD.source_orthography_id OR (OLD.status='active' AND NEW.status IS NULL) OR coalesce(NEW.status,'active')<>'active')
 BEGIN SELECT RAISE(ABORT,'layer bridge is in use'); END;
 
 CREATE TRIGGER language_tree_insert BEFORE INSERT ON languages

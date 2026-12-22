@@ -1,3 +1,4 @@
+import { coverageScenarios as fieldwork } from './historyCoverage.fieldwork';
 import { coverageScenarios as participants } from './historyCoverage.participants';
 import { readAssetCapture } from './assetCapture';
 import { exportDesktopJyt, importDesktopJyt } from './projectExchange';
@@ -23,6 +24,7 @@ import { coverageScenarios as trees } from './historyCoverage.trees';
 import { coverageScenarios as times } from './historyCoverage.times';
 import { coverageScenarios as previews } from './historyCoverage.previews';
 import { coverageScenarios as points } from './historyCoverage.points';
+import { coverageScenarios as conversionEdits } from './historyCoverage.conversion';
 import { coverageScenarios as layerEdits } from './historyCoverage.layers';
 import { coverageScenarios as layerQueries } from './historyCoverage.layerQueries';
 import { coverageScenarios as cleanup } from './historyCoverage.cleanup';
@@ -418,6 +420,7 @@ const coverageScenarios = {
   ...assets,
   ...links,
   ...speakers,
+  ...fieldwork,
   ...participants,
   ...recordings,
   ...manuscripts,
@@ -440,6 +443,7 @@ const coverageScenarios = {
   ...previews,
   ...points,
   ...layerEdits,
+  ...conversionEdits,
   ...layerQueries,
   ...cleanup,
   ...repairs,

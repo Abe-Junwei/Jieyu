@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, it, expect } from 'vitest';
-import { act, cleanup, render, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, render, fireEvent, screen, waitFor } from '@testing-library/react';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { DesktopOperationHistoryPanel } from './DesktopOperationHistoryPanel';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -266,7 +266,7 @@ it('disables the scope until a matching summary arrives and recovers without a w
   expect(screen.getByRole('combobox')).toBeDisabled();
   const reload = await screen.findByRole('button', { name: 'Reload' });
   expect(screen.getByRole('combobox')).toBeDisabled();
-  expect(reload).toHaveFocus();
+  await waitFor(() => expect(reload).toHaveFocus());
   expect(document.body).not.toHaveTextContent('Stale');
   fireEvent.click(reload);
   expect(await screen.findByRole('button', { name: /Current/ })).toHaveFocus();

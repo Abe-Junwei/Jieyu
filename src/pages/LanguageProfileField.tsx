@@ -1,3 +1,4 @@
+import { TokenField, TokenList } from '../components/ui/TokenField';
 import { DirectoryInput } from './DirectoryInput';
 import { FormField } from '../components/ui/FormField';
 import { t, useLocale } from '../i18n';
@@ -42,16 +43,39 @@ export function ProfileField({
   read = false,
   form,
   validate,
+  onTokens,
+  owner,
 }: {
   field: string;
   value: string;
   read?: boolean;
   form?: string;
+  owner?: string;
+  onTokens?: () => void;
   validate?: ((value: string) => string) | undefined;
 }) {
   const locale = useLocale();
   const options = choices[field];
   const label = fieldLabel(locale, field);
+  if (['domains_json', 'countries_official_json', 'writing_systems_json'].includes(field)) {
+    const values = JSON.parse(value || '[]') as string[];
+    if (read)
+      return (
+        <div>
+          <dt>{label}</dt>
+          <dd>{values.length ? <TokenList values={values} /> : '—'}</dd>
+        </div>
+      );
+    return (
+      <TokenField
+        label={label}
+        name={field}
+        form={form}
+        initial={values.map((text, i) => ({ key: String(i), text }))}
+        onValue={() => onTokens?.()}
+      />
+    );
+  }
   if (read)
     return (
       <div>
@@ -79,6 +103,7 @@ export function ProfileField({
         />
       ) : (
         <DirectoryInput
+          data-owner={owner}
           validateValue={validate}
           form={form}
           name={field}

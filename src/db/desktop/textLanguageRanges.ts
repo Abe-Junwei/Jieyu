@@ -1,3 +1,5 @@
+import { graphemeBoundaries } from '../../utils/utf16Boundary';
+export { graphemeBoundaries };
 import { isUtf16Boundary as utf16Boundary } from '../../utils/utf16Boundary';
 /** UTF-16 coordinates match native textarea selections; no text normalization. */
 export type LanguageReason = 'boundary' | 'replacement' | 'grapheme' | 'unknown-edit' | 'merge';
@@ -31,16 +33,6 @@ export interface LanguageProjection {
   languageId: string | null;
 }
 export { isUtf16Boundary as utf16Boundary } from '../../utils/utf16Boundary';
-export function graphemeBoundaries(body: string): Set<number> {
-  return new Set([
-    0,
-    body.length,
-    ...Array.from(
-      new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(body),
-      (x) => x.index,
-    ),
-  ]);
-}
 export function validateLanguageRanges(
   body: string,
   ranges: TextLanguageRange[],

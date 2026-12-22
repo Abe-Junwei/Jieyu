@@ -71,6 +71,17 @@ export function insertProjectPayload(
         ) {
           throw new Error('desktop package table shape is unsupported');
         }
+        if (
+          name === 'orthography_bridges' &&
+          (!Number.isSafeInteger(row.revision) ||
+            Number(row.revision) < 0 ||
+            typeof row.is_reversible !== 'number' ||
+            ['id', 'source_orthography_id', 'target_orthography_id'].some(
+              (k) =>
+                typeof row[k] !== 'string' || row[k].trim().length === 0 || row[k].includes('\0'),
+            ))
+        )
+          throw Error('invalid bridge payload');
         const numberColumns = CATALOG_NUMBERS[name];
         if (
           numberColumns !== undefined &&

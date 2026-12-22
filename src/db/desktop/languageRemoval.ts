@@ -1,3 +1,4 @@
+import { languageChoicePaths, languageChoiceRows } from './languageChoices';
 import type Database from 'better-sqlite3';
 import { languageReferenceDefinitions } from './customFields';
 import { editDigest } from './editReceipts';
@@ -37,11 +38,11 @@ export interface LanguageRemoval {
 function display(map: Record<string, string>) {
   return map.und ?? map['zh-CN'] ?? map.en ?? Object.values(map)[0] ?? '';
 }
-function otherReferences(db: Db, id: string) {
+function otherReferences(db: Db, id: string, path: (id: string) => string) {
   const uses: LanguageRemovalUse[] = [];
   const rows = db
     .prepare(
-      `SELECT 'child' kind,name_json label FROM languages WHERE parent_id=?1
+      `SELECT 'child' kind,id label FROM languages WHERE parent_id=?1
     UNION ALL SELECT 'orthography',name_json FROM orthographies WHERE language_id=?1
     UNION ALL SELECT 'place',COALESCE(NULLIF(description,''),country_code,id) FROM language_distribution_places WHERE language_id=?1
     UNION ALL SELECT 'observation',COALESCE(NULLIF(source,''),year,kind) FROM language_observations WHERE language_id=?1
@@ -55,7 +56,11 @@ function otherReferences(db: Db, id: string) {
       kind,
       blocked: true,
       name:
-        kind === 'child' || kind === 'orthography' ? display(readStringMap(label)) : String(label),
+        kind === 'child'
+          ? path(label)
+          : kind === 'orthography'
+            ? display(readStringMap(label))
+            : String(label),
     });
   for (const field of languageReferenceDefinitions(db, id))
     uses.push({ kind: 'field', name: display(field.name), blocked: true });
@@ -78,7 +83,12 @@ export function readLanguageRemoval(
   id: string,
   retiring: ReadonlySet<string> = new Set([id]),
 ): LanguageRemoval {
-  const uses = otherReferences(db, id);
+  let paths: ReturnType<typeof languageChoicePaths> | undefined;
+  const path = (key: string) => {
+    paths ??= languageChoicePaths(languageChoiceRows(db), (name) => display(readStringMap(name)));
+    return paths.get(key)?.path ?? key;
+  };
+  const uses = otherReferences(db, id, path);
   const manuscripts = db
     .prepare(
       `SELECT m.id,m.title_json,m.metadata_revision,m.lifecycle_generation,m.deleted_at,ml.role,
@@ -138,15 +148,7 @@ export function readLanguageRemoval(
       row.trash === 1 ? 'trash' : !fallback || row.language_id === null ? 'required' : undefined;
     const replacement =
       row.language_id === id && fallback && !implicit && reason === undefined
-        ? display(
-            readStringMap(
-              (
-                db
-                  .prepare('SELECT name_json FROM languages WHERE id=?')
-                  .get(fallback.languageId) as { name_json: string }
-              ).name_json,
-            ),
-          )
+        ? path(fallback.languageId)
         : undefined;
     uses.push({
       ...location,

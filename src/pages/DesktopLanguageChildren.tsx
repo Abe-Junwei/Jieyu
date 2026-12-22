@@ -1,3 +1,7 @@
+import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
+import { validDesktopFields } from './desktopCustomFieldDraft';
+import { projectLanguagePaths } from './projectLanguagePaths';
+import { useRef, useState } from 'react';
 import { removedNames, type Draft, type useLanguageDraft } from './useLanguageDraft';
 import { PanelButton } from '../components/ui/PanelButton';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
@@ -38,7 +42,24 @@ export function DesktopLanguageChildren({
   const locale = useLocale();
   const tree = useBranchLayout();
   const { form, focus, findControl } = useBranchFocus(drafts);
-  const title = (n: Node) => dashboardTitle(n.name, locale);
+  const paths = projectLanguagePaths(
+    [
+      ...model.nodes,
+      ...drafts.map((draft) => ({
+        id: draft.id,
+        parentId: draft.parentId,
+        name: { und: draft.name.trim() },
+      })),
+    ],
+    locale,
+  );
+  const title = (n: Node) => paths.get(n.id)!.label;
+  const accessible = (id: string) => {
+    const current = paths.get(id)!;
+    return [...paths.values()].some((item) => item.id !== id && item.label === current.label)
+      ? current.path
+      : current.label;
+  };
   const assigned = (id: string) =>
     [...model.lists.object, ...model.lists.working].some((row) => row.language.draftId === id);
   const blocked = (id: string) =>
@@ -52,7 +73,7 @@ export function DesktopLanguageChildren({
     tf(
       locale,
       removed.includes(n.id) ? 'app.directory.restoreLanguage' : 'app.directory.deleteLanguage',
-      { name: title(n) },
+      { name: accessible(n.id) },
     );
   const toggle = (id: string) =>
     setRemoved((ids) => (ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id]));
@@ -61,6 +82,7 @@ export function DesktopLanguageChildren({
       variant="ghost"
       size="compact"
       data-child={n.id}
+      aria-label={accessible(n.id)}
       disabled={model.recordOpen}
       onClick={() => context.chooseLanguage(n.id)}
     >
@@ -84,9 +106,10 @@ export function DesktopLanguageChildren({
   const field = (draft: Draft, index: number, owner: string): React.ReactNode => {
     const local = draft.kind === 'vernacular';
     const group = t(locale, local ? 'app.directory.vernaculars' : 'app.directory.dialects');
+    const display = draft.name.trim() && paths.get(draft.id)!.label;
     const removeLabel = tf(locale, 'app.directory.removeVariety', {
       group,
-      name: draft.name.trim() || String(index + 1),
+      name: display ? accessible(draft.id) : String(index + 1),
     });
     if (draft.ready) {
       const children = entries(draft.id, 'vernacular');
@@ -94,7 +117,7 @@ export function DesktopLanguageChildren({
       return (
         <DraftBranch
           key={draft.id}
-          draft={draft}
+          draft={{ ...draft, name: display }}
           removeLabel={removeLabel}
           onAdd={() => (open ? findControl(open.id)?.focus() : add('vernacular', draft.id))}
           onDiscard={() => discard(draft)}
@@ -105,69 +128,28 @@ export function DesktopLanguageChildren({
     }
     const update = (patch: Partial<Draft>) =>
       setDrafts((current) => current.map((d) => (d.id === draft.id ? { ...d, ...patch } : d)));
-    const accept = () => {
-      const input = findControl(draft.id);
-      if (!input?.reportValidity()) return;
-      focus.current = trigger(draft);
-      update({ ready: true, name: draft.name.trim().normalize() });
-    };
-    const input = (
-      <DirectoryInput
-        form={formId}
-        name={draft.id}
-        required
-        pattern=".*\S.*"
-        aria-label={tf(locale, 'app.directory.varietyEntry', { group, index: index + 1 })}
-        value={draft.name}
-        onChange={(e) => update({ name: e.target.value })}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            discard(draft);
-          }
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            accept();
-          }
-        }}
-        validateValue={(value) => {
-          const same = (name: string) => name.trim().normalize() === value.normalize();
-          const duplicate =
-            visible.some((n) => n.parentId === draft.parentId && same(title(n))) ||
-            drafts.some((d) => d.id !== draft.id && d.parentId === draft.parentId && same(d.name));
-          return value && duplicate
-            ? tf(locale, 'app.creation.duplicateVariety', { name: value, parent: owner })
-            : '';
-        }}
-      />
-    );
+    const same = (value: string) =>
+      draft.name.trim() && value.trim().normalize() === draft.name.trim().normalize();
+    const matches = [
+      ...visible.filter(
+        (n) => n.parentId === draft.parentId && same(dashboardTitle(n.name, locale)),
+      ),
+      ...drafts.filter((d) => d.id !== draft.id && d.parentId === draft.parentId && same(d.name)),
+    ];
     return (
-      <LanguageBranch
+      <DraftEntry
         key={draft.id}
-        editing
-        label={
-          <div className="directory-local-entry">
-            <div>{input}</div>
-            <PanelButton
-              variant="subtle"
-              size="compact"
-              aria-label={removeLabel}
-              onClick={() => discard(draft)}
-            >
-              {t(locale, 'app.dashboard.cancel')}
-            </PanelButton>
-            <PanelButton
-              variant="subtle"
-              size="compact"
-              disabled={!draft.name.trim()}
-              onClick={accept}
-            >
-              {t(locale, 'app.directory.addVariety')}
-            </PanelButton>
-          </div>
-        }
+        {...{ context, draft, formId, group, index, owner, removeLabel, update }}
+        matches={matches.map(({ id }) => ({ id, path: paths.get(id)!.path }))}
+        onReady={() => {
+          focus.current = trigger(draft);
+        }}
+        onCancel={() => discard(draft)}
+        onReuse={(id) => {
+          if (removed.includes(id)) toggle(id);
+          discard(draft);
+          focus.current = id;
+        }}
       />
     );
   };
@@ -295,5 +277,135 @@ export function DesktopLanguageChildren({
         </div>
       </FormDisclosure>
     </section>
+  );
+}
+
+function DraftEntry({
+  context,
+  draft,
+  formId,
+  group,
+  index,
+  owner,
+  removeLabel,
+  matches,
+  update,
+  onReady,
+  onCancel,
+  onReuse,
+}: {
+  context: DirectoryContext;
+  draft: Draft;
+  formId: string;
+  group: string;
+  index: number;
+  owner: string;
+  removeLabel: string;
+  matches: { id: string; path: string }[];
+  update: (patch: Partial<Draft>) => void;
+  onReady: () => void;
+  onCancel: () => void;
+  onReuse: (id: string) => void;
+}) {
+  const { model } = context;
+  const locale = useLocale();
+  const inputRef = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const required = model.languageDefinitions.filter((field) => field.required);
+  const accept = () => {
+    const input = inputRef.current?.querySelector('input');
+    if (!input?.reportValidity()) return;
+    if (!validDesktopFields(required, draft.fieldValues ?? {})) {
+      setAttempt((value) => value + 1);
+      return;
+    }
+    onReady();
+    update({ ready: true, name: draft.name.trim().normalize() });
+  };
+  const input = (
+    <DirectoryInput
+      form={formId}
+      name={draft.id}
+      required
+      pattern=".*\S.*"
+      aria-label={tf(locale, 'app.directory.varietyEntry', { group, index: index + 1 })}
+      value={draft.name}
+      onChange={(e) => update({ name: e.target.value })}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          accept();
+        }
+      }}
+    />
+  );
+  return (
+    <LanguageBranch
+      key={draft.id}
+      editing
+      label={
+        <div ref={inputRef} className="directory-local-entry">
+          <div>
+            {input}
+            {!!matches.length && (
+              <>
+                <span role="status">
+                  {tf(locale, 'app.creation.duplicateVariety', {
+                    name: draft.name.trim(),
+                    parent: owner,
+                  })}
+                </span>
+                {matches.map((match) => (
+                  <PanelButton
+                    key={match.id}
+                    size="compact"
+                    variant="subtle"
+                    onClick={() => onReuse(match.id)}
+                  >
+                    {tf(locale, 'app.creation.reuseIdentity', {
+                      name: match.path,
+                    })}
+                  </PanelButton>
+                ))}
+              </>
+            )}
+            {required.length > 0 && (
+              <DesktopCustomFields
+                host={context.host}
+                sessionId={context.sessionId}
+                definitions={required}
+                values={draft.fieldValues ?? {}}
+                onChange={(fieldValues) => update({ fieldValues })}
+                inlineErrors
+                disabled={context.saving}
+                validationAttempt={attempt + model.validationAttempt}
+              />
+            )}
+          </div>
+          <PanelButton
+            variant="subtle"
+            size="compact"
+            aria-label={removeLabel}
+            onClick={() => onCancel()}
+          >
+            {t(locale, 'app.dashboard.cancel')}
+          </PanelButton>
+          <PanelButton
+            variant="subtle"
+            size="compact"
+            disabled={!draft.name.trim()}
+            onClick={accept}
+          >
+            {t(locale, matches.length ? 'app.creation.newIdentity' : 'app.directory.addVariety')}
+          </PanelButton>
+        </div>
+      }
+    />
   );
 }

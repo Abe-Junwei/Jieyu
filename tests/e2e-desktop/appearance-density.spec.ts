@@ -108,14 +108,16 @@ for (const palette of ['qing', 'ink']) {
   test('palette density ' + palette, async () => {
     test.setTimeout(count === 2000 || process.env.JIEYU_QA_RECORDING ? 420_000 : 120_000);
     test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
-    const folder = mkdtempSync(join(tmpdir(), 'jy-density-'));
+    const root = mkdtempSync(join(tmpdir(), 'jy-density-'));
+    const folder = join(root, 'project');
+    const profile = join(root, 'profile');
     let app: Awaited<ReturnType<typeof launch>> | undefined;
     try {
       cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
       rmSync(join(folder, '.jieyu.lock'), { force: true });
       const recording = process.env.JIEYU_QA_RECORDING;
       const unitId = prepare(folder, recording);
-      app = await launch('density', undefined, undefined, undefined, 'zh-CN');
+      app = await launch('density', profile, undefined, undefined, 'zh-CN');
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1466, height: 888 });
       await stubFolderDialog(app, folder);
@@ -148,12 +150,16 @@ for (const palette of ['qing', 'ink']) {
           await page.locator('.settings-font-scale-slider').press('End');
           await expect(page.locator('.settings-font-scale-value')).toHaveText('140%');
         }
-        const enlarged = palette === 'qing' && scale === 140;
+        const enlarged = scale === 140;
         expect(
           await page.evaluate(() =>
             document.documentElement.style.getPropertyValue('--ui-font-scale'),
           ),
         ).toBe(enlarged ? '1.4' : '');
+        await expect(page.locator('.settings-modal-title')).toHaveCSS(
+          'font-size',
+          enlarged ? '22.4px' : '16px',
+        );
         await shot('settings');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -275,27 +281,35 @@ for (const palette of ['qing', 'ink']) {
         }
         await home.click();
         await expect(page.locator('.dashboard-item').first()).toBeVisible();
-        if (scale === 140 && palette === 'qing') {
+        if (enlarged) {
           await page.getByRole('button', { name: /^(设置|Settings)$/, exact: true }).click();
-          await page.locator('.desktop-palette input[value="ink"]').check();
-          expect(
-            await page.evaluate(() =>
-              document.documentElement.style.getPropertyValue('--ui-font-scale'),
-            ),
-          ).toBe('');
-          await page.locator('.desktop-palette input[value="qing"]').check();
-          expect(
-            await page.evaluate(() =>
-              document.documentElement.style.getPropertyValue('--ui-font-scale'),
-            ),
-          ).toBe('1.4');
+          for (const next of [palette === 'qing' ? 'ink' : 'qing', palette]) {
+            await page.locator('.desktop-palette input[value="' + next + '"]').check();
+            await expect(page.locator('html')).toHaveCSS('--ui-font-scale', '1.4');
+            await expect(page.locator('.settings-modal-title')).toHaveCSS('font-size', '22.4px');
+          }
+          await page.getByRole('tab', { name: /^(语言|Language)$/ }).click();
+          await page.getByRole('button', { name: 'English', exact: true }).click();
+          await expect(page.locator('.settings-modal-title')).toHaveText('Settings');
+          await expect(page.locator('.settings-modal-title')).toHaveCSS('font-size', '22.4px');
+          await page.keyboard.press('Escape');
+          await app.close();
+          app = await launch('density-reopen', profile, undefined, undefined, 'zh-CN');
+          const reopened = await app.firstWindow();
+          await reopened.getByRole('button', { name: /^(设置|Settings)$/ }).click();
+          await expect(
+            reopened.locator('.desktop-palette input[value="' + palette + '"]'),
+          ).toBeChecked();
+          await expect(reopened.locator('.settings-modal-title')).toHaveText('Settings');
+          await expect(reopened.locator('.settings-modal-title')).toHaveCSS('font-size', '22.4px');
+          await expect(reopened.locator('.settings-font-scale-value')).toHaveText('140%');
         }
       }
     } finally {
       try {
         await app?.close();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        rmSync(root, { recursive: true, force: true });
       }
     }
   });

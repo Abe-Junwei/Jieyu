@@ -572,8 +572,31 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await capturePanelThemes(panel, 'history-redo');
       await redoRow.click({ timeout: 5000 });
       await expect(current).toContainText('Edit text');
-      await page.keyboard.press('Escape');
-      await expect(panel).toHaveCount(0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      for (const close of ['Escape', 'button']) {
+        if (close === 'button') await entry.click();
+        await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+        const exit = await page.evaluateHandle(() => {
+          const values: string[] = [];
+          const observer = new MutationObserver(() => {
+            const select = document.querySelector<HTMLSelectElement>(
+              '[data-motion-exit] .desktop-history-scope select',
+            );
+            if (select) values.push(select.value);
+          });
+          observer.observe(document.body, { childList: true });
+          return () => {
+            observer.disconnect();
+            return [...new Set(values)];
+          };
+        });
+        if (close === 'Escape') await page.keyboard.press('Escape');
+        else await panel.locator('[data-dialog-close]').click();
+        await expect(panel).toHaveCount(0);
+        expect(await exit.evaluate((read) => read())).toEqual([scopeId]);
+        await exit.dispose();
+        await expect(entry).toBeFocused();
+      }
       await expect
         .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
         .toBe(true);

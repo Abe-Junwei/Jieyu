@@ -21,6 +21,7 @@ import {
 import { holdAssetFile, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetContentInfo {
+  declaredMimeType?: string;
   assetId: string;
   status: 'ready' | 'missing' | 'corrupt' | 'unsafe' | 'unresolved';
   kind: 'image' | 'audio' | 'document' | 'other';
@@ -208,6 +209,9 @@ export async function inspectAssetContent(
       byteSize,
       previewKind: format.previewKind,
       mimeType: format.mimeType ?? info.mimeType,
+      ...(format.mimeType != null && format.mimeType !== info.mimeType
+        ? { declaredMimeType: info.mimeType }
+        : {}),
     };
   } finally {
     release();

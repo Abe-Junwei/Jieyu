@@ -291,6 +291,10 @@ function DesktopTranscriptionWorkspace() {
     reload: () => read.refresh(),
   });
   useSelectedTextDraft(read, draft, paired ? null : selectedUnit, locale);
+  const selectProjectLayer = (layerId: string) => {
+    const manuscriptId = read.model?.manuscriptId;
+    if (manuscriptId) read.selectManuscript(manuscriptId, layerId);
+  };
   const layerActions = useDesktopTranscriptionLayerController({
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
@@ -302,8 +306,7 @@ function DesktopTranscriptionWorkspace() {
     beforeMetadata: (open) => oral.leave(() => draft.leave(open)),
     onLayerMoved: (layerId, hostIds) => {
       layerView.reveal(hostIds);
-      const manuscriptId = read.model?.manuscriptId;
-      if (manuscriptId) read.selectManuscript(manuscriptId, layerId);
+      selectProjectLayer(layerId);
     },
   });
   const points = useDesktopTranscriptionPointController({
@@ -570,10 +573,7 @@ function DesktopTranscriptionWorkspace() {
                 onPlay={(unit, current) =>
                   current ? playback.endRange() : playback.playRange(unit.startTime, unit.endTime)
                 }
-                onSwitchSource={(id) => {
-                  const manuscriptId = read.model?.manuscriptId;
-                  if (manuscriptId) read.selectManuscript(manuscriptId, id);
-                }}
+                onSwitchSource={selectProjectLayer}
                 management={{
                   onCommand: runLayerCommand,
                   loadOrthographies: layerActions.orthographies,
@@ -582,6 +582,7 @@ function DesktopTranscriptionWorkspace() {
                     layers: read.model.layers,
                     links: read.model.links,
                     canCreatePoint: false,
+                    onConvert: layerActions.convert,
                     onCreate: layerActions.create,
                     onCreatePair: (kind, audioName, textName, sourceLayerId) =>
                       layerActions.createPair(
@@ -688,19 +689,15 @@ function DesktopTranscriptionWorkspace() {
                 onLayerStyle={(layerId, change) => layerActions.setStyle(layerId, change)}
                 loadOrthographies={layerActions.orthographies}
                 onSelectLayer={(layerId) => {
-                  const manuscriptId = read.model?.manuscriptId;
                   const layer = read.model?.layers.find((item) => item.id === layerId);
-                  if (
-                    manuscriptId &&
-                    layer?.contentType === 'transcription' &&
-                    layer.tierType === 'time-aligned'
-                  ) {
-                    read.selectManuscript(manuscriptId, layerId);
+                  if (layer?.contentType === 'transcription' && layer.tierType === 'time-aligned') {
+                    selectProjectLayer(layerId);
                   }
                 }}
                 layerDrag={layerActions.drag}
                 layerHosts
                 onLayerCommand={runLayerCommand}
+                onConvert={layerActions.convert}
                 onCreateLayer={layerActions.create}
                 onCreatePair={layerActions.createPair}
                 onCreateTranscription={createTranscription}

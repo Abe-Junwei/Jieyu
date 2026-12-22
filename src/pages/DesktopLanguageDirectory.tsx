@@ -1,3 +1,4 @@
+import { languagePathSeparator } from '../desktop/languagePaths';
 import { DirectoryRecovery } from './DirectoryFooter';
 import { useDirectorySave } from './useDirectorySave';
 import { useEditorFocus } from '../hooks/ui/useEditorFocus';
@@ -79,7 +80,12 @@ export function DesktopLanguageDirectory({
   const selectedScheme = layout ? (layout.schemes.get(id) ?? '') : localScheme;
   const selectScheme = (value: string) =>
     layout ? layout.setSchemes(new Map(layout.schemes).set(id, value)) : setLocalScheme(value);
-  const { detail, setDetail, failed, reload } = useDirectoryDetail(host, sessionId, id);
+  const { detail, setDetail, failed, reload, loadedVersion, refreshing } = useDirectoryDetail(
+    host,
+    sessionId,
+    id,
+    model.historyVersion,
+  );
   const deleting = editing.startsWith('delete/') ? editing.slice(7) : '';
   const roots = options.filter((o) => !o.parent);
   const index = roots.findIndex((row) => row.id === deleting);
@@ -129,7 +135,7 @@ export function DesktopLanguageDirectory({
     if (!key && !saved) layout?.leave.clear();
     if (key) setShowDetail(true);
     if (key === 'register') focus(detailRef, 'input[role=combobox]', nameSelector);
-    model.setRecordOpen(!!key);
+    model.setRecordOpen(!!key && key !== 'rules');
     setEditing(key);
     setFailure('');
   };
@@ -145,7 +151,8 @@ export function DesktopLanguageDirectory({
       if (result?.schemeId !== undefined) selectScheme(result.schemeId);
       if (deleting && neighbor) selectNode(neighbor);
       else if (result?.select) selectNode(result.select);
-      edit('', undefined, true);
+      edit(result?.rulesSaved ? 'rules' : '', undefined, true);
+      if (result?.rulesSaved) resetProfile((v) => v + 1);
       layout?.leave.resume();
     },
   );
@@ -217,6 +224,7 @@ export function DesktopLanguageDirectory({
               ...(next === detail.parentId ? [`[data-child="${CSS.escape(id)}"]`] : []),
               nameSelector,
             );
+            if (editing.startsWith('rules')) setEditing('');
             selectNode(next);
           },
           manageSchemes: () => {
@@ -224,8 +232,8 @@ export function DesktopLanguageDirectory({
             manageSchemes();
           },
           label:
-            layout && (tab === 'distribution' || tab === 'usage')
-              ? parts.join(' / ')
+            tab !== 'languages'
+              ? parts.join(languagePathSeparator)
               : dashboardTitle(detail.name, locale),
           editing,
           model,
@@ -269,6 +277,7 @@ export function DesktopLanguageDirectory({
           }
           const open = () => {
             setFailure('');
+            if (editing.startsWith('rules')) setEditing('');
             selectNode(next);
             if (catalog) selectDetail();
           };
@@ -291,6 +300,8 @@ export function DesktopLanguageDirectory({
         data-unconfirmed={!!retrySave}
       >
         <fieldset
+          key={loadedVersion}
+          inert={refreshing}
           className="directory-fields"
           disabled={busy || model.busy || model.unknown || !!retrySave}
         >
@@ -331,11 +342,7 @@ export function DesktopLanguageDirectory({
             </div>
           )}
           {context && tab === 'languages' && (
-            <DesktopLanguageDetails
-              key={`${context.language.id}/${profileVersion}`}
-              {...context}
-              options={options}
-            />
+            <DesktopLanguageDetails key={`${context.language.id}/${profileVersion}`} {...context} />
           )}
           {context && tab === 'distribution' && <DesktopDistribution key={id} {...context} />}
           {context && tab === 'usage' && <DesktopLanguageRecords key={id} {...context} />}

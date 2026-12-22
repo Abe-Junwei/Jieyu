@@ -599,13 +599,20 @@ export function hasLanguageReference(db: SqliteDatabase, id: string): boolean {
 }
 
 export function languageReferenceDefinitions(db: SqliteDatabase, id: string) {
+  return catalogReferenceDefinitions(db, id, 'language');
+}
+export function catalogReferenceDefinitions(
+  db: SqliteDatabase,
+  id: string,
+  target: 'language' | 'orthography-bridge',
+) {
   const matches = (value: unknown) =>
     (Array.isArray(value) ? value : [value]).some(
       (item: unknown) =>
         item !== null &&
         typeof item === 'object' &&
         'targetType' in item &&
-        item.targetType === 'language' &&
+        item.targetType === target &&
         'targetId' in item &&
         item.targetId === id,
     );
@@ -655,11 +662,18 @@ export function assertDefinitionRevisions(
 
 export function assertDefinitionValue(
   db: SqliteDatabase,
-  parsed: ParsedCustomFieldDefinition,
+  parsed: ParsedCustomFieldDefinition | CustomFieldDefinition,
   optionIds: readonly string[],
   value: unknown,
+  mode: 'write' | 'stored' = 'write',
 ): void {
-  assertCustomFieldValue(ruleOf(parsed, optionIds), value, (ref) => targetExists(db, ref));
+  // Stored references can outlive a target or point outside a scoped exchange.
+  // missingFields reports those separately. New writes still require a live target.
+  assertCustomFieldValue(
+    ruleOf(parsed, optionIds),
+    value,
+    (ref) => mode === 'stored' || targetExists(db, ref),
+  );
 }
 
 export function customFieldValueFingerprint(
@@ -706,6 +720,26 @@ export function readLocatedValue(
 }
 
 /** Called inside a host-create transaction. Does not fill defaults. */
+export function fillBridgeRequirements(
+  db: SqliteDatabase,
+  id: string,
+  values: Record<string, unknown>,
+  basis: { definitionId: string; revision: number }[],
+) {
+  const missing = missingFields(db, 'orthography-bridge', id);
+  if (missing.length !== Object.keys(values).length || basis.length !== missing.length)
+    throw Error('bridge field revision conflict');
+  for (const key of missing) {
+    const d = requireDefinition(db, key);
+    if (
+      !Object.hasOwn(values, key) ||
+      !basis.some((b) => b.definitionId === key && b.revision === d.revision)
+    )
+      throw Error('bridge field revision conflict');
+    storeFieldValue(db, d, 'orthography-bridge', id, values[key]);
+  }
+  return missing.length > 0;
+}
 export function writeRequiredFieldValues(
   db: SqliteDatabase,
   targetType: string,
@@ -995,7 +1029,7 @@ function requiredDefinitionIds(db: SqliteDatabase, targetType: string): string[]
   return rows.map((row) => row.id);
 }
 
-function languageMap(db: SqliteDatabase, languageId: string): Record<string, unknown> {
+export function languageMap(db: SqliteDatabase, languageId: string): Record<string, unknown> {
   const row = db
     .prepare('SELECT custom_fields_json FROM languages WHERE id = ?')
     .get(languageId) as { custom_fields_json: string } | undefined;
@@ -1009,6 +1043,52 @@ function objectMap(json: string): Record<string, unknown> {
     throw new Error('custom field value is invalid');
   }
   return parsed as Record<string, unknown>;
+}
+
+export interface LanguageFieldChange {
+  definitionId: string;
+  expectedRevision: number;
+  value: unknown;
+}
+
+/** Patch only edited keys. The enclosing profile write advances the catalog revision once. */
+export function patchLanguageFields(
+  db: SqliteDatabase,
+  languageId: string,
+  changes: LanguageFieldChange[],
+) {
+  if (!Array.isArray(changes)) throw Error('invalid language field changes');
+  const seen = new Set<string>();
+  const fields = languageMap(db, languageId);
+  for (const change of changes) {
+    const patch = record(change, 'invalid language field change');
+    assertAllowed(patch, ['definitionId', 'expectedRevision', 'value']);
+    const id = requiredText(patch.definitionId, 'custom field definition is missing');
+    if (seen.has(id)) throw Error('duplicate language field change');
+    seen.add(id);
+    const definition = requireDefinition(db, id);
+    if (definition.targetType !== 'language') throw Error('custom field target does not match');
+    if (definition.revision !== patch.expectedRevision)
+      throw Error('custom field revision does not match');
+    if (patch.value === null) {
+      if (definition.required) throw Error('language is missing a required field');
+      delete fields[id];
+    } else {
+      assertCustomFieldValue(
+        ruleOf(
+          definition,
+          definition.options.map((option) => option.id),
+        ),
+        patch.value,
+        (ref) => targetExists(db, ref),
+      );
+      fields[id] = patch.value;
+    }
+  }
+  db.prepare('UPDATE languages SET custom_fields_json=? WHERE id=?').run(
+    JSON.stringify(fields),
+    languageId,
+  );
 }
 
 function storeLanguageValue(

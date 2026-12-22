@@ -1,3 +1,5 @@
+import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
+import { materialOptions } from './materialOptions';
 import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
 import { proofReplayFiles } from './participantProofFiles';
@@ -11,7 +13,7 @@ import { editAnalysis } from './analysisHistory';
 import { editLexicon } from './lexiconHistory';
 import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
-import { editCatalog } from './catalogHistory';
+import { editCatalog, removeMaterialTerm } from './catalogHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
@@ -183,6 +185,7 @@ import { createSpeaker, listSpeakers } from './speakers';
 import { createSource, patchSource, redeliverSource } from './sourceFields';
 import { previewPurge, purgeDefinition } from './customFieldPurge';
 import { clearLayerHosts, placeLayer, previewLayerHosts, setLayerHosts } from './layerHosts';
+import { conversionOptions, previewConversion, generateConversion } from './conversion';
 import { createLayer, listLayerLinks, listLayers } from './layers';
 import {
   deleteLayer,
@@ -397,6 +400,8 @@ const EDIT_METHODS = {
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
   languageEnsure: 'catalog.ensureProjectDefinition',
+  fieldworkBatch: 'fieldwork.batch',
+  materialTermUpdate: 'materialTerms.remove',
   languageUpdate: 'catalog.updateLanguage',
   orthographyCreate: 'orthographies.create',
   orthographyUpdate: 'orthographies.update',
@@ -446,6 +451,7 @@ const EDIT_METHODS = {
   deleteMany: 'units.deleteMany',
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
+  layerConversion: 'layers.convert',
   layerCreate: 'layers.create',
   layerMetadata: 'layers.metadata.update',
   'layers.setHosts': 'layers.setHosts',
@@ -806,6 +812,54 @@ const operationHandlers = {
         },
         () => recordLayerChange(ctx, manuscriptId, () => updateLayerMetadata(ctx.db, input)),
       );
+    },
+  },
+  'layers.conversionOptions': {
+    run: (ctx: ContractCtx, input: { inputLayerId: string }) =>
+      conversionOptions(ctx.db, input.inputLayerId),
+  },
+  'layers.previewConversion': {
+    run: (
+      ctx: ContractCtx,
+      {
+        page,
+        locateBlocked,
+        ...input
+      }: ReturnType<DesktopOperations['layers.previewConversion']['check']>,
+    ) => previewConversion(ctx.db, input, page, locateBlocked),
+  },
+  'layers.convert': {
+    run: (
+      ctx: ContractCtx,
+      { operationId, ...input }: ReturnType<DesktopOperations['layers.convert']['check']>,
+    ) => {
+      let undo: import('./layerHistory').LayerHistoryChange | undefined;
+      const saved = withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'layerConversion',
+          payload: input,
+          manuscriptId: () => input.manuscriptId,
+        },
+        () => {
+          const generated: string[] = [];
+          const done = captureLayerChange(
+            ctx.db,
+            input.manuscriptId,
+            () => {
+              const layerId = generateConversion(ctx.db, input);
+              generated.push(layerId);
+              return { layerId };
+            },
+            generated,
+          );
+          undo = done.undo;
+          return done.value;
+        },
+      );
+      if (undo) rememberSessionEdit(ctx.sessionId, { kind: 'layer', undo });
+      return { ...saved, undone: false };
     },
   },
   'layers.create': {
@@ -1996,6 +2050,24 @@ const operationHandlers = {
   'sources.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
       redeliverSource(ctx.db, input.operationId),
+  },
+  'fieldwork.read': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['fieldwork.read']['check']>) =>
+      readFieldworkBatch(ctx.db, input),
+  },
+  'fieldwork.batch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['fieldwork.batch']['check']>) =>
+      editFieldworkBatch(ctx.db, ctx.sessionId, input),
+  },
+  'materialTerms.remove': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['materialTerms.remove']['check']>,
+    ) => removeMaterialTerm(ctx.db, ctx.sessionId, input),
+  },
+  'material.options': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['material.options']['check']>) =>
+      materialOptions(ctx.db, input),
   },
   'participants.directory': { run: (ctx: ContractCtx) => participantDirectory(ctx.db) },
   'participants.detail': {

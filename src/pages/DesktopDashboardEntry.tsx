@@ -1,9 +1,11 @@
+import type { DashboardSelection } from './useDashboardBatchSelection';
 import type { ReactNode } from 'react';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale } from '../i18n';
 
 export function DesktopDashboardEntry({
+  selection,
   asset = false,
   id,
   title,
@@ -15,6 +17,7 @@ export function DesktopDashboardEntry({
   onMenu,
   children,
 }: {
+  selection?: DashboardSelection | undefined;
   asset?: boolean;
   id: string;
   title: string;
@@ -35,7 +38,7 @@ export function DesktopDashboardEntry({
       data-asset-id={asset ? id : undefined}
       tabIndex={-1}
       onClick={(event) => {
-        if (!(event.target as Element).closest('button')) event.currentTarget.focus();
+        if (!(event.target as Element).closest('button,label,input')) event.currentTarget.focus();
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -44,11 +47,26 @@ export function DesktopDashboardEntry({
       onKeyDown={(event) => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault();
-          onMenu((event.target as Element).closest('button') ?? event.currentTarget);
+          onMenu(
+            (event.target as Element).closest<HTMLElement>('button,input') ?? event.currentTarget,
+          );
         }
       }}
     >
       <div className="dashboard-item-heading">
+        {selection && (
+          <span className="dashboard-batch-target">
+            <label className="panel-checkbox">
+              <input
+                data-dashboard-batch-check=""
+                type="checkbox"
+                aria-label={tf(locale, 'app.batch.selectItem', { name: title })}
+                checked={selection.ids.has(id)}
+                onChange={(event) => selection.toggle(id, event.currentTarget)}
+              />
+            </label>
+          </span>
+        )}
         <JieyuIcon name={icon} />
         <div>
           <div className="dashboard-manuscript-title">

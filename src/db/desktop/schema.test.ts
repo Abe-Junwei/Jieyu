@@ -725,3 +725,23 @@ it('pins the independent format-48 draft and language ownership columns', () => 
     db.close();
   }
 });
+
+it('reserves provenance for shared written transcriptions and removes only layer access rights', () => {
+  const db = open();
+  try {
+    const columns = (table: string) =>
+      (db.pragma('table_info(' + table + ')') as { name: string }[]).map((c) => c.name);
+    expect(columns('layers')).not.toContain('access_rights');
+    expect(columns('layers')).toContain('conversion_source_json');
+    expect(columns('speakers')).toContain('access_rights');
+    seed(db);
+    layer(db, 'a', 'ms1', 'a');
+    const set = db.prepare("UPDATE layers SET conversion_source_json=? WHERE id='a'");
+    expect(constraintCode(() => set.run('{}'))).toBe('SQLITE_CONSTRAINT_CHECK');
+    db.exec("UPDATE layers SET tier_type='symbolic-association' WHERE id='a'");
+    expect(constraintCode(() => set.run('[]'))).toBe('SQLITE_CONSTRAINT_CHECK');
+    expect(set.run('{}').changes).toBe(1);
+  } finally {
+    db.close();
+  }
+});

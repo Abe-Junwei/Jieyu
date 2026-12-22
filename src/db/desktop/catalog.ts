@@ -24,6 +24,8 @@ const SOURCE_TYPES = [
 const ALIAS_TYPES = ['search', 'display', 'legacy', 'short', 'variant'] as const;
 
 export interface ProjectLanguageAlias {
+  id: string;
+  sourceType: string;
   alias: string;
   normalizedAlias: string;
   aliasType: string;
@@ -63,6 +65,13 @@ export interface LanguageEnsure {
   fieldValues?: Record<string, unknown>;
 }
 
+// The legacy id remains a caller-owned identity only for code-less custom definitions.
+export type LanguageRegistration = LanguageEnsure &
+  (
+    | { intent?: 'ensure' | 'create'; existingId?: never }
+    | { intent: 'reuse'; existingId: string; id?: never }
+  );
+
 export interface OrthographyCreate {
   fields?: SchemeFields;
   languageId: string;
@@ -84,51 +93,50 @@ export interface ProjectOrthography {
   sourceType: string;
 }
 
-export interface BridgeCreate {
-  sourceOrthographyId: string;
-  targetOrthographyId: string;
-  engine: string;
-  rules: Record<string, unknown>;
-  sampleInput?: string;
-  sampleOutput?: string;
-  sampleCases?: { input: string; expectedOutput?: string }[];
-  fieldValues?: Record<string, unknown>;
-}
-
-export interface ProjectBridge {
-  id: string;
-  sourceOrthographyId: string;
-  targetOrthographyId: string;
-  engine: string;
-  rules: Record<string, unknown>;
-  sampleInput: string | null;
-  sampleOutput: string | null;
-  sampleCases: { input: string; expectedOutput?: string }[];
-}
+import { assertBridgeIntegrity } from './bridgeStore';
+export {
+  getBridge,
+  listBridges,
+  createBridge,
+  updateBridge,
+  type ProjectBridge,
+  type BridgeCreate,
+  type BridgeUpdate,
+} from './bridgeStore';
 
 export function ensureProjectLanguage(
   db: SqliteDatabase,
-  input: LanguageEnsure,
+  input: LanguageRegistration,
   onCreated?: () => void,
-  intent: 'ensure' | 'create' = 'ensure',
 ): ProjectLanguage {
   const name = requiredName(input.name);
   const sourceType = requiredSource(input.sourceType);
   const iso6393 = optionalCode(input.iso6393, /^[a-z]{3}$/, 'iso6393');
   const glottocode = optionalCode(input.glottocode, /^[a-z]{4}\d{4}$/, 'glottocode');
   const codeLess = iso6393 === null && glottocode === null;
-  if (codeLess && (sourceType !== 'user-custom' || input.id === undefined))
+  if (
+    input.intent !== 'reuse' &&
+    codeLess &&
+    (sourceType !== 'user-custom' || input.id === undefined)
+  )
     throw new Error('language identity is missing');
   if (input.id !== undefined && (!codeLess || input.id.trim().length === 0))
     throw new Error('custom language identity is invalid');
   const aliases = (input.aliases ?? []).map(normalizeAlias);
   const write = db.transaction(() => {
+    if (input.intent === 'reuse') {
+      const node = getProjectLanguage(db, input.existingId);
+      if (!node) throw new Error('language is missing');
+      if (glottocode !== null && node.glottocode !== glottocode)
+        throw new Error('language identity conflicts');
+      return node;
+    }
+    const intent = input.intent ?? 'ensure';
     const existing =
-      intent === 'create'
-        ? null
-        : input.id === undefined
-          ? findLanguage(db, iso6393, glottocode)
-          : getProjectLanguage(db, input.id);
+      input.id === undefined
+        ? findLanguage(db, iso6393, glottocode, intent)
+        : getProjectLanguage(db, input.id);
+    if (existing && intent === 'create') throw new Error('language draft identity conflicts');
     if (existing) {
       if (
         codeLess &&
@@ -213,10 +221,16 @@ export function getProjectLanguage(
     .all(id) as { locale: string; value: string; is_preferred: number }[];
   const aliases = db
     .prepare(
-      `SELECT alias, normalized_alias, alias_type FROM language_aliases
-       WHERE language_id = ? ORDER BY normalized_alias`,
+      `SELECT id, source_type, alias, normalized_alias, alias_type FROM language_aliases
+       WHERE language_id = ? ORDER BY normalized_alias, id`,
     )
-    .all(id) as { alias: string; normalized_alias: string; alias_type: string }[];
+    .all(id) as {
+    id: string;
+    source_type: string;
+    alias: string;
+    normalized_alias: string;
+    alias_type: string;
+  }[];
   const history = db
     .prepare(
       'SELECT action FROM language_catalog_history WHERE language_id = ? ORDER BY created_at, id',
@@ -238,6 +252,8 @@ export function getProjectLanguage(
       isPreferred: item.is_preferred === 1,
     })),
     aliases: aliases.map((item) => ({
+      id: item.id,
+      sourceType: item.source_type,
       alias: item.alias,
       normalizedAlias: item.normalized_alias,
       aliasType: item.alias_type,
@@ -273,56 +289,6 @@ export function createOrthography(
     if (input.fields) writeSchemeFields(db, id, input.fields);
     writeRequiredFieldValues(db, 'orthography', id, input.fieldValues);
     return readOrthography(db, id);
-  });
-  return write();
-}
-
-export function getBridge(db: SqliteDatabase, id: string): ProjectBridge | null {
-  const row = db.prepare('SELECT id FROM orthography_bridges WHERE id = ?').get(id) as
-    { id: string } | undefined;
-  return row ? readBridge(db, id) : null;
-}
-
-export function createBridge(db: SqliteDatabase, input: BridgeCreate): ProjectBridge {
-  if (!['table-map', 'icu-rule', 'manual'].includes(input.engine)) {
-    throw new Error('bridge engine is invalid');
-  }
-  if (typeof input.rules !== 'object' || input.rules === null || Array.isArray(input.rules)) {
-    throw new Error('bridge rules must be an object');
-  }
-  if (
-    input.sourceOrthographyId === input.targetOrthographyId ||
-    db
-      .prepare(
-        'SELECT 1 FROM orthographies a JOIN orthographies b ON a.language_id=b.language_id WHERE a.id=? AND b.id=?',
-      )
-      .get(input.sourceOrthographyId, input.targetOrthographyId) === undefined
-  )
-    throw Error('bridge endpoints must be distinct schemes for one language');
-  const sampleCases = input.sampleCases ?? [];
-  if (!Array.isArray(sampleCases)) throw new Error('bridge samples must be a list');
-  const id = randomUUID();
-  const now = new Date().toISOString();
-  const write = db.transaction(() => {
-    db.prepare(
-      `INSERT INTO orthography_bridges (
-        id, source_orthography_id, target_orthography_id, engine, rules_json,
-        sample_input, sample_output, sample_cases_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      input.sourceOrthographyId,
-      input.targetOrthographyId,
-      input.engine,
-      JSON.stringify(input.rules),
-      input.sampleInput ?? null,
-      input.sampleOutput ?? null,
-      JSON.stringify(sampleCases),
-      now,
-      now,
-    );
-    writeRequiredFieldValues(db, 'orthography-bridge', id, input.fieldValues);
-    return readBridge(db, id);
   });
   return write();
 }
@@ -450,44 +416,10 @@ export function updateOrthography(
       'UPDATE orthographies SET name_json=?,revision=revision+1,script_tag = ?, updated_at = ? WHERE id = ?',
     ).run(JSON.stringify(name), scriptTag, now, existing.id);
     afterWrite?.();
+    assertBridgeIntegrity(db, input.id);
     const stored = readOrthography(db, existing.id);
     if (stored.scriptTag !== scriptTag || JSON.stringify(stored.name) !== JSON.stringify(name)) {
       throw new Error('orthography update readback failed');
-    }
-    return stored;
-  });
-  return write();
-}
-
-export function listBridges(db: SqliteDatabase): ProjectBridge[] {
-  const rows = db.prepare('SELECT id FROM orthography_bridges ORDER BY id').all() as {
-    id: string;
-  }[];
-  return rows.map((row) => readBridge(db, row.id));
-}
-
-export function updateBridge(
-  db: SqliteDatabase,
-  input: { id: string; rules: Record<string, unknown> },
-  afterWrite?: () => void,
-): ProjectBridge {
-  if (typeof input.rules !== 'object' || input.rules === null || Array.isArray(input.rules)) {
-    throw new Error('bridge rules must be an object');
-  }
-  const write = db.transaction(() => {
-    const existing = getBridge(db, input.id);
-    if (!existing) throw new Error('bridge is missing');
-    if (JSON.stringify(existing.rules) === JSON.stringify(input.rules)) return existing;
-    const now = new Date().toISOString();
-    db.prepare('UPDATE orthography_bridges SET rules_json = ?, updated_at = ? WHERE id = ?').run(
-      JSON.stringify(input.rules),
-      now,
-      existing.id,
-    );
-    afterWrite?.();
-    const stored = getBridge(db, existing.id);
-    if (!stored || JSON.stringify(stored.rules) !== JSON.stringify(input.rules)) {
-      throw new Error('bridge update readback failed');
     }
     return stored;
   });
@@ -498,26 +430,23 @@ function findLanguage(
   db: SqliteDatabase,
   iso6393: string | null,
   glottocode: string | null,
+  intent: 'ensure' | 'create',
 ): ProjectLanguage | null {
-  const byIso = iso6393 === null ? undefined : languageIdBy(db, 'iso6393', iso6393);
-  const byGlottocode = glottocode === null ? undefined : languageIdBy(db, 'glottocode', glottocode);
-  if (byIso !== undefined && byGlottocode !== undefined && byIso !== byGlottocode) {
-    throw new Error('language identity conflicts');
+  if (glottocode !== null) {
+    const match = db.prepare('SELECT id FROM languages WHERE glottocode=?').get(glottocode) as
+      { id: string } | undefined;
+    if (!match) return null;
+    if (intent === 'create') throw new Error('language glottocode is occupied');
+    return getProjectLanguage(db, match.id);
   }
-  const id = byIso ?? byGlottocode;
-  return id === undefined ? null : getProjectLanguage(db, id);
-}
-
-function languageIdBy(
-  db: SqliteDatabase,
-  column: 'iso6393' | 'glottocode',
-  value: string,
-): string | undefined {
-  const matches = db.prepare(`SELECT id FROM languages WHERE ${column} = ? LIMIT 2`).all(value) as {
-    id: string;
-  }[];
-  if (matches.length > 1) throw new Error('language identity is ambiguous');
-  return matches[0]?.id;
+  // ISO describes a language, not an identity. Even one match requires a choice.
+  if (
+    intent === 'ensure' &&
+    iso6393 !== null &&
+    db.prepare('SELECT 1 FROM languages WHERE iso6393=? LIMIT 1').get(iso6393) !== undefined
+  )
+    throw new Error('language choice required');
+  return null;
 }
 
 function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
@@ -550,38 +479,6 @@ function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
   };
 }
 
-function readBridge(db: SqliteDatabase, id: string): ProjectBridge {
-  const row = db
-    .prepare(
-      `SELECT id, source_orthography_id, target_orthography_id, engine, rules_json,
-              sample_input, sample_output, sample_cases_json
-       FROM orthography_bridges WHERE id = ?`,
-    )
-    .get(id) as
-    | {
-        id: string;
-        source_orthography_id: string;
-        target_orthography_id: string;
-        engine: string;
-        rules_json: string;
-        sample_input: string | null;
-        sample_output: string | null;
-        sample_cases_json: string;
-      }
-    | undefined;
-  if (!row) throw new Error('bridge readback failed');
-  return {
-    id: row.id,
-    sourceOrthographyId: row.source_orthography_id,
-    targetOrthographyId: row.target_orthography_id,
-    engine: row.engine,
-    rules: JSON.parse(row.rules_json) as Record<string, unknown>,
-    sampleInput: row.sample_input,
-    sampleOutput: row.sample_output,
-    sampleCases: JSON.parse(row.sample_cases_json) as { input: string; expectedOutput?: string }[],
-  };
-}
-
 function requiredName(name: Record<string, string>): Record<string, string> {
   const entries = Object.entries(name).filter(([, value]) => value.trim().length > 0);
   if (entries.length === 0) throw new Error('language name is empty');
@@ -603,7 +500,10 @@ function optionalCode(value: string | undefined, pattern: RegExp, name: string):
   return trimmed;
 }
 
-function normalizeAlias(input: { alias: string; aliasType: string }): ProjectLanguageAlias {
+function normalizeAlias(input: {
+  alias: string;
+  aliasType: string;
+}): Omit<ProjectLanguageAlias, 'id' | 'sourceType'> {
   const alias = input.alias.trim();
   if (alias.length === 0) throw new Error('alias is empty');
   if (!(ALIAS_TYPES as readonly string[]).includes(input.aliasType)) {

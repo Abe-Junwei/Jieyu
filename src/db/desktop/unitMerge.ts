@@ -220,6 +220,9 @@ function previewTexts(db: SqliteDatabase, sources: readonly Side[]): MergeTextPr
     [...sources.flatMap((side) => side.texts), ...drafts].map((row) => row.layer_id),
   );
   const join = (bodies: string[]) => bodies.filter((body) => body !== '').join(' ');
+  // Recycled spellings still follow the merged unit, but are not editable in the preview.
+  const active = db.prepare('SELECT 1 FROM layers WHERE id=? AND deleted_at IS NULL');
+  for (const id of layerIds) if (active.get(id) === undefined) layerIds.delete(id);
   return [...layerIds].map((layerId) => {
     const official = sources.map(
       (side) => side.texts.find((row) => row.layer_id === layerId)?.body ?? '',
@@ -376,6 +379,9 @@ export function mergeUnits(
     const editor = editorText(input);
     if (editor !== undefined)
       for (const side of sources) resolveUnitTextContext(db, side.unit.id, editor.layerId);
+    if (input.newId === undefined)
+      for (const override of input.textOverrides ?? [])
+        resolveUnitTextContext(db, earlier.unit.id, override.layerId);
     if (input.newId === undefined)
       for (const side of sources)
         for (const row of draftsOf(db, side.unit.id)) {

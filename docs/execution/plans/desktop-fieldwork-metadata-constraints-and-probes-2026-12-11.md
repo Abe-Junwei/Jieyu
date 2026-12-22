@@ -3,7 +3,7 @@ title: 1d-6a／f 精确约束与隔离事务探针方案
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-21
 source_of_truth: execution-plan
 ---
 
@@ -13,17 +13,17 @@ source_of_truth: execution-plan
 
 **2026-12-13** 恢复 a1／f1 联合设计，暂不实施。下文 12 月 11 日的运行与授权记录保留为历史，三平台结果以 §13.1 为准。
 
-本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-每次冻结的退出条件)为准。
+本页保留原两步设计与探针记录。并片后的 a2a、a2b、a2c 增量和冻结边界以[分片合同](../specs/desktop-fieldwork-metadata-model/design.md#83-各片格式验收条件)为准。
 
-本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。新增数据按主路线图 a1／a2 分别冻结，f1／f2 无 DDL 不升版本；a 本身未引入 b 的编号字段，编号完整性只在 b 对应格式实施后生效，不能把 a 的正常新项目误报为缺号旧项目。a1 技术决定现已接受为 ADR-0178；生产格式记录及完整 schema 摘要未改，a2 未冻结。用户当前授权补设计和探针方案，用户后续已批准仅 a1 隔离探针：已运行下述子集并清理临时原型，见 §9；产品代码、正式测试及精稿未改。
+本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。早期累计 SQL 和探针记录保留当时设计。a1／f1 已合入，候选 50、51 均未冻结。新增许可授权和发布分享规则归切片 6。当前施工范围以[主路线图](解语-主路线图-master-roadmap-2026-06-01.md#1d-6-依赖与设计成熟度)和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-三批收尾合同)为准。f 无 DDL 不升版本。材料稳定编号归 b，区别于本片的人物编号。
 
-本页保存准确 DDL、约束责任和探针预期的单一文本；规格只链接，不复制另一份 SQL。P0 探针实施须先审阅本方案；探针通过只证明所覆盖的设计假设，不能替代生产入口、完整 SessionEdit 接线或 Electron 验收。字段与角色等产品选择沿综合研究已确认项，不新增语言设置、共享采集实体或通用属性平台。
+本页保存早期候选 DDL、约束责任和探针预期的单一文本；规格只链接，不复制另一份 SQL。P0 探针实施须先审阅本方案；探针通过只证明所覆盖的设计假设，不能替代生产入口、完整 SessionEdit 接线或 Electron 验收。字段与角色等产品选择沿综合研究已确认项，不新增共享采集实体或通用属性平台。
 
 ## 已确认的两步交付边界
 
-用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、敏感类别集合、词项维护、草稿新人物／词项、同类批量编辑及整批撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
+用户已选 A：第一步 a1／f1 仅交单项标题、说明、采集日期／时刻／时区、地点／坐标及对应面板；保留现有语言／自定义字段原子保存，复用并扩展现有单项回执与历史载荷，不引入 fieldworkBatch。第二步 a2／f2 再交参与者／角色、体裁／关键词、词项复用及纠错、草稿新人物／词项、同类批量编辑及整批撤销。顺序 a1→f1→a2→f2，每步数据与入口联合验收；各自新增数据的交换／备份／完整性随当步交付。
 
-下文集合、批量、五表全量 DDL 和新历史类型属于第二步或累计合同，不是第一步开工清单。两步 DDL 子集、接口边界及探针分配见 §3.1／§7.3.1，a1 子集证据见 §9，剩余校验与集成仍待补齐；不得将完整提案直接作为 a1 实施规格。P11 已由用户确认 A：保留已提交数据与回执，接受进程中断后该步可能无法撤销；不新增持久撤销日志。用户已批准 a1 隔离探针，执行记录见 §9；后续 a2a、[a2b](../specs/desktop-fieldwork-metadata-model/design.md#20-a2b-冻结前复审) 和 [a2c](../specs/desktop-fieldwork-metadata-model/design.md#22-a2c-冻结前复审) 技术设计均已接受，生产格式未冻结，未批准 UI 探针及产品实施。
+下文集合、批量、五表全量 DDL 和新历史类型属于第二步或累计合同，不是第一步开工清单。两步 DDL 子集、接口边界及探针分配见 §3.1／§7.3.1，a1 子集证据见 §9，剩余校验与集成仍待补齐；不得将完整提案直接作为 a1 实施规格。P11 已由用户确认 A：保留已提交数据与回执，接受进程中断后该步可能无法撤销；不新增持久撤销日志。用户已批准 a1 隔离探针，执行记录见 §9；后续 a2a、[a2b](../specs/desktop-fieldwork-metadata-model/design.md#20-a2b-冻结前复审) 和 [a2c](../specs/desktop-fieldwork-metadata-model/design.md#22-a2c-冻结前复审) 技术设计均已接受，具体进度看对应任务清单。本次仅定稿收尾方案。
 
 ## 1. 本轮源码证据与需要适配的边界
 
@@ -52,7 +52,7 @@ source_of_truth: execution-plan
 | 时区 | null、可识别 IANA 标识，或明确 ±HH:mm 偏移（小时 00..23，分钟 00..59）；+00:00 是已知 UTC，-00:00 不当作 UTC，界面选未知存 null。输入 IANA 以桌面可识别集合校验；跨平台读到尚不可识别但语法完整的已存 ID，保留并标不可解析，不猜测／改写／因运行时时区库漂移毁数据 | C/I，INVALID_TIME_ZONE；当前不可解析是能力状态，不是自动转换许可 |
 | 日期范围 | start 必有对象，end 可 null；date／time 各自可 null。end=null 表单点记录，end 对象允许端点部分未知；可推断的最晚 end 仍早于最早 start 才拒绝，不用假日期判倒置。仅钟表时间无日期时不猜跨日，也不求时长 | C/I，CAPTURE_RANGE_REVERSED；不确定范围可保存并显示精度限制 |
 | 地点 | description 文本和坐标独立可空；WGS84 十进制度、纬 -90..90、经 -180..180，坐标必须成对、为有限数。0/0 是有效坐标，不表示未知，不从小数位推断准确度；语言地理分布列不能当采集地点真源 | C/D/I，INVALID_LOCATION |
-| 词项 | genre／keyword／role 分命名空间；label 非空白、无 NUL，name_key=`label.trim().normalize('NFC')`，区分大小写，唯一(kind,name_key)。label 原样显示；新建同 key 复用同一身份，改名撞 key 拒绝，不隐式合并。身份／kind／is_builtin 不可变，预置只是一次初始化来源 | C/D/I，TERM_NAME_CONFLICT／TERM_KIND_MISMATCH |
+| 词项 | genre／keyword／role 分命名空间；label 非空白、无 NUL，name_key=`label.trim().normalize('NFC')`，区分大小写，唯一(kind,name_key)。label 原样显示；新建同 key 复用同一身份，改名撞 key 拒绝，不隐式合并。身份／kind／is_builtin 不可变，预置角色禁止删除 | C/D/I，TERM_NAME_CONFLICT／TERM_KIND_MISMATCH |
 | 集合 | 按稳定 ID 去重。genre／keyword 仅可连相应 kind；participants 按 speakerId 去重，角色必须 role。空角色是合法零行，不制造名为“角色未注明”的词项 | C/D/I，INVALID_TERM_REFERENCE／INVALID_PERSON_REFERENCE |
 | 敏感类别 | 资料专有，无序去重集合，取值仅 consent／identity／confidential-agreement；用户显式设置；文稿记录该集合必须为空，不从许可、文件名、化名或参与关系推断 | C/D/I，INVALID_SENSITIVE_CATEGORY |
 | 未知键 | 请求、动作、JSON 值的额外键全部拒绝。capture JSON 按固定序列化器输出，禁止重复键／非规范对象混入包；不接受默认显示语言、translations 或 source 写入键 | C/I，UNSUPPORTED_FIELD／NONCANONICAL_CAPTURE |
@@ -222,7 +222,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 | --- | --- | --- |
 | 创建项目／稿件／资料及 foreignImport | 标题单文本适配、当前宿主空元数据语义；仅项目初始化时填角色预置（在 createConfiguredProject 的新身份创建事务，不是 openProject／installPackage）。人物身份复用现有表，重名不合并 | 继续用 configuredName 改标题原文；每次 open 重置角色 |
 | 全部更新入口，含旧 metadata.update／assets.patch | 新纯写入核心统一字段校验和 revision；旧 public 操作保留原回执／历史方式，新批量不调用其 public wrapper | 只有新弹窗校验；旧 API 仍可写多键标题／坏字段 |
-| 项目／稿件语言与自定义字段保存 | 项目独立页／文稿弹窗各自一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，批量核心只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
+| 项目／稿件语言与自定义字段保存 | 项目独立页／文稿弹窗各自一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，单项提交只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
 | 打开／reopen、包完整性检查、导出前 | 同一 fieldwork 验证器读五表、父标题／说明、FK、规范 JSON 与 key；检查新关联人物／词项存在，文稿敏感集为空 | 只跑 PRAGMA integrity_check 或只查 json_valid |
 | metadata 自有值变化 | 使宿主 revision／updated_at 在原事务增加，集合变化也算；metadata 行的有无本身不作用户内容差异 | 改辅助表不触碰宿主 revision，致旧面板覆盖 |
 | 原人物名／化名或词项 label 变化 | 影响显示但不写宿主采集事实；UI 按人物／term revision 刷新显示，fieldworkBatch 指纹只比身份和自有值。对新建身份的撤销另核其最新字段修订 | 把渲染后的化名／标签纳入宿主快照，或把改名当成参与者变更 |
@@ -232,77 +232,80 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 ## 5. 业务接口与动作的精确协议
 
+2026-12-21 按 [ADR-0196](../../adr/0196-language-identity-and-batch-add.md)、[ADR-0195](../../adr/0195-defer-fieldwork-permissions-to-export.md) 与 [ADR-0194](../../adr/0194-fieldwork-rosters-and-permissions.md) 和[模型 §47](../specs/desktop-fieldwork-metadata-model/design.md#47-三批收尾合同)限定下列候选接口。历史探针不扩大产品范围。单项编辑保留适用字段。批量只允许同项目同类显式选择，文稿限参与者与角色、体裁、关键词，资料另含采集日期、地点和实际语言。批量不允许扩展、创建身份、改证明或直接改授权。不得用单项接口循环模拟批量。
+
 ### 5.1 读取
 
-候选 `fieldwork.readMany({kind,ids})` 每次指定一个对象类型，一次短读事务返回：each target 的 `own`、`revision`、`generation`（project 为 null）、自有引用 ID、渲染用人物／词项摘要与其 revisions；文稿额外 `source:{assetId,revision,displayName}|null` （只读名称，不包含采集事实）；每次读取对选中行执行值验证，未识别已存时区不用于计算。来源是当前 assetId 的只读投影，不是 own 的默认值；页面只读刷新不能覆盖编辑草稿。
+项目、资料和文稿单项保留各自的读取入口。单项转写稿另取只读来源预览，来源不能覆盖稿件自有草稿。第三批 A 仅为同类资料或同类文稿读取显式选中的对象。一次短读事务返回各自的字段基线、引用 ID、修订、生命周期代次和相关词项修订。资料按目标读取语言及其方案，不能用第一份资料代替其余目标。
 
 ### 5.2 保存
 
-候选 `fieldwork.updateMany({operationId,kind,targets,patch,newTerms,newPeople,expectedTermRevisions,extensions?})`。kind 指定本次唯一对象类型。targets 唯一且排序固定，数量至少 1；每项带 id、expectedRevision、expectedGeneration。`extensions` 仅单项 project／manuscript 可用，严格复用已有语言、变体改名和 custom values 输入型（排除重复 title），仍核消费者；批量禁用。返回 `changedTargets`、各目标提交时 revision、`draftId→persistedId` 映射、`frameId|null` 和已提交摘要，不返回绝对磁盘路径。
+保留项目、文稿及资料的现有单项保存入口。第二批只扩展单个材料的关联、草稿身份和对应撤销载荷。提取共用的校验与事务内写入逻辑，不将单项迁入通用批量 RPC。
+
+第三批 A 的批量请求限操作号、唯一材料类型、显式目标、字段动作和涉及的已有词项修订。目标按 ID 去重排序，逐个携带预期修订和生命周期代次。禁止项目、混合类型、扩展字段、草稿身份及创建参数。返回实际变更目标、最终修订、共享步骤标识或空值及摘要。只有单项创建返回草稿 ID 映射。下表列两类请求的动作，先按宿主与入口限制字段。
 
 | 字段动作 | 值规则与结果 |
 | --- | --- |
 | 缺省／keep | 不修改；不将空框／多个值转换为 clear，不触碰未选择字段 |
 | set | 标量的完整字段值；coordinates 是 `{latitude,longitude}` 一起设／清，capturePeriod 的日期／时刻／时区按下文子字段动作应用到各目标当前值，再整组校验，不能拿一份模板覆盖所有目标未修改的时间信息 |
-| clear | title 禁止；可空标量存 null，集合清为零关联／[]。不创建无意义空 metadata 行 |
-| add | genre／keyword IDs 去重并集；participants `[{speakerRef,roleRefs}]` 按人物去重，角色并集；已有人物未指定角色保持旧值，新人物角色可空 |
-| remove | genre／keyword ID 差集；participants 是移除指定人物及该宿主角色关联，不删全局人物或其他材料关系；不存在项 no-op |
-| replace | 完整替换该集合；participants 保留提供的人物及其准确角色集，未提供的关联移除。先验证完整集合，再写，绝不先删后遇错提交 |
+| clear | title 禁止；可空标量存 null，仅单项可清空集合。不创建无意义空 metadata 行 |
+| add | 资料语言只传已有项目语言 ID，逐份保留旧绑定，新增关联的 orthography_id 为空。genre／keyword IDs 去重并集；participants `[{speakerRef,roleRefs}]` 按人物去重，角色并集；已有人物未指定角色保持旧值，新人物角色可空 |
+| remove | 仅单项，genre／keyword ID 差集；participants 是移除指定人物及该宿主角色关联，不删全局人物或其他材料关系；不存在项 no-op |
+| replace | 批量仅名单与词项可用，拒绝空集合，完整替换该集合；participants 保留提供的人物及其准确角色集，未提供的关联移除。先验证完整集合，再写，绝不先删后遇错提交 |
 
-引用值精确形状为 `Ref={id:string}|{draftId:string}`，必须恰有一个键；participant add/replace 的项为 `{speakerRef:Ref,roleRefs?:Ref[]}`。add 缺 roleRefs 表保持已有人物角色／新关联零角色；replace 必须显式 roleRefs（[] 为清角色），重复 speakerRef 合并角色集合而非最后值覆盖。remove 只接已存 ID，不将字符串内容或姓名当身份。UI 组装请求前清理不再被任何动作引用的新草稿，C 仍拒绝蓄意多带的未引用身份。
+批量只接受已有 ID。单项引用值形状为 `Ref={id:string}|{draftId:string}`，必须恰有一个键；participant add/replace 的项为 `{speakerRef:Ref,roleRefs?:Ref[]}`。add 缺 roleRefs 表保持已有人物角色／新关联零角色；replace 必须显式 roleRefs（[] 为清角色），重复 speakerRef 合并角色集合而非最后值覆盖。remove 只接已存 ID，不将字符串内容或姓名当身份。UI 组装请求前清理不再被任何动作引用的新草稿，C 仍拒绝蓄意多带的未引用身份。
+
+批量资料语言只允许 keep／add，拒绝替换、清空、移除、新建或传入方案。文稿不接受批量语言动作。日期批改不接受时刻、时区与估计标记。下列完整采集字段适用于单项，批量仅适用所选日期及其范围。
 
 复合采集 API 不做一份 capture JSON 的整批覆盖。`patch.capturePeriod` 内允许 `startDate/endDate/startTime/endTime/timeZone/estimated/range`，各子项缺省 keep、可 set／clear；日期 set 是 `{value,precision}`，时刻及 zone set 用各自合法字符串，estimated set 为 boolean、clear 为 false；range 是明确 boolean，仅其 false 表示结束端不存在。清日期保留时刻／zone，清时刻保留日期；逐目标先合成最终值再作范围／格式校验，未知／空只按已选字段改变。
 
 range=false 只在结束日期／时刻本已为空或本请求显式清空时合法，不能隐式删掉仍有值的结束信息；设置非空 endDate/endTime 时必须最终 range=true（UI 在用户建立结束端时明确带该动作）。range=true 可表示结束日期／时刻都未知；整组清空由 UI 明示摘要并发送全子字段清空＋range=false，不以清某一个框代替清组。因同批对象旧值不同而有一项不合法，整批冲突／校验失败，原草稿保留。
 
-每字段只接受一个动作；想同时追加和移除可在客户端由基线形成 replace，expectedRevision 保护，协议不引入有顺序的任意动作脚本。当前没有另立“单独批量改某人角色”的 API；单项编辑可提交完整 participants replace，已确认的批量 add 角色并集不被暗改为替换。
+每字段只接受一个动作；单项想同时追加和移除可在客户端由基线形成 replace，expectedRevision 保护，协议不引入有顺序的任意动作脚本。当前没有另立“单独批量改某人角色”的 API；单项编辑可提交完整 participants replace，已确认的批量 add 角色并集不被暗改为替换。
 
-newTerms 为 `{draftId,kind,label}`，newPeople 为 `{draftId,name,pseudonym?,fieldValues,definitionRevisions}`，仅当前保存目标的 patch 引用者才可带入，未引用草稿拒绝。人物只允许姓名／化名及现有人物定义所需 fieldValues／definitionRevisions，不接受全局 role／权限字段；人物姓名不作唯一键。最小新增仍执行 createSpeaker 的 required custom-field 合同，缺必填字段在人物草稿显示并阻止整批保存，不能用新入口绕过。新人物化名在创建纯写入助手同事务写入，不调用带 fieldDelivery／外部诊断投递的 patchSpeaker public wrapper；初始各字段修订读回进同一 batch 结果，后续修改仍走原人物接口。词项同类 key 已存在时将 draftId 映射到既有身份，不插重复；人物草稿不同 ID 即不同人物。角色选择只接受 role，所有 ID／draftRef 判别明确，不把未识别 ID 当成“新建”。
+仅单项允许草稿身份。newTerms 为 `{draftId,kind,label}`，newPeople 为 `{draftId,pseudonym?,fieldValues,definitionRevisions}`，仅当前保存目标的 patch 引用者才可带入，未引用草稿拒绝。人物只允许可选化名及现有人物定义所需 fieldValues／definitionRevisions，不接受全局 role／权限字段；保存时自动编号，不能按名称合并。最小新增仍执行 createSpeaker 的 required custom-field 合同，缺必填字段在人物草稿显示并阻止该材料保存，不能用新入口绕过。新人物化名在创建纯写入助手同事务写入，不调用带 fieldDelivery／外部诊断投递的 patchSpeaker public wrapper；初始各字段修订读回进单项回执，后续修改仍走原人物接口。词项同类 key 已存在时将 draftId 映射到既有身份，不插重复；人物草稿不同 ID 即不同人物。角色选择只接受 role，所有 ID／draftRef 判别明确，不把未识别 ID 当成“新建”。
 
-`expectedTermRevisions` 只包含动作提到的既有词项（含 remove 项），要求键集准确，无漏项／多余项；可显示但未修改字段的词项不无端阻断无关保存。参与者保存只使用身份，不凭旧姓名改全局档案；人物身份若被删则拒绝。新建／角色／词项映射全部写进同一回执，重复 operationId 不重分配。
+实际请求用 `termRevisions`。单项按名单（含角色）、体裁、关键词三个集合分别判断是否替换，只核对发生替换的集合前后涉及的全部既有词项，含移除项，排除草稿 ID。拒绝漏键与多余键。批量外层只校验动作提到的既有词项，事务内逐目标生成替换所需的准确键集。未改集合不阻断无关保存。参与者保存只使用身份，不凭旧姓名改全局档案；人物身份若被删则拒绝。新建／角色／词项映射全部写进同一回执，重复 operationId 不重分配。
 
-请求对象、extensions 和各动作都用已知键白名单；需要值的 set/add/replace 必须带 value/items，keep/clear 禁带值，remove 禁带草稿身份。纯 JSON 源输入不能以 undefined 作为清空，动作组合或类型不符报 INVALID_PATCH。错误结果为稳定 code＋target(kind/id)＋fieldPath＋可读信息参数，按目标和字段排序，不把 SQL 异常原文作为 UI 文案。
+请求对象和各动作都用已知键白名单；需要值的 set/add/replace 必须带 value/items，keep/clear 禁带值，remove 禁带草稿身份。纯 JSON 源输入不能以 undefined 作为清空，动作组合或类型不符报 INVALID_PATCH。错误结果为稳定 code＋target(kind/id)＋fieldPath＋可读信息参数，按目标和字段排序，不把 SQL 异常原文作为 UI 文案。
 
 ### 5.3 纯写入适配：事务内单调修订与数据库兜底
 
 project／manuscript 的 title、description、语言／custom 及新采集字段先形成最终目标，再由复用／提取的 metadataSnapshot 写助手在同事务写入宿主 revision；辅助表触发器还可继续递增，返回最终读回值；已有 editMetadataBatch 的变体改名／语言消费者守卫保留，不能省略或在第二次 RPC 补写。资料对应纯 apply 信息助手保留现有逻辑文件可用性保护，但不为改说明去重新 hash、播放或重资格；旧 assets.patch 和新 batch 共用校验，只有各自外层登记 receipt／frame。
 
-角色初始化在真正创建项目身份的事务，与项目创建 receipt 一起提交；导入包恢复使用包内实际词项，不调用种子填充。新人物通过创建纯助手完成姓名／化名和 required custom fields，再完整读回，不能串调 patchSpeaker：后者已有 fieldDelivery／诊断投递阶段，不是本批单事务内部写原语。metadata 保存不会发送人物投递／外部诊断消息。
+角色初始化在真正创建项目身份的事务，与项目创建 receipt 一起提交；导入包恢复使用包内实际词项，不调用种子填充。材料内新建人物沿用现有建档与成员写入规则，自动编号、化名可空，只补必填自定义值。新档无项目角色，复用档案不改原成员行或项目角色。仅写当前材料关联并完整读回，不能串调 patchSpeaker：后者已有 fieldDelivery／诊断投递阶段，不是本批单事务内部写原语。metadata 保存不会发送人物投递／外部诊断消息。
 
 ### 5.4 事务与错误
 
-1. 校验纯请求形状并冻结意图，进入现有 withHistoryTransaction；校验 session 的项目身份。
+1. 校验纯请求形状并冻结意图，进入现有 withHistoryTransaction；先核对会话、项目身份及当前写权限。
 2. 先按 operationId 查既有 receipt。同 digest／项目返回原结果，不能在 revision 已变化时拒绝一个已提交重试；不同 digest 报 OPERATION_ID_CONFLICT。旧 committed 结果不再执行写或生成第二个 history frame。
 3. 无回执才查全部宿主 revision／generation／活动态、本批对象类型及可写字段、词项 revision／kind、人物存在、必要自定义定义与语言消费者；先形成 before 快照和拟定 after。任一问题抛出，不能捕获后按项继续。
-4. 解析临时身份，同一事务写词项／人物→metadata→participants／term_links→roles，保证每个真正改变宿主的 revision 严格递增（触发器可多次增号）。值相同／add 已有项／remove 不存在项不算内容变化；若无整体变化且无新身份，仍可记 no-op 回执但 frame=null，不改 updated_at／revision。
-5. 写后调用同源验证器并重新读回，形成精确 before／after／identity deltas，登记一个 fieldworkBatch 候选 frame（所有相关 project／manuscript scopes 去重），写原 operationId 的 receipt，提交 SQL；提交失败或回调抛错候选历史不发布。
+4. 仅单项解析临时身份，同一事务写词项／人物→metadata→participants／term_links→roles，保证每个真正改变宿主的 revision 严格递增（触发器可多次增号）。值相同／add 已有项／remove 不存在项不算内容变化；若无整体变化且无新身份，仍可记 no-op 回执但 frame=null，不改 updated_at／revision。
+5. 写后调用同源验证器并重新读回，形成精确 before／after／identity deltas，有变更时单项扩展原历史帧，多目标共用一帧 fieldworkBatch（作用域按项目和文稿去重），两者使用同一目标差异结构，不重复登记，写原 operationId 的 receipt，提交 SQL；提交失败或回调抛错候选历史不发布。
 6. 提交后发布既有 candidate history；发布和 DB 提交之间没有 await。进程在该间隙退出，DB／receipt 已提交而会话历史可丢，重开查回执，不回滚既有 DB 或伪造一份持久撤销栈。
-7. UI 以回执确认“是否提交”，再 readMany 取得当前数据；旧回执快照不能盖掉之后另一次修改。明确 failed 才允许处理冲突后生成新提交号；unknown 只能查原号／安全重试冻结请求，不能让被编辑过的草稿复用旧号。
+7. UI 以回执确认“是否提交”，再按对应入口重读当前数据；旧回执快照不能盖掉之后另一次修改。明确 failed 才允许处理冲突后生成新提交号；unknown 只能查原号／安全重试冻结请求，不能让被编辑过的草稿复用旧号。
 
 SQLite ABORT 只回退失败语句，所有约束错误须抛到最外 db.transaction；禁止 `OR IGNORE`／`OR REPLACE` 掩盖字段／唯一名失败，禁止在外层事务里 await、调用独立 public patch 登记多 frame，或在 catch 中报告部分成功。busy／锁占用按既有协调错误处理，不切第二个写连接绕过锁。
 
 ### 5.5 撤销／重做
 
-fieldworkBatch 保存受影响宿主的 before／after 自有值与关联 ID、单调 expectedRevision／generation、metadata 行身份、newTerms／newPeople 的创建前后及字段修订，不存源录音显示副本／人物化名渲染快照／二进制。修改资料的历史载荷另存 before／after 的 `assetFiles:[{assetId,file:{kind,id}}]` 作为文件持有凭据，仅身份不含磁盘路径；不能靠重放时才查询一个可能已被清除的资料找回文件身份。`frameId` 在所有参与 scope 中一致；scopes 至少含项目和被改稿件；修改资料再纳入 projectAssetUsage 的直接稿件／对齐原源、稿件附件及 unitText／unitAudio 归属稿件，词条／全局来源的影响保持项目 scope，按稳定 ID 去重。要求共享 frame 是各 scope 的当前可操作步骤，任一后改／历史修订冲突整步拒绝。
+第二批开工先确定下列共用历史和回执结构。第二批先接单个材料的名单、角色与词项，复用已有事务与历史保护。每个目标统一记录前后字段与关联、预期修订、代次和必要文件身份，仅单项携带创建身份。第三批 A 复用目标载荷，实现多对象事务、共享回放及清除。回执按相同目标和关系记录结果，不写原件路径或私人说明。撤销只撤回本步新建且可安全撤回的身份，已发编号记录保留。重做恢复原 ID 与编号，冲突整步拒绝。
+
+单项历史和 fieldworkBatch 共用的目标载荷记录受影响宿主的 before／after 自有值与关联 ID、单调 expectedRevision／generation、metadata 行身份。仅单项另记 newTerms／newPeople 的创建前后及字段修订，不存源录音显示副本／人物化名渲染快照／二进制。修改资料的历史载荷另存 before／after 的 `assetFiles:[{assetId,file:{kind,id}}]` 作为文件持有凭据，仅身份不含磁盘路径；不能靠重放时才查询一个可能已被清除的资料找回文件身份。`frameId` 在所有参与 scope 中一致；scopes 至少含项目和被改稿件；修改资料再纳入 projectAssetUsage 的直接稿件／对齐原源、稿件附件及 unitText／unitAudio 归属稿件，词条／全局来源的影响保持项目 scope，按稳定 ID 去重。要求共享 frame 是各 scope 的当前可操作步骤，任一后改／历史修订冲突整步拒绝。
 
 重放全量检查→显式按依赖顺序改行／关联→单调递增 revision→同事务读回→候选历史换向，任一步故障全回滚。删除本操作创建身份前检查本步预期以外的 DB 引用、人物字段修订及 custom 值／定义引用、词项 revision 和其他有效 frame 持有；有新引用／改名／人物后改则整步阻止。redo 重建原 ID，修订沿该 frame 的 lastRevision／人物各字段 lastRevisions 继续增加，不重置为 0；名称被占整步拒绝。当前 frame 对自身待撤销对象的持有不构成自锁，其他 frame 仍保护。
 
 retarget 仅在成功历史重放后基于内容指纹更新，不能把任意普通后改当成安全旧基线。asset 信息／metadata／fieldworkBatch 三类摘要及 scope retarget 协调适配，不因代码仍能撤销旧 frame 就认为它理解新字段。重放期间同步保护 fileIdsOf、bindAssetHistoryHolds、sessionHeldAssetId／purge 按 kind 检索；不将新增元数据解除既有字节持有。
 
-### 5.6 已确认的独立词项维护／父草稿边界
+### 5.6 词项纠错与父草稿
 
-用户选择 A：共用词项维护独立保存，父信息弹窗保持未保存草稿。维护操作先按已定合同预览影响，明确保存成功后立即生效；父弹窗取消只丢其未提交字段草稿，不回滚已经明确提交的共用词项变更。新词项／人物在父表单内新增仍是该表单草稿，不因进入管理界面变成已保存数据。
+体裁和关键词无预设，按同类名称复用，新增随单项材料保存。独立管理、全局改名预览与合并延后。只允许删除未被引用的自定义词项。提交时重查权限、身份、修订、活动及回收态引用、其他有效历史持有。预置角色不可删除。删除遵循既有回执、撤销重做与后改保护，不隐式提交父表单。
 
-1. 打开管理时冻结父表单 target 列表／字段动作／临时身份／滚动与焦点；不调用 updateMany、不更新父宿主 revision。管理的 request／operationId／busy／unknown 与父保存分别持有，防止复用提交号。
-2. previewRename 返回 termId、termRevision、候选名称、引用宿主 kind/id 与关联集合的稳定摘要；提交用同基线重检 revision、目标唯一 key 与引用摘要，变化则预览过期，不静默扩大影响。rename 与 delete 各自一事务／一个回执／独立历史步骤，按项目和已知消费者 scope 登记；不把结果塞进父表单待保存 patch。
-3. 改名只更新 term label／name_key／revision，不改引用 ID 或父自有字段；返回后刷新显示标签及该操作确认过的 term revision，不覆盖父字段草稿或偷偷刷新其宿主 expectedRevision。其他人造成的词项修订变化仍由正常冲突检查处理，不能借“刷新”把所有 stale 基线当有效。
-4. 删除依然重查实际引用、回收态和有效历史持有，有则拒绝。若一个词项只被父未保存草稿选中，数据库允许删除后父草稿不静默删值；保留一个“词项已不存在”的可定位错误，父保存被阻止，用户明确移除／替换才继续。不得偷偷按名字重建相同标签或换 ID。
-5. 管理保存失败／冲突保留管理草稿和父草稿；管理结果 unknown 先查其原回执，不能以退出管理当失败、重新执行另一号或混进父保存。管理已有提交时，返回处显示“共用词项已保存”，父摘要只列仍未提交的资料字段动作。
-6. 返回恢复父焦点／滚动及草稿；资料已被别的操作修改仍按宿主 revision 冲突处理。父取消不自动 undo 独立管理步骤；如需撤销共用改名，走其独立历史步骤及后改保护。来源资料跳转则沿原未保存离开保护，不因此获得隐式保存许可。
+若另一操作删除了仅在草稿中使用的选项，保留草稿和原宿主基线，定位该项并阻止提交。明确移除或重选才可继续，不按名重建。删除结果未知先查原回执。
 
 ### 5.7 a1 单项生产合同补充（待正式审阅，非已实现 API）
 
-累计 §5.1–5.6 的 updateMany／词项协议属于 a2；a1 不新增泛化批量服务，扩展现有单项入口如下：
+累计 §5.1–5.6 的 材料关系及同类批量协议属于 a2；a1 不新增泛化批量服务，扩展现有单项入口如下：
 
 | 入口 | a1 请求／读回变更 | 保留的边界 |
 | --- | --- | --- |
@@ -377,15 +380,15 @@ retargetMetadataHistory、资产指纹／retarget 与所有引用快照的摘要
 | P09 A/B | afterNewIdentity、afterFirstHost、afterLinks、afterRevision、beforeReadback／beforeReceipt 人工抛错 | 每个点整批回 B，包括新词项／人物／修订／回执；约束 ABORT 不被误当整个事务已自动回滚 |
 | P10 B | SQL 中创建候选历史后故障／提交前故障；真实旧 shared-frame 外壳 | SQL 和候选 history 都回 B，未向 committed history 发布半步；原型不冒充新批量载荷 |
 | P11 B/C | afterCommitBeforeReply 丢响应；子进程在已提交、发布候选历史前被终止 | 用户已确认 A：新连接查到 committed receipt 及全部数据；进程中断后该步可能无法撤销。重试不再写、不补造历史、不以丢历史撤销已提交数据 |
-| P12 A/C | keep／set／clear，集合 add／remove／replace；同一参与者不同角色批量 add；无变化 | 未选字段不变；角色并集；仅改日期保留每个对象各自时刻和时区；range=false 不暗清 end 值；clear 不残留关联；no-op 不建 metadata／人物／frame，允许单 no-op receipt |
+| P12 A/C | keep／set／clear，资料语言仅 add，名单与词项 add／非空 replace，拒绝 remove／clear；同一参与者不同角色批量 add；无变化 | 未选字段不变；角色并集；仅改日期保留每个对象各自时刻和时区；range=false 不暗清 end 值；单项 clear 不残留关联；no-op 不建 metadata／人物／frame，允许单 no-op receipt |
 | P13 C→集成后必验 | 一步批量撤销／重做；其中一对象后改；旧 metadata／asset frame 与新 kind 交错 | 全量成功或零部分恢复；shared frame 同 ID；retarget 不吞后改；新 kind 接线缺失必须列未通过 |
 | P14 A/C | 新人物／词项被第三份材料引用或改名后尝试撤销创建批次；redo 旧 ID 名称占用 | 整步阻止；无外部引用时恢复前态；重建 revision 持续增，不归零伪通过 |
-| P15 A/B | 改名预览后新增引用；零引用但被有效 history 持有；软删宿主仍引用 | 预览凭据过期重查；有引用／持有不能删，不清历史强行成功；用户删预置后 reopen 不补回 |
+| P15 A/B | 预置角色、提交前新增引用、有效历史持有、回收态仍引用与无引用自定义词项 | 仅最后一种可删除，复查后改保护与重开 |
 | P16 A/C | FK 禁止的宿主清除顺序、正确显式清理；回收文稿写入拒绝／允许删除、装入后补删除态；共享字节另一资料仍在用 | 只清该宿主元数据，人物／词项不级联删，共享字节不丢；现有 purge 持有识别新 kind 集成后另验 |
 | P17 A | 全量 JYT/JYM、单稿 JYT→新临时目录→关闭／重开；A1/A2 同字节不同采集值 | 五表／说明列保留；单稿仅保留既有宿主范围的新元数据，A3 的新采集信息不泄漏；不靠整包字符串搜索错误判人物池 |
 | P18 A | 少新表／少列、坏 key／规范 JSON、旧版包、旧 DB、多键标题包 | 拒绝且源库／源包字节不变，无“补编号”或 silent repair；不把旧包作为 migrator |
 | P19 f 原型 | opening 延迟切对象／换源；草稿新身份后取消；同类对象字段值不同；saving 重复点／unknown 后改意图 | 旧响应不覆盖，取消无写入，source 不进 patch，原号冻结，错误保留草稿，无隐式独立确认 |
-| P20 f 集成后 | 原弹窗摘要、保存取消固定区、键盘与窄窗／字号、人物化名显示、源跳转；词项维护独立提交／unknown、父取消和选中词项被删后返回 | 独立改名后父草稿不丢、父取消不回滚已提交改名，失效词项不偷偷重建；精稿及实际 Electron 证据，当前原型／文档不能标通过 |
+| P20 f 集成后 | 原弹窗摘要、固定页脚、键盘与窄窗放大、人物化名、源跳转、草稿所选词项失效 | 保留父草稿，重选前阻止提交，结果未知查原回执。单独留存精稿和实际 Electron 证据 |
 
 故障点只在将来测试专用原型／适配器或测试夹具注入，现有生产模块并没有这些 hook。本轮不加环境变量、生产故障开关或 mock 成功返回。afterCommit 的子进程用例必须以真实 DB 已提交信号为门，不用 sleep 猜时序；若无法把 helper 的提交与候选发布边界可靠隔离，报告该用例未覆盖，不能把 afterReply 崩溃冒充相同证据。
 

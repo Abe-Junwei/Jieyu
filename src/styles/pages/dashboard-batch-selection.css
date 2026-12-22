@@ -1,0 +1,11 @@
+.dashboard-batch-target {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  display: flex;
+  height: 24px;
+}
+span.dashboard-batch-column:first-child {
+  padding-inline-start: 48px;
+}

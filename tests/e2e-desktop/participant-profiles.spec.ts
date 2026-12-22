@@ -193,7 +193,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         });
         const detailError = content.getByRole('alert');
         await expect(detailError.getByRole('button', { name: /^(Retry|重试)$/ })).toBeVisible();
-        await expect(workspace.locator('.participant-directory .directory-choice').first()).toBeVisible();
+        await expect(
+          workspace.locator('.participant-directory .directory-choice').first(),
+        ).toBeVisible();
         await expect(newProfile).toBeVisible();
         await capturePanelThemes(content, 'participant-detail-failure');
         await newProfile.click();
@@ -783,8 +785,31 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await expect(dialog).not.toContainText(/当前没有使用|not currently in use|Nima|River|R20/);
         await capturePanelThemes(dialog, 'consent-other-record');
         await close();
-        await openMenu(info);
-        await expect(dialog).toContainText(linked);
+        const sensitivityLabel = zh ? '敏感类别' : 'Sensitivity';
+        const access = dialog
+          .locator('details')
+          .filter({ has: reopened.locator('#asset-accessText') });
+        const showSensitivity = async () => {
+          await openMenu(info);
+          const summary = access.locator('summary');
+          await expect(summary).toContainText(/访问与共享|Access and sharing/);
+          if (!(await access.evaluate((el) => el.hasAttribute('open')))) {
+            await expect(summary.locator('.form-caption')).toBeVisible();
+            await expect(summary).toContainText(sensitivityLabel);
+            await summary.press('Space');
+          }
+          const sensitivity = access.locator('.desktop-asset-use-group');
+          await expect(sensitivity.getByText(sensitivityLabel, { exact: true })).toBeVisible();
+          await expect(sensitivity).toContainText(consentLabel);
+          await expect(dialog.locator('.desktop-asset-use-group')).toHaveCount(1);
+          await expect(summary.locator('.form-caption')).toBeHidden();
+          await sensitivity.scrollIntoViewIfNeeded();
+          await expect(sensitivity).toBeInViewport({ ratio: 0.99 });
+          return sensitivity;
+        };
+        const activeProof = await showSensitivity();
+        await expect(activeProof).toContainText(linked);
+        await expect(activeProof).toContainText(/不能删除或替换|cannot be deleted or replaced/);
         await capturePanelThemes(dialog, 'consent-info');
         await close();
         await setFontScale(reopened, 140);
@@ -832,8 +857,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         await expect(refresh.getByRole('alert')).toBeVisible();
         await expect(card).toContainText(/敏感类别待核实|Sensitivity unverified/);
         await expect(card).not.toContainText(/关联中|Linked/);
-        await openMenu(info);
-        await expect(dialog).toContainText(/已解除全部证明关联|All consent links removed/);
+        const retained = await showSensitivity();
+        await expect(retained).toContainText(/已解除全部证明关联|All consent links removed/);
         await capturePanelThemes(dialog, 'consent-retained-info');
         await close();
         await refresh.getByRole('button', { name: /^(Retry|重试)$/ }).click();

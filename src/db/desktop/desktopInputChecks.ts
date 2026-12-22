@@ -1,3 +1,6 @@
+export { checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
+import { checkMaterialEdit } from './materialInput';
+export { checkMaterialEdit };
 import { isParticipantYears } from '../../desktop/participantYears';
 import type { ParticipantSave } from './participantTypes';
 import { capturePeriod } from './capturePeriod';
@@ -140,10 +143,12 @@ export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
     'locationText',
     'coordinates',
     'capturePeriod',
+    'material',
     'languages',
   ]);
   if (Object.keys(patch).length === 0) throw new Error('asset patch is empty');
   const parsed: AssetPatch['patch'] = {};
+  if ('material' in patch) parsed.material = checkMaterialEdit(patch.material);
   if ('languages' in patch) {
     if (!Array.isArray(patch.languages)) throw Error('invalid asset languages');
     parsed.languages = patch.languages.map((value) => {

@@ -169,7 +169,11 @@ export function previewLayerMetadata(db: Db, id: string, patch: LayerMetadataPat
   const hostChildren =
     read.availableLayers.some((candidate) => candidate.parentId === id) ||
     listLayerLinks(db, previous.manuscriptId).some((link) => link.hostLayerId === id);
+  const generated =
+    db.prepare('SELECT 1 FROM layers WHERE id=? AND conversion_source_json IS NOT NULL').get(id) !==
+    undefined;
   const invalidStructure =
+    (generated && (changesStructure || hostCount !== 1)) ||
     (hostCount > 0 && tierType !== 'symbolic-association') ||
     (hostCount === 0 && read.hosts.length > 0 && previous.contentType === 'translation') ||
     (previous.contentType === 'point' && modality !== previous.modality) ||

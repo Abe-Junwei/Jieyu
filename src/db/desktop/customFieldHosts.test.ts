@@ -80,8 +80,11 @@ describe('custom field hosts', () => {
     const bridge = createBridge(db, {
       sourceOrthographyId: orthography.id,
       targetOrthographyId: otherOrthography.id,
-      engine: 'manual',
-      rules: {},
+      engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'active',
+      rules: { mappings: [{ from: 'a', to: 'b' }] },
     });
     const hosts = [
       ['project', 'p1'],
@@ -113,12 +116,14 @@ describe('custom field hosts', () => {
     expect(replaceSettings(db, 'p1', { characterVariantLines: 'keep' })).toEqual({
       characterVariantLines: 'keep',
     });
+    const reuse = {
+      name: { zh: '再来' },
+      sourceType: 'built-in-reviewed',
+      iso6393: 'eng',
+    } as const;
+    expect(() => ensureProjectLanguage(db, reuse)).toThrow('language choice required');
     expect(
-      ensureProjectLanguage(db, {
-        name: { zh: '再来' },
-        sourceType: 'built-in-reviewed',
-        iso6393: 'eng',
-      }).id,
+      ensureProjectLanguage(db, { ...reuse, intent: 'reuse', existingId: language.id }).id,
     ).toBe(language.id);
 
     expect(() => project.manuscripts.create({ title: { und: '新' }, mediaId: media.id })).toThrow(
@@ -158,8 +163,11 @@ describe('custom field hosts', () => {
       createBridge(db, {
         sourceOrthographyId: orthography.id,
         targetOrthographyId: otherOrthography.id,
-        engine: 'manual',
-        rules: {},
+        engine: 'table-map',
+        sourceRevision: 0,
+        targetRevision: 0,
+        status: 'active',
+        rules: { mappings: [{ from: 'a', to: 'b' }] },
       }),
     ).toThrow('orthography-bridge is missing a required field');
     expect(count(db, 'SELECT COUNT(*) AS n FROM manuscripts')).toBe(1);

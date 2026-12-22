@@ -24,12 +24,14 @@ export type VarietyEditor = {
 
 export function CreationLanguageMember({
   row,
+  label,
   disabled,
   varieties,
   onRemove,
   onOrthography,
 }: {
   row: SelectedCreationLanguage;
+  label: string;
   disabled: boolean;
   varieties: VarietyEditor | undefined;
   onRemove: () => void;
@@ -74,7 +76,7 @@ export function CreationLanguageMember({
             type="button"
             className="icon-btn"
             disabled={disabled}
-            aria-label={`${row.language.label} · ${t(locale, 'app.directory.varieties')}`}
+            aria-label={`${label} · ${t(locale, 'app.directory.varieties')}`}
             aria-expanded={expanded}
             aria-controls={expanded ? varietyId : undefined}
             onClick={() => {
@@ -86,7 +88,7 @@ export function CreationLanguageMember({
         )}
         <div className="creation-language-description">
           <span className="creation-language-name">
-            <span>{row.language.label}</span>
+            <span>{label}</span>
             <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
           </span>
         </div>
@@ -96,7 +98,7 @@ export function CreationLanguageMember({
           value={row.orthographyId ?? ''}
           data-language-id={languageId}
           disabled={disabled || (!varieties && row.language.orthographies.length === 0)}
-          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+          aria-label={`${label} ${t(locale, 'app.creation.orthography')}`}
           title={
             row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
             emptyLabel
@@ -120,7 +122,7 @@ export function CreationLanguageMember({
             <PanelButton
               id={varietyId + '-dialect'}
               className="creation-add-dialect"
-              aria-label={tf(locale, 'app.creation.dialectFor', { name: row.language.label })}
+              aria-label={tf(locale, 'app.creation.dialectFor', { name: label })}
               variant="subtle"
               size="compact"
               disabled={disabled}
@@ -133,7 +135,7 @@ export function CreationLanguageMember({
             </PanelButton>
             <IconTipButton
               className="icon-btn creation-row-remove"
-              label={`${removeLabel} ${row.language.label}`}
+              label={`${removeLabel} ${label}`}
               disabled={disabled}
               onClick={() => {
                 if (varieties.input.finish()) onRemove();
@@ -147,7 +149,7 @@ export function CreationLanguageMember({
             type="button"
             className="icon-btn"
             disabled={disabled}
-            aria-label={`${removeLabel} ${row.language.label}`}
+            aria-label={`${removeLabel} ${label}`}
             onClick={onRemove}
           >
             <JieyuIcon name="X" />
@@ -162,7 +164,7 @@ export function CreationLanguageMember({
             entries={entries}
             disabled={disabled}
             shared={shared}
-            language={row.language.label}
+            language={label}
             input={varieties.input}
             onAdd={(item) => varieties.add(languageId, item)}
             onRemove={(draftId) => varieties.remove(languageId, draftId)}
@@ -170,7 +172,7 @@ export function CreationLanguageMember({
         )}
         {varieties?.role === 'object' && shared && dialects > 0 && (
           <p className="creation-hint">
-            {tf(locale, 'app.creation.sharedVarieties', { name: row.language.label })}
+            {tf(locale, 'app.creation.sharedVarieties', { name: label })}
           </p>
         )}
       </MotionFold>

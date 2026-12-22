@@ -23,6 +23,18 @@ export const packages50 = { jyt: archive.jyt!, jym: archive.jym!, daily: archive
 // Exercise both directions of the header check without teaching the application a second format.
 export async function readers50() {
   vi.resetModules();
+  // Format 50 has no conversion source column. Assert its historical column
+  // contract in this synthetic reader, keeping the real 53 reader strict.
+  vi.doMock('../../src/db/desktop/conversionSource', () => ({
+    assertConversionIntegrity(db: import('better-sqlite3').Database) {
+      const columns = db.pragma('table_info(layers)') as { name: string }[];
+      if (
+        columns.some((c) => c.name === 'conversion_source_json') ||
+        !columns.some((c) => c.name === 'access_rights')
+      )
+        throw Error('unexpected format 50 layer columns');
+    },
+  }));
   vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: ddl,
@@ -33,6 +45,7 @@ export async function readers50() {
     const exchange = await import('../../src/db/desktop/projectExchange');
     return { openProject, exchange };
   } finally {
+    vi.doUnmock('../../src/db/desktop/conversionSource');
     vi.doUnmock('../../src/db/desktop/schema');
     vi.resetModules();
   }

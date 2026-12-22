@@ -1,3 +1,4 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import type {
   CustomFieldDefinition,
@@ -20,9 +21,11 @@ export async function metadataCatalog(
   host: DesktopReadHost,
   selectedIds: string[],
 ): Promise<CreationCatalogLanguage[]> {
+  const paths = projectLanguagePaths(languages, locale);
   const entries: CreationCatalogLanguage[] = languages.map((language) => ({
     draftId: language.id,
-    label: dashboardTitle(language.name, locale),
+    persisted: true,
+    label: paths.get(language.id)!.path,
     english: language.name.en ?? language.name['en-US'] ?? dashboardTitle(language.name, locale),
     iso6393: language.iso6393,
     definition: {
@@ -68,7 +71,11 @@ export function existingCreationFields(
   catalog: CreationCatalogLanguage[],
 ) {
   const fields = creationFields(name, lists);
-  const knownLanguages = new Set(catalog.map((entry) => entry.draftId));
+  const selected = [...lists.object, ...lists.working].map((row) => row.language);
+  const knownLanguages = new Set([
+    ...catalog.map((entry) => entry.draftId),
+    ...selected.filter((entry) => entry.persisted).map((entry) => entry.draftId),
+  ]);
   const knownOrthographies = new Set(
     catalog.flatMap((entry) =>
       entry.orthographies.filter((item) => item.persisted).map((item) => item.draftId),
@@ -155,41 +162,6 @@ export function metadataFieldsChanged(
   );
 }
 
-export function mergeDirectoryLists(
-  snapshot: MetadataSnapshot,
-  next: MetadataSnapshot,
-  entries: CreationCatalogLanguage[],
-  lists: CreationLanguageLists,
-  setConflict: (value: MetadataSnapshot) => void,
-) {
-  const saved = metadataLists(next, entries);
-  const merged: CreationLanguageLists = { object: [], working: [] };
-  for (const role of ['object', 'working'] as const) {
-    const original = snapshot[role === 'object' ? 'objectLanguages' : 'workingLanguages'];
-    const prior = new Map(original.map((row) => [row.languageId, row.orthographyId]));
-    const latest = new Map(saved[role].map((row) => [row.language.draftId, row]));
-    const local = new Map(lists[role].map((row) => [row.language.draftId, row]));
-    // Absent membership and a present role with no default (null) are distinct edits.
-    for (const id of new Set([...prior.keys(), ...local.keys(), ...latest.keys()])) {
-      const before = prior.get(id),
-        draft = local.get(id)?.orthographyId,
-        fresh = latest.get(id)?.orthographyId;
-      if (draft !== before && fresh !== before && draft !== fresh) {
-        setConflict(next);
-        return lists;
-      }
-    }
-    for (const [id, row] of local) {
-      const fresh = latest.get(id);
-      if (prior.get(id) === row.orthographyId) {
-        if (fresh) merged[role].push(fresh);
-      } else merged[role].push(fresh ? { ...row, language: fresh.language } : row);
-    }
-    for (const [id, row] of latest) if (!prior.has(id) && !local.has(id)) merged[role].push(row);
-  }
-  return merged;
-}
-
 export interface DirectoryData {
   nodes: ProjectLanguage[];
   schemes: ProjectOrthography[];
@@ -210,7 +182,10 @@ export async function readDirectory(
     orthographies,
     locale,
     host,
-    [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
+    // Only project editing may suggest and register additional catalog schemes.
+    next.kind === 'manuscript'
+      ? []
+      : [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
   );
 
   return { orthographies, entries };
@@ -245,12 +220,7 @@ export function registerMetadataLanguage(
   registration: keyof CreationLanguageLists,
   language: CreationCatalogLanguage,
 ) {
-  const known =
-    model.catalog.find(
-      (entry) =>
-        entry.draftId === language.draftId ||
-        (entry.iso6393 !== null && entry.iso6393 === language.iso6393),
-    ) ?? language;
+  const known = model.catalog.find((entry) => entry.draftId === language.draftId) ?? language;
   model.setLists((previous) => ({
     ...previous,
     [registration]: previous[registration].some((row) => row.language.draftId === known.draftId)

@@ -1,7 +1,7 @@
 import { beginSourceReplay } from './manuscriptDirectTextHistory';
 import { historyPath, type HistoryJumpRequest, type HistoryTarget } from './historyJump';
 import { retargetEditAssetHistory } from './projectAssetHistory';
-import { retargetMetadataHistory } from './projectMetadata';
+import { metadataScope, retargetMetadataHistory } from './projectMetadata';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
 import { withEditReceipt } from './editReceipts';
@@ -66,8 +66,11 @@ function replayStep(
     const finish = beginSourceReplay(db, sessionId, frame, direction);
     const next =
       direction === 'undo'
-        ? { value: applyUndo(db, frame.edit), edit: frame.edit }
-        : applyRedo(db, frame.edit);
+        ? {
+            value: applyUndo(db, frame.edit, { sessionId, frameId: frame.frameId }),
+            edit: frame.edit,
+          }
+        : applyRedo(db, frame.edit, { sessionId, frameId: frame.frameId });
     moveHistoryFrame(sessionId, frame, direction, next.edit);
     finish?.();
     if (
@@ -75,7 +78,11 @@ function replayStep(
       frame.edit.kind === 'fieldValue' ||
       frame.edit.kind === 'fieldDefinition'
     )
-      retargetMetadataHistory(db, sessionId, frame.scopeIds);
+      retargetMetadataHistory(
+        db,
+        sessionId,
+        frame.edit.kind === 'metadata' ? frame.edit.undo.after.map(metadataScope) : frame.scopeIds,
+      );
     retargetEditAssetHistory(db, sessionId, next.edit);
     for (const scope of frame.scopeIds) {
       if (scope.startsWith('manuscript/'))

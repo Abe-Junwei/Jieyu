@@ -179,6 +179,8 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
     await menu(clip);
     await item(/^转写稿信息/);
     const notes = page.locator('#metadata-description');
+    if (!(await notes.isVisible()))
+      await open(notes.locator('xpath=ancestor::details').locator('summary'));
     await go(notes);
     await page.keyboard.type('draft');
     await open(dialog.getByRole('button', { name: /^(View source material|查看来源资料)$/ }));

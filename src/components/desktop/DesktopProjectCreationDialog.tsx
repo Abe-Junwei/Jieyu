@@ -1,3 +1,4 @@
+import { uniqueLanguages } from './LanguageIdentityChoice';
 import { useCreationVarietyInput } from './useCreationVarietyInput';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import { CreationSchemeDialog } from './CreationSchemeDialog';
@@ -265,7 +266,10 @@ export function DesktopProjectCreationDialog({
                   }
                   label={t(locale, `app.creation.${role}`)}
                   selected={model.lists[role]}
-                  local={model.localLanguages}
+                  local={uniqueLanguages([
+                    ...model.localLanguages,
+                    ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+                  ])}
                   disabled={model.busy}
                   onChange={(next) => model.setRole(role, next)}
                   onRegister={() => {
@@ -343,6 +347,10 @@ export function DesktopProjectCreationDialog({
       )}
       {registration && (
         <DesktopCreationLanguageRegistration
+          catalog={uniqueLanguages([
+            ...model.localLanguages,
+            ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+          ])}
           onClose={() => {
             focusRole.current = registration;
             setRegistration(null);

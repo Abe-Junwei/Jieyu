@@ -7,8 +7,6 @@ export interface LayerActionPopoverEditMetadataGovernanceSectionProps {
   fieldIds: LayerActionPopoverEditMetadataFieldIds;
   bridgeId: string;
   setBridgeId: (v: string) => void;
-  accessRights: 'open' | 'restricted' | 'confidential';
-  setAccessRights: (v: 'open' | 'restricted' | 'confidential') => void;
   isDefaultLayer: boolean;
   setIsDefaultLayer: (v: boolean) => void;
 }
@@ -16,16 +14,8 @@ export interface LayerActionPopoverEditMetadataGovernanceSectionProps {
 export function LayerActionPopoverEditMetadataGovernanceSection(
   props: LayerActionPopoverEditMetadataGovernanceSectionProps,
 ) {
-  const {
-    actionMessages,
-    fieldIds,
-    bridgeId,
-    setBridgeId,
-    accessRights,
-    setAccessRights,
-    isDefaultLayer,
-    setIsDefaultLayer,
-  } = props;
+  const { actionMessages, fieldIds, bridgeId, setBridgeId, isDefaultLayer, setIsDefaultLayer } =
+    props;
 
   return (
     <PanelSection
@@ -40,20 +30,6 @@ export function LayerActionPopoverEditMetadataGovernanceSection(
           value={bridgeId}
           onChange={(e) => setBridgeId(e.target.value)}
         />
-      </FormField>
-      <FormField htmlFor={fieldIds.accessRights} label={actionMessages.accessRightsLabel}>
-        <select
-          id={fieldIds.accessRights}
-          className="input panel-input select-caret layer-action-dialog-input"
-          value={accessRights}
-          onChange={(e) =>
-            setAccessRights(e.target.value as 'open' | 'restricted' | 'confidential')
-          }
-        >
-          <option value="open">{actionMessages.accessRightsOpen}</option>
-          <option value="restricted">{actionMessages.accessRightsRestricted}</option>
-          <option value="confidential">{actionMessages.accessRightsConfidential}</option>
-        </select>
       </FormField>
       <label
         className="panel-checkbox layer-action-dialog-checkbox-option"

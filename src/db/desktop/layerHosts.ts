@@ -339,7 +339,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string)
   const layer = db
     .prepare(
       `SELECT layers.id, layers.manuscript_id AS manuscriptId, layers.tier_type AS tierType,
-              layers.content_type AS contentType, layers.deleted_at AS deletedAt
+              layers.content_type AS contentType, layers.conversion_source_json AS conversion, layers.deleted_at AS deletedAt
        FROM layers
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id AND manuscripts.deleted_at IS NULL
        WHERE layers.id = ?`,
@@ -350,6 +350,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string)
         manuscriptId: string;
         tierType: string;
         contentType: string;
+        conversion: string | null;
         deletedAt: string | null;
       }
     | undefined;
@@ -364,7 +365,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string)
   for (const hostId of input.hostLayerIds) {
     const host = db
       .prepare(
-        `SELECT id, manuscript_id AS manuscriptId, content_type AS contentType, tier_type AS tierType,
+        `SELECT id, manuscript_id AS manuscriptId, content_type AS contentType, tier_type AS tierType, modality,
                 deleted_at AS deletedAt
          FROM layers WHERE id = ?`,
       )
@@ -374,6 +375,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string)
           manuscriptId: string;
           contentType: string;
           tierType: string;
+          modality: string;
           deletedAt: string | null;
         }
       | undefined;
@@ -383,6 +385,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string)
       host.manuscriptId !== layer.manuscriptId ||
       host.contentType !== 'transcription' ||
       host.tierType !== 'time-aligned' ||
+      (layer.conversion !== null && host.modality !== 'text') ||
       host.id === layer.id
     ) {
       throw new Error('layer host is not a transcription layer');

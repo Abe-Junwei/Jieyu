@@ -75,8 +75,6 @@ export interface LayerActionPopoverEditMetadataContentProps {
   setDelimiter: (v: string) => void;
   bridgeId: string;
   setBridgeId: (v: string) => void;
-  accessRights: 'open' | 'restricted' | 'confidential';
-  setAccessRights: (v: 'open' | 'restricted' | 'confidential') => void;
   isDefaultLayer: boolean;
   setIsDefaultLayer: (v: boolean) => void;
   createFailureMessage: string;
@@ -135,8 +133,6 @@ export function LayerActionPopoverEditMetadataContent(
     setDelimiter,
     bridgeId,
     setBridgeId,
-    accessRights,
-    setAccessRights,
     isDefaultLayer,
     setIsDefaultLayer,
     createFailureMessage,
@@ -221,8 +217,6 @@ export function LayerActionPopoverEditMetadataContent(
         fieldIds={fieldIds}
         bridgeId={bridgeId}
         setBridgeId={setBridgeId}
-        accessRights={accessRights}
-        setAccessRights={setAccessRights}
         isDefaultLayer={isDefaultLayer}
         setIsDefaultLayer={setIsDefaultLayer}
       />

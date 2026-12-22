@@ -1,3 +1,4 @@
+import { creationLabels } from './LanguageIdentityChoice';
 import { useRef, useState } from 'react';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { CreationLanguageLists } from '../../pages/desktopProjectCreationDraft';
@@ -24,7 +25,10 @@ export function CreationSchemeDialog({
   const root = useRef<HTMLDivElement>(null);
   const directoryRef = useRef<HTMLElement>(null);
   const [width, setWidth] = useState<number>();
-  const { draftId: id, label, orthographies } = language;
+  const { draftId: id, orthographies } = language;
+  const label =
+    creationLabels([...lists.object, ...lists.working].map((row) => row.language)).get(id)?.path ??
+    language.label;
   // No session exists yet. Keep navigation locked just like an open record in Project details.
   const locked = () => {};
   const editor = (

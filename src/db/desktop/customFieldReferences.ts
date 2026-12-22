@@ -1,3 +1,4 @@
+import { languageChoiceRows, languageChoicePaths } from './languageChoices';
 import type Database from 'better-sqlite3';
 import { requireDefinition } from './customFields';
 import {
@@ -168,25 +169,56 @@ export function searchReferenceCandidates(
   targets: readonly CustomFieldTarget[],
   input: Pick<CustomReferenceSearch, 'query' | 'offset' | 'selected'>,
 ): Omit<CustomReferencePage, 'definitionRevision'> {
+  // Disambiguate against the full project, even when a search returns only
+  // one of two same-named nodes or the other node is on a different page.
+  let paths: ReturnType<typeof referenceLanguageLabels> | undefined;
+  const describe = (row: ReferenceRow) => {
+    const result = candidate(row);
+    if (row.type === 'language') {
+      paths ??= referenceLanguageLabels(db);
+      result.label = paths.get(row.id) ?? result.label;
+    }
+    return result;
+  };
   const selected = (input.selected ?? []).map((ref) => {
     const row = db
       .prepare(
         `SELECT * FROM (${sourceSql(ref.targetType)}) WHERE id=? AND unit_id IS ? AND lexeme_id IS ?`,
       )
       .get(ref.targetId, ref.unitId ?? null, ref.lexemeId ?? null) as ReferenceRow | undefined;
-    return row === undefined ? { ref, label: {}, context: {} } : candidate(row);
+    return row === undefined ? { ref, label: {}, context: {} } : describe(row);
   });
   const union = targets.map(sourceSql).join(' UNION ALL ');
   if (union === '') return { entries: [], next: null, selected };
-  const term = `%${input.query.trim().replace(/[\\%_]/g, '\\$&')}%`;
+  const pattern = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`;
+  const query = input.query.trim();
+  const term = pattern(query);
+  const normalized = pattern(query.normalize('NFKC').toLowerCase());
   const rows = db
     .prepare(
-      `SELECT * FROM (${union}) WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\') ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
+      `SELECT * FROM (${union}) AS entry WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\'
+        OR (entry.type='language' AND EXISTS(
+          SELECT 1 FROM language_aliases WHERE language_id=entry.id AND alias_type='search' AND normalized_alias LIKE ? ESCAPE '\\'
+        ))) ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
     )
-    .all(term, term, input.offset) as ReferenceRow[];
+    .all(term, term, normalized, input.offset) as ReferenceRow[];
   return {
     next: rows.length > 50 ? input.offset + 50 : null,
-    entries: rows.slice(0, 50).map(candidate),
+    entries: rows.slice(0, 50).map(describe),
     selected,
   };
+}
+
+function referenceLanguageLabels(db: InstanceType<typeof Database>) {
+  const rows = languageChoiceRows(db);
+  const paths = (locale: string) =>
+    languageChoicePaths(rows, (json) => {
+      const names = label(json);
+      return names[locale] ?? names.und ?? Object.values(names)[0] ?? '';
+    });
+  const zh = paths('zh-CN');
+  const en = paths('en-US');
+  return new Map(
+    rows.map(({ id }) => [id, { 'zh-CN': zh.get(id)!.path, 'en-US': en.get(id)!.path }]),
+  );
 }

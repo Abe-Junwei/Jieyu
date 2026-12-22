@@ -20,6 +20,25 @@
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
     {
+      "scope": "desktop/material-participant-and-term-controls",
+      "status": "current",
+      "basis": "用户采用查找与新建、人员行及词项交互稿。无人员分隔线或重复角色标签，追加按钮左对齐，候选用中性底，移除标签使用 X。整页沿用 417:14849。添加参与者弹窗底栏右侧并排放取消与新建参与者，新建为主按钮。回读组件样例 61 个实例均有关联主件。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:130123"}
+      ]
+    },
+    {
+      "scope": "desktop/fieldwork-page-layout-review",
+      "status": "current",
+      "basis": "用户确认按新版落地。人口与使用多期记录、资料信息、转写稿信息和批量编辑的布局以 417:14849 为准，覆盖 351:1193 等旧稿中的对应布局。E04 复测后，批量编辑原三列预览停用，按 desktop-fieldwork-metadata-panels 设计规格 1B 逐份展示修改后摘要。其他页签及未涉及的专项交互沿用原稿。标题、表单操作和追加位置遵循设计系统 §5。资料和转写稿同步采用 417:130123。采用资料信息 417:130426 与转写稿信息 417:131011，基本信息统一标签多选，资料不显示正字法，转写稿分角色选择并可展开正字法。整页、选择器和两组状态分别回读 423、50、230、236 个实例，均关联主件。联合验收另计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:14849"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:130382"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:130426"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "417:131011"}
+      ]
+    },
+    {
       "scope": "desktop/qing-empty-illustrations",
       "status": "current",
       "basis": "2026-12-21 桌面端青绿空态定稿，09A 仅供历史比对。09D 以「语言」为引词绘制十六幅田野词卡，空项目采用拉丁语碑铭体 LINGVA，未打开项目采用西夏文「𗟲」，桥接采用旁遮普语的两种正字法，09B 参与者、09C 应用示例和 09E 正字法与桥接对照均引用 09D。用合成项目核对现状，详见 desktop-qing-appearance/design.md。09B 与 09C 的参与者空态在提示下方直接新建。插画仅用于青绿。墨色共用空态文案、定位和操作布局，保留原有字体、配色与控件。",
@@ -68,7 +87,7 @@
     {
       "scope": "desktop/project-info-seven-tabs-people",
       "status": "current",
-      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。2026-12-21 参与者通用新建移到详情右上，管理角色收进更多，单栏和空名单保留入口。整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作现按 388:2809 的 390:177／390:163、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情操作收纳按 389:1，文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选。专项 02 采用后，名单下方的「全体在场人员」和「不明确」各占一行，使用单选按钮，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。2026-12-20 用户采用专项 01 人物档案与授权证明。392:16738 接管档案角色、证明、资料敏感性和引用保护，351:9171、351:13998、351:14865、351:15263 及 388、389 对应菜单原位同步。使用位置按 217:23748 保持只读，E7 补同内容其他记录。采用不代表本地添加及联合事务已实施。",
+      "basis": "2026-12-17 用户采用七页签、参与者和会话人指派 01–121。2026-12-21 参与者通用新建移到详情右上，管理角色收进更多，单栏和空名单保留入口。田野资料四页布局按 417:14849，其余整页与交互为现行依据，格式和开发另行确认。bcea25029 原界面中文 Electron 记录与说话人重开通过，正字法菜单焦点未通过，见 desktop-fieldwork-metadata-panels/design.md 七页签章节。01–89 复用 331:318、308:66794、175:3179 和分栏、页签 11:29949／11:29955、目录 11:30003／11:30018、折叠头 329:10171／329:10205、操作栏 329:10242。亮暗 4:3，背景 4:9、文字 4:12／4:13。按 a79c45a5e 的墨色资料表单规范统一标签、时码 4:101、行内操作现按 388:2809 的 390:177／390:163、输入错误 11:29522、单选 11:29671／11:29684、菜单项 11:29819／11:29828 和自适应模态。按用户要求将顶部摘要和项目角色排成四列，正字法方案旁只保留一个默认开关，复用 Switch 11:29719／11:29702，点按直接切换。详情操作收纳按 389:1，文字操作与更多按钮间隔 8px，操作靠右，人物菜单去重。2026-12-17 按 ADR-0189 统一会话人称谓，33、34、50、60 帧分组为「当前文稿」「其他会话人」，管理入口仍为「管理参与者」。四帧共用四人名单、分组、36px 行高与编号列。单段和批量指派菜单均宽 264px。批量菜单默认只标已选段数。说话人用两态圆形单选按钮，不一致时仅在人名旁标覆盖段数。受话人复用 Checkbox 11:29619／11:29632／11:29653，选中显示白色勾号，部分选中以白色短横和覆盖段数表示。受话人支持多选。专项 02 采用后，名单下方的「全体在场人员」和「不明确」各占一行，使用单选按钮，与人员选择互斥。33 帧名单下只留管理参与者（41 帧）和清除说话人（74 帧）。34、50、60 帧底部只留管理参与者（41 帧）和清除受话人（89 帧），标题行只保留受话人。无冲突时勾选、取消勾选和切换范围即生效，点击外部或按 Esc 收起。返回复用 11:29453 与转向的 11:29436，左轨下方项目信息复用 184:706。详情底栏通宽，取消次级描边，主要操作居右。MCP 读回 01–89 帧共 6389 个实例（含隐藏和嵌套），90–121 帧共 1283 个可见实例，均关联主件。12 月 17 日终审补齐大字号脱敏姓名、角色来源与草稿、搜索去重人数、逐段冲突状态与暂停定位，核对未分配组位置。不代表产品已实施。2026-12-18 按用户要求原位替换语言分布 05、12、23、63，新增 122–129。以固定地图、下方列表或表单及度分秒坐标为准，详见 desktop-fieldwork-metadata-panels/design.md 地点搜索与地图点选。按 1c6ab30de 原位更新上述 12 帧的坐标底线、列表和编辑删除入口。373:153 下新增 130–131 切换底图、132–133 删除地点确认，各含浅色和暗色。16 帧的组件实例均关联主件。2026-12-20 用户采用专项 01 人物档案与授权证明。392:16738 接管档案角色、证明、资料敏感性和引用保护，351:9171、351:13998、351:14865、351:15263 及 388、389 对应菜单原位同步。使用位置按 217:23748 保持只读，E7 补同内容其他记录。采用不代表本地添加及联合事务已实施。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1193"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "351:1194"},
@@ -524,9 +543,17 @@
       ]
     },
     {
+      "scope": "desktop/fieldwork-f2b-batch-selection",
+      "status": "current",
+      "basis": "2026-12-21 用户确认列表直接多选和补稿方案 A。亮暗各含列表入口和批量编辑弹窗。预览按 E04 复测决定采用修改后摘要，原移除清单停用。仅补局部，沿用首页及单项名单稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:139751"}
+      ]
+    },
+    {
       "scope": "desktop/fieldwork-f2b-participants-rights-terms",
       "status": "current",
-      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。无通用分享或批量编辑画板。详见面板 §6.16，未实施。",
+      "basis": "2026-12-14 用户采用 f2b 剩余 23 组亮暗稿。仅含 01–12、15、21–30。15 为云端处理的条件状态。本组不含通用分享或批量编辑。单项名单和词项已实施，批量局部稿另列，授权发布留切片 6。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:18167"}
       ]
@@ -548,9 +575,56 @@
     {
       "scope": "desktop/fieldwork-f2c-orthography-conversion-preview",
       "status": "current",
-      "basis": "2026-12-14 用户定稿转换设置与预览。默认预览 308:1659、308:2068 无额外字段。仅项目定义必填字段时补填，示例不作为内置字段。见面板 §6.14，未实施。",
+      "basis": "2026-12-14 用户定稿转换设置与预览。默认预览 308:1659、308:2068 无额外字段。共用原语段，逐段补填已退出。另名和层必填局部稿已采用，见面板 §6.14。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:1544"}
+      ]
+    },
+    {
+      "scope": "desktop/fieldwork-f2c-layer-only-review",
+      "status": "current",
+      "basis": "2026-12-21 按 ADR-0197 与面板 §6.14 补第二批亮暗交互。沿用原文层语段，项目字段为示例。保留 308:1544 及常规预览。预览过期用警告色。新层字段采用 48px 公共表单折叠头，补收起待填和引用错误两种状态。补充成功、待核实、失败、撤销和取消的反馈与返回路径。用户已采用，四处主按钮跳转已读回。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146999"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147051"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147102"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147180"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147258"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147337"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147416"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147495"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147521"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147573"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147624"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147702"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147780"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147859"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:147938"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148017"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148043"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148114"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148160"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148231"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148277"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148323"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148513"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148595"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148674"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148756"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148845"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148874"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:148957"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149027"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149097"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149120"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149136"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149152"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149181"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149264"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149334"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149404"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149427"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:149443"}
       ]
     },
     {
@@ -805,6 +879,34 @@
       ]
     },
     {
+      "scope": "project-info/orthography-rule-editor",
+      "status": "current",
+      "basis": "用户采用 a2c／f2c 第一批规则编辑第三稿，仅正字法更多菜单、规则列表、编辑与反馈。见 desktop-fieldwork-metadata-panels/design.md 转换规则编辑第三稿。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:142903"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144359"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143119"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143231"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144624"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144809"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143408"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145212"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143586"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143878"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143975"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144154"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145344"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:143766"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145033"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:144921"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145538"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:145983"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146235"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146487"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "412:146739"}
+      ]
+    },
+    {
       "scope": "legacy/project-page-candidates",
       "status": "pending",
       "basis": "项目资料、Dashboard、层元数据页名仍待审；部分局部已有已确认规格，不整页推定状态",
@@ -1001,6 +1103,25 @@
     }
   ],
   "retired": [
+  {
+    "nodes": [
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2363"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2364"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2481"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2617"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2751"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2880"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3007"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3134"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3135"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3252"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3388"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3522"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3651"},
+      {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:3778"}
+    ],
+    "basis": "2026-12-21 用户明确清退原逐段补填。共用语段取消统一赋值、逐段覆盖与筛选，旧两组及十二帧退出。保留现行常规预览，层级控件、字段错误和短窗状态整合到单列待审稿。"
+  },
   {
     "nodes": [
       {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "294:2"},

@@ -1,3 +1,7 @@
+import { retargetBatch } from './fieldworkBatchHistory';
+import { retargetMetadataHistory } from './projectMetadata';
+import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
+import type { MaterialChange } from './materialRelations';
 import {
   checkDirectText,
   afterBinding,
@@ -26,7 +30,7 @@ import {
   assetFileOf,
   readAssetSnapshot,
   type AssetSnapshot,
-  type ProjectAssetLinkRow,
+  linkContent,
 } from './projectAssets';
 import {
   queueUnreferencedAttachment,
@@ -35,6 +39,7 @@ import {
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
+  material?: MaterialChange;
   directText?: DirectTextChange;
   registration?: Registration;
   id: string;
@@ -48,14 +53,12 @@ export interface AssetUndo {
   affectsInformation: boolean;
   retainedUnlinks: string[];
 }
-function linkContent({ revision: _revision, updated_at: _time, ...link }: ProjectAssetLinkRow) {
-  return link;
-}
 function content(value: AssetSnapshot | null) {
   if (!value) return null;
   const { metadata_revision: _r, lifecycle_generation: _g, updated_at: _t, ...asset } = value.asset;
   return {
     asset,
+    relations: value.relations,
     languages: value.languages ?? [],
     capture: value.capture ?? null,
     links: value.links.map(linkContent),
@@ -68,6 +71,7 @@ export function rememberAssetChange(
   id: string,
   registration?: Registration,
   directText?: DirectTextChange,
+  material?: MaterialChange,
 ): void {
   afterBinding(db, directText);
   const after = readAssetSnapshot(db, id);
@@ -83,6 +87,10 @@ export function rememberAssetChange(
     if (manuscriptId !== null) scopes.push(`manuscript/${manuscriptId}`);
   }
   const undo = assetChange(db, before, id, after, registration);
+  if (material) {
+    undo.material = material;
+    scopes.push(...materialScopes(db, material));
+  }
   if (directText) undo.directText = directText;
   rememberHistoryFrame(sessionId, { kind: 'projectAsset', undo }, scopes);
 }
@@ -122,12 +130,18 @@ export function assetChange(
     affectsInformation:
       before === null ||
       after === null ||
+      JSON.stringify(before.relations) !== JSON.stringify(after.relations) ||
       JSON.stringify(before.languages) !== JSON.stringify(after.languages) ||
       JSON.stringify(before.capture) !== JSON.stringify(after.capture) ||
       informationFields.some((field) => before.asset[field] !== after.asset[field]),
   };
 }
-export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean): void {
+export function replayAssetChange(
+  db: Sqlite,
+  undo: AssetUndo,
+  forward: boolean,
+  context?: ReplayContext,
+): void {
   const current = readAssetSnapshot(db, undo.id),
     expected = forward ? undo.before : undo.after,
     target = forward ? undo.after : undo.before;
@@ -138,6 +152,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  if (undo.material) undo.material = replayMaterial(db, undo.material, forward, context);
   checkDirectText(db, undo.directText);
   if (forward && undo.directText) suspendDirectText(db, undo.directText.id, undo.id);
   if (undo.registration && forward) restoreRegistration(db, undo.registration);
@@ -260,6 +275,7 @@ function sameCycleContent(value: AssetSnapshot | null) {
 }
 /** Retarget only after a successful history replay; content fingerprints still reject later edits. */
 export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: string): void {
+  retargetBatch(db, sessionId, { kind: 'asset', id: assetId });
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? [])
     for (const frame of [...book.undo, ...book.redo]) {
@@ -295,6 +311,14 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
 }
 
 export function retargetEditAssetHistory(db: Sqlite, sessionId: string, edit: SessionEdit): void {
+  if (edit.kind === 'fieldworkBatch') {
+    const manuscripts: HistoryScope[] = [];
+    for (const t of edit.undo.targets) {
+      if (t.material.target.kind === 'asset') retargetAssetHistory(db, sessionId, t.id);
+      else manuscripts.push(`manuscript/${t.id}`);
+    }
+    if (manuscripts.length > 0) retargetMetadataHistory(db, sessionId, manuscripts);
+  }
   if (edit.kind === 'participant')
     for (const item of edit.undo.imports) retargetAssetHistory(db, sessionId, item.change.id);
   if (edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, edit.undo.id);

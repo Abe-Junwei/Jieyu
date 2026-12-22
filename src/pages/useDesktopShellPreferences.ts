@@ -23,7 +23,7 @@ export function useDesktopShellPreferences() {
 
   // Root tokens and portaled dialogs must see the same manual scale.
   useLayoutEffect(() => {
-    if (palette.appearanceControl.value !== 'qing' || uiFontScaleMode !== 'manual') return;
+    if (uiFontScaleMode !== 'manual') return;
     const style = document.documentElement.style;
     const previous = style.getPropertyValue('--ui-font-scale');
     style.setProperty('--ui-font-scale', String(uiFontScale));
@@ -31,7 +31,7 @@ export function useDesktopShellPreferences() {
       if (previous) style.setProperty('--ui-font-scale', previous);
       else style.removeProperty('--ui-font-scale');
     };
-  }, [palette.appearanceControl.value, uiFontScale, uiFontScaleMode]);
+  }, [uiFontScale, uiFontScaleMode]);
 
   useEffect(() => {
     requestAnimationFrame(() => {

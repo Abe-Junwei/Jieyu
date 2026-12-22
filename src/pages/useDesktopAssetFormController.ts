@@ -1,3 +1,5 @@
+import { materialFailure } from './materialDraft';
+import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft, parseCapture } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +11,6 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { assetInformation } from './desktopAssetDisplay';
-
 import {
   initialAssetInformation,
   buildAssetFormAttempt,
@@ -29,12 +30,12 @@ export function useDesktopAssetFormController(
   const locale = useLocale();
   const { showToast } = useToast();
   const initial = initialAssetInformation(source);
+  const { resetMaterial, ...draft } = useMaterialDraft();
   const [fields, setFields] = useState(initial);
   const [association, setAssociation] = useState(
     source.kind === 'import' ? (source.association ?? null) : null,
   );
   const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
-  const [binding, setBinding] = useState<{ from: string; to: string } | null>(null);
   const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
@@ -43,7 +44,7 @@ export function useDesktopAssetFormController(
     source.kind === 'import' ? (source.candidate.duplicates[0]?.id ?? null) : null,
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<AssetDetails | null>(null);
@@ -58,13 +59,13 @@ export function useDesktopAssetFormController(
   const adopt = (value: AssetDetails) => {
     const next = assetInformation(value.asset);
     setSnapshot(value);
-    setBinding(null);
+    resetMaterial();
     setLanguages(value.languages ?? []);
     setCapture(captureDraft(value.capture));
     setFields(next);
     setBaseline(next);
     setConflict(null);
-    setFailed(false);
+    setFailed(undefined);
   };
   const load = async () => {
     if (source.kind === 'import' || pending.current) return;
@@ -102,6 +103,7 @@ export function useDesktopAssetFormController(
   const captureChanged =
     captureEnabled && JSON.stringify(capture) !== JSON.stringify(captureDraft(snapshot?.capture));
   const dirty =
+    !!draft.material ||
     languageChanged ||
     captureChanged ||
     source.kind !== 'edit' ||
@@ -151,7 +153,7 @@ export function useDesktopAssetFormController(
       refreshed ? 'asset-form-success' : undefined,
     );
   };
-  const inspect = async (saved: AssetFormAttempt) => {
+  const inspect = async (saved: AssetFormAttempt, error?: unknown) => {
     const result = await client.inspectAssetEdit(sessionId, {
       ...saved,
       kind: saved.kind === 'assets.reconnect' ? 'assets.import' : saved.kind,
@@ -162,7 +164,7 @@ export function useDesktopAssetFormController(
       keepCandidate.current = false;
       setUnknown(false);
       attempt.current = null;
-      setFailed(true);
+      setFailed(materialFailure(locale, error, 'app.assets.saveFailed'));
       if (source.kind === 'edit' && snapshot) {
         // The receipt already proves no write; a failed advisory refresh cannot make it unknown.
         const latest = await client.getProjectAsset(sessionId, source.assetId).catch(() => null);
@@ -177,9 +179,10 @@ export function useDesktopAssetFormController(
     } else setUnknown(true);
   };
   const save = async () => {
-    if (binding) return;
     if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
-    if (source.kind !== 'reconnect' && !reuse && !fields.displayName.trim()) {
+    const missingName = source.kind !== 'reconnect' && !reuse && !fields.displayName.trim();
+    const parsed = captureChanged ? parseCapture(capture) : null;
+    if (missingName || (parsed && 'error' in parsed)) {
       setValidationAttempt((value) => value + 1);
       setLeaving(false);
       return;
@@ -188,25 +191,21 @@ export function useDesktopAssetFormController(
       onClose();
       return;
     }
-    const parsed = captureChanged ? parseCapture(capture) : null;
-    if (parsed && 'error' in parsed) {
-      setValidationAttempt((value) => value + 1);
-      setLeaving(false);
-      return;
-    }
     const saved = buildAssetFormAttempt(
       source.kind === 'import' ? { ...source, association } : source,
       snapshot,
       fields,
       reuse,
     );
+    if (saved.kind === 'assets.patch' && draft.material)
+      saved.payload.patch.material = draft.material;
     if (languageChanged && saved.kind === 'assets.patch') saved.payload.patch.languages = languages;
     if (parsed && saved.kind === 'assets.patch') Object.assign(saved.payload.patch, parsed.patch);
     attempt.current = saved;
     keepCandidate.current = true;
     pending.current = true;
     setBusy(true);
-    setFailed(false);
+    setFailed(undefined);
     setLeaving(false);
     try {
       const result =
@@ -216,10 +215,10 @@ export function useDesktopAssetFormController(
             ? await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId)
             : await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
       if (current()) await complete(result);
-    } catch {
+    } catch (error) {
       if (current()) {
         try {
-          await inspect(saved);
+          await inspect(saved, error);
         } catch {
           if (current()) setUnknown(true);
         }
@@ -244,9 +243,9 @@ export function useDesktopAssetFormController(
   };
   return {
     fields,
+    ...draft,
+    dirty,
     captureEnabled,
-    binding,
-    setBinding,
     languages,
     setLanguages,
     capture,
