@@ -1,7 +1,7 @@
 import { readViewPreference as read, saveViewPreference as write } from './desktopViewPreferences';
 import { useUiFontScaleRuntime } from '../hooks/ui/useUiFontScaleRuntime';
 import { desktopWaveGeometry } from './desktopWaveGeometry';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { emptyFold, parseFold, toggleIn, type LayerFold } from './desktopTranscriptionLayerTree';
 
 const FOLD_KEY = 'jieyu.desktop.layerFold.';
@@ -17,17 +17,24 @@ export function useDesktopLayerView(manuscriptId: string | null, locale = 'en-US
   const [headerFolded, setHeaderFolded] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [temporaryOpen, setTemporaryOpen] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia?.('(max-width: ' + foldBelow + 'px)');
-    if (!query) return;
-    const update = () => {
-      setNarrow(query.matches);
-      setTemporaryOpen(false);
+  const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!workspace) return;
+    setTemporaryOpen(false);
+    const measure = (width: number) => {
+      if (width <= 0) return;
+      const folded = width < foldBelow;
+      setNarrow(folded);
+      if (!folded) setTemporaryOpen(false);
     };
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, [manuscriptId, foldBelow]);
+    measure(workspace.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) measure(entry.contentRect.width);
+    });
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, [workspace, manuscriptId, foldBelow]);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     setFold(manuscriptId === null ? emptyFold() : parseFold(read(FOLD_KEY + manuscriptId)));
@@ -74,6 +81,7 @@ export function useDesktopLayerView(manuscriptId: string | null, locale = 'en-US
   }, [compact]);
   return {
     fold,
+    setWorkspace,
     waveformHeight: desktopWaveGeometry(uiFontScale).height,
     headerFolded: narrow ? !temporaryOpen : headerFolded,
     compact,

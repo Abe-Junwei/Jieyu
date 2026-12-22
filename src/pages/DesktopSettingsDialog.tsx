@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useId, useState } from 'react';
 import { DesktopSettingsBackups } from './DesktopSettingsBackups';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -34,7 +35,7 @@ export function DesktopSettingsDialog(props: {
     props.initialTab ?? 'appearance',
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Locale | null>(null);
   const tabId = useId();
   const tabs = [
     {
@@ -50,11 +51,11 @@ export function DesktopSettingsDialog(props: {
     },
   ];
   async function changeLanguage(locale: Locale) {
-    setFailed(false);
+    setFailed(null);
     try {
       await props.onLocaleChange(locale);
     } catch {
-      setFailed(true);
+      setFailed(locale);
     }
   }
   return (
@@ -105,7 +106,14 @@ export function DesktopSettingsDialog(props: {
                   <option value="en-US">English</option>
                 </select>
               </label>
-              {failed && <p role="alert">{t(props.locale, 'app.desktopRead.languageFailed')}</p>}
+              {failed && (
+                <div role="alert">
+                  {t(props.locale, 'app.desktopRead.languageFailed')}
+                  <PanelButton type="button" onClick={() => void changeLanguage(failed)}>
+                    {t(props.locale, 'app.errorBoundary.retry')}
+                  </PanelButton>
+                </div>
+              )}
             </>
           )}
           {props.isOpen && activeTab === 'appearance' && (

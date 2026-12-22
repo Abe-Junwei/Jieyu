@@ -29,7 +29,7 @@ export type CenterSnapshot = {
   lastRestore?: { token: string; folder: string; projectKey: string; backupId: string };
 };
 export type ProjectCenterRequest =
-  | { action: 'list' }
+  | { action: 'list'; scope: 'recycle' | 'backups' }
   | {
       action: 'restore-item';
       projectKey: string;

@@ -6,7 +6,7 @@ import { t, tf, useLocale, type Locale } from '../i18n';
 import { dashboardTitle, projectPathLabel } from './desktopDashboardDisplay';
 
 export function centerBackupTime(item: CenterItem, locale: Locale): string {
-  return item.createdAt
+  return item.createdAt && Number.isFinite(Date.parse(item.createdAt))
     ? tf(locale, 'app.center.snapshotCreated', {
         time: new Date(item.createdAt).toLocaleString(locale, {
           year: 'numeric',

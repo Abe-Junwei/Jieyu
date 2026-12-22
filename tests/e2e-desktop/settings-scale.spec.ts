@@ -132,3 +132,36 @@ test('settings reopen with manual scale in Ink and recompute automatic scale on 
     rmSync(profile, { recursive: true, force: true });
   }
 });
+
+test('language survives failed storage in memory and persists after retry and restart', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'desktop-locale-retry-'));
+  let app = await launchManualApp('en-US', profile);
+  try {
+    let page = await app.firstWindow();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.evaluate(() => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key !== 'jieyu.locale') return save.call(this, key, value);
+        Storage.prototype.setItem = save;
+        throw new DOMException('Storage unavailable', 'QuotaExceededError');
+      };
+    });
+    await page.locator('.settings-locale select').selectOption('zh-CN');
+    const warning = page.locator('.pnl-desktop-settings-dialog').getByRole('alert');
+    await expect(warning).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^(界面|Interface)$/ })).toHaveText('界面');
+    expect(await page.evaluate(() => localStorage.getItem('jieyu.locale'))).not.toBe('zh-CN');
+    await warning.getByRole('button', { name: /^(重试|Retry)$/ }).click();
+    await expect(warning).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('jieyu.locale'))).toBe('zh-CN');
+    await app.close();
+    app = await launchManualApp('en-US', profile);
+    page = await app.firstWindow();
+    await page.getByRole('button', { name: /^(设置|Settings)$/ }).click();
+    await expect(page.locator('.settings-locale select')).toHaveValue('zh-CN');
+  } finally {
+    await app.close();
+    rmSync(profile, { recursive: true, force: true });
+  }
+});

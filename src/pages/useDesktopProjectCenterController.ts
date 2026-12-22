@@ -17,7 +17,7 @@ export function useDesktopProjectCenterController(
 ) {
   const [restoredItem, setRestoredItem] = useState<CenterItem | null>(null);
   const [snapshot, setSnapshot] = useState<CenterSnapshot | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<'loading' | 'submitting' | null>(null);
   const [failed, setFailed] = useState(false);
   const [operationError, setOperationError] = useState<'open' | 'unknown' | null>(null);
   const [filter, setFilter] = useState('');
@@ -35,9 +35,10 @@ export function useDesktopProjectCenterController(
     item: CenterItem | undefined;
   } | null>(null);
   const request = useRef({ live: false, pending: false });
-  const load = async () => {
-    const result = await host.projectCenter?.({ action: 'list' });
-    if (!request.current.live) return;
+  const load = async (scope: typeof request.current) => {
+    setPhase('loading');
+    const result = await host.projectCenter?.({ action: 'list', scope: tool });
+    if (!scope.live) return;
     if (result?.status !== 'listed') throw new Error('center unavailable');
     setSnapshot(result.snapshot);
     setFilter((value) =>
@@ -59,15 +60,16 @@ export function useDesktopProjectCenterController(
     return result.snapshot;
   };
   const run = async (input?: ProjectCenterRequest) => {
-    if (request.current.pending) return;
-    request.current.pending = true;
-    setBusy(true);
+    const scope = request.current;
+    if (!scope.live || scope.pending) return;
+    scope.pending = true;
+    if (input) setPhase('submitting');
     setOperationError(null);
     let committed = false;
     try {
       if (input) {
         const result = await host.projectCenter?.(input);
-        if (!request.current.live) return;
+        if (!scope.live) return;
         if (!result) throw new Error('center unavailable');
         if (result.status === 'opened') {
           const source = copy?.project;
@@ -105,19 +107,20 @@ export function useDesktopProjectCenterController(
             type: 'project.contentsChanged',
             sessionId: result.affectedSessionId,
           });
+        if (!scope.live) return;
         setConfirm(null);
         committed = true;
       }
-      await load();
+      await load(scope);
     } catch {
-      if (request.current.live) {
+      if (scope.live) {
         if (input?.action === 'open-restored') {
           setOperationError('open');
         } else if (input && !committed) {
           setOperationError('unknown');
           setConfirm(null);
-          const fresh = await load().catch(() => {
-            setFailed(true);
+          const fresh = await load(scope).catch(() => {
+            if (scope.live) setFailed(true);
             return undefined;
           });
           if (
@@ -133,13 +136,13 @@ export function useDesktopProjectCenterController(
         } else setFailed(true);
       }
     } finally {
-      request.current.pending = false;
-      if (request.current.live) setBusy(false);
+      scope.pending = false;
+      if (scope.live) setPhase(null);
     }
   };
   useEffect(() => {
-    const scope = request.current;
-    scope.live = true;
+    const scope = { live: true, pending: false };
+    request.current = scope;
     void run();
     return () => {
       scope.live = false;
@@ -155,13 +158,14 @@ export function useDesktopProjectCenterController(
   if (tool === 'backups')
     items.sort(
       (a, b) =>
-        Date.parse(b.item.createdAt ?? '1970-01-01') - Date.parse(a.item.createdAt ?? '1970-01-01'),
+        (Date.parse(b.item.createdAt ?? '') || 0) - (Date.parse(a.item.createdAt ?? '') || 0),
     );
   return {
     snapshot,
     rejectedFolder,
     restoredItem,
-    busy,
+    busy: phase !== null,
+    submitting: phase === 'submitting',
     failed,
     operationFailed: operationError === 'unknown',
     openFailed: operationError === 'open',

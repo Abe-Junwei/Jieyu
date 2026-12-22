@@ -462,7 +462,7 @@ function DesktopTranscriptionWorkspace() {
         />
       ) : null}
       <div className="desktop-tx-workspace__body">
-        <div className="desktop-tx-workspace__main">
+        <div className="desktop-tx-workspace__main" ref={layerView.setWorkspace}>
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           <DesktopPlaybackControls

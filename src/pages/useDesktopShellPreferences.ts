@@ -60,10 +60,10 @@ export function useDesktopShellPreferences() {
     const request = ++localeRequest.current;
     await preloadLocaleDictionary(nextLocale);
     if (request !== localeRequest.current) return;
+    setLocale(nextLocale);
     setStoredLocalePreference(nextLocale);
     if (getStoredLocalePreference() !== nextLocale)
       throw new Error('Language preference not saved');
-    setLocale(nextLocale);
   }, []);
 
   const handleFontScaleChange = useCallback((scale: number) => {

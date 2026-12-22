@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   createWriteStream,
+  symlinkSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -556,6 +557,50 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
     },
   );
 
+  it.each(['userData', 'backups'])(
+    'lists and restores through a linked %s root but rejects a linked project pool',
+    async (linked) => {
+      const f = setupDeletableAlignment();
+      const home = makeTempDir('jieyu-link-');
+      const userData = join(home, 'userData');
+      if (linked === 'backups') mkdirSync(userData);
+      symlinkSync(
+        f.backupDir,
+        join(home, linked === 'backups' ? 'userData/backups' : 'userData'),
+        'junction',
+      );
+      const backupDir = projectBackupDir(userData, f.folder);
+      const operationId = 'root-alias';
+      await completeSourceAlignmentWithBackup({
+        sessionId: f.sessionId,
+        backupDir,
+        operationId,
+        manuscriptId: f.manuscript.id,
+        alignmentId: f.align.id,
+        expectedRevision: 0,
+        confirmedDigest: f.preview.previewDigest,
+      });
+      const onFailure = vi.fn();
+      const list = () => listSourceAlignmentBackups({ backupDir, onFailure });
+      expect(await list()).toMatchObject([{ operationId }]);
+      expect(onFailure).not.toHaveBeenCalled();
+      const restore = (name: string) =>
+        restoreSourceAlignmentBackup({
+          backupDir,
+          operationId,
+          projectFolder: f.folder,
+          destination: join(home, name),
+        });
+      expect((await restore('copy')).alignmentId).toBe(f.align.id);
+      const target = realpathSync(backupDir) + '-actual';
+      renameSync(backupDir, target);
+      symlinkSync(target, backupDir, 'junction');
+      expect(await list()).toEqual([]);
+      expect(onFailure).toHaveBeenCalled();
+      await expect(restore('blocked')).rejects.toThrow('invalid backup directory');
+    },
+  );
+
   it('restores backup to an empty external directory in pending state without overwriting the live project', async () => {
     const f = setupDeletableAlignment();
     await completeSourceAlignmentWithBackup({
@@ -668,7 +713,7 @@ it('restores both types without a live session after relocation and keeps verifi
     async (folder) => openPreparedDesktopSession(folder, [folder]),
   );
   const list = async () => {
-    const result = await host.run(1, { action: 'list' });
+    const result = await host.run(1, { action: 'list', scope: 'backups' });
     if (result.status !== 'listed') throw new Error('missing snapshot');
     return result.snapshot.projects[0]!;
   };

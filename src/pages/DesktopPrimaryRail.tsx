@@ -34,7 +34,14 @@ export function DesktopPrimaryRail({
     const host = nav.current;
     const rail = host?.parentElement;
     if (!host || !rail) return;
-    const update = () => {
+    // The content box excludes the rail grid track and the current pane padding.
+    const main = rail.parentElement?.querySelector<HTMLElement>(':scope > .app-main');
+    if (!main || typeof ResizeObserver === 'undefined') return;
+    let availableWidth = 0;
+    const observer = new ResizeObserver((entries) => {
+      const content = entries.find((entry) => entry.target === main);
+      if (content) availableWidth = content.contentRect.width;
+      if (availableWidth <= 0) return;
       const size = host.querySelector('a')?.offsetHeight ?? 0;
       const subnav = host.querySelector<HTMLElement>('.desktop-rail-fold')?.offsetHeight ?? 0;
       const needed =
@@ -44,8 +51,7 @@ export function DesktopPrimaryRail({
         (rail.querySelector<HTMLElement>('.app-left-rail-pane-toggle')?.offsetHeight ?? 0) +
         16 +
         (rail.querySelector<HTMLElement>('.app-left-rail-footer')?.offsetHeight ?? 0);
-      const next =
-        window.innerWidth <= 900 || (rail.clientHeight > 0 && needed > rail.clientHeight);
+      const next = availableWidth <= 900 || (rail.clientHeight > 0 && needed > rail.clientHeight);
       if (next === compact) return;
       const target = document.activeElement;
       if (target === trigger.current || overflow.current?.contains(target)) {
@@ -54,16 +60,13 @@ export function DesktopPrimaryRail({
       }
       setOpen(false);
       setCompact(next);
-    };
-    update();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-    observer?.observe(rail);
-    observer?.observe(host);
-    window.addEventListener('resize', update);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', update);
-    };
+    });
+    observer.observe(main);
+    observer.observe(rail);
+    observer.observe(host);
+    const footer = rail.querySelector('.app-left-rail-footer');
+    if (footer) observer.observe(footer);
+    return () => observer.disconnect();
   }, [compact, items.length]);
 
   useLayoutEffect(() => {

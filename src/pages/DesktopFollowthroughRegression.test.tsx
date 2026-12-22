@@ -18,7 +18,6 @@ import {
 } from '@testing-library/react';
 import { LocaleProvider } from '../i18n';
 import { DesktopLexiconAttachments } from './DesktopLexiconAttachments';
-import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
 import { DesktopDeletionReminderDialog } from './DesktopDeletionReminderDialog';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
 import { callDesktopSession } from '../db/desktop/desktopCall';
@@ -112,38 +111,6 @@ it('opening an image presents its bytes instead of only declaring its MIME', asy
   await waitFor(() => expect(screen.getByText(/image\/png/)).toBeTruthy());
   expect(view.container.querySelector('img[src],a[href],iframe[src],object[data]')).not.toBeNull();
 });
-it('changing project during a restore does not leave the new project permanently busy', async () => {
-  let finish!: (v: { folder: string }) => void;
-  const list = async () => ({ days: ['2026-10-30'] });
-  const restore = () => new Promise<{ folder: string }>((r) => (finish = r));
-  const view = render(
-    <LocaleProvider locale="en-US">
-      <DesktopDailyBackupPanel
-        sessionId="old"
-        listDailyBackups={list}
-        restoreDailyBackup={restore}
-      />
-    </LocaleProvider>,
-  );
-  fireEvent.click(await screen.findByRole('button', { name: 'Restore as a copy' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue restore' }));
-  view.rerender(
-    <LocaleProvider locale="en-US">
-      <DesktopDailyBackupPanel
-        sessionId="new"
-        listDailyBackups={list}
-        restoreDailyBackup={restore}
-      />
-    </LocaleProvider>,
-  );
-  await act(async () => finish({ folder: '/old-copy' }));
-  await waitFor(() =>
-    expect(
-      (screen.getByRole('button', { name: 'Restore as a copy' }) as HTMLButtonElement).disabled,
-    ).toBe(false),
-  );
-});
-
 it('a normal und manuscript title is visible before destructive purge confirmation', () => {
   render(
     <LocaleProvider locale="en-US">

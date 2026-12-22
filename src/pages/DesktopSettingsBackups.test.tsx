@@ -215,3 +215,18 @@ it('keeps the new grant and project together when listing fails after restoring 
   expect(copy).toMatchObject({ projectId: 'b', restoredFrom: '/b/field' });
   if (copy) dismissOpenedProject(copy);
 });
+
+it('orders invalid backup dates at epoch zero without showing Invalid Date', async () => {
+  const bad = project('bad');
+  bad.backups[0]!.createdAt = 'bad timestamp';
+  const old = project('old');
+  old.backups[0]!.createdAt = '1969-01-01';
+  list(
+    host(async () => ({ status: 'listed', snapshot: { projects: [old, bad, project('new')] } })),
+  );
+  const rows = await screen.findAllByRole('article');
+  expect(rows[0]).toHaveTextContent('new / field');
+  expect(rows[1]).toHaveTextContent('bad / field');
+  expect(rows[1]).not.toHaveTextContent('Invalid Date');
+  expect(rows[2]).toHaveTextContent('old / field');
+});

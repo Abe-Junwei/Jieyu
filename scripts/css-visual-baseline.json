@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T05:31:35.278Z",
-  "aggregate": "e11e22a3645803d26029d48c9c314c0933c68c2ab5c7e1c18542cbebbd4249be",
+  "generatedAt": "2026-12-22T05:51:28.109Z",
+  "aggregate": "2acdd9483e1b5be1d801d74ac819e5fcd6d1fce95144ecd4aac973aed188606a",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -104,7 +104,7 @@
     "src/styles/panels/prompt-lab.css": "24e99b916adbdf7730cbcd4e03818432f155ef200bf7db98e82d89728d600a73",
     "src/styles/panels/replay-detail.css": "ea0dda49b7c4118810e44d6ea011a9c6e2d6df6566689eb0cc9cbb6ab8ebee6e",
     "src/styles/panels/search-replace.css": "1de34fd83a738f59b16f4f6a4f9d2e1fb9df96ed9ef3e6a15d2fd74baf4b45a2",
-    "src/styles/panels/settings-modal.css": "9f2c1c7814ad60d1bb85abfc9aafe37f992e27342840d53ebd9e92f18f0f75b3",
+    "src/styles/panels/settings-modal.css": "ca0df7af3d371b88e0982eb6802b8ba95b6606ff6a8392580ccedae76b8ed045",
     "src/styles/panels/shortcuts-panel.css": "2f0a934354c42aa37e8677c8d0d245022cda6161fdd200da2aa6e725eb5f857b",
     "src/styles/panels/undo-history.css": "cc60cd3538e92535568361d03c1f657b9190159eec0b8bbeaa243c5fe42004c7",
     "src/styles/panels/voice-agent.css": "c69aa6a654a0331e9daaa29c991a20ea415d5091771507d03bb94e7472d9a0d6",

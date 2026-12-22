@@ -116,13 +116,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         },
       );
       expect(outcome.status).toBe('completed');
-      const backups = await page.evaluate(
-        (s) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop
-            .listSourceAlignmentBackups!(s),
-        session,
-      );
-      expect(backups.backups.map((b) => b.operationId)).toEqual(['p3-complete']);
       expect(await desktopCall(page, session, 'units.get', { id: doomed.id })).toBeNull();
 
       await desktopCall(page, session, 'units.undo', { manuscriptId: manuscript.id });
@@ -144,6 +137,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page
         .getByRole('combobox', { name: /^(Filter backup types|筛选备份类型)$/ })
         .selectOption('source-alignment');
+      await expect(page.locator('.settings-backup')).toHaveCount(1);
       await page.getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ }).click();
       const confirm = page.getByRole('dialog', {
         name: /^(Restore this backup\?|恢复这份备份？)$/,

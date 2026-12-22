@@ -37,6 +37,7 @@ it('keeps the last language choice after a slower dictionary finishes and the sh
 });
 
 it('keeps the effective size after a failed write and can retry both preferences', async () => {
+  i18n.setStoredLocalePreference('en-US');
   const shell = renderHook(useDesktopShellPreferences);
   act(() => shell.result.current.handleFontScaleChange(1));
   const deny = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -45,7 +46,11 @@ it('keeps the effective size after a failed write and can retry both preferences
   act(() => shell.result.current.handleFontScaleChange(1.4));
   expect(shell.result.current.fontSaved).toBe(false);
   expect(shell.result.current.uiFontScale).toBe(1.4);
-  await expect(shell.result.current.handleLocaleChange('zh-CN')).rejects.toThrow('not saved');
+  await act(async () => {
+    await expect(shell.result.current.handleLocaleChange('zh-CN')).rejects.toThrow('not saved');
+  });
+  expect(shell.result.current.locale).toBe('zh-CN');
+  expect(i18n.getStoredLocalePreference()).not.toBe('zh-CN');
   deny.mockRestore();
   act(() => shell.result.current.handleFontScaleModeChange('manual'));
   expect(shell.result.current.fontSaved).toBe(true);

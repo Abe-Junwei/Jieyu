@@ -1,7 +1,7 @@
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
-import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -25,6 +25,7 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -44,14 +45,9 @@ const boundaryLabel = /^(Literature boundary|文献边界|app\.desktopRead\.boun
 const moveBoundary = /^(Move boundary|移动边界|app\.desktopRead\.moveBoundary)$/;
 const edited = '0.0–0.2 edited';
 const restoreAction = /^(Restore as a copy|恢复为副本)$/;
-const confirmRestore = /^(Continue restore|继续恢复)$/;
+const confirmRestore = /^(Choose empty folder…|选择空文件夹…)$/;
 const cancelRestore = /^(Cancel|取消)$/;
 const openCopy = /^(Open restored copy|打开恢复的副本)$/;
-const restoredMark = /Restored to |已恢复到 /;
-const occupiedText =
-  /^(That folder is not empty, so nothing was written|那个文件夹不是空的，没有写入)$/;
-const restoreFailed = /^(Restore did not finish|没有恢复)$/;
-const openFailed = /^(The restored copy did not open|没有打开恢复的副本)$/;
 const unreadableFolder = /^(Could not read this folder|没能读出这个文件夹)$/;
 const reminderOpen = /^(Deletion reminders|删除提醒)$/;
 const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
@@ -1467,6 +1463,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await page.getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
+    const originalSession = await restoreStartupSession(page);
     const sourceHashes = {
       sqlite: fileHash(join(folder, 'project.sqlite')),
       clip: fileHash(join(folder, 'clip.wav')),
@@ -1476,60 +1473,73 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     const backupHash = fileHash(backupFile);
     backupBytes = readFileSync(backupFile);
 
+    await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
+    await page.getByRole('tab', { name: /^(Backups|备份)$/ }).click();
+    const confirm = page.locator('.project-center-confirm-dialog');
     await page.getByRole('button', { name: restoreAction }).click();
-    await page.getByRole('dialog').getByRole('button', { name: cancelRestore }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText(restoredMark)).toHaveCount(0);
+    await confirm.getByRole('button', { name: cancelRestore }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(page.locator('.project-center-copy')).toHaveCount(0);
 
     await restoreInto(page, app, null);
-    await expect(page.getByText(restoredMark)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await confirm.getByRole('button', { name: cancelRestore }).click();
+    await expect(page.locator('.project-center-copy')).toHaveCount(0);
 
     await restoreInto(page, app, occupied);
-    await expect(page.getByRole('alert')).toHaveText(occupiedText);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await expect(confirm.getByRole('alert')).toContainText(/Restoration has not started|恢复尚未开始/);
+    await confirm.getByRole('button', { name: cancelRestore }).click();
 
     writeFileSync(backupFile, Buffer.from('not-a-jym'));
     await restoreInto(page, app, broken);
-    await expect(page.getByRole('alert')).toHaveText(restoreFailed);
+    await expect(confirm).toHaveCount(0);
+    await expect(page.locator('.settings-backups').getByRole('alert').first()).toBeVisible();
     writeFileSync(backupFile, backupBytes);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await page.locator('.settings-backups').getByRole('button', { name: /^(Retry|重试)$/ }).click();
 
     await restoreInto(page, app, destination);
-    await expect(page.getByText(destination, { exact: false })).toBeVisible();
+    await expect(page.locator('.project-center-copy')).toContainText(destination);
     expect(existsSync(join(destination, 'clip.wav'))).toBe(true);
     expect(existsSync(join(destination, 'take.wav'))).toBe(true);
     const restoredSqlite = readFileSync(join(destination, 'project.sqlite'));
     writeFileSync(join(destination, 'project.sqlite'), Buffer.from('not a library'));
     await page.getByRole('button', { name: openCopy }).click();
-    await expect(page.getByRole('alert')).toHaveText(openFailed);
-    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await expect(page.locator('.project-center-copy').getByRole('alert')).toContainText(/The restored copy did not open|没有打开恢复副本/);
     writeFileSync(join(destination, 'project.sqlite'), restoredSqlite);
 
     await page.getByRole('button', { name: openCopy }).click();
-    await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Take', exact: true }).click();
-    await expect(page.getByRole('button', { name: '0.3–0.6 three' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await restoreStartupSession(page)).not.toBe(originalSession);
+    const recent = join(userDataOf.get(app)!, 'preferences', 'recent-projects.json');
+    expect(JSON.parse(readFileSync(recent, 'utf8')).entries[0].absolutePath).toBe(realpathSync(destination));
+    await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expandContextPane(page);
+    await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
+    await page.getByRole('button', { name: /^Take\b/ }).click();
+    const lane = page.locator('.desktop-tx-lane .timeline-annotation');
+    await expect(lane.filter({ hasText: 'three' }).first()).toBeVisible();
     await waitForAudio(page);
-    await page.getByRole('button', { name: '0.3–0.6 three' }).click();
+    await lane.filter({ hasText: 'three' }).first().click();
     await expect
       .poll(() =>
         page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
       )
       .toBeGreaterThan(0.2);
-    await page.getByRole('button', { name: 'Clip', exact: true }).click();
-    await expect(page.getByRole('button', { name: '0.0–0.4 one' })).toBeVisible();
+    await page.getByRole('button', { name: /^Clip\b/ }).click();
+    await expect(lane.filter({ hasText: 'one' }).first()).toBeVisible();
     await waitForAudio(page);
-    await page.getByRole('button', { name: '0.4–0.8 two' }).click();
+    await lane.filter({ hasText: 'two' }).first().click();
     await expect
       .poll(() =>
         page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
       )
       .toBeGreaterThan(0.3);
-    await page.getByRole('button', { name: '0.0–0.4 one' }).click();
-    await page.getByRole('textbox', { name: textLabel }).fill('copy-edit');
-    await page.getByRole('button', { name: saveText }).click();
-    await expect(page.getByRole('button', { name: '0.0–0.4 copy-edit' })).toBeVisible();
+    await lane.filter({ hasText: 'one' }).first().click();
+    const selected = page.locator('.desktop-tx-lane .timeline-annotation-selected').first();
+    const editor = selected.locator('input');
+    if (!(await editor.isVisible())) await selected.click();
+    await editor.fill('copy-edit');
+    await editor.press('Enter');
+    await expect(lane.filter({ hasText: 'copy-edit' }).first()).toBeVisible();
 
     expect(fileHash(join(folder, 'project.sqlite'))).toBe(sourceHashes.sqlite);
     expect(fileHash(join(folder, 'clip.wav'))).toBe(sourceHashes.clip);
@@ -1542,7 +1552,9 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await again.getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
-    await expect(again.getByRole('button', { name: '0.0–0.4 copy-edit' })).toBeVisible();
+    await again.getByRole('button', { name: 'Clip', exact: true }).click();
+    await again.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(again.locator('.desktop-tx-lane .timeline-annotation').filter({ hasText: 'copy-edit' }).first()).toBeVisible();
   } finally {
     if (backupBytes !== undefined && backupFile.length > 0 && existsSync(backupFile)) {
       writeFileSync(backupFile, backupBytes);
@@ -1574,31 +1586,33 @@ test('rejects an old restore grant after switching projects', async () => {
       (window as unknown as FlowWindow).jieyuDesktop.chooseDesktopFolder(),
     );
     if (!('sessionId' in first)) throw new Error('missing first session');
-    const days = await page.evaluate(
-      (id) => (window as unknown as FlowWindow).jieyuDesktop.listDailyBackups(id),
-      first.sessionId,
-    );
     await stubFolderDialog(app, copy);
-    await page.evaluate(
-      ({ id, day }) => (window as unknown as FlowWindow).jieyuDesktop.restoreDailyBackup(id, day),
-      {
-        id: first.sessionId,
-        day: days.days[0]!,
-      },
-    );
+    const token = await page.evaluate(async () => {
+      const host = (window as unknown as FlowWindow).jieyuDesktop;
+      const list = await host.projectCenter({ action: 'list', scope: 'backups' });
+      if (list.status !== 'listed') throw new Error('missing backup list');
+      const project = list.snapshot.projects[0];
+      const backup = project?.backups.find(item => item.backupType === 'daily');
+      if (!project || !backup) throw new Error('daily backup missing');
+      const restored = await host.projectCenter({
+        action: 'restore-backup', projectKey: project.key, backupId: backup.id,
+      });
+      if (restored.status !== 'restored') throw new Error('missing restore token');
+      return restored.token;
+    });
     await stubFolderDialog(app, nextFolder);
     const next = await page.evaluate(() =>
       (window as unknown as FlowWindow).jieyuDesktop.chooseDesktopFolder(),
     );
     if (!('sessionId' in next)) throw new Error('missing next session');
-    const refused = await page.evaluate(async (id) => {
+    const refused = await page.evaluate(async ({token, expectedSessionId}) => {
       try {
-        await (window as unknown as FlowWindow).jieyuDesktop.openRestoredBackup(id);
+        await (window as unknown as FlowWindow).jieyuDesktop.projectCenter({ action: 'open-restored', token, expectedSessionId });
         return false;
       } catch {
         return true;
       }
-    }, first.sessionId);
+    }, { token, expectedSessionId: first.sessionId });
     expect(refused).toBe(true);
     expect(
       await page.evaluate(
@@ -2348,8 +2362,7 @@ async function restoreInto(
 ): Promise<void> {
   await stubDialogQueue(app, [picked]);
   await page.getByRole('button', { name: restoreAction }).click();
-  await page.getByRole('dialog').getByRole('button', { name: confirmRestore }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.project-center-confirm-dialog').getByRole('button', { name: confirmRestore }).click();
 }
 
 

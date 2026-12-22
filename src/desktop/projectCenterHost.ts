@@ -25,7 +25,11 @@ function request(raw: unknown): ProjectCenterRequest {
   const value = raw as Record<string, unknown>;
   const text = (key: string) =>
     typeof value[key] === 'string' && value[key].length > 0 && value[key].length < 512;
-  if (value.action === 'list') return { action: 'list' };
+  if (value.action === 'list') {
+    const scope = value.scope === undefined ? 'recycle' : value.scope;
+    if (scope !== 'recycle' && scope !== 'backups') throw new Error('invalid center list scope');
+    return { action: 'list', scope };
+  }
   if (
     value.action === 'open-restored' &&
     text('token') &&
@@ -171,17 +175,19 @@ export class ProjectCenterHost {
             backups: [],
           };
           try {
-            Object.assign(row, readProjectCenter(entry));
+            Object.assign(row, readProjectCenter(entry, input.scope));
           } catch (error) {
             row.status = failure(error);
           }
+          if (input.scope === 'recycle') return row;
           const catalog = await centerBackups(this.root, entry);
           row.backups = catalog.backups.map(({ item }) => item);
           if (catalog.failed) row.backupStatus = 'failed';
           return row;
         }),
       );
-      const previous = [...this.copies].find(([, copy]) => copy.owner === owner);
+      const previous =
+        input.scope === 'backups' && [...this.copies].find(([, copy]) => copy.owner === owner);
       return {
         status: 'listed',
         snapshot: {

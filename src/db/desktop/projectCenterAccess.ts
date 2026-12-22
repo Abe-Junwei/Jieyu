@@ -49,53 +49,59 @@ function access<T>(
  * Global recycle bin lists deleted manuscripts, recordings and project assets. Deleted layers are
  * intentionally excluded (#739, decided not to change); do not add listDeletedLayers here.
  */
-export function readProjectCenter(entry: RecentProject): {
+export function readProjectCenter(
+  entry: RecentProject,
+  scope: 'recycle' | 'backups' = 'recycle',
+): {
   title: Record<string, string>;
   deleted: CenterItem[];
 } {
   return access(entry, false, (db) => ({
     title: getProjectIdentity(db)!.title,
-    deleted: [
-      ...listDeletedManuscripts(db).map((row) => ({
-        id: row.id,
-        kind: 'manuscript' as const,
-        ...(row.importRetracted ? { importRetracted: true as const } : {}),
-        version: { generation: row.lifecycleGeneration, revision: null },
-        title: row.title,
-        retainUntil: row.retainUntil,
-      })),
-      ...listDeletedMedia(db).map((row) => ({
-        id: row.id,
-        kind: 'recording' as const,
-        title: { und: row.relpath },
-        retainUntil: row.retainUntil,
-      })),
-      ...(
-        db
-          .prepare(
-            `SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until,
+    deleted:
+      scope === 'backups'
+        ? []
+        : [
+            ...listDeletedManuscripts(db).map((row) => ({
+              id: row.id,
+              kind: 'manuscript' as const,
+              ...(row.importRetracted ? { importRetracted: true as const } : {}),
+              version: { generation: row.lifecycleGeneration, revision: null },
+              title: row.title,
+              retainUntil: row.retainUntil,
+            })),
+            ...listDeletedMedia(db).map((row) => ({
+              id: row.id,
+              kind: 'recording' as const,
+              title: { und: row.relpath },
+              retainUntil: row.retainUntil,
+            })),
+            ...(
+              db
+                .prepare(
+                  `SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until,
               (EXISTS (SELECT 1 FROM attachment_files WHERE id=a.file_id AND state='cleanup_unknown')
                OR EXISTS (SELECT 1 FROM project_source_files WHERE id=a.source_file_id AND state='cleanup_unknown')
                OR EXISTS (SELECT 1 FROM media_cleanups WHERE media_id=a.media_id AND state IN ('intent','unknown'))) AS cleanup_unknown
              FROM project_assets a WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id`,
-          )
-          .all() as {
-          id: string;
-          display_name: string;
-          cleanup_unknown: number;
-          lifecycle_generation: number;
-          metadata_revision: number;
-          retain_until: string | null;
-        }[]
-      ).map((row) => ({
-        id: row.id,
-        kind: 'asset' as const,
-        cleanupUnknown: Boolean(row.cleanup_unknown),
-        version: { generation: row.lifecycle_generation, revision: row.metadata_revision },
-        title: { und: row.display_name },
-        retainUntil: row.retain_until,
-      })),
-    ],
+                )
+                .all() as {
+                id: string;
+                display_name: string;
+                cleanup_unknown: number;
+                lifecycle_generation: number;
+                metadata_revision: number;
+                retain_until: string | null;
+              }[]
+            ).map((row) => ({
+              id: row.id,
+              kind: 'asset' as const,
+              cleanupUnknown: Boolean(row.cleanup_unknown),
+              version: { generation: row.lifecycle_generation, revision: row.metadata_revision },
+              title: { und: row.display_name },
+              retainUntil: row.retain_until,
+            })),
+          ],
   }));
 }
 export function restoreProjectCenterItem(

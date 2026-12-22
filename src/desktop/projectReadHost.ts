@@ -142,27 +142,6 @@ export interface DesktopReadHost {
     sessionId: string,
     name: string,
   ): Promise<{ grantId: string } | { cancelled: true }>;
-  listDailyBackups?(sessionId: string): Promise<{ days: string[] }>;
-  restoreDailyBackup?(
-    sessionId: string,
-    day: string,
-  ): Promise<{ cancelled: true } | { folder: string }>;
-  listSourceAlignmentBackups?(sessionId: string): Promise<{
-    backups: Array<{
-      operationId: string;
-      attemptId: string;
-      projectId: string;
-      alignmentId: string;
-      previewDigest: string;
-      publishedAt: string;
-      publishSequence: number;
-      fileCount: number;
-    }>;
-  }>;
-  restoreSourceAlignmentBackup?(
-    sessionId: string,
-    operationId: string,
-  ): Promise<{ cancelled: true } | { folder: string }>;
   cancelSourceAlignmentCompletion?(sessionId: string, operationId: string): Promise<void>;
   completeSourceAlignmentWithBackup?(
     sessionId: string,
@@ -186,7 +165,6 @@ export interface DesktopReadHost {
         message: string;
       }
   >;
-  openRestoredBackup?(sessionId: string): Promise<{ sessionId: string }>;
   chooseLocalWhisper?(sessionId: string): Promise<TranscriptionModel | { cancelled: true }>;
   chooseTranscriptionModel?(sessionId: string): Promise<TranscriptionModel | { cancelled: true }>;
   transcribeProject?(

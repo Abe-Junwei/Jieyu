@@ -84,8 +84,9 @@ export function SettingsBackupList({
     'backups',
   );
   useEffect(() => {
-    onBusyChange?.(model.busy);
-  }, [onBusyChange, model.busy]);
+    onBusyChange?.(model.submitting);
+    return () => onBusyChange?.(false);
+  }, [onBusyChange, model.submitting]);
   const items = model.items.filter(({ item }) => !kind || (item.backupType ?? 'daily') === kind);
   const unavailable = model.selected.filter(
     (p) => p.status !== 'ready' || p.backupStatus === 'failed',
@@ -207,11 +208,15 @@ export function SettingsBackupList({
                   <h3 title={project.location}>{dashboardTitle(project.title, locale)}</h3>
                   {path(project) && <p className="project-center-location">{path(project)}</p>}
                   <time
-                    dateTime={item.createdAt ?? undefined}
+                    dateTime={
+                      item.createdAt && Number.isFinite(Date.parse(item.createdAt))
+                        ? item.createdAt
+                        : undefined
+                    }
                     title={centerBackupTime(item, locale)}
                     aria-label={centerBackupTime(item, locale)}
                   >
-                    {item.createdAt
+                    {item.createdAt && Number.isFinite(Date.parse(item.createdAt))
                       ? new Date(item.createdAt).toLocaleString(locale, {
                           dateStyle: 'short',
                           timeStyle: 'short',

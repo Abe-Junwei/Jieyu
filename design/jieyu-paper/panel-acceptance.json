@@ -1875,24 +1875,6 @@
     ]
   },
   {
-    "capturedAt": "2026-12-12T15:06:34.185Z",
-    "scope": "daily-backup-copy-confirm",
-    "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
-    "files": {
-      "src/pages/DesktopDailyBackupPanel.tsx": "ef2490e5d5252aba"
-    },
-    "light": {
-      "image": "e83f5e917695a460",
-      "focused": 2
-    },
-    "dark": {
-      "image": "09e8e6d91253cd90",
-      "focused": 2
-    },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "取消后返回恢复按钮，未执行破坏性恢复"
-  },
-  {
     "capturedAt": "2026-12-13T14:33:50.000Z",
     "light": {
       "image": "9f5be69aa5c083b1",
@@ -8255,20 +8237,20 @@
   {
     "scope": "settings-appearance",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "capturedAt": "2026-12-22T05:28:09.278Z",
+    "capturedAt": "2026-12-22T05:48:47.184Z",
     "light": {
-      "image": "c98d03e5f873660b",
+      "image": "1764eb575d0a2df2",
       "focused": 11
     },
     "dark": {
-      "image": "d174f662f5f678ae",
+      "image": "cc0362eedbfa0c19",
       "focused": 11
     },
     "files": {
-      "src/pages/DesktopSettingsDialog.tsx": "efbfeef00c7eb467",
+      "src/pages/DesktopSettingsDialog.tsx": "b8d0a4f77ff401f0",
       "src/components/settings/SettingsAppearanceTab.tsx": "28bb6039a1d7ce8a",
       "src/components/settingsModalPrimitives.tsx": "a82a575b16f44169",
-      "src/styles/panels/settings-modal.css": "9f2c1c7814ad60d1",
+      "src/styles/panels/settings-modal.css": "ca0df7af3d371b88",
       "src/styles/tokens.css": "15fc684de1adc85c",
       "src/styles/foundation/desktop-select.css": "e1c7149e8c31a2ee",
       "src/styles/foundation/panel-design-presets.css": "0f282b41df5bbad0"
@@ -8536,17 +8518,17 @@
   {
     "scope": "backups-header",
     "spec": "tests/e2e-desktop/project-centers.spec.ts",
-    "capturedAt": "2026-12-22T05:31:12.242Z",
+    "capturedAt": "2026-12-22T05:47:50.024Z",
     "light": {
-      "image": "4dd712d7885f6b80",
+      "image": "4640ed8e5b4028be",
       "focused": 5
     },
     "dark": {
-      "image": "4fd927e8c3583667",
+      "image": "6e3ed1e3e2c3481c",
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopSettingsBackups.tsx": "16585650976b25d4",
+      "src/pages/DesktopSettingsBackups.tsx": "30690cc512e22c26",
       "src/styles/panels/desktop-settings-backups.css": "725f07bdfbf5b90d"
     },
     "keyboard": "项目筛选、类型和视图切换在设置内可达。",
@@ -8573,7 +8555,7 @@
   {
     "scope": "recycle-header",
     "spec": "tests/e2e-desktop/project-centers.spec.ts",
-    "capturedAt": "2026-12-22T05:31:10.410Z",
+    "capturedAt": "2026-12-22T05:47:48.063Z",
     "light": {
       "image": "67527465372f02a3",
       "focused": 8
@@ -8584,7 +8566,7 @@
     },
     "files": {
       "src/pages/DesktopProjectCenterPage.tsx": "b2606e2401353b57",
-      "src/pages/DesktopProjectCenterItems.tsx": "f9b1496a5c9c02da",
+      "src/pages/DesktopProjectCenterItems.tsx": "2d74d7023eb7d528",
       "src/styles/pages/desktop-project-center.css": "cdf2ec3c5801c2ab"
     },
     "keyboard": "回收站仍独立访问，可按项目筛选。",
@@ -8810,7 +8792,7 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-22T05:30:42.379Z",
+    "capturedAt": "2026-12-22T05:47:08.909Z",
     "light": {
       "image": "27a1b48a99bc490c",
       "focused": 1
@@ -8821,7 +8803,7 @@
     },
     "files": {
       "src/pages/DesktopTranscriptionWaveBand.tsx": "ddf465f2c841edde",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "3fc8b5036be2a924"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "38363ae4cf6cd60c"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"
@@ -9549,5 +9531,11 @@
         }
       }
     ]
+  },
+  {
+    "files": {
+      "src/test/LegacyProjectReadHarness.tsx": "aec3b582fe500d92"
+    },
+    "inactive": "仅供 LegacyProjectReadHarness 单测使用，已移除旧备份面板，无桌面生产入口。"
   }
 ]

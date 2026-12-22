@@ -2277,7 +2277,7 @@ export const enUSDictionary = {
   'app.desktopRead.layoutUnsaved': 'Layout preferences could not be saved.',
   'app.desktopRead.interfaceTab': 'Interface',
   'app.desktopRead.fontPreview': 'Preview',
-  'app.desktopRead.languageFailed': 'Could not save language. Select it again.',
+  'app.desktopRead.languageFailed': 'Could not save language preference.',
   'app.desktopRead.backupTab': 'Backups',
   'app.desktopRead.backupEmpty': 'No daily backups yet',
   'app.desktopRead.backupRestore': 'Restore as a copy',
