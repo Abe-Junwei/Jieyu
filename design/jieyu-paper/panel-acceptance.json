@@ -1388,18 +1388,19 @@
     ]
   },
   {
-    "capturedAt": "2026-12-20T09:19:15.309Z",
+    "capturedAt": "2026-12-22T14:36:44.152Z",
     "scope": "long-notes",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionNotesDialog.tsx": "5895260150f027f5"
+      "src/pages/DesktopTranscriptionNotesDialog.tsx": "5895260150f027f5",
+      "src/pages/useDesktopTranscriptionMetadataController.tsx": "6521d103002f036c"
     },
     "light": {
-      "image": "b7f310eeeeaea956",
+      "image": "c7070728e0aab706",
       "focused": 26
     },
     "dark": {
-      "image": "aef772d5cadb9330",
+      "image": "6218f0d50ec8ffa8",
       "focused": 26
     },
     "keyboard": "十二条长备注按行号区分入口，末行菜单可见并能进入编辑。",
@@ -6282,21 +6283,37 @@
   {
     "scope": "timeline-pending-end",
     "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
-    "capturedAt": "2026-12-22T03:59:46.357Z",
+    "capturedAt": "2026-12-22T14:36:38.287Z",
     "light": {
-      "image": "03a1dd642cca8226",
-      "focused": 3
+      "image": "eaa7f9be2df14baf",
+      "focused": 4
     },
     "dark": {
-      "image": "e417bbf00e1a8481",
-      "focused": 3
+      "image": "c4973fd7eb4d01f7",
+      "focused": 4
     },
     "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "d8829f363c842302"
+      "src/pages/DesktopUntimedPendingGroups.tsx": "d8829f363c842302",
+      "src/pages/DesktopUntimedPendingRow.tsx": "ca59dfb50830cb02"
     },
     "keyboard": "首行正文激活后 End 移至末段 Pending 119，键盘焦点保留在正文。亮暗核对正文、插入和补时间。",
     "error": "窗口定位不写入，不产生业务错误。跨窗定位后检查末行可见和焦点，不留在已卸载的首行。",
     "related": [
+      {
+        "scope": "pending-inline-edit",
+        "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+        "capturedAt": "2026-12-22T14:36:38.586Z",
+        "light": {
+          "image": "c4ec0ad24a485870",
+          "focused": 4
+        },
+        "dark": {
+          "image": "bc40f45341129b48",
+          "focused": 4
+        },
+        "keyboard": "End 跨窗口定位第 120 条待对齐正文，F2 进入编辑，Esc 返回。另一写法按 Enter 打开对应层的编辑器。",
+        "error": "两处编辑均用 Esc 取消，原文和另一写法仍各自显示原值。"
+      },
       {
         "scope": "timeline-pending-keys",
         "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
@@ -6354,8 +6371,9 @@
       "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
       "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
       "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
-      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
-      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
+      "2dd31b5da188e797": "原文与其他写法共用行内多行编辑器，保留输入法组词、自动行高和跨行按键处理，沿用公共边框、面板底色与焦点色。",
+      "34f7456836e58645": "其他写法正文允许划选文字标记语言，按 Enter 才进入对应层编辑。与宿主正文共用行内文字样式和焦点环。",
+      "64af66549ea83dee": "宿主正文同时承载按压状态、选字和列表游动焦点，保留方向键和首尾定位，复用行内选中背景与公共焦点色。"
     }
   },
   {
@@ -8150,17 +8168,17 @@
   {
     "scope": "timeline-keyboard",
     "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
-    "capturedAt": "2026-12-22T09:07:57.458Z",
+    "capturedAt": "2026-12-22T14:44:40.369Z",
     "light": {
-      "image": "75e8f5fb304d7ee8",
+      "image": "37174eecde59773b",
       "focused": 1
     },
     "dark": {
-      "image": "b4320edd2422bf39",
+      "image": "4db852f739136437",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "2fb15f755b7041bb"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "d12538ae8bece0b3"
     },
     "keyboard": "方向键在宿主和依附层之间定位。Tab 离开后 Shift+Tab 返回，Shift+F10 后 Esc 返回原段。",
     "error": "编辑准备尚未返回时移动焦点，延迟回执不会打开旧段。最末层和首层均能回到视口。"
@@ -8208,5 +8226,24 @@
       "62914dc7834b7f4e": "滚动浏览时段数展开按钮固定在列表顶端，沿用公共面板底色以遮挡后方行。",
       "ee04ba4f91dd080c": "沿用公共焦点色和 1.5 像素环，向内绘制避免滚动容器裁剪首末候选。"
     }
+  },
+  {
+    "scope": "dev-error-summary",
+    "spec": "tests/e2e-desktop/dev-error-aggregation.spec.ts",
+    "capturedAt": "2026-12-22T14:36:41.954Z",
+    "light": {
+      "image": "fb7575d28b4e12ae",
+      "focused": 1
+    },
+    "dark": {
+      "image": "02c89c9ce12e81b3",
+      "focused": 1
+    },
+    "files": {
+      "src/components/DevErrorAggregationPanel.tsx": "9c28d61ef4138e0e",
+      "src/styles/panels/dev-error-aggregation.css": "c1c5a2af55e42412"
+    },
+    "keyboard": "开发版原生摘要按 Enter 展开，键盘焦点在重复错误刷新后仍保留，空格折叠。",
+    "error": "注入两次相同的可恢复校验错误，计数从 1 增至 2，亮暗主题核对摘要和次数均使用正文前景色。"
   }
 ]

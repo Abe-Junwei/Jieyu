@@ -47,7 +47,6 @@
       "state": "verified",
       "scenarios": [
         "transcription-inline-save-reopen",
-        "dense-timeline",
         "from-empty-practice-import-reopen",
         "guide-updates-context",
         "untimed-text-manuscript",
@@ -132,6 +131,7 @@
       "scenarios": [
         "from-empty-practice-import-reopen",
         "transcription-inline-save-reopen",
+        "dense-timeline",
         "transcription-visual-capture",
         "operation-history",
         "playback-scroll",

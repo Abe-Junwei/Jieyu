@@ -134,22 +134,16 @@ function DesktopTranscriptionWorkspace() {
   const videoOnly =
     read.model?.manuscripts.find((item) => item.id === read.model?.manuscriptId)?.videoOnly ===
     true;
-  const aligning =
-    hasMedia &&
-    !videoOnly &&
-    featureFlags.desktopTranscriptionUntimedEnabled &&
-    hasUntimedLayerUnit(viewModel?.layers);
+  const audioTimeline = hasMedia && !videoOnly;
+  const hasUntimed = audioTimeline && hasUntimedLayerUnit(viewModel?.layers);
+  const aligning = featureFlags.desktopTranscriptionUntimedEnabled && hasUntimed;
   const { draft, outcome, openBody } = useDesktopWorkspaceTextDraft(
     read,
     oralGate,
     paired,
     locale,
     host,
-    featureFlags.desktopLocalDraftEnabled &&
-      hasMedia &&
-      !videoOnly &&
-      !paired &&
-      !hasUntimedLayerUnit(viewModel?.layers),
+    featureFlags.desktopLocalDraftEnabled && audioTimeline && !paired && !hasUntimed,
   );
   const timing = useDesktopTranscriptionTiming(
     locale,

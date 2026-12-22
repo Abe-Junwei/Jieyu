@@ -39,14 +39,34 @@ test('dense timeline candidates and pending keyboard return', async () => {
         endMs: 1803000 + i * 3000,
         text: 'Span ' + i,
       });
-    await desktopCall(page, session, 'units.createUntimed', {
+    const rows = await desktopCall<{ id: string }[]>(page, session, 'units.createUntimed', {
       layerId,
       texts: Array.from({ length: 120 }, (_, i) => 'Pending ' + i),
     });
+    const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+      page,
+      session,
+      'manuscripts.list',
+      {},
+    );
+    const alternate = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscripts.find((item) => item.title.und === 'Clip')!.id,
+      key: 'alternate',
+      name: { und: 'Alternate' },
+      tierType: 'symbolic-association',
+      contentType: 'transcription',
+      hosts: [{ hostLayerId: layerId }],
+    });
+    await desktopCall(page, session, 'units.updateText', {
+      unitId: rows[119]!.id,
+      textLayerId: alternate.id,
+      text: 'Alternate last',
+    });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-    const band = page.locator('.desktop-tx-lane .desktop-tx-density').last();
+    const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`);
+    const band = lane.locator('.desktop-tx-density').last();
     if (/^(0|false)$/i.test(process.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED?.trim() ?? '')) {
-      await expect(page.locator('.desktop-tx-lane .timeline-annotation')).toHaveCount(18);
+      await expect(lane.locator('.timeline-annotation')).toHaveCount(18);
       await expect(band).toHaveCount(0);
       return;
     }
@@ -84,6 +104,25 @@ test('dense timeline candidates and pending keyboard return', async () => {
       page.locator('.desktop-tx-alignment-list li:focus-within'),
       'timeline-pending-end',
     );
+    await last.press('F2');
+    const draft = page.locator('.desktop-tx-alignment-editor');
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue('Pending 119');
+    await capturePanelThemes(
+      page.locator('.desktop-tx-alignment-list li:focus-within'),
+      'pending-inline-edit',
+    );
+    await draft.press('Escape');
+    await expect(last).toContainText('Pending 119');
+    const detail = page.locator(
+      `[data-related-layer="${alternate.id}"] .desktop-tx-alignment-content`,
+    );
+    await expect(detail).toHaveText('Alternate last');
+    await detail.press('Enter');
+    await expect(draft).toHaveValue('Alternate last');
+    await expect(draft).toHaveAttribute('data-layer-id', alternate.id);
+    await draft.press('Escape');
+    await expect(detail).toHaveText('Alternate last');
   } finally {
     await app.close();
     rmSync(folder, { recursive: true, force: true });

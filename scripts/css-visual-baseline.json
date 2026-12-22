@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T05:45:16.563Z",
-  "aggregate": "315b9acdd1222c769f133f81aa6868d08e4fe0658c46ee0b0b046a1430205408",
+  "generatedAt": "2026-12-22T14:37:39.964Z",
+  "aggregate": "789de9c80cf9a7fdff5730697c5ffc10e8262047743f95852acc6993bd7ea944",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -96,7 +96,7 @@
     "src/styles/panels/collaboration-conflict-drawer.css": "66f2e2c72d8b04abe69d048b13eb4bdc757373b5328bf989fe98324a2c00530f",
     "src/styles/panels/desktop-shortcut-settings.css": "a60348178b58d54b63f3fd015f993297f72208dd7ede8e134bfb3f29db60d536",
     "src/styles/panels/desktop-transcription-status.css": "bc2cfc6912d5118b92193cf496026e021795650bff8e9287b494b865e17debf5",
-    "src/styles/panels/dev-error-aggregation.css": "673baa1939dae808b740dfe6a6be90bada1f120d936d4b6a7b29c3fec130103e",
+    "src/styles/panels/dev-error-aggregation.css": "c1c5a2af55e42412402163e2b3cda2274bf28d6ca3b1e4e37b38435f142726b8",
     "src/styles/panels/layer-list.css": "ad5222d7e6e9483d6dab15dba2d6e146b1a6c6380b59aa074c9dc28f39d4c395",
     "src/styles/panels/left-rail-project-hub.css": "76fa6bc17bd50903bac5b613e73096ccf22c27dc730666bf69b72d3c4ba2ba0d",
     "src/styles/panels/note-panel.css": "2f396f99e73bbd1e4fde89b15fb78aeb1865049d4ea6e6988cd52865f266228c",

@@ -56,6 +56,8 @@ export async function editMixedText(folder: string) {
     const restore = await app.evaluateHandle(async (main, text) => {
       const { clipboard, ClipboardItem } = main as unknown as ClipboardHost;
       const before = await clipboard.read();
+      // Electron cannot round-trip some native formats. Leave the clipboard untouched.
+      if (before.some((item) => item.types.length === 0)) return null;
       const snapshot = await Promise.all(
         before.map(
           async (item) =>
@@ -76,10 +78,15 @@ export async function editMixedText(folder: string) {
       };
     }, sample);
     try {
-      await editor.press('ControlOrMeta+v');
+      if (await restore.evaluate((reset) => reset === null)) {
+        console.info('Mixed text via insertText. Native clipboard formats cannot be restored.');
+        await page.keyboard.insertText(sample);
+      } else {
+        await editor.press('ControlOrMeta+v');
+      }
       await expect(editor).toHaveValue(mixedSource);
     } finally {
-      await restore.evaluate((reset) => reset());
+      await restore.evaluate((reset) => reset?.());
       await restore.dispose();
     }
     await editor.blur();
