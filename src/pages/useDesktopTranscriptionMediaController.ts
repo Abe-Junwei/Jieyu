@@ -229,6 +229,7 @@ export function useDesktopTranscriptionMediaController(input: {
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {
+    waveformHeight: input.waveformHeight ?? 224,
     playbackScroll: viewport.playbackScroll,
     waveformRef: player.waveformRef,
     instanceRef: player.instanceRef,

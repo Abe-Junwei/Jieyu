@@ -601,18 +601,27 @@ function registerIpc(ffmpeg: string | null): void {
       : path.join(path.dirname(fileURLToPath(import.meta.url)), 'proresRawHelper'),
   );
   registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
-  registerProjectCentersIpc(app.getPath('userData'), trustedHelpSender, async (folder) => {
-    const epoch = desktopSessionEpoch();
-    const resolved = path.resolve(folder);
-    const opened = await settleThenOpen(() => {
-      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
-      return openPreparedDesktopSession(resolved, [resolved], {
-        dir: projectBackupDir(app.getPath('userData'), resolved),
+  registerProjectCentersIpc(
+    app.getPath('userData'),
+    trustedHelpSender,
+    async (folder, expectedProjectId) => {
+      const epoch = desktopSessionEpoch();
+      const resolved = path.resolve(folder);
+      const opened = await settleThenOpen(() => {
+        if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+        return openPreparedDesktopSession(
+          resolved,
+          [resolved],
+          {
+            dir: projectBackupDir(app.getPath('userData'), resolved),
+          },
+          expectedProjectId,
+        );
       });
-    });
-    onProjectOpened(opened.sessionId);
-    return rememberOpened(opened);
-  });
+      onProjectOpened(opened.sessionId);
+      return rememberOpened(opened);
+    },
+  );
   const languageRoot = app.isPackaged
     ? path.join(app.getAppPath(), 'dist/data/language-support')
     : path.join(process.cwd(), 'public/data/language-support');

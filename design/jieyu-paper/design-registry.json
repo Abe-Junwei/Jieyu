@@ -33,10 +33,8 @@
     },
     {
       "scope": "desktop/settings-three-sections",
-      "status": "deferred",
+      "status": "current",
       "basis": "三分类流程、外观与语言、快捷键和跨项目双类型备份；尺寸及窄窗以缩放专项为准。",
-      "question": "窄窗收纳、焦点返回和跨项目恢复流程是否采用本组精稿？",
-      "resumeWhen": "用户确认组合稿后复核主件、原型和引用，整合为唯一现行入口，再进入实施与运行验收。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "423:1"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "423:233"},
@@ -97,10 +95,8 @@
     },
     {
       "scope": "desktop/settings-and-workspace-scale",
-      "status": "deferred",
-      "basis": "设置 85–140%、双外观、窄窗、错误恢复、转写控制与时间映射对照。静态候选，未实施。",
-      "question": "窄窗收纳、焦点返回和跨项目恢复流程是否采用本组精稿？",
-      "resumeWhen": "用户确认组合稿后复核主件、原型和引用，整合为唯一现行入口，再进入实施与运行验收。",
+      "status": "current",
+      "basis": "设置 85–140%、双外观、窄窗、错误恢复、转写控制与时间映射对照。用户确认采用，窄窗左轨收纳到更多。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "423:13734"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "423:14183"},

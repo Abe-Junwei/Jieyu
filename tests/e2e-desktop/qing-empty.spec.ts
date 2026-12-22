@@ -42,7 +42,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await appearance('qing');
             return;
           }
-          const empty = panel.locator('.qing-empty:visible');
+          const empty =
+            name === 'backup'
+              ? page.getByRole('dialog').locator('.qing-empty:visible')
+              : panel.locator('.qing-empty:visible');
           const measure = () =>
             empty.evaluate((region) => {
               const box = region.getBoundingClientRect();
@@ -63,6 +66,12 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                 overflow: region.scrollWidth - region.clientWidth,
                 height: box.height,
               };
+            });
+          if (name === 'backup')
+            await page.getByRole('dialog').evaluate(async (element) => {
+              await Promise.allSettled(
+                element.getAnimations().map((animation) => animation.finished),
+              );
             });
           const layout = await measure();
           expect(Math.abs(layout.horizontal), name).toBeLessThan(1);
@@ -98,6 +107,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await go('/?center=backups');
         await scene('backup');
         await capturePanelThemes(panel, 'qing-backup');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^(Settings|设置)$/ })).toBeFocused();
         await go('/?center=recycle');
         await scene('trash');
         await capturePanelThemes(panel, 'qing-trash');

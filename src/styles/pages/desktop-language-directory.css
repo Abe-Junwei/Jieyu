@@ -108,8 +108,8 @@
 .directory-pin {
   display: grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
+  min-width: var(--control-24);
+  height: var(--control-24);
   padding: 0 4px;
   box-sizing: border-box;
   border: 1px solid var(--surface-panel);
@@ -191,7 +191,7 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
   line-height: 1.54;
 }
 .directory[data-sidebar] .panel-button.directory-choice {
@@ -205,7 +205,7 @@
 }
 .directory[data-sidebar] .panel-button.panel-button--ghost.panel-button--compact {
   padding: 3px 8px;
-  min-height: 28px;
+  min-height: var(--control-28);
 }
 .directory[data-sidebar]
   .directory-choice:not(.directory-tree-row > .directory-choice):hover:not(:disabled),
@@ -258,7 +258,7 @@
   max-width: 55%;
   text-align: end;
   color: var(--text-secondary);
-  font-size: calc(12px * var(--ui-font-scale, 1));
+  font-size: var(--type-code-time-size);
 }
 .directory-title p {
   margin-top: 8px;
@@ -333,7 +333,7 @@
   gap: 8px;
   flex-wrap: wrap;
   color: var(--text-secondary);
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
 }
 .observation-table {
   border-collapse: collapse;
@@ -354,7 +354,7 @@
 .observation-table thead th {
   background: var(--gray-3);
   padding-block: 8px;
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
   font-weight: 600;
 }
 .observation-table tr > :first-child {
@@ -372,7 +372,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-secondary);
-  font-size: calc(12px * var(--ui-font-scale, 1));
+  font-size: var(--type-code-time-size);
 }
 .observation-preferred {
   width: fit-content;
@@ -549,8 +549,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 32px;
-  width: 32px;
-  min-width: 32px;
+  width: var(--control-32);
+  min-width: var(--control-32);
 }
 .directory-tree-actions > .panel-button {
   opacity: 0;
@@ -618,7 +618,7 @@
   width: fit-content;
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--control-32);
   max-width: calc(var(--step) - 16px);
   overflow-wrap: anywhere;
   font-size: var(--type-body-reg-size);
@@ -724,10 +724,10 @@
   pointer-events: none;
 }
 .directory .variety-tools .icon-btn {
-  --icon-btn-height: 24px;
-  --icon-btn-min-width: 24px;
+  --icon-btn-height: var(--control-24);
+  --icon-btn-min-width: var(--control-24);
   flex: none;
-  width: 24px;
+  width: var(--control-24);
 }
 .variety-label:is(:hover, :focus-within) > .variety-tools:not(:empty),
 .variety-branch[data-active='true'] > .variety-label > .variety-tools:not(:empty) {

@@ -125,7 +125,7 @@ function DesktopTranscriptionWorkspace() {
     read,
     formalModel: visible.model,
   });
-  const layerView = useDesktopLayerView(read.model?.manuscriptId ?? null);
+  const layerView = useDesktopLayerView(read.model?.manuscriptId ?? null, locale);
   const oralGate = useRef({
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
@@ -195,7 +195,7 @@ function DesktopTranscriptionWorkspace() {
     videoOnly,
     mediaUrl: read.model?.audioUrl ?? null,
     manuscriptId: read.model?.manuscriptId ?? undefined,
-    waveformHeight: 224,
+    waveformHeight: layerView.waveformHeight,
     documentSpanSec: 0,
     units: storedUnits,
     selectedUnitId: selection.selectedUnitId,

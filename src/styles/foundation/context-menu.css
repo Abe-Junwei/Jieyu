@@ -8,7 +8,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   padding: 6px;
-  font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
+  font-size: var(--panel-typography-emphasis-title-size, var(--type-meta-tool-size));
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -20,14 +20,14 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--control-34);
   padding: 7px 10px;
   border: none;
   border-radius: var(--radius-md);
   background: none;
   cursor: pointer;
   color: var(--text-primary);
-  font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
+  font-size: var(--panel-typography-body-size, var(--type-code-time-size));
   font-weight: 500;
   text-align: left;
   transition:
@@ -195,7 +195,7 @@
 .context-menu-caret {
   margin-left: 24px;
   color: var(--text-secondary);
-  font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
+  font-size: var(--panel-typography-body-size, var(--type-code-time-size));
 }
 .context-menu-submenu {
   min-width: 200px;
@@ -274,7 +274,7 @@
 
 .desktop-tx-context-menu .context-menu-item,
 .desktop-action-menu button {
-  min-height: 32px;
+  min-height: var(--control-32);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
@@ -291,7 +291,7 @@
 }
 
 .desktop-tx-context-menu .context-menu-item {
-  height: 32px;
+  height: var(--control-32);
 }
 
 details:not([open]) > .desktop-action-menu {
@@ -366,8 +366,8 @@ details:not([open]) > .desktop-action-menu {
 }
 
 :is([role='menu'], [data-motion-exit]).desktop-tx-context-menu .context-menu-item-category {
-  min-height: 28px;
-  height: 28px;
+  min-height: var(--control-28);
+  height: var(--control-28);
   font-size: 12px;
   line-height: 17px;
   color: var(--text-secondary);

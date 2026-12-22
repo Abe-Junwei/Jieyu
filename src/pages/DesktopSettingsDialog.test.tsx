@@ -2,18 +2,15 @@
  * @vitest-environment jsdom
  */
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  forgetOpenProjectSession,
-  rememberOpenProjectSession,
-} from '../desktop/openProjectSession';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
 import { LocaleProvider } from '../i18n';
 import { DesktopSettingsDialog } from './DesktopSettingsDialog';
 
 afterEach(() => {
   cleanup();
-  forgetOpenProjectSession();
+
   delete (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop;
 });
 
@@ -37,26 +34,18 @@ function renderDialog() {
 }
 
 describe('DesktopSettingsDialog backups', () => {
-  it('lists backups for the open project and hides the tab without one', async () => {
-    const listSourceAlignmentBackups = vi.fn().mockResolvedValue({
-      backups: [{ operationId: 'op-1', publishedAt: '2026-12-08T01:00:00Z' }],
-    });
-    (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
-      projectReadEnabled: true,
-      chooseDesktopFolder: vi.fn(),
-      desktopCall: vi.fn(),
-      desktopMediaUrl: vi.fn(),
-      listDailyBackups: vi.fn().mockResolvedValue({ days: [] }),
-      restoreDailyBackup: vi.fn(),
-      listSourceAlignmentBackups,
-      restoreSourceAlignmentBackup: vi.fn(),
-    };
+  it('keeps all three categories without a project and supports keyboard navigation', () => {
     renderDialog();
-    expect(screen.queryByRole('tab', { name: '备份' })).toBeNull();
-
-    act(() => rememberOpenProjectSession('session-1'));
-    fireEvent.click(await screen.findByRole('tab', { name: '备份' }));
-    expect(await screen.findByText('每日备份')).toBeTruthy();
-    expect(listSourceAlignmentBackups).toHaveBeenCalledWith('session-1');
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      '界面',
+      '快捷键',
+      '备份',
+    ]);
+    expect(screen.getByRole('combobox')).toHaveProperty('value', 'zh-CN');
+    const first = screen.getByRole('tab', { name: '界面' });
+    fireEvent.keyDown(first, { key: 'End' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: '备份' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(document.activeElement).toBe(first);
   });
 });

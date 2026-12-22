@@ -206,17 +206,15 @@ export function DesktopDashboardProjects({
           </button>
         </IconTipTrigger>
         <span className="dashboard-project-action-spacer" />
-        {(['recycle', 'backups'] as const).map((tool) => (
-          <IconTipTrigger key={tool} label={t(locale, `app.center.${tool}`)}>
-            <button
-              className="icon-btn"
-              aria-label={t(locale, `app.center.${tool}`)}
-              onClick={() => void navigate(`/desktop-project?center=${tool}`)}
-            >
-              <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
-            </button>
-          </IconTipTrigger>
-        ))}
+        <IconTipTrigger label={t(locale, 'app.center.recycle')}>
+          <button
+            className="icon-btn"
+            aria-label={t(locale, 'app.center.recycle')}
+            onClick={() => leave(() => void navigate('/desktop-project?center=recycle'))}
+          >
+            <JieyuIcon name="Trash" />
+          </button>
+        </IconTipTrigger>
       </div>
       {menu && (
         <ContextMenu

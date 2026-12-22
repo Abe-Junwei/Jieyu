@@ -1,3 +1,6 @@
+import { readViewPreference as read, saveViewPreference as write } from './desktopViewPreferences';
+import { useUiFontScaleRuntime } from '../hooks/ui/useUiFontScaleRuntime';
+import { desktopWaveGeometry } from './desktopWaveGeometry';
 import { useCallback, useEffect, useState } from 'react';
 import { emptyFold, parseFold, toggleIn, type LayerFold } from './desktopTranscriptionLayerTree';
 
@@ -5,26 +8,26 @@ const FOLD_KEY = 'jieyu.desktop.layerFold.';
 const HEADER_KEY = 'jieyu.desktop.layerHeaderFolded.';
 const COMPACT_KEY = 'jieyu.desktop.segmentCompact';
 
-function read(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // A view preference only; losing it never blocks editing.
-  }
-}
-
 /** Layer fold and header fold: a local per-manuscript view preference, never written to the project. */
-export function useDesktopLayerView(manuscriptId: string | null) {
+export function useDesktopLayerView(manuscriptId: string | null, locale = 'en-US') {
+  const { uiFontScale } = useUiFontScaleRuntime(locale);
+  // Preserve the full layer header when at least 640 logical pixels remain.
+  const foldBelow = Math.round(640 * Math.max(1, uiFontScale));
   const [fold, setFold] = useState<LayerFold>(emptyFold);
   const [headerFolded, setHeaderFolded] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const [temporaryOpen, setTemporaryOpen] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: ' + foldBelow + 'px)');
+    if (!query) return;
+    const update = () => {
+      setNarrow(query.matches);
+      setTemporaryOpen(false);
+    };
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [manuscriptId, foldBelow]);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     setFold(manuscriptId === null ? emptyFold() : parseFold(read(FOLD_KEY + manuscriptId)));
@@ -47,10 +50,14 @@ export function useDesktopLayerView(manuscriptId: string | null) {
     [fold, update],
   );
   const toggleHeader = useCallback(() => {
+    if (narrow) {
+      setTemporaryOpen((open) => !open);
+      return;
+    }
     const next = !headerFolded;
     setHeaderFolded(next);
     if (manuscriptId !== null) write(HEADER_KEY + manuscriptId, next ? '1' : '0');
-  }, [headerFolded, manuscriptId]);
+  }, [headerFolded, manuscriptId, narrow]);
   const reveal = useCallback(
     (hostIds: readonly string[]) => {
       if (hostIds.length === 0) return;
@@ -62,15 +69,13 @@ export function useDesktopLayerView(manuscriptId: string | null) {
     [fold, update],
   );
   const toggleCompact = useCallback(() => {
-    setCompact((current) => {
-      const next = !current;
-      write(COMPACT_KEY, next ? '1' : '0');
-      return next;
-    });
-  }, []);
+    setCompact(!compact);
+    write(COMPACT_KEY, compact ? '0' : '1');
+  }, [compact]);
   return {
     fold,
-    headerFolded,
+    waveformHeight: desktopWaveGeometry(uiFontScale).height,
+    headerFolded: narrow ? !temporaryOpen : headerFolded,
     compact,
     toggleGroup,
     toggleRow,

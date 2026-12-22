@@ -1,7 +1,7 @@
 ---
 title: 桌面全局缩放与设置整合需求
 doc_type: execution-spec-requirements
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-22
 source_of_truth: desktop-settings-scale-spec
@@ -11,7 +11,7 @@ source_of_truth: desktop-settings-scale-spec
 
 ## 目标与范围
 
-用户已决定同时规划全局缩放与设置改版。先更新设计系统与候选精稿，待布局评审后实施。所有可达桌面入口覆盖墨色、青绿，含弹窗、菜单及脱离主树渲染的浮层。保留界面字号原有取值、自动策略、语料排版和项目数据格式。系统文件选择器和原生菜单遵循操作系统偏好。
+用户已批准组合精稿和窄窗左轨收纳方案。所有可达桌面入口覆盖墨色、青绿，含弹窗、菜单及脱离主树渲染的浮层。保留界面字号原有取值、自动策略、语料排版和项目数据格式。系统文件选择器和原生菜单遵循操作系统偏好。
 
 ## 用户场景
 

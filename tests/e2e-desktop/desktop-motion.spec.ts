@@ -25,7 +25,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
     await page.screenshot({ path: info.outputPath('settings.png'), animations: 'disabled' });
     await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
     await expect(dialog.getByRole('tabpanel')).toHaveCSS('animation-duration', '0.16s');
-    await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await page.getByRole('tab', { name: 'Interface', exact: true }).click();
     await page.evaluate(() => {
       const observer = new MutationObserver(() => {
         const copy = document.querySelector<HTMLElement>('[data-motion-exit]');

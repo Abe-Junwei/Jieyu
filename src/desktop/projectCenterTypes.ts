@@ -9,6 +9,8 @@ export type CenterItem = {
   cleanupUnknown?: boolean;
   importRetracted?: true;
   version?: PurgeVersion;
+  backupType?: 'daily' | 'source-alignment';
+  backupLocation?: string;
   createdAt?: string | null;
   defaultConflict?: { id: string; name: Record<string, string> };
 };

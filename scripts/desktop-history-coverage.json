@@ -7232,6 +7232,84 @@
       "count": 1,
       "cases": ["exchange.exportManuscript|single|desktop:call"]
     },
+    "src/desktop/projectCenterBackups.ts#centerBackups.backupKey|domain-call:projectBackupKey": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups|domain-call:listDailyBackupDays": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.createdAt|domain-call:dailyBackupCreatedAt": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.restore|domain-call:restoreDailyBackup": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.summaries|domain-call:listSourceAlignmentBackups": {
+      "count": 1,
+      "cases": [
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.item.backupLocation|domain-call:sourceAlignmentBackupPoolDir": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterBackups.ts#centerBackups.restore|domain-call:restoreSourceAlignmentBackup": {
+      "count": 1,
+      "cases": [
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/db/desktop/dailyBackup.ts#restoreDailyBackup|domain-call:desktopBackupCreatedAt": {
+      "count": 1,
+      "cases": ["exchange.exportJym|project|desktop:call"]
+    },
+    "src/db/desktop/dailyBackup.ts#backupDayFiles|domain-call:isCurrentDesktopBackup": {
+      "count": 2,
+      "cases": ["exchange.exportJym|project|desktop:call", "project.get|identity|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#readPublishedManifests.db|connection:Database": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#readPublishedManifests|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#run|domain-call:assertExistingProjectIdentity": {
+      "count": 1,
+      "cases": ["project.get|identity|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#run.projects.catalog|domain-call:centerBackups": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterHost.ts#restore.backup|domain-call:centerBackups": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "manuscripts.readSourceAlignment|pending|desktop:call",
+        "project.get|identity|desktop:call"
+      ]
+    },
+    "src/desktop/projectCenterHost.ts#restore.active|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/desktop/projectCenterHost.ts#restore|domain-call:checkRestoreLocation": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
     "src/db/desktop/dailyBackup.ts#saveDailyProjectBackup|domain-call:isCurrentDesktopBackup": {
       "count": 2,
       "cases": ["exchange.exportJym|project|desktop:call"]
@@ -9603,10 +9681,10 @@
     "desktop:call/exchange": "desktopExchangeHandlers：importFile 在 withEditReceipt 消费授权及可选角色文件 → importForeignFile；releaseImport 仅释放；三个导出各消费授权、检查目标并发布外部包。",
     "desktop:call/delivery": "sources、speakers、conversations、bibliography 原写 recordPendingDelivery；redeliver → resumeDelivery 重读，finishFieldDelivery 向独立诊断库投递后更新项目 confirmed，失败保留 pending。",
     "desktop:call/modelRuns": "previewModelRun 事务更新 pending_count，候选放内存；acceptTranscriptionCandidate 才改正式内容。analysis.submit 候选与 accept / restore 正式图分查。",
-    "desktop:project-center/list": "registry.seed 及读取回收站、备份；relocate 验身份后只改 registry / recent",
+    "desktop:project-center/list": "registry.seed 及读取回收站；按项目位置和身份列出每日包和来源对齐快照（只读连接校验身份），不修改源项目；relocate 验身份后只改 registry / recent",
     "desktop:project-center/restore-item": "活动 callDesktopSession → assets.restore / manuscripts.restore / layers.restore / media.restoreRegistered；独立锁库 → changeAssetLifecycle / restoreManuscript / restoreLayer / restoreRegisteredMedia，层默认冲突单列",
     "desktop:project-center/purge-item": "asset → purgeProjectAsset，活动会话或加锁新连接；manuscript 两路均直调 purgeManuscript(allowEarly)，不经 runContract 的 clear",
-    "desktop:project-center/restore-backup": "选新目录恢复／取消；open-restored → openCopy，源库与副本分查",
+    "desktop:project-center/restore-backup": "重新校验项目、快照及目标位置。每日包或来源对齐快照仅发布到独立目录，取消不写；open-restored 核项目身份后 openCopy，不向源会话登记历史。副本写入和重开另见 tests/e2e-desktop/project-centers.spec.ts、source-alignment-p3.spec.ts",
     "app.whenReady/open": "electron/main.ts → registerIpc；openProject 新库 publishNewProject 或已有库检查及热日志恢复，sweepAttachmentTmp；openPreparedDesktopSession 每日备份或跳过；recoverProjectTranscriptions → interruptUnfinishedRuns",
     "session/sweep": "settleThenOpen 切换前 expireAndSweepAttachments，开库后及 recent 的 onOpened → sweepCurrentAttachments → sweepUnheldAttachments + sweepExpiredProjectAssets → purgeProjectAsset，未到期跳过。关窗退出及 redo 分叉 sweepClearedRedo 分查附件持有。",
     "storage:call/project": "开关路径 sqliteStoragePort 独立连接：removeEmptyRecording、replaceManuscriptAudio、putUnitRelation、setUnitParent、assignSpeakerToMixedSelection、commitRegexSplit、putTrackEntity、registerImportedSource、renameSourceRecord、linkSourceRecordMedia、saveMediaItem；项目库及 .jyd 各自提交，不经 SessionEdit。",

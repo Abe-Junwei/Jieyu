@@ -1,3 +1,4 @@
+import { tabbed } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
 import { realpathSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -9,7 +10,8 @@ import { launch, stubFolderDialog } from './project-flow.fixtures';
 async function failCenterOnce(app: ElectronApplication, action: 'restore-item' | 'purge-item') {
   await app.evaluate((main, wanted) => {
     type Handler = (event: unknown, input: { action: string }) => unknown;
-    const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }).ipcMain._invokeHandlers;
+    const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } })
+      .ipcMain._invokeHandlers;
     const channel = 'desktop:project-center';
     const original = handlers.get(channel);
     if (!original) throw new Error('Missing project center handler');
@@ -97,23 +99,32 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
       .click();
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Project details', exact: true }).click();
-    const projectInfo = page.getByRole('dialog');
+    const projectInfo = page.getByRole(tabbed ? 'region' : 'dialog', {
+      name: 'Project details',
+      exact: true,
+    });
     await expect(projectInfo.getByLabel('Name (required)', { exact: true })).toHaveValue(
       'Center A',
     );
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
-    await projectInfo.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await projectInfo
+      .getByRole('button', { name: tabbed ? 'Close' : 'Cancel', exact: true })
+      .click();
     await page
       .locator('.dashboard-current-project')
       .getByRole('button', { name: 'Center B', exact: true })
       .click();
-    await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Center B', exact: true, level: 1 }),
+    ).toBeVisible();
     await addThenDelete(page, 'Deleted from B');
     await app.close();
     app = await launch('centers-reopened', profile);
     page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
-    await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Center B', exact: true, level: 1 }),
+    ).toBeVisible();
     await page
       .locator('.dashboard-recent-section .dashboard-project-list')
       .getByRole('button', { name: 'Center A', exact: true })
@@ -154,7 +165,10 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(modal).toContainText('Project: Center B');
     await failCenterOnce(app, 'restore-item');
     await modal.getByRole('button', { name: 'Restore…', exact: true }).click();
-    const failure = page.locator('.desktop-project-center').getByRole('alert').filter({ hasText: 'The result could not be confirmed' });
+    const failure = page
+      .locator('.desktop-project-center')
+      .getByRole('alert')
+      .filter({ hasText: 'The result could not be confirmed' });
     await expect(failure).toBeVisible();
     await expect(modal).toHaveCount(0);
     await expect(b).toHaveCount(1);
@@ -167,30 +181,24 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(b).toHaveCount(0);
     expect(await activeSession(page)).toBe(session);
     expect(readFileSync(join(parent, 'Center A', 'project.sqlite'))).toEqual(aBytes);
-    await page
-      .locator('.dashboard-project-actions')
-      .getByRole('button', { name: 'Backup center', exact: true })
-      .click();
-    await expect(page.locator('.project-center-item')).toHaveCount(2);
-    const filter = page.getByRole('combobox', { name: 'Filter projects', exact: true });
-    const bKey = await filter
-      .locator('option')
-      .filter({ hasText: 'Center B' })
-      .getAttribute('value');
-    await filter.selectOption(bKey!);
-    await expect(page.locator('.project-center-item')).toHaveCount(1);
-    await capturePanelThemes(page.locator('.desktop-project-center'), 'backups-header');
+    await expect(page.getByRole('button', { name: 'Backup center', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Backups', exact: true }).click();
+    const settings = page.locator('.settings-backups');
+    await expect(settings.locator('.settings-backup')).toHaveCount(2);
+    const filter = settings.getByRole('combobox', { name: 'Filter projects', exact: true });
+    await filter.selectOption({ label: 'Center B' });
+    await expect(settings.locator('.settings-backup')).toHaveCount(1);
+    await settings.getByRole('button', { name: 'Grid', exact: true }).click();
+    await capturePanelThemes(settings, 'backups-header');
     await page.screenshot({ path: info.outputPath('global-backups-cards.png') });
-    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await settings.getByRole('button', { name: 'List', exact: true }).click();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(960, 720));
     await page.evaluate(() => {
       document.documentElement.dataset.theme = 'dark';
       document.documentElement.style.setProperty('--ui-font-scale', '1.4');
     });
-    await page
-      .locator('.project-center-item')
-      .getByRole('button', { name: 'Restore…', exact: true })
-      .click();
+    await settings.getByRole('button', { name: 'Restore as a copy', exact: true }).click();
     await expect(
       page.getByRole('dialog', { name: 'Restore this backup?', exact: true }),
     ).toContainText('Project: Center B');
@@ -232,13 +240,24 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
       if (noticeBox && actionBox)
         expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(noticeBox.y);
     }
+    await capturePanelThemes(page.locator('.project-center-copy'), 'backup-copy-result');
     await page.screenshot({ path: info.outputPath('backup-success-dark-140.png') });
     await page.getByRole('button', { name: 'Open restored copy', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
+    await expect(settings).toBeHidden();
+    await expect.poll(() => activeSession(page)).not.toBe(session);
+    const recent = () =>
+      JSON.parse(readFileSync(join(profile, 'preferences', 'recent-projects.json'), 'utf8'))
+        .entries[0].absolutePath;
+    await expect.poll(recent).toBe(realpathSync(destination));
+    await expect(
+      page.getByRole('heading', { name: 'Center B', exact: true, level: 1 }),
+    ).toBeVisible();
     await app.close();
     app = await launch('centers-copy-reopened', profile);
     page = await app.firstWindow();
-    await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Center B', exact: true, level: 1 }),
+    ).toBeVisible();
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });
@@ -277,7 +296,10 @@ test('manual purge through the recycle bin survives restart', async () => {
     await expect(confirmation).toContainText('Deleted from A');
     await failCenterOnce(app, 'purge-item');
     await confirmation.getByRole('button', { name: 'Permanently purge', exact: true }).click();
-    const failure = page.locator('.desktop-project-center').getByRole('alert').filter({ hasText: 'The result could not be confirmed' });
+    const failure = page
+      .locator('.desktop-project-center')
+      .getByRole('alert')
+      .filter({ hasText: 'The result could not be confirmed' });
     await expect(failure).toBeVisible();
     await expect(confirmation).toHaveCount(0);
     await expect(a).toHaveCount(1);

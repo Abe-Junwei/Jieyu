@@ -8,11 +8,7 @@ import type {
   ProjectCenterRequest,
 } from '../desktop/projectCenterTypes';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import {
-  readOpenProjectSession,
-  trackOpenedProjectSession,
-  retargetOpenedProject,
-} from '../desktop/openProjectSession';
+import { trackOpenedProjectSession, retargetOpenedProject } from '../desktop/openProjectSession';
 
 export function useDesktopProjectCenterController(
   host: DesktopReadHost,
@@ -23,42 +19,58 @@ export function useDesktopProjectCenterController(
   const [snapshot, setSnapshot] = useState<CenterSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [operationFailed, setOperationFailed] = useState(false);
+  const [operationError, setOperationError] = useState<'open' | 'unknown' | null>(null);
   const [filter, setFilter] = useState('');
-  const [view, setView] = useState<'cards' | 'list'>('cards');
+  const [view, setView] = useState<'cards' | 'list'>(tool === 'backups' ? 'list' : 'cards');
   const [confirm, setConfirm] = useState<{
     project: CenterProject;
     item: CenterItem;
     mode?: 'restore' | 'purge';
   } | null>(null);
   const [rejectedFolder, setRejectedFolder] = useState<string | null>(null);
-  const [copy, setCopy] = useState<{ token: string; folder: string } | null>(null);
-  const live = useRef(false);
-  const pending = useRef(false);
+  const [copy, setCopy] = useState<{
+    token: string;
+    folder: string;
+    project: CenterProject | undefined;
+    item: CenterItem | undefined;
+  } | null>(null);
+  const request = useRef({ live: false, pending: false });
   const load = async () => {
     const result = await host.projectCenter?.({ action: 'list' });
-    if (!live.current) return;
+    if (!request.current.live) return;
     if (result?.status !== 'listed') throw new Error('center unavailable');
     setSnapshot(result.snapshot);
     setFilter((value) =>
       result.snapshot.projects.some((project) => project.key === value) ? value : '',
     );
-    setCopy(result.snapshot.lastRestore ?? null);
+    const restored = result.snapshot.lastRestore;
+    const project = result.snapshot.projects.find((p) => p.key === restored?.projectKey);
+    setCopy(
+      restored
+        ? {
+            token: restored.token,
+            folder: restored.folder,
+            project,
+            item: project?.backups.find((b) => b.id === restored.backupId),
+          }
+        : null,
+    );
     setFailed(false);
     return result.snapshot;
   };
   const run = async (input?: ProjectCenterRequest) => {
-    if (pending.current) return;
-    pending.current = true;
+    if (request.current.pending) return;
+    request.current.pending = true;
     setBusy(true);
-    setOperationFailed(false);
+    setOperationError(null);
+    let committed = false;
     try {
       if (input) {
         const result = await host.projectCenter?.(input);
-        if (!live.current) return;
+        if (!request.current.live) return;
         if (!result) throw new Error('center unavailable');
         if (result.status === 'opened') {
-          const source = snapshot?.projects.find((p) => p.key === snapshot.lastRestore?.projectKey);
+          const source = copy?.project;
           if (copy && source)
             trackOpenedProjectSession({
               projectId: source.projectId,
@@ -76,7 +88,14 @@ export function useDesktopProjectCenterController(
         }
         if (result.status === 'cancelled') return;
         setRejectedFolder(null);
-        if (result.status === 'restored') setCopy(result);
+        // Keep the identity and label bound to this grant even if refreshing the list fails.
+        if (result.status === 'restored')
+          setCopy({
+            token: result.token,
+            folder: result.folder,
+            project: confirm?.project,
+            item: confirm?.item,
+          });
         if (result.status === 'done' && input.action === 'restore-item')
           setRestoredItem(confirm?.item ?? null);
         if (result.status === 'done' && result.relocatedFrom && result.relocatedTo)
@@ -87,12 +106,15 @@ export function useDesktopProjectCenterController(
             sessionId: result.affectedSessionId,
           });
         setConfirm(null);
+        committed = true;
       }
       await load();
     } catch {
-      if (live.current) {
-        if (input) {
-          setOperationFailed(true);
+      if (request.current.live) {
+        if (input?.action === 'open-restored') {
+          setOperationError('open');
+        } else if (input && !committed) {
+          setOperationError('unknown');
           setConfirm(null);
           const fresh = await load().catch(() => {
             setFailed(true);
@@ -107,19 +129,20 @@ export function useDesktopProjectCenterController(
                 (item) => item.kind === 'asset' && item.id === input.id && item.cleanupUnknown,
               )
           )
-            setOperationFailed(false);
+            setOperationError(null);
         } else setFailed(true);
       }
     } finally {
-      pending.current = false;
-      if (live.current) setBusy(false);
+      request.current.pending = false;
+      if (request.current.live) setBusy(false);
     }
   };
   useEffect(() => {
-    live.current = true;
+    const scope = request.current;
+    scope.live = true;
     void run();
     return () => {
-      live.current = false;
+      scope.live = false;
     };
     // The keyed center owns its requests; a project switch routes away.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,14 +153,18 @@ export function useDesktopProjectCenterController(
     (tool === 'recycle' ? project.deleted : project.backups).map((item) => ({ project, item })),
   );
   if (tool === 'backups')
-    items.sort((a, b) => (b.item.createdAt ?? '').localeCompare(a.item.createdAt ?? ''));
+    items.sort(
+      (a, b) =>
+        Date.parse(b.item.createdAt ?? '1970-01-01') - Date.parse(a.item.createdAt ?? '1970-01-01'),
+    );
   return {
     snapshot,
     rejectedFolder,
     restoredItem,
     busy,
     failed,
-    operationFailed,
+    operationFailed: operationError === 'unknown',
+    openFailed: operationError === 'open',
     projects,
     selected,
     items,
@@ -185,12 +212,12 @@ export function useDesktopProjectCenterController(
       );
     },
     relocate: (projectKey: string) => void run({ action: 'relocate', projectKey }),
-    openCopy: () => {
-      if (copy)
+    openCopy: (token: string, expectedSessionId: string | null) => {
+      if (request.current.live && copy?.token === token)
         void run({
           action: 'open-restored',
           token: copy.token,
-          expectedSessionId: readOpenProjectSession(),
+          expectedSessionId,
         });
     },
   };

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesktopLayerView } from './useDesktopLayerView';
 
 describe('useDesktopLayerView', () => {
@@ -41,4 +41,25 @@ describe('useDesktopLayerView', () => {
     const again = renderHook(() => useDesktopLayerView('ms-2'));
     expect(again.result.current.compact).toBe(true);
   });
+});
+
+it('folds a narrow workspace without replacing the manuscript preference', () => {
+  const query = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal('matchMedia', () => query);
+  try {
+    const { result, unmount } = renderHook(() => useDesktopLayerView('small'));
+    expect(result.current.headerFolded).toBe(true);
+    act(() => result.current.toggleHeader());
+    expect(result.current.headerFolded).toBe(false);
+    act(() => result.current.toggleHeader());
+    expect(localStorage.getItem('jieyu.desktop.layerHeaderFolded.small')).toBeNull();
+    act(() => {
+      query.matches = false;
+      query.dispatchEvent(new Event('change'));
+    });
+    expect(result.current.headerFolded).toBe(false);
+    unmount();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

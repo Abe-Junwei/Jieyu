@@ -68,7 +68,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         endMs: 12000,
         text: 'Scroll target',
       });
-      const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(page, session, 'units.list', { layerId: layer.id });
+      const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(
+        page,
+        session,
+        'units.list',
+        { layerId: layer.id },
+      );
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
@@ -100,6 +105,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .toBeGreaterThan(0.2);
         return;
       }
+      const factor = locale === 'zh-CN' ? 1.02 : 1;
       const status = () => page.getByTestId('desktop-wave-scroll-status');
       const wave = () => page.getByTestId('desktop-waveform');
       const scroll = () => wave().locator('[part="scroll"]');
@@ -115,8 +121,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if (!checkedMenu) {
           const options = menu().getByRole('menu');
           const row = options.getByRole('menuitemradio').first();
-          await expect(row).toHaveCSS('height', '32px');
-          await expect(row).toHaveCSS('font-size', '14px');
+          await expect(row).toHaveCSS('height', Math.round(32 * factor) + 'px');
+          await expect(row).toHaveCSS(
+            'font-size',
+            (14 * factor).toFixed(2).replace(/\.00$/, '') + 'px',
+          );
           await capturePanelThemes(options, 'wave-scroll-menu');
           checkedMenu = true;
         }
@@ -144,8 +153,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         expect(geometry.top).toBeCloseTo(8, 0);
         expect(geometry.right).toBeCloseTo(12, 0);
-        expect(geometry.width).toBe(28);
-        expect(geometry.height).toBe(28);
+        expect(geometry.width).toBe(Math.round(28 * factor));
+        expect(geometry.height).toBe(Math.round(28 * factor));
         expect(geometry.background).not.toBe('rgba(0, 0, 0, 0)');
         const label = menu().locator('summary .desktop-tx-wave-control-value');
         if (await label.count()) {
@@ -288,7 +297,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await frames(10);
         await expect(status()).toContainText(/Suspended|已暂挂/);
         expect((await sample()).left).toBeCloseTo(suspended, 0);
-        await expect.poll(() => audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(timeBefore);
+        await expect
+          .poll(() => audio().evaluate((a: HTMLAudioElement) => a.currentTime))
+          .toBeGreaterThan(timeBefore);
       }
       await frames(310);
       expect((await sample()).left).toBeCloseTo(suspended, 0);
@@ -415,7 +426,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .locator('summary')
             .evaluate((n) => n.getBoundingClientRect().width),
         )
-        .toBe(32);
+        .toBe(Math.round(32 * factor));
       await choose('page');
       await assertReturnPlacement();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-folded.png`) });
@@ -508,11 +519,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const target = page.locator(`[data-wave-unit="${before[0]!.id}"]`).first();
       await target.dblclick({ position: { x: 15, y: 60 } });
       await expect(status()).toContainText(/Suspended|已暂挂/);
-      await expect.poll(async () => {
-        const unit = await target.boundingBox();
-        const viewport = await scroll().boundingBox();
-        return unit && viewport ? unit.width / viewport.width : 0;
-      }).toBeCloseTo(0.7, 1);
+      await expect
+        .poll(async () => {
+          const unit = await target.boundingBox();
+          const viewport = await scroll().boundingBox();
+          return unit && viewport ? unit.width / viewport.width : 0;
+        })
+        .toBeCloseTo(0.7, 1);
       // The fit may still be settling; measure only once the offset stops changing.
       let fitted = (await sample()).left;
       await expect
@@ -535,19 +548,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
       await expect(play()).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`wave-fit-${locale}.png`) });
-      await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
-      await page.getByRole('tab', { name: /^(Playback|播放)$/ }).click();
-      const row = page.locator('.settings-row').filter({ hasText: /Playback scrolling|播放滚屏/ });
-      await row.getByRole('button', { name: /^(Off|关闭)$/ }).click();
+      await choose('off');
       await expect
         .poll(() =>
           page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode')),
         )
         .toBe('off');
-      await page
-        .getByRole('dialog', { name: /^(Settings|设置)$/ })
-        .locator('[data-dialog-close="true"]')
-        .click();
       expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(before);
       await app.close();
       app = await launch('waveform-scroll-reopen', userData, undefined, undefined, locale);

@@ -5,6 +5,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
+  renameSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -12,15 +14,27 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { openProject } from './openProject';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { ProjectCenterHost, centerProjectKey } from '../../desktop/projectCenterHost';
+import { RecentProjectsStore } from '../../desktop/skeleton/recentProjects';
+import { projectBackupDir } from '../../desktop/skeleton/userDataLayout';
+import { getProjectIdentity } from './projectIdentity';
+import { saveDailyProjectBackup } from './dailyBackup';
+import {
+  openPreparedDesktopSession,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import type { Manuscript } from './manuscripts';
 import type { SourceAlignment, SourceAlignmentPreview } from './manuscriptSourceAlignment';
 import {
   acquireBackupReadLease,
+  isBackupReadLeased,
   createSourceAlignmentBackup,
   listSourceAlignmentBackups,
   restoreSourceAlignmentBackup,
@@ -54,26 +68,29 @@ function makeTempDir(prefix: string): string {
   return dir;
 }
 
-function setupDeletableAlignment() {
+function setupDeletableAlignment(managed = false) {
   vi.stubEnv(FLAG, '1');
-  const folder = makeTempDir('jieyu-align-backup-proj-');
+  const folder = realpathSync(makeTempDir('jieyu-align-backup-proj-'));
   const backupDir = makeTempDir('jieyu-align-backup-root-');
   const sessionId = openDesktopSession(folder, [folder]).sessionId;
   const { db } = requireDesktopSession(sessionId);
 
   const addAudio = (name: string, duration: number) => {
     const bytes = `${name}-${duration}`;
-    writeFileSync(join(folder, name), bytes);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const relpath = managed ? `media/${sha256}.wav` : name;
+    if (managed) mkdirSync(join(folder, 'media'), { recursive: true });
+    writeFileSync(join(folder, relpath), bytes);
     const media = call<{ id: string }>(sessionId, 'media.create', {
-      relpath: name,
+      relpath,
       filename: name,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256,
       duration,
     });
     const asset = db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
       id: string;
     };
-    return { mediaId: media.id, assetId: asset.id };
+    return { mediaId: media.id, assetId: asset.id, relpath };
   };
 
   const orig = addAudio('orig.wav', 20);
@@ -603,4 +620,136 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
       reopened.close();
     }
   });
+});
+
+it('restores both types without a live session after relocation and keeps verified media and pending data', async () => {
+  const f = setupDeletableAlignment(true);
+  declareFixtureRoles(f.db);
+  const folder = realpathSync(f.folder);
+  const root = realpathSync(f.backupDir);
+  const backupDir = projectBackupDir(root, folder);
+  const projectId = getProjectIdentity(f.db)!.id;
+  const entry = {
+    projectId,
+    absolutePath: folder,
+    displayTitle: { und: 'Test' },
+    lastOpenedAt: new Date().toISOString(),
+  };
+  await new RecentProjectsStore(root).registry().remember(entry);
+  const operationId = 'alignment-backup';
+  await completeSourceAlignmentWithBackup({
+    sessionId: f.sessionId,
+    backupDir,
+    operationId,
+    manuscriptId: f.manuscript.id,
+    alignmentId: f.align.id,
+    expectedRevision: 0,
+    confirmedDigest: f.preview.previewDigest,
+  });
+  const daily = saveDailyProjectBackup({ db: f.db, folder, backupDir });
+  const dailyBytes = readFileSync(daily);
+  resetDesktopSessions();
+  const moved = join(root, 'moved');
+  renameSync(folder, moved);
+  const original = readFileSync(join(moved, 'project.sqlite'));
+  const pool = sourceAlignmentBackupPoolDir(backupDir);
+  const source = join(pool, operationId);
+  const manifestFile = join(source, 'manifest.json');
+  const manifest = readFileSync(manifestFile, 'utf8');
+  const backupDb = readFileSync(join(source, 'project', 'project.sqlite'));
+  let choice: string | null = moved;
+  let onPick = () => {};
+  const host = new ProjectCenterHost(
+    root,
+    async () => {
+      onPick();
+      return choice;
+    },
+    async (folder) => openPreparedDesktopSession(folder, [folder]),
+  );
+  const list = async () => {
+    const result = await host.run(1, { action: 'list' });
+    if (result.status !== 'listed') throw new Error('missing snapshot');
+    return result.snapshot.projects[0]!;
+  };
+  expect((await list()).status).toBe('missing');
+  await host.run(1, { action: 'relocate', projectKey: centerProjectKey(entry) });
+  const project = await list();
+  expect(project.backupStatus).toBe('ready');
+  expect(project.backups).toHaveLength(2);
+  const alignment = project.backups.find((item) => item.backupType === 'source-alignment')!;
+  expect(alignment.backupLocation).toBe(source);
+  const request = { action: 'restore-backup', projectKey: project.key, backupId: alignment.id };
+  choice = null;
+  expect(await host.run(1, request)).toEqual({ status: 'cancelled' });
+  choice = moved;
+  expect(await host.run(1, request)).toMatchObject({ status: 'rejected' });
+  choice = join(backupDir, 'inside');
+  mkdirSync(choice);
+  await expect(host.run(1, request)).rejects.toThrow('overlaps');
+  choice = join(root, 'copy');
+  mkdirSync(choice);
+  onPick = () =>
+    writeFileSync(manifestFile, JSON.stringify({ ...JSON.parse(manifest), backupKey: 'wrong' }));
+  await expect(host.run(1, request)).rejects.toThrow('identity changed');
+  expect(readdirSync(choice)).toEqual([]);
+  expect(await list()).toMatchObject({
+    backupStatus: 'failed',
+    backups: [{ backupType: 'daily' }],
+  });
+  writeFileSync(manifestFile, JSON.stringify({ ...JSON.parse(manifest), projectId: 'another' }));
+  expect(await list()).toMatchObject({
+    backupStatus: 'failed',
+    backups: [{ backupType: 'daily' }],
+  });
+  writeFileSync(manifestFile, manifest);
+  onPick = () => {};
+  const otherPath = join(root, 'other-project');
+  const nested = join(otherPath, 'empty');
+  mkdirSync(nested, { recursive: true });
+  await new RecentProjectsStore(root)
+    .registry()
+    .remember({ ...entry, projectId: 'other', absolutePath: otherPath });
+  choice = nested;
+  await expect(host.run(1, request)).rejects.toThrow('overlaps');
+  expect(readdirSync(nested)).toEqual([]);
+  choice = join(root, 'copy');
+  const actualFs = await vi.importActual<typeof import('node:fs')>('node:fs');
+  vi.mocked(createWriteStream).mockImplementationOnce((path, options) => {
+    expect(isBackupReadLeased(pool, operationId)).toBe(true);
+    return actualFs.createWriteStream(path, options);
+  });
+  for (const backup of [alignment, project.backups.find((item) => item.backupType === 'daily')!]) {
+    if (backup.backupType === 'daily') {
+      choice = join(root, 'daily');
+      mkdirSync(choice);
+    }
+    const result = await host.run(1, { ...request, backupId: backup.id });
+    if (result.status !== 'restored') throw new Error('restore failed');
+    expect(isBackupReadLeased(pool, operationId)).toBe(false);
+    const opened = await host.run(1, {
+      action: 'open-restored',
+      token: result.token,
+      expectedSessionId: null,
+    });
+    expect(opened.status).toBe('opened');
+    resetDesktopSessions();
+    const reopened = openProject(choice);
+    try {
+      expect(getProjectIdentity(reopened.db)?.id).toBe(projectId);
+      const before = backup === alignment;
+      expect(
+        reopened.db.prepare('SELECT COUNT(*) AS n FROM manuscript_source_alignments').get(),
+      ).toEqual({ n: before ? 1 : 0 });
+      expect(reopened.db.prepare('SELECT id FROM units WHERE id=?').get(f.removed.id)).toEqual(
+        before ? { id: f.removed.id } : undefined,
+      );
+      expect(readFileSync(join(choice, f.orig.relpath), 'utf8')).toBe('orig.wav-20');
+    } finally {
+      reopened.close();
+    }
+  }
+  expect(readFileSync(join(moved, 'project.sqlite')).equals(original)).toBe(true);
+  expect(readFileSync(join(source, 'project', 'project.sqlite')).equals(backupDb)).toBe(true);
+  expect(readFileSync(daily).equals(dailyBytes)).toBe(true);
 });

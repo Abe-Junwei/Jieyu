@@ -67,9 +67,13 @@ export function saveDailyProjectBackup(input: {
   return target;
 }
 
-export function listDailyBackupDays(backupDir: string, expectedProjectId?: string): string[] {
+export function listDailyBackupDays(
+  backupDir: string,
+  expectedProjectId?: string,
+  onFailure?: () => void,
+): string[] {
   if (!existsSync(backupDir)) return [];
-  return backupDayFiles(formatBackupRoot(backupDir), expectedProjectId)
+  return backupDayFiles(formatBackupRoot(backupDir), expectedProjectId, onFailure)
     .map((name) => DAY_FILE.exec(name)?.[1])
     .filter((day): day is string => day !== undefined)
     .sort((left, right) => right.localeCompare(left))
@@ -81,11 +85,18 @@ export function restoreDailyBackup(input: {
   day: string;
   destination: string;
   expectedProjectId?: string;
+  expectedCreatedAt?: string | null;
 }): void {
   if (!DAY_FILE.test(`${input.day}.jym`)) throw new Error('backup day is invalid');
   const file = path.join(formatBackupRoot(input.backupDir), `${input.day}.jym`);
   if (!existsSync(file)) throw new Error('backup file is missing');
+  if (!lstatSync(file).isFile()) throw new Error('backup file is invalid');
   const bytes = readFileSync(file);
+  if (
+    input.expectedCreatedAt !== undefined &&
+    desktopBackupCreatedAt(bytes) !== input.expectedCreatedAt
+  )
+    throw new Error('backup changed');
   if (
     input.expectedProjectId !== undefined &&
     !isCurrentDesktopBackup(bytes, input.expectedProjectId)
@@ -101,13 +112,28 @@ function formatBackupRoot(base: string): string {
   return root;
 }
 
-function backupDayFiles(backupRoot: string, expectedProjectId?: string): string[] {
+function backupDayFiles(
+  backupRoot: string,
+  expectedProjectId?: string,
+  onFailure?: () => void,
+): string[] {
   if (!existsSync(backupRoot)) return [];
   return readdirSync(backupRoot)
-    .filter((name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile())
-    .filter((name) =>
-      isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name)), expectedProjectId),
-    )
+    .filter((name) => {
+      if (!DAY_FILE.test(name)) return false;
+      try {
+        const file = path.join(backupRoot, name);
+        if (lstatSync(file).isFile()) {
+          const bytes = readFileSync(file);
+          if (isCurrentDesktopBackup(bytes, expectedProjectId)) return true;
+          if (expectedProjectId !== undefined && isCurrentDesktopBackup(bytes)) return false;
+        }
+      } catch (error) {
+        if (!onFailure) throw error;
+      }
+      onFailure?.();
+      return false;
+    })
     .sort();
 }
 

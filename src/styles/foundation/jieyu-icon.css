@@ -2,8 +2,8 @@
    其余默认 --jieyu-icon-size-md 16px。线宽固定 1.75，不随悬停或选中变化。 */
 @layer components {
   :root {
-    --jieyu-icon-size-md: 16px;
-    --jieyu-icon-size-lg: 20px;
+    --jieyu-icon-size-md: var(--control-16);
+    --jieyu-icon-size-lg: var(--control-20);
   }
 
   svg.jieyu-icon.jieyu-icon {

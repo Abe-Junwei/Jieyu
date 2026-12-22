@@ -34,9 +34,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     cpSync(seed, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
     const profile = join(root, 'profile');
-    const app = await launch('source-alignment-p3', profile, undefined, undefined, locale);
+    let app = await launch('source-alignment-p3', profile, undefined, undefined, locale);
     try {
-      const page: Page = await app.firstWindow();
+      let page: Page = await app.firstWindow();
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
@@ -139,19 +139,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const destination = join(root, 'restored');
       mkdirSync(destination);
       await stubFolderDialog(app, destination);
-      const restored = await page.evaluate(
-        (input) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop
-            .restoreSourceAlignmentBackup!(input.session, input.operationId),
-        { session, operationId: 'p3-complete' },
-      );
-      expect('folder' in restored).toBe(true);
-      const reopened = await page.evaluate(
-        (s) =>
-          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop.openRestoredBackup!(
-            s,
-          ),
-        session,
+      await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
+      await page.getByRole('tab', { name: /^(Backups|备份)$/ }).click();
+      await page
+        .getByRole('combobox', { name: /^(Filter backup types|筛选备份类型)$/ })
+        .selectOption('source-alignment');
+      await page.getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ }).click();
+      const confirm = page.getByRole('dialog', {
+        name: /^(Restore this backup\?|恢复这份备份？)$/,
+      });
+      await expect(confirm).toContainText('p3-complete');
+      await confirm.getByRole('button', { name: /^(Choose empty folder…|选择空文件夹…)$/ }).click();
+      await expect(page.locator('.project-center-copy')).toContainText('restored');
+      expect(await desktopCall(page, session, 'units.get', { id: doomed.id })).toBeNull();
+      await page.getByRole('button', { name: /^(Open restored copy|打开恢复的副本)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('.dashboard-current-project')).toContainText('restored');
+      await app.close();
+      app = await launch('source-alignment-p3-reopened', profile, undefined, undefined, locale);
+      page = await app.firstWindow();
+      await expect(page.locator('.dashboard-current-project')).toBeVisible();
+      const reopened = await page.evaluate(() =>
+        (
+          window as unknown as {
+            jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> };
+          }
+        ).jieyuDesktop.restoreStartupProject(),
       );
       const restoredAlignment = await desktopCall<SourceAlignment | null>(
         page,

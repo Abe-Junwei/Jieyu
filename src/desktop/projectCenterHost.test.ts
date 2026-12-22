@@ -1,4 +1,5 @@
 import {
+  readdirSync,
   realpathSync,
   mkdtempSync,
   readFileSync,
@@ -270,6 +271,11 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
   });
   expect(readFileSync(join(occupied, 'keep.sqlite')).equals(original)).toBe(true);
   expect((await x.snapshot()).lastRestore).toBeUndefined();
+  const nested = join(x.entries[0]!.absolutePath, 'empty');
+  mkdirSync(nested);
+  x.choose(nested);
+  await expect(x.host.run(1, request)).rejects.toThrow('overlaps project');
+  expect(readdirSync(nested)).toEqual([]);
   const empty = join(x.root, 'corrected');
   mkdirSync(empty);
   x.choose(empty);
@@ -359,4 +365,37 @@ it('requires fresh confirmation after restore and re-delete, then allows immedia
   expect(latest.version).not.toEqual(original.version);
   await x.host.run(1, { ...purge, version: latest.version });
   expect(await current()).toBeUndefined();
+});
+
+it('blocks duplicate restores during the chooser and preserves the opening grant if the copy changes identity', async () => {
+  const x = await setup();
+  const a = x.entries[0]!;
+  const b = x.entries[1]!;
+  const projectKey = centerProjectKey(a);
+  const backupId = (await x.snapshot()).projects.find((p) => p.key === projectKey)!.backups[0]!.id;
+  const request = { action: 'restore-backup', projectKey, backupId };
+  const destination = join(x.root, 'copy');
+  mkdirSync(destination);
+  let picks = 0;
+  const host = new ProjectCenterHost(
+    x.profile,
+    async () => {
+      picks++;
+      if (picks === 1) await expect(host.run(1, request)).rejects.toThrow('already in progress');
+      return destination;
+    },
+    async (folder, expected) => openPreparedDesktopSession(folder, [folder], undefined, expected),
+  );
+  const restored = await host.run(1, request);
+  expect(picks).toBe(1);
+  if (restored.status !== 'restored') throw new Error('copy missing');
+  const open = { action: 'open-restored', token: restored.token, expectedSessionId: null };
+  const target = join(destination, 'project.sqlite');
+  renameSync(target, target + '.original');
+  copyFileSync(join(b.absolutePath, 'project.sqlite'), target);
+  await expect(host.run(1, open)).rejects.toThrow('identity changed');
+  expect(liveDesktopSession()).toBeNull();
+  renameSync(target + '.original', target);
+  expect(await host.run(1, open)).toMatchObject({ status: 'opened' });
+  await expect(host.run(1, open)).rejects.toThrow('not granted');
 });

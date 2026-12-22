@@ -226,7 +226,7 @@ components:
 
 ### 桌面全局缩放与设置整合
 
-2026-12-22 用户确认全局协同缩放、设置三分类和备份归并方向。以下为目标尺寸规则。前文 14–18、07 和首页备份中心记录既有运行态；组合布局待审，未交付代码。固定像素说明以 100% 为基准。保留页面特定的动作顺序、密度和语义。
+2026-12-22 用户确认全局协同缩放、设置三分类和备份归并方向。以下为目标尺寸规则。前文 14–18、07 和首页备份中心记录既有运行态；组合布局已确认，窄窗将词典、语料库、分析收进左轨“更多”。固定像素说明以 100% 为基准。保留页面特定的动作顺序、密度和语义。
 
 [尺寸明暗对照](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=0:1&node-id=423:13496) · [四档控件](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=423:13362) · [控件状态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=11:29132&node-id=423:103987) · [整合规格与任务](../../docs/execution/specs/desktop-settings-scale/design.md)
 

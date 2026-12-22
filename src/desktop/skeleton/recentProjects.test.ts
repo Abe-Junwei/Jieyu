@@ -136,6 +136,12 @@ it('canonicalizes aliases to the same location without merging independent copie
   await fs.symlink(a, alias, 'junction');
   await store.remember(entry(a));
   await store.remember(entry(alias));
+  const registry = store.registry();
+  await registry.remember(entry(alias));
+  await registry.remember(entry(await fs.realpath(a)));
+  expect((await registry.list())[0]?.backupPaths).toEqual(
+    expect.arrayContaining([alias, await fs.realpath(a)]),
+  );
   expect(await store.list()).toHaveLength(1);
   expect((await store.list())[0]?.absolutePath).toBe(await fs.realpath(a));
 });

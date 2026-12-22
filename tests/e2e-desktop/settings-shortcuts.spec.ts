@@ -26,12 +26,20 @@ test('settings shortcuts save, reopen, restart and reset the effective binding',
     await expect(recordingInput).toBeFocused();
     await expect(recordingInput).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
     await capturePanelThemes(editor, 'shortcut-recorder');
-    expect(await editor.evaluate((dialog) => {
-      const title = dialog.querySelector('.dialog-shell__title')!.getBoundingClientRect();
-      const current = dialog.querySelector('.pnl-shortcut-recorder-dialog__current')!.getBoundingClientRect();
-      const next = dialog.querySelector('.pnl-shortcut-recorder-dialog__input')!.getBoundingClientRect();
-      return [current.top - title.bottom, next.top - current.bottom].map(value => Math.round(value));
-    })).toEqual([16, 12]);
+    expect(
+      await editor.evaluate((dialog) => {
+        const title = dialog.querySelector('.dialog-shell__title')!.getBoundingClientRect();
+        const current = dialog
+          .querySelector('.pnl-shortcut-recorder-dialog__current')!
+          .getBoundingClientRect();
+        const next = dialog
+          .querySelector('.pnl-shortcut-recorder-dialog__input')!
+          .getBoundingClientRect();
+        return [current.top - title.bottom, next.top - current.bottom].map((value) =>
+          Math.round(value),
+        );
+      }),
+    ).toEqual([16, 12]);
     await editor.getByLabel('New shortcut', { exact: true }).press('p');
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(editor).toBeHidden();
@@ -94,7 +102,10 @@ test('settings shortcuts search, cancel and reject conflicting bindings', async 
     editor = page.getByRole('dialog', { name: 'Change shortcut: Play this segment', exact: true });
     await editor.getByLabel('New shortcut', { exact: true }).press('p');
     await expect(editor.getByText(/Already used by/)).toBeVisible();
-    await expect(editor.getByLabel('New shortcut', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(editor.getByLabel('New shortcut', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     await capturePanelThemes(editor, 'shortcut-recorder-conflict');
     await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
     await editor.getByLabel('New shortcut', { exact: true }).press('Escape');
@@ -133,8 +144,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const settings = page.locator('.pnl-desktop-settings-dialog');
       await capturePanelThemes(settings, 'settings-shortcuts');
       await expect
-        .poll(() => settings.evaluate((element) => element.getBoundingClientRect().width))
-        .toBe(720);
+        .poll(() =>
+          settings.evaluate((element) => Math.round(element.getBoundingClientRect().width)),
+        )
+        .toBe(
+          await page.evaluate(() =>
+            Math.round(
+              720 +
+                480 *
+                  (Math.max(
+                    1,
+                    Number(document.documentElement.style.getPropertyValue('--ui-font-scale')),
+                  ) -
+                    1),
+            ),
+          ),
+        );
       await expect(
         settings.getByText(
           /^(全部操作|All actions|已修改 ?\d+|Modified ?\d+|恢复全部默认|Reset all)$/,
@@ -151,7 +176,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       // desktop-selector-locale: appearance navigation must follow the selected UI locale.
       await page
-        .getByRole('tab', { name: locale === 'zh-CN' ? '外观' : 'Appearance', exact: true })
+        .getByRole('tab', { name: locale === 'zh-CN' ? '界面' : 'Interface', exact: true })
         .click();
       await capturePanelThemes(settings, 'settings-appearance');
       // desktop-selector-locale: theme selection must follow the selected UI locale.
@@ -172,7 +197,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         scale: 'css',
       });
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
-        await page.getByRole('tab', { name: /^(Language|语言)$/ }).click();
+        await page.getByRole('tab', { name: /^(Interface|界面)$/ }).click();
         await capturePanelThemes(settings, 'settings-language');
       }
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(800, 600));

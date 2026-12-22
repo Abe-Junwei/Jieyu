@@ -114,7 +114,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1, 4px);
-  min-height: 24px;
+  min-height: var(--control-24);
   padding: 2px 8px;
   border: 1px solid color-mix(in srgb, var(--border-soft) 88%, transparent);
   border-radius: var(--radius-pill);
@@ -149,7 +149,7 @@
   justify-content: center;
   gap: var(--space-1-5, 6px);
   min-height: var(--btn-h-md);
-  padding: var(--space-1-5, 6px) var(--space-3, 10px);
+  padding: var(--control-6) var(--control-12);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-header) 74%, transparent);
@@ -505,9 +505,9 @@ button.panel-button:is(.panel-button--subtle, .panel-button--danger-subtle) {
   justify-content: center;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
+  min-height: var(--control-32);
   height: auto;
-  padding: 6px 12px;
+  padding: var(--control-6) var(--control-12);
   border: none;
   border-radius: var(--radius-sm);
   background: var(--action-subtle);
@@ -521,8 +521,8 @@ button.panel-button.panel-button--danger-subtle {
   color: var(--state-danger-text);
 }
 button.panel-button:is(.panel-button--subtle, .panel-button--danger-subtle).panel-button--compact {
-  min-height: 28px;
-  padding: 4px 8px;
+  min-height: var(--control-28);
+  padding: var(--control-4) var(--control-8);
 }
 button.panel-button.panel-button--subtle:is(:hover, :focus-visible):not(:disabled) {
   background: var(--action-subtle-hover);
