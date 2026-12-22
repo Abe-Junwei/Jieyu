@@ -1,3 +1,4 @@
+import { PAYLOAD_VALIDATION_SQL } from './projectPayloadValidation';
 import { checkPeoplePayload } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
@@ -26,7 +27,7 @@ export function assertCurrentProjectPayload(
   const db = new Database(':memory:');
   try {
     db.exec('PRAGMA foreign_keys=ON');
-    db.exec(DESKTOP_PROJECT_SCHEMA_SQL);
+    db.exec(DESKTOP_PROJECT_SCHEMA_SQL + PAYLOAD_VALIDATION_SQL);
     insertProjectPayload(db, tables, files);
   } finally {
     db.close();

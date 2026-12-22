@@ -4161,6 +4161,10 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call"]
     },
+    "src/db/desktop/projectExchangePayload.ts#assertCurrentProjectPayload|sql:exec:c6424f1b0717": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
     "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.restoreTextRevision|sql:prepare:38e7f8091d13": {
       "count": 1,
       "cases": ["exchange.importFile|annotation|desktop:call"]
