@@ -1,3 +1,4 @@
+import { openRailRoute } from './desktop-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -147,7 +148,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
       layerId: ipa.id,
       text: '独立核对',
     });
-    await reopened.getByRole('link', { name: /^(Lexicon|词典)$/ }).click();
+    await openRailRoute(reopened, 'lexicon');
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await expandContextPane(reopened);

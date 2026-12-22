@@ -2012,6 +2012,7 @@ export const DICT_KEYS = [
   'app.desktopRead.layoutUnsaved',
   'app.desktopRead.interfaceTab',
   'app.desktopRead.fontPreview',
+  'app.desktopRead.simplifiedChinese',
   'app.desktopRead.languageFailed',
   'app.desktopRead.backupTab',
   'app.desktopRead.backupPreOpTitle',

@@ -1,3 +1,4 @@
+import { useDesignScale, openRailRoute } from './desktop-layout';
 import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
@@ -1685,7 +1686,7 @@ test('opens the actual attachment image from the desktop lexicon', async () => {
         operationId: 'flow-image',
       });
     }, session);
-    await page.locator('a[href="/lexicon"]').first().click();
+    await openRailRoute(page, 'lexicon');
     await page.getByRole('button', { name: 'image-entry', exact: true }).click();
     await page.getByRole('button', { name: /^(Open attachment|打开附件)$/ }).click();
     const image = page.getByRole('img', { name: 'pixel.png' });
@@ -3176,6 +3177,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
       const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'metadata-translation', name: { und: 'Translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }] });
       await open1b4(page);
+      await useDesignScale(page);
       await waitForAudio(page);
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       const selected = ids.map(id => card(id));
@@ -3454,6 +3456,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     });
 
     await open1b4(page);
+    await useDesignScale(page);
     await waitForAudio(page);
     const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
     // Settle auto-collapse before deriving waveform coordinates from card positions.
@@ -3994,6 +3997,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await rememberChosenSession(app);
     await page.getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    await useDesignScale(page);
     const sessionId = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, sessionId);
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
@@ -5682,6 +5686,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           content: { und: 'Translation text note' },
         });
         await open1b4(page);
+        await useDesignScale(page);
         await page.keyboard.press('ControlOrMeta+f');
         const context = page.locator('.desktop-tx-context');
         const section = context.locator('[data-section="segments"]');

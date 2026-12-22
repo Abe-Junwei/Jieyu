@@ -1,3 +1,4 @@
+import { useDesignScale } from './desktop-layout';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -53,6 +54,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
       await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await useDesignScale(page);
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/, exact: true })).toBeEnabled();

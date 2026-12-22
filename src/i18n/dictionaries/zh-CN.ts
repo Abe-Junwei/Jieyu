@@ -2085,6 +2085,7 @@ export const zhCNDictionary = {
   'app.desktopRead.layoutUnsaved': '布局偏好未保存。',
   'app.desktopRead.interfaceTab': '界面',
   'app.desktopRead.fontPreview': '预览',
+  'app.desktopRead.simplifiedChinese': '简体中文',
   'app.desktopRead.languageFailed': '未能保存语言偏好。',
   'app.desktopRead.backupTab': '备份',
   'app.desktopRead.backupEmpty': '还没有每日备份',

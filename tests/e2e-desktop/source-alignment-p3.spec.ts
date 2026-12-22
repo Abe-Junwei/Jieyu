@@ -1,5 +1,5 @@
 import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,7 @@ import {
   launch,
   desktopCall,
   stubFolderDialog,
+  restoreStartupSession,
   rememberChosenSession,
   chosenSessionId,
 } from './project-flow.fixtures';
@@ -148,28 +149,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await desktopCall(page, session, 'units.get', { id: doomed.id })).toBeNull();
       await page.getByRole('button', { name: /^(Open restored copy|打开恢复的副本)$/ }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(page.locator('.dashboard-current-project')).toContainText('restored');
+      const checkCopy = async () => {
+        const active = await restoreStartupSession(page);
+        expect(existsSync(join(destination, '.jieyu.lock'))).toBe(true);
+        if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+          await expect(page.locator('.dashboard-current-project')).toContainText('restored');
+        }
+        expect(await desktopCall<Unit>(page, active, 'units.get', { id: doomed.id })).toMatchObject({
+          text: 'doomed',
+        });
+        return active;
+      };
+      expect(await checkCopy()).not.toBe(session);
       await app.close();
       app = await launch('source-alignment-p3-reopened', profile, undefined, undefined, locale);
       page = await app.firstWindow();
-      await expect(page.locator('.dashboard-current-project')).toBeVisible();
-      const reopened = await page.evaluate(() =>
-        (
-          window as unknown as {
-            jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> };
-          }
-        ).jieyuDesktop.restoreStartupProject(),
-      );
+      const reopened = await checkCopy();
       const restoredAlignment = await desktopCall<SourceAlignment | null>(
         page,
-        reopened.sessionId,
+        reopened,
         'manuscripts.readSourceAlignment',
         { manuscriptId: manuscript.id },
       );
       expect(restoredAlignment).toMatchObject({ id: pending.id, offsetMs: -100 });
-      expect(
-        await desktopCall<Unit>(page, reopened.sessionId, 'units.get', { id: doomed.id }),
-      ).toMatchObject({ text: 'doomed' });
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

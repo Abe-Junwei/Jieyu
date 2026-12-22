@@ -1,3 +1,4 @@
+import { useDesignScale } from './desktop-layout';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -194,6 +195,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: openFolder }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const sessionId = await chosenSessionId(app);
+      await useDesignScale(page);
       const { layerId } = await clipLayer(page, sessionId);
       const units = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
       const target = units.find((unit) => unit.text === 'two') ?? units[0];

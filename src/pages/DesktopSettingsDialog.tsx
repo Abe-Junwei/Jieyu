@@ -102,8 +102,10 @@ export function DesktopSettingsDialog(props: {
                   value={props.locale}
                   onChange={(event) => void changeLanguage(event.currentTarget.value as Locale)}
                 >
-                  <option value="zh-CN">简体中文</option>
-                  <option value="en-US">English</option>
+                  <option value="zh-CN">
+                    {t(props.locale, 'app.desktopRead.simplifiedChinese')}
+                  </option>
+                  <option value="en-US">{msg.localeEnglish}</option>
                 </select>
               </label>
               {failed && (

@@ -470,7 +470,7 @@
   {
     "scope": "qing-bridge",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:03:10.984Z",
+    "capturedAt": "2026-12-22T03:47:49.554Z",
     "light": {
       "image": "05e751a8c4e575ab",
       "focused": 3
@@ -480,7 +480,7 @@
       "focused": 3
     },
     "files": {
-      "src/pages/DesktopCatalogPage.tsx": "962a9a93356b84aa"
+      "src/pages/DesktopCatalogPage.tsx": "37ba537c0aae52af"
     },
     "keyboard": "独立目录沿用导航控件焦点，图像不进入 Tab 顺序。",
     "error": "目录读取失败不显示无规则插画。",
@@ -488,7 +488,7 @@
       {
         "scope": "ink-bridge",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:10.721Z",
+        "capturedAt": "2026-12-22T03:47:49.295Z",
         "light": {
           "image": "35e66e4146f9745b",
           "focused": 3
@@ -650,8 +650,40 @@
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopAnalysisPage.tsx": "583a376c18560ea6",
       "src/styles/pages/desktop-project-read.css": "3971a2e47f2ef4b1"
+    },
+    "keyboard": "分析页面的导航控件保留焦点。",
+    "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。",
+    "related": [
+      {
+        "scope": "ink-analysis",
+        "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+        "capturedAt": "2026-12-21T11:03:09.349Z",
+        "light": {
+          "image": "251f998d38846aea",
+          "focused": 5
+        },
+        "dark": {
+          "image": "5c29a2444ff9857d",
+          "focused": 5
+        }
+      }
+    ]
+  },
+  {
+    "scope": "qing-analysis",
+    "spec": "tests/e2e-desktop/qing-empty.spec.ts",
+    "capturedAt": "2026-12-21T11:03:09.663Z",
+    "light": {
+      "image": "a140ac9d24b0cca9",
+      "focused": 5
+    },
+    "dark": {
+      "image": "f25cd5e2680d0596",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopAnalysisPage.tsx": "583a376c18560ea6"
     },
     "keyboard": "分析页面的导航控件保留焦点。",
     "error": "加载失败时原提示优先，未打开时保留打开文件夹链接。",
@@ -723,13 +755,13 @@
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T20:02:35.037Z",
+    "capturedAt": "2026-12-22T03:47:50.912Z",
     "light": {
-      "image": "df20f48b42c25872",
+      "image": "81e743ba25c3e0cf",
       "focused": 8
     },
     "dark": {
-      "image": "345b61b9b999cb5f",
+      "image": "728c227c5caaa1ae",
       "focused": 8
     },
     "files": {
@@ -872,7 +904,7 @@
       {
         "scope": "ink-transcription",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:11.570Z",
+        "capturedAt": "2026-12-22T03:47:50.663Z",
         "light": {
           "image": "ebf75213381168a2",
           "focused": 8
@@ -1030,28 +1062,7 @@
         },
         "result": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。"
       }
-    ],
-    "exceptions": {
-      "2adff3e33c46564a": "层列表原位重命名沿用输入框变量，行高对齐所在层操作。",
-      "44b3a6a315199227": "播放栏音量滑轨保留实时渐变，命中高度与播放键同步缩放。",
-      "ee5c394c37acc53d": "Chromium 音量手柄按公共图标尺寸缩放，在固定细轨居中。",
-      "53d68c982b479d39": "Gecko 音量手柄与播放栏图标同步缩放。",
-      "f37dad327fd38c66": "层选项整行可点，单选标记与图标同尺寸。",
-      "5e796f8d062788e4": "层选项圆心跟随外圈保持选中态比例。",
-      "6f8b22c5fab700f6": "层属性行内数值右对齐，点击高度按公共 24 档缩放。",
-      "5f4cca5cf56212da": "替代层列表按紧凑菜单行高预留选择键空间。",
-      "6e9069764928113b": "替代层选中勾与层名同步缩放，保持勾选列。",
-      "f302dc92fe344b41": "书写系统旧字段采用紧凑尺寸，排除已由 dialog-field 管理的字段。",
-      "87ee1bd5086aa27a": "记录表单原生下拉对齐紧凑输入框，排除标准弹窗字段。",
-      "a9bcb187bc281af8": "语段笔记标签与正文纵向排布，说明文字跟随正文比例。",
-      "b31e9438c38a217e": "批量合并预览标签与待合并行同字号和行高。",
-      "c480b0fad7ec7487": "语段筛选及空态操作按公共 28 档对齐工具行。",
-      "130618d95c408450": "语段筛选标签嵌在工具行内，移除操作沿用公共最小点击高度。",
-      "a54ec83869c0e329": "筛选菜单标签整行可选，按紧凑行命中高度缩放。",
-      "f7bfd89e00cf2665": "语段查询框带搜索图标，沿用公共输入样式与紧凑控件高度。",
-      "7a9225090b82d36a": "层菜单查询框对齐同级筛选行，采用公共 28 档。",
-      "c973783915a4e074": "重叠语段切换键在卡片内独立扩展命中范围，保持时间坐标不变。"
-    }
+    ]
   },
   {
     "scope": "project-create-varieties",
@@ -2787,9 +2798,6 @@
     "dark": {
       "image": "1973f9905f22e574",
       "focused": 1
-    },
-    "exceptions": {
-      "a746240f2c57aa5b": "对读双栏标题的层名可换行，菜单项按紧凑尺寸随文字增高。"
     }
   },
   {
@@ -7878,7 +7886,7 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T16:12:24.412Z",
+    "capturedAt": "2026-12-22T03:47:58.129Z",
     "light": {
       "image": "29148ade2f7dfd93",
       "focused": 3
@@ -7888,7 +7896,7 @@
       "focused": 3
     },
     "files": {
-      "src/pages/DesktopHistoryEntry.tsx": "e25a32a95fc69544",
+      "src/pages/DesktopHistoryEntry.tsx": "039d7b2d5d622072",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
       "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
@@ -7913,7 +7921,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -7939,7 +7947,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -8204,7 +8212,7 @@
   {
     "scope": "history-tx-receipt",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T14:53:32.653Z",
+    "capturedAt": "2026-12-22T03:47:57.465Z",
     "light": {
       "image": "0f505ea25b95650d",
       "focused": 1
@@ -8214,7 +8222,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/useTranscriptionHistory.tsx": "4c616636baec813f"
+      "src/pages/useTranscriptionHistory.tsx": "9a5ef38c21d9f666"
     },
     "keyboard": "核实按钮可从键盘聚焦，期间快捷键不穿透。重新读取后可正常重做。",
     "error": "丢失转写撤销答复与首次查证答复，再次核实只查原请求，栈状态不变。",
@@ -8237,17 +8245,17 @@
   {
     "scope": "settings-appearance",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "capturedAt": "2026-12-22T05:48:47.184Z",
+    "capturedAt": "2026-12-22T08:33:54.869Z",
     "light": {
-      "image": "1764eb575d0a2df2",
+      "image": "afdd5adac6d15c9f",
       "focused": 11
     },
     "dark": {
-      "image": "cc0362eedbfa0c19",
+      "image": "90dee8fdbd4801e3",
       "focused": 11
     },
     "files": {
-      "src/pages/DesktopSettingsDialog.tsx": "b8d0a4f77ff401f0",
+      "src/pages/DesktopSettingsDialog.tsx": "3c1236e6c71321f7",
       "src/components/settings/SettingsAppearanceTab.tsx": "28bb6039a1d7ce8a",
       "src/components/settingsModalPrimitives.tsx": "a82a575b16f44169",
       "src/styles/panels/settings-modal.css": "ca0df7af3d371b88",
@@ -8792,7 +8800,7 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-22T05:47:08.909Z",
+    "capturedAt": "2026-12-22T08:27:28.939Z",
     "light": {
       "image": "27a1b48a99bc490c",
       "focused": 1
@@ -8803,7 +8811,7 @@
     },
     "files": {
       "src/pages/DesktopTranscriptionWaveBand.tsx": "ddf465f2c841edde",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "38363ae4cf6cd60c"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "2cb4214321f00a6b"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"

@@ -68,11 +68,8 @@ for (const palette of ['qing', 'ink'])
         await page.screenshot({ path: test.info().outputPath(name + '.png') });
       }
       await stubFolderDialog(app, folder);
-      await page
-        .locator('main')
-        .getByRole('button', { name: 'Open project…', exact: true })
-        .click();
-      await expect(page.locator('.dashboard-item').first()).toBeVisible();
+      await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await page.evaluate(
         async () =>
           (

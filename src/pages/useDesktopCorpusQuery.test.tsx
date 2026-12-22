@@ -122,3 +122,33 @@ describe('useDesktopCorpusQuery (#406)', () => {
     );
   });
 });
+
+it('ignores obsolete completions both during and after a newer search', async () => {
+  const host = { desktopCall: vi.fn() } as unknown as DesktopReadHost;
+  const { result } = renderHook(() => useDesktopCorpusQuery(host, 's'));
+  let first!: () => void, late!: () => void;
+  queryCorpus
+    .mockReset()
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        first = () => resolve({ items: [], hasMore: false });
+      }),
+    )
+    .mockReturnValueOnce(
+      new Promise((_, reject) => {
+        late = () => reject(Error());
+      }),
+    );
+  act(() => {
+    result.current.search();
+    result.current.search();
+  });
+  await act(async () => first());
+  expect(result.current.pending).toBe(true);
+  queryCorpus.mockResolvedValueOnce({ items: [item('u2')], hasMore: true });
+  await act(async () => result.current.search());
+  await act(async () => late());
+  expect(result.current.error).toBe('');
+  expect(result.current.items).toEqual([item('u2')]);
+  expect(result.current.hasMore).toBe(true);
+});

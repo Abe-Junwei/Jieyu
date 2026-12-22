@@ -475,10 +475,12 @@ export const enUSDictionary = {
   'app.center.backupType': 'Filter backup types',
   'app.center.allTypes': 'All types',
   'app.center.backupUnavailable': 'Project backups are unavailable in this environment.',
-  'app.center.retention': 'The latest three pre-deletion backups per project location and format are kept separately from daily backups.',
+  'app.center.retention':
+    'The latest three pre-deletion backups per project location and format are kept separately from daily backups.',
   'app.center.backupLocation': 'Backup location: {path}',
   'app.center.busyBackup': 'Project in use. Verified local backups can still be restored.',
-  'app.center.missingBackup': 'Original project unavailable. Verified local backups can still be restored.',
+  'app.center.missingBackup':
+    'Original project unavailable. Verified local backups can still be restored.',
   'app.center.backups': 'Backup center',
   'app.center.back': 'Back to project',
   'app.center.scope': 'All registered projects',
@@ -2277,6 +2279,7 @@ export const enUSDictionary = {
   'app.desktopRead.layoutUnsaved': 'Layout preferences could not be saved.',
   'app.desktopRead.interfaceTab': 'Interface',
   'app.desktopRead.fontPreview': 'Preview',
+  'app.desktopRead.simplifiedChinese': '简体中文',
   'app.desktopRead.languageFailed': 'Could not save language preference.',
   'app.desktopRead.backupTab': 'Backups',
   'app.desktopRead.backupEmpty': 'No daily backups yet',
