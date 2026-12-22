@@ -9,7 +9,11 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
 
-export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: string) {
+export function useDesktopSpeakerCatalog(
+  host: DesktopReadHost,
+  sessionId: string,
+  allLanguages = false,
+) {
   const locale = useLocale();
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [languages, setLanguages] = useState<ProjectLanguage[]>([]);
@@ -37,8 +41,13 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
       ]);
       const language =
         nextLanguages.find((item) => item.id === preferred?.languageId) ?? nextLanguages[0] ?? null;
-      const nextOrthographies =
-        language === null ? [] : await api.listOrthographies(sessionId, language.id);
+      const nextOrthographies = allLanguages
+        ? (
+            await Promise.all(nextLanguages.map((row) => api.listOrthographies(sessionId, row.id)))
+          ).flat()
+        : language === null
+          ? []
+          : await api.listOrthographies(sessionId, language.id);
       setLoaded(true);
       setSpeakers(nextSpeakers);
       setLanguages(nextLanguages);
@@ -49,7 +58,7 @@ export function useDesktopSpeakerCatalog(host: DesktopReadHost, sessionId: strin
       setOrthographyId(preferred?.orthographyId ?? nextOrthographies[0]?.id ?? null);
       setBridgeId(preferred?.bridgeId ?? nextBridges[0]?.id ?? null);
     },
-    [host, sessionId],
+    [host, sessionId, allLanguages],
   );
 
   useEffect(() => {

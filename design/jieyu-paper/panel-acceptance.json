@@ -526,7 +526,7 @@
   {
     "scope": "catalog-same-name",
     "spec": "tests/e2e-desktop/language-registration.spec.ts",
-    "capturedAt": "2026-12-22T03:46:45.207Z",
+    "capturedAt": "2026-12-22T08:23:18.394Z",
     "light": {
       "image": "5b0b7291b13d8775",
       "focused": 5
@@ -536,7 +536,7 @@
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopCatalogPage.tsx": "8668de2073d053ca"
+      "src/pages/DesktopCatalogPage.tsx": "3d476eab56715e26"
     },
     "keyboard": "同名无编码节点有不同标识，用 Enter 选择并核对焦点。",
     "error": "重试登记不重复创建，重开后仍可区分两个同名节点。",
@@ -779,7 +779,7 @@
   {
     "scope": "history-tx-bar",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-22T03:49:38.918Z",
+    "capturedAt": "2026-12-22T06:25:59.473Z",
     "light": {
       "image": "82d4d04e17080ae8",
       "focused": 14
@@ -789,7 +789,7 @@
       "focused": 14
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "837b3978ccb570af"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "69c1b1a103dfc9b2"
     },
     "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
     "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
@@ -908,13 +908,13 @@
   {
     "scope": "qing-transcription",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T20:02:35.037Z",
+    "capturedAt": "2026-12-22T03:47:50.912Z",
     "light": {
-      "image": "df20f48b42c25872",
+      "image": "81e743ba25c3e0cf",
       "focused": 8
     },
     "dark": {
-      "image": "345b61b9b999cb5f",
+      "image": "728c227c5caaa1ae",
       "focused": 8
     },
     "files": {
@@ -1057,7 +1057,7 @@
       {
         "scope": "ink-transcription",
         "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-        "capturedAt": "2026-12-21T11:03:11.570Z",
+        "capturedAt": "2026-12-22T03:47:50.663Z",
         "light": {
           "image": "ebf75213381168a2",
           "focused": 8
@@ -9547,7 +9547,7 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T16:12:24.412Z",
+    "capturedAt": "2026-12-22T03:47:58.129Z",
     "light": {
       "image": "29148ade2f7dfd93",
       "focused": 3
@@ -9558,7 +9558,7 @@
     },
     "files": {
       "src/styles/pages/desktop-operation-history.css": "297875b860ad0dae",
-      "src/pages/DesktopHistoryEntry.tsx": "e25a32a95fc69544",
+      "src/pages/DesktopHistoryEntry.tsx": "039d7b2d5d622072",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
       "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
@@ -9583,7 +9583,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -9609,7 +9609,7 @@
       {
         "scope": "operation-history",
         "spec": "tests/e2e-desktop/session-history.spec.ts",
-        "capturedAt": "2026-12-21T16:12:24.412Z",
+        "capturedAt": "2026-12-22T03:47:58.129Z",
         "light": {
           "image": "29148ade2f7dfd93",
           "focused": 3
@@ -9991,7 +9991,7 @@
   {
     "scope": "history-tx-receipt",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-21T14:53:32.653Z",
+    "capturedAt": "2026-12-22T03:47:57.465Z",
     "light": {
       "image": "0f505ea25b95650d",
       "focused": 1
@@ -10001,7 +10001,7 @@
       "focused": 1
     },
     "files": {
-      "src/pages/useTranscriptionHistory.tsx": "4c616636baec813f"
+      "src/pages/useTranscriptionHistory.tsx": "9a5ef38c21d9f666"
     },
     "keyboard": "核实按钮可从键盘聚焦，期间快捷键不穿透。重新读取后可正常重做。",
     "error": "丢失转写撤销答复与首次查证答复，再次核实只查原请求，栈状态不变。",

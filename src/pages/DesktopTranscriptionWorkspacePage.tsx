@@ -434,12 +434,8 @@ function DesktopTranscriptionWorkspace() {
     host,
     playback,
     leave: filter.leaveRef.current,
-    disabled:
-      untimed.busy ||
-      read.selectionPending ||
-      draft.saving ||
-      draft.unknown ||
-      oralGate.current.holding,
+    disabled: untimed.busy || read.selectionPending || draft.unknown || oralGate.current.holding,
+    saving: draft.saving,
     blockUndo: !!sourceWaveProps.sourceAlign?.blockHistoryUndo,
   });
   if (host === null) return <Navigate to="/" replace />;

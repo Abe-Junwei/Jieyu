@@ -257,3 +257,22 @@ describe('DesktopCatalogPage', () => {
     expect(screen.queryByText('language-metadata-page')).toBeNull();
   });
 });
+
+it('lists a scheme even when the first language has none', async () => {
+  const { sessionId } = openFolder();
+  seedLanguage(sessionId);
+  callDesktopSession(sessionId, 'catalog.ensureProjectDefinition', {
+    name: { zh: 'Other' },
+    sourceType: 'built-in-reviewed',
+    iso6393: 'fra',
+  });
+  const languages = callDesktopSession(sessionId, 'catalog.listLanguages', {}) as { id: string }[];
+  callDesktopSession(sessionId, 'orthographies.create', {
+    languageId: languages[1]!.id,
+    name: { en: 'Other' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  renderCatalog(sessionId, 'orthography', []);
+  expect(await screen.findByRole('button', { name: /Latn/ })).toBeTruthy();
+});

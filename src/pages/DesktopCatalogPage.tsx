@@ -45,7 +45,11 @@ function DesktopCatalogEditor(props: {
   section: Exclude<DesktopCatalogSection, 'structure'>;
 }) {
   const locale = useLocale();
-  const catalog = useDesktopSpeakerCatalog(props.host, props.sessionId);
+  const catalog = useDesktopSpeakerCatalog(
+    props.host,
+    props.sessionId,
+    props.section === 'orthography',
+  );
   const paths = projectLanguagePaths(catalog.languages, locale);
   const languageRef = useRef<HTMLInputElement>(null);
   const scriptRef = useRef<HTMLInputElement>(null);
@@ -107,6 +111,14 @@ function DesktopCatalogEditor(props: {
               aria-current={item.id === catalog.orthographyId ? 'true' : 'false'}
               onClick={() => catalog.selectOrthography(item.id)}
             >
+              {catalog.languages.length > 1 && (
+                <>
+                  {catalog.languages.find((row) => row.id === item.languageId)?.name[locale] ??
+                    catalog.languages.find((row) => row.id === item.languageId)?.name.zh ??
+                    item.languageId}{' '}
+                  ·{' '}
+                </>
+              )}
               {item.scriptTag}
             </button>
           ))}
