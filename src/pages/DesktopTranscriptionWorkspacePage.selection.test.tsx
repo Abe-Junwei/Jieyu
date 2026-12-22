@@ -1264,6 +1264,16 @@ it('mounts distant pending targets before moving focus and keeps the composing n
     expect(row.getAttribute('aria-setsize')).toBe('300');
     expect(row.querySelector('.desktop-tx-alignment-index')?.textContent).toBe('301');
     expect(list.children.length).toBeLessThan(40);
+    // A measured neighbour pushes the focused endpoint below the outer viewport.
+    const tiers = list.closest('.desktop-tx-tiers')!;
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 800, 280);
+    tiers.getBoundingClientRect = () => new DOMRect(0, 0, 800, 144);
+    let y = 200;
+    last.getBoundingClientRect = () => new DOMRect(0, y, 100, 32);
+    last.scrollIntoView = () => {
+      y = 112;
+    };
+    await waitFor(() => expect(last.getBoundingClientRect().bottom).toBe(144));
     fireEvent.keyDown(last, { key: 'Escape' });
     expect(first.getAttribute('aria-pressed')).toBe('false');
     fireEvent.keyDown(last, { key: 'F2' });
