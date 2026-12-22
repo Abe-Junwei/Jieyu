@@ -64,12 +64,14 @@ export function useDesktopDraftGuard(
 
   const submittable = (_current: DesktopTextDraft) =>
     !composing.current && conflict.current.current === null;
+  const staged = useRef<Promise<unknown> | null>(null);
   const persist = async (current: DesktopTextDraft) => {
     try {
-      // Do not queue a stale basis behind its own commit in the serialized view.
-      if (sent.current?.unitId === current.unitId && flight.current) await flight.current;
+      // Preserve the exact successor promised by a queued save until it is
+      // dispatched. Later edits need not await its reply or query refresh.
+      if (sent.current?.unitId === current.unitId) await staged.current?.catch(() => undefined);
       if (draftRef.current !== current || held(current)) return;
-      await storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
+      await storeRef.current?.persist(textDraftRow(current, baseText.current));
     } catch {
       if (draftRef.current === current && unresolved.current === null) leaving.fail();
     }
@@ -87,7 +89,7 @@ export function useDesktopDraftGuard(
         save: (draft, id) => saveRef.current(draft, id),
         forSave: (draft) => storeRef.current?.forSave?.(draft) ?? draft,
         committedBasis: (unitId) => storeRef.current?.committedBasis?.(unitId),
-        stage: (row) => storeRef.current?.persist(row) ?? Promise.resolve(),
+        stage: (row) => (staged.current = storeRef.current?.persist(row) ?? Promise.resolve()),
         inspect: (draft, id) =>
           storeRef.current?.inspect?.(draft, id) ?? Promise.resolve('conflict'),
         submittable,
@@ -97,6 +99,7 @@ export function useDesktopDraftGuard(
         clearTimers: timers.clear,
         next: trySave,
         busy: (value) => {
+          if (!value) staged.current = null;
           flying.current = value;
           notifySaving(value);
         },

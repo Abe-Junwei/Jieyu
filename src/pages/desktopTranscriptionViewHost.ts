@@ -1,3 +1,4 @@
+import { DraftReceipt, PendingDraftInputs } from './desktopDraftReceipt';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { UnitViewGuard, UnitViewScope } from '../app/desktopProjectReadPageAccess';
 import { VIEW_BLOCKED_METHODS, VIEW_EDIT_METHODS } from '../desktop/transcriptionViewMethods';
@@ -46,6 +47,7 @@ interface Pending {
   guard?: UnitViewGuard;
   dispatched: boolean;
   settled?: boolean;
+  draft?: { slot: string; receipt: DraftReceipt };
 }
 const PREVIEWS = new Set([
   'units.mergePreview',
@@ -83,6 +85,15 @@ export function createTranscriptionViewHost(
   // Keep bindings for this mounted workbench so a lost reply can be inspected after changing its filter.
   const pending = new Map<string, Pending>();
   let queue: Promise<unknown> = Promise.resolve();
+  let edits = queue;
+  const unsent = new PendingDraftInputs();
+  const receipts = new Map<string, DraftReceipt>();
+  const draftQueues = new Map<string, Promise<unknown>>();
+  const forget = (key: string, entry: Pending) => {
+    pending.delete(key);
+    if (entry.draft && receipts.get(entry.draft.slot) === entry.draft.receipt)
+      receipts.delete(entry.draft.slot);
+  };
   const settled = (binding: string | null, entry: Pending) => {
     if (binding === null || pending.get(binding) !== entry) return;
     // Evict in completion order: inspection may outlast many later edits.
@@ -91,15 +102,15 @@ export function createTranscriptionViewHost(
     entry.settled = true;
     // Retain recent receipt bindings for replay, but never evict unresolved writes.
     const completed = [...pending].filter(([, value]) => value.settled);
-    for (const [key] of completed.slice(0, Math.max(0, completed.length - 128)))
-      pending.delete(key);
+    for (const [key, old] of completed.slice(0, Math.max(0, completed.length - 128)))
+      forget(key, old);
   };
   // A negative receipt permits a retry, never a broader selection for the same speaker intent.
   function unsubmitted(key: string, entry: Pending) {
     if (entry.method.startsWith('speakers.')) {
       entry.dispatched = false;
       settled(key, entry);
-    } else pending.delete(key);
+    } else forget(key, entry);
   }
   const sameView = (seen: TranscriptionViewContext) => {
     const now = current();
@@ -110,13 +121,13 @@ export function createTranscriptionViewHost(
     desktopCall: async (sessionId, method, raw) => {
       if (raw === null || typeof raw !== 'object' || Array.isArray(raw))
         return host.desktopCall(sessionId, method, raw);
-      const input = raw as Record<string, unknown>;
+      const input = (method === 'units.putTextDraft' ? { ...raw } : raw) as Record<string, unknown>;
       const seen = current();
       if (method === 'units.inspectEdit' && typeof input.operationId === 'string') {
         const binding = `${sessionId}/${input.operationId}`;
         const entry = pending.get(binding);
         if (entry && signature(input.payload) === entry.signature) {
-          if (!entry.guard) {
+          if (!entry.guard && !entry.dispatched) {
             unsubmitted(binding, entry);
             return { status: 'not-submitted' };
           }
@@ -137,7 +148,15 @@ export function createTranscriptionViewHost(
       const key =
         typeof input.operationId === 'string' ? `${sessionId}/${input.operationId}` : null;
       let entry = key === null ? undefined : pending.get(key);
-      if (!entry && (!seen.scope || (method.startsWith('history.') && seen.scope.kind === 'all')))
+      const textWrite = method === 'units.updateText' && key !== null;
+      const draftWrite = method === 'units.putTextDraft';
+      const resetDraft = method === 'units.prepareTextEdit' || method === 'units.discardTextDraft';
+      const slot = JSON.stringify([sessionId, input.unitId, input.textLayerId]);
+      if (
+        !entry &&
+        ((!seen.scope && !textWrite && !draftWrite && !resetDraft) ||
+          (method.startsWith('history.') && seen.scope?.kind === 'all'))
+      )
         return host.desktopCall(sessionId, method, input);
       if (
         !entry?.dispatched &&
@@ -147,6 +166,13 @@ export function createTranscriptionViewHost(
         fail(seen.locale, 'restore');
       if (!VIEW_EDIT_METHODS.has(method) && !HISTORY.has(method))
         return host.desktopCall(sessionId, method, input);
+      const basis = draftWrite
+        ? signature([seen.key, seen.revision, { ...input, rawInput: null }])
+        : '';
+      if (draftWrite) {
+        const waiting = unsent.replace(slot, basis, input.rawInput);
+        if (waiting) return waiting;
+      } else unsent.boundary();
       if (entry && (entry.method !== method || entry.signature !== signature(input)))
         throw new Error('operation id conflict');
       if (!entry) {
@@ -155,15 +181,23 @@ export function createTranscriptionViewHost(
       }
       const request = entry;
       if (!request.dispatched) request.settled = false;
-      const execute = async () => {
+      let release!: () => void;
+      const dispatched = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const execute = async (retry = false): Promise<unknown> => {
+        if (draftWrite) unsent.start(slot, input);
+        const receipt = receipts.get(slot);
+        const args = draftWrite && receipt ? await receipt.advance(host, sessionId, input) : input;
+        if (retry && args === input) throw new Error('text draft conflicts');
         if (!request.dispatched) sameView(request.context);
-        if (!request.guard) {
+        if (!request.guard && request.context.scope) {
           if (request.context.scope?.kind === 'all' || HISTORY.has(method))
             request.guard = { viewScope: request.context.scope! };
           else {
             request.guard = (await host.desktopCall(sessionId, 'units.previewViewEdit', {
               method,
-              input,
+              input: args,
               scope: request.context.scope,
             })) as UnitViewGuard;
             sameView(request.context);
@@ -172,33 +206,81 @@ export function createTranscriptionViewHost(
         if (
           !request.dispatched &&
           request.context.visibleUnitIds &&
-          request.guard.expectedAffectedUnitIds?.some(
+          request.guard?.expectedAffectedUnitIds?.some(
             (id) => !request.context.visibleUnitIds!.has(id),
           )
         )
           fail(request.context.locale, 'hidden');
         request.dispatched = true;
-        const value = await host.desktopCall(sessionId, method, { ...input, ...request.guard });
+        const payload = { ...args, ...request.guard };
+        const own = textWrite ? new DraftReceipt(sessionId, payload) : undefined;
+        if (own) {
+          receipts.set(slot, own);
+          request.draft = { slot, receipt: own };
+        }
+        const response = host.desktopCall(sessionId, method, payload);
+        release();
+        let value;
+        try {
+          value = await response;
+        } catch (error) {
+          // A read-only receipt lookup can overtake both writes at a project
+          // write barrier. Retry only with the authenticated successor basis.
+          if (
+            !retry &&
+            draftWrite &&
+            receipt &&
+            args === input &&
+            /text draft conflicts|view edit basis is stale/.test(String(error))
+          ) {
+            request.dispatched = false;
+            delete request.guard;
+            return execute(true);
+          }
+          throw error;
+        }
+        if (resetDraft) receipts.delete(slot);
+        own?.accept(value);
         settled(key, request);
         return value;
       };
-      const result = queue.then(execute, execute).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        const speaker = request.method.startsWith('speakers.');
-        const stale = /view edit basis is stale|view targets do not belong/.test(message);
-        const hidden = message.includes('view excludes hidden unit');
-        if (
-          key !== null &&
-          pending.get(key) === request &&
-          (!request.dispatched || (speaker && (stale || hidden)))
-        )
-          unsubmitted(key, request);
-        if (speaker && stale) throw new TranscriptionViewError('speaker assignment is stale');
-        if (hidden || stale) fail(request.context.locale, 'hidden');
-        if (message.includes('restore all speakers')) fail(request.context.locale, 'restore');
-        throw error;
-      });
-      queue = result.catch(() => undefined);
+      const before = draftQueues.get(slot) ?? Promise.resolve();
+      const result = (
+        draftWrite || resetDraft ? before : textWrite ? Promise.all([edits, before]) : queue
+      )
+        .then(() => execute())
+        .catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          const speaker = request.method.startsWith('speakers.');
+          const stale = /view edit basis is stale|view targets do not belong/.test(message);
+          const hidden = message.includes('view excludes hidden unit');
+          if (
+            key !== null &&
+            pending.get(key) === request &&
+            (!request.dispatched || (speaker && (stale || hidden)))
+          )
+            unsubmitted(key, request);
+          if (speaker && stale) throw new TranscriptionViewError('speaker assignment is stale');
+          if (hidden || stale) fail(request.context.locale, 'hidden');
+          if (message.includes('restore all speakers')) fail(request.context.locale, 'restore');
+          throw error;
+        });
+      // Serialize by session + unit + layer. Do not put the reply or a
+      // different slot's draft on the critical path of the next input.
+      if (draftWrite) unsent.enqueue(slot, basis, input, result);
+      const finished = result.catch(() => undefined);
+      if (draftWrite || textWrite || resetDraft) {
+        const tail = textWrite ? Promise.race([dispatched, finished]) : finished;
+        draftQueues.set(slot, tail);
+        void tail.then(() => {
+          if (draftQueues.get(slot) === tail) draftQueues.delete(slot);
+        });
+      }
+      if (!draftWrite && !resetDraft) edits = finished;
+      queue =
+        draftWrite || resetDraft || textWrite
+          ? Promise.all([queue, finished]).then(() => undefined)
+          : finished;
       return result;
     },
   };
