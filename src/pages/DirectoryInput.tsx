@@ -31,12 +31,14 @@ export function DirectoryInput({
   useLayoutEffect(() => {
     const input = ref.current;
     if (!input) return;
-    // A sibling edit can change a controlled field's uniqueness without changing its value.
-    if (validateValue && props.value !== undefined) {
-      input.setCustomValidity(validateValue(input.value.trim()));
+    // A sibling edit or a refreshed directory can change uniqueness without a keystroke.
+    if (validateValue && (props.value !== undefined || props.name === 'glottocode')) {
+      const conflict = validateValue(input.value.trim());
+      input.setCustomValidity(conflict);
+      if (conflict && props.name === 'glottocode') setError(conflict);
     }
     if (input.validity.valid) setError('');
-  }, [props.required, props.disabled, props.value, validateValue]);
+  }, [props.required, props.disabled, props.value, props.name, validateValue]);
   return (
     <>
       <input

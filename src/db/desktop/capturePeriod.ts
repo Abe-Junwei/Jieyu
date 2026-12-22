@@ -8,6 +8,8 @@ export type CapturePeriod = {
   timeZone: string | null;
 };
 
+export class CaptureDateError extends Error {}
+
 function exact(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   if (
     value === null ||
@@ -33,16 +35,16 @@ function endpoint(value: unknown, last: boolean): { point: Point; bound: string 
     typeof date.value !== 'string' ||
     !/^(?!0000)\d{4}(-(?:0[1-9]|1[0-2])(-(?:0[1-9]|[12]\d|3[01]))?)?$/.test(date.value)
   )
-    throw new Error('invalid capture date');
+    throw new CaptureDateError('invalid capture date');
   const parts = date.value.split('-');
   const precision = (['year', 'month', 'day'] as const)[parts.length - 1]!;
-  if (date.precision !== precision) throw new Error('invalid capture precision');
+  if (date.precision !== precision) throw new CaptureDateError('invalid capture precision');
   const [y, m = last ? '12' : '01'] = parts;
   const year = Number(y);
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const max = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Number(m) - 1]!;
   const d = parts[2] ?? (last ? String(max) : '01');
-  if (Number(d) > max) throw new Error('invalid capture day');
+  if (Number(d) > max) throw new CaptureDateError('invalid capture day');
   const clock = time?.split(':') ?? [];
   const bound = last ? ['23', '59', '59'] : ['00', '00', '00'];
   return {
@@ -56,7 +58,7 @@ export function capturePeriod(value: unknown, allowUnknownZone = false): Capture
   const start = endpoint(value.start, false),
     end = value.end === null ? null : endpoint(value.end, true);
   if (start.bound !== null && end?.bound != null && start.bound > end.bound)
-    throw new Error('capture range is reversed');
+    throw new CaptureDateError('capture range is reversed');
   const { estimated, timeZone } = value;
   if (typeof estimated !== 'boolean') throw new Error('invalid capture estimate');
   if (timeZone !== null) {

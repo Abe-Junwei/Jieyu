@@ -147,6 +147,33 @@ if (historyUiEnabled && projectInfoLayout)
         ]) {
           const target = page.locator('#project-info-' + tab + '-tab');
           await target.click();
+          // A short disabled pulse is easy to miss in screenshots taken after readback.
+          if (tab === 'usage')
+            await expect(
+              page.locator('aside[data-tab=usage] .directory-choice').first(),
+            ).toBeEnabled();
+          const watch =
+            tab === 'usage'
+              ? await page.evaluateHandle(() => {
+                  const nodes = [
+                    ...document.querySelectorAll(
+                      '#project-info-basic-tab, aside[data-tab=usage] .directory-choice',
+                    ),
+                  ];
+                  const dimmed = new Set<string>();
+                  const observer = new MutationObserver((records) => {
+                    for (const r of records) dimmed.add((r.target as HTMLElement).className);
+                  });
+                  for (const el of nodes) observer.observe(el, { attributeFilter: ['disabled'] });
+                  return () => {
+                    observer.disconnect();
+                    return {
+                      dimmed: [...dimmed],
+                      replaced: nodes.filter((el) => !el.isConnected).length,
+                    };
+                  };
+                })
+              : null;
           const baseline = await state();
           expect(baseline[direction].at(-1)?.frameId).toBe(frameId);
           await target.press(
@@ -155,6 +182,11 @@ if (historyUiEnabled && projectInfoLayout)
           await expect.poll(async () => (await state())[inverse].at(-1)?.frameId).toBe(frameId);
           expect((await state()).revision).toBe(baseline.revision + 1);
           expect((await read()).title.und).toBe(result);
+          if (watch) {
+            await expect(tools.getByRole('button', { name: /^Operation history/ })).toBeEnabled();
+            expect(await watch.evaluate((read) => read())).toEqual({ dimmed: [], replaced: 0 });
+            await watch.dispose();
+          }
           await page.locator('#project-info-basic-tab').click();
           await expect(name).toHaveValue(result);
           await page

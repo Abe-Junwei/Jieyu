@@ -49,10 +49,17 @@ describe('desktop operation contract', () => {
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
+      "import { checkMaterialEdit } from './materialInput';",
       "import { isParticipantYears } from '../../desktop/participantYears';",
       "import { capturePeriod } from './capturePeriod';",
       "import { parseCustomFieldReferences } from './customFieldValidation';",
     ]);
+    expect(
+      readFileSync(fileURLToPath(new URL('./materialInput.ts', import.meta.url)), 'utf8'),
+    ).not.toMatch(/node:|better-sqlite3|^import (?!type )/m);
+    expect(
+      readFileSync(fileURLToPath(new URL('./fieldworkBatchInput.ts', import.meta.url)), 'utf8'),
+    ).not.toMatch(/node:|better-sqlite3|^import (?!type )/m);
     const years = readFileSync(
       fileURLToPath(new URL('../../desktop/participantYears.ts', import.meta.url)),
       'utf8',
@@ -196,10 +203,17 @@ describe('desktop operation contract', () => {
       'units.setManySkipProcessing',
       'units.setCertainty',
       'notes.editUnits',
+      'materialTerms.remove',
+      'fieldwork.read',
+      'fieldwork.batch',
+      'material.options',
       'participants.directory',
       'participants.detail',
       'participants.save',
       'speakers.createAndAssign',
+      'layers.conversionOptions',
+      'layers.previewConversion',
+      'layers.convert',
       'layers.listLanguageMembers',
       'layers.metadata.get',
       'layers.metadata.preview',

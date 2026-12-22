@@ -80,6 +80,8 @@ export function importProjectAsset(
             preserveProof = readAssetSensitivity(db, assetId).get(assetId)?.consentPeople != null;
             if (duration !== undefined && before.asset.media_id === null) {
               if (preserveProof) throw new Error('evidence in use');
+              if (before.languages?.some((row) => row.orthographyId != null) === true)
+                throw Error('audio or video does not accept orthography');
               const imported = importTimedMedia(db, scope, candidate, duration);
               saved = imported.saved;
               const mediaId = getProjectAsset(db, imported.assetId).asset.media_id;
@@ -213,7 +215,7 @@ export async function requalifyUnavailableAssets(
       readAssetSensitivity(db, row.id).get(row.id)?.consentPeople == null &&
       db
         .prepare(
-          "SELECT 1 FROM project_assets WHERE id=? AND file_id=? AND deleted_at IS NULL AND media_qualification_status='unavailable'",
+          "SELECT 1 FROM project_assets WHERE id=? AND file_id=? AND deleted_at IS NULL AND media_qualification_status='unavailable' AND NOT EXISTS (SELECT 1 FROM fieldwork_asset_languages WHERE asset_id=project_assets.id AND orthography_id IS NOT NULL)",
         )
         .get(row.id, row.file_id) !== undefined;
     if (!available()) continue;

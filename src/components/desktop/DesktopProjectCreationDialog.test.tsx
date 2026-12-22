@@ -316,17 +316,25 @@ it('shares variety drafts across roles and submits them as catalog children', as
   fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
   const retry = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
   fireEvent.change(retry, { target: { value: 'Stone Bridge' } });
-  fireEvent.keyDown(retry, { key: 'Enter' });
-  expect(retry).toHaveValue('Stone Bridge');
-  expect(object.getByRole('alert')).toHaveTextContent('Stone Bridge');
-  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
-  expect(app.submitted()).toBeNull();
-  fireEvent.keyDown(retry, { key: 'Escape' });
+  expect(retry).toBeValid();
+  expect(object.getByRole('status')).toHaveTextContent('Stone Bridge');
+  fireEvent.click(object.getByRole('button', { name: /Use .*Stone Bridge/ }));
   expect(working.getByText(/1 dialect · 1 local variety/)).toBeVisible();
+  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  const again = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
+  fireEvent.change(again, { target: { value: 'Stone Bridge' } });
+  fireEvent.click(object.getByRole('button', { name: 'Create a separate node' }));
+  expect(working.getByText(/1 dialect · 2 local varieties/)).toBeVisible();
+  const names = object.getAllByText(/^Stone Bridge · #/).map((item) => item.textContent);
+  expect(new Set(names).size).toBe(2);
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await waitFor(() => expect(app.submitted()).not.toBeNull());
   const fields = app.submitted()!;
-  expect(fields.newLanguages).toHaveLength(3);
+  expect(fields.newLanguages).toHaveLength(4);
+  expect(new Set(fields.newLanguages.map((row) => row.draftId)).size).toBe(4);
+  expect(
+    fields.newLanguages.filter((row) => row.definition.name.und === 'Stone Bridge'),
+  ).toHaveLength(2);
   const child = fields.newLanguages.find((entry) => entry.varietyKind === 'dialect')!;
   expect(child).toMatchObject({
     parentId: english.draftId,
@@ -483,5 +491,31 @@ it('opens Project details on Orthographies and returns to the working language d
   expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
   expect(selects()[0]).toHaveValue('');
   expect(selects()[1]).not.toHaveValue('');
+  expect(app.submitted()).toBeNull();
+});
+
+it('checks conflicting references in one selection before changing either role', async () => {
+  const rows = ['South', 'North'].map((label) => ({
+    ...english,
+    label,
+    english: label,
+    draftId: 'catalog:' + label,
+    definition: { ...english.definition, name: { und: label }, glottocode: 'demo1234' },
+  }));
+  const app = show({
+    searchCreationLanguages: async () => ({ entries: rows, total: rows.length, next: null }),
+  });
+  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+  fireEvent.focus(object.getByRole('combobox'));
+  fireEvent.click(await object.findByRole('option', { name: 'South' }));
+  fireEvent.click(object.getByRole('option', { name: 'North' }));
+  fireEvent.click(object.getByRole('button', { name: 'Add 2 languages' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Register language' }));
+  expect(dialog.getByText(/Glottocode belongs to .*South/)).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Create a separate node' })).toBeDisabled();
+  fireEvent.change(dialog.getByLabelText('Glottocode'), { target: { value: 'demo1235' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Create a separate node' }));
+  expect(object.getByRole('button', { name: 'Remove language North' })).toBeVisible();
+  expect(object.getByRole('button', { name: 'Remove language South' })).toBeVisible();
   expect(app.submitted()).toBeNull();
 });

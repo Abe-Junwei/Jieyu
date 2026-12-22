@@ -1,3 +1,4 @@
+import { DesktopSingleReference } from './DesktopSingleReference';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CustomFieldDefinition } from '../../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
@@ -21,6 +22,7 @@ export function DesktopCustomFields({
   disabled,
   validationAttempt,
   inlineErrors = false,
+  disclosureErrors,
 }: {
   host: Pick<DesktopReadHost, 'desktopCall'>;
   sessionId: string;
@@ -30,6 +32,7 @@ export function DesktopCustomFields({
   disabled: boolean;
   validationAttempt: number;
   inlineErrors?: boolean;
+  disclosureErrors?: readonly string[];
 }) {
   const locale = useLocale();
   const prefix = useId();
@@ -51,11 +54,13 @@ export function DesktopCustomFields({
   if (definitions.length === 0) return null;
   return (
     <section className="creation-custom-fields">
-      <h3>
-        {tf(locale, 'app.customFields.section', {
-          name: t(locale, DESKTOP_FIELD_TARGET_LABEL[definitions[0]!.targetType]),
-        })}
-      </h3>
+      {!disclosureErrors && (
+        <h3>
+          {tf(locale, 'app.customFields.section', {
+            name: t(locale, DESKTOP_FIELD_TARGET_LABEL[definitions[0]!.targetType]),
+          })}
+        </h3>
+      )}
       {definitions.map((definition) => {
         const id = `${prefix}-${definition.id}`,
           value = values[definition.id];
@@ -64,7 +69,9 @@ export function DesktopCustomFields({
           definition.required ? 'app.customFields.requiredName' : 'app.customFields.optionalName',
           { name: dashboardTitle(definition.name, locale) },
         );
-        const invalid = validationAttempt > 0 && !validDesktopField(definition, value);
+        const invalid = disclosureErrors
+          ? disclosureErrors.includes(definition.id)
+          : validationAttempt > 0 && !validDesktopField(definition, value);
         const error = inlineErrors && invalid;
         const common = {
           id,
@@ -92,7 +99,22 @@ export function DesktopCustomFields({
             label={label}
             hint={definition.helpText ? dashboardTitle(definition.helpText, locale) : undefined}
           >
-            {definition.fieldType === 'ref' ? (
+            {definition.fieldType === 'ref' &&
+            disclosureErrors &&
+            definition.cardinality !== 'many' ? (
+              <DesktopSingleReference
+                host={host}
+                sessionId={sessionId}
+                definition={definition}
+                value={value}
+                control={common}
+                onChange={(next) => change(definition.id, next)}
+                onBrowse={() => {
+                  returnTo.current = id;
+                  setReference(definition);
+                }}
+              />
+            ) : definition.fieldType === 'ref' ? (
               <PanelButton
                 {...common}
                 aria-haspopup="dialog"
@@ -118,7 +140,9 @@ export function DesktopCustomFields({
                   )
                 }
               >
-                <option value="">{t(locale, 'app.customFields.unset')}</option>
+                <option value="">
+                  {t(locale, disclosureErrors ? 'app.conversion.choose' : 'app.customFields.unset')}
+                </option>
                 <option value="false">{t(locale, 'app.customFields.no')}</option>
                 <option value="true">{t(locale, 'app.customFields.yes')}</option>
               </select>
@@ -144,7 +168,12 @@ export function DesktopCustomFields({
                 }}
               >
                 {definition.fieldType === 'select' && (
-                  <option value="">{t(locale, 'app.customFields.unset')}</option>
+                  <option value="">
+                    {t(
+                      locale,
+                      disclosureErrors ? 'app.conversion.choose' : 'app.customFields.unset',
+                    )}
+                  </option>
                 )}
                 {definition.options.map((option) => (
                   <option key={option.id} value={option.id}>

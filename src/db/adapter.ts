@@ -224,7 +224,6 @@ function bridgeTierToLayer(tier: TierDefinitionDocType): LayerDocType | null {
     ...(tier.parentTierId !== undefined && tier.contentType === 'transcription'
       ? { parentLayerId: tier.parentTierId }
       : {}),
-    ...(tier.accessRights !== undefined && { accessRights: tier.accessRights }),
     ...(tier.documentId !== undefined && { documentId: tier.documentId }),
     ...(tier.dialect !== undefined && { dialect: tier.dialect }),
     ...(tier.vernacular !== undefined && { vernacular: tier.vernacular }),
@@ -250,7 +249,6 @@ function layerToBridgeTier(layer: LayerDocType): TierDefinitionDocType {
     modality: layer.modality,
     ...(layer.acceptsAudio !== undefined && { acceptsAudio: layer.acceptsAudio }),
     ...(layer.isDefault !== undefined && { isDefault: layer.isDefault }),
-    ...(layer.accessRights !== undefined && { accessRights: layer.accessRights }),
     ...(layer.sortOrder !== undefined && { sortOrder: layer.sortOrder }),
     ...(layer.documentId !== undefined && { documentId: layer.documentId }),
     ...(layer.dialect !== undefined && { dialect: layer.dialect }),
@@ -431,7 +429,6 @@ export class TierBackedLayerCollectionAdapter implements CollectionAdapter<Layer
       ...(changes.acceptsAudio !== undefined ? { acceptsAudio: changes.acceptsAudio } : {}),
       ...(changes.isDefault !== undefined ? { isDefault: changes.isDefault } : {}),
       ...(changes.sortOrder !== undefined ? { sortOrder: changes.sortOrder } : {}),
-      ...(changes.accessRights !== undefined ? { accessRights: changes.accessRights } : {}),
       ...(changes.constraint !== undefined
         ? { tierType: constraintToTierType(changes.constraint) }
         : {}),

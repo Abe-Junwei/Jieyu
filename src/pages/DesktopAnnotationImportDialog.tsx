@@ -1,3 +1,5 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -7,7 +9,6 @@ import { FormField } from '../components/ui/FormField';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useDesktopAnnotationImport } from './useDesktopAnnotationImport';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import { tf, t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
 
@@ -34,8 +35,10 @@ export function DesktopAnnotationImportDialog(props: {
     props.onClose,
   );
   const { data, draft, state } = model;
+  const paths = projectLanguagePaths(data?.languages ?? [], locale);
   const root = useFormValidationFocus(state.validation);
   const disabled = state.busy || state.unknown || state.consumed;
+  const filter = useLanguageFilter([...paths.values()], disabled);
   return (
     <ModalPanel
       isOpen
@@ -95,6 +98,7 @@ export function DesktopAnnotationImportDialog(props: {
                   onChange={(e) => model.setDraft((d) => ({ ...d, name: e.target.value }))}
                 />
               </FormField>
+              {filter.search}
               {(['object', 'working'] as const).map((role) => (
                 <FormField
                   key={role}
@@ -117,14 +121,13 @@ export function DesktopAnnotationImportDialog(props: {
                     {(role === 'object'
                       ? data?.project.objectLanguages
                       : data?.project.workingLanguages
-                    )?.map((member) => (
-                      <option key={member.languageId} value={member.languageId}>
-                        {dashboardTitle(
-                          data?.languages.find((l) => l.id === member.languageId)?.name ?? {},
-                          locale,
-                        )}
-                      </option>
-                    ))}
+                    )
+                      ?.filter((member) => filter.visible(member.languageId, draft[role]))
+                      .map((member) => (
+                        <option key={member.languageId} value={member.languageId}>
+                          {paths.get(member.languageId)?.path ?? member.languageId}
+                        </option>
+                      ))}
                   </select>
                 </FormField>
               ))}

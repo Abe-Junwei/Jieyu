@@ -179,6 +179,7 @@ export function DesktopSchemes({
           characters={fields.characters}
           order={fields.collation ?? ''}
           variants={fields.variantGroups ?? ''}
+          font={featureFlags.desktopOrthographyRulesEnabled ? (fields.font ?? '') : ''}
         />
       </div>
     </FormDisclosure>
@@ -256,7 +257,7 @@ export function DesktopSchemes({
       </div>
       {editor}
       {modern && example}
-      {modern && scheme && !editing && (
+      {modern && !featureFlags.desktopOrthographyRulesEnabled && scheme && !editing && (
         <PanelButton
           className="detail-end-action"
           variant="danger-subtle"

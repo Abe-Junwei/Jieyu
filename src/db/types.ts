@@ -341,13 +341,7 @@ export interface AiTaskDoc {
 }
 
 export type EmbeddingSourceType =
-  | 'unit'
-  | 'token'
-  | 'morpheme'
-  | 'lexeme'
-  | 'note'
-  | 'pdf'
-  | 'schema';
+  'unit' | 'token' | 'morpheme' | 'lexeme' | 'note' | 'pdf' | 'schema';
 
 export interface EmbeddingDoc {
   id: string;
@@ -457,20 +451,11 @@ export interface AiMessageDoc {
 }
 
 export type LanguageCatalogSourceType =
-  | 'built-in-generated'
-  | 'built-in-reviewed'
-  | 'user-override'
-  | 'user-custom';
+  'built-in-generated' | 'built-in-reviewed' | 'user-override' | 'user-custom';
 export type LanguageCatalogReviewStatus = 'needs-review' | 'verified';
 export type LanguageCatalogVisibility = 'visible' | 'hidden';
 export type LanguageDisplayNameRole =
-  | 'preferred'
-  | 'autonym'
-  | 'exonym'
-  | 'historical'
-  | 'menu'
-  | 'academic'
-  | 'search';
+  'preferred' | 'autonym' | 'exonym' | 'historical' | 'menu' | 'academic' | 'search';
 type LanguageAliasType = 'search' | 'display' | 'legacy' | 'short' | 'variant';
 export type LanguageCatalogHistoryAction = 'create' | 'update' | 'delete';
 
@@ -502,12 +487,7 @@ export interface LanguageDocType {
     | 'critically_endangered'
     | 'extinct';
   aesStatus?:
-    | 'not_endangered'
-    | 'threatened'
-    | 'shifting'
-    | 'moribund'
-    | 'nearly_extinct'
-    | 'extinct';
+    'not_endangered' | 'threatened' | 'shifting' | 'moribund' | 'nearly_extinct' | 'extinct';
   endangermentSource?: string;
   endangermentAssessmentYear?: number;
   speakerCountL1?: number;
@@ -530,13 +510,7 @@ export interface LanguageDocType {
   }[];
   intergenerationalTransmission?: 'all_ages' | 'adults_only' | 'elderly_only' | 'very_few' | 'none';
   domains?: (
-    | 'home'
-    | 'education'
-    | 'government'
-    | 'media'
-    | 'religion'
-    | 'commerce'
-    | 'literature'
+    'home' | 'education' | 'government' | 'media' | 'religion' | 'commerce' | 'literature'
   )[];
   officialStatus?: 'national' | 'regional' | 'recognized_minority' | 'none';
   egids?: string;
@@ -902,7 +876,6 @@ interface LayerDocBase {
   constraint?: LayerConstraint;
   /** 层级显示样式 | Display style configuration */
   displaySettings?: LayerDisplaySettings;
-  accessRights?: 'open' | 'restricted' | 'confidential';
   /**
    * 所属标注文档（2B-E）。缺省表示属于项目的默认文档。
    * Owning annotation document (2B-E). Absent means the project's default document.
@@ -949,10 +922,7 @@ type LayerUnitType = 'unit' | 'segment';
 export type LayerUnitStatus = 'raw' | 'transcribed' | 'translated' | 'glossed' | 'verified';
 export type LayerContentRole = 'primary_text' | 'translation' | 'gloss' | 'note' | 'audio_ref';
 type UnitRelationType =
-  | 'aligned_to'
-  | 'derived_from'
-  | 'linked_reference'
-  | 'analysis_graph_candidate';
+  'aligned_to' | 'derived_from' | 'linked_reference' | 'analysis_graph_candidate';
 export type UnitRelationLinkType = 'equivalent' | 'projection' | 'bridge' | 'time_subdivision';
 
 /**
@@ -1098,10 +1068,7 @@ export interface LayerLinkDocType {
 }
 
 export type TierType =
-  | 'time-aligned'
-  | 'time-subdivision'
-  | 'symbolic-subdivision'
-  | 'symbolic-association';
+  'time-aligned' | 'time-subdivision' | 'symbolic-subdivision' | 'symbolic-association';
 type TierContentType = 'transcription' | 'translation' | 'gloss' | 'pos' | 'note' | 'custom';
 
 export interface TierDefinitionDocType {
@@ -1122,7 +1089,6 @@ export interface TierDefinitionDocType {
   modality?: 'text' | 'audio' | 'mixed';
   acceptsAudio?: boolean;
   isDefault?: boolean;
-  accessRights?: 'open' | 'restricted' | 'confidential';
   delimiter?: string;
   sortOrder?: number;
   /** 所属标注文档（2B-E）；缺省 = 默认文档 | Owning annotation document; absent = default document */
@@ -1225,13 +1191,7 @@ export type NoteTargetType =
   | 'annotation';
 
 export type NoteCategory =
-  | 'comment'
-  | 'question'
-  | 'todo'
-  | 'linguistic'
-  | 'fieldwork'
-  | 'correction'
-  | 'topic';
+  'comment' | 'question' | 'todo' | 'linguistic' | 'fieldwork' | 'correction' | 'topic';
 
 export interface UserNoteDocType {
   id: string;
@@ -1281,10 +1241,7 @@ export interface SegmentMetaDocType {
 }
 
 export type SegmentQualityIssueKey =
-  | 'empty_text'
-  | 'missing_speaker'
-  | 'low_ai_confidence'
-  | 'todo_note';
+  'empty_text' | 'missing_speaker' | 'low_ai_confidence' | 'todo_note';
 export type SegmentQualitySeverity = 'ok' | 'warning' | 'critical';
 
 export interface SegmentQualitySnapshotDocType {

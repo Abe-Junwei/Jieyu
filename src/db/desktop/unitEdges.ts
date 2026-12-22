@@ -1,5 +1,4 @@
 import { equalRecipients } from './unitRecipients';
-import { readTextLanguageRanges } from './textLanguageWrite';
 import type Database from 'better-sqlite3';
 import {
   rejectPendingLayerEdit,
@@ -12,6 +11,7 @@ import {
   insertRemovedUnit,
   parseAnalysisGraphNodeIds,
   readRemovedUnit,
+  unitTreeContentState,
   type RemovedUnit,
 } from './unitSpan';
 import { readStoredUnit, updateBoundary, type Unit } from './units';
@@ -414,7 +414,7 @@ export function previewUnitsDeletion(
 export function removeUnit(db: SqliteDatabase, unitId: string): RemovedUnit {
   const write = db.transaction(() => {
     rejectPendingUnitEdit(db, unitId);
-    const tree = readRemovedUnit(db, unitId);
+    const tree = readRemovedUnit(db, unitId, true);
     const child = db.prepare('SELECT 1 FROM units WHERE parent_unit_id = ? LIMIT 1').get(unitId);
     if (child !== undefined) throw new Error('unit has time subdivisions');
     deleteUnitTree(db, unitId);
@@ -429,7 +429,7 @@ export function removeUnits(db: SqliteDatabase, unitIds: readonly string[]): Rem
     throw new Error('multiple units are required');
   }
   return db.transaction(() => {
-    const trees = unitIds.map((id) => readRemovedUnit(db, id));
+    const trees = unitIds.map((id) => readRemovedUnit(db, id, true));
     const manuscriptIds = new Set(trees.map((tree) => manuscriptIdOf(db, tree.unit.id)));
     if (manuscriptIds.size !== 1) throw new Error('units are not in the same manuscript');
     rejectPendingSourceEdit(db, [...manuscriptIds][0]!);
@@ -449,35 +449,27 @@ export function removeUnits(db: SqliteDatabase, unitIds: readonly string[]): Rem
 
 export function treeStillMatches(db: SqliteDatabase, tree: RemovedUnit): boolean {
   const unit = readStoredUnit(db, tree.unit.id);
-  const text = tree.texts.find((row) => row.role === 'transcription')?.body ?? '';
+  if (!unit) return false;
+  // A new segment may only have content on an attached spelling. Validate
+  // each stored identity, ignoring prepared empty carriers and timestamps.
+  const content = (snapshot: RemovedUnit) => {
+    const { texts, textLanguages } = unitTreeContentState(snapshot);
+    return JSON.stringify({
+      texts: texts
+        .map(({ updated_at: _stamp, ...text }) => text)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+      textDrafts: snapshot.textDrafts ?? [],
+      timeDrafts: [...snapshot.timeDrafts].sort((a, b) => a.edge.localeCompare(b.edge)),
+      ranges: (textLanguages ?? []).sort((a, b) => a.textId.localeCompare(b.textId)),
+    });
+  };
   return (
-    unit !== null &&
     unit.speakerId === tree.unit.speaker_id &&
     unit.parentUnitId === tree.unit.parent_unit_id &&
     (unit.parentUnitId !== null || equalRecipients(unit, tree.unit)) &&
     unit.startMs === tree.unit.start_ms &&
     unit.endMs === tree.unit.end_ms &&
-    unit.text === text &&
-    JSON.stringify(
-      (tree.textLanguages ?? [])
-        .filter((t) => t.ranges.length > 0)
-        .sort((a, b) => a.textId.localeCompare(b.textId)),
-    ) ===
-      JSON.stringify(
-        (
-          db.prepare('SELECT id,layer_id FROM unit_texts WHERE unit_id=?').all(tree.unit.id) as {
-            id: string;
-            layer_id: string;
-          }[]
-        )
-          .map((t) => ({
-            textId: t.id,
-            layerId: t.layer_id,
-            ranges: readTextLanguageRanges(db, t.id),
-          }))
-          .filter((t) => t.ranges.length > 0)
-          .sort((a, b) => a.textId.localeCompare(b.textId)),
-      )
+    content(tree) === content(readRemovedUnit(db, tree.unit.id, true))
   );
 }
 

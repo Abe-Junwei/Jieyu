@@ -216,31 +216,33 @@ describe('DesktopCatalogPage', () => {
       sourceOrthographyId: source.id,
       targetOrthographyId: target.id,
       engine: 'table-map',
-      rules: { from: 'a' },
-      sampleInput: 'a',
-      sampleOutput: 'b',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'draft',
+      rules: { mappings: [{ from: 'a', to: 'b' }] },
+
       sampleCases: [{ input: 'a', expectedOutput: 'b' }],
     }) as { id: string };
     const methods: string[] = [];
     renderCatalog(sessionId, 'bridge', methods);
 
     fireEvent.change(await screen.findByRole('textbox', { name: 'Bridge rules' }), {
-      target: { value: '{"from":"b"}' },
+      target: { value: '{"mappings":[{"from":"b","to":"a"}]}' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save bridge' }));
-    expect(await screen.findByDisplayValue('{"from":"b"}')).toBeTruthy();
+    expect(await screen.findByDisplayValue('{"mappings":[{"from":"b","to":"a"}]}')).toBeTruthy();
     expect(methods).toContain('bridges.update');
 
     resetDesktopSessions();
     const reopened = openDesktopSession(folder, [folder]);
     expect(callDesktopSession(reopened.sessionId, 'bridges.list', {})).toEqual([
-      expect.objectContaining({ id: bridge.id, rules: { from: 'b' } }),
+      expect.objectContaining({ id: bridge.id, rules: { mappings: [{ from: 'b', to: 'a' }] } }),
     ]);
     cleanup();
     resetDesktopSessions();
     const shown = openDesktopSession(folder, [folder]);
     renderCatalog(shown.sessionId, 'bridge', []);
-    expect(await screen.findByDisplayValue('{"from":"b"}')).toBeTruthy();
+    expect(await screen.findByDisplayValue('{"mappings":[{"from":"b","to":"a"}]}')).toBeTruthy();
   });
 
   it('leaves structural templates off the old workspace', async () => {

@@ -68,7 +68,7 @@ const {openDesktopSession,requireDesktopSession}=await import('./src/db/desktop/
 const {callDesktopSession}=await import('./src/db/desktop/desktopCall.ts');
 const {sessionId}=openDesktopSession(folder,[folder]);
 const {db}=requireDesktopSession(sessionId);
-if(db.pragma('user_version',{simple:true})!==51)throw Error('unexpected schema');
+if(db.pragma('user_version',{simple:true})!==53)throw Error('unexpected schema');
 db.pragma('cache_size=1');
 if(stop){
   db.function('interrupt',()=>process.exit(db.inTransaction?71:70));

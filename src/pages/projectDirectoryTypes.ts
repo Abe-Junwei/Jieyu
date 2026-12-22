@@ -24,6 +24,7 @@ export interface Props {
   selectNode: (id: string) => void;
 }
 export type DirectoryResult = {
+  rulesSaved?: 'saved' | 'enabled' | 'disabled';
   switched?: boolean;
   revision?: number;
   select?: string;

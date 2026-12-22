@@ -1,3 +1,5 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { FormField } from '../components/ui/FormField';
 import { Link } from 'react-router-dom';
@@ -26,8 +28,8 @@ export function DesktopLayerLanguageMembers(props: {
   onChange: (members: LayerLanguageMember[]) => void;
 }) {
   const { locale, members } = props;
-  const label = (id: string) =>
-    layerLabel(props.catalog.find((l) => l.id === id)?.name ?? {}, locale, id);
+  const paths = projectLanguagePaths(props.catalog, locale);
+  const label = (id: string) => paths.get(id)?.path ?? id;
   const orthographies = useQuery({
     queryKey: [
       ...desktopQueryKeys.session(props.sessionId),
@@ -50,6 +52,7 @@ export function DesktopLayerLanguageMembers(props: {
       ),
   });
   const available = props.catalog.filter((l) => !members.some((m) => m.languageId === l.id));
+  const filter = useLanguageFilter(available.map((node) => paths.get(node.id)!));
   return (
     <div className="desktop-tx-language-members">
       <p>{t(locale, 'app.desktopTranscription.languageMembers')}</p>
@@ -125,6 +128,7 @@ export function DesktopLayerLanguageMembers(props: {
           ) : null}
         </div>
       ))}
+      {props.allowAdd && filter.search}
       {props.allowAdd ? (
         <FormField label={t(locale, 'app.desktopTranscription.languageAdd')}>
           <select
@@ -137,11 +141,13 @@ export function DesktopLayerLanguageMembers(props: {
             }}
           >
             <option value="">{t(locale, 'app.desktopTranscription.languageAdd')}</option>
-            {available.map((l) => (
-              <option key={l.id} value={l.id}>
-                {label(l.id)}
-              </option>
-            ))}
+            {available
+              .filter((l) => filter.visible(l.id))
+              .map((l) => (
+                <option key={l.id} value={l.id}>
+                  {label(l.id)}
+                </option>
+              ))}
           </select>
         </FormField>
       ) : null}

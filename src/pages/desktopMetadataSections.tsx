@@ -1,3 +1,7 @@
+import { TranscriptLanguageFields } from './TranscriptLanguageFields';
+import { MaterialFields } from './MaterialFields';
+import { LanguageDraftConflict } from '../components/desktop/DesktopCreationLanguageRegistration';
+import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
@@ -32,6 +36,33 @@ export function desktopMetadataSections({
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
   const missingName = model.validationAttempt > 0 && !model.name.trim();
+  const grouped = kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled;
+  const description = (
+    <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
+      <textarea
+        id="metadata-description"
+        rows={2}
+        disabled={disabled}
+        value={model.description}
+        onChange={(event) => model.setDescription(event.target.value)}
+      />
+    </FormField>
+  );
+  const material = kind === 'manuscript' && grouped && model.snapshot && (
+    <MaterialFields
+      host={host}
+      sessionId={sessionId}
+      disabled={disabled}
+      target={{ kind, id: model.snapshot.id }}
+      revision={model.snapshot.revision}
+      generation={model.snapshot.lifecycleGeneration!}
+      initial={model.snapshot.relations}
+      refreshSource={model.refreshSource}
+      edit={model.material}
+      onPending={model.setPendingPeople}
+      change={model.setMaterial}
+    />
+  );
   const basic = (
     <>
       <FormField
@@ -53,17 +84,7 @@ export function desktopMetadataSections({
           onChange={(event) => model.setName(event.target.value)}
         />
       </FormField>
-      {(page || (kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled)) && (
-        <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
-          <textarea
-            id="metadata-description"
-            rows={2}
-            disabled={disabled}
-            value={model.description}
-            onChange={(event) => model.setDescription(event.target.value)}
-          />
-        </FormField>
-      )}
+      {page && description}
       {kind === 'project' && (
         <FormField label={t(locale, 'app.dashboard.location')} htmlFor="metadata-location">
           <div className="creation-location">
@@ -81,29 +102,57 @@ export function desktopMetadataSections({
       )}
     </>
   );
-  const languages = (
-    <>
-      {(['object', 'working'] as const).map((role) => (
-        <div key={role} data-metadata-role={role}>
-          <DesktopCreationLanguageField
-            multipleSelection={kind === 'project'}
-            host={host}
-            error={
-              model.validationAttempt > 0 && !model.lists[role].length
-                ? t(locale, `app.metadata.${role}Required`)
-                : undefined
-            }
-            label={t(locale, `app.creation.${role}`)}
-            selected={model.lists[role]}
-            local={model.catalog}
-            disabled={disabled}
-            onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
-            onRegister={() => onRegister(role)}
-          />
-        </div>
-      ))}
-    </>
-  );
+  const languages =
+    kind === 'manuscript' ? (
+      <TranscriptLanguageFields
+        allowed={model.allowedLanguages}
+        lists={model.lists}
+        change={model.setLists}
+        disabled={disabled}
+        validate={model.validationAttempt > 0}
+      />
+    ) : (
+      <>
+        <LanguageDraftConflict
+          lists={model.lists}
+          onChange={model.setLists}
+          catalog={model.catalog}
+          disabled={disabled}
+          fields={{
+            host,
+            sessionId,
+            definitions: model.languageDefinitions.filter((item) => item.required),
+          }}
+        />
+        {(['object', 'working'] as const).map((role) => (
+          <div key={role} data-metadata-role={role}>
+            <DesktopCreationLanguageField
+              multipleSelection
+              host={host}
+              error={
+                model.validationAttempt > 0 && !model.lists[role].length
+                  ? t(locale, `app.metadata.${role}Required`)
+                  : undefined
+              }
+              label={t(locale, `app.creation.${role}`)}
+              selected={model.lists[role]}
+              local={uniqueLanguages([
+                ...model.catalog,
+                ...[...model.lists.object, ...model.lists.working].map((row) => row.language),
+              ])}
+              fields={{
+                host,
+                sessionId,
+                definitions: model.languageDefinitions.filter((item) => item.required),
+              }}
+              disabled={disabled}
+              onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
+              onRegister={() => onRegister(role)}
+            />
+          </div>
+        ))}
+      </>
+    );
   const custom = (
     <DesktopCustomFields
       inlineErrors
@@ -169,7 +218,7 @@ export function desktopMetadataSections({
       )}
     </>
   );
-  return { basic, languages, custom, feedback };
+  return { basic, languages, custom, feedback, grouped, material, description };
 }
 
 export function TranscriptSource({

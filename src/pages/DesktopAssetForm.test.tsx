@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
+import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
+import { featureFlags } from '../ai/config/featureFlags';
+
 import { StrictMode } from 'react';
 import { ToastProvider } from '../contexts/ToastContext';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { beforeAll, afterEach, expect, it } from 'vitest';
+import { beforeAll, afterEach, expect, it, onTestFinished } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DesktopAssetReconnect } from './DesktopAssetReconnect';
@@ -349,3 +352,184 @@ it.each(['lexeme'] as const)(
     ]);
   },
 );
+
+it.each([false, true])(
+  'stages an asset participant, preserving the draft on definition conflict and reopening on success (stale=%s)',
+  async (stale) => {
+    const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
+    Object.assign(featureFlags, {
+      desktopParticipantsEnabled: true,
+      desktopFieldworkPanelsEnabled: true,
+    });
+    onTestFinished(() => {
+      Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
+    });
+    const f = await fixture();
+    const imported = show(f, { kind: 'import', candidate: f.candidate });
+    fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+    await waitFor(() => expect(imported.closed()).toBe(true));
+    imported.unmount();
+    const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
+    const edit = show(f, { kind: 'edit', assetId });
+    expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add participant' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name (optional)' }), {
+      target: { value: '  Private name  ' },
+    });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Pseudonym (optional)' }), {
+      target: { value: 'River' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'New participant' }));
+    expect(screen.queryByText(/Private name/)).toBeNull();
+    const role = await screen.findByRole('combobox', { name: /Material role/ });
+    fireEvent.change(role, { target: { value: 'speaker' } });
+    fireEvent.keyDown(role, { key: 'Enter' });
+    const term = screen.getByRole('combobox', { name: 'Genre' });
+    fireEvent.change(term, { target: { value: 'Narrative' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Create “Narrative”' }));
+    expect(f.call('participants.directory')).toEqual([]);
+    if (stale) {
+      const { createDefinition } = await import('../db/desktop/customFields');
+      createDefinition(requireDesktopSession(f.sessionId).db, {
+        targetType: 'speaker',
+        name: { und: 'Status' },
+        fieldType: 'text',
+        required: true,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await screen.findByText(/Required participant fields changed/);
+      expect(edit.closed()).toBe(false);
+      expect(screen.getByRole('button', { name: /Remove.*River/ })).toBeEnabled();
+      expect(f.call('participants.directory')).toEqual([]);
+      expect(f.call<AssetSnapshot>('assets.get', { assetId }).relations!.genres).toEqual([]);
+      return;
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(edit.closed()).toBe(true));
+    edit.unmount();
+    f.call('reopen');
+    const result = f.call<AssetSnapshot>('assets.get', { assetId }).relations!;
+    expect(result.genres).toHaveLength(1);
+    expect(result.people).toEqual([{ personId: expect.any(String), roles: ['speaker'] }]);
+    expect(f.call('participants.directory')).toMatchObject([
+      { id: result.people[0]!.personId, name: null, pseudonym: 'River', code: expect.any(String) },
+    ]);
+    expect(f.call('participants.detail', { id: result.people[0]!.personId })).toMatchObject({
+      data: { fields: { name: 'Private name', pseudonym: 'River' } },
+    });
+    expect(
+      requireDesktopSession(f.sessionId).db.prepare('SELECT * FROM project_roles').all(),
+    ).toEqual([]);
+  },
+);
+
+it.each([false, true])(
+  'places only assigned sensitivity labels with the access fields (grouped=%s)',
+  async (grouped) => {
+    const { desktopFieldworkPanelsEnabled } = featureFlags;
+    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: grouped });
+    onTestFinished(() => {
+      Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
+    });
+    const f = await fixture();
+    const saved = f.call<AssetSnapshot>('assets.import', {
+      candidateId: f.candidate.candidateId,
+      operationId: crypto.randomUUID(),
+      choice: { kind: 'new', information: { displayName: 'Test document' } },
+      association: null,
+    });
+    const assetId = saved.asset.id;
+    const unmarked = show(f, { kind: 'edit', assetId });
+    await screen.findByDisplayValue('Test document');
+    expect(screen.queryByText('Sensitivity')).toBeNull();
+    unmarked.unmount();
+
+    requireDesktopSession(f.sessionId)
+      .db.prepare(
+        "INSERT INTO asset_sensitivity VALUES (?,'identity'), (?,'confidential-agreement')",
+      )
+      .run(assetId, assetId);
+    show(f, { kind: 'edit', assetId });
+    const identity = await screen.findByText('Identity document');
+    const agreement = screen.getByText('Confidentiality agreement');
+    const license = screen.getByLabelText('License (optional)');
+    expect(
+      agreement.compareDocumentPosition(license) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText('Consent evidence')).toBeNull();
+    if (grouped) {
+      const access = screen.getByText('Access and sharing').closest('details')!;
+      expect(access).toContainElement(identity);
+      expect(access).toContainElement(agreement);
+      expect(access).toContainElement(license);
+      expect(access.querySelector('summary')).toHaveTextContent('Sensitivity');
+    }
+  },
+);
+
+it('keeps hidden document bindings when adding a language and reopening the project', async () => {
+  const { desktopFieldworkPanelsEnabled } = featureFlags;
+  Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: true });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
+  });
+  const f = await fixture(),
+    folder = dirname(f.sourcePath);
+  const { id } = f.call<{ id: string }>('project.get');
+  const base = f.call<MetadataSnapshot>('project.metadata.get', { id });
+  const project = f.call<MetadataSnapshot>('project.metadata.update', {
+    id,
+    operationId: crypto.randomUUID(),
+    expectedRevision: base.revision,
+    patch: {
+      newLanguages: ['River', 'Hill'].map((draftId) => ({
+        draftId,
+        definition: { name: { und: draftId }, sourceType: 'user-custom' },
+      })),
+      objectLanguages: [{ languageId: 'River' }],
+      workingLanguages: [{ languageId: 'Hill' }],
+    },
+  });
+  const languageId = project.objectLanguages[0]!.languageId;
+  const { id: orthographyId } = f.call<{ id: string }>('orthographies.create', {
+    languageId,
+    name: { und: 'Record Latin' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const { asset } = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Notes' } },
+    association: null,
+  });
+  const assetId = asset.id;
+  f.call('assets.patch', {
+    assetId,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: crypto.randomUUID(),
+    patch: { languages: [{ languageId, orthographyId }] },
+  });
+  const edit = show(f, { kind: 'edit', assetId });
+  await screen.findByRole('button', { name: 'Remove · River' });
+  expect(screen.queryByText('Record Latin')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Select project languages' }));
+  expect(screen.getByRole('checkbox', { name: 'River' })).toBeChecked();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Hill' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(edit.closed()).toBe(true));
+  edit.unmount();
+  resetDesktopSessions();
+  const session = openDesktopSession(folder, [folder]);
+  const reopened = callDesktopSession(session.sessionId, 'assets.get', {
+    assetId,
+  }) as AssetSnapshot;
+  expect(reopened.languages).toEqual(
+    expect.arrayContaining([
+      { languageId, orthographyId },
+      { languageId: project.workingLanguages[0]!.languageId, orthographyId: null },
+    ]),
+  );
+});

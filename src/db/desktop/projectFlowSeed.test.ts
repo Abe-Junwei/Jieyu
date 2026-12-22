@@ -89,6 +89,22 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         endMs: 800,
         text: 'two',
       });
+      if (process.env.JIEYU_CONVERSION_SCALE === '1') {
+        const { db } = requireDesktopSession(session.sessionId);
+        const add = db.prepare(
+          'INSERT INTO units(id,layer_id,sort_order,created_at,updated_at) VALUES(?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)',
+        );
+        const put = db.prepare(
+          "INSERT INTO unit_texts(id,unit_id,layer_id,role,body,updated_at) VALUES(?,?,?,'transcription',?,CURRENT_TIMESTAMP)",
+        );
+        db.transaction(() => {
+          for (let i = 2; i < 5000; i++) {
+            const id = randomUUID();
+            add.run(id, layer.id, i + 1);
+            put.run(randomUUID(), id, layer.id, 'one e\u0301𐐀 '.repeat(4));
+          }
+        })();
+      }
       writeFileSync(join(folder, 'take.wav'), takeWav);
       const take = callDesktopSession(session.sessionId, 'media.create', {
         relpath: 'take.wav',

@@ -1,3 +1,5 @@
+import { codeKey } from '../../desktop/personCodeKey';
+export { codeKey };
 import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 
@@ -74,13 +76,6 @@ export function reserveCode(db: Db, manual?: string) {
   return code;
 }
 
-export function codeKey(value: string) {
-  const code = value.trim().normalize('NFKC').trim();
-  if (code === '' || code.includes('\0')) throw Error('invalid code');
-  return Array.from(code, (c) => (c === 'ı' ? c : c.toLowerCase().toUpperCase()))
-    .join('')
-    .normalize('NFKC');
-}
 export function verifyCodes(db: Db) {
   const rows = db.prepare('SELECT code,code_key FROM speakers').all() as {
     code: string;

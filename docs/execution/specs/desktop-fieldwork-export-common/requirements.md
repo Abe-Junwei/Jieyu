@@ -3,7 +3,7 @@ title: 成果范围映射与安全发布 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-21
 source_of_truth: desktop-fieldwork-export-common-spec
 ---
 
@@ -17,12 +17,14 @@ source_of_truth: desktop-fieldwork-export-common-spec
 
 ## 场景与验收
 
+按 [ADR-0195](../../../adr/0195-defer-fieldwork-permissions-to-export.md)，本片承接许可授权、发布分享及相关限制的设计。[该任务](tasks.md#许可授权与发布分享)留到导入导出阶段处理，暂不确定新增字段或判断规则。
+
 研究者在真实桌面项目完成本片操作，结果可重开读回或在输出目录独立验证。
 
 - [ ] 选目录及后代全部文稿／资料，不受筛选影响；补目录外依赖，目录内用原位置，目录外放关联资料。
 - [ ] 同对象一次输出，多稿共用；同字节不同资料保留独立身份名称与声明。
 - [ ] 普通名为编号＋标题，保留中文，自动替换非法字符／截短标题，保留编号与扩展；预览全量名称及原名映射。
-- [ ] 按[材料使用边界](../desktop-fieldwork-metadata-model/requirements.md#继承与使用边界)排除证明、身份对应信息及禁止或未确认共享项，列出原因，不能安全排除则阻止输出；缺文件默认阻止，显式确认才输出不完整成果及报告。
+- [ ] 按本阶段确认的发布范围排除证明、身份对应信息及禁止或未确认共享项，列出原因，不能安全排除则阻止输出；缺文件默认阻止，显式确认才输出不完整成果及报告。
 - [ ] 每次新目录，冲突建议名由用户确认，不覆盖已有成果；README／资料声明／身份路径映射与校验清单，不成为完整备份。
 
 ## 代码与依赖

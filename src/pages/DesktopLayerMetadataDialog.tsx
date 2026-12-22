@@ -1,3 +1,5 @@
+import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopLayerLanguageMembers } from './DesktopLayerLanguageMembers';
@@ -59,12 +61,18 @@ export function DesktopLayerMetadataDialog(props: {
   const [patch, setPatch] = useState<LayerMetadataPatch>({});
   const [tab, setTab] = useState('layerGeneral');
   const languageId = patch.languageId === undefined ? original.languageId : patch.languageId;
-  const languageLabel = (id: string) =>
-    layerLabel(catalog.data?.find((row) => row.id === id)?.name ?? {}, locale, id);
   const catalog = useQuery({
     queryKey: desktopQueryKeys.languages(sessionId),
     queryFn: async () => (await call(sessionId, 'catalog.listLanguages', {})) as ProjectLanguage[],
   });
+  const paths = projectLanguagePaths(catalog.data ?? [], locale);
+  const languageLabel = (id: string) => paths.get(id)?.path ?? id;
+  const filter = useLanguageFilter(
+    [...paths.values()].filter(({ id }) =>
+      (patch.languages ?? view.members).some((row) => row.languageId === id),
+    ),
+    busy,
+  );
   const orthographies = useQuery({
     queryKey: [...desktopQueryKeys.session(sessionId), 'orthographies', languageId],
     enabled: languageId !== null,
@@ -249,13 +257,16 @@ export function DesktopLayerMetadataDialog(props: {
                       onChange={(e) => update({ name: { [localeKey]: e.target.value } })}
                     />
                   </FormField>
+                  {filter.search}
                   {pick(
                     'layerDefaultLanguage',
                     languageId,
-                    (patch.languages ?? view.members).map(({ languageId: id }) => ({
-                      id,
-                      label: languageLabel(id),
-                    })),
+                    (patch.languages ?? view.members)
+                      .filter((row) => filter.visible(row.languageId, languageId))
+                      .map(({ languageId: id }) => ({
+                        id,
+                        label: languageLabel(id),
+                      })),
                     (id) =>
                       update({
                         languageId: id || null,

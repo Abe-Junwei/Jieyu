@@ -98,10 +98,6 @@ export function useTranscriptionLayerMetadataController(
         updatedLayer.constraint = updates.constraint;
       }
 
-      if (updates.accessRights !== undefined) {
-        updatedLayer.accessRights = updates.accessRights;
-      }
-
       if (updates.isDefault !== undefined) {
         updatedLayer.isDefault = updates.isDefault;
       }

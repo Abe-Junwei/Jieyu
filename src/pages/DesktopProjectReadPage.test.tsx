@@ -551,6 +551,9 @@ describe('DesktopProjectReadPage', () => {
       sourceOrthographyId: source.id,
       targetOrthographyId: target.id,
       engine: 'table-map',
+      sourceRevision: 0,
+      targetRevision: 0,
+      status: 'draft',
       rules: { mappings: [{ from: 'a', to: 'b' }] },
     });
     mount(session.sessionId);

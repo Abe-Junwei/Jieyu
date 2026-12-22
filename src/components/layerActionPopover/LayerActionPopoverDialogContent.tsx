@@ -82,8 +82,6 @@ export const LayerActionPopoverDialogContent = memo(function LayerActionPopoverD
     setDelimiter,
     bridgeId,
     setBridgeId,
-    accessRights,
-    setAccessRights,
     isDefaultLayer,
     setIsDefaultLayer,
     createFailureMessage,
@@ -163,8 +161,6 @@ export const LayerActionPopoverDialogContent = memo(function LayerActionPopoverD
         setDelimiter={setDelimiter}
         bridgeId={bridgeId}
         setBridgeId={setBridgeId}
-        accessRights={accessRights}
-        setAccessRights={setAccessRights}
         isDefaultLayer={isDefaultLayer}
         setIsDefaultLayer={setIsDefaultLayer}
         createFailureMessage={createFailureMessage}

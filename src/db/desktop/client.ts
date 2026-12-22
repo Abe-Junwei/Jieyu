@@ -1,3 +1,5 @@
+import type { BatchSelection, BatchInput } from './fieldworkBatchTypes';
+import type { MaterialTarget } from './materialTypes';
 import type { ParticipantSave } from './participantTypes';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { LayerDefaultRestore } from './layerStructure';
@@ -22,7 +24,12 @@ import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
 import type { UnitViewScope } from './operationContract';
 import type { UnitNotesInput } from './unitNotes';
-import type { BridgeCreate, LanguageEnsure, OrthographyCreate } from './catalog';
+import type {
+  BridgeCreate,
+  BridgeUpdate,
+  LanguageRegistration,
+  OrthographyCreate,
+} from './catalog';
 import type { EditInspection, EditReceiptKind } from './editReceipts';
 import type { DesktopOperations } from './operationContract';
 import type { LayerCreate } from './layers';
@@ -83,6 +90,8 @@ type EditMethod =
   | 'speakers.assign'
   | 'speakers.clear'
   | 'catalog.ensureProjectDefinition'
+  | 'fieldwork.batch'
+  | 'materialTerms.remove'
   | 'catalog.updateLanguage'
   | 'orthographies.create'
   | 'orthographies.update'
@@ -198,6 +207,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
   'catalog.ensureProjectDefinition': 'languageEnsure',
+  'fieldwork.batch': 'fieldworkBatch',
+  'materialTerms.remove': 'materialTermUpdate',
   'catalog.updateLanguage': 'languageUpdate',
   'orthographies.create': 'orthographyCreate',
   'orthographies.update': 'orthographyUpdate',
@@ -570,6 +581,34 @@ export function createDesktopClient(
     ) => receipted(sessionId, 'manuscripts.createText', { title }, operationId),
     createManuscript: (sessionId: string, input: ManuscriptCreate) =>
       receipted(sessionId, 'manuscripts.create', { ...input }),
+    loadConversion: (sessionId: string, input: { inputLayerId: string }) =>
+      once(sessionId, 'layers.conversionOptions', input),
+    previewConversion: (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionInput,
+      page: number,
+      locateBlocked = false,
+    ) => once(sessionId, 'layers.previewConversion', { ...input, page, locateBlocked }),
+    commitConversion: (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionCommit,
+      operationId: string,
+    ) => once(sessionId, 'layers.convert', { ...input, operationId }),
+    queryConversion: async (
+      sessionId: string,
+      input: import('../../types/orthographyConversion').ConversionCommit,
+      operationId: string,
+    ) => {
+      const receipt = await once(sessionId, 'units.inspectEdit', {
+        kind: 'layerConversion',
+        payload: input,
+        operationId,
+      });
+      if (receipt.status === 'conflict') throw Error('operation id conflict');
+      return receipt.status === 'committed'
+        ? (receipt.result as import('../../types/orthographyConversion').ConversionResult)
+        : null;
+    },
     createLayer: (sessionId: string, input: LayerCreate, operationId?: string) =>
       receipted(sessionId, 'layers.create', { ...input }, operationId),
     createUnit: (sessionId: string, input: UnitCreate) =>
@@ -1075,13 +1114,16 @@ export function createDesktopClient(
       once(sessionId, 'customFields.previewPurge', { definitionId }),
     purgeCustomFieldDefinition: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.purgeDefinition', input),
-    ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
-      receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
+    ensureProjectDefinition: (
+      sessionId: string,
+      input: LanguageRegistration,
+      operationId?: string,
+    ) => receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }, operationId),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
     createOrthography: (sessionId: string, input: OrthographyCreate, operationId?: string) =>
       receipted(sessionId, 'orthographies.create', { ...input }, operationId),
-    createBridge: (sessionId: string, input: BridgeCreate) =>
-      receipted(sessionId, 'bridges.create', { ...input }),
+    createBridge: (sessionId: string, input: BridgeCreate, operationId?: string) =>
+      receipted(sessionId, 'bridges.create', { ...input }, operationId),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
     updateLanguage: (
@@ -1098,14 +1140,33 @@ export function createDesktopClient(
       operationId?: string,
     ) => receipted(sessionId, 'orthographies.update', { ...input }, operationId),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
-    updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
-      receipted(sessionId, 'bridges.update', input),
+    updateBridge: (sessionId: string, input: BridgeUpdate, operationId?: string) =>
+      receipted(sessionId, 'bridges.update', { ...input }, operationId),
     createSpeaker: (sessionId: string, input: { name: string | null; code?: string }) =>
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
       input: { name: string; unitIds: string[]; assignmentBasis: string; operationId?: string },
     ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
+    readFieldworkBatch: (sessionId: string, input: BatchSelection) =>
+      once(sessionId, 'fieldwork.read', input),
+    editFieldworkBatch: (sessionId: string, input: BatchInput) =>
+      receipted(sessionId, 'fieldwork.batch', structuredClone(input), input.operationId),
+    inspectFieldworkBatch: (sessionId: string, input: BatchInput) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'fieldworkBatch',
+        operationId: input.operationId,
+        payload: input,
+      }),
+    materialTerms: {
+      remove: (
+        sessionId: string,
+        input: { id: string; expectedRevision: number },
+        operationId?: string,
+      ) => receipted(sessionId, 'materialTerms.remove', input, operationId),
+    },
+    materialOptions: (sessionId: string, target: MaterialTarget) =>
+      once(sessionId, 'material.options', { ...target }),
     participantDirectory: (sessionId: string) => once(sessionId, 'participants.directory', {}),
     participantDetail: (sessionId: string, id: string | null) =>
       once(sessionId, 'participants.detail', { id }),

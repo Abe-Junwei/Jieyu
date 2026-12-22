@@ -6,7 +6,6 @@ export function buildLayerActionPopoverEditMetadataFieldIds(fieldIdPrefix: strin
     alias: `${fieldIdPrefix}-alias`,
     modality: `${fieldIdPrefix}-modality`,
     constraint: `${fieldIdPrefix}-constraint`,
-    accessRights: `${fieldIdPrefix}-access-rights`,
     bridgeId: `${fieldIdPrefix}-bridge-id`,
     participantId: `${fieldIdPrefix}-participant-id`,
     dataCategory: `${fieldIdPrefix}-data-category`,

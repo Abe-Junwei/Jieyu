@@ -1,3 +1,4 @@
+import type { DashboardSelection } from './useDashboardBatchSelection';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { isQualifiedMedia } from '../desktop/mediaQualification';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
@@ -15,6 +16,7 @@ import {
 } from './desktopAssetDisplay';
 
 export function DesktopAssetCollection({
+  selection,
   items,
   view,
   onOpen,
@@ -22,6 +24,7 @@ export function DesktopAssetCollection({
   grouped = false,
   refreshing = false,
 }: {
+  selection?: DashboardSelection | undefined;
   items: AssetCatalogItem[];
   view: ProjectContentView;
   onOpen: (item: AssetCatalogItem) => void;
@@ -44,7 +47,9 @@ export function DesktopAssetCollection({
     <>
       {view === 'list' && items.length > 0 && (
         <div className="dashboard-columns desktop-asset-columns" aria-hidden="true">
-          <span>{t(locale, 'app.workspace.sort.name')}</span>
+          <span className={selection ? 'dashboard-batch-column' : undefined}>
+            {t(locale, 'app.workspace.sort.name')}
+          </span>
           <span>{t(locale, 'app.assets.fileInfo')}</span>
           <span>{t(locale, 'app.workspace.sort.modified')}</span>
           <span>{t(locale, 'app.assets.rightsColumn')}</span>
@@ -75,6 +80,7 @@ export function DesktopAssetCollection({
               const modified = dateFormat.format(new Date(asset.updated_at));
               return (
                 <DesktopDashboardEntry
+                  selection={selection}
                   asset
                   key={asset.id}
                   id={asset.id}

@@ -61,6 +61,7 @@ export function historyHoldsIds(
   sessionId: string,
   scope: HistoryScope,
   ids: ReadonlySet<string>,
+  excluding?: object | string,
 ): boolean {
   const book = readHistory().books.get(sessionId)?.get(scope);
   if (!book) return false;
@@ -72,7 +73,9 @@ export function historyHoldsIds(
       (Object.keys(value).some((key) => ids.has(key)) || Object.values(value).some(mentionsId))
     );
   };
-  return [...book.undo, ...book.redo].some(({ edit }) => mentionsId(edit));
+  return [...book.undo, ...book.redo].some(
+    ({ edit, frameId }) => frameId !== excluding && edit.undo !== excluding && mentionsId(edit),
+  );
 }
 
 export function resetHistory(): void {
@@ -186,7 +189,8 @@ export function rememberHistoryFrame(
     editHistory().lastManuscript.set(sessionId, scopes[0]!.slice(11));
   const scopeIds = [...new Set(scopes)];
   if (scopeIds.length === 0) throw new Error('history scope is empty');
-  touchActivity(scopeIds);
+  // A batch advances only its explicit targets. Other scopes are replay guards.
+  if (edit.kind !== 'fieldworkBatch') touchActivity(scopeIds);
   const books = scopeIds.map((scope) => historyBook(sessionId, scope));
   removeFrames(
     sessionId,
@@ -282,7 +286,7 @@ export function moveHistoryFrame(
   from: 'undo' | 'redo',
   nextEdit?: SessionEdit,
 ): void {
-  touchActivity(frame.scopeIds);
+  if (frame.edit.kind !== 'fieldworkBatch') touchActivity(frame.scopeIds);
   if (nextEdit) frame.edit = nextEdit;
   frame.mergeable = false;
   for (const scope of frame.scopeIds) {
@@ -410,6 +414,13 @@ export function sessionHeldAssetId(assetId: string): boolean {
   for (const books of readCommittedHistory().books.values())
     for (const book of books.values())
       for (const { edit } of [...book.undo, ...book.redo]) {
+        if (
+          edit.kind === 'fieldworkBatch' &&
+          edit.undo.targets.some(
+            (target) => target.material.target.kind === 'asset' && target.id === assetId,
+          )
+        )
+          return true;
         if (
           edit.kind === 'attachMedia' &&
           [edit.undo.beforeAssetId, edit.undo.afterAssetId].includes(assetId)

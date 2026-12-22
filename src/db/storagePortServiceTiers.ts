@@ -43,7 +43,6 @@ const TRACKED_FIELDS: Record<string, readonly string[]> = {
     'dataCategory',
     'modality',
     'isDefault',
-    'accessRights',
     'delimiter',
     'sortOrder',
   ],

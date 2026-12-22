@@ -1,3 +1,7 @@
+import { retargetBatch } from './fieldworkBatchHistory';
+import { writeRelations, materialReceipt } from './materialRelations';
+import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
+import type { MaterialChange } from './materialRelations';
 import { detachLanguageUses, replayLayerDetach, type LayerDetach } from './languageDetach';
 import { updateProjectLanguage } from './catalog';
 import type { LanguageEdit } from './languageProfile';
@@ -21,6 +25,7 @@ export interface MetadataUpdate {
   expectedGeneration?: number;
   operationId: string;
   patch: CreationLanguages & {
+    material?: import('./materialTypes').MaterialEdit;
     languageProfile?: Pick<LanguageEdit, 'id' | 'expectedRevision'> & {
       change: Extract<LanguageEdit['change'], { action: 'profile' }>;
     };
@@ -31,6 +36,7 @@ export interface MetadataUpdate {
   };
 }
 export interface MetadataUndo {
+  material?: MaterialChange;
   detached?: LayerDetach[];
   profiles?: CatalogUndo[];
   removals?: CatalogUndo[];
@@ -54,6 +60,7 @@ export function editMetadataBatch(
   changes: { kind: MetadataKind; input: MetadataUpdate }[],
 ) {
   return db.transaction(() => {
+    let material: MaterialChange | undefined;
     const before: MetadataSnapshot[] = [];
     const after: MetadataSnapshot[] = [];
     const detached: LayerDetach[] = [];
@@ -105,8 +112,14 @@ export function editMetadataBatch(
       detached.push(...changeset.detached);
       const fields = { ...current.fieldValues, ...input.patch.fieldValues };
       for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
+      if (input.patch.material) {
+        if (changes.length !== 1 || current.kind !== 'manuscript')
+          throw Error('invalid material target');
+        material = writeRelations(db, { kind: 'manuscript', id: current.id }, input.patch.material);
+      }
       const target = {
         ...current,
+        ...(material ? { relations: material.after } : {}),
         description:
           input.patch.description === undefined ? current.description : input.patch.description,
         title: input.patch.title === undefined ? current.title : { und: input.patch.title },
@@ -135,6 +148,7 @@ export function editMetadataBatch(
     return {
       before,
       after,
+      ...(material ? { material } : {}),
       ...(detached.length > 0 ? { detached } : {}),
       ...(profiles.length > 0 ? { profiles } : {}),
       ...(removals.length > 0 ? { removals } : {}),
@@ -160,11 +174,15 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
-      if (undo.before[0]!.revision === undo.after[0]!.revision) return undo.after[0]!;
+      const result = undo.material
+        ? { ...undo.after[0]!, materialReceipt: materialReceipt(undo.material) }
+        : undo.after[0]!;
+      if (undo.before[0]!.revision === undo.after[0]!.revision) return result;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),
+        ...(undo.material ? materialScopes(db, undo.material) : []),
       ]);
-      return undo.after[0]!;
+      return result;
     },
   );
 }
@@ -173,6 +191,7 @@ export function replayMetadata(
   db: SqliteDatabase,
   undo: MetadataUndo,
   forward: boolean,
+  context?: ReplayContext,
 ): MetadataSnapshot[] {
   const expected = forward ? undo.before : undo.after;
   const target = forward ? undo.after : undo.before;
@@ -186,6 +205,7 @@ export function replayMetadata(
     return actual;
   });
   try {
+    if (undo.material) undo.material = replayMaterial(db, undo.material, forward, context);
     const restore = forward ? undo.registrations : undo.removals;
     const retire = forward ? undo.removals : undo.registrations;
     for (const entry of undo.profiles ?? []) replayCatalog(db, entry, forward);
@@ -222,6 +242,9 @@ export function retargetMetadataHistory(
   scopes: HistoryScope[],
 ): void {
   const touched = new Set(scopes);
+  for (const scope of touched)
+    if (scope.startsWith('manuscript/'))
+      retargetBatch(db, sessionId, { kind: 'manuscript', id: scope.slice(11) });
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of [...book.undo, ...book.redo]) {

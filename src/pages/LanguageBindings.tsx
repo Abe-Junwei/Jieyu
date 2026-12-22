@@ -92,7 +92,10 @@ function RoleRemovalNotice({ context, role }: { context: DirectoryContext; role:
       live = false;
     };
   }, [host.desktopCall, sessionId, language.id, role, snapshot]);
-  const values = { name: context.label, role: t(locale, `app.workspace.${role}Languages`) };
+  const values = {
+    name: model.catalog.find((entry) => entry.draftId === language.id)?.label ?? context.label,
+    role: t(locale, `app.workspace.${role}Languages`),
+  };
   return (
     <p role="status" className="language-binding-hint language-role-hint">
       <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />

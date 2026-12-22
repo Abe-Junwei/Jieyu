@@ -35,7 +35,7 @@ depends_on:
 | DESKTOP_JYT_FORMAT_VERSION | 2→3 | projectExchange.pack 与读取校验共用常量；**JYT 和 JYM 的 manifest.formatVersion 都升到 3**，没有独立 JYM 常量 |
 | 包内版本 | manifest.userVersion 与 payload.userVersion 均为 46 | JYT／JYM、每日备份及导出前预检同片适配，旧版本包明确拒绝 |
 
-这些是基于当前 45／2 的实施目标，不是当前代码已升级。若串行冻结前其他已批准 DDL 占用 46，必须重核版本并留下协调记录，不复用已占版本号。f1 无 DDL 不再升版本，a2 的实际 DDL 另行冻结。
+这些是基于当前 45／2 的实施目标，不是当前代码已升级。若集成前其他已批准 DDL 占用 46，必须重核版本并留下协调记录，不复用已占版本号。f1 无 DDL 不再升版本，a2 的实际 DDL 按修订后的 ADR-0154 逐片验收。
 
 标题适配必须贯通桌面创建（项目／文稿及导入）、查询／列表、metadataSnapshot／资产读回、历史重放／摘要及交换输入输出，均只读 und 原文，不按 locale 回退。既有 configuredName 仍服务语言／正字法／层名，标题单独校验。旧网页 pickTextTitle（homeTranscriptionRecordProgress，经 projectOverview／projectRoster）和 pickProjectTitle（useImportExport.archiveHandlers，优先 default）不全局修改；桌面不能依赖这些旧回退函数。client／controller 在 UI flag 关闭时也必须适配新合同。
 

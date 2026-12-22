@@ -1,7 +1,8 @@
+import { projectLanguagePaths } from './projectLanguagePaths';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import type { TextLanguageControllerInput as Input } from './desktopTranscriptionMetadataTypes';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   createDesktopClient,
@@ -39,7 +40,7 @@ export function useDesktopTextLanguages(input: Input) {
     review: boolean;
     revision: number;
     reselect: boolean;
-    members: { id: string; name: string; orthography: string }[];
+    members: { id: string; name: string; aliases: readonly string[]; orthography: string }[];
   } | null>(null);
   const toast = useToast();
   const catalog = useQuery({
@@ -52,6 +53,10 @@ export function useDesktopTextLanguages(input: Input) {
         {},
       )) as ProjectLanguage[],
   });
+  const paths = useMemo(
+    () => projectLanguagePaths(catalog.data ?? [], input.locale),
+    [catalog.data, input.locale],
+  );
   useEffect(() => {
     flight.current++;
     setRequest(null);
@@ -84,6 +89,7 @@ export function useDesktopTextLanguages(input: Input) {
       ]);
       if (selection && selection.body !== state.basis.baseBody)
         throw new Error('text language selection changed');
+      const memberPaths = projectLanguagePaths(catalog, locale);
       const members = await Promise.all(
         layerMembers.map(async (m) => {
           const orthos = (await desktopCall(sessionId, 'orthographies.list', {
@@ -91,11 +97,8 @@ export function useDesktopTextLanguages(input: Input) {
           })) as ProjectOrthography[];
           return {
             id: m.languageId,
-            name: layerLabel(
-              catalog.find((l) => l.id === m.languageId)?.name ?? {},
-              locale,
-              m.languageId,
-            ),
+            name: memberPaths.get(m.languageId)?.path ?? m.languageId,
+            aliases: memberPaths.get(m.languageId)?.aliases ?? [],
             orthography: m.orthographyId
               ? layerLabel(
                   orthos.find((o) => o.id === m.orthographyId)?.name ?? {},
@@ -202,11 +205,7 @@ export function useDesktopTextLanguages(input: Input) {
         languageRanges: (ranges ?? []).map((r) => ({
           ...r,
           label: r.languageId
-            ? layerLabel(
-                catalog.data?.find((l) => l.id === r.languageId)?.name ?? {},
-                input.locale,
-                r.languageId,
-              )
+            ? (paths.get(r.languageId)?.path ?? r.languageId)
             : t(input.locale, 'app.desktopTranscription.languageReview'),
         })),
         ...(textLayerId && (featureFlags.desktopTextLanguagesEnabled || ranges?.length)

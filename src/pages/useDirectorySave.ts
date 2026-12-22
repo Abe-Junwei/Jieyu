@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { EDIT_OUTCOME_UNKNOWN } from '../app/desktopProjectReadPageAccess';
 import type { useEditorFocus } from '../hooks/ui/useEditorFocus';
 import { useLocale, t, tf } from '../i18n';
-import { dashboardTitle } from './desktopDashboardDisplay';
+import { projectLanguagePaths } from './projectLanguagePaths';
 import type { DirectoryContext, DirectoryResult } from './DesktopLanguageDirectory';
 
 export function useDirectorySave(
@@ -46,6 +46,7 @@ export function useDirectorySave(
         focus(detailRef, '[role=switch]');
         return 'saved';
       }
+      if (result?.rulesSaved) showToast(t(locale, `app.rules.${result.rulesSaved}`), 'success');
       saved(result);
       return 'saved';
     } catch (error) {
@@ -71,15 +72,31 @@ export function useDirectorySave(
         focus(detailRef, '.form-delete-actions button');
         return 'saveFailed';
       }
+      const code = detailRef.current?.querySelector<HTMLInputElement>('input[name=glottocode]');
+      if (code?.value.trim()) {
+        const occupied = await model
+          .occupiedLanguage([code.value.trim().toLowerCase()], code.dataset.owner)
+          .catch(() => undefined);
+        if (occupied) {
+          if (editing !== 'register')
+            setFailure(tf(locale, 'app.directory.duplicateGlotto', { name: occupied }));
+          focus(detailRef, '[name=glottocode]');
+          return 'saveFailed';
+        }
+      }
       const blocked = nodes.find((node) => message.endsWith('language is in use: ' + node.id));
       setFailure(
         blocked
-          ? tf(locale, 'app.directory.blockedName', { name: dashboardTitle(blocked.name, locale) })
+          ? tf(locale, 'app.directory.blockedName', {
+              name: projectLanguagePaths(nodes, locale).get(blocked.id)!.path,
+            })
           : t(
               locale,
-              message.includes('language is in use')
-                ? 'app.directory.referenceBlocked'
-                : 'app.directory.failed',
+              editing.startsWith('rules') && /revision conflict|UNIQUE constraint/.test(message)
+                ? 'app.rules.stale'
+                : message.includes('language is in use')
+                  ? 'app.directory.referenceBlocked'
+                  : 'app.directory.failed',
             ),
       );
       focus(detailRef, '[role=alert]');

@@ -91,7 +91,6 @@ export async function syncLayerToTier(
       existing.modality !== layer.modality ||
       existing.acceptsAudio !== layer.acceptsAudio ||
       existing.isDefault !== layer.isDefault ||
-      existing.accessRights !== layer.accessRights ||
       (layer.documentId !== undefined && existing.documentId !== layer.documentId);
 
     if (needsUpdate) {
@@ -102,7 +101,6 @@ export async function syncLayerToTier(
         modality: layer.modality,
         ...(layer.acceptsAudio !== undefined && { acceptsAudio: layer.acceptsAudio }),
         ...(layer.isDefault !== undefined && { isDefault: layer.isDefault }),
-        ...(layer.accessRights !== undefined && { accessRights: layer.accessRights }),
         ...(layer.sortOrder !== undefined && { sortOrder: layer.sortOrder }),
         ...(layer.documentId !== undefined && { documentId: layer.documentId }),
         updatedAt: now,
@@ -137,7 +135,6 @@ export async function syncLayerToTier(
     modality: layer.modality,
     ...(layer.acceptsAudio !== undefined && { acceptsAudio: layer.acceptsAudio }),
     ...(layer.isDefault !== undefined && { isDefault: layer.isDefault }),
-    ...(layer.accessRights !== undefined && { accessRights: layer.accessRights }),
     ...(layer.sortOrder !== undefined && { sortOrder: layer.sortOrder }),
     ...(layer.documentId !== undefined && { documentId: layer.documentId }),
     createdAt: now,
@@ -212,7 +209,6 @@ export async function syncTierToLayer(tier: TierDefinitionDocType): Promise<Laye
     modality: tier.modality ?? 'text',
     ...(tier.acceptsAudio !== undefined && { acceptsAudio: tier.acceptsAudio }),
     ...(tier.isDefault !== undefined && { isDefault: tier.isDefault }),
-    ...(tier.accessRights !== undefined && { accessRights: tier.accessRights }),
     ...(tier.sortOrder !== undefined && { sortOrder: tier.sortOrder }),
     createdAt: tier.createdAt,
     updatedAt: tier.updatedAt,

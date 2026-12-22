@@ -1,3 +1,5 @@
+import type { ConversionSource } from '../../types/conversionSource';
+import { parseConversionSource } from './conversionSource';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -9,6 +11,7 @@ import { insertLayerLanguageMembers, type LayerLanguageMember } from './layerLan
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface Layer {
+  conversionSource?: ConversionSource;
   id: string;
   manuscriptId: string;
   key: string;
@@ -75,9 +78,10 @@ const LAYER_COLUMNS = `layers.id, layers.manuscript_id, layers.key, layers.name_
               orthographies.name_json AS orthography_name_json,
               orthographies.script_tag AS orthography_script_tag,
               json_extract(orthographies.font_preferences_json,'$.family') AS orthography_font,
-              layers.created_at, layers.updated_at, layers.is_default`;
+              layers.created_at, layers.updated_at, layers.is_default, layers.conversion_source_json`;
 
 interface LayerRow {
+  conversion_source_json: string | null;
   id: string;
   manuscript_id: string;
   key: string;
@@ -215,6 +219,9 @@ export function listLayerLinks(db: SqliteDatabase, manuscriptId: string): LayerL
 
 function mapLayer(row: LayerRow): Layer {
   return {
+    ...(row.conversion_source_json !== null && {
+      conversionSource: parseConversionSource(row.conversion_source_json),
+    }),
     id: row.id,
     manuscriptId: row.manuscript_id,
     key: row.key,

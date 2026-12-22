@@ -291,6 +291,13 @@ export function DesktopTranscriptionLayerLabel(props: {
             : {
                 create: {
                   ...props.create,
+                  inputId: row.layerId,
+                  onConvert: props.create.onConvert
+                    ? (id: string) => {
+                        setMenu(null);
+                        props.create?.onConvert?.(id);
+                      }
+                    : undefined,
                   hostId: createHost?.id ?? null,
                   hostName: createHost ? labelOf(createHost.name, locale) || createHost.id : '',
                   onCreate: (
