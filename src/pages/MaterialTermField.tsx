@@ -1,4 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { termLabel } from './materialDraft';
+import { roleNames } from '../i18n/dictionaries/participantRoles';
+import { useLayoutEffect, useEffect, useId, useRef, useState } from 'react';
 import type { MaterialTerm } from '../app/desktopProjectReadPageAccess';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -8,13 +11,14 @@ import '../styles/foundation/token-field.css';
 
 type Props = {
   terms: MaterialTerm[];
-  kind: 'genre' | 'keyword';
+  kind: MaterialTerm['kind'];
+  person?: string;
   ids: string[];
   change: (ids: string[], created?: MaterialTerm) => void;
   disabled: boolean;
 };
 
-export function MaterialTermField({ terms, kind, ids, disabled, change }: Props) {
+export function MaterialTermField({ terms, kind, ids, disabled, change, person }: Props) {
   const locale = useLocale();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -24,16 +28,33 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
   const [active, highlight] = useState(0);
   const [marked, mark] = useState<number | null>(null);
   const title = t(locale, `app.material.${kind}`);
-  const choices = terms.filter((term) => term.kind === kind);
+  const choices = terms
+    .filter((term) => term.kind === kind)
+    .map((term) => ({ ...term, label: termLabel(locale, term) }));
+  const list = useRef<HTMLDivElement>(null);
+  const aliases = (term: MaterialTerm) =>
+    term.builtin && kind === 'role'
+      ? [
+          term.id,
+          ...Object.values(roleNames).flatMap((group) =>
+            Object.entries(group)
+              .filter(([id]) => id === term.id)
+              .map(([, name]) => name),
+          ),
+        ]
+      : [term.label];
+
   const label = query.trim();
   const normalized = label.normalize('NFKC').trim();
   const key = normalized && !normalized.includes('\0') ? codeKey(normalized) : '';
-  const exact = key && choices.find((term) => codeKey(term.label) === key);
+  const exact = key && choices.find((term) => aliases(term).some((name) => codeKey(name) === key));
   const selected = !!exact && ids.includes(exact.id);
   const matches = selected
     ? []
     : choices.filter(
-        (term) => !ids.includes(term.id) && (!key || codeKey(term.label).includes(key)),
+        (term) =>
+          !ids.includes(term.id) &&
+          (!key || aliases(term).some((name) => codeKey(name).includes(key))),
       );
   const options = matches.map((row) => ({ id: row.id, label: row.label }));
   if (exact && !ids.includes(exact.id))
@@ -41,6 +62,10 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
   if (key && !exact)
     options.push({ id: '', label: tf(locale, 'app.material.createNamed', { name: label }) });
   const expanded = open && !disabled && options.length > 0;
+  useLayoutEffect(() => {
+    if (expanded && list.current?.isConnected && list.current.hasAttribute('popover'))
+      list.current.showPopover?.();
+  }, [expanded]);
   const index = options[active] ? active : 0;
   useEffect(() => {
     if (!expanded) return;
@@ -72,7 +97,7 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
     reset();
   }
   return (
-    <FormField label={title} htmlFor={id}>
+    <FormField className="material-combo" label={person ? null : title} htmlFor={id}>
       <div className="token-field material-term-field">
         {ids.map((termId, i) => {
           const name =
@@ -82,13 +107,14 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
             <span key={termId} className="token-item" data-selected={marked === i}>
               <span>{name}</span>
               <PanelButton
+                className="token-remove"
                 variant="ghost"
                 size="compact"
                 disabled={disabled}
                 aria-label={tf(locale, 'app.material.remove', { name })}
                 onClick={() => remove(termId)}
               >
-                ×
+                <JieyuIcon name="X" />
               </PanelButton>
             </span>
           );
@@ -96,6 +122,8 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
         <input
           id={id}
           ref={input}
+          aria-label={person ? person + ' · ' + title : undefined}
+          placeholder={t(locale, person ? 'app.material.addRole' : 'app.material.addTerm')}
           className="input token-editor"
           role="combobox"
           autoComplete="off"
@@ -169,13 +197,28 @@ export function MaterialTermField({ terms, kind, ids, disabled, change }: Props)
         />
       </div>
       {expanded && (
-        <div className="material-term-options" role="listbox" id={id + '-list'} aria-label={title}>
+        <div
+          ref={list}
+          popover={
+            typeof CSS !== 'undefined' &&
+            CSS.supports?.('anchor-scope: --material-terms') &&
+            'showPopover' in HTMLElement.prototype
+              ? 'manual'
+              : undefined
+          }
+          className="material-term-options"
+          role="listbox"
+          id={id + '-list'}
+          aria-label={title}
+        >
           {options.map((row, i) => (
             <div
               key={row.id}
               role="option"
               id={id + '-' + i}
-              aria-selected={index === i}
+              aria-selected={false}
+              data-active={index === i}
+              onMouseMove={() => highlight(i)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(i)}
             >

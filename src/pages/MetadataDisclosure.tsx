@@ -26,6 +26,7 @@ export function MetadataDisclosure({ page, group, initial = false, ...props }: P
     <FormDisclosureState.Provider value={null}>
       <FormDisclosure
         {...props}
+        showCount={group === 'participants' || group === 'terms'}
         initial={open}
         onManualChange={(next) => {
           try {

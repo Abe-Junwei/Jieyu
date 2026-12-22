@@ -86,18 +86,17 @@ async function fixture(unavailable = false) {
   if (unavailable) values.source = null;
   render(<Form />);
   expect(screen.getByText('Participants').closest('details')?.open).toBe(true);
-  await screen.findByRole('button', { name: 'Quick create' });
+  await screen.findByRole('button', { name: 'Add participant' });
   return { values, read: () => draft };
 }
 it('rejects a stale source preview, merges chosen roles and keeps them through a later source change', async () => {
   const f = await fixture();
   expect(document.body.textContent).not.toContain('private real name');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
-    target: { value: 'a' },
-  });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
-    target: { value: 'annotator' },
-  });
+  fireEvent.click(button('Add participant'));
+  fireEvent.click(await screen.findByRole('option', { name: /P01/ }));
+  const role = await screen.findByRole('combobox', { name: /Material role/ });
+  fireEvent.change(role, { target: { value: 'annotator' } });
+  fireEvent.keyDown(role, { key: 'Enter' });
   const preview = async () => {
     fireEvent.click(button('From source'));
     const dialog = within(await screen.findByRole('dialog'));
@@ -134,8 +133,9 @@ it('rejects a stale source preview, merges chosen roles and keeps them through a
 });
 it('discards temporary people and terms without submitting a separate operation', async () => {
   const f = await fixture();
-  fireEvent.click(button('Quick create'));
-  fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
+  fireEvent.click(button('Add participant'));
+  fireEvent.click(await screen.findByRole('button', { name: 'New participant' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add to draft' }));
   expect(f.read()?.newPeople).toMatchObject([
     { pseudonym: '', fieldValues: {}, definitionRevisions: {} },
   ]);
@@ -176,9 +176,8 @@ it('keeps manual editing available when the source roster cannot be read, then h
   const f = await fixture(true);
   expect(screen.getByRole('alert')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'From source' })).toBeNull();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
-    target: { value: 'a' },
-  });
+  fireEvent.click(button('Add participant'));
+  fireEvent.click(await screen.findByRole('option', { name: /P01/ }));
   f.values.sourceError = false;
   f.values.source = { assetId: 'new', generation: 0, revision: 1, people: [] };
   fireEvent.click(button('Retry'));
@@ -188,14 +187,13 @@ it('keeps manual editing available when the source roster cannot be read, then h
 });
 it('recognizes localized builtin roles and equivalent keyword spellings', async () => {
   const f = await fixture();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Add participant' }), {
-    target: { value: 'a' },
-  });
-  fireEvent.click(button('New material role'));
-  fireEvent.change(screen.getByRole('textbox', { name: 'New material role' }), {
+  fireEvent.click(button('Add participant'));
+  fireEvent.click(await screen.findByRole('option', { name: /P01/ }));
+  const role = screen.getByRole('combobox', { name: /Material role/ });
+  fireEvent.change(role, {
     target: { value: '发音人' },
   });
-  fireEvent.click(button('Use existing term'));
+  fireEvent.keyDown(role, { key: 'Enter' });
   expect(f.read()?.people).toEqual([{ personId: 'a', roles: ['speaker'] }]);
   for (const name of ['Straße', 'STRASSE']) {
     const input = screen.getByRole('combobox', { name: 'Keyword' });
@@ -231,4 +229,31 @@ it('matches existing IDs before creation, protects IME confirmation and removes 
   expect(f.read()?.keywords).toEqual(['known']);
   fireEvent.keyDown(input, { key: 'Backspace' });
   expect(f.read()).toBeUndefined();
+});
+
+it('searches only displayed identities and can restore a removed draft with a custom role', async () => {
+  const f = await fixture();
+  fireEvent.click(button('Add participant'));
+  const q = await screen.findByRole('combobox', { name: 'Find a project participant' });
+  fireEvent.change(q, { target: { value: 'private real name' } });
+  expect(screen.queryByRole('option')).toBeNull();
+  fireEvent.change(q, { target: { value: 'P02' } });
+  fireEvent.keyDown(q, { key: 'Enter' });
+  fireEvent.click(button('Add participant'));
+  const input = await screen.findByRole('combobox', { name: 'Find a project participant' });
+  expect(screen.queryByRole('option', { name: /P02/ })).toBeNull();
+  fireEvent.change(input, { target: { value: 'Cloud' } });
+  fireEvent.click(button('New participant'));
+  expect(screen.getByRole('textbox', { name: 'Pseudonym (optional)' })).toHaveValue('Cloud');
+  fireEvent.click(button('Add to draft'));
+  const role = screen.getByRole('combobox', { name: /Cloud.*Material role/ });
+  fireEvent.change(role, { target: { value: 'Guide' } });
+  fireEvent.keyDown(role, { key: 'Enter' });
+  const before = f.read();
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*Cloud/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Remove.*P02/ }));
+  expect(f.read()).toBeUndefined();
+  fireEvent.click(screen.getByRole('button', { name: /Keep.*Cloud/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Keep.*P02/ }));
+  expect(f.read()).toEqual(before);
 });

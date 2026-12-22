@@ -89,9 +89,9 @@ it('preserves the accepted source and manual roles through an independent source
     fireEvent.click(await screen.findByRole('button', { name: 'From source' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /River/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Material role' }), {
-      target: { value: 'translator' },
-    });
+    const role = await screen.findByRole('combobox', { name: /Material role/ });
+    fireEvent.change(role, { target: { value: 'translator' } });
+    fireEvent.keyDown(role, { key: 'Enter' });
     const replacement = registerProjectAsset(f.db, { kind: 'media', id: f.media.id }, 'Source B');
     f.db
       .prepare("UPDATE project_assets SET media_qualification_status='ready' WHERE id=?")

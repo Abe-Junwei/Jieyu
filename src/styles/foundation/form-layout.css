@@ -245,3 +245,14 @@
   display: block;
   color: var(--state-danger-text);
 }
+
+.form-disclosure[data-count='true'] > summary > span:first-child {
+  margin-inline-end: 0;
+}
+.form-disclosure[data-count='true'] > summary > svg {
+  margin-inline-start: auto;
+}
+.form-disclosure[data-count='true'] > summary .form-caption {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

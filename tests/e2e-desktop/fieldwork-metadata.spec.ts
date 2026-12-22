@@ -358,7 +358,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';
       const roster = (scope: typeof asset) => scope.locator('.metadata-groups');
       const checkActions = async (fields: typeof asset) => {
-        const rows = fields.locator('.metadata-source:visible, .metadata-actions:visible');
+        const rows = fields.locator('.material-person .form-list-row:visible');
         const offsets = await rows.evaluateAll((items) =>
           items.flatMap((row) => {
             const action = row.querySelector(':scope > button:last-child');
@@ -376,14 +376,37 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (rosterEnabled) {
         const fields = roster(asset);
         await expect(fields.locator('details').first()).toHaveJSProperty('open', true);
-        await fields.getByRole('button', { name: 'Quick create' }).press('Enter');
-        const quick = page.getByRole('dialog', { name: 'Quick create' });
+        await fields.getByRole('button', { name: 'Add participant' }).press('Enter');
+        const picker = page.getByRole('dialog', { name: 'Add participant' });
+        await capturePanelThemes(picker, 'material-person-picker');
+        await picker.getByRole('button', { name: 'New participant' }).click();
+        const quick = page.getByRole('dialog', { name: 'New participant' });
         await quick.getByRole('textbox', { name: 'Pseudonym (optional)' }).fill('River');
         await capturePanelThemes(quick, 'material-quick');
-        await quick.getByRole('button', { name: 'Apply to draft' }).click();
-        const role = fields.getByRole('combobox', { name: 'Material role' });
-        await role.selectOption('speaker');
-        await role.selectOption('translator');
+        await quick.getByRole('button', { name: 'Add to draft' }).click();
+        const role = fields.getByRole('combobox', { name: /Material role/ });
+        await role.focus();
+        const first = fields
+          .getByRole('listbox', { name: 'Material role' })
+          .getByRole('option')
+          .first();
+        await expect(first).toHaveAttribute('aria-selected', 'false');
+        await expect(first).toBeInViewport();
+        await role.fill('Speaker');
+        await role.press('Enter');
+        await role.fill('Translator');
+        await role.press('Enter');
+        const chips = fields.locator('.material-person .token-item');
+        await expect(chips).toHaveCount(2);
+        const clear = chips.first().getByRole('button');
+        await expect(clear).toHaveCSS('width', '24px');
+        await expect(clear).toHaveCSS('height', '24px');
+        await expect(clear).toHaveCSS('border-top-width', '0px');
+        await expect(clear.locator('svg')).toHaveCSS('width', '16px');
+        const removePerson = fields.getByRole('button', { name: /Remove.*River/ });
+        await removePerson.press('Enter');
+        await fields.getByRole('button', { name: /Keep.*River/ }).press('Enter');
+        await expect(chips).toHaveCount(2);
         await checkActions(fields);
         await fields
           .locator('.material-person')
@@ -402,9 +425,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(fields.getByRole('option', { name: 'Create “Narrative”' })).toBeVisible();
         await capturePanelThemes(asset, 'material-term');
         await genre.press('Enter');
-        await expect(fields.locator('.material-term-field').first()).toContainText('Narrative');
+        await expect(
+          fields.locator('.material-term-field:not(.material-person *)').first(),
+        ).toContainText('Narrative');
         await fields
-          .locator('.material-term-field')
+          .locator('.material-term-field:not(.material-person *)')
           .first()
           .evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await capturePanelThemes(asset, 'material-asset');
@@ -426,7 +451,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(remove.getByRole('alert')).toBeVisible();
         await capturePanelThemes(remove, 'material-correction');
         await remove.getByRole('button', { name: 'Cancel' }).click();
-        await checkActions(fields);
+        const add = fields.getByRole('button', { name: 'Add participant' });
+        const sources = fields.getByRole('button', { name: 'From source' });
+        expect((await add.boundingBox())!.x).toEqual((await sources.boundingBox())!.x);
         await expect(fields.getByRole('button', { name: 'From source' })).toHaveCSS(
           'padding-right',
           '12px',
@@ -521,9 +548,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (rosterEnabled) {
         const groupedAsset = reopened.locator('.metadata-groups');
         await expect(groupedAsset.locator('details').first()).toHaveJSProperty('open', false);
-        await expect(groupedAsset.locator('.material-term-field').first()).toContainText(
-          'Narrative',
-        );
+        await expect(
+          groupedAsset.locator('.material-term-field:not(.material-person *)').first(),
+        ).toContainText('Narrative');
       }
       const place = reopened.locator('#capture-locationText');
       await expect(place).toHaveValue('合成地点 / Field A');

@@ -9,7 +9,7 @@ import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { FormField } from '../components/ui/FormField';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import {
   assetListSummary,
@@ -86,6 +86,11 @@ export function DesktopAssetForm({
                 {assetModified(model.snapshot.asset, locale)}
               </time>
             )}
+            {model.pendingPeople > 0 && (
+              <span className="metadata-stamp" role="status">
+                {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
+              </span>
+            )}
             <div className="metadata-actions">
               <PanelButton
                 variant="ghost"
@@ -97,7 +102,12 @@ export function DesktopAssetForm({
               <PanelButton
                 variant="primary"
                 disabled={
-                  !!model.binding || retained || model.busy || !ready || model.conflict !== null
+                  !!model.binding ||
+                  retained ||
+                  (!model.dirty && !model.unknown && model.captureEnabled) ||
+                  model.busy ||
+                  !ready ||
+                  model.conflict !== null
                 }
                 onClick={() => void (model.unknown ? model.check() : model.save())}
               >

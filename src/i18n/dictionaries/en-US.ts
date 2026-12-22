@@ -1190,7 +1190,10 @@ export const enUSDictionary = {
   'app.material.unavailable': 'Unavailable, remove and select again',
   'app.material.auto':
     'A project number is assigned when you save. Roles apply only to this material.',
-  'app.material.quick': 'Quick create',
+  'app.material.lookup': 'Find a project participant',
+  'app.material.lookupHint': 'Name or project number',
+  'app.material.noMatch': 'No matching participants available',
+  'app.material.addTerm': 'Add',
   'app.material.alias': 'Pseudonym (optional)',
   'app.material.source': 'From source',
   'app.material.timeline': 'From timeline',

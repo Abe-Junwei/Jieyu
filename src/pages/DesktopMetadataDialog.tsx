@@ -26,7 +26,7 @@ import { DesktopCreationLanguageRegistration } from '../components/desktop/Deskt
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { useDesktopMetadataController } from './useDesktopMetadataController';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
 import '../styles/pages/desktop-fieldwork.css';
 
@@ -150,13 +150,25 @@ export function DesktopMetadataDialog({
       ? model.check()
       : model.save(layout ? setModule : page ? setTab : undefined));
 
-  const saveDisabled = model.busy || !loaded || model.conflict !== null;
+  const saveDisabled =
+    (kind === 'manuscript' &&
+      featureFlags.desktopFieldworkPanelsEnabled &&
+      !model.dirty &&
+      !model.unknown) ||
+    model.busy ||
+    !loaded ||
+    model.conflict !== null;
   const cancelDisabled = model.busy || model.unknown;
   const buttons = { cancel: model.close, cancelDisabled, disabled: saveDisabled, onSave: save };
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
         <CreationStamp value={model.snapshot.createdAt} locale={locale} />
+      )}
+      {model.pendingPeople > 0 && (
+        <span className="metadata-stamp" role="status">
+          {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
+        </span>
       )}
       <div className="metadata-actions">
         <FormActionButtons

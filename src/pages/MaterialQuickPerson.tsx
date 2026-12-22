@@ -9,12 +9,14 @@ import { t, useLocale } from '../i18n';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 
 export function MaterialQuickPerson({
+  initialAlias,
   host,
   sessionId,
   definitions,
   close,
   apply,
 }: {
+  initialAlias: string;
   host: DesktopReadHost;
   sessionId: string;
   definitions: CustomFieldDefinition[];
@@ -22,7 +24,7 @@ export function MaterialQuickPerson({
   apply: (person: MaterialEdit['newPeople'][number]) => void;
 }) {
   const locale = useLocale();
-  const [alias, setAlias] = useState('');
+  const [alias, setAlias] = useState(initialAlias);
   const [values, change] = useState<Record<string, unknown>>({});
   const [attempt, validate] = useState(0);
   const root = useFormValidationFocus(attempt);
@@ -31,7 +33,7 @@ export function MaterialQuickPerson({
       isOpen
       hideCloseButton
       containerRef={root}
-      title={t(locale, 'app.material.quick')}
+      title={t(locale, 'app.participant.create')}
       onClose={close}
       closeLabel={t(locale, 'app.dashboard.close')}
       footer={
@@ -49,12 +51,11 @@ export function MaterialQuickPerson({
               });
             }}
           >
-            {t(locale, 'app.participant.toDraft')}
+            {t(locale, 'app.material.join')}
           </PanelButton>
         </>
       }
     >
-      <p>{t(locale, 'app.material.auto')}</p>
       <label className="dialog-field">
         {t(locale, 'app.material.alias')}
         <input
@@ -64,6 +65,7 @@ export function MaterialQuickPerson({
           onChange={(e) => setAlias(e.target.value)}
         />
       </label>
+      <p className="material-help">{t(locale, 'app.material.auto')}</p>
       <DesktopCustomFields
         {...{ host, sessionId, definitions, values }}
         onChange={change}

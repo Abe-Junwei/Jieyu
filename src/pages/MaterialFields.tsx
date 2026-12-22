@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { codeKey } from '../desktop/personCodeKey';
+import { FormListRow } from '../components/ui/FormLayout';
+import { useState, useEffect } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useMaterialOptions } from './useMaterialOptions';
 import {
@@ -23,7 +25,7 @@ import {
 import { MaterialQuickPerson } from './MaterialQuickPerson';
 import { MaterialPreview } from './MaterialPreview';
 import { MaterialTermField } from './MaterialTermField';
-import { MaterialTermPicker } from './MaterialTermPicker';
+import { MaterialPersonPicker } from './MaterialPersonPicker';
 import { MaterialTermRemoval } from './MaterialTermRemoval';
 type Props = {
   host: DesktopReadHost;
@@ -33,6 +35,7 @@ type Props = {
   generation: number;
   initial: MaterialRelations | undefined;
   edit: MaterialEdit | undefined;
+  onPending?: (count: number) => void;
   change: (next?: MaterialEdit) => void;
   disabled: boolean;
   refreshSource?: () => Promise<unknown>;
@@ -52,6 +55,7 @@ function Editor({
   revision,
   generation,
   refreshSource,
+  onPending,
   sessionId,
   host,
   disabled,
@@ -61,7 +65,23 @@ function Editor({
 }: Props & { initial: MaterialRelations }) {
   const locale = useLocale();
   const client = createDesktopClient({ desktopCall: host.desktopCall });
-  const [quick, create] = useState(false);
+  const [quick, create] = useState<string>();
+  const [picking, pick] = useState(false);
+  const [removed, setRemoved] = useState<
+    {
+      row: MaterialEdit['people'][number];
+      index: number;
+      name: string;
+      newPerson: MaterialEdit['newPeople'][number] | undefined;
+      roles: MaterialEdit['newTerms'];
+      revisions: MaterialEdit['termRevisions'];
+    }[]
+  >([]);
+
+  useEffect(() => {
+    onPending?.(removed.length);
+  }, [removed.length, onPending]);
+
   const { data, show, preview, setPreview, busy, failure, load } = useMaterialOptions(
     client,
     sessionId,
@@ -82,7 +102,16 @@ function Editor({
       revision: 0,
     })),
   ];
-  const person = personLabels(locale, draft, data?.people ?? []);
+  const visible = [...draft.people];
+  for (const entry of [...removed].sort((a, b) => a.index - b.index))
+    visible.splice(entry.index, 0, entry.row);
+  const allNew = [
+    ...draft.newPeople,
+    ...removed.flatMap((p) => (p.newPerson ? [p.newPerson] : [])),
+  ];
+  const byId = new Map(allNew.map((person) => [person.draftId, person]));
+  const numbered = visible.flatMap((row) => byId.get(row.personId) ?? []);
+  const person = personLabels(locale, { ...draft, newPeople: numbered }, data?.people ?? []);
   const role = (id: string) => {
     const term = terms.find((item) => item.id === id);
     return term ? termLabel(locale, term) : t(locale, 'app.material.unavailable');
@@ -98,6 +127,43 @@ function Editor({
   };
   const locked = disabled || busy;
   const used = usedTerms(draft);
+  function remove(row: MaterialEdit['people'][number]) {
+    setRemoved([
+      ...removed,
+      {
+        row,
+        index: visible.indexOf(row),
+        name: person(row.personId),
+        newPerson: draft.newPeople.find((p) => p.draftId === row.personId),
+        roles: draft.newTerms.filter((t) => row.roles.includes(t.draftId)),
+        revisions: draft.termRevisions,
+      },
+    ]);
+    update({ people: draft.people.filter((p) => p !== row) });
+  }
+  function undo(entry: (typeof removed)[number]) {
+    const next = removed.filter((p) => p !== entry);
+    const people = visible.filter((row) => !next.some((p) => p.row === row));
+    const newTerms = [...draft.newTerms];
+    const roles = entry.row.roles.map((id) => {
+      const term = entry.roles.find((t) => t.draftId === id);
+      if (!term) return id;
+      const existing = newTerms.find(
+        (t) => t.kind === term.kind && codeKey(t.label) === codeKey(term.label),
+      );
+      if (existing) return existing.draftId;
+      newTerms.push(term);
+      return id;
+    });
+    setRemoved(next);
+    update({
+      people: people.map((row) => (row === entry.row ? { ...row, roles } : row)),
+      newTerms,
+      newPeople: numbered.filter((p) => people.some((row) => row.personId === p.draftId)),
+      termRevisions: { ...entry.revisions, ...draft.termRevisions },
+    });
+  }
+
   return (
     <>
       {failure && (
@@ -121,111 +187,127 @@ function Editor({
         group="participants"
         initial
         title={t(locale, 'app.material.heading')}
-        caption={String(draft.people.length)}
+        caption={[
+          String(draft.people.length),
+          removed.length
+            ? tf(locale, 'app.directory.pendingCount', { count: removed.length })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       >
         {data && options && (
           <>
-            <div className="metadata-source">
-              <select
-                className="input"
-                value=""
-                aria-label={t(locale, 'app.material.addPerson')}
-                disabled={locked}
-                onChange={(e) =>
-                  update({ people: [...draft.people, { personId: e.target.value, roles: [] }] })
-                }
-              >
-                <option disabled value="">
-                  {t(locale, 'app.material.addPerson')}
-                </option>
-                {data.people
-                  .filter((p) => !draft.people.some((row) => row.personId === p.id))
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {person(p.id)}
-                    </option>
-                  ))}
-              </select>
+            <div className="material-roster">
+              {visible.map((row) => {
+                const gone = removed.find((p) => p.row.personId === row.personId);
+                const name = gone?.name ?? person(row.personId);
+                const action = t(
+                  locale,
+                  gone ? 'app.directory.undoRemoval' : 'app.directory.delete',
+                );
+                const record = data.people.find((p) => p.id === row.personId);
+                const code = record?.code ?? name.split(' · ').at(-1);
+                const title =
+                  code && name.endsWith(' · ' + code) ? name.slice(0, -code.length - 3) : name;
+                return (
+                  <section key={row.personId} className="material-person" aria-label={name}>
+                    <ul>
+                      <FormListRow
+                        action={action}
+                        label={
+                          gone ? action + ' ' + name : tf(locale, 'app.material.remove', { name })
+                        }
+                        keepVisible={!!gone}
+                        disabledReason={locked ? t(locale, 'app.workspace.loading') : undefined}
+                        onAction={() => (gone ? undo(gone) : remove(row))}
+                      >
+                        <div className="material-identity">
+                          <strong>{title}</strong>
+                          {title !== name && <span className="material-code">{code}</span>}
+                        </div>
+                      </FormListRow>
+                    </ul>
+                    {!gone && (
+                      <MaterialTermField
+                        person={name}
+                        terms={terms}
+                        disabled={locked}
+                        kind="role"
+                        ids={row.roles}
+                        change={(roles, created) =>
+                          update(
+                            {
+                              people: draft.people.map((item) =>
+                                item === row ? { ...row, roles } : item,
+                              ),
+                            },
+                            created,
+                          )
+                        }
+                      />
+                    )}
+                  </section>
+                );
+              })}
               <PanelButton
                 variant="subtle"
-                size="compact"
                 icon="Plus"
                 disabled={locked}
                 onClick={async () => {
-                  if (await load()) create(true);
+                  if (await load()) pick(true);
                 }}
               >
-                {t(locale, 'app.material.quick')}
+                {t(locale, 'app.material.addPerson')}
               </PanelButton>
-            </div>
-            {target.kind === 'manuscript' && (
-              <div className="metadata-actions">
-                {(['source', 'timeline'] as const)
-                  .filter((origin) =>
-                    origin === 'source'
-                      ? !!options.source?.people.length
-                      : !!options.timeline.length,
-                  )
-                  .map((origin) => (
-                    <PanelButton
-                      variant="subtle"
-                      key={origin}
-                      disabled={locked}
-                      onClick={() => void load(origin)}
-                    >
-                      {t(locale, `app.material.${origin}`)}
-                    </PanelButton>
-                  ))}
-              </div>
-            )}
-            {draft.people.map((row) => (
-              <section
-                className="material-person"
-                key={row.personId}
-                aria-label={person(row.personId)}
-              >
-                <div className="metadata-source">
-                  <strong>{person(row.personId)}</strong>
-                  <PanelButton
-                    size="compact"
-                    variant="subtle"
-                    aria-label={tf(locale, 'app.material.remove', { name: person(row.personId) })}
-                    disabled={locked}
-                    onClick={() => update({ people: draft.people.filter((p) => p !== row) })}
-                  >
-                    {t(locale, 'app.directory.delete')}
-                  </PanelButton>
-                </div>
-                <MaterialTermPicker
-                  terms={terms}
-                  disabled={locked}
-                  kind="role"
-                  ids={row.roles}
-                  change={(roles, created) =>
-                    update(
-                      {
-                        people: draft.people.map((item) =>
-                          item === row ? { ...row, roles } : item,
-                        ),
-                      },
-                      created,
+              {target.kind === 'manuscript' && (
+                <div className="material-sources">
+                  {(['source', 'timeline'] as const)
+                    .filter((origin) =>
+                      origin === 'source'
+                        ? !!options.source?.people.length
+                        : !!options.timeline.length,
                     )
-                  }
-                />
-              </section>
-            ))}
-            {quick && (
+                    .map((origin) => (
+                      <PanelButton
+                        variant="subtle"
+                        key={origin}
+                        disabled={locked}
+                        onClick={() => void load(origin)}
+                      >
+                        {t(locale, `app.material.${origin}`)}
+                      </PanelButton>
+                    ))}
+                </div>
+              )}
+            </div>
+            {picking && (
+              <MaterialPersonPicker
+                people={data.people.filter((p) => !visible.some((row) => row.personId === p.id))}
+                close={() => pick(false)}
+                choose={(personId) => {
+                  update({ people: [...draft.people, { personId, roles: [] }] });
+                  pick(false);
+                }}
+                create={(alias) => {
+                  pick(false);
+                  create(alias);
+                }}
+              />
+            )}
+            {quick !== undefined && (
               <MaterialQuickPerson
+                initialAlias={quick}
                 host={host}
                 sessionId={sessionId}
                 definitions={data.fields}
-                close={() => create(false)}
+                close={() => create(undefined)}
                 apply={(entry) => {
                   update({
                     newPeople: [...draft.newPeople, entry],
                     people: [...draft.people, { personId: entry.draftId, roles: [] }],
                   });
-                  create(false);
+                  create(undefined);
                 }}
               />
             )}
@@ -242,6 +324,15 @@ function Editor({
                 apply={async (rows) => {
                   const fresh = await load(preview.origin);
                   if (!fresh) return;
+                  const stillPending = removed.filter(
+                    (p) => !rows.some((r) => r.personId === p.row.personId),
+                  );
+                  const remaining = visible.filter(
+                    (row) =>
+                      !removed.some((p) => p.row === row) ||
+                      stillPending.some((p) => p.row === row),
+                  );
+                  setRemoved(stillPending.map((p) => ({ ...p, index: remaining.indexOf(p.row) })));
                   update({ people: mergePeople(draft.people, rows) }, undefined, fresh);
                   setPreview(undefined);
                 }}
@@ -272,7 +363,12 @@ function Editor({
             <MaterialTermRemoval
               client={client}
               sessionId={sessionId}
-              terms={options.terms.filter((term) => !term.builtin && !used.has(term.id))}
+              terms={options.terms.filter(
+                (term) =>
+                  !term.builtin &&
+                  !used.has(term.id) &&
+                  !removed.some((p) => p.row.roles.includes(term.id)),
+              )}
               disabled={locked}
               removed={(id) =>
                 show({

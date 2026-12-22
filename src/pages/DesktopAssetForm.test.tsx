@@ -371,14 +371,15 @@ it.each([false, true])(
     const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
     const edit = show(f, { kind: 'edit', assetId });
     expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Quick create' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add participant' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New participant' }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Pseudonym (optional)' }), {
       target: { value: 'River' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Material role' }), {
-      target: { value: 'speaker' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
+    const role = await screen.findByRole('combobox', { name: /Material role/ });
+    fireEvent.change(role, { target: { value: 'speaker' } });
+    fireEvent.keyDown(role, { key: 'Enter' });
     const term = screen.getByRole('combobox', { name: 'Genre' });
     fireEvent.change(term, { target: { value: 'Narrative' } });
     fireEvent.click(screen.getByRole('option', { name: 'Create “Narrative”' }));

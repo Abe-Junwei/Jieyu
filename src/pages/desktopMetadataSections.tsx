@@ -58,6 +58,7 @@ export function desktopMetadataSections({
       initial={model.snapshot.relations}
       refreshSource={model.refreshSource}
       edit={model.material}
+      onPending={model.setPendingPeople}
       change={model.setMaterial}
     />
   );

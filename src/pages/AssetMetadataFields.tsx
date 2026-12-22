@@ -126,6 +126,7 @@ export function AssetMetadataFields({
         generation={model.snapshot!.asset.lifecycle_generation}
         initial={model.snapshot!.relations}
         edit={model.material}
+        onPending={model.setPendingPeople}
         change={model.setMaterial}
       />
 

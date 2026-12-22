@@ -1,4 +1,4 @@
-import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
+import { useMaterialDraft } from './useMaterialDraft';
 import { useState } from 'react';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type {
@@ -23,7 +23,7 @@ export function useMetadataFormDraft(
   clearRequest: () => void,
 ) {
   const locale = useLocale();
-  const [material, setMaterial] = useState<MaterialEdit>();
+  const { resetMaterial, ...relations } = useMaterialDraft();
   const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [languageDefinitions, setLanguageDefinitions] = useState<CustomFieldDefinition[]>([]);
@@ -37,7 +37,7 @@ export function useMetadataFormDraft(
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     const selections = metadataLists(next, entries);
     setSnapshot(next);
-    setMaterial(undefined);
+    resetMaterial();
     setDescription(next.description ?? '');
     setName(dashboardTitle(next.title, locale));
     setLists(selections);
@@ -120,8 +120,7 @@ export function useMetadataFormDraft(
     refreshSource,
     snapshot,
     clearSnapshot: () => setSnapshot(null),
-    material,
-    setMaterial,
+    ...relations,
     conflict,
     setConflict,
     name,

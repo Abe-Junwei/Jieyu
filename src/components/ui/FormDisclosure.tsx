@@ -17,6 +17,7 @@ export const FormDisclosureState = createContext<Map<string, boolean> | null>(nu
 export function FormDisclosure({
   title,
   caption,
+  showCount = false,
   pending,
   initial = false,
   compact = false,
@@ -25,6 +26,7 @@ export function FormDisclosure({
 }: {
   title: string;
   caption?: string;
+  showCount?: boolean;
   pending?: string;
   initial?: boolean;
   compact?: boolean;
@@ -42,6 +44,7 @@ export function FormDisclosure({
   return (
     <details
       className="form-disclosure"
+      data-count={showCount || undefined}
       data-compact={compact}
       open={initialOpen.current}
       onToggle={(event) => {
@@ -60,7 +63,7 @@ export function FormDisclosure({
       >
         <span>{title}</span>
         {!expanded && pending && <span className="form-pending">{pending}</span>}
-        {!expanded && summary && (
+        {(!expanded || showCount) && summary && (
           <span className="form-caption" data-error={errors > 0}>
             {summary}
           </span>
