@@ -38,14 +38,12 @@ export function ObservationEditor({
   record,
   intent,
   formId,
-  begin,
 }: {
   context: DirectoryContext;
   kind: Metric;
   record?: Observation | undefined;
   intent?: string;
   formId?: string;
-  begin?: () => void;
 }) {
   const { save, edit, editing, label, language } = context;
   const locale = useLocale();
@@ -56,11 +54,10 @@ export function ObservationEditor({
     <form
       data-project-close-draft={true}
       id={formId}
-      onChange={begin}
       onKeyDownCapture={protectCompositionEnter}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!editing || (formId && editing !== kind)) return;
+        if (!editing || (formId && editing !== (record?.id ?? kind))) return;
         const data = new FormData(e.currentTarget);
         const values: Observation['values'] = {};
         for (const key of columns[kind]) {
@@ -131,7 +128,7 @@ export function ObservationEditor({
             r.is_preferred &&
             String(r.year ?? '') === year,
         ) && <p role="status">{t(locale, 'app.directory.switch')}</p>}
-      {record && (
+      {record && !formId && (
         <RemoveRecord remove={() => save({ action: 'removeObservation', recordId: record.id })} />
       )}
       {!formId && (

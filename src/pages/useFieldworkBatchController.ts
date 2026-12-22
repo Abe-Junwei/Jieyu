@@ -54,7 +54,6 @@ async function loadData(
     keywords: new Map(),
     languages: new Map(),
     languagePaths: paths,
-    aliases: new Map(),
   };
   for (const term of terms) {
     if (read.termRevisions[term.id] !== term.revision) throw Error('term changed');
@@ -68,7 +67,6 @@ async function loadData(
       const node = paths.get(languageId);
       if (node) {
         options.languages.set(languageId, node.path);
-        options.aliases.set(languageId, node.aliases);
       }
     }
   }

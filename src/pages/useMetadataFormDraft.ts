@@ -1,4 +1,4 @@
-import type { MaterialEdit } from '../app/desktopProjectReadPageAccess';
+import { useMaterialDraft } from './useMaterialDraft';
 import { useState } from 'react';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type {
@@ -23,8 +23,12 @@ export function useMetadataFormDraft(
   clearRequest: () => void,
 ) {
   const locale = useLocale();
-  const [material, setMaterial] = useState<MaterialEdit>();
+  const { resetMaterial, ...relations } = useMaterialDraft();
   const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
+  const [allowedLanguages, setAllowedLanguages] = useState<CreationLanguageLists>({
+    object: [],
+    working: [],
+  });
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [languageDefinitions, setLanguageDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
@@ -37,7 +41,7 @@ export function useMetadataFormDraft(
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     const selections = metadataLists(next, entries);
     setSnapshot(next);
-    setMaterial(undefined);
+    resetMaterial();
     setDescription(next.description ?? '');
     setName(dashboardTitle(next.title, locale));
     setLists(selections);
@@ -47,15 +51,22 @@ export function useMetadataFormDraft(
   };
   const [directory, setDirectory] = useState<DirectoryData>({ nodes: [], schemes: [] });
   const refresh = async (preserve?: { revision: number }) => {
-    const [next, languages, fields, folder] = await Promise.all([
+    const [next, languages, fields, folder, project] = await Promise.all([
       read(),
       client.listLanguages(sessionId),
       client.listCustomFieldDefinitions(sessionId),
       kind === 'project' ? client.getProjectLocation(sessionId) : Promise.resolve(''),
+      kind === 'manuscript'
+        ? client.getProject(sessionId).then((project) => {
+            if (!project) throw Error('missing project');
+            return client.getProjectMetadata(sessionId, project.id);
+          })
+        : null,
     ]);
     const data = await readDirectory(client, sessionId, languages, next, host, locale);
     const { orthographies, entries } = data;
     if (!current()) return;
+    if (project) setAllowedLanguages(metadataLists(project, entries));
     setCatalog(entries);
     setLocation(folder);
     setLanguageDefinitions(fields.filter((field) => field.targetType === 'language'));
@@ -117,10 +128,11 @@ export function useMetadataFormDraft(
     return snapshot;
   };
   return {
+    allowedLanguages,
     refreshSource,
     snapshot,
-    material,
-    setMaterial,
+    clearSnapshot: () => setSnapshot(null),
+    ...relations,
     conflict,
     setConflict,
     name,

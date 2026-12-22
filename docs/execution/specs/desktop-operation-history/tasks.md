@@ -3,7 +3,7 @@ title: 1d-5 操作历史面板与跳回 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-operation-history-spec
 ---
 
@@ -13,17 +13,7 @@ source_of_truth: desktop-operation-history-spec
 
 按 [主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)和 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)推进。2026-12-12 用户授权执行，使用独立分支 codex/1d5-implementation。
 
-## P0 进入条件与既有缺口
-
-- [x] 核实 1d-4 的 D08/D09 实际退出、真实输入法和 CI 证据。1d-1 至 3 按已销账范围做回归。核对各域 frame、分组、回执、后改、持有与 clear 操作，发现缺口回所属域。
-- [x] 按[清栈策略表](./design.md#12-p0-清栈操作逐项策略)在 operationContract、historyInvalidation 和 desktopCall 逐项落地。在 operationContract.test.ts 比对运行时操作集与独立预期，新增或改类须显式选择策略，禁止未知操作默认清全会话。
-- [x] 先覆盖 useDesktopConversations → messages.append 和 useDesktopAnnotationWords → analysis.apply。经 UI 发消息后项目、甲乙稿与重做均保留。改甲稿分析只中断甲稿，乙稿与项目独立步骤仍可执行。另验 retime 使用 manuscriptId，带配置导入、缺配置拒绝和备注各宿主。
-- [x] 同步写走 callDesktopSession → withHistoryTransaction → runContract。保留外层候选机制，变更前解析宿主，失败抛出丢弃候选。用 sessionHistory.test.ts 固化上述失败探针，另验有 viewScope 的拒绝、局部清栈后外层提交失败、重放、空改动和重开读回。
-- [x] 外部协调单独处理。移除 finish 对两类清理的无条件失效。mediaCleanup.test.ts、attachments.test.ts 分别覆盖拒绝、failed／unknown、cleanup_pending／cleanup_unknown、已完成重放、成功及异步等待时新增编辑。保留清理状态记录，断言无误清、无悬空文件及旧会话污染。
-- [x] 在 sessionHistory.ts 按范围保存最近一次中断的原因、受影响对象与修订，随候选提交发布。按改动前后依赖确定范围，清栈同步处理共享帧，在关联栈标明边界，阻止跨缺口回放；独立可达步骤保留。空改动、失败及回执重放均不产生中断。
-- [x] 分域复核其余策略，含词条、字段宿主、来源、模型候选、投递与文件清理。运行 `npx vitest run src/db/desktop/{operationContract,sessionHistory,messages,analysis,mediaCleanup,attachments}.test.ts`，保留每类成功、拒绝、无变化与共享依赖证据。
-- [x] 确认[需求 §2、§5](./requirements.md)的入口及共享确认，单独确定[备注适配](../../plans/desktop-note-history-adaptation-2026-12-11.md)的先后。用户确认普通点击直接跳回，跨范围先确认，菜单与页面按钮并存。备注先按宿主局部中断，完整撤销另做。面板成稿另验。
-- [x] 实际核对首页和转写单步、快捷键、取消／失败／恢复，记录 revision、截图或 trace。确认行为后可与 P1、P2 并行完成 Pixso 候选、用户确认与采用，先于 P3 实施。
+- [x] P0 已核实退出证据、事务与清理策略、共享确认、入口及快捷键。逐项结果和命令见 be1d70221 的本文件第 16–26 行，策略见[清栈策略表](./design.md#12-p0-清栈操作逐项策略)。
 
 ## 退出
 
@@ -58,3 +48,13 @@ source_of_truth: desktop-operation-history-spec
 - [x] 专项 04 按已采用稿实施。基线 da9f4f8ff。复用默认开启的历史入口。合成人物项目另开人物、会话人与批量编辑开关。[双语桌面用例](../../../../tests/e2e-desktop/participant-history.spec.ts)覆盖保存、回退、重做、撤销新建后关闭并重开面板、权限变化、140% 窄窗和长列表。普通列表在身份暂隐、恢复时仍逐行等位。方向键只浏览，Esc 归还焦点。
 - [x] 故障注入只在隔离的 Electron 测试项目暂缓回读、丢失答复或拒绝一次读取。核实原请求后只读刷新，项目与文稿修订符合预期。关闭并重启 Electron 读回同一项目，档案与最后一次保存一致，第 1 段未指定说话人，第 2 段保留 P003，两个范围历史均为空。[原入口回归](../../../../tests/e2e-desktop/session-history.spec.ts)另验共享操作、后改阻断、连续跳回、正文读回和媒体校验。
 - [x] 独立数据与 UI 复核通过。主进程对当前实名、联系字段、授权文本与备注做规范化比对，编号不安全则回退通用操作。合成项目另测敏感证明、共享资料在项目与两份文稿间的回退、重做及数据库重开。面板打开时收到同会话权限变更的失效测试使用组件环境。未做系统读屏人工验收。关闭项目交互另见专项 05 候选。
+
+## 2026-12-21　A04 跨页回归
+
+以 be1d70221 为起点，原手测记录保留。Node 22、macOS、隔离 Electron 合成项目。用 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1、VITE_DESKTOP_PARTICIPANTS_ENABLED=1 定向执行 desktop-project，参与者为候选开关环境。
+
+- [x] project-info-history.spec.ts 两个独立方向在修复前均于项目语言页失败。修复后在语言、正字法、分布、人口与使用、参与者、基本信息各自触发同一项目改名帧，检查反向栈顶、修订加一、数据库值及基本信息读回。含自定义键位、丢回包与首次查证失败、提交后详情重读失败。
+- [x] 中文真实表单改名为东岸甲，脏草稿拦截，取消后同帧撤销与重做。完整退出 Electron 后重启，名称与对象、工作语言关系读回，历史为空。未覆盖同名双记录的全量标签组合。
+- [x] ProjectHistorySession.test.tsx 验证读栈期间卸载、切会话、弹窗不写入。session-history.spec.ts 校验键盘与悬停步数、实际跳回结果。参与者历史中英文、转写正文分组回归通过。
+- [x] A 方案。首页、项目信息、转写三处检查顶部按钮与历史时钟，英文和中文信息页在 800×600、140% 下检查可达。另核对首页稿件焦点与键盘交替，转写结果未知时查证原请求。亮暗与焦点指纹见 panel-acceptance.json。
+- [ ] 各页独立业务操作完整双向矩阵、系统原生编辑菜单、其他平台、真实输入法、Pixso 同步与联合验收另验。

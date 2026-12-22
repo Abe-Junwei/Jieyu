@@ -49,7 +49,7 @@ export function LanguageIdentityChoice({
   const labels = creationLabels(matches);
   return (
     <div>
-      <p role="status">
+      <p role="status" className={occupied ? 'language-code-occupied' : undefined}>
         {occupied
           ? tf(locale, 'app.creation.glottoOccupied', { name: occupied.label })
           : t(locale, 'app.directory.nameConflict')}

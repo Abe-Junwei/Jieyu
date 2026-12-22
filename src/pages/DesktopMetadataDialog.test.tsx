@@ -1558,16 +1558,16 @@ it('groups same-named local varieties by saved dialect, inherits its roles and r
     expect(rows).toHaveLength(2);
     for (const row of rows)
       expect(
-        within(row).getByRole('button', { name: /^Karang \/ (South|West) \/ River$/ }),
+        within(row).getByRole('button', { name: /^Karang > (South|West) > River$/ }),
       ).toBeVisible();
     const southRow = within(button('South').closest('li')!);
-    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang / South / River' }));
-    expect(screen.getByText(/South \/ River/, { selector: 'p' })).toBeVisible();
+    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang > South > River' }));
+    expect(screen.getByText(/South > River/, { selector: 'p' })).toBeVisible();
     click('Add local variety to South');
     const duplicate = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
     fireEvent.change(duplicate, { target: { value: 'River' } });
     expect(duplicate).toBeValid();
-    fireEvent.click(southRow.getByRole('button', { name: /Use .*South \/ River/ }));
+    fireEvent.click(southRow.getByRole('button', { name: /Use .*South > River/ }));
     expect(duplicate).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     cleanup();
@@ -1852,22 +1852,25 @@ it('previews a dialect and its local variety before a single save, undo, redo an
   ).toMatchObject({ parentId: dialect!.languageId, varietyKind: 'vernacular' });
 });
 
-it('enters population directly, cancels a draft, then persists zero after reopening', async () => {
+it('adds population from the section, cancels a draft, then persists zero after reopening', async () => {
   const f = workspaceFixture();
   await screen.findByDisplayValue('Original');
   fireEvent.click(document.querySelector('#project-info-usage-tab')!);
   const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  const addRecord = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toBeVisible());
-  expect(screen.queryByRole('button', { name: 'Add record' })).toBeNull();
+  expect(addRecord).toBeDisabled();
   fireEvent.change(count(), { target: { value: '22' } });
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  await waitFor(() => expect(addRecord).toHaveFocus());
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toHaveValue(null));
   fireEvent.change(count(), { target: { value: '0' } });
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);
   await waitFor(() => expect(document.querySelector('.observation-table')).toBeVisible());
   expect(count()).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: /More record actions/ }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Add record' }));
+  fireEvent.click(addRecord);
   expect(count()).toHaveValue(null);
   expect(document.querySelector('.observation-table')).toBeNull();
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
@@ -2057,20 +2060,18 @@ it('edits custom search aliases and language fields without replacing project fi
   });
   await screen.findByDisplayValue('Original');
   fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
-  const expand = async () => {
-    const summary = await screen.findByText('Search aliases', { selector: 'summary span' });
-    if (!summary.closest('details')!.open) fireEvent.click(summary);
-  };
+  const input = () => screen.getByRole('textbox', { name: 'Search aliases' });
   const read = () =>
     callDesktopSession(f.sessionId, 'catalog.getLanguage', {
       id: 'language',
     }) as import('../app/desktopProjectReadPageAccess').ProjectLanguage;
-  await expand();
-  expect(screen.queryByRole('textbox', { name: 'Search alias 1' })).toBeNull();
-  const add = () => fireEvent.click(screen.getByRole('button', { name: 'Add search alias' }));
+  await screen.findByRole('textbox', { name: 'Search aliases' });
+  expect(input().closest('details')!.querySelector('summary')).toHaveTextContent(
+    'Basic information',
+  );
+  expect(input()).toHaveValue('');
   const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
-  add();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search alias 1' }), {
+  fireEvent.change(input(), {
     target: { value: 'Shared' },
   });
   save();
@@ -2080,16 +2081,26 @@ it('edits custom search aliases and language fields without replacing project fi
   save();
   await waitFor(() => expect(read().aliases).toHaveLength(2));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull());
-  await expand();
-  expect(await screen.findByRole('textbox', { name: 'Search alias 1' })).toHaveValue('Shared');
+  const id = read().aliases.find(
+    (row) => row.aliasType === 'search' && row.sourceType === 'user-custom',
+  )!.id;
+  const editAlias = async (text: string) =>
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit ' + text }));
+  await editAlias('Shared');
+  expect(input()).toHaveValue('Shared');
   expect(screen.getByLabelText(/Local field/)).toHaveValue('Local value');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search alias 1' }), {
-    target: { value: 'Discard' },
-  });
+  fireEvent.change(input(), { target: { value: 'Discard' } });
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
-  await expand();
-  expect(screen.getByRole('textbox', { name: 'Search alias 1' })).toHaveValue('Shared');
-  fireEvent.click(screen.getByRole('button', { name: 'Remove search alias 1' }));
+  await editAlias('Shared');
+  expect(input()).toHaveValue('Shared');
+  fireEvent.change(input(), { target: { value: 'East' } });
+  save();
+  await waitFor(() =>
+    expect(read().aliases).toContainEqual(
+      expect.objectContaining({ id, alias: 'East', sourceType: 'user-custom' }),
+    ),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove East' }));
   save();
   await waitFor(() =>
     expect(read().aliases).toMatchObject([{ id: 'reference-name', alias: 'Shared' }]),
@@ -2357,14 +2368,16 @@ it('M1 isolates a pending project title while switching preferred population, ed
       fireEvent.click(document.getElementById('research-edit')!);
       fireEvent.change(screen.getByLabelText('Domains'), { target: { value: 'Home' } });
       await button('Save');
-      await waitFor(() => expect(read().fields.domains_json).toBe('["Home"]'));
+      await waitFor(() =>
+        expect(JSON.parse(read().fields.domains_json!)).toEqual(['北岸\n南岸', '学校', 'Home']),
+      );
       const saved = read();
       expect(saved.observations).toEqual(preferred.observations);
       await button('Island');
       await screen.findByRole('button', { name: 'Karang' });
-      expect(screen.queryByText('2025 Alt population')).toBeNull();
+      expect(screen.queryByText('Alt population')).toBeNull();
       await button('Karang');
-      await screen.findByText('2025 Alt population');
+      await screen.findByText('Alt population');
       tab('Basic information');
       expect(await screen.findByDisplayValue('Parent draft')).toBeVisible();
       expect(f.read()).toEqual(project);
@@ -2406,6 +2419,10 @@ it('M1 isolates a pending project title while switching preferred population, ed
             },
           ],
         },
+      });
+      m1Write(session, {
+        action: 'profile',
+        fields: { domains_json: JSON.stringify(['北岸\n南岸', '学校']) },
       });
       for (const [kind, key, value] of [
         ['population', 'speaker_count_l1', 0],
@@ -2568,6 +2585,8 @@ it('M1 keeps the selected language and its independent record through a cancelle
   fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
   fireEvent.click(await screen.findByRole('button', { name: /Chinese/ }));
   const count = () => document.querySelector<HTMLInputElement>('[name=speaker_count_l1]')!;
+  const addRecord = (await screen.findAllByRole('button', { name: 'Add record' }))[0]!;
+  fireEvent.click(addRecord);
   await waitFor(() => expect(count()).toBeVisible());
   fireEvent.change(count(), { target: { value: '120' } });
   fireEvent.click(document.querySelector('[data-form-command=submit]')!);

@@ -1,11 +1,14 @@
 import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
+import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useProjectCloseEditor } from './useProjectCloseEditor';
 import { useMetadataDialogFocus } from './useMetadataDialogFocus';
 import { registerMetadataLanguage } from './desktopMetadataDraft';
 import { useProjectRecordLeave } from './useProjectRecordLeave';
 import { ProjectInfoWorkspace, type InfoTab } from './ProjectInfoWorkspace';
 import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
-import { FormActionButtons } from '../components/ui/FormLayout';
+import { MetadataDisclosure } from './MetadataDisclosure';
+import '../styles/pages/desktop-fieldwork.css';
+import { FormActionButtons, FormSectionHeading } from '../components/ui/FormLayout';
 import { LegacyInfoPage } from './LegacyInfoPage';
 
 import {
@@ -16,14 +19,14 @@ import {
 import { featureFlags } from '../ai/config/featureFlags';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { type ProjectInfoTab } from './DesktopProjectInfoPage';
-import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
+import { useContext, useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { useDesktopMetadataController } from './useDesktopMetadataController';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
 import '../styles/pages/desktop-fieldwork.css';
 
@@ -88,6 +91,13 @@ export function DesktopMetadataDialog({
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [editingParticipant, setEditingParticipant] = useState(false);
+  const history = useContext(ProjectHistoryContext);
+  useImperativeHandle(page ? history?.editor : null, () => ({
+    blocked: blocksHistory(model, editingParticipant),
+    refresh: model.reloadHistory,
+    dirty:
+      model.dirty || model.recordOpen || editingParticipant || model.unknown || !!model.conflict,
+  }));
   const leave = useProjectRecordLeave(formRoot, layout && (model.recordOpen || editingParticipant));
   useProjectCloseEditor(
     closeEditor,
@@ -140,13 +150,25 @@ export function DesktopMetadataDialog({
       ? model.check()
       : model.save(layout ? setModule : page ? setTab : undefined));
 
-  const saveDisabled = model.busy || !loaded || model.conflict !== null;
+  const saveDisabled =
+    (kind === 'manuscript' &&
+      featureFlags.desktopFieldworkPanelsEnabled &&
+      !model.dirty &&
+      !model.unknown) ||
+    model.busy ||
+    !loaded ||
+    model.conflict !== null;
   const cancelDisabled = model.busy || model.unknown;
   const buttons = { cancel: model.close, cancelDisabled, disabled: saveDisabled, onSave: save };
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
         <CreationStamp value={model.snapshot.createdAt} locale={locale} />
+      )}
+      {model.pendingPeople > 0 && (
+        <span className="metadata-stamp" role="status">
+          {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
+        </span>
       )}
       <div className="metadata-actions">
         <FormActionButtons
@@ -156,22 +178,23 @@ export function DesktopMetadataDialog({
       </div>
     </>
   );
-  const { basic, languages, custom, feedback } = desktopMetadataSections({
-    model,
-    host,
-    sessionId,
-    kind,
-    page,
-    locale,
-    onLocation: () => {
-      focusRole.current = 'location';
-      setLocation(true);
-    },
-    onRegister: (role) => {
-      focusRole.current = role;
-      setRegistration(role);
-    },
-  });
+  const { basic, languages, custom, feedback, grouped, material, description } =
+    desktopMetadataSections({
+      model,
+      host,
+      sessionId,
+      kind,
+      page,
+      locale,
+      onLocation: () => {
+        focusRole.current = 'location';
+        setLocation(true);
+      },
+      onRegister: (role) => {
+        focusRole.current = role;
+        setRegistration(role);
+      },
+    });
   return (
     <>
       {!nested && (
@@ -226,6 +249,7 @@ export function DesktopMetadataDialog({
           hideCloseButton
           containerRef={formRoot}
           {...controls}
+          titleClassName="form-page-title"
           isOpen={!location && registration === null && !model.leaving}
           onClose={model.close}
           closeDisabled={model.busy || model.unknown}
@@ -235,17 +259,46 @@ export function DesktopMetadataDialog({
           )}
           footer={actions}
         >
-          {model.snapshot && (
-            <>
-              {basic}
-              {!onSource && languages}
-              <TranscriptSource
-                {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
-              />
-              {onSource && languages}
-              {custom}
-            </>
-          )}
+          {model.snapshot &&
+            (grouped ? (
+              <div className="metadata-groups">
+                <FormSectionHeading>{t(locale, 'app.metadata.basic')}</FormSectionHeading>
+                {basic}
+                <TranscriptSource
+                  {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
+                />
+                {languages}
+                {material}
+                <MetadataDisclosure
+                  page="manuscript"
+                  group="source"
+                  title={t(locale, 'app.metadata.sourceGroup')}
+                  caption={model.description}
+                >
+                  {description}
+                </MetadataDisclosure>
+                {model.definitions.length > 0 && (
+                  <MetadataDisclosure
+                    page="manuscript"
+                    group="custom"
+                    title={t(locale, 'app.metadata.custom')}
+                    caption={String(model.definitions.length)}
+                  >
+                    {custom}
+                  </MetadataDisclosure>
+                )}
+              </div>
+            ) : (
+              <>
+                {basic}
+                {!onSource && languages}
+                <TranscriptSource
+                  {...{ model, locale, manuscript, kind, onSource, sourceButton, setSourceIntent }}
+                />
+                {onSource && languages}
+                {custom}
+              </>
+            ))}
           {feedback}
         </ModalPanel>
       )}

@@ -1,9 +1,5 @@
-import { MaterialFields } from './MaterialFields';
-import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
+import { AssetMetadataFields } from './AssetMetadataFields';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
-import { DesktopAssetLanguages } from './DesktopAssetLanguages';
-import { Fragment } from 'react';
-import { DesktopCaptureFields } from './DesktopCaptureFields';
 import '../styles/pages/desktop-fieldwork.css';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { isQualifiedMedia } from '../desktop/mediaQualification';
@@ -13,21 +9,20 @@ import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { FormField } from '../components/ui/FormField';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
-import { assetListSummary, assetMetadata, assetModified, assetSize } from './desktopAssetDisplay';
+import {
+  assetListSummary,
+  assetMetadata,
+  assetModified,
+  assetSize,
+  assetTypeGroup,
+} from './desktopAssetDisplay';
 import {
   useDesktopAssetFormController,
   type AssetFormSource,
 } from './useDesktopAssetFormController';
 
-const fieldKeys = [
-  'displayName',
-  'description',
-  'sourceText',
-  'licenseText',
-  'accessText',
-] as const;
 export function DesktopAssetForm({
   host,
   sessionId,
@@ -58,9 +53,14 @@ export function DesktopAssetForm({
   );
   const original =
     model.captureEnabled && item
-      ? [item.content.filename, assetListSummary(item.content, locale)].filter(Boolean).join(' · ')
+      ? [
+          item.content.filename,
+          t(locale, `app.assets.${assetTypeGroup(item)}`),
+          assetListSummary(item.content, locale),
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : '';
-  const missingName = model.invalid && !model.fields.displayName.trim();
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const retained = model.snapshot !== null && model.snapshot.asset.deleted_at !== null;
   const disabled = retained || model.busy || model.unknown || model.conflict !== null;
@@ -70,6 +70,9 @@ export function DesktopAssetForm({
       <ModalPanel
         hideCloseButton
         {...assetDialogClasses}
+        titleClassName={
+          source.kind === 'edit' ? 'form-page-title' : assetDialogClasses.titleClassName
+        }
         containerRef={formRoot}
         isOpen={!model.leaving}
         onClose={model.close}
@@ -83,6 +86,11 @@ export function DesktopAssetForm({
                 {assetModified(model.snapshot.asset, locale)}
               </time>
             )}
+            {model.pendingPeople > 0 && (
+              <span className="metadata-stamp" role="status">
+                {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
+              </span>
+            )}
             <div className="metadata-actions">
               <PanelButton
                 variant="ghost"
@@ -94,7 +102,11 @@ export function DesktopAssetForm({
               <PanelButton
                 variant="primary"
                 disabled={
-                  !!model.binding || retained || model.busy || !ready || model.conflict !== null
+                  retained ||
+                  (!model.dirty && !model.unknown && model.captureEnabled) ||
+                  model.busy ||
+                  !ready ||
+                  model.conflict !== null
                 }
                 onClick={() => void (model.unknown ? model.check() : model.save())}
               >
@@ -152,12 +164,6 @@ export function DesktopAssetForm({
             )}
           </>
         )}
-        {model.snapshot && !model.loadFailed && (
-          <DesktopAssetSensitivity
-            mode="info"
-            value={(model.conflict ?? model.snapshot).sensitivity}
-          />
-        )}
         {!model.captureEnabled && item && <p>{assetMetadata(item.content, locale)}</p>}
         {!model.captureEnabled && model.snapshot && (
           <p>{assetModified(model.snapshot.asset, locale)}</p>
@@ -178,99 +184,8 @@ export function DesktopAssetForm({
             </div>
           </>
         )}
-        {ready &&
-          model.reuse === null &&
-          fieldKeys.map((key) => {
-            const Field = model.captureEnabled && key !== 'displayName' ? 'textarea' : 'input';
-            return (
-              <Fragment key={key}>
-                <FormField
-                  label={t(locale, `app.assets.${key}`)}
-                  htmlFor={`asset-${key}`}
-                  error={
-                    key === 'displayName' && missingName ? (
-                      <span id="asset-name-error" role="alert">
-                        {t(locale, 'app.assets.nameRequired')}
-                      </span>
-                    ) : null
-                  }
-                >
-                  <Field
-                    {...(Field === 'textarea' ? { rows: 2 } : {})}
-                    id={`asset-${key}`}
-                    autoFocus={key === 'displayName'}
-                    value={model.fields[key] ?? ''}
-                    disabled={disabled}
-                    required={key === 'displayName'}
-                    aria-invalid={key === 'displayName' && missingName}
-                    aria-describedby={
-                      key === 'displayName' && missingName ? 'asset-name-error' : undefined
-                    }
-                    placeholder={
-                      key === 'displayName' ? undefined : t(locale, 'app.assets.notDeclared')
-                    }
-                    onChange={(event) =>
-                      model.setFields({
-                        ...model.fields,
-                        [key]:
-                          event.target.value.trim() === '' && key !== 'displayName'
-                            ? null
-                            : event.target.value,
-                      })
-                    }
-                  />
-                </FormField>
-                {key === 'displayName' && original !== '' && (
-                  <div className="metadata-original">
-                    {t(locale, 'app.metadata.original')} · {original}
-                  </div>
-                )}
-                {model.captureEnabled && key === 'description' && (
-                  <>
-                    <DesktopAssetLanguages
-                      host={host}
-                      sessionId={sessionId}
-                      assetId={model.snapshot!.asset.id}
-                      rows={model.languages}
-                      pending={model.binding}
-                      confirm={model.setBinding}
-                      change={model.setLanguages}
-                      disabled={disabled}
-                    />
-                    <MaterialFields
-                      host={host}
-                      sessionId={sessionId}
-                      disabled={disabled}
-                      target={{ kind: 'asset', id: model.snapshot!.asset.id }}
-                      revision={model.snapshot!.asset.metadata_revision}
-                      generation={model.snapshot!.asset.lifecycle_generation}
-                      initial={model.snapshot!.relations}
-                      edit={model.material}
-                      change={model.setMaterial}
-                    />
-                    <DesktopCaptureFields
-                      disabled={disabled}
-                      draft={model.capture}
-                      onChange={model.setCapture}
-                      attempted={model.invalid}
-                    />
-                  </>
-                )}
-              </Fragment>
-            );
-          })}
         {ready && model.reuse === null && (
-          <FormField label={t(locale, 'app.assets.sharingAllowed')} htmlFor="asset-sharing-allowed">
-            <input
-              id="asset-sharing-allowed"
-              type="checkbox"
-              disabled={disabled}
-              checked={model.fields.sharingAllowed === 1}
-              onChange={(event) =>
-                model.setFields({ ...model.fields, sharingAllowed: event.target.checked ? 1 : 0 })
-              }
-            />
-          </FormField>
+          <AssetMetadataFields {...{ model, host, sessionId, disabled, original }} />
         )}
         {source.kind === 'import' &&
           model.association &&
@@ -327,7 +242,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={!!model.binding || model.conflict !== null}
+                disabled={model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}

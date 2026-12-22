@@ -16,7 +16,6 @@ function fixture() {
     roles: new Map([['r', 'Translator']]),
     genres: new Map([['g', 'Story']]),
     keywords: new Map(),
-    aliases: new Map(),
     languagePaths: new Map([['l', { path: 'English' }]]),
     languages: new Map([['l', 'English']]),
   };
@@ -45,13 +44,11 @@ it('counts only actual changes and omits kept fields and their term revisions', 
   draft.languages = ['l'];
   draft.genres = ['g'];
   const preview = previewBatch(data, draft, options);
-  expect(preview.changes).toEqual([
-    { id: 'b', removedPeople: [], removedRoles: [], fields: ['languages'] },
-  ]);
+  expect(preview.changes).toMatchObject([{ id: 'b', fields: ['languages'] }]);
   expect(preview.input?.termRevisions).toEqual({});
   expect(preview.input?.patch).not.toHaveProperty('genres');
 });
-it('describes removed roles per target and never accepts an empty replacement', () => {
+it('computes the final roster per target and never accepts an empty replacement', () => {
   const { draft, data, options } = fixture();
   draft.actions.people = 'replace';
   expect(previewBatch(data, draft, options)).toMatchObject({
@@ -59,18 +56,16 @@ it('describes removed roles per target and never accepts an empty replacement', 
     error: 'incomplete',
   });
   draft.people = ['p', 'q'];
-  expect(previewBatch(data, draft, options).changes.map((c) => c.removedRoles)).toEqual([
-    ['River · Translator'],
-    ['River · Translator'],
-  ]);
+  for (const change of previewBatch(data, draft, options).changes) {
+    expect(change.after.relations.people).toEqual([
+      { personId: 'p', roles: [] },
+      { personId: 'q', roles: [] },
+    ]);
+  }
   draft.people = ['q'];
-  expect(previewBatch(data, draft, options).changes[0]).toMatchObject({
-    removedPeople: ['River'],
-    removedRoles: [],
-  });
-  draft.people = ['p', 'q'];
-  draft.roles.set('p', ['r']);
-  expect(previewBatch(data, draft, options).changes[0]?.removedRoles).toEqual([]);
+  expect(previewBatch(data, draft, options).changes[0]?.after.relations.people).toEqual([
+    { personId: 'q', roles: [] },
+  ]);
 });
 it('locates reversed dates and sends explicit clears only', () => {
   const { data, options, draft } = fixture();
@@ -137,29 +132,19 @@ it('compares the IDs of identically rendered keyword collections', () => {
     { id: 'a', fields: ['keywords'] },
   ]);
 });
-it.each([3, 9])(
-  'filters %i languages using shared aliases without changing the displayed path',
-  (count) => {
-    const props = fixture();
-    props.draft.actions.languages = 'add';
-    for (let i = 1; i < count; i++) props.options.languages.set(String(i), 'Hill / ' + i);
-    props.options.aliases = new Map([
-      ['1', ['Ｒiver']],
-      ['2', ['river']],
-    ]);
-    render(
-      <LocaleProvider locale="en-US">
-        <FieldworkBatchFields {...props} change={() => {}} />
-      </LocaleProvider>,
-    );
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'River' } });
-    expect(screen.getAllByRole('checkbox').map((n) => n.closest('label')?.textContent)).toEqual([
-      'Hill / 1',
-      'Hill / 2',
-    ]);
-  },
-);
-
+it.each([3, 9])('lists all %i languages without a search box', (count) => {
+  const props = fixture();
+  props.draft.actions.languages = 'add';
+  for (let i = 1; i < count; i++) props.options.languages.set(String(i), 'Hill > ' + i);
+  render(
+    <LocaleProvider locale="en-US">
+      <FieldworkBatchFields {...props} change={() => {}} />
+    </LocaleProvider>,
+  );
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(count);
+  expect(screen.getByText('Hill > 1')).toBeVisible();
+});
 it('reads exact IDs and fields across the IPC error wrapper', () => {
   const error = new Error(
     'Error invoking remote method: BatchError: ' +
@@ -192,7 +177,9 @@ it.each([
   expect(previewBatch(data, draft, options)).toMatchObject({
     error: 'invalid',
     field,
-    target: 'a',
+    ...(startDate.includes('-') || endDate.includes('-')
+      ? { issue: 'invalidDate' }
+      : { issue: 'reversed', target: 'a' }),
   });
 });
 
@@ -202,7 +189,7 @@ it.each([true, false])(
     const props = fixture();
     const id = '117a073d-07cd-47b9-b148-6e3eb61467ca';
     for (const row of props.data.targets) row.languages = [{ languageId: id, orthographyId: null }];
-    props.options.languagePaths = new Map(known ? [[id, { path: 'Hill / East' }]] : []);
+    props.options.languagePaths = new Map(known ? [[id, { path: 'Hill > East' }]] : []);
     props.draft.actions.languages = 'add';
     props.draft.languages = ['l'];
     render(
@@ -210,7 +197,7 @@ it.each([true, false])(
         <FieldworkBatchFields {...props} change={() => {}} />
       </LocaleProvider>,
     );
-    expect(screen.getByTitle(known ? 'Hill / East' : 'Languages not registered')).toBeVisible();
+    expect(screen.getByTitle(known ? 'Hill > East' : 'Languages not registered')).toBeVisible();
     expect(document.body.innerHTML).not.toContain(id);
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     expect(previewBatch(props.data, props.draft, props.options).input?.patch.languages).toEqual({
@@ -219,3 +206,29 @@ it.each([true, false])(
     });
   },
 );
+
+it('normalizes batch endpoints, skips kept inputs and validates a zero pair', () => {
+  const { data, draft, options } = fixture();
+  draft.actions = { startDate: 'set', endDate: 'set', coordinates: 'set' };
+  Object.assign(draft, {
+    startDate: '2024-2',
+    endDate: '2024-2-29',
+    latitude: '0',
+    longitude: '0',
+  });
+  const read = () => previewBatch(data, draft, options);
+  expect(read().input?.patch).toMatchObject({
+    capturePeriod: {
+      startDate: { value: { precision: 'month', value: '2024-02' } },
+      endDate: { value: { precision: 'day', value: '2024-02-29' } },
+    },
+    coordinates: { value: { latitude: 0, longitude: 0 } },
+  });
+  draft.longitude = '181';
+  expect(read()).toMatchObject({ issue: 'invalidPair', field: 'coordinates' });
+  draft.actions.coordinates = 'keep';
+  draft.startDate = '2-29';
+  expect(read()).toMatchObject({ issue: 'dateFormat', field: 'startDate' });
+  draft.actions.startDate = 'keep';
+  expect(read().input).toBeDefined();
+});

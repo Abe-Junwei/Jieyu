@@ -95,6 +95,13 @@
   font-weight: 600;
 }
 
+.panel-design-match-dialog .form-page-title {
+  color: var(--text-primary);
+  font-size: var(--type-main-h-size);
+  line-height: var(--type-main-h-line);
+  font-weight: 600;
+}
+
 .panel-design-match-dialog .dialog-footer {
   padding: 12px 16px;
   border-top: 1px solid var(--panel-design-border-color);

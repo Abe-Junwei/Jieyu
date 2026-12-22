@@ -1,3 +1,4 @@
+import { parseCaptureDate, parseCoordinates } from './desktopCaptureDraft';
 import {
   planBatchTarget,
   checkBatchInput,
@@ -19,7 +20,6 @@ export type Field = (typeof fields)[number];
 export type Choice = 'people' | 'genres' | 'keywords' | 'languages' | 'roles';
 export type Options = Record<Choice, Map<string, string>> & {
   languagePaths: ReadonlyMap<string, { path: string }>;
-  aliases: Map<string, readonly string[]>;
 };
 export type Action = 'keep' | 'set' | 'clear' | 'add' | 'replace';
 export type Draft = {
@@ -109,6 +109,7 @@ class DraftError extends Error {
   constructor(
     readonly field: Field,
     readonly reason: NonNullable<Preview['error']>,
+    readonly issue?: Preview['issue'],
   ) {
     super(reason);
   }
@@ -137,15 +138,13 @@ function payload(data: BatchRead, draft: Draft, options: Options) {
           : ids;
       patch[key] = { action, values };
     } else if (key === 'startDate' || key === 'endDate') {
-      const value = draft[key].trim();
-      if (action === 'set' && !value) throw new DraftError(key, 'incomplete');
-      period[key] =
-        action === 'clear'
-          ? { action }
-          : {
-              action,
-              value: { value, precision: ['year', 'month', 'day'][value.split('-').length - 1] },
-            };
+      if (action === 'clear') period[key] = { action };
+      else {
+        const parsed = parseCaptureDate(draft[key]);
+        if ('error' in parsed) throw new DraftError(key, 'invalid', parsed.error);
+        if (!parsed.date) throw new DraftError(key, 'incomplete', 'requiredDate');
+        period[key] = { action, value: parsed.date };
+      }
       if (key === 'endDate' && action === 'set') period.range = true;
       patch.capturePeriod = period;
     } else if (action === 'clear') patch[key] = { action };
@@ -153,12 +152,14 @@ function payload(data: BatchRead, draft: Draft, options: Options) {
       if (!draft.locationText.trim()) throw new DraftError(key, 'incomplete');
       patch[key] = { action, value: draft.locationText.trim() };
     } else {
-      const [latitude, longitude] = [draft.latitude, draft.longitude].map((value) => {
-        if (!value.trim()) throw new DraftError(key, 'incomplete');
-        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) throw new DraftError(key, 'invalid');
-        return Number(value);
-      });
-      patch[key] = { action, value: { latitude, longitude } };
+      const pair = parseCoordinates(draft);
+      if ('error' in pair || !pair.coordinates)
+        throw new DraftError(
+          key,
+          !draft.latitude.trim() || !draft.longitude.trim() ? 'incomplete' : 'invalid',
+          'invalidPair',
+        );
+      patch[key] = { action, value: pair.coordinates };
     }
   }
   return checkBatchInput({
@@ -200,7 +201,12 @@ export function batchFailure(
 export type Preview = {
   field?: Field | undefined;
   input?: BatchInput;
-  changes: { id: string; removedPeople: string[]; removedRoles: string[]; fields: Field[] }[];
+  changes: {
+    after: Row;
+    id: string;
+    fields: Field[];
+  }[];
+  issue?: 'invalidPair' | 'invalidDate' | 'dateFormat' | 'reversed' | 'requiredDate' | undefined;
   error?: 'missing' | 'invalid' | 'incomplete';
   target?: string;
 };
@@ -213,33 +219,24 @@ export function previewBatch(data: BatchRead, draft: Draft, options: Options): P
       target = row.id;
       const result = planBatchTarget(row, input.patch);
       if (!result.changed) continue;
-      const removedPeople: string[] = [];
-      const removedRoles: string[] = [];
-      if (input.patch.people?.action === 'replace')
-        for (const p of row.relations.people) {
-          const next = result.relations.people.find((person) => person.personId === p.personId);
-          const roles = p.roles.filter((id) => !next?.roles.includes(id));
-          if (!next) removedPeople.push(options.people.get(p.personId) ?? p.personId);
-          else if (roles.length > 0)
-            removedRoles.push(
-              [options.people.get(p.personId), ...roles.map((r) => options.roles.get(r))].join(
-                ' · ',
-              ),
-            );
-        }
       const after = { ...row, ...result };
       const diff = activeFields(draft).filter(
         (field) => fieldKey(row, field) !== fieldKey(after, field),
       );
-      changes.push({ id: row.id, removedPeople, removedRoles, fields: diff });
+      changes.push({ after, id: row.id, fields: diff });
     }
     return { input, changes };
   } catch (e) {
-    if (e instanceof DraftError) return { changes: [], error: e.reason, field: e.field };
+    if (e instanceof DraftError)
+      return { changes: [], error: e.reason, field: e.field, issue: e.issue };
+    const { field } = batchFailure(e, data.kind);
     return {
       changes: [],
       error: 'invalid',
-      field: batchFailure(e, data.kind).field,
+      field,
+      ...(target && (field === 'startDate' || field === 'endDate')
+        ? { issue: 'reversed' as const }
+        : {}),
       ...(target ? { target } : {}),
     };
   }

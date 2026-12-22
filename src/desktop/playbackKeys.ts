@@ -4,7 +4,7 @@ const replayKeys = ['replayBack', 'pausePlayback', 'seekForward'] as const;
 export type ReplayKey = (typeof replayKeys)[number];
 type PlaybackKey = 'playPause' | 'playSegment' | ReplayKey;
 
-export function replayKeyHint(action: ReplayKey): string | null {
+export function replayKeyHint(action: ReplayKey | 'undo' | 'redo'): string | null {
   const keymap = getEffectiveKeymap();
   const combo = keymap.get(action);
   if (!combo) return null;

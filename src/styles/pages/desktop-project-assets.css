@@ -27,7 +27,8 @@
   gap: 12px;
   overflow-wrap: anywhere;
 }
-.desktop-asset-dialog [role='alert'] {
+/* Only block notices use the dialog banner. Capture fields own their inline errors. */
+.desktop-asset-dialog :where(p, div)[role='alert']:not(:where(.metadata-capture *)) {
   padding: 8px 12px;
   border: 1px solid var(--state-danger-border);
   border-radius: var(--radius-sm);

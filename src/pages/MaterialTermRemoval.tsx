@@ -59,7 +59,7 @@ export function MaterialTermRemoval({
   if (!terms.length) return null;
   return (
     <>
-      <PanelButton size="compact" variant="ghost" disabled={disabled} onClick={() => select('')}>
+      <PanelButton variant="danger-subtle" disabled={disabled} onClick={() => select('')}>
         {title}
       </PanelButton>
       {id !== null && (

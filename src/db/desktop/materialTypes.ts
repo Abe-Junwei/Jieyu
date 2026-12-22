@@ -11,6 +11,7 @@ export type MaterialRelations = { people: MaterialPerson[]; genres: string[]; ke
 export type MaterialEdit = MaterialRelations & {
   newPeople: {
     draftId: string;
+    name?: string;
     pseudonym: string;
     definitionRevisions: Record<string, number>;
     fieldValues: Record<string, unknown>;

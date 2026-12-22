@@ -6764,7 +6764,7 @@
       "count": 1,
       "cases": ["assets.patch|languages|desktop:call"]
     },
-    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed.audioHint|domain-call:assetMime": {
+    "src/db/desktop/assetOrthography.ts#assertSchemeAllowed|domain-call:allowsAssetOrthography": {
       "count": 1,
       "cases": ["assets.patch|languages|desktop:call"]
     },

@@ -141,6 +141,7 @@ if (
         await usage.click();
         const groups = page.locator('.directory-groups');
         const count = groups.locator('input[name=speaker_count_l1]');
+        await groups.locator('#observation-population').click();
         await count.fill('200');
         await close();
         await action(zh ? '保存并关闭' : 'Save and close').click();
@@ -246,9 +247,7 @@ if (
         await action(zh ? '放弃并关闭' : 'Discard and close').click();
         await expect(panel).toBeHidden();
         await expect(page.locator('.desktop-recent-projects')).toBeVisible();
-        await expect(
-          page.locator('.desktop-recent-projects [data-open-project]'),
-        ).toBeFocused();
+        await expect(page.locator('.desktop-recent-projects [data-open-project]')).toBeFocused();
         await win.evaluate((w) => w.setContentSize(1440, 900));
         await app.close();
         app = await start();

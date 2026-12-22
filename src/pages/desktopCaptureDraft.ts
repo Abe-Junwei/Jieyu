@@ -24,45 +24,67 @@ export function captureDraft(value: AssetSnapshot['capture']) {
   };
 }
 export type CaptureDraft = ReturnType<typeof captureDraft>;
-type Field = Exclude<keyof CaptureDraft, 'range'>;
-type Failure = { field: Field; error: 'invalidPair' | 'invalidDate' | 'invalidTime' | 'reversed' };
-function date(value: string): CaptureDate | null {
-  if (!value) return null;
-  return { value, precision: value.length === 4 ? 'year' : value.length === 7 ? 'month' : 'day' };
+const base = { end: null, estimated: false, timeZone: null };
+export function parseCaptureDate(
+  raw: string,
+): { date: CaptureDate | null } | { error: 'invalidDate' | 'dateFormat' } {
+  const value = raw.trim();
+  if (!value) return { date: null };
+  if (!/^\d{4}(?:-\d{1,2}(?:-\d{1,2})?)?$/.test(value)) return { error: 'dateFormat' };
+  const parts = value.split('-');
+  const date: CaptureDate = {
+    value: parts.map((part) => part.padStart(2, '0')).join('-'),
+    precision: parts.length === 1 ? 'year' : parts.length === 2 ? 'month' : 'day',
+  };
+  try {
+    capturePeriod({ ...base, start: { date, time: null } });
+    return { date };
+  } catch {
+    return { error: 'invalidDate' };
+  }
+}
+export function formatCaptureDate(raw: string) {
+  const parsed = parseCaptureDate(raw);
+  return 'date' in parsed ? (parsed.date?.value ?? '') : raw;
+}
+export function parseCoordinates(
+  d: Pick<CaptureDraft, 'latitude' | 'longitude'>,
+):
+  | { coordinates: { latitude: number; longitude: number } | null }
+  | { field: 'latitude' | 'longitude'; error: 'invalidPair' } {
+  const decimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+  const latitude = d.latitude.trim(),
+    longitude = d.longitude.trim();
+  if (!latitude && !longitude) return { coordinates: null };
+  if (!decimal.test(latitude) || Math.abs(Number(latitude)) > 90)
+    return { field: 'latitude', error: 'invalidPair' } as const;
+  if (!decimal.test(longitude) || Math.abs(Number(longitude)) > 180)
+    return { field: 'longitude', error: 'invalidPair' } as const;
+  return { coordinates: { latitude: Number(latitude), longitude: Number(longitude) } };
 }
 export function parseCapture(d: CaptureDraft) {
-  const start = { date: date(d.startDate), time: d.startTime || null };
-  const end = d.range ? { date: date(d.endDate), time: d.endTime || null } : null;
-  const base = { end: null, estimated: false, timeZone: null };
-  const invalid = (field: Field, error: Failure['error']) => ({ field, error }) as const;
+  const first = parseCaptureDate(d.startDate);
+  if ('error' in first) return { field: 'startDate', error: first.error } as const;
+  const last = parseCaptureDate(d.range ? d.endDate : '');
+  if ('error' in last) return { field: 'endDate', error: last.error } as const;
+  const start = { date: first.date, time: d.startTime || null };
+  const end = d.range ? { date: last.date, time: d.endTime || null } : null;
   for (const side of ['start', 'end'] as const) {
     const point = side === 'start' ? start : end;
     if (!point) continue;
     try {
       capturePeriod({ ...base, start: point });
     } catch {
-      try {
-        capturePeriod({ ...base, start: { ...point, time: null } });
-      } catch {
-        return invalid(side === 'start' ? 'startDate' : 'endDate', 'invalidDate');
-      }
-      return invalid(side === 'start' ? 'startTime' : 'endTime', 'invalidTime');
+      return { field: side === 'start' ? 'startTime' : 'endTime', error: 'invalidTime' } as const;
     }
   }
   try {
     capturePeriod({ ...base, start, end });
   } catch {
-    return invalid('endDate', 'reversed');
+    return { field: 'endDate', error: 'reversed' } as const;
   }
-  const decimal = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
-  const latitude = Number(d.latitude),
-    longitude = Number(d.longitude);
-  if (d.latitude || d.longitude) {
-    if (!decimal.test(d.latitude) || Math.abs(latitude) > 90)
-      return invalid('latitude', 'invalidPair');
-    if (!decimal.test(d.longitude) || Math.abs(longitude) > 180)
-      return invalid('longitude', 'invalidPair');
-  }
+  const coords = parseCoordinates(d);
+  if ('error' in coords) return coords;
   return {
     patch: {
       capturePeriod: {
@@ -73,7 +95,7 @@ export function parseCapture(d: CaptureDraft) {
         endTime: end?.time ?? null,
       },
       locationText: d.locationText.trim() ? d.locationText : null,
-      coordinates: d.latitude ? { latitude, longitude } : null,
+      coordinates: coords.coordinates,
     },
   };
 }

@@ -2,73 +2,23 @@ import { useLayoutEffect, useRef } from 'react';
 import type { useLanguageExtensions } from '../hooks/desktop/useLanguageExtensions';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
-import { FormInlineRow } from '../components/ui/FormLayout';
-import { PanelButton } from '../components/ui/PanelButton';
-import { t, tf, useLocale } from '../i18n';
-import { DirectoryInput } from './DirectoryInput';
+import { TokenField } from '../components/ui/TokenField';
+import { t, useLocale } from '../i18n';
 import type { DirectoryContext } from './projectDirectoryTypes';
 
 type ExtensionDraft = ReturnType<typeof useLanguageExtensions>;
 
 export function LanguageSearchAliases({ aliases, setAliases }: ExtensionDraft) {
   const locale = useLocale();
-  const add = useRef<HTMLButtonElement>(null);
-  const focus = (index: number) =>
-    requestAnimationFrame(() => {
-      const inputs = add.current?.parentElement?.querySelectorAll('input');
-      (inputs?.item(index) ?? add.current)?.focus();
-    });
+  const ids = new Map(aliases.map((row) => [row.key, row.id]));
   return (
-    <FormDisclosure
-      title={t(locale, 'app.directory.searchAliases')}
-      caption={aliases.map((entry) => entry.alias).join(' · ')}
-    >
-      {aliases.map((entry, i) => {
-        const title = tf(locale, 'app.directory.searchAlias', { index: i + 1 });
-        return (
-          <FormInlineRow
-            key={entry.key}
-            title={title}
-            actions={
-              <PanelButton
-                variant="danger-subtle"
-                size="sm"
-                aria-label={tf(locale, 'app.directory.removeSearchAlias', { index: i + 1 })}
-                onClick={() => {
-                  setAliases(aliases.filter((row) => row.key !== entry.key));
-                  focus(i);
-                }}
-              >
-                {t(locale, 'app.directory.delete')}
-              </PanelButton>
-            }
-          >
-            <DirectoryInput
-              aria-label={title}
-              required
-              pattern=".*\S.*"
-              value={entry.alias}
-              onChange={(event) => {
-                const alias = event.target.value;
-                setAliases(aliases.map((row) => (row.key === entry.key ? { ...row, alias } : row)));
-              }}
-            />
-          </FormInlineRow>
-        );
-      })}
-      <PanelButton
-        ref={add}
-        variant="subtle"
-        icon="Plus"
-        size="sm"
-        onClick={() => {
-          setAliases([...aliases, { key: crypto.randomUUID(), id: null, alias: '' }]);
-          focus(aliases.length);
-        }}
-      >
-        {t(locale, 'app.directory.addSearchAlias')}
-      </PanelButton>
-    </FormDisclosure>
+    <TokenField
+      label={t(locale, 'app.directory.searchAliases')}
+      initial={aliases.map(({ key, alias }) => ({ key, text: alias }))}
+      onValue={(rows) =>
+        setAliases(rows.map(({ key, text }) => ({ key, alias: text, id: ids.get(key) ?? null })))
+      }
+    />
   );
 }
 

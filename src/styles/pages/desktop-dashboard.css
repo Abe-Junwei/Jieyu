@@ -48,6 +48,9 @@
   flex-shrink: 0;
   padding-bottom: var(--space-3);
 }
+.dashboard-header:has(.history-tools) .desktop-page-title {
+  flex-wrap: nowrap;
+}
 .dashboard-language-summary,
 .dashboard-summary {
   display: flex;

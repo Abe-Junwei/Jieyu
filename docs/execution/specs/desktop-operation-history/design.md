@@ -3,7 +3,7 @@ title: 1d-5 操作历史面板与跳回 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 source_of_truth: desktop-operation-history-spec
 ---
 
@@ -92,11 +92,11 @@ source_of_truth: desktop-operation-history-spec
 ## UI 精稿对照
 
 - 设计状态：现行
-- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，首页列表下方和转写状态栏右端与编辑菜单共用入口。
+- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，项目与转写页顶部工具栏和编辑菜单共用历史面板。
 - 运行证据：基线 f60e61584，入口走查见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。本轮 Electron 已验证双入口、原生菜单回调、跨范围取消与阻断、单稿两向跳回和焦点返回。macOS 系统拼音、窗口原生组合键与故障恢复的验证边界见任务记录。
-- 变更与授权：2026-12-20 用户确认采用[操作历史专项 04](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=404:2653)，对应手测 29、52、60。保留 2026-12-13 确认的右下角入口、编辑菜单和快捷键。当前位置、键盘焦点和可重做分别表达，方向键、Home 和 End 只移动焦点，按 Enter 或空格回到所选操作后。当前位置无写入。确认先聚焦取消，关闭归还入口。
+- 变更与授权：2026-12-20 用户确认采用[操作历史专项 04](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=404:2653)，对应手测 29、52、60。当时保留的右下角入口已由 2026-12-21 顶部方案取代，沿用编辑菜单和快捷键。当前位置、键盘焦点和可重做分别表达，方向键、Home 和 End 只移动焦点，按 Enter 或空格回到所选操作后。当前位置无写入。确认先聚焦取消，关闭归还入口。
 - 组件与变量：沿用 ModalPanel、FormField、PanelButton、JieyuIcon、4:3 明暗色和正文、工具、时码字号。普通宽 536 px，窗宽不超过 960 px 用 416 px，视口两侧至少留 16 px，高度最多 85vh。标题至范围 16 px，范围与下拉框相隔 8 px。全栈从新到旧，预留全部状态标签和提示空间，超长列表与反馈文字内部滚动。读回时保留同范围行的布局高度，不复用旧身份文字。首次读到人物档案缺失时预留一行摘要高度。恢复权限后更长的内容在列表内滚动。切换范围重新测量。
-- 清退与引用：保留 294:475、294:487 的入口与回转时钟。原 294:1 的面板示例由 404:2653 的六组状态接管，规格与设计台账只指向一套现行面板。
+- 清退与引用：294:475、294:487 的位置已被顶部方案取代，保留回转时钟。原 294:1 的面板示例由 404:2653 的六组状态接管，规格与设计台账只指向一套现行面板。
 - 结案：第 5 批按已采用稿接入。合成项目实测和验收边界见[任务记录](./tasks.md)。沿用原开关、会话内存栈、请求回执和文件保留规则，未新增存储字段或操作。
 
 ### 第 5 批的摘要与权限
@@ -110,3 +110,13 @@ source_of_truth: desktop-operation-history-spec
 从 desktopOperations 推导 clear 方法联合。prepareHistoryInterruption 使用穷尽分支，显式列出 8 个 analysis 和 5 个 lexicon 方法，按 unitId、candidateId、词条链接等复用解析。保留未知方法拒绝和原有 clear 独立清单。区分合法无宿主与缺少必需目标。sourceEditScopes 负责换源保护，单独验证。
 
 链接按业务层的词或语素目标定位稿件。无链接保存词条没有稿件宿主。实际变化仍按写前、写后结果判断。此片保持 SessionEdit 与事务边界不变。拆分 keep、全量写者审计及回放门禁见[独立规格](../desktop-history-coverage/design.md)，不阻塞本片。
+
+## 2026-12-21　共享历史 1A 的回放边界
+
+基于 be1d70221。DesktopHomePage 进入项目信息会卸载列表与旧键盘监听。首页路由内的 ProjectHistorySession 提供上下文并渲染工具栏与弹窗。useProjectHistoryController 处理项目页的 edgeKeyAction、作用范围校验、撤销与重做、回执查证和编辑器读回，转写工作区保留原有正文和编辑槽流程。新监听沿用已有键位映射和写入契约，不变更格式、默认开关和原生编辑菜单。
+
+- 读栈后和提交前核对会话、页面、编辑状态及所有涉及范围的修订，复用 history.undo / history.redo。写结果未知保留原操作号和请求，inspectHistoryStep 只走 units.inspectEdit。确认后发布 history.moved，重读元数据并更新目录的加载代次。读回失败禁止编辑旧值，原页重试只读。
+- historyJump 在写者进程比较已有快照。每帧只回传一个主要变更类别，优先语言档案、移除、登记，再看名称、说明、自定义字段及语言配置。该类别是导航摘要，不替代整帧影响范围。沿用已采用面板 404:2653 的行序与定位，悬停和键盘焦点复用下方提示区显示步数。
+- [Apple 撤销指南](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo)建议工具栏使用标准符号并反馈回放结果。[ArcGIS Pro](https://doc.esri.com/en/arcgis-pro/latest/get-started/quick-access-toolbar.html)的相邻下拉和 [Logic Pro](https://support.apple.com/guide/logicpro/undo-and-redo-edits-lgcp1dbd67ab/mac)的独立历史窗口供入口比较。解语需要保留范围切换、共享确认和查证。原混排候选 412:149477 不采用。用户在本机外观对照中选定 A。Pixso 有未同步提示，未把候选标为已采用。
+- DesktopHistoryEntry 使用 IconTipButton 和 Undo2、Redo2、RotateCcwClock，三个独立按钮。首页与项目信息放在 DesktopPageHeader 内，转写放在播放和文稿操作栏末端。面板按会话挂载，撤销创建稿件时保留打开时的范围供重做。按钮可用性按两侧栈顶及相关范围同帧检查，写者再次校验。
+- 转写的按钮和快捷键共用 useTranscriptionHistory，沿用时间草稿、正文和点标离开流程，明确传当前稿件 ID。写入进行中不重复提交，确认后读回期间至多保留一次新按键，只在同一会话、同一稿件且刷新成功后执行。丢回包只核实原操作，读回失败只重试刷新。放弃过期步骤也刷新栈状态。

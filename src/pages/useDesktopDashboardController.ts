@@ -11,8 +11,6 @@ import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { dashboardSearch, sortDashboardManuscripts } from './desktopDashboardDisplay';
 import { defaultDashboardSort, type DashboardSort } from './dashboardSortOrder';
-import { edgeKeyAction } from '../desktop/edgeKeys';
-import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 
 // Session-local UI state survives an editor round trip; switching projects discards it.
 let rememberedSearch = { sessionId: '', value: '' };
@@ -23,7 +21,6 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
   const locale = useLocale();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const [blockedProof, setBlockedProof] = useState(false);
   const [view, setView] = useState<ProjectContentView>('cards');
   const [input, setInput] = useState(() =>
     rememberedSearch.sessionId === sessionId ? rememberedSearch.value : '',
@@ -50,63 +47,6 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
     queryFn: () =>
       createDesktopClient({ desktopCall: host.desktopCall }).getProjectOverview(sessionId),
   });
-  const projectId = overview.data?.project.id;
-  useEffect(() => {
-    let pending = false;
-    let active = true;
-    const onKey = (event: KeyboardEvent) => {
-      const action = edgeKeyAction(event);
-      if (
-        (action !== 'undo' && action !== 'redo') ||
-        !projectId ||
-        document.querySelector('[role="dialog"]')
-      )
-        return;
-      event.preventDefault();
-      if (pending) return;
-      pending = true;
-      const manuscriptId = (
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>('[data-manuscript-id]')
-          : null
-      )?.dataset.manuscriptId;
-      const scope = manuscriptId
-        ? (`manuscript/${manuscriptId}` as const)
-        : (`project/${projectId}` as const);
-      const client = createDesktopClient({ desktopCall: host.desktopCall });
-      void (async () => {
-        try {
-          const book = await client.getHistory(sessionId, scope);
-          const frame = book[action].at(-1);
-          if (!frame || !active || readOpenProjectSession() !== sessionId) return;
-          const books = await Promise.all(
-            frame.scopeIds.map((id) => client.getHistory(sessionId, id)),
-          );
-          const request = {
-            scopeId: scope,
-            frameId: frame.frameId,
-            revisions: Object.fromEntries(books.map((item) => [item.scopeId, item.revision])),
-          };
-          if (!active || readOpenProjectSession() !== sessionId) return;
-          await (action === 'undo'
-            ? client.undoHistory(sessionId, request)
-            : client.redoHistory(sessionId, request));
-          await emitDesktopDomainEvent({ type: 'history.moved', sessionId });
-        } catch (error) {
-          if (!live.current || !active || readOpenProjectSession() !== sessionId) return;
-          if (String(error).includes('participant proof referenced')) setBlockedProof(true);
-          else showToast(t(locale, 'app.metadata.failed'), 'error');
-        } finally {
-          pending = false;
-        }
-      })();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      active = false;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [host, sessionId, projectId, locale, showToast]);
   useEffect(() => {
     live.current = true;
     const seen = preferenceEpoch.current;
@@ -188,8 +128,6 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
   };
   return {
     overview,
-    blockedProof,
-    closeProofBlock: () => setBlockedProof(false),
     view,
     chooseView,
     input,
