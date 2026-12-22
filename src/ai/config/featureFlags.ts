@@ -386,6 +386,8 @@ export const featureFlags = {
   desktopTranscriptionAutoSegmentEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
     true,
+  desktopPendingVirtualizationEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED) ?? false,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTextLanguagesEnabled:

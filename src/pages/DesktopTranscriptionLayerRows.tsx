@@ -113,6 +113,10 @@ export function DesktopTranscriptionLayerRows(props: {
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
   mainLayerId: string | null;
+  mainPending?: Pick<
+    ComponentProps<typeof DesktopUntimedPendingGroups>,
+    'groups' | 'allUnits' | 'onPick' | 'onMenu' | 'onRelatedMenu'
+  >;
   renderMain: (row: LayerTreeRow, groupContinues: boolean) => ReactNode;
   onToggleGroup: (layerId: string) => void;
   onCollapse: (layerId: string) => void;
@@ -195,6 +199,50 @@ export function DesktopTranscriptionLayerRows(props: {
     return layer ? [{ row, layer }] : [];
   });
   const pendingBodies: ReactNode[] = [];
+  // A spelling switch changes the active lane, never the host queue's React parent or key.
+  function queue(
+    layerId: string,
+    name: string,
+    groups: ComponentProps<typeof DesktopUntimedPendingGroups>['groups'],
+    units: readonly DesktopPlaybackUnit[],
+    main?: typeof props.mainPending,
+  ) {
+    if (groups.length)
+      pendingBodies.push(
+        <DesktopUntimedPendingGroups
+          navigation={props.navigation}
+          metadata={props.lanes?.metadata}
+          speakerName={props.lanes?.nameOf}
+          key={layerId}
+          locale={props.locale}
+          layerId={layerId}
+          groups={groups}
+          allUnits={units}
+          layers={props.layers}
+          editing={props.editing}
+          onStartEdit={(card, saved) => props.onStartEdit?.(card, saved)}
+          onStopEdit={props.onStopEdit}
+          onRelatedMenu={main?.onRelatedMenu ?? props.onRowMenu}
+          {...(props.audioTools ? { audioTools: props.audioTools } : {})}
+          selectedIds={props.selectedUnitIds ?? []}
+          onAdd={props.onAddUntimed}
+          disabled={props.bodyDisabled === true}
+          draft={props.bodyDraft}
+          onPick={
+            main?.onPick ??
+            ((unit, event) => props.onPick({ layerId, unitId: unit.id }, unit, event))
+          }
+          onEdit={props.onEditBody}
+          onCommit={props.onCommitBody}
+          onCompose={props.onComposeBody}
+          onNext={props.onNextBody}
+          onAssign={props.hasAudio ? props.onAssignTime : undefined}
+          onMenu={
+            main?.onMenu ?? ((id, event) => props.onRowMenu({ layerId, unitId: id }, name, event))
+          }
+        />,
+      );
+  }
   const body = rows.map(({ row, layer }, index) => {
     const next = rows[index + 1]?.row;
     const groupContinues = next !== undefined && (next.depth > 0 || next.hostId !== null);
@@ -303,38 +351,7 @@ export function DesktopTranscriptionLayerRows(props: {
       );
     const rowCount = props.textLayout ? 1 : (props.lanes?.layoutOf(layer.id)?.rowCount ?? 1);
     const paintedHeight = pointLane ? (layer.laneHeight ?? 36) : layer.laneHeight;
-    if (groups.length)
-      pendingBodies.push(
-        <DesktopUntimedPendingGroups
-          navigation={props.navigation}
-          metadata={props.lanes?.metadata}
-          speakerName={props.lanes?.nameOf}
-          key={layer.id}
-          locale={props.locale}
-          layerId={layer.id}
-          groups={groups}
-          allUnits={units}
-          layers={props.layers}
-          editing={props.editing}
-          onStartEdit={(card, saved) => props.onStartEdit?.(card, saved)}
-          onStopEdit={props.onStopEdit}
-          onRelatedMenu={props.onRowMenu}
-          {...(props.audioTools ? { audioTools: props.audioTools } : {})}
-          selectedIds={props.selectedUnitIds ?? []}
-          onAdd={props.onAddUntimed}
-          disabled={props.bodyDisabled === true}
-          draft={props.bodyDraft}
-          onPick={(unit, event) =>
-            props.onPick({ layerId: layer.id, unitId: unit.id }, unit, event)
-          }
-          onEdit={props.onEditBody}
-          onCommit={props.onCommitBody}
-          onCompose={props.onComposeBody}
-          onNext={layer.tierType === 'symbolic-association' ? undefined : props.onNextBody}
-          onAssign={props.hasAudio ? props.onAssignTime : undefined}
-          onMenu={(id, event) => props.onRowMenu({ layerId: layer.id, unitId: id }, name, event)}
-        />,
-      );
+    queue(layer.id, name, groups, units);
     return (
       <Fragment key={layer.id}>
         <div
@@ -550,6 +567,10 @@ export function DesktopTranscriptionLayerRows(props: {
       </Fragment>
     );
   });
+  if (props.mainLayerId && props.mainPending) {
+    const main = props.mainPending;
+    queue(props.mainLayerId, '', main.groups, main.allUnits ?? [], main);
+  }
   return (
     <>
       {props.drag?.rootZone && props.drag.surface === 'timeline' ? (

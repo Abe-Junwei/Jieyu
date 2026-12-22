@@ -4,10 +4,7 @@ import { textFrameVisible } from './desktopTextDocumentLayout';
 import type { DesktopTextViewport } from './useDesktopTextLayout';
 import { retainedTimeLabel } from './desktopRetainedTime';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
-import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
-import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
-import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import { useRef, type ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -242,57 +239,6 @@ export function DesktopTranscriptionMainCards({
         })}
     </>
   );
-}
-
-export function DesktopTranscriptionMainPendingGroups({
-  source,
-  navigation,
-  groups,
-  onPick,
-  onCommit,
-  openMenu,
-  editing,
-  onStartEdit,
-  onStopEdit,
-}: {
-  source: ComponentProps<typeof DesktopTranscriptionLane>;
-  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
-  groups: readonly UntimedGroup[];
-  editing: LayerCardRef | null;
-  onStartEdit: (card: LayerCardRef, text: string) => void;
-  onStopEdit: () => void;
-  onPick: (unit: DesktopPlaybackUnit, event: SelectionModifiers) => void;
-  onCommit: () => void;
-  openMenu: ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'];
-}) {
-  return source.layerId && groups.length ? (
-    <DesktopUntimedPendingGroups
-      navigation={navigation}
-      metadata={source.lanes?.metadata}
-      speakerName={source.lanes?.nameOf}
-      locale={source.locale}
-      layerId={source.layerId}
-      groups={groups}
-      selectedIds={source.selectedUnitIds}
-      allUnits={source.units}
-      layers={source.layers ?? []}
-      editing={editing}
-      onStartEdit={onStartEdit}
-      onStopEdit={onStopEdit}
-      onRelatedMenu={(card, name, event) => openMenu(card.unitId, event, card.layerId, name, false)}
-      {...(source.audioTools ? { audioTools: source.audioTools } : {})}
-      disabled={source.bodyDisabled === true}
-      draft={source.bodyDraft}
-      onPick={onPick}
-      onEdit={source.onEditBody}
-      onCommit={onCommit}
-      onCompose={source.onComposeBody}
-      onNext={source.onNextBody}
-      onAdd={source.onAddUntimed}
-      onAssign={source.hasAudio ? source.onAssignTime : undefined}
-      onMenu={(id, event) => openMenu(id, event)}
-    />
-  ) : null;
 }
 
 /** Footer count uses stored timing flags, never interpolated display spans. */

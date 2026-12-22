@@ -11,7 +11,6 @@ import {
   DesktopTranscriptionMainCards,
   alignmentSummary,
   segmentPlace,
-  DesktopTranscriptionMainPendingGroups,
 } from './DesktopTranscriptionMainCards';
 import { timedOf, subdivisionRow } from './DesktopTranscriptionLayerRows';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -693,6 +692,19 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           tree={tree}
           mainLayerId={props.layerId}
           renderMain={renderMain}
+          mainPending={{
+            groups: pendingGroups,
+            allUnits: props.units,
+            onPick: (unit, event) =>
+              props.onLeave(() => {
+                setFocus(null);
+                setEditing(null);
+                props.onSelectUnit(unit, event);
+              }),
+            onMenu: (id, event) => edges.openMenu(id, event),
+            onRelatedMenu: (card, name, event) =>
+              edges.openMenu(card.unitId, event, card.layerId, name, false),
+          }}
           pointCreateDisabledReason={
             props.filterActive
               ? t(props.locale, 'app.desktopTranscription.speakerFilterRestore')
@@ -762,23 +774,6 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
           }}
         />
       ) : null}
-      <DesktopTranscriptionMainPendingGroups
-        navigation={navigation}
-        source={props}
-        groups={pendingGroups}
-        editing={editing}
-        onStartEdit={openEdit}
-        onStopEdit={() => setEditing(null)}
-        onCommit={commitBody}
-        onPick={(unit, event) =>
-          props.onLeave(() => {
-            setFocus(null);
-            setEditing(null);
-            props.onSelectUnit(unit, event);
-          })
-        }
-        openMenu={edges.openMenu}
-      />
       {props.paired && props.pairedStatusHost
         ? createPortal(chrome, props.pairedStatusHost)
         : chrome}

@@ -1196,7 +1196,10 @@ it('keeps one host queue when the generated spelling becomes the main layer', as
   const host = readState.base().layers[0]!;
   const units = readState.base().units.map((unit) => ({ ...unit, startMs: null, endMs: null }));
   const spelling = units.map((unit) => ({ ...unit, text: 'converted ' + unit.text }));
-  Object.assign(readState.model, {
+  Object.assign(readState.model, { layers: [{ ...host, units }], units });
+  renderWorkspace();
+  const first = screen.getByText('alpha').closest('li');
+  readState.model = Object.assign(readState.base(), {
     layerId: 'generated',
     layers: [
       { ...host, units },
@@ -1211,13 +1214,15 @@ it('keeps one host queue when the generated spelling becomes the main layer', as
     links: [{ layerId: 'generated', hostLayerId: host.id, isPreferred: true, sortOrder: 0 }],
     units: spelling,
   });
-  renderWorkspace();
+  // Selection re-renders the workspace with the post-conversion read model.
+  fireEvent.click(within(first!).getByText('alpha'));
   const rows = Array.from(
     document.querySelectorAll<HTMLElement>('.desktop-tx-alignment-list__rows > li'),
   );
   expect(rows.map((row) => row.dataset.unitId)).toEqual(['u-a', 'u-b']);
   expect(document.querySelectorAll('#desktop-alignment-editor-u-a')).toHaveLength(1);
   expect(annotation('converted alpha')).toBeNull();
+  expect(rows[0]).toBe(first);
   fireEvent.click(within(rows[0]!).getByText('alpha'));
   fireEvent.click(await within(rows[0]!).findByText('converted alpha'));
   const editor = await within(rows[0]!).findByRole('textbox');

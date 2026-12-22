@@ -294,6 +294,8 @@ function DesktopTranscriptionWorkspace() {
     layers: read.model?.layers,
     links: read.model?.links,
     currentLayerId: read.model?.layerId ?? null,
+    selectConvertedLayer: read.selectConvertedLayer,
+    revealConvertedHost: (hostId) => layerView.reveal([hostId]),
     refresh: () => read.refresh(),
     beforeMetadata: (open) => oral.leave(() => draft.leave(open)),
     onLayerMoved: (layerId, hostIds) => {

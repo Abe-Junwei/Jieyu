@@ -253,6 +253,7 @@ export function useDesktopProjectReadController(
     error,
     openFolder,
     selectManuscript,
+    selectConvertedLayer: reads.selectConvertedLayer,
     forgetDeletedManuscript,
     saveText,
     inspectTextSave: (
