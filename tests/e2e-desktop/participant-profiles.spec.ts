@@ -659,10 +659,20 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           parseFloat(getComputedStyle(el).getPropertyValue('--pane-content-width')),
         );
         for (const width of [1328, 960, 748]) {
-          await win.evaluate(
-            (w, outer) => w.setContentSize(outer, 800),
-            width + inset + (width + inset > 1024 ? dockedWidth : 0),
-          );
+          // Recheck the shell inset after docking and the font-scale reflow.
+          let outer = Math.round(width + inset + (width + inset > 1024 ? dockedWidth : 0));
+          for (let attempt = 0; attempt < 3; attempt++) {
+            await win.evaluate((w, size) => w.setContentSize(size, 800), outer);
+            await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(outer);
+            const actual = await workspace.evaluate(async (el) => {
+              await new Promise<void>((done) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => done())),
+              );
+              return el.clientWidth;
+            });
+            if (actual === width) break;
+            outer += width - actual;
+          }
           await expect.poll(() => workspace.evaluate((el) => el.clientWidth)).toBe(width);
           await expect
             .poll(() => content.evaluate((el) => el.scrollWidth - el.clientWidth))
