@@ -28,7 +28,8 @@
       "assets.import|capture-language|desktop:call",
       "assets.import|new-linked|desktop:call",
       "assets.import|reuse-linked|desktop:call",
-      "assets.import|preset|desktop:call"
+      "assets.import|preset|desktop:call",
+      "assets.import|file|desktop:call"
     ],
     "assets.inspect": ["assets.inspect|ready|desktop:call"],
     "assets.link": ["assets.link|second|desktop:call"],
@@ -347,7 +348,8 @@
       "naming.edit|create|desktop:call",
       "naming.edit|update|desktop:call",
       "naming.edit|delete|desktop:call"
-    ]
+    ],
+    "naming.previewFile": ["naming.previewFile|single|desktop:call"]
   },
   "cases": {
     "layers.convert|shared|desktop:call": {
@@ -3149,6 +3151,24 @@
     "assets.import|preset|desktop:call": {
       "method": "assets.import",
       "branch": "preset",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.naming.ts"
+    },
+    "naming.previewFile|single|desktop:call": {
+      "method": "naming.previewFile",
+      "branch": "single",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewFile.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.naming.ts"
+    },
+    "assets.import|file|desktop:call": {
+      "method": "assets.import",
+      "branch": "file",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
       "expectedPolicy": "undoable",
@@ -10656,11 +10676,16 @@
     },
     "src/db/desktop/namingPresetImport.ts#occupiedNames|domain-call:namingKey": {
       "count": 1,
-      "cases": ["naming.preview|single|desktop:call", "assets.import|preset|desktop:call"]
+      "cases": [
+        "naming.preview|single|desktop:call",
+        "assets.import|preset|desktop:call",
+        "assets.import|file|desktop:call",
+        "naming.previewFile|single|desktop:call"
+      ]
     },
     "src/db/desktop/namingPresetImport.ts#assertPresetNameFree|domain-call:namingKey": {
       "count": 1,
-      "cases": ["assets.import|preset|desktop:call"]
+      "cases": ["assets.import|preset|desktop:call", "assets.import|file|desktop:call"]
     },
     "src/db/desktop/namingPresetImport.ts#previewPresetImport.candidate|domain-call:requireAssetCandidate": {
       "count": 1,
@@ -10674,35 +10699,35 @@
       "count": 1,
       "cases": ["naming.preview|single|desktop:call", "assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.{ prefix }|domain-call:getNamingPreset": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.{ prefix }|domain-call:getNamingPreset": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.claimed|commit:run": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.claimed|commit:run": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.claimed|sql:prepare:31fea64196b9": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.claimed|sql:prepare:31fea64196b9": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.updated|commit:run": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.updated|commit:run": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.updated|sql:prepare:f50287bb0309": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.updated|sql:prepare:f50287bb0309": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport|domain-call:assertNamingIntegrity": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName|domain-call:assertNamingIntegrity": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport.after|domain-call:getNamingPreset": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName.after|domain-call:getNamingPreset": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
-    "src/db/desktop/namingPresetImport.ts#consumePresetImport|domain-call:retargetNamingHistory": {
+    "src/db/desktop/namingPresetImport.ts#consumeImportName|domain-call:retargetNamingHistory": {
       "count": 1,
       "cases": ["assets.import|preset|desktop:call"]
     },
@@ -10777,11 +10802,11 @@
     },
     "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertPresetNameFree": {
       "count": 1,
-      "cases": ["assets.import|preset|desktop:call"]
+      "cases": ["assets.import|preset|desktop:call", "assets.import|file|desktop:call"]
     },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:consumePresetImport": {
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:consumeImportName": {
       "count": 1,
-      "cases": ["assets.import|preset|desktop:call"]
+      "cases": ["assets.import|preset|desktop:call", "assets.import|file|desktop:call"]
     },
     "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertNamingIntegrity": {
       "count": 1,
@@ -10806,6 +10831,18 @@
         "naming.edit|update|desktop:call",
         "naming.edit|delete|desktop:call"
       ]
+    },
+    "src/db/desktop/namingPresetImport.ts#previewFileImport.{ filename }|domain-call:requireAssetCandidate": {
+      "count": 1,
+      "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call"]
+    },
+    "src/db/desktop/namingPresetImport.ts#previewFileImport|domain-call:namingKey": {
+      "count": 4,
+      "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewFile.run|domain-call:previewFileImport": {
+      "count": 1,
+      "cases": ["naming.previewFile|single|desktop:call"]
     }
   },
   "decisions": [
@@ -11665,7 +11702,8 @@
     "imports.reconcile": "AR inspectImportTicket prepareImportTicket assetScope",
     "naming.list": "BR listNamingPresets",
     "naming.preview": "BR previewPresetImport assetScope",
-    "naming.edit": "BU editNamingPreset"
+    "naming.edit": "BU editNamingPreset",
+    "naming.previewFile": "BR previewFileImport assetScope"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

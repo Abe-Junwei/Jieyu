@@ -134,6 +134,7 @@ describe('desktop operation contract', () => {
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
       'naming.list',
+      'naming.previewFile',
       'naming.preview',
       'naming.edit',
       'assets.previewPurge',

@@ -1,3 +1,4 @@
+import { ProjectAssetImportFlow } from './ProjectAssetImportFlow';
 import { useDashboardBatchSelection } from './useDashboardBatchSelection';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
@@ -284,12 +285,14 @@ export function DesktopProjectAssets({
           onClose={model.closeImport}
         />
       )}
-      {model.candidate && !repair && (
-        <DesktopAssetForm
-          key={model.candidate.candidateId}
-          {...{ host, sessionId }}
-          source={{ kind: 'import', candidate: model.candidate }}
-          onClose={closeImport}
+      {!repair && (
+        <ProjectAssetImportFlow
+          key={sessionId}
+          {...{ host, sessionId, onCreate }}
+          candidate={model.candidate}
+          catalog={model.catalog.data}
+          close={closeImport}
+          choose={model.choose}
         />
       )}
     </>

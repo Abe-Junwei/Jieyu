@@ -23,7 +23,7 @@ import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { PresetChange } from './namingPresets';
-import type { PresetPreviewInput } from './namingPresetImport';
+import type { PresetPreviewInput, FilePreviewInput } from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { HistoryDropRequest } from './historyCommands';
 import type { HistoryJumpRequest } from './historyJump';
@@ -317,6 +317,8 @@ export function createDesktopClient(
   bridge: DesktopBridge,
   options?: {
     pendingImports?: PendingImportStore;
+    /** Single-file form: recover only via a ticket that checks current visibility and names. */
+    reconcileAssetImports?: boolean;
     inspectRepeatedEdit?: boolean;
     checkOnly?: () => boolean;
   },
@@ -364,6 +366,7 @@ export function createDesktopClient(
               ? { ...request, importFingerprint: ticket.fingerprint }
               : request,
             operationId,
+            ticket,
           ),
         EDIT_OUTCOME_UNKNOWN,
       );
@@ -375,7 +378,10 @@ export function createDesktopClient(
     method: K,
     payload: Record<string, unknown>,
     operationId: string,
+    ticket?: ImportTicket,
   ): Promise<DesktopOperations[K]['output']> {
+    const reconcile = method === 'assets.import' && options?.reconcileAssetImports === true;
+    if (reconcile && !ticket) throw Error('cannot save pending import');
     const args = { ...payload, operationId };
     const inspect = () =>
       once(sessionId, 'units.inspectEdit', {
@@ -383,7 +389,7 @@ export function createDesktopClient(
         kind: EDIT_KINDS[method],
         payload,
       });
-    if (options?.inspectRepeatedEdit === true) {
+    if (!reconcile && options?.inspectRepeatedEdit === true) {
       const key = JSON.stringify([sessionId, method, operationId]);
       if (previousEdit === key) {
         const prior = await inspect().catch(() => null);
@@ -399,6 +405,23 @@ export function createDesktopClient(
       // Local view cancellation is definitive; automatic retry must not cross into a new filter.
       if (error instanceof Error && 'editNotSubmitted' in error && error.editNotSubmitted === true)
         throw error;
+      if (reconcile && ticket) {
+        // A receipt may contain a name that has since changed or become restricted.
+        // Consult the full receipt only to prove a rejected write was never submitted.
+        const state = await once(sessionId, 'imports.reconcile', {
+          action: 'inspect',
+          ticket,
+        }).catch(() => null);
+        if (
+          state &&
+          'status' in state &&
+          (state.status === 'pending' || state.status === 'not-found')
+        ) {
+          const rejected = await inspect().catch(() => null);
+          if (rejected?.status === 'not-submitted') throw error;
+        }
+        throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      }
       let found: EditInspection;
       try {
         found = await inspect();
@@ -407,6 +430,8 @@ export function createDesktopClient(
       }
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
       if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      // A rejected name requires fresh user confirmation, even if it becomes free now.
+      if (method === 'assets.import' && payload.naming !== undefined) throw error;
       if (
         (method === 'speakers.assign' || method === 'speakers.clear') &&
         error instanceof Error &&
@@ -536,6 +561,8 @@ export function createDesktopClient(
       operationId?: string,
     ) => receipted(sessionId, 'assets.reconnect', { ...input }, operationId),
     listNamingPresets: (sessionId: string) => once(sessionId, 'naming.list', {}),
+    previewFileImport: (sessionId: string, input: FilePreviewInput) =>
+      once(sessionId, 'naming.previewFile', input),
     previewPresetImport: (sessionId: string, input: PresetPreviewInput) =>
       once(sessionId, 'naming.preview', input),
     editNamingPreset: (sessionId: string, input: PresetChange, operationId?: string) =>

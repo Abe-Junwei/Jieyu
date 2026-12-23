@@ -300,3 +300,113 @@ it('checks a reconnect after the candidate expires without registering a new ass
   ).toEqual([{ id: asset.id }]);
   expect(f.writes()).toBe(2);
 });
+
+function formClient(f: Awaited<ReturnType<typeof setup>>) {
+  const methods: string[] = [];
+  const client = createDesktopClient(
+    {
+      async desktopCall(sessionId, method, args) {
+        methods.push(method);
+        const value: unknown = callDesktopSession(sessionId, method, args, undefined, 11);
+        if (method === 'assets.import') {
+          const { asset } = value as import('./projectAssets').AssetSnapshot;
+          await f.client(11).patchProjectAsset(sessionId, {
+            assetId: asset.id,
+            assetExpectedRevision: asset.metadata_revision,
+            assetExpectedGeneration: asset.lifecycle_generation,
+            patch: { displayName: 'renamed.txt' },
+          });
+          throw Error('lost reply');
+        }
+        return value;
+      },
+    },
+    { pendingImports: f.store, reconcileAssetImports: true },
+  );
+  return { methods, client };
+}
+
+it.each(['original', 'preset', 'reuse'])(
+  'reconciles a lost %s import by current name without returning the stored snapshot',
+  async (mode) => {
+    const f = await setup();
+    const { client, methods } = formClient(f);
+    const { sessionId, payload } = f;
+    const input: Omit<import('./projectAssetImport').AssetImport, 'operationId'> = {
+      ...payload,
+      naming: { mode: 'original' },
+    };
+    if (mode === 'preset') {
+      const preset = await client.editNamingPreset(sessionId, {
+        action: 'create',
+        name: 'Words',
+        prefix: 'w',
+        nextNumber: 1,
+      });
+      const { displayName, ...naming } = await client.previewPresetImport(sessionId, {
+        candidateId: payload.candidateId,
+        presetId: preset!.id,
+        description: '',
+      });
+      input.naming = naming;
+      payload.choice.information.displayName = displayName;
+    } else if (mode === 'reuse') {
+      const { asset } = await f.client(11).importProjectAsset(sessionId, payload, 'first');
+      input.candidateId = await prepareAssetCandidate(
+        { sessionId, ownerId: 11, epoch: desktopSessionEpoch(), folder: f.folder },
+        join(f.root, 'private.txt'),
+        () => true,
+      );
+      input.choice = {
+        kind: 'reuse',
+        assetId: asset.id,
+        assetExpectedRevision: asset.metadata_revision,
+      };
+      delete input.naming;
+    }
+    await expect(client.importProjectAsset(sessionId, input, 'lost')).rejects.toThrow(
+      EDIT_OUTCOME_UNKNOWN,
+    );
+    expect(methods).not.toContain('units.inspectEdit');
+    expect(methods.filter((m) => m === 'assets.import')).toHaveLength(1);
+    expect(f.store.length).toBe(1);
+    closeDesktopSession(sessionId);
+    const next = openDesktopSession(f.folder, [f.folder]);
+    const current = f.client(22);
+    const results = await current.reconcilePendingImports(next.sessionId);
+    expect(results).toEqual([
+      {
+        ticket: expect.objectContaining({ operationId: 'lost' }),
+        outcome: {
+          status: 'committed',
+          items: [{ kind: 'asset', id: expect.any(String), name: 'renamed.txt' }],
+        },
+      },
+    ]);
+    expect(
+      requireDesktopSession(next.sessionId)
+        .db.prepare('SELECT display_name FROM project_assets')
+        .all(),
+    ).toEqual([{ display_name: 'renamed.txt' }]);
+    if (mode === 'preset')
+      expect(await current.listNamingPresets(next.sessionId)).toMatchObject([
+        { nextNumber: 2, usedHigh: 1 },
+      ]);
+    current.acknowledgeImportOutcome(results[0]!.ticket);
+    expect(f.store.length).toBe(0);
+  },
+);
+
+it('returns a rejected suggestion to the form without a ticket or retry', async () => {
+  const f = await setup();
+  const { client, methods } = formClient(f);
+  f.payload.choice.information.displayName = 'stale.txt';
+  await expect(
+    client.importProjectAsset(f.sessionId, { ...f.payload, naming: { mode: 'original' } }, 'stale'),
+  ).rejects.toThrow('naming preview stale');
+  expect(f.store.length).toBe(0);
+  expect(methods.filter((m) => m === 'assets.import')).toHaveLength(1);
+  expect(
+    requireDesktopSession(f.sessionId).db.prepare('SELECT id FROM project_assets').all(),
+  ).toEqual([]);
+});

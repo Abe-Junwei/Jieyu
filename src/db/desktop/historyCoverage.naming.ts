@@ -5,6 +5,44 @@ import { candidate } from './historyCoverage.assets';
 import { readEffect } from './historyCoverage.queries';
 
 export const coverageScenarios = {
+  'assets.import|file|desktop:call': async (verify) => {
+    const f = fixture();
+    const candidateId = await candidate(f);
+    const { displayName, ...naming } = f.call<
+      ReturnType<typeof import('./namingPresetImport').previewFileImport>
+    >('naming.previewFile', { candidateId, stem: 'Photo' });
+    const input = {
+      candidateId,
+      naming,
+      choice: { kind: 'new', information: { displayName } },
+      operationId: 'photo',
+    };
+    const capture = () =>
+      captureCoverage(
+        f.db,
+        f.db
+          .prepare("SELECT display_name FROM project_assets WHERE display_name='Photo.png'")
+          .all(),
+        f.histories(),
+      );
+    const saved = verify({
+      input,
+      db: f.db,
+      sessionId: f.sessionId,
+      capture,
+      expected: {
+        value: [{ display_name: 'Photo.png' }],
+        kind: 'projectAsset',
+        operationId: input.operationId,
+        scopes: [f.projectScope],
+      },
+    });
+    expect(saved).toMatchObject({ asset: { display_name: 'Photo.png' } });
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-photo'));
+    expect(capture().value).toEqual([]);
+    f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-photo'));
+    expect(capture().value).toEqual([{ display_name: 'Photo.png' }]);
+  },
   'assets.import|preset|desktop:call': async (verify) => {
     const f = fixture();
     const { id } = f.call<{ id: string }>('naming.edit', {
@@ -129,6 +167,15 @@ export const coverageScenarios = {
       nextNumber: 7,
     });
     expect(verify(readEffect(f))).toEqual([saved]);
+  },
+  'naming.previewFile|single|desktop:call': async (verify) => {
+    const f = fixture();
+    const candidateId = await candidate(f);
+    expect(verify(readEffect(f, { candidateId }))).toEqual({
+      mode: 'original',
+      displayName: 'test.png',
+    });
+    expect(f.call('assets.candidate', { candidateId })).toMatchObject({ filename: 'test.png' });
   },
   'naming.preview|single|desktop:call': async (verify) => {
     const f = fixture();

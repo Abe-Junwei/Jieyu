@@ -1,4 +1,8 @@
-import { consumePresetImport, type PresetImportIntent } from './namingPresetImport';
+import {
+  consumeImportName,
+  type PresetImportIntent,
+  type FileImportIntent,
+} from './namingPresetImport';
 import { assetImportDigest } from './importOutcome';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { timingForImport } from './projectAssetProbe';
@@ -38,7 +42,7 @@ import { withHistoryTransaction, onHistoryRollback } from './sessionHistory';
 
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetImport {
-  naming?: PresetImportIntent;
+  naming?: PresetImportIntent | FileImportIntent;
   candidateId: string;
   operationId: string;
   choice:
@@ -71,7 +75,7 @@ export function importProjectAsset(
           if (input.naming) {
             if (input.choice.kind !== 'new' || input.operationId.trim() === '')
               throw Error('invalid naming request');
-            consumePresetImport(
+            consumeImportName(
               db,
               scope,
               input.candidateId,

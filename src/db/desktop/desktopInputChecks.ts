@@ -1,7 +1,7 @@
 export { checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
 import type { PresetEdit } from './namingPresets';
 import { normalizePrefix, normalizePresetName } from './namingRules';
-import type { PresetPreviewInput, PresetImportIntent } from './namingPresetImport';
+import type { PresetPreviewInput, FilePreviewInput } from './namingPresetImport';
 import { checkMaterialEdit } from './materialInput';
 export { checkMaterialEdit };
 import { isParticipantYears } from '../../desktop/participantYears';
@@ -350,9 +350,29 @@ export function checkPresetPreview(raw: Record<string, unknown>): PresetPreviewI
     description: presetDescription(raw.description),
   };
 }
-function checkImportNaming(value: unknown, choice: AssetImport['choice']): PresetImportIntent {
+function manualStem(stem: unknown) {
+  if (typeof stem !== 'string' || stem.length > 2000) throw Error('naming filename invalid');
+  return stem;
+}
+export function checkFilePreview(raw: Record<string, unknown>): FilePreviewInput {
+  assetKeys(raw, ['candidateId', 'stem']);
+  const candidateId = assetString(raw.candidateId);
+  return 'stem' in raw ? { candidateId, stem: manualStem(raw.stem) } : { candidateId };
+}
+function checkImportNaming(
+  value: unknown,
+  choice: AssetImport['choice'],
+): NonNullable<AssetImport['naming']> {
   if (choice.kind !== 'new') throw Error('naming requires new asset');
   const raw = assetObject(value);
+  if (raw.mode === 'original') {
+    assetKeys(raw, ['mode']);
+    return { mode: 'original' };
+  }
+  if (raw.mode === 'manual') {
+    assetKeys(raw, ['mode', 'stem']);
+    return { mode: 'manual', stem: manualStem(raw.stem) };
+  }
   assetKeys(raw, ['presetId', 'description', 'expectedRevision', 'number']);
   return {
     presetId: assetString(raw.presetId),

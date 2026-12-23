@@ -15,7 +15,7 @@ import { registerProjectAsset } from './projectAssets';
 import { storeAttachmentFile } from './attachments';
 import { getNamingPreset } from './namingPresets';
 import { editNamingPreset } from './namingPresetEdits';
-import { previewPresetImport } from './namingPresetImport';
+import { previewFileImport, previewPresetImport } from './namingPresetImport';
 
 afterEach(() => {
   resetAssetCandidates();
@@ -232,4 +232,73 @@ it('distinguishes a blocked last name from exhaustion, keeping the suffix outsid
   expect(read()).toMatchObject({ usedHigh: 999999999, nextNumber: 1000000000 });
   const another = await prepare();
   expect(() => preview(another, 'other')).toThrow('naming preset exhausted');
+});
+
+it('rechecks original suggestions at commit, guards redo and leaves the preset untouched after reopen', async () => {
+  const { f, scope, prepare, read, occupy, save, replay, request } = fixture();
+  const candidateId = await prepare();
+  const preview = () => previewFileImport(f.db, scope, { candidateId });
+  expect(preview()).toEqual({ mode: 'original', displayName: 'PRIVATE_SOURCE.TXT' });
+  const { choice, ...rest } = request(candidateId);
+  const input = (displayName: string): AssetImport => ({
+    ...rest,
+    naming: { mode: 'original' },
+    choice: { ...choice, information: { ...choice.information, displayName } },
+  });
+  occupy('private_source.txt');
+  expect(() => save(input('PRIVATE_SOURCE.TXT'))).toThrow('naming preview stale');
+  expect(preview().displayName).toBe('PRIVATE_SOURCE (2).TXT');
+  occupy('Private_Source (2).txt');
+  expect(() => save(input('PRIVATE_SOURCE (2).TXT'))).toThrow('naming preview stale');
+  const confirmed = input(preview().displayName);
+  const saved = save(confirmed);
+  expect(saved.asset.display_name).toBe('PRIVATE_SOURCE (3).TXT');
+  expect(save(confirmed)).toEqual(saved);
+  replay('undo');
+  const other = occupy('private_source (3).txt');
+  expect(() => replay('redo')).toThrow('naming filename conflict');
+  f.db.prepare("UPDATE project_assets SET display_name='changed' WHERE id=?").run(other);
+  replay('redo');
+  expect(read()).toMatchObject({ nextNumber: 39, usedHigh: 0, revision: 1 });
+  expect(
+    f.reopen().prepare('SELECT display_name FROM project_assets WHERE id=?').get(saved.asset.id),
+  ).toEqual({ display_name: 'PRIVATE_SOURCE (3).TXT' });
+});
+
+it('checks manual stems, real extensions and NFC full names before saving', async () => {
+  const { f, scope, prepare, occupy, save, request } = fixture();
+  const candidateId = await prepare();
+  const preview = (stem: string) => previewFileImport(f.db, scope, { candidateId, stem });
+  for (const stem of [
+    '',
+    'aux',
+    'NUL.md',
+    'lPt9',
+    ' a',
+    'a ',
+    'test.',
+    'abc.txt',
+    'a/b',
+    'a\\b',
+    'a\0',
+    '😀'.repeat(201),
+  ]) {
+    expect(() => preview(stem)).toThrow('naming filename invalid');
+  }
+  expect(preview('😀'.repeat(200)).displayName).toBe('😀'.repeat(200) + '.TXT');
+  const { displayName, ...naming } = preview('Cafe\u0301');
+  expect(displayName).toBe('Café.TXT');
+  const { choice, ...rest } = request(candidateId);
+  const input = (name: string): AssetImport => ({
+    ...rest,
+    naming,
+    choice: { ...choice, information: { ...choice.information, displayName: name } },
+  });
+  expect(() => save(input('Café.pdf'))).toThrow('naming preview stale');
+  occupy('CAFÉ.txt');
+  expect(() => preview('Cafe\u0301')).toThrow('naming filename conflict');
+  expect(() => save(input(displayName))).toThrow('naming filename conflict');
+  expect(
+    f.db.prepare("SELECT count(*) AS n FROM edit_receipts WHERE kind='assets.import'").get(),
+  ).toEqual({ n: 0 });
 });

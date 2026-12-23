@@ -1,3 +1,4 @@
+import { ImportNamingFields } from './ImportNamingFields';
 import { FormSectionHeading } from '../components/ui/FormLayout';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { MaterialFields } from './MaterialFields';
@@ -128,7 +129,11 @@ export function AssetMetadataFields({
         : null;
     return (
       <div className="metadata-groups">
-        {field('displayName')}
+        {model.naming ? (
+          <ImportNamingFields naming={model.naming} {...{ host, sessionId, disabled }} />
+        ) : (
+          field('displayName')
+        )}
         <FormDisclosure title={t(locale, 'app.metadata.basic')} caption={captions.basic}>
           {field('description')}
           {field('sourceText')}

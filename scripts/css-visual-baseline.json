@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T11:14:23.488Z",
-  "aggregate": "bf2e43dd1dbbd4a11ab7a24825a5ec7e60c26168ed97238ab8f9402a523f2b01",
+  "generatedAt": "2026-12-23T15:47:44.042Z",
+  "aggregate": "2f76d664a125fd1f98522f6c0eaf9afe843facf1842d6bd32c19affb81eb69cb",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -60,9 +60,11 @@
     "src/styles/pages/desktop-waveform-scroll.css": "da50c4f813b0dce6a2f6f5c1adf80e911072c4371d4562008922d7f1876b2e79",
     "src/styles/pages/feature-availability.css": "cd02d508ee77669e1f414677b073ca09b31ee617e8fb3b22ef42a268d9f97778",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
+    "src/styles/pages/import-naming.css": "8a69b94773900b80bc4bbbaeae1eab20fcf3a548618fcd39b08c76ebb8a5a351",
     "src/styles/pages/interlocutor-picker.css": "cc0565bf17f538c10ad0627124009a0e004478c03fb9155da48c4f3b86233a11",
     "src/styles/pages/language-metadata-workspace.css": "77b9e2606757c8f86cd6e349cca43da4b2bdb44224d480a6e9fa290dc2ee4cb3",
     "src/styles/pages/lexicon-workspace.css": "036994f22b29984767b1f8c1cf747947fedb114526788052a8666d0c6a1c735c",
+    "src/styles/pages/naming-preset-manager.css": "79ddcfea69cb91b2650b26f330945cd5537566ddefe6e1dd1b488f5c5737cf00",
     "src/styles/pages/orthography-bridge-workspace.css": "92aec4b668af53914b946a03cd0d8105bc3306d98d06e4946620eccbab0af3d3",
     "src/styles/pages/orthography-manager-panel.css": "6e3b69c4d07fc66441734d31f749bbd77309d85dfcba8ca411a3c2019a3d0c80",
     "src/styles/pages/orthography-rules.css": "dfd703d7b604c19afb525e82ceb3afb4eb08d73d4c65b7e01284e66b8891908d",

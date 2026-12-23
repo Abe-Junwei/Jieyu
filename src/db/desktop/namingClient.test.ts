@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { createDesktopClient } from './client';
 import { callDesktopSession } from './desktopCall';
+import { candidate } from './historyCoverage.assets';
 import { fixture } from './historyCoverage.fixture';
 
 it('recovers normalized preset edits by receipt after losing create and delete responses', async () => {
@@ -73,4 +74,48 @@ it('rejects undeclared intent and disallows charging a reuse operation', () => {
     }),
   ).toThrow('naming requires new asset');
   expect(db.prepare('SELECT total_changes() AS n').get()).toEqual(before);
+});
+
+it('requires a fresh confirmation after a stale file suggestion and never retries the old import', async () => {
+  const f = fixture();
+  const candidateId = await candidate(f);
+  const competitor = await candidate(f);
+  let writes = 0;
+  const client = createDesktopClient({
+    async desktopCall(sessionId, method, args) {
+      if (method === 'assets.import') writes++;
+      return callDesktopSession(sessionId, method, args);
+    },
+  });
+  const { displayName, ...naming } = await client.previewFileImport(f.sessionId, { candidateId });
+  f.call('assets.import', {
+    candidateId: competitor,
+    operationId: 'competing-write',
+    choice: { kind: 'new', information: { displayName: 'TEST.PNG' } },
+  });
+  const save = (name: string) =>
+    client.importProjectAsset(f.sessionId, {
+      candidateId,
+      naming,
+      association: null,
+      choice: {
+        kind: 'new',
+        information: {
+          displayName: name,
+          description: null,
+          sourceText: null,
+          licenseText: null,
+          accessText: null,
+        },
+      },
+    });
+  await expect(save(displayName)).rejects.toThrow('naming preview stale');
+  expect(writes).toBe(1);
+  await expect(
+    client.previewFileImport(f.sessionId, { candidateId, stem: 'test' }),
+  ).rejects.toThrow('naming filename conflict');
+  const next = await client.previewFileImport(f.sessionId, { candidateId });
+  expect(next.displayName).toBe('test (2).png');
+  expect((await save(next.displayName)).asset.display_name).toBe('test (2).png');
+  expect(writes).toBe(2);
 });

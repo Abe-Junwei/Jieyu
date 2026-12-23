@@ -8,6 +8,12 @@ import { requireAssetCandidate, type AssetScope } from './projectAssetCandidates
 type Db = InstanceType<typeof Database>;
 const LAST_NUMBER = 999999999;
 
+export interface FilePreviewInput {
+  candidateId: string;
+  stem?: string;
+}
+export type FileImportIntent = { mode: 'original' } | { mode: 'manual'; stem: string };
+
 export interface PresetPreviewInput {
   candidateId: string;
   presetId: string;
@@ -41,6 +47,47 @@ export function assertPresetNameFree(db: Db, name: string) {
   if (occupiedNames(db).has(namingKey(name))) throw Error('naming filename conflict');
 }
 
+function fileExtension(filename: string) {
+  const extension = extname(filename);
+  if (extension === '.' || /[\\/:*?"<>|\p{Cc}\p{Cs}]|\s$/u.test(extension))
+    throw Error('naming filename invalid');
+  return extension;
+}
+
+export function previewFileImport(
+  db: Db,
+  scope: AssetScope,
+  input: FilePreviewInput,
+): FileImportIntent & { displayName: string } {
+  const { filename } = requireAssetCandidate(scope, input.candidateId);
+  const extension = fileExtension(filename);
+  const stem = (input.stem ?? filename.slice(0, filename.length - extension.length)).normalize(
+    'NFC',
+  );
+  if (
+    stem === '' ||
+    stem.trim() !== stem ||
+    /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem) ||
+    /[\\/:*?"<>|\p{Cc}\p{Cs}]|\.$/u.test(stem) ||
+    (extension !== '' && namingKey(stem).endsWith(namingKey(extension))) ||
+    [...stem].length > 200
+  )
+    throw Error('naming filename invalid');
+
+  const occupied = occupiedNames(db);
+  let displayName = stem + extension;
+  if (input.stem !== undefined) {
+    if (occupied.has(namingKey(displayName))) throw Error('naming filename conflict');
+    return { mode: 'manual', stem, displayName };
+  }
+  for (let index = 2; occupied.has(namingKey(displayName)); index++) {
+    const suggestion = stem + ' (' + index + ')';
+    if ([...suggestion].length > 200) throw Error('naming filename invalid');
+    displayName = suggestion + extension;
+  }
+  return { mode: 'original', displayName };
+}
+
 function descriptionSuffix(text: string) {
   if (text.trim() === '') return '';
   const normalized = text
@@ -60,9 +107,7 @@ export function previewPresetImport(
   input: PresetPreviewInput,
 ): PresetImportIntent & { displayName: string } {
   const candidate = requireAssetCandidate(scope, input.candidateId);
-  const extension = extname(candidate.filename);
-  if (extension === '.' || /[\\/:*?"<>|\p{Cc}]|\s$/u.test(extension))
-    throw Error('naming filename invalid');
+  const extension = fileExtension(candidate.filename);
   const preset = getNamingPreset(db, input.presetId);
   if (!preset.active) throw Error('naming preset inactive');
   if (preset.nextNumber > LAST_NUMBER) throw Error('naming preset exhausted');
@@ -86,14 +131,23 @@ export function previewPresetImport(
 
 // Only called by a new import after the operation receipt lookup. Never advance
 // on a submitted number alone: recompute from live metadata and the actual suffix.
-export function consumePresetImport(
+export function consumeImportName(
   db: Db,
   scope: AssetScope,
   candidateId: string,
-  naming: PresetImportIntent,
+  naming: PresetImportIntent | FileImportIntent,
   displayName: string,
 ) {
   if (!db.inTransaction) throw Error('naming transaction required');
+  if ('mode' in naming) {
+    const preview = previewFileImport(
+      db,
+      scope,
+      naming.mode === 'manual' ? { candidateId, stem: naming.stem } : { candidateId },
+    );
+    if (preview.displayName !== displayName) throw Error('naming preview stale');
+    return;
+  }
   const { presetId, description, expectedRevision, number } = naming;
   const fresh = previewPresetImport(db, scope, { candidateId, presetId, description });
   if (

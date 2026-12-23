@@ -15,7 +15,13 @@ export type AssetFormAttempt = { operationId: string } & (
   | { kind: 'assets.reconnect'; payload: Omit<AssetReconnect, 'operationId'> }
 );
 export type AssetFormSource =
-  | { kind: 'import'; candidate: AssetCandidateView; association?: AssetImport['association'] }
+  | {
+      kind: 'import';
+      namingSession?: string;
+      onUnconfirmed?: (operationId: string) => void;
+      candidate: AssetCandidateView;
+      association?: AssetImport['association'];
+    }
   | { kind: 'reconnect'; candidate: AssetCandidateView; assetId: string }
   | { kind: 'edit'; assetId: string };
 
@@ -74,6 +80,7 @@ export function prepareAssetFormSave(input: {
   source: AssetFormSource;
   snapshot: AssetSnapshot | null;
   fields: AssetInformation;
+  preview: (NonNullable<AssetImport['naming']> & { displayName: string }) | undefined;
   reuse: string | null | undefined;
   capture: CaptureDraft;
   captureChanged: boolean;
@@ -91,6 +98,11 @@ export function prepareAssetFormSave(input: {
       ? parsed.patch
       : undefined,
   );
+  if (attempt.kind === 'assets.import' && attempt.payload.choice.kind === 'new' && input.preview) {
+    const { displayName, ...intent } = input.preview;
+    attempt.payload.naming = intent;
+    attempt.payload.choice.information = { ...attempt.payload.choice.information, displayName };
+  }
   if (attempt.kind === 'assets.patch' && input.material)
     attempt.payload.patch.material = input.material;
   if (input.languageChanged && attempt.kind === 'assets.patch')

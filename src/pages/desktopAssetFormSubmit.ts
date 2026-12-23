@@ -51,7 +51,8 @@ export async function completeAssetFormSave(input: {
   source: AssetFormSource;
   result: unknown;
   saved: AssetFormAttempt | null;
-  onSaved?: ((snapshot: AssetSnapshot) => void) | undefined;
+  nextPreset: string;
+  onSaved?: ((snapshot: AssetSnapshot, nextPreset?: string, reused?: boolean) => void) | undefined;
   onClose: () => void;
   proceed?: (() => void) | undefined;
   returningToTranscript: boolean;
@@ -69,7 +70,12 @@ export async function completeAssetFormSave(input: {
     sessionId: input.sessionId,
   });
   if (!input.current()) return;
-  if (input.onSaved && input.source.kind === 'import') input.onSaved(input.result as AssetSnapshot);
+  if (input.onSaved && input.source.kind === 'import')
+    input.onSaved(
+      input.result as AssetSnapshot,
+      input.nextPreset,
+      input.saved?.kind === 'assets.import' && input.saved.payload.choice.kind === 'reuse',
+    );
   input.onClose();
   input.proceed?.();
   // Embedded pickers present the committed record themselves; a global toast can cover their next action.

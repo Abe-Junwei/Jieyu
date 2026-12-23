@@ -61,7 +61,12 @@ import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
 import type { NamingPreset, PresetEdit } from './namingPresets';
-import type { previewPresetImport, PresetPreviewInput } from './namingPresetImport';
+import type {
+  previewPresetImport,
+  PresetPreviewInput,
+  previewFileImport,
+  FilePreviewInput,
+} from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
@@ -3057,6 +3062,11 @@ export const desktopOperations = {
       knownKeys(input, []);
       return {};
     },
+    'none',
+  ),
+  'naming.previewFile': spec<'read', FilePreviewInput, ReturnType<typeof previewFileImport>>(
+    'read',
+    inputChecks.checkFilePreview,
     'none',
   ),
   'naming.preview': spec<'read', PresetPreviewInput, ReturnType<typeof previewPresetImport>>(

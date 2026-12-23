@@ -48,7 +48,7 @@ import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { listNamingPresets } from './namingPresets';
 import { editNamingPreset } from './namingPresetEdits';
-import { previewPresetImport } from './namingPresetImport';
+import { previewPresetImport, previewFileImport } from './namingPresetImport';
 import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
 import { getProjectAsset, listProjectAssets } from './projectAssets';
@@ -661,6 +661,10 @@ const operationHandlers = {
       reconnectProjectAsset(ctx.db, assetScope(ctx), input),
   },
   'naming.list': { run: (ctx: ContractCtx) => listNamingPresets(ctx.db) },
+  'naming.previewFile': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.previewFile']['check']>) =>
+      previewFileImport(ctx.db, assetScope(ctx), input),
+  },
   'naming.preview': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.preview']['check']>) =>
       previewPresetImport(ctx.db, assetScope(ctx), input),

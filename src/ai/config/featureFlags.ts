@@ -219,6 +219,8 @@ export const featureFlags = {
   desktopProjectInfoLayoutEnabled,
   desktopFieldworkPanelsEnabled,
   desktopAssetImportFieldsEnabled,
+  desktopAssetNamingEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_NAMING_ENABLED) ?? false,
   desktopDistributionOnlineEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
     desktopProjectInfoLayoutEnabled,
