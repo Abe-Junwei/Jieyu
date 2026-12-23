@@ -81,6 +81,15 @@ export function insertProjectPayload(
           throw new Error('desktop package table shape is unsupported');
         }
         if (
+          (name === 'naming_presets' || name === 'naming_prefixes') &&
+          cols.some((key) =>
+            ['next_number', 'used_high', 'active', 'revision', 'owned_count'].includes(key)
+              ? !Number.isSafeInteger(row[key])
+              : typeof row[key] !== 'string' || /[\p{Cc}\p{Cs}]/u.test(row[key]),
+          )
+        )
+          throw Error('invalid naming preset payload');
+        if (
           name === 'orthography_bridges' &&
           (!Number.isSafeInteger(row.revision) ||
             Number(row.revision) < 0 ||

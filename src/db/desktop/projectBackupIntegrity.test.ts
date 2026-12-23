@@ -201,23 +201,16 @@ it('does not overwrite or prune a valid daily package from a different project',
   }
 });
 
-it('opens a complete format 53 backup without the optional selection flag', () => {
-  const { backup, root, id } = fixture();
-  const files = unzipSync(backup),
-    key = 'data/project.json';
-  const data = JSON.parse(strFromU8(files[key]!));
-  delete data.selection;
-  delete data.purpose;
-  const legacy = zipSync({ ...files, [key]: strToU8(JSON.stringify(data)) });
-  expect(isCurrentDesktopBackup(legacy, 'p')).toBe(true);
-  const folder = join(root, 'legacy');
-  importDesktopJym(folder, legacy, { expectedProjectId: 'p' });
-  const project = openProject(folder);
-  try {
-    expect(project.db.prepare('SELECT id FROM project_assets').get()).toEqual({ id });
-  } finally {
-    project.close();
-  }
+it.each(['selection', 'purpose'])('rejects a backup without %s', (key) => {
+  const { backup, root } = fixture();
+  const files = unzipSync(backup);
+  const data = JSON.parse(strFromU8(files['data/project.json']!));
+  delete data[key];
+  const broken = zipSync({ ...files, 'data/project.json': strToU8(JSON.stringify(data)) });
+  expect(isCurrentDesktopBackup(broken, 'p')).toBe(false);
+  const folder = join(root, 'invalid');
+  expect(() => importDesktopJym(folder, broken, { expectedProjectId: 'p' })).toThrow();
+  expect(existsSync(folder)).toBe(false);
 });
 
 it('refuses a redacted ordinary exchange in a daily backup slot', () => {

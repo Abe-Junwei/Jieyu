@@ -1,3 +1,4 @@
+import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
 import { assertAssetOrthographies } from './assetOrthography';
@@ -268,6 +269,7 @@ function assertExistingProject(file: string, schemaSql: string, business = false
       assertAssetOrthographies(db);
       assertBridgeIntegrity(db);
       assertConversionIntegrity(db);
+      assertNamingIntegrity(db);
     }
   } finally {
     db.close();
@@ -304,6 +306,7 @@ function assertRecoverableSchema(file: string, schemaSql: string, business: bool
         assertAssetOrthographies(db);
         assertBridgeIntegrity(db);
         assertConversionIntegrity(db);
+        assertNamingIntegrity(db);
       }
     } finally {
       db.close();

@@ -1,3 +1,4 @@
+import { consumePresetImport, type PresetImportIntent } from './namingPresetImport';
 import { assetImportDigest } from './importOutcome';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { timingForImport } from './projectAssetProbe';
@@ -33,6 +34,7 @@ import { withHistoryTransaction, onHistoryRollback } from './sessionHistory';
 
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetImport {
+  naming?: PresetImportIntent;
   candidateId: string;
   operationId: string;
   choice:
@@ -62,6 +64,17 @@ export function importProjectAsset(
         () => {
           const candidate = requireAssetCandidate(scope, input.candidateId);
           candidate.staged.verify();
+          if (input.naming) {
+            if (input.choice.kind !== 'new' || input.operationId.trim() === '')
+              throw Error('invalid naming request');
+            consumePresetImport(
+              db,
+              scope,
+              input.candidateId,
+              input.naming,
+              input.choice.information.displayName,
+            );
+          }
           const finish = beginSourceStep(db, scope.sessionId, 'assets.import', {
             target: input.association?.target,
             assetId: input.choice.kind === 'reuse' ? input.choice.assetId : undefined,
@@ -179,7 +192,16 @@ export function importProjectAsset(
               input.association.information,
             );
           }
-          rememberAssetChange(db, scope.sessionId, before, assetId, saved, directText);
+          rememberAssetChange(
+            db,
+            scope.sessionId,
+            before,
+            assetId,
+            saved,
+            directText,
+            undefined,
+            input.naming !== undefined,
+          );
           finish?.();
           return getProjectAsset(db, assetId);
         },

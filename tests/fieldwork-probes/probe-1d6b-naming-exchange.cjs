@@ -84,6 +84,14 @@ async function run(root, vite) {
     const projectId = db.prepare('select id from project').get().id;
     db.exec(`INSERT INTO probe_rules VALUES('r','PRIVATE_RULE','abc',1,80,81,2),('z','PRIVATE_STOPPED','zzz',0,999999999,1000000000,1);
  INSERT INTO probe_prefixes VALUES('old','r',39),('abc','r',80),('zzz','z',999999999)`);
+    const { editNamingPreset } = await load('namingPresetEdits');
+    const preset = editNamingPreset(db, scope.sessionId, {
+      action: 'create',
+      operationId: 'PRIVATE_CREATE',
+      name: 'PRIVATE_PRODUCT_RULE',
+      prefix: 'abc',
+      nextNumber: 80,
+    });
     const host = f.manuscripts.create({ title: { und: 'Host' } }).id;
     const candidateId = await prepareAssetCandidate(
       scope,
@@ -93,6 +101,12 @@ async function run(root, vite) {
     );
     const save = importProjectAsset(db, scope, {
       operationId: 'PRIVATE_OPERATION',
+      naming: {
+        presetId: preset.id,
+        expectedRevision: preset.revision,
+        description: 'Story',
+        number: 80,
+      },
       candidateId,
       association: {
         target: { kind: 'manuscript', id: host },
@@ -111,6 +125,20 @@ async function run(root, vite) {
       },
     });
     const id = save.asset.id;
+    editNamingPreset(db, scope.sessionId, {
+      action: 'disable',
+      operationId: 'PRIVATE_DISABLE',
+      id: preset.id,
+      expectedRevision: 2,
+    });
+    const production = (db) =>
+      ['naming_presets', 'naming_prefixes'].map((table) =>
+        db.prepare('SELECT * FROM ' + table).all(),
+      );
+    const actual = production(db);
+    assert.equal(actual[0][0].next_number, 81);
+    assert.equal(actual[0][0].active, 0);
+    assert.equal(actual[1][0].used_high, 80);
     const video = f.manuscripts.create({ title: { und: 'Story' }, assetId: id }).id;
     const cases = [
       ['ordinary-jym', api.exportDesktopJym(db, folder)],
@@ -132,6 +160,11 @@ async function run(root, vite) {
         jym = name.endsWith('jym'),
         videoOnly = name.startsWith('video');
       const raw = tablesOf(bytes);
+      assert.deepEqual([raw.naming_presets, raw.naming_prefixes], backup ? actual : [[], []]);
+      assert.equal(
+        raw.edit_receipts.filter((r) => r.kind === 'naming.edit').length,
+        backup ? 2 : 0,
+      );
       assert.equal(raw.media[0].filename, 'media.mp4');
       assert.equal(
         raw.edit_receipts.some(
@@ -151,6 +184,11 @@ async function run(root, vite) {
       const reopened = openProject(dir);
       try {
         const d = reopened.db;
+        assert.deepEqual(production(d), backup ? actual : [[], []]);
+        assert.equal(
+          d.prepare("SELECT count(*) n FROM edit_receipts WHERE kind='naming.edit'").get().n,
+          backup ? 2 : 0,
+        );
         assert.deepEqual(d.pragma('foreign_key_check'), []);
         names.forEach((table, i) =>
           assert.deepEqual(

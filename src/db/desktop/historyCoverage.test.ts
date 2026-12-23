@@ -30,6 +30,7 @@ import { coverageScenarios as layerQueries } from './historyCoverage.layerQuerie
 import { coverageScenarios as cleanup } from './historyCoverage.cleanup';
 import { coverageScenarios as repairs } from './historyCoverage.repairs';
 import { coverageScenarios as links } from './historyCoverage.links';
+import { coverageScenarios as naming } from './historyCoverage.naming';
 import { coverageScenarios as assets } from './historyCoverage.assets';
 import { coverageScenarios as drafts } from './historyCoverage.drafts';
 import type { ProjectIdentity } from './projectIdentity';
@@ -418,6 +419,7 @@ const coverageScenarios = {
   ...queries,
   ...controls,
   ...assets,
+  ...naming,
   ...links,
   ...speakers,
   ...fieldwork,

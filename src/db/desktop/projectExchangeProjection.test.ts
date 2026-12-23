@@ -39,7 +39,13 @@ it('reserves an empty table for unreviewed data in exchanges, while backups keep
   try {
     const { db } = source;
     expect(projectTableNames(db)).toEqual(
-      [...EXCHANGE_TABLES, 'diagnostic_deliveries', 'text_save_receipts'].sort(),
+      [
+        ...EXCHANGE_TABLES,
+        'diagnostic_deliveries',
+        'text_save_receipts',
+        'naming_presets',
+        'naming_prefixes',
+      ].sort(),
     );
     db.exec(
       "CREATE TABLE future_rules(label TEXT); INSERT INTO future_rules VALUES ('PRIVATE_RULE')",

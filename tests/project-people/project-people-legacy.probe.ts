@@ -24,7 +24,7 @@ export const packages50 = { jyt: archive.jyt!, jym: archive.jym!, daily: archive
 export async function readers50() {
   vi.resetModules();
   // Format 50 has no conversion source column. Assert its historical column
-  // contract in this synthetic reader, keeping the real 53 reader strict.
+  // contract in this synthetic reader, keeping the real 54 reader strict.
   vi.doMock('../../src/db/desktop/conversionSource', () => ({
     assertConversionIntegrity(db: import('better-sqlite3').Database) {
       const columns = db.pragma('table_info(layers)') as { name: string }[];
@@ -33,6 +33,16 @@ export async function readers50() {
         !columns.some((c) => c.name === 'access_rights')
       )
         throw Error('unexpected format 50 layer columns');
+    },
+  }));
+  vi.doMock('../../src/db/desktop/namingPresetSchema', () => ({
+    assertNamingIntegrity(db: import('better-sqlite3').Database) {
+      if (
+        db
+          .prepare("SELECT 1 FROM sqlite_master WHERE name IN ('naming_presets','naming_prefixes')")
+          .get()
+      )
+        throw Error('unexpected format 50 naming tables');
     },
   }));
   vi.doMock('../../src/db/desktop/schema', () => ({
@@ -46,6 +56,7 @@ export async function readers50() {
     return { openProject, exchange };
   } finally {
     vi.doUnmock('../../src/db/desktop/conversionSource');
+    vi.doUnmock('../../src/db/desktop/namingPresetSchema');
     vi.doUnmock('../../src/db/desktop/schema');
     vi.resetModules();
   }

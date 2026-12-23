@@ -1,9 +1,11 @@
+import { NAMING_PRESET_SQL } from './namingPresetSchema';
+
 /** ADR-0085 初始表集。foreign_keys 与 journal_mode 按连接设置，不在这里。 */
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** Candidate only. ADR-0199. No migration or release approval. */
-export const DESKTOP_PROJECT_USER_VERSION = 53;
+/** Development version. ADR-0206. No migration or release approval. */
+export const DESKTOP_PROJECT_USER_VERSION = 54;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -2052,4 +2054,5 @@ CREATE TABLE manuscript_terms (
 CREATE INDEX manuscript_terms_reverse ON manuscript_terms(term_id,owner_id);
 CREATE INDEX manuscript_people_reverse ON manuscript_people(person_id,owner_id);
 CREATE INDEX manuscript_roles_term ON manuscript_roles(role,owner_id,person_id);
+${NAMING_PRESET_SQL}
 `;

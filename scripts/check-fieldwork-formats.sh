@@ -13,7 +13,7 @@ check() (
   tree="$root/tree-$1"
   mkdir "$tree"
   git archive "$2" | tar -xf - -C "$tree"
-  if [[ "$1" == 53 ]]; then cp -R src/. "$tree/src/"; fi
+  if [[ "$1" == 54 ]]; then cp -R src/. "$tree/src/"; fi
   echo "$1 $(git rev-parse "$2")"
   cd "$tree"
   ln -s "$deps" node_modules
@@ -29,4 +29,5 @@ check 50 5cd5ac2b353c955221e23eb914ec4bf4cd4aa2a4 src/db/desktop/{formatFreeze,s
 check 51a f5a4e698a0743153df0a0df75fe07f194e50295b
 check 51 08cee60b9676e95e958b7cbba6dfb33bd8fd432c
 check 52 99ebd88f0944614eed738cb793436b3a2313cad1
-check 53 HEAD
+check 53 d26d26de3899223958fecf23f70670ce49acef81
+check 54 HEAD

@@ -1,4 +1,7 @@
 export { checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
+import type { PresetEdit } from './namingPresets';
+import { normalizePrefix, normalizePresetName } from './namingRules';
+import type { PresetPreviewInput, PresetImportIntent } from './namingPresetImport';
 import { checkMaterialEdit } from './materialInput';
 export { checkMaterialEdit };
 import { isParticipantYears } from '../../desktop/participantYears';
@@ -287,8 +290,78 @@ export function checkAssetCandidate(raw: Record<string, unknown>): { candidateId
   assetKeys(raw, ['candidateId']);
   return { candidateId: assetString(raw.candidateId) };
 }
+function namingNumber(value: unknown): number {
+  const n = assetRevision(value);
+  if (n < 1 || n > 999999999) throw Error('naming number invalid');
+  return n;
+}
+function presetRevision(value: unknown): number {
+  const n = assetRevision(value);
+  if (n === 0) throw Error('naming revision invalid');
+  return n;
+}
+function presetDescription(value: unknown): string {
+  if (typeof value !== 'string' || /[\p{Cs}\u0000]/u.test(value))
+    throw Error('naming description invalid');
+  return value;
+}
+export function checkPresetEdit(raw: Record<string, unknown>): PresetEdit {
+  const { action } = raw;
+  const operationId = assetString(raw.operationId);
+  const base = ['action', 'operationId'];
+  const fields = ['name', 'prefix', 'nextNumber'];
+  if (action === 'create') {
+    assetKeys(raw, [...base, ...fields]);
+    return {
+      action,
+      operationId,
+      name: normalizePresetName(assetString(raw.name)),
+      prefix: normalizePrefix(assetString(raw.prefix)),
+      nextNumber: namingNumber(raw.nextNumber),
+    };
+  }
+  const target = {
+    operationId,
+    id: assetString(raw.id),
+    expectedRevision: presetRevision(raw.expectedRevision),
+  };
+  const keys = [...base, 'id', 'expectedRevision'];
+  if (action === 'update') {
+    assetKeys(raw, [...keys, ...fields]);
+    return {
+      action,
+      ...target,
+      name: normalizePresetName(assetString(raw.name)),
+      prefix: normalizePrefix(assetString(raw.prefix)),
+      ...(raw.nextNumber === undefined ? {} : { nextNumber: namingNumber(raw.nextNumber) }),
+    };
+  }
+  assetKeys(raw, keys);
+  if (action === 'disable' || action === 'enable' || action === 'delete')
+    return { action, ...target };
+  throw Error('naming action invalid');
+}
+export function checkPresetPreview(raw: Record<string, unknown>): PresetPreviewInput {
+  assetKeys(raw, ['candidateId', 'presetId', 'description']);
+  return {
+    candidateId: assetString(raw.candidateId),
+    presetId: assetString(raw.presetId),
+    description: presetDescription(raw.description),
+  };
+}
+function checkImportNaming(value: unknown, choice: AssetImport['choice']): PresetImportIntent {
+  if (choice.kind !== 'new') throw Error('naming requires new asset');
+  const raw = assetObject(value);
+  assetKeys(raw, ['presetId', 'description', 'expectedRevision', 'number']);
+  return {
+    presetId: assetString(raw.presetId),
+    description: presetDescription(raw.description),
+    expectedRevision: presetRevision(raw.expectedRevision),
+    number: namingNumber(raw.number),
+  };
+}
 export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
-  assetKeys(raw, ['candidateId', 'operationId', 'choice', 'association']);
+  assetKeys(raw, ['candidateId', 'operationId', 'choice', 'association', 'naming']);
   const choice = assetObject(raw.choice);
   let parsed: AssetImport['choice'];
   if (choice.kind === 'new') {
@@ -344,6 +417,7 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
     candidateId: assetString(raw.candidateId),
     operationId: assetString(raw.operationId),
     choice: parsed,
+    ...(raw.naming === undefined ? {} : { naming: checkImportNaming(raw.naming, parsed) }),
     association,
   };
 }

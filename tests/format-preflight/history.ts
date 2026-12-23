@@ -43,6 +43,7 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
+  '54': '5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862',
   '53': 'af43968bbd67a81db4e183af1eb676f75cb3cbbb1c5dfcfbfc08bda56751294e',
   '52': 'a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407',
   '49': 'e3a067ab4179b592a9b875e6c75bbc7ce34e7df8cdeaf9b06692c9c5bc86b175',
@@ -85,9 +86,10 @@ function build() {
     INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES ('place','child',0,0,0);
     INSERT INTO language_observations(id,language_id,kind,year,is_preferred,literacy_rate) VALUES ('obs','child','literacy',NULL,1,0);`);
       if (rev !== '50a') db.exec("UPDATE languages SET variety_kind='dialect' WHERE id='child'");
+      // The 53 reader forbids an orthography on timed audio/video assets.
       db.prepare(
-        "INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES (?,'child','scheme')",
-      ).run(main.assetId);
+        "INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES (?,'child',?)",
+      ).run(main.assetId, version >= 53 ? null : 'scheme');
     }
     if (version >= 51) {
       db.exec(`INSERT INTO speakers(id,code,code_key,name,residence_years,school_years,created_at,updated_at)
@@ -135,7 +137,13 @@ function verify(folder: string, label: string, selected = false) {
             .get(type) as { n: number }
         ).n;
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
-        rev === '50' ? [55, 555, 49, 57] : version >= 52 ? [69, 643, 61, 72] : [69, 642, 60, 72],
+        version === 54
+          ? [71, 655, 62, 78]
+          : rev === '50'
+            ? [55, 555, 49, 57]
+            : version >= 52
+              ? [69, 643, 61, 72]
+              : [69, 642, 60, 72],
       );
     }
     expect(db.prepare('SELECT id FROM manuscripts').all()).toHaveLength(selected ? 1 : 2);
@@ -169,7 +177,7 @@ function verify(folder: string, label: string, selected = false) {
       ]);
       expect(
         db.prepare('SELECT language_id,orthography_id FROM fieldwork_asset_languages').all(),
-      ).toEqual([{ language_id: 'child', orthography_id: 'scheme' }]);
+      ).toEqual([{ language_id: 'child', orthography_id: version >= 53 ? null : 'scheme' }]);
     }
     if (version >= 51) {
       expect(

@@ -1,4 +1,4 @@
-// Development-format 53 only. Synthetic project, current exporters and payload writer,
+// Development-format 54 only. Synthetic project, current exporters and payload writer,
 // candidate columns in isolated SQLite. No version changes, live session or real files.
 const assert = require('node:assert/strict');
 const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } = require('node:fs');
@@ -18,7 +18,7 @@ const {
   exportDesktopJym,
 } = load('../../src/db/desktop/projectExchange.ts');
 const { insertProjectPayload } = load('../../src/db/desktop/projectExchangePayload.ts');
-assert.equal(DESKTOP_PROJECT_USER_VERSION, 53, 'Revisit probe after format changes');
+assert.equal(DESKTOP_PROJECT_USER_VERSION, 54, 'Revisit probe after format changes');
 
 // Read only the candidate DDL sections to avoid maintaining another copy.
 function sqlBlocks(domain) {

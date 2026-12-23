@@ -72,6 +72,8 @@ function fixture() {
       }).manuscript.id;
     const selected = create(db, 'selected', assetId);
     const other = create(db, 'unselected');
+    db.exec(`INSERT INTO naming_presets VALUES('r','private-name','private-name','cur',41,40,0,3,1);
+      INSERT INTO naming_prefixes VALUES('old','r',40)`);
     withEditReceipt(
       db,
       {
@@ -118,6 +120,7 @@ it.each(['ordinary', 'annotations', 'original'] as const)(
     expect(json).not.toContain(other);
     expect(json).not.toContain('private-');
     expect(JSON.parse(json).selection).toBe(true);
+    expect(JSON.parse(json).tables).toMatchObject({ naming_presets: [], naming_prefixes: [] });
     if (mode === 'original') importDesktopJym(destination, bytes);
     else importDesktopJyt(destination, bytes);
     const project = openProject(destination, undefined, 'p');
@@ -233,7 +236,7 @@ it('never lists, restores or overwrites a video selection as a daily backup', ()
   }
 });
 
-it('accepts format 53 selections without the optional payload flag but still checks manifest identity', () => {
+it('requires both the selection flag and matching manifest identity', () => {
   const { source, folder, selected, destination } = fixture();
   try {
     const files = unzipSync(exportDesktopVideoManuscript(source.db, folder, selected, 'original'));
@@ -245,18 +248,15 @@ it('accepts format 53 selections without the optional payload flag but still che
     files[data] = strToU8(JSON.stringify(payload));
     const legacy = zipSync(files);
     expect(isCurrentDesktopBackup(legacy)).toBe(false);
+    payload.selection = true;
+    files[data] = strToU8(JSON.stringify(payload));
     files[meta] = strToU8(
       JSON.stringify({ ...JSON.parse(strFromU8(files[meta]!)), manuscripts: ['foreign'] }),
     );
     expect(() => importDesktopJym(destination, zipSync(files))).toThrow('selection is invalid');
     expect(existsSync(destination)).toBe(false);
-    importDesktopJym(destination, legacy);
-    const reopened = openProject(destination, undefined, 'p');
-    try {
-      expect(reopened.db.prepare('SELECT id FROM manuscripts').get()).toEqual({ id: selected });
-    } finally {
-      reopened.close();
-    }
+    expect(() => importDesktopJym(destination, legacy)).toThrow('selection is invalid');
+    expect(existsSync(destination)).toBe(false);
   } finally {
     source.close();
   }

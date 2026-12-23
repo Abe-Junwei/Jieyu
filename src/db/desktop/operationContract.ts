@@ -60,6 +60,8 @@ import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
+import type { NamingPreset, PresetEdit } from './namingPresets';
+import type { previewPresetImport, PresetPreviewInput } from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
@@ -2136,6 +2138,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'notes',
   'noteCreate',
   'viewText',
+  'naming.edit',
   'projectMetadata',
   'manuscriptMetadata',
   'historyJump',
@@ -3047,6 +3050,24 @@ export const desktopOperations = {
   'assets.reconnect': spec<'preserve', AssetReconnect, { assetId: string; status: 'ready' }>(
     'preserve',
     inputChecks.checkAssetReconnect,
+  ),
+  'naming.list': spec<'read', Record<string, never>, NamingPreset[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {};
+    },
+    'none',
+  ),
+  'naming.preview': spec<'read', PresetPreviewInput, ReturnType<typeof previewPresetImport>>(
+    'read',
+    inputChecks.checkPresetPreview,
+    'none',
+  ),
+  'naming.edit': spec<'undoable', PresetEdit, NamingPreset | null>(
+    'undoable',
+    inputChecks.checkPresetEdit,
+    'none',
   ),
   'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
     'undoable',

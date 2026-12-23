@@ -104,3 +104,15 @@ D1 两项均不改变单稿和视频交换不传预设的建议，不通过名�
 - 桌面验证使用 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 和 VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED=1，执行 npm run test:e2e:desktop-project -- project-assets-ui.spec.ts -g '1d2 asset library UI import duplicate edit preview and reopen'。中英文各一次通过，覆盖导入、重复资料、改名、预览、关闭应用与重新打开。未验真实视频转码和跨平台辅助技术。
 - 同一桌面用例开启 JIEYU_PANEL_THEME_AUDIT=1，JIEYU_PANEL_THEME_SCOPE 取 asset-information-qing,asset-information-ink,asset-document-import-qing,asset-document-import-ink。两种语言、两面板、两套配色和明暗模式共 16 组。文件名标签和输入框采用共享组件，13 与 14 的字号比随缩放保持，内距 24 px，固定页脚分隔线 1 px。此处通过 DOM 切换配色进行核对，未验证偏好持久化或全套整窗。
 - 采集焦点时另设 JIEYU_PANEL_FOCUS_AUDIT=1，范围追加 asset-information,asset-document-import。门禁台账保留原证据，新增本次资料信息 6 个、导入 8 个控件的亮暗焦点与截图指纹。桌面用例使用合成项目，测试入口以外的其他面板未做全量回归。
+
+## 八、第三批预设命令与开发格式 54
+
+[ADR-0206](../../adr/0206-desktop-naming-presets.md) 记录本轮增量。第二批关于格式 53 的兼容说明只适用于旧提交。以下均为合成项目，不接触实际语料。
+
+- 格式检查脚本 scripts/check-fieldwork-formats.sh 覆盖 49 至 54，包括旧库、旧包与伪造标记拒绝及字节保护。预设表和前缀表改用 WITHOUT ROWID，防止显式 rowid 的替换覆盖。namingPresetSchema.test.ts 验证损坏载荷、旧前缀、停用、用尽及独立恢复。普通交换不传预设或操作回执，备份保留。完整备份恢复后，旧前缀 old 仍归属原预设，已使用 80，下一号 81。
+- namingPresetEdits.test.ts 通过真实命令验证 0040 调到 0080 后可撤销回 0040。实际导入 0080 后，撤销导入再撤销调整仍为 0081，名称与前缀可以还原。用过的预设在撤销创建时停用，未用的可删除。客户端丢失创建和删除响应后通过原回执核对。
+- namingPresetImport.test.ts 以两个候选所有者和两个 SQLite 连接做受控竞争。写锁下第二连接忙，释放后旧预览拒绝。重预览才可继续。验证末号、占名跳过、归一化、上限、失败回滚与重放。重做同名时多步跳转返回受阻帧与安全步数，整批不提交。独审发现该分支原先抛通用异常，已补断言并复审。
+- tests/fieldwork-probes/probe-1d6b-naming-window.mjs 使用 Electron 隐藏窗口和测试桥连接生产分派器。提交 sample0039.txt 后关闭窗口和数据库，新窗口打开原项目，核对原操作、当前名和敏感状态，下一号 40，前缀下限 39，只写一次。注入回执失败，验证新发布字节回收、已存字节保留、序号不推进。
+- 同目录 probe-1d6b-naming-exchange.cjs 使用真实预设命令导入 abc0080_story.mp4 并停用。普通 JYM、全稿和选稿 JYT、两种视频交换、完整备份共六包，逐包安装并重开，读回当前名和引用。只有备份保留正式预设、前缀和两条管理回执。视频资格由测试替身提供，另附的 probe_rules 表和预检仍为隔离对照。
+- 本批未接入用户可见的预设管理及导入表单。项目根目录占名守卫只覆盖显式预设导入，目录移动另属 c。未验证打包应用、真实并发窗口输入、强制断电恢复或四种外观的新表单。
+- tests/e2e-desktop/naming-presets.spec.ts 在开发版 Electron 中实际启动、关闭进程并重启。用文件选择对话框替身提供合成文本，经过真实预加载桥和主进程分派。两个预设都从 39 起步，故事资料提交和同请求重放后，重启自动恢复会话，按 ID 读回 story0039_three_children.txt。story 读回已用 39、下一号 40，words 仍为 39。命令直调未经过尚未接入的预设表单。

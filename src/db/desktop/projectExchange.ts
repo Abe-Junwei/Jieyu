@@ -1,3 +1,4 @@
+import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import {
   analysisGraphFingerprint,
@@ -543,6 +544,7 @@ function snapshot(
   assertProjectAssetIntegrity(db);
   assertPeopleIntegrity(db);
   assertConversionIntegrity(db);
+  assertNamingIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) {
     tables[name] = purpose === 'backup' || EXCHANGE_TABLES.has(name) ? selectAll(db, name) : [];
@@ -739,9 +741,7 @@ function pack(
 
 function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected: unknown) {
   const scoped = ids !== null;
-  // Older format-53 packages only carry the manifest selection. Validate both when present.
-  if (selected !== undefined && selected !== scoped)
-    throw Error('desktop package selection is invalid');
+  if (selected !== scoped) throw Error('desktop package selection is invalid');
   if (!scoped) return false;
   if (
     !Array.isArray(ids) ||
@@ -761,7 +761,7 @@ function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected:
 
 function readPackage(bytes: Uint8Array): {
   selected: boolean;
-  purpose: 'exchange' | 'backup' | undefined;
+  purpose: 'exchange' | 'backup';
   kind: 'jyt' | 'jym';
   tables: Record<string, Row[]>;
   media: Map<string, Uint8Array>;
@@ -847,14 +847,8 @@ function readPackage(bytes: Uint8Array): {
     tables[name] = rows;
   }
   const selected = checkedSelection(manifest.manuscripts, tables, data.selection);
-  // Older complete format-53 archives lack a purpose. An explicitly scoped archive
-  // or redacted exchange must not be offered as a full daily backup.
   const purpose = data.purpose;
-  if (
-    purpose !== undefined &&
-    purpose !== 'exchange' &&
-    !(purpose === 'backup' && kind === 'jym' && !selected)
-  )
+  if (purpose !== 'exchange' && !(purpose === 'backup' && kind === 'jym' && !selected))
     throw Error('desktop package purpose is invalid');
   const { files: videoProxies, recovered } = restoreBackupVideoProxies(
     tables,

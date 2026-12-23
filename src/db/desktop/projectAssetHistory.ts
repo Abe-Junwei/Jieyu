@@ -1,3 +1,4 @@
+import { assertPresetNameFree } from './namingPresetImport';
 import { retargetBatch } from './fieldworkBatchHistory';
 import { retargetMetadataHistory } from './projectMetadata';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
@@ -39,6 +40,7 @@ import {
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
+  checkImportName?: true;
   material?: MaterialChange;
   directText?: DirectTextChange;
   registration?: Registration;
@@ -72,6 +74,7 @@ export function rememberAssetChange(
   registration?: Registration,
   directText?: DirectTextChange,
   material?: MaterialChange,
+  checkImportName = false,
 ): void {
   afterBinding(db, directText);
   const after = readAssetSnapshot(db, id);
@@ -87,6 +90,7 @@ export function rememberAssetChange(
     if (manuscriptId !== null) scopes.push(`manuscript/${manuscriptId}`);
   }
   const undo = assetChange(db, before, id, after, registration);
+  if (checkImportName) undo.checkImportName = true;
   if (material) {
     undo.material = material;
     scopes.push(...materialScopes(db, material));
@@ -152,6 +156,8 @@ export function replayAssetChange(
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  if (forward && undo.checkImportName && target)
+    assertPresetNameFree(db, target.asset.display_name);
   if (undo.material) undo.material = replayMaterial(db, undo.material, forward, context);
   checkDirectText(db, undo.directText);
   if (forward && undo.directText) suspendDirectText(db, undo.directText.id, undo.id);

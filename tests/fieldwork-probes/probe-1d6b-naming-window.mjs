@@ -72,7 +72,21 @@ test('probe-1d6b-naming-window', async () => {
       fs.writeFileSync(source, bytes);
       return prepareAssetCandidate(scope(s, id), source, () => true);
     };
+    const preset = call(
+      first,
+      'naming.edit',
+      { action: 'create', operationId: 'make', name: 'Sample', prefix: 'SAMPLE', nextNumber: 39 },
+      undefined,
+      owner,
+    );
+    const naming = {
+      presetId: preset.id,
+      expectedRevision: preset.revision,
+      number: 39,
+      description: '',
+    };
     const input = (candidateId, operationId) => ({
+      naming,
       candidateId,
       operationId,
       association: null,
@@ -109,8 +123,9 @@ test('probe-1d6b-naming-window', async () => {
         /late fault/,
       );
       assert.ok(seen);
+      assert.deepEqual(call(first, 'naming.list', {}, undefined, owner), [preset]);
       assert.equal(receiptOf(db, op), undefined);
-      for (const table of ['project_assets', 'attachment_files'])
+      for (const table of ['project_assets', 'attachment_files', 'naming_prefixes'])
         assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0);
       assert.equal(fs.existsSync(target), op !== 'guarded');
       assert.equal(fs.readFileSync(join(root, op + '.txt'), 'utf8'), bytes);
@@ -130,7 +145,8 @@ test('probe-1d6b-naming-window', async () => {
     async function attach(page, id) {
       await page.waitForLoadState();
       await page.exposeFunction('bridgeCall', async (s, m, args) => {
-        if (m === 'imports.reconcile') return call(s, m, args, undefined, id);
+        if (['naming.preview', 'naming.list', 'imports.reconcile'].includes(m))
+          return call(s, m, args, undefined, id);
         assert.ok(['assets.import', 'project.get'].includes(m));
         if (m === 'project.get') return call(s, m, args, undefined, id);
         writes++;
@@ -143,6 +159,14 @@ test('probe-1d6b-naming-window', async () => {
       });
     }
     await attach(a, owner);
+    assert.deepEqual(
+      await a.evaluate(
+        ([s, candidateId, presetId]) =>
+          window.client.previewPresetImport(s, { candidateId, presetId, description: '' }),
+        [first, candidateId, preset.id],
+      ),
+      { ...naming, displayName: 'sample0039.txt' },
+    );
     await a
       .evaluate(
         ([s, input]) => window.client.importProjectAsset(s, input, 'lost'),
@@ -178,6 +202,9 @@ test('probe-1d6b-naming-window', async () => {
     session.closeDesktopSession(clone);
     const second = start(folder),
       reopened = dbOf(second);
+    const readNext = () => b.evaluate((s) => window.client.listNamingPresets(s), second);
+    const after = [{ ...preset, nextNumber: 40, usedHigh: 39, revision: preset.revision + 1 }];
+    assert.deepEqual(await readNext(), after);
     const repeated = await prepare(second, nextOwner, 'different.txt', 'same');
     assert.deepEqual(ticketFor(second, nextOwner, input(repeated, 'lost')), original);
     const changed = await prepare(second, nextOwner, 'changed.txt', 'different');
@@ -216,6 +243,12 @@ test('probe-1d6b-naming-window', async () => {
     assert.deepEqual(await reconcile(second), []);
     assert.equal(writes, 1);
     assert.equal(reopened.prepare('SELECT count(*) n FROM project_assets').get().n, 1);
+    assert.deepEqual(await readNext(), after);
+    assert.equal(
+      reopened.prepare('SELECT used_high FROM naming_prefixes WHERE prefix=?').get('sample')
+        .used_high,
+      39,
+    );
     session.closeDesktopSession(second);
     console.log(
       'WINDOW production dispatcher: Electron owners',

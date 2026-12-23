@@ -43,6 +43,7 @@ export type EditReceiptKind =
   | 'unitRecord'
   | 'manuscriptRestore'
   | 'manuscriptDelete'
+  | 'naming.edit'
   | 'projectMetadata'
   | 'manuscriptMetadata'
   | 'historyJump'

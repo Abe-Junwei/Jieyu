@@ -1120,6 +1120,8 @@ export const enUSDictionary = {
     'Another item uses the original. Resolve that reference before trying again.',
   'app.history.proofUnchanged':
     'The profile, original, evidence link and sensitivity label are unchanged.',
+  'app.history.filenameConflict':
+    'This file name is taken. To import the file again, choose a different name.',
   'app.history.proofReferenced':
     'Another item uses the original. Resolve that reference before trying again. The profile, original, evidence link and sensitivity label are unchanged.',
   'app.history.stale': 'The content has changed. This step is unavailable.',
@@ -1132,6 +1134,15 @@ export const enUSDictionary = {
   'app.history.kind.fieldValue': 'Edit custom field value',
   'app.history.kind.fieldDefinition': 'Edit custom field definition',
   'app.history.kind.lexicon': 'Edit entry or sense link',
+  'app.history.kind.namingPreset': 'Edit naming preset',
+  'app.history.change.presetCreated': 'Create naming preset',
+  'app.history.change.presetCreatedUsed': 'Create naming preset · Undo disables this used preset',
+  'app.history.change.presetDeleted': 'Delete naming preset',
+  'app.history.change.presetDisabled': 'Disable naming preset',
+  'app.history.change.presetEnabled': 'Enable naming preset',
+  'app.history.change.presetEdited': 'Edit naming preset',
+  'app.history.change.presetAdjusted': 'Edit naming preset · Change next number',
+  'app.history.change.presetFloor': 'Edit naming preset · Used numbers stay reserved',
   'app.history.kind.projectRecord': 'Edit project record',
   'app.history.kind.analysis': 'Edit analysis graph',
   'app.history.kind.recording': 'Edit recording',

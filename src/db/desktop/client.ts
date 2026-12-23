@@ -22,6 +22,8 @@ import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from 
 import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
+import type { PresetChange } from './namingPresets';
+import type { PresetPreviewInput } from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { HistoryDropRequest } from './historyCommands';
 import type { HistoryJumpRequest } from './historyJump';
@@ -59,6 +61,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'naming.edit'
   | 'assets.purge'
   | 'assets.delete'
   | 'assets.restore'
@@ -178,6 +181,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'naming.edit': 'naming.edit',
   'assets.purge': 'assets.purge',
   'assets.delete': 'assets.delete',
   'assets.restore': 'assets.restore',
@@ -531,6 +535,11 @@ export function createDesktopClient(
       input: Omit<AssetReconnect, 'operationId'>,
       operationId?: string,
     ) => receipted(sessionId, 'assets.reconnect', { ...input }, operationId),
+    listNamingPresets: (sessionId: string) => once(sessionId, 'naming.list', {}),
+    previewPresetImport: (sessionId: string, input: PresetPreviewInput) =>
+      once(sessionId, 'naming.preview', input),
+    editNamingPreset: (sessionId: string, input: PresetChange, operationId?: string) =>
+      receipted(sessionId, 'naming.edit', { ...input }, operationId),
     importProjectAsset: (
       sessionId: string,
       input: Omit<AssetImport, 'operationId'>,
