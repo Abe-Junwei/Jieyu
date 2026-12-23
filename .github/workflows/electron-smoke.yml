@@ -86,10 +86,22 @@ jobs:
         run: npm run check:desktop-selectors
       - name: Install FFmpeg for long recording tests
         run: |
-          # FFmpeg comes from Ubuntu. Keep unrelated runner repositories out of this step.
-          ubuntu_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
-          sudo apt-get "${ubuntu_apt[@]}" update -qq
-          sudo apt-get "${ubuntu_apt[@]}" install -y --no-install-recommends ffmpeg
+          # Bound network waits without interrupting dpkg or changing runner sources.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_apt=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+          download_ffmpeg() {
+            sudo timeout 120s apt-get "${ubuntu_apt[@]}" update --error-on=any -qq &&
+              sudo timeout 180s apt-get "${ubuntu_apt[@]}" install -y --download-only --no-install-recommends ffmpeg
+          }
+          if ! download_ffmpeg; then
+            echo "::warning::Runner mirror failed or stalled. Retrying with the Ubuntu archive."
+            fallback="$RUNNER_TEMP/ffmpeg.sources"
+            # Keep the image's suites, components and signing key.
+            sed 's|^URIs:.*|URIs: https://archive.ubuntu.com/ubuntu/|' "$sources" > "$fallback"
+            ubuntu_apt=(-o "Dir::Etc::sourcelist=$fallback" -o Dir::Etc::sourceparts=-)
+            download_ffmpeg
+          fi
+          sudo apt-get "${ubuntu_apt[@]}" install -y --no-download --no-install-recommends ffmpeg
           /usr/bin/ffmpeg -version
       - name: Electron project flow (including legacy assignment menus and language review)
         env:
