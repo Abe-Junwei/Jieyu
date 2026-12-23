@@ -3,7 +3,7 @@ title: 逻辑目录与浏览移动 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-folders-spec
 depends_on:
   - ./requirements.md
@@ -11,13 +11,17 @@ depends_on:
 
 # 逻辑目录与浏览移动任务
 
-所属阶段：当前规划批次 1d-6c：逻辑目录与浏览移动。本片不独立排期。依赖：P0 技术核查与相应产品／数据合同确认。任务全部未开始；每条按半天内审阅单元拆提交，超过半天继续分解，不因表短而合并大任务。
+所属阶段：当前规划批次 1d-6c：逻辑目录与浏览移动。本片不独立排期。依赖：P0 技术核查与相应产品／数据合同确认。准备工作进行中，生产实施未开始；每条按半天内审阅单元拆提交，超过半天继续分解，不因表短而合并大任务。
 
 ## 设计与开工
 
-- [ ] 解除 design.md 逐项阻断，补本片具体 DDL／接口／状态机与 ADR；归属占位不可直接实施。
+- [x] 运行[联合隔离验证](../desktop-project-file-tree/design.md)与[交换探针](../../plans/desktop-fieldwork-bc-exchange-2026-12-23.md)，提交[局部界面候选](../../plans/desktop-fieldwork-bc-ui-2026-12-23.md)供评审。
 
-- [ ] 复核 design 的真实入口与候选落位，列新增／复用接口 → 证据：输入到读回的调用链。
+- [x] 在 07ce58681 核实查询、历史、回收与事务入口，见[设计 §1](design.md#1-生产入口与风险)。
+- [x] 起草[存储和移动提案](design.md#2-目录决策提案)、DDL、接口、预览状态机及回放保护。
+- [ ] 评审名称等价、存储、历史与失败合同，核对隔离探针覆盖和未覆盖项。
+
+- [ ] 实施前按集成 head 复核设计 §1 入口、旧星号快照与回执白名单，补齐变化项。
 - [ ] 明确本片边界、取消／冲突／未知及持久合同，相关 ADR 获批 → 证据：可审阅合同。
 - [ ] 补 Pixso 对应区域与完整交互，经确认更新非 draft UI 对照 → 证据：画板、节点、截图及对照。
 

@@ -3,7 +3,7 @@ title: 逻辑文件夹 P0 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-project-file-tree-spec
 depends_on:
   - ./requirements.md
@@ -17,13 +17,16 @@ depends_on:
 - [ ] 审阅 a／f 配对、b／c 独立及后续真实依赖，按 ADR-0154 逐片登记与验收实际 DDL，首发前统一冻结。
 - [ ] 各生产规格先解除归属占位阻断，再批准该片实施。
 ## 技术验证与交付
-- [ ] 盘点 schema、目录查询、生产写入口、回执／历史和回收调用链。
-- [ ] 盘点 JYM/JYT 快照／过滤／插入顺序与备份，核对目录字段的新增交换与备份闭包。
-- [ ] 审阅字段 a／f 的[约束与探针方案](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md)；目录／编号探针仍随各自方案，不混作已验证。
-- [ ] 按确认计划运行探针，记录失败回滚与写→重开→读回证据。
-- [ ] 起草新增目录 ADR 和可独立交付的后续切片，保留字节布局与去重。
+
+[2026-12-23 证据和限制](design.md#5-2026-12-23-联合准备复核)。勾选仅指已执行的准备工作。
+
+- [x] 盘点 schema、目录查询、生产写入口、回执／历史和回收调用链。
+- [x] 盘点 JYM/JYT 快照／过滤／插入顺序与备份，核对目录字段的新增交换与备份闭包。
+- [ ] 审阅字段 a／f 的[约束与探针方案](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-23.md)；目录／编号探针仍随各自方案，不混作已验证。
+- [x] 按确认计划运行探针，记录失败回滚与写→重开→读回证据。
+- [x] 起草新增目录 ADR 和可独立交付的后续切片，保留字节布局与去重。
 - [x] 用户确认整套范围收敛规划，拆分交付规格和验证顺序。
 - [ ] 审阅 ADR、探针与后续具体规格，再批准实施。
-- [ ] 文档治理、任务范围 workflow verify 与 diff 检查通过；提交时附实际验证证据。
+- [x] 文档治理、任务范围 workflow verify 与 diff 检查通过；提交时附实际验证证据。
 ## 结束规则
 P0 全部完成后将长期决定留在 ADR，将获批任务落入后续规格，删除本 P0 目录。

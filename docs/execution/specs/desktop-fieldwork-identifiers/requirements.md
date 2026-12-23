@@ -3,7 +3,7 @@ title: 稳定可读编号 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-identifiers-spec
 ---
 
@@ -13,7 +13,7 @@ source_of_truth: desktop-fieldwork-identifiers-spec
 
 唯一归属：**当前规划批次 1d-6b：稳定可读编号**。执行顺序仅由[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)维护；本规格不另排队列。
 
-本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。仅拆规格，未授权产品实施；无旧项目迁移或历史兼容需求。
+本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。已进入技术调查与设计，未授权产品实施；无旧项目迁移或历史兼容需求。
 
 ## 场景与验收
 
@@ -25,6 +25,13 @@ source_of_truth: desktop-fieldwork-identifiers-spec
 - [ ] 独立派生对象取新编号并记来源；跨项目导入分配当前项目编号并另存来源映射，无旧项目迁移。
 
 不兼容旧格式项目／JYM／JYT 在打开或导入前拒绝并保留原字节，不补编号、不允许无编号旧对象混入。这里“已有对象”仅指当前受支持格式中已成功创建并编号的对象。新格式中编号缺失是完整性错误，不静默以标题兜底为合法状态。
+
+## 新增验收场景（待审）
+
+- [ ] 空项目首次创建只确认短码。首个对象提交与修改短码竞争时，仅一种串行顺序可见，后提交者须据实际短码核对；清空项目仍锁码。
+- [ ] 同字节另建两个业务对象取两个编号，复用、重获媒体资格、恢复及重做沿用原号。单纯存储字节、转写层、格式输出不发号。
+- [ ] 原窗口失效或候选已消费时可查已提交结果。提交后再撤销、清除或脱敏，旧投递不能复活对象。重开后校验高水位和来源记录。
+- [ ] 筛选与复制编号服从原对象可见范围，证明、来源路径、私人元数据不得因查号扩大披露范围。
 
 ## 代码与依赖
 
@@ -38,7 +45,7 @@ source_of_truth: desktop-fieldwork-identifiers-spec
 
 ## 开工条件
 
-规格成熟度：**归属占位**。须先补 design.md 的本片阻断项与 ADR，不能用模板／文档门禁通过作为开工证据。
+[候选设计与 ADR 草案](./design.md)待审。短码字符规则及敏感证明的编号范围须确认。文档门禁不替代业务验证。
 
 - 本片设计／字段／失败合同及适用 ADR 获批；draft 不是实施批准。
 - 新持久字段同片接入交换、备份及完整性，不依赖后片补救。

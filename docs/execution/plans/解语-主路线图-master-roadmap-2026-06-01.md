@@ -3,7 +3,7 @@ title: 解语主路线图（master plan · 切片执行）
 doc_type: execution-plan
 status: active
 owner: repo
-last_reviewed: 2026-12-22
+last_reviewed: 2026-12-23
 ---
 
 > **本文是产品级排期的唯一可执行真源**：North Star + 切片化 backlog（每片功能完整落地）+ 各域子计划索引。
@@ -88,6 +88,8 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 每个持久化片必须同片维护 JYM／JYT 适用闭包和完整性，1d-6g 接收向已有项目的合并预览与提交，并做整合验收。a2a 交语言映射合同、单稿裁切和独立恢复，不允许前片先产生不可恢复的包。面板的字段与交互设计先联合审阅；本批不包含完整性巡检入口、成果文件写出、档案馆表格或提交目录。它们已分别归入下列既有阶段。
 
 #### 1d-6 依赖与设计成熟度
+
+**2026-12-23 b／c 联合准备，待评审。** [P0 证据](../specs/desktop-project-file-tree/design.md)、[编号提案](../specs/desktop-fieldwork-identifiers/design.md)、[目录提案](../specs/desktop-fieldwork-folders/design.md)、[交换与备份](desktop-fieldwork-bc-exchange-2026-12-23.md)、[界面候选](desktop-fieldwork-bc-ui-2026-12-23.md)。在开发格式 53 基线上验证候选约束与载荷投影。两片仍可独立交付，未批准 ADR、生产实施或格式登记。
 
 **2026-12-21 三批本地收尾。** a2a／f2a、a2b／f2b 已完成八项修复与定向联合复验。见[模型读写、历史和恢复](../specs/desktop-fieldwork-metadata-model/design.md#三批联合复核2026-12-21)和[面板与精稿](../specs/desktop-fieldwork-metadata-panels/tasks.md#联合收尾)。单稿裁剪为 JYT，JYM 验整库交换和备份。[本机补验](../specs/desktop-fieldwork-metadata-panels/design.md#三批本机补验)通过指标与地点、同名方案、系统输入法选词和失效桥回放保护。VoiceOver 按用户选择保留，系统候选窗外观未单验。发布前用同一干净候选复验包内驱动、完整 M1／M2／M8、签名与平台、断网音视频和真实地图服务。未开放新开关、未冻结 50／51、a2c／f2c 后续仅完成前置核查。
 

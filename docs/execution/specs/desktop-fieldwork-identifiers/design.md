@@ -3,7 +3,7 @@ title: 稳定可读编号 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-identifiers-spec
 depends_on:
   - ./requirements.md
@@ -11,45 +11,119 @@ depends_on:
 
 # 稳定可读编号设计草案
 
-## 设计成熟度与开工阻断
+2026-12-23 对照 `07ce58681`，数据库开发格式 53。仅设计，未改生产代码，未分配格式号。待审项为短码规则、证明材料范围、技术合同与精稿。以下源码路径相对 [src/db/desktop](../../../../src/db/desktop)，便于在上述提交逐项复核。
 
-**本文件是归属占位，不是技术定稿，不可据此开工。** 以下共用数据流、ADR、flag 文案只是约束背景；候选路径不是已批准接口。文档行数／治理通过不证明设计完整。
+## 1. 拟议 ADR · 项目内按类型单调发号
 
-- [ ] 写出项目短码、类型计数器、对象编号及来源映射的 DDL／唯一约束；列所有持久对象创建入口与临时注册对象的排除规则。
-- [ ] 明确计数递增与对象写入／回执事务的边界、并发串行点、回滚与已提交删除后号码复用边界、未知结果重试如何取回原编号；用失败与重开探针证明。
-- [ ] 将本片具体方案、被拒方案与理由、准确 DDL／接口／状态机、事务与读回、交换／备份、测试及适用精稿写实；相关 ADR 审阅并冻结后，方可改为可开工设计。
+**状态**　待审。文档治理只允许已接受或已取代的 ADR 进入正式目录，批准后另行登记。接续 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)、[既有产品决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md#编号稳定性与协作)及[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)。
 
-## 1. 成熟方案扫描 / Research
+**背景**　同一媒体可以有多个登记对象，导入和历史回放还会暂时创建或移除资料行。若以文件哈希发号，独立对象会共用编号。若用当前最大号加一，清除最高编号或撤销创建后会复用已发号。UUID 继续承担外键及跨表身份，编号只在项目内唯一。
 
-[综合研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)与[目录研究](../../plans/desktop-project-content-organization-research-2026-12-06.md)记录官方来源、版本、分歧及已确认选择。
+**提案**　每库一个项目，短码随项目，每个类型保存不可回退的高水位。每个文稿或资料直接持有不可变序号，展示时以短码、类型、十进制序号拼接，至少四位补零。如 `jy_aud_0001`。独立对象采用自己的序号，可保存多条直接来源快照。完整编号不再重复存一份；单独的多态登记表会引入双向完整性和清除同步问题。人员已有计数与发号语义独立，不能挪用。
 
-- 复用／适配／新增：复用 UUID 对象身份、创建入口及操作回执；新增类型编号持久计数与唯一约束，不能按目录项数／排序或哈希生成可读号。覆盖媒体／附件／source 隐式登记入口。
-- 使用既有 SQLite、事务／回执、Node 文件能力及格式模块；本片无新增依赖提案，若确有缺口另说明维护、体积、许可及集成成本。
-- 避免将旧网页 Dexie／Blob 入口当桌面能力；避免以哈希合并对象来源、以逻辑移动触发物理改名。
+**影响**　高水位和五个计数槽随包读回；高水位超过存活最大值合法，不能“修复”为当前最大号。各项目短码可重名，来源以项目和对象身份核对。逻辑移动、改名、共享媒体、播放资格变化和绑定变更均不改变原编号。分叉项目同 ID 不同内容交给 g 检查冲突，禁止静默合并。无旧项目迁移，发布前按实际 DDL 逐片登记。不得通过 UI 开关生成缺号库。
 
-## 2. 数据流与落位
+**待确认的产品细节**　推荐短码为 1–16 位 ASCII 字母或数字，保留输入大小写，默认建议 `jy`，创建时可改并确认，不自动暴露地点、姓名或推定语言。首号前允许在项目信息修改。推荐所有持久资料含明确登记的证明统一发号，继续按原权限、敏感标注与导出规则限制显示；若要豁免证明须先定义同一资料同时用于普通用途和证明时的资格转换，再调整约束。
 
-真实 UI／业务入口 → client 及 operationContract 校验 → 主进程领域操作／受保护读快照 → 持久状态或受控输出 → 返回读回结果 → controller 更新界面。未保存、冲突、取消和结果未知分别处理。纯格式器只接明确输入，不读数据库。
+## 2. 写入口与资格调查
 
-- 候选 src/db/desktop/projectIdentifiers.ts：短码、分配、来源映射。
-- 适配所有 create／register／foreign import，当前受支持格式中新建、已分配编号的对象保持固定，不指升级旧项目。
+| 入口与证据 | 实际分支与拟接入点 |
+| --- | --- |
+| `projectCreation.ts:60–94`、`projectIdentity.ts:19–48`、`projectSession.ts:94,120` | 配置建项目只写项目、必填值及语言；117 行属单独的文稿创建。显式创建时在同一事务插入短码和五个零值。会话 ensure 另有按目录名隐式建项目分支，须分离初始化与打开，打开时缺身份拒绝，不得猜短码或补号。 |
+| `desktopCall.ts:2716–2761`、`projectCreation.ts:117`、`openProject.ts:190` → `manuscripts.ts:59` | 配置、纯文字、普通及底层创建共用 doc。解析素材成功后、INSERT 前分配；必填值、语言、历史及回执失败一起回滚。绑定旧资料不重发资料号。 |
+| `exchangeCommands.ts:39–65` → `foreignImport.ts:239,344,536,541,1009,1043` | 标注导入按实际新增的文稿、来源文件资料、音频资料分别分配；仅保留来源也发 res。LIFT 原件 res，词项图片另按实际登记发 img。已登记来源或活动媒体复用不占号。以最外层导入请求为重试边界。 |
+| `projectAssetImport.ts:51–121` → `projectAssetTimedImport.ts:56,62`、`projectAssets.ts:100–153` | new 无论同字节还是新字节，最终新增的每个资料各取一号。reuse 只更新原对象。注册活动媒体和来源前检查是否已有对象。并发检查放在同一写事务。 |
+| `media.ts:58–78`、`mediaReregister.ts:29`、`openProject.ts:204`、`desktopCall.ts:2527` | 创建媒体隐式登记资料。重新登记产生新对象才取新号，choose、restore 不发。底层 API 只能在已确认项目和可重试外层内调用。 |
+| `projectAssetImport.ts:88,282–304` | **反例**：复用升级和恢复资格可能先注册临时资料再删除。将底层写媒体与创建正式资料分开，前者只返回 mediaId；这两条路径只更新原资料，不创建临时资料，不消耗或锁定任何新号。禁止先插 NULL 再回填。 |
+| `participantProofImport.ts:84,105`、`attachments.ts:157–212` | 新增证明原件、词项附件实际登记项目资料，按原件大类发号。已有证明、已有链接不发；仅 `storeAttachmentFile` 或单元音频持有文件行不发。复用链接不能改变目录和编号。 |
+| `projectAssetHistory.ts:212,242`、`projectAssetPurgeSensitivity.ts:64`、`manuscriptCreationHistory.ts`、`annotationImportHistory.ts:113` | 资料撤销可能物理删行，重做动态 INSERT 必须带回序号、原类型和全部来源。文稿删除恢复、导入撤回均保留原行身份。清除不调低计数。 |
+| `projectExchange.ts` 快照及重建 | 同版整库或单稿独立恢复按包写回原值，不走发号入口。将来 g 导入已有项目才按目标库发号。 |
 
-候选名称尚不存在，不是当前能力；落地时复核热点边界。页面仅装配，单 hook ≤300 行／12 hooks，不引 src/features，也不复制一套保存运行时。
+候选分类由主进程从原件证据确定。`projectAssetCandidates.ts` 的 kind 没有 video，`DesktopMediaProbe` 的 ready 也不能区分音频和含声视频。复用既有格式识别和可信 MIME，明确视频含静音视频归 vid，音频归 aud，图片归 img，文献、标注来源和无可信分类者归 res。冲突时在预览展示待核对类别，提交时复查，材料类型变化须重新预览。禁止按可编辑标题、时长、转写资格或底层存储表推断。旧的低层 media.create 只有路径和时长时须补格式识别，不能让 renderer 直接指定号码池。
 
-## 3. UI 精稿对照
+## 3. 候选格式
 
-尚未审批本片精稿。遵循 DESIGN.md 与 tokens，实施前通过 Pixso MCP 读取文件 va44BZLBUSYRQ7KoiO3PJw 对应画板，补名称／节点／截图与逐项对照；MCP 不通停 UI 实施。当前不改设计稿。
+以下片段分别并入新库建表语句，不在旧库执行 ALTER。所有写连接启用外键。
 
-## 4. 数据合同、失败与发布
+```sql
+-- project
+short_code TEXT NOT NULL CHECK(length(short_code) BETWEEN 1 AND 16
+  AND short_code NOT GLOB '*[^A-Za-z0-9]*' AND instr(short_code,char(0))=0)
 
-沿 ADR-0085／0158 保持单库与托管路径。目录、编号、基础元数据及档案配置等难逆持久合同先另写 ADR，不改已接受 ADR 结论。具体格式增量和依赖只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)的本批格式冻结节。schema／格式不预占版本号；不兼容旧项目／包明确拒绝且保护原字节，无旧对象无编号过渡模式。文件异常不得覆盖可信基线，不能把物理失败包装为事务全回滚。
+-- manuscripts
+serial INTEGER NOT NULL UNIQUE CHECK(typeof(serial)='integer' AND serial BETWEEN 1 AND 9007199254740991)
 
-适用的新界面／高风险能力沿既有 feature flag 注册表默认关闭，自用至少一周后另切默认；flag 名与组合在开工设计确认，不新增独立配置框架。
+-- project_assets
+number_kind TEXT NOT NULL CHECK(number_kind IN ('aud','vid','img','res')),
+serial INTEGER NOT NULL CHECK(typeof(serial)='integer' AND serial BETWEEN 1 AND 9007199254740991)
+```
 
-## 5. 验证矩阵
+```sql
+CREATE UNIQUE INDEX asset_numbers ON project_assets(number_kind,serial);
+CREATE TABLE identifier_counters(
+  kind TEXT PRIMARY KEY NOT NULL CHECK(kind IN ('doc','aud','vid','img','res')),
+  high_water INTEGER NOT NULL CHECK(typeof(high_water)='integer' AND high_water BETWEEN 0 AND 9007199254740991)
+);
+CREATE TABLE identifier_origins(
+  asset_id TEXT REFERENCES project_assets(id) ON DELETE CASCADE,
+  manuscript_id TEXT REFERENCES manuscripts(id) ON DELETE CASCADE,
+  relation TEXT NOT NULL CHECK(relation IN ('derived','imported')),
+  source_project_id TEXT NOT NULL,
+  source_object_id TEXT NOT NULL,
+  source_number TEXT NOT NULL,
+  CHECK((asset_id IS NULL)<>(manuscript_id IS NULL)),
+  UNIQUE(asset_id,relation,source_project_id,source_object_id),
+  UNIQUE(manuscript_id,relation,source_project_id,source_object_id)
+);
+CREATE TRIGGER identifier_lock BEFORE UPDATE OF short_code ON project
+WHEN NEW.short_code<>OLD.short_code AND EXISTS(SELECT 1 FROM identifier_counters WHERE high_water>0)
+BEGIN SELECT RAISE(ABORT,'short code locked'); END;
+CREATE TRIGGER identifier_counter_guard BEFORE UPDATE ON identifier_counters
+WHEN NEW.kind<>OLD.kind OR NEW.high_water<OLD.high_water
+BEGIN SELECT RAISE(ABORT,'counter regression'); END;
+CREATE TRIGGER identifier_counter_keep BEFORE DELETE ON identifier_counters
+BEGIN SELECT RAISE(ABORT,'counter deletion'); END;
+CREATE TRIGGER identifier_doc_guard BEFORE UPDATE OF serial ON manuscripts
+WHEN NEW.serial<>OLD.serial BEGIN SELECT RAISE(ABORT,'serial change'); END;
+CREATE TRIGGER identifier_asset_guard BEFORE UPDATE OF serial,number_kind ON project_assets
+WHEN NEW.serial<>OLD.serial OR NEW.number_kind<>OLD.number_kind
+BEGIN SELECT RAISE(ABORT,'asset number change'); END;
+```
 
-- 并发、同 operationId 重试、回收清除后新建、9999 溢出与重开。
-- 同字节独立对象不同编号，跨项目源编号映射持久可查。
-- 既有回归：`npx vitest run src/db/desktop/editReceipts.test.ts src/db/desktop/projectAssetImport.test.ts`；新增业务测试按候选模块同名落位，不能仅断言 mock 调用。
-- 实施门槛：typecheck、schema 合同（如触及）、architecture-guard、check:changed 与定向 vitest；UI 按 tasks 的定向 Electron 用例，三平台 CI 核验。
-- 本轮只核查源码和文档，以上产品验证尚未执行。
+五行齐全、计数不小于对应对象最大序号、来源格式合法等跨行断言由业务读回和整库校验承担。禁止 REPLACE、用普通创建接口接受序号、清库重插计数器或从可见行推算下一号。序号上限取 JS 最大安全整数。对来源逐条校验非空、无 NUL、合法项目与对象身份、规范完整编号，禁止本项目自指。来源快照没有指向原件的强外键，删除原件不反向删除派生对象。只保留直接来源的身份和编号，不复制原路径、人员及标题。
+
+## 4. 命令、回执和历史
+
+新增候选模块 `projectIdentifiers.ts` 位于主进程数据库域。仅服务端创建函数内部调用发号。客户端只提交确认后的短码、操作号、原业务参数及预期修订。运用现有 client、operationContract、desktopCall、领域层与读模型，页面不接触数据库。
+
+| 候选接口 | 入口、守卫及返回 |
+| --- | --- |
+| `host.createConfiguredProject(grantId,{...fields,shortCode})` | 校验短码，复用建项目回执摘要。写项目及五行并读回；没有对象则 locked=false。 |
+| `project.updateShortCode({operationId,expectedMetadataRevision,shortCode})` | 复核项目身份、修订及五项均为零，条件更新并提升项目元数据修订，项目历史回放使用同一锁码校验。首号提交后旧修改不能回放改码。 |
+| `readNumberState(db)` | 返回 `{shortCode,locked}`，与项目快照同读。首号提交后刷新设置；其他窗口的旧编辑保存时必须重查锁。 |
+| `takeSerial(db,kind)` | 必须在调用方写事务内。校验五行后执行下列 SQL，缺行或耗尽中止。对象 INSERT 后按 ID 回读 `{id,kind,serial,number}`、来源与关联值，不允许返回预估号。 |
+| `readIdentifiers(db,targets)` | 只为当前允许查看的结果附加编号。列表分页批读，完整编号先解析并核对短码，再按 doc.serial 或 (number_kind,serial) 查询，保持目录及可见范围。不得以查号突破敏感原件过滤。 |
+
+```sql
+UPDATE identifier_counters SET high_water=high_water+1
+ WHERE kind=? AND high_water<9007199254740991
+ RETURNING high_water;
+```
+
+**建库恢复。** `src/pages/useDesktopProjectCreationController.ts:164` → `electron/preload.ts:94` → `src/desktop/skeleton/projectCreationDatabase.ts:144` 已有项目创建协调、暂存库及 BEGIN IMMEDIATE。确认值贯穿字段校验、私有创建记录、摘要和回执。五行只能在创项目事务内插入，不能在空 schema 初始化时预填，否则 `inspectCreationDatabase` 的未提交空库检查会失败。暂存重读另核对短码与五个零值，拒绝半写。已发布项目后续允许改短码或发号，不再要求等于创建时的快照。
+
+**事务。** 文件预检、候选暂存先行。最外层业务事务取得写锁（候选 BEGIN IMMEDIATE），已有 `withHistoryTransaction` 由该层持锁，不另开连接抢写。查回执 → 复核修订、权限、项目及输入 → 固定顺序逐对象分配 → 写对象、来源、历史并读回 → 写回执并读回 → 提交 → 刷新。单个导入含多个对象时按确定的输入位置关联结果。目录导入后续按项目内逐项操作号重试，成功项不重放。写锁忙或校验拒绝时不发布新的编号；回滚不承诺已复制字节同步消失，沿用原文件清理及未知状态处理。
+
+**投递。** `editReceipts.ts:196–255` 的 `withEditReceipt` 缺 operationId 时直接执行；`desktopCall.ts:2730–2761` 可在宿主临时补号或传未定义；`attachments.ts:162–167` 在无 session 时跳过回执。因此新增对象的最外层请求必须在客户端首次提交前持有稳定操作号。内部子调用归入同一父请求，不能仅靠文件摘要代替意图。保留现有 edit_receipts 与 fieldDelivery 互斥，同库同号同摘要返回原结果，同号异摘要拒绝。需要将新增对象身份和编号放入适用结果或通过已存 ID 读回。多个对象用有序的 `{id,kind,serial,number}` 集合，不能只返回数量。检查和回执脱敏逻辑同步扩展，禁止向日志写入证明内容、候选路径或私人字段。
+
+**结果未知。** `projectAssetImport.ts:51–57` 将 ownerWindowId 计入摘要；外部导入还消耗 grantId。重开不能使用新窗口号包装旧提交再发。复用并扩展 `inspectEditReceipt`，调用方保留项目 ID、operationId、原始请求摘要及业务种类用于重连核对；摘要由宿主对原请求生成，核对原项目和当前读取权限后仅回报已提交对象的编号及现状，不复用过期文件授权。命中则停止分配；已撤销、清除或回执已脱敏时提示结果已不可用，保留操作号，禁止复活。无回执须确认仍是原库、原事务已结束且回执未裁切，才允许按原请求重试；候选丢失或已换库时保留待核对，重新选择文件属于新的显式意图。进入实施前要用真实断连、跨窗口及重开验证摘要流转和授权。
+
+**历史。** `projectAssetHistory.ts:84–95,192–244` 维护项目及关联文稿作用域。资料变化的 before/after、证明导入嵌套快照及其等价性判断均纳入编号、来源。撤销先核实后加的依赖；重做校验原号仍空闲且不高于高水位，只能从可信历史恢复，不得再次分配。任一冲突整步回滚。重做恢复的目标存在后再插来源。高水位不进历史差异；退回首个对象后短码依然锁定。项目短码编辑的历史帧在首号写入时按既有历史失效策略处理，避免成为无法越过的撤销项，须补跨作用域回归。清除时保持 `fieldHistoryPurge.ts` 一类已脱敏操作号不可再用的约束。
+
+## 5. 交换、发布与验收
+
+- 备份保留项目短码、五类实际高水位、对象字段和直接来源。JYM 保留短码、计数与对象字段，按交换披露范围保留直接来源。JYT 独立恢复保留原短码、高水位及选中闭包的对象，只允许导出宿主已选且来源可披露的直接映射；来源受限或无法证明可披露时排除，匿名视频单稿排除全部来源，不为来源快照夹带未选材料。无现存对象的类型仍保留其计数。不得复用单稿交换包内的会话权限或普通投递回执。g 合并已有项目时不覆盖目标的计数器与短码，目标重发并追加 imported 直接映射。
+- 恢复顺序为项目、计数器、按原外键顺序的对象、来源。构包前、解包到隔离库后和项目重开时验证列集、约束、对象范围、来源和高水位；异版或同版坏包拒绝并保护原字节。失败后不回退到 UI 标题兜底。开发版本按实际 DDL 独立审阅，无旧库升级。首发前统一冻结。
+- 桌面标题主、编号辅。新建项目预览确认短码，项目信息展示锁定原因，列表、详情、搜索及导入结果显示实际持久号。功能开关只控制新入口展示；未启用时不得让用户在未确认短码的情况下创建新格式项目。精稿与交互须先核验 Pixso 对应文件 `va44BZLBUSYRQ7KoiO3PJw`，未批准 UI 实施。
+- 探针与真实业务测试分开记录。隔离探针应包含并发、重复投递、同字节新建、回滚、首号后撤销、清除后发号、9999 跨界、安全整数耗尽、坏包和重开。触发器及跨行校验分别测试，避免把唯一索引等同于不回收证明。
+- 实施时以 `editReceipts.test.ts`、`projectAssetImport.test.ts` 为起点，补两类初始化、来源导入、证明、资格恢复、历史回放、接近计数上限及 Electron 持久化测试。真实 JYM、JYT、备份、跨平台、系统输入及辅助功能仍需另验；门禁见[任务](./tasks.md)。

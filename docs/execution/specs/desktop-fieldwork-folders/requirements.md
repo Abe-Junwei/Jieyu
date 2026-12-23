@@ -3,7 +3,7 @@ title: 逻辑目录与浏览移动 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-folders-spec
 ---
 
@@ -13,7 +13,7 @@ source_of_truth: desktop-fieldwork-folders-spec
 
 唯一归属：**当前规划批次 1d-6c：逻辑目录与浏览移动**。执行顺序仅由[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)维护；本规格不另排队列。
 
-本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。仅拆规格，未授权产品实施；无旧项目迁移或历史兼容需求。
+本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。已进入设计评审准备，未授权产品实施；无旧项目迁移或历史兼容需求。
 
 ## 场景与验收
 
@@ -23,6 +23,10 @@ source_of_truth: desktop-fieldwork-folders-spec
 - [ ] 同级子目录名唯一，文稿与资料可同名；创建／导入默认当前目录，无上下文落根，复用不移动原对象。
 - [ ] 目录条目与顶部路径栏导航，切文稿／资料标签保持目录；默认全项目搜索显示路径，可切当前目录及后代。
 - [ ] 多选移动与单项／多选拖放共用整批预览和提交，任一保护／循环／跨项目／修订冲突使整批零变更；保留菜单与键盘替代。
+
+- [ ] 当前层先列子目录，再列当前标签材料。暂不增加树侧栏。多语标题、同名文稿和同名资料可共存，按 ID 操作。移动文稿不连带移动录音。
+- [ ] 新建、导入在发起时固定目标目录，目标失效拒绝提交。复用原有资料不改位置。撤销／重做以整个意图为一步，关库重开核对位置。
+- [ ] 全库交换保留空目录和归属，单稿不重建来源祖先树。目录回收与整目录导入由 d、e 承接。
 
 ## 代码与依赖
 
@@ -36,7 +40,7 @@ source_of_truth: desktop-fieldwork-folders-spec
 
 ## 开工条件
 
-规格成熟度：**归属占位**。须先补 design.md 的本片阻断项与 ADR，不能用模板／文档门禁通过作为开工证据。
+规格成熟度为待审设计。见[详细设计](design.md)与 [目录决策提案](design.md#2-目录决策提案)。批准技术方案与批准实施分别记录。
 
 - 本片设计／字段／失败合同及适用 ADR 获批；draft 不是实施批准。
 - 新持久字段同片接入交换、备份及完整性，不依赖后片补救。
