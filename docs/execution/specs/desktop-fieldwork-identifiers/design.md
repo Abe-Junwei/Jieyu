@@ -17,6 +17,8 @@ depends_on:
 
 **状态**　[ADR-0201](../../../adr/0201-desktop-readable-numbers.md) 已接受。接续 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)、[既有产品决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md#编号稳定性与协作)及[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)。
 
+**短码建议的实现选择**　沿用[前期对标](../../plans/desktop-bc-practices-2026-12-23.md)的本地词典 pinyin-pro 3.29.5（MIT，无运行时依赖）。锁定版本，升级需复跑多音词及产物体积对照。仅遇汉字时动态加载。Rolldown 单入口浏览器压缩构建得到 604 字节入口、290,895 字节异步块（gzip 141,815 字节）。五次独立 Node 进程从动态导入到首次转换“重庆银行”用时 32.0–36.8 毫秒，不能推算桌面冷启动时间。英文按词取首字母，数字不参与建议，超长、不支持的书写系统或词典加载失败留空。手改和主动清空均保留。拼音可能误读，最终以用户确认的值为准。接入表单时须丢弃晚于改名或手改的异步结果。
+
 **背景**　同一媒体可以有多个登记对象，导入和历史回放还会暂时创建或移除资料行。若以文件哈希发号，独立对象会共用编号。若用当前最大号加一，清除最高编号或撤销创建后会复用已发号。UUID 继续承担外键及跨表身份，编号只在项目内唯一。
 
 **架构方向**　每库一个项目，短码随项目，每个类型保存不可回退的高水位。每个文稿或资料直接持有不可变序号，展示时以短码、类型、十进制序号拼接，至少四位补零。如 `KLYKSCL_aud_0001`。独立对象采用自己的序号，可保存多条直接来源快照。完整编号不再重复存一份；单独的多态登记表会引入双向完整性和清除同步问题。人员已有计数与发号语义独立，不能挪用。
@@ -91,6 +93,11 @@ WHEN NOT EXISTS(SELECT 1 FROM project WHERE
 BEGIN SELECT RAISE(ABORT,'invalid identifier origin'); END;
 CREATE TRIGGER identifier_origin_fixed BEFORE UPDATE ON identifier_origins
 BEGIN SELECT RAISE(ABORT,'immutable identifier origin'); END;
+CREATE TRIGGER identifier_project_once BEFORE INSERT ON project
+WHEN EXISTS(SELECT 1 FROM project)
+BEGIN SELECT RAISE(ABORT,'project already initialized'); END;
+CREATE TRIGGER identifier_project_keep BEFORE DELETE ON project
+BEGIN SELECT RAISE(ABORT,'project identity required'); END;
 CREATE TRIGGER identifier_lock BEFORE UPDATE OF short_code ON project
 WHEN NEW.short_code<>OLD.short_code AND EXISTS(SELECT 1 FROM identifier_counters WHERE high_water>0)
 BEGIN SELECT RAISE(ABORT,'short code locked'); END;
@@ -164,4 +171,11 @@ UPDATE identifier_counters SET high_water=high_water+1
 | `python3 scripts/probe-1d6bc.py` | 同项目派生、跨项目导入、自指拦截及备份读回通过。万目录范围读取为三次。 | 隔离 SQL 约束，不能推算产品性能 |
 | 定向 Vitest 23 文件 648 项，Electron 两项创建回归 | 均通过。独立静态复审通过。 | 包含既有回归，Electron 使用格式 53，不证明新编号在界面可用 |
 
-下一批先补项目初始化、短码锁定、正式资料与证明发号，排除临时资料，再贯通导出、恢复、历史与界面。启用前须一次性验证完整格式和真实包往返。
+后续正式资料与证明发号须排除临时资料，再贯通导出、恢复、历史与界面。启用前须一次性验证完整格式和真实包往返。
+
+## 7. 项目初始化与锁码验证
+
+- 候选库通过 createConfiguredProject 事务插入确认短码及五个零值，短码参加原始请求摘要。ensureProjectIdentity 打开缺身份的编号库时拒绝操作。暂存检查要求初始状态，发布后只复核合法状态，重投不改现值。当前格式 53 在占用目录前拒绝编号创建请求。
+- projectIdentifiers.test.ts 在临时 SQLite 文件创建 Fn8 后关闭重开，按原操作重投，改为 New，创建文稿后拒绝改码，再次重开读到 New 且已锁定。手工注入语言写入失败时，项目、语言、计数器及回执全部为空。旧修订无法覆盖短码修改，项目语言成员撤销与重做保留编号状态。
+- 独立审查复现 SQLite 替换项目行绕过 UPDATE 锁码。候选库只允许空库首次插入身份，禁止删除身份。递归触发器开关两种模式都拒绝替换与删除。两项探针复跑，五种恢复投影均能重开。
+- 静态历史登记按项目元数据读取与成员编辑关联。候选库的初始化、旧修订拒绝及成员回放由编号专项另验。短码写入函数由外层事务调用，尚无桌面改码命令、独立回执或改码历史。建议函数与桌面表单尚未连接。正式启用前还需核对宿主请求白名单、格式与创建恢复流程，复跑真实发布和桌面重开。

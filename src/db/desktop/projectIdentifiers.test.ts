@@ -1,4 +1,12 @@
-import { createConfiguredManuscript } from './projectCreation';
+import { editMetadataBatch, replayMetadata } from './projectMetadata';
+import { readMetadata } from './metadataSnapshot';
+import { checkMetadataUpdate } from './operationContract';
+import { ensureProjectIdentity } from './projectIdentity';
+import {
+  createConfiguredProject,
+  configuredProjectDigest,
+  createConfiguredManuscript,
+} from './projectCreation';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import Database from 'better-sqlite3';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -11,6 +19,10 @@ import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 import { insertProjectPayload, projectTableNames } from './projectExchangePayload';
 import {
   assertIdentifierIntegrity,
+  initializeIdentifierCounters,
+  readNumberState,
+  writeProjectShortCode,
+  assertInitialNumbers,
   parseMaterialNumber,
   reserveMaterialNumber,
 } from './projectIdentifiers';
@@ -41,18 +53,13 @@ function open(file = ':memory:', existing = false) {
   if (!existing) d.exec(ddl + guards);
   return d;
 }
-// New project input and activation belong to the next creation slice.
-function initializeIdentifierCounters(db: Db) {
-  const insert = db.prepare('INSERT INTO identifier_counters(kind,high_water) VALUES(?,0)');
-  for (const kind of ['doc', 'img', 'aud', 'vid', 'res']) insert.run(kind);
-}
 function project(d: Db) {
   d.transaction(() => {
     d.exec(`INSERT INTO project(id,title_json,short_code,created_at,updated_at) VALUES('p','{"und":"Field notes"}','Fn','t','t');
     INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES
       ('a','{"und":"A"}','user-custom','t','t'),('b','{"und":"B"}','user-custom','t','t');
     INSERT INTO project_languages VALUES ('p','object','a',NULL,0),('p','working','b',NULL,0);`);
-    initializeIdentifierCounters(d);
+    initializeIdentifierCounters(d, 'Fn');
   })();
 }
 function manuscript(d: Db, id: string) {
@@ -78,10 +85,20 @@ it('requires a caller transaction, rolls back failed allocation and locks the or
   const d = open();
   project(d);
   expect(() => reserveMaterialNumber(d, 'doc')).toThrow();
-  expect(() => d.transaction(() => initializeIdentifierCounters(d))()).toThrow();
+  expect(() => d.transaction(() => initializeIdentifierCounters(d, 'Fn'))()).toThrow();
   expect(manuscript(d, 'a')).toEqual({ kind: 'doc', serial: 1, number: 'Fn_doc_0001' });
   expect(() => manuscript(d, 'a')).toThrow();
   expect(manuscript(d, 'b').serial).toBe(2);
+  for (const recursive of [0, 1]) {
+    d.pragma('recursive_triggers=' + recursive);
+    expect(() =>
+      d.exec(
+        `INSERT OR REPLACE INTO project(id,title_json,short_code,created_at,updated_at) VALUES('p','{"und":"Title"}','Oops','t','t')`,
+      ),
+    ).toThrow('project already initialized');
+    expect(() => d.exec('DELETE FROM project')).toThrow('project identity required');
+    expect(readNumberState(d)).toEqual({ shortCode: 'Fn', locked: true });
+  }
   expect(() => d.exec("UPDATE project SET short_code='fn'")).toThrow();
   expect(d.transaction(() => reserveMaterialNumber(d, 'img'))().number).toBe('Fn_img_0001');
   d.exec("UPDATE identifier_counters SET high_water=9007199254740991 WHERE kind='vid'");
@@ -271,4 +288,108 @@ it('rejects partial schemas even if both ledger tables are missing', () => {
   expect(() => createManuscript(d, { title: { und: 'new' }, mediaId: null })).toThrow(
     'invalid material identifier',
   );
+});
+
+const creation = {
+  operationId: 'project-create',
+  projectId: 'p',
+  authorizedTarget: '/test',
+  title: { und: 'Field notes' },
+  shortCode: 'Fn8',
+  objectLanguages: [{ languageId: 'a' }],
+  workingLanguages: [{ languageId: 'b' }],
+  newLanguages: ['a', 'b'].map((draftId) => ({
+    draftId,
+    definition: { name: { und: draftId }, sourceType: 'user-custom' },
+  })),
+};
+it('creates and reopens an empty numbered project without resetting its later code or counters', () => {
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-numbered-project-'));
+  roots.push(root);
+  const file = join(root, 'project.sqlite');
+  const db = open(file);
+  expect(() => ensureProjectIdentity(db, 'unexpected')).toThrow('identity is missing');
+  const first = createConfiguredProject(db, creation);
+  expect(readNumberState(db)).toEqual({ shortCode: 'Fn8', locked: false });
+  expect(db.prepare('SELECT count(*) n FROM identifier_counters WHERE high_water=0').get()).toEqual(
+    { n: 5 },
+  );
+  db.close();
+  dbs.delete(db);
+  const again = open(file, true);
+  expect(ensureProjectIdentity(again, 'renamed')).toEqual(first.project);
+  assertInitialNumbers(again, 'Fn8');
+  expect(createConfiguredProject(again, creation)).toEqual(first);
+  const changed = { ...creation, shortCode: 'fn8' };
+  expect(configuredProjectDigest(changed)).not.toEqual(configuredProjectDigest(creation));
+  expect(() => createConfiguredProject(again, changed)).toThrow('operation id conflict');
+  const update = again.transaction((id: string, revision: number, code: string) =>
+    writeProjectShortCode(again, id, revision, code),
+  );
+  const revision = first.metadataRevision;
+  expect(() => update('other', revision, 'New')).toThrow();
+  expect(() => update('p', revision, 'a_b')).toThrow();
+  expect(update('p', revision, 'New')).toBe(revision + 1);
+  expect(() => update('p', revision, 'Old')).toThrow();
+  expect(() => update('p', revision + 1, 'New')).toThrow();
+  expect(() => assertInitialNumbers(again, 'Fn8')).toThrow();
+  createManuscript(again, { title: { und: 'First' }, mediaId: null }, 'directText');
+  expect(() => assertInitialNumbers(again, 'New')).toThrow();
+  expect(() => update('p', revision + 1, 'Fn8')).toThrow();
+  expect(() => again.exec("UPDATE project SET short_code='Other'")).toThrow();
+  expect(createConfiguredProject(again, creation)).toEqual(first);
+  again.close();
+  dbs.delete(again);
+  const final = open(file, true);
+  expect(ensureProjectIdentity(final, 'renamed').id).toBe('p');
+  expect(readNumberState(final)).toEqual({ shortCode: 'New', locked: true });
+});
+it('rejects missing or malformed codes and rolls back initialization on late failure', () => {
+  const db = open();
+  for (const shortCode of [undefined, null, 1, '', ' Jy', 'a_b', '汉', 'x\0', 'A'.repeat(17)]) {
+    expect(() => createConfiguredProject(db, { ...creation, shortCode })).toThrow();
+  }
+  const { shortCode: _, ...legacy } = creation;
+  expect(() => createConfiguredProject(db, legacy)).toThrow('format');
+  db.exec(
+    "CREATE TRIGGER fail_language BEFORE INSERT ON project_languages BEGIN SELECT RAISE(ABORT,'late failure'); END;",
+  );
+  expect(() => createConfiguredProject(db, creation)).toThrow('late failure');
+  for (const table of ['project', 'identifier_counters', 'edit_receipts', 'languages'])
+    expect(db.prepare('SELECT * FROM ' + table).all()).toEqual([]);
+});
+
+it('rejects stale project metadata after a code edit and preserves numbers on membership replay', () => {
+  const db = open();
+  createConfiguredProject(db, creation);
+  const { objectLanguages, workingLanguages, revision } = readMetadata(db, 'project', 'p');
+  const edit = (expectedRevision: number) =>
+    editMetadataBatch(db, [
+      {
+        kind: 'project',
+        input: checkMetadataUpdate(
+          {
+            id: 'p',
+            operationId: 'membership',
+            expectedRevision,
+            patch: {
+              title: 'Updated',
+              objectLanguages: [...objectLanguages, ...workingLanguages],
+              workingLanguages,
+              newLanguages: [],
+            },
+          },
+          true,
+        ),
+      },
+    ]);
+  const updated = db.transaction(() => writeProjectShortCode(db, 'p', revision, 'East'))();
+  expect(() => edit(revision)).toThrow('metadata revision conflict');
+  const frame = edit(updated);
+  createManuscript(db, { title: { und: 'First' }, mediaId: null }, 'directText');
+  for (const forward of [false, true]) {
+    db.transaction(() => replayMetadata(db, frame, forward))();
+    expect(readMetadata(db, 'project', 'p').objectLanguages).toHaveLength(forward ? 2 : 1);
+    expect(readNumberState(db)).toEqual({ shortCode: 'East', locked: true });
+  }
 });

@@ -1,3 +1,8 @@
+import {
+  hasIdentifierLedger,
+  initializeIdentifierCounters,
+  assertInitialNumbers,
+} from './projectIdentifiers';
 import { manuscriptSource } from './manuscriptSource';
 import type Database from 'better-sqlite3';
 import { checkConfiguredProject, checkConfiguredManuscript } from './operationContract';
@@ -20,6 +25,7 @@ export interface ConfiguredProjectInput extends CreationLanguages {
   projectId: string;
   /** Already authorized/canonicalized by the host; hashed only, never stored in the project. */
   authorizedTarget: string;
+  shortCode?: string;
   title: Record<string, string>;
   fieldValues: Record<string, unknown>;
 }
@@ -61,15 +67,20 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
   const input = checkConfiguredProject(raw);
   const { operationId, ...payload } = input;
   return db.transaction(() => {
+    if (hasIdentifierLedger(db) !== (input.shortCode !== undefined))
+      throw Error('short code does not match project format');
     const existing = getProjectIdentity(db);
     if (existing === null) {
       const now = new Date().toISOString();
-      db.prepare('INSERT INTO project (id,title_json,created_at,updated_at) VALUES (?,?,?,?)').run(
-        input.projectId,
-        JSON.stringify(input.title),
-        now,
-        now,
-      );
+      if (input.shortCode !== undefined) {
+        db.prepare(
+          'INSERT INTO project (id,title_json,short_code,created_at,updated_at) VALUES (?,?,?,?,?)',
+        ).run(input.projectId, JSON.stringify(input.title), input.shortCode, now, now);
+        initializeIdentifierCounters(db, input.shortCode);
+      } else
+        db.prepare(
+          'INSERT INTO project (id,title_json,created_at,updated_at) VALUES (?,?,?,?)',
+        ).run(input.projectId, JSON.stringify(input.title), now, now);
     }
     return withEditReceipt(
       db,
@@ -82,6 +93,7 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
         writeRequiredFieldValues(db, 'project', project.id, input.fieldValues);
         const lists = prepareCreationLanguages(db, input, [], true);
         insertProjectLanguages(db, project.id, lists);
+        if (input.shortCode !== undefined) assertInitialNumbers(db, input.shortCode);
         return {
           project,
           metadataRevision: revisionOf(db, 'project', project.id),

@@ -1,3 +1,4 @@
+import { hasIdentifierLedger, readNumberState } from './projectIdentifiers';
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import type Database from 'better-sqlite3';
@@ -22,6 +23,10 @@ export function ensureProjectIdentity(
   fieldValues?: Record<string, unknown>,
 ): ProjectIdentity {
   const existing = getProjectIdentity(db);
+  if (hasIdentifierLedger(db)) {
+    if (!existing) throw Error('numbered project identity is missing');
+    readNumberState(db);
+  }
   if (existing !== null) {
     if (fieldValues !== undefined) throw new Error('project is already initialized');
     return existing;

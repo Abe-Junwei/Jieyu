@@ -525,10 +525,13 @@ function creationEncoding(input: Record<string, unknown>): 1 {
 }
 export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
   const input = objectArg(raw);
+  if ('shortCode' in input && !inputChecks.isProjectShortCode(input.shortCode))
+    throw new Error('invalid project short code');
   knownKeys(input, [
     'encodingVersion',
     'projectId',
     'authorizedTarget',
+    'shortCode',
     'operationId',
     'title',
     'objectLanguages',
@@ -541,6 +544,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     encodingVersion: creationEncoding(input),
     projectId: configuredId(input.projectId, 'projectId'),
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
+    ...(inputChecks.isProjectShortCode(input.shortCode) ? { shortCode: input.shortCode } : {}),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
     ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),

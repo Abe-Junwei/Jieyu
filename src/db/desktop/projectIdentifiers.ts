@@ -1,3 +1,4 @@
+import * as inputChecks from './desktopInputChecks';
 import type Database from 'better-sqlite3';
 
 type Db = InstanceType<typeof Database>;
@@ -6,7 +7,7 @@ type Kind = (typeof kinds)[number];
 type Domain = 'asset' | 'manuscript';
 type MaterialNumber = { kind: Kind; serial: number; number: string };
 const isKind = (v: unknown): v is Kind => kinds.some((k) => k === v);
-const codeOk = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9]{1,16}$/.test(v);
+const codeOk = inputChecks.isProjectShortCode;
 const idOk = (v: unknown): v is string =>
   typeof v === 'string' && v.trim() !== '' && !v.includes('\0');
 const integer = (v: unknown, min: number): v is number =>
@@ -60,6 +61,55 @@ function state(db: Db) {
   }
   if (counters.size !== kinds.length) invalid();
   return { projectId: project.id, code: project.short_code, counters };
+}
+
+export function readNumberState(db: Db) {
+  const { code, counters } = state(db);
+  return { shortCode: code, locked: [...counters.values()].some((n) => n > 0) };
+}
+
+export function assertInitialNumbers(db: Db, shortCode: unknown) {
+  const current = readNumberState(db);
+  if (current.shortCode !== shortCode || current.locked) invalid();
+}
+
+export function initializeIdentifierCounters(db: Db, shortCode: string) {
+  if (!db.inTransaction) throw Error('creation transaction required');
+  const insert = db.prepare('INSERT INTO identifier_counters(kind,high_water) VALUES(?,0)');
+  for (const kind of kinds) insert.run(kind);
+  assertInitialNumbers(db, shortCode);
+}
+
+// Shared by the future edit command and history replay; the caller owns the transaction.
+export function writeProjectShortCode(
+  db: Db,
+  projectId: string,
+  expectedRevision: number,
+  shortCode: string,
+) {
+  if (!db.inTransaction) throw Error('short code transaction required');
+  if (
+    !codeOk(shortCode) ||
+    !integer(expectedRevision, 0) ||
+    expectedRevision >= Number.MAX_SAFE_INTEGER
+  )
+    invalid();
+  const before = state(db);
+  if (before.projectId !== projectId || [...before.counters.values()].some((n) => n !== 0))
+    invalid();
+  const result = db
+    .prepare(
+      `UPDATE project SET short_code=?,metadata_revision=metadata_revision+1,updated_at=?
+    WHERE id=? AND metadata_revision=? AND short_code<>?
+    AND NOT EXISTS(SELECT 1 FROM identifier_counters WHERE high_water>0)
+    RETURNING metadata_revision`,
+    )
+    .get(shortCode, new Date().toISOString(), projectId, expectedRevision, shortCode) as
+    { metadata_revision: number } | undefined;
+  if (result?.metadata_revision !== expectedRevision + 1)
+    throw Error('short code revision conflict or unchanged');
+  assertInitialNumbers(db, shortCode);
+  return result.metadata_revision;
 }
 
 // Receipt lookup and object creation must share this transaction with allocation.

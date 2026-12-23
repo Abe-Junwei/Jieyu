@@ -246,3 +246,11 @@ it('rejects an unregistered language before creating a project directory', () =>
     `${input.operationId}.json`,
   );
 });
+it('refuses a numbered request before claiming a format-53 target', () => {
+  const f = fixture();
+  expect(() => f.engine.create({ ...f.input, shortCode: 'Fn' }, f.authority)).toThrow(
+    'not enabled',
+  );
+  expect(fs.existsSync(f.input.authorizedTarget)).toBe(false);
+  expect(f.engine.create(f.input, f.authority)).toMatchObject({ state: 'committed' });
+});

@@ -8025,6 +8025,58 @@
       "count": 1,
       "cases": ["manuscripts.beginSourceAlignment|timed|desktop:call"]
     },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|commit:run": {
+      "count": 2,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|sql:prepare:375900ed37d0": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:initializeIdentifierCounters": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:assertInitialNumbers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIdentifiers.ts#initializeIdentifierCounters.insert|sql:prepare:ec9a2182e7c0": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIdentifiers.ts#initializeIdentifierCounters|commit:run": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIdentifiers.ts#writeProjectShortCode.result|sql:prepare:f27cb8979669": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIdentity.ts#ensureProjectIdentity|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/projectIdentity.ts#ensureProjectIdentity|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:assertInitialNumbers": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
     "src/db/desktop/projectIdentifiers.ts#reserveMaterialNumber.serial|sql:prepare:616dc0daabea": {
       "count": 1,
       "cases": [
