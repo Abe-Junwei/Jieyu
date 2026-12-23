@@ -85,6 +85,7 @@ CREATE INDEX project_assets_folder ON project_assets(folder_id,deleted_at,id);
 建议新增 `projectFolderRead.ts`、`projectFolders.ts`、`projectFolderHistory.ts`，入口由 client、operationContract、desktopCall 显式列入，控制器 `pages/useDesktopFolderController.ts` 管理统一路径与项目类型筛选。表名及字段由静态分支选择，进程外只传 ID 和枚举。
 
 - `folders.browse({parentId,projectType,query,scope,sort,cursor})` 返回 `{breadcrumbs,children,items,nextCursor}`。projectType 默认为 all，可选 manuscripts、assets、folders 或具体资料类型。普通浏览保留子目录入口，文件夹筛选只显示目录。全部模式合并两类轻量行后统一排序分页，不能各截一页再拼接。空查询按 parent_id IS ? 和 folder_id IS ? 查当前层，目录在前，材料只取 deleted_at IS NULL。路径栏上行访问按 ID 去重，遇断链或循环报告完整性失败，不显示伪造根。
+- 网格文件夹摘要按页内目录 ID 批量聚合，返回直接可见的活跃子目录数、各类材料数和最近修改材料的可读名及时间。应用访问范围，独立于当前筛选与本页条数，不展开后代。最近项沿用材料时间排序口径，同值按类型与稳定 ID 决定，未知时间不伪造。区分空、仅含子目录、时间未知、读取失败。避免逐卡查询。新建、编辑、移动、回收、恢复及历史回放后刷新受影响的摘要，覆盖移出和移入两端。
 - 非空查询初始 project，显式 subtree 含当前目录和所有后代。以当前目录为种子按 parent_id 做递归 UNION，根直接取全项目。搜索返回符合项目类型的匹配项（全部和文件夹可命中目录）和各自父路径。按现有多语标题或资料名称 trim、NFKC、toLocaleLowerCase 匹配，编号仅在 b 已支持时加入。范围先用索引缩小，不能先截一页再搜索。沿用材料排序，目录按本地化名称再按 ID 排，同值稳定。先读轻量 ID、名称与排序键，页面范围内批取详情及祖先并按目录 ID 缓存，避免每行全库扫描。
 - 按键集分页，分区为目录、混排材料。游标携带分区、末行排序键和稳定 ID，绑定项目、会话、目录、项目类型、范围、搜索词、语言、排序及方向。升序比较 (key,kind,id) > (?,?,?)，降序反向，空值显式分桶。目录按名称，编号按 (kind,serial,id) 数值顺序。查询与续页使用相同排序规则，局部化键不可用显示字符串的默认二进制序代替。不得每页对全量有序 ID 求摘要。用 EXPLAIN QUERY PLAN 验证匹配索引；键集本身不保证数据库无需排序。
 - 静态结果集可无重漏翻页。跨页改名、移动、插入、删除可能跨越边界。仅相关写入或回放使对应视图失效，记录可见锚点 ID，重读其新排序键并向两侧补页。锚点消失时优先按旧边界取邻项，无邻项才回首屏。切换查询条件重置游标。以查询代次丢弃迟到响应，不维持跨操作事务。首屏、翻页、搜索及 1 万对象冷暖耗时仍需验证。
