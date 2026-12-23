@@ -279,7 +279,12 @@ export async function clipLayer(page: Page, sessionId: string): Promise<{ layerI
   return { layerId: layer.id };
 }
 
-export async function waitForAudio(page: Page, audio = page.locator('audio')): Promise<void> {
+// Video sync uses the same native playback clock for WAV and video sources.
+export function transcriptionMedia(page: Page) {
+  return page.locator('audio, video[data-testid="desktop-sync-video"]');
+}
+
+export async function waitForAudio(page: Page, audio = transcriptionMedia(page)): Promise<void> {
   const audioState = await audio.evaluate((element) => {
     const media = element as HTMLMediaElement;
     if (media.readyState >= 1) return media.error?.code ?? 0;
