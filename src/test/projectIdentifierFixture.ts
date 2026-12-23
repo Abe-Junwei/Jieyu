@@ -1,22 +1,13 @@
+import { identifierSchema } from './identifierSchema';
 import Database from 'better-sqlite3';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach } from 'vitest';
 import { DESKTOP_PROJECT_SCHEMA_SQL } from '../db/desktop/schema';
 import { initializeIdentifierCounters } from '../db/desktop/projectIdentifiers';
 
-// Only synthetic databases use the candidate DDL until creation/import activate together.
-const spec = readFileSync('docs/execution/specs/desktop-fieldwork-identifiers/design.md', 'utf8');
-const [columns, guards] = Array.from(spec.matchAll(/^```sql\n([\s\S]*?)^```/gm), (m) =>
-  m[1]!.trim(),
-);
-let ddl = DESKTOP_PROJECT_SCHEMA_SQL;
-for (const block of columns!.split('\n\n')) {
-  const [name, ...fields] = block.split('\n');
-  const marker = 'CREATE TABLE ' + name!.slice(3) + ' (';
-  ddl = ddl.replace(marker, marker + fields.join('\n') + ',');
-}
+const ddl = identifierSchema(DESKTOP_PROJECT_SCHEMA_SQL);
 export type Db = InstanceType<typeof Database>;
 export const dbs = new Set<Db>();
 export const roots: string[] = [];
@@ -29,7 +20,7 @@ export function open(file = ':memory:', existing = false) {
   const d = new Database(file, { fileMustExist: existing });
   dbs.add(d);
   d.pragma('foreign_keys=ON');
-  if (!existing) d.exec(ddl + guards);
+  if (!existing) d.exec(ddl);
   return d;
 }
 export function project(d: Db) {

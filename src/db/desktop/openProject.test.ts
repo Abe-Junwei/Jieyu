@@ -1,3 +1,6 @@
+import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
+import { identifierSchema } from '../../test/identifierSchema';
+import { exportDesktopJyt } from './projectExchange';
 import { spawn } from 'node:child_process';
 import {
   existsSync,
@@ -161,6 +164,50 @@ describe('openProject', () => {
     next.close();
     expect(readdirSync(dir).includes(PROJECT_LOCK_NAME)).toBe(false);
   });
+
+  it('permits an empty numbered staging schema but refuses identity-free data', () => {
+    const dir = folder();
+    const schema = identifierSchema(DESKTOP_PROJECT_SCHEMA_SQL);
+    openProject(dir, schema).close();
+    const staged = openProject(dir, schema);
+    try {
+      staged.db.exec(
+        "INSERT INTO media(id,relpath,sha256,filename,duration,created_at) VALUES('m1','a.wav','aa','a.wav',1,'t')",
+      );
+    } finally {
+      staged.close();
+    }
+    expect(() => openProject(dir, schema)).toThrow('numbered project identity is missing');
+  });
+
+  it.each([false, true])(
+    'rejects missing number pools before rewriting the source, hot journal %s',
+    async (hot) => {
+      const dir = folder();
+      const schema = identifierSchema(DESKTOP_PROJECT_SCHEMA_SQL);
+      const created = openProject(dir, schema);
+      const db = created.db;
+      try {
+        db.exec(`INSERT INTO project(id,title_json,short_code,created_at,updated_at) VALUES('p','{"und":"Example"}','Ex','t','t');
+        INSERT INTO media(id,relpath,sha256,filename,duration,created_at) VALUES('m1','a.wav','aa','a.wav',1,'t');`);
+        db.exec("INSERT INTO identifier_counters VALUES ('doc',0),('vid',0),('img',0),('aud',0)");
+        expect(() => exportDesktopJyt(db)).toThrow('invalid material identifier');
+      } finally {
+        created.close();
+      }
+      const file = join(dir, 'project.sqlite');
+      if (hot) await killDuringTransaction(file, 'm1');
+      const old = readFileSync(file);
+      const journal = hot ? readFileSync(file + '-journal') : null;
+      expect(() => openProject(dir, schema)).toThrow('invalid material identifier');
+      expect(readFileSync(file).equals(old)).toBe(true);
+      if (journal) expect(readFileSync(file + '-journal').equals(journal)).toBe(true);
+      expect(
+        readdirSync(dir).some((name) => name.includes('recover') || name === PROJECT_LOCK_NAME),
+      ).toBe(false);
+    },
+    45000,
+  );
 
   it('reopens a library whose writer died inside a transaction', async () => {
     const dir = folder();

@@ -3159,6 +3159,50 @@
       "count": 2,
       "cases": ["units.merge|pair|desktop:call"]
     },
+    "src/db/desktop/openProject.ts#checkExistingNumbers|sql:prepare:32714c8a8782": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#verifyProjectDatabase|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#verifyProjectDatabase|domain-call:assertIdentifierIntegrity": {
+      "count": 1,
+      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#checkExistingNumbers|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#checkExistingNumbers|domain-call:assertIdentifierIntegrity": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertIdentifierIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot.sensitive|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
     "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertConversionIntegrity": {
       "count": 1,
       "cases": [

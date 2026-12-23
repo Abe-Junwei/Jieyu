@@ -1,3 +1,5 @@
+import { assertIdentifierIntegrity, hasIdentifierLedger } from './projectIdentifiers';
+import { readAssetSensitivity } from './projectAssetSensitivity';
 import { assertConversionIntegrity } from './conversionSource';
 import {
   analysisGraphFingerprint,
@@ -242,6 +244,7 @@ function removeSpeakerFields(fields: Row): boolean {
 
 // A video manuscript package carries its annotations and the catalog rows they need.
 const VIDEO_MANUSCRIPT_TABLES = new Set([
+  'identifier_counters',
   'project',
   'project_languages',
   'media',
@@ -366,6 +369,8 @@ export function videoExchangeReviewKey(db: SqliteDatabase, manuscriptId: string)
   return createHash('sha256')
     .update(
       JSON.stringify([
+        tables.project?.[0]?.short_code,
+        tables.identifier_counters,
         tables.manuscripts,
         tables.project_assets,
         tables.units,
@@ -425,7 +430,7 @@ export function exportDesktopVideoManuscript(
 export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: string): boolean {
   try {
     const parsed = readPackage(bytes);
-    if (parsed.kind !== 'jym') return false;
+    if (parsed.kind !== 'jym' || parsed.selected) return false;
     if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
       return false;
     assertCurrentProjectPayload(parsed.tables, parsed);
@@ -448,8 +453,13 @@ export function importDesktopJyt(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jyt');
 }
 
-export function importDesktopJym(folder: string, bytes: Uint8Array): void {
-  installPackage(folder, bytes, 'jym');
+type BackupRequirement = { expectedProjectId?: string };
+export function importDesktopJym(
+  folder: string,
+  bytes: Uint8Array,
+  backup?: BackupRequirement,
+): void {
+  installPackage(folder, bytes, 'jym', backup);
 }
 
 export function openDesktopManuscriptPackage(folder: string, file: string): void {
@@ -462,15 +472,26 @@ export function openDesktopManuscriptPackage(folder: string, file: string): void
   installPackage(folder, readFileSync(file), extension === '.jyt' ? 'jyt' : 'jym');
 }
 
-function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jym'): void {
+function installPackage(
+  folder: string,
+  bytes: Uint8Array,
+  expected: 'jyt' | 'jym',
+  backup?: BackupRequirement,
+): void {
   const parsed = readPackage(bytes);
   if (parsed.kind !== expected) throw new Error('desktop package is unreadable');
+  if (
+    backup &&
+    (parsed.selected ||
+      (backup.expectedProjectId !== undefined &&
+        parsed.tables.project?.[0]?.id !== backup.expectedProjectId))
+  )
+    throw Error('backup identity changed');
   if (existsSync(folder) && readdirSync(folder).length > 0) {
     throw new Error('import destination is not empty');
   }
-  // Validate track-dependent bindings before creating media directories or publishing files.
-  if (parsed.tables.fieldwork_asset_languages?.some((row) => row.orthography_id !== null) === true)
-    assertCurrentProjectPayload(parsed.tables, parsed);
+  // Validate the complete payload before creating the target or publishing any originals.
+  assertCurrentProjectPayload(parsed.tables, parsed);
   const target = path.join(folder, 'project.sqlite');
   const files =
     expected === 'jym'
@@ -548,7 +569,12 @@ function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Ro
       });
       continue;
     }
-    if (typeof row.kind !== 'string' || !EXCHANGE_ASSET_RECEIPTS.has(row.kind)) continue;
+    if (
+      tables.identifier_counters ||
+      typeof row.kind !== 'string' ||
+      !EXCHANGE_ASSET_RECEIPTS.has(row.kind)
+    )
+      continue;
     const result: unknown = JSON.parse(String(row.result_json));
     if (!isRecord(result) || !isRecord(result.asset) || typeof result.asset.id !== 'string')
       continue;
@@ -564,6 +590,7 @@ function snapshot(
   db: SqliteDatabase,
   purpose: 'exchange' | 'backup' | 'video' = 'exchange',
 ): Record<string, Row[]> {
+  if (hasIdentifierLedger(db)) assertIdentifierIntegrity(db);
   assertProjectAssetIntegrity(db);
   assertPeopleIntegrity(db);
   assertConversionIntegrity(db);
@@ -573,7 +600,43 @@ function snapshot(
     tables[name] =
       name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
   }
-  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(db, tables);
+  if (purpose === 'exchange') {
+    tables.edit_receipts = exchangeReceipts(db, tables);
+    if (tables.identifier_origins) {
+      // No authority to disclose external, missing, retired or protected originals.
+      const sensitive = readAssetSensitivity(db);
+      const assets = new Set(
+        tables
+          .project_assets!.filter(
+            (row) => row.deleted_at === null && !sensitive.has(String(row.id)),
+          )
+          .map((row) => row.id),
+      );
+      const restrictedAlignments = new Set(
+        tables
+          .manuscript_source_alignments!.filter(
+            (row) => row.original_asset_id !== null && !assets.has(row.original_asset_id),
+          )
+          .map((row) => row.manuscript_id),
+      );
+      const manuscripts = new Set(
+        tables
+          .manuscripts!.filter(
+            (row) =>
+              row.deleted_at === null &&
+              !restrictedAlignments.has(row.id) &&
+              (row.asset_id === null || assets.has(row.asset_id)),
+          )
+          .map((row) => row.id),
+      );
+      tables.identifier_origins = tables.identifier_origins.filter(
+        (row) =>
+          row.relation === 'derived' &&
+          (row.asset_id === null ? manuscripts.has(row.manuscript_id) : assets.has(row.asset_id)) &&
+          (row.source_domain === 'asset' ? assets : manuscripts).has(row.source_object_id),
+      );
+    }
+  }
   if (purpose !== 'backup') {
     for (const row of tables.manuscripts!)
       Object.assign(row, { direct_text: 0, cloud_processing: 'unknown' });
@@ -662,6 +725,16 @@ function filterManuscripts(
 }
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
+  if (name === 'identifier_counters') return true;
+  if (name === 'identifier_origins')
+    return (
+      (row.asset_id === null
+        ? scope.wanted.has(String(row.manuscript_id))
+        : scope.assetIds.has(String(row.asset_id))) &&
+      (row.source_domain === 'asset' ? scope.assetIds : scope.wanted).has(
+        String(row.source_object_id),
+      )
+    );
   if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
   if (name === 'fieldwork_metadata') return scope.assetIds.has(String(row.asset_id));
   if (name === 'fieldwork_asset_languages') return scope.assetIds.has(String(row.asset_id));
@@ -745,7 +818,12 @@ function pack(
     manuscripts: manuscriptIds,
     created: new Date().toISOString(),
   };
-  const payload = { payload: 'desktop-sqlite', userVersion: DESKTOP_PROJECT_USER_VERSION, tables };
+  const payload = {
+    payload: 'desktop-sqlite',
+    userVersion: DESKTOP_PROJECT_USER_VERSION,
+    tables,
+    ...(tables.identifier_counters ? { selection: manuscriptIds !== null } : {}),
+  };
   const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
     [MIME_PATH]: [strToU8(kind === 'jyt' ? JYT_MIMETYPE : JYM_MIMETYPE), { level: 0 }],
     [MANIFEST_PATH]: strToU8(JSON.stringify(manifest)),
@@ -764,7 +842,29 @@ function pack(
   return zipped;
 }
 
+function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected: unknown) {
+  const scoped = ids !== null;
+  if (tables.identifier_counters && selected !== scoped)
+    throw Error('desktop package selection is invalid');
+  if (!scoped) return false;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length !== tables.manuscripts?.length ||
+    ids.some((id) => typeof id !== 'string' || id.trim() === '')
+  )
+    throw Error('desktop package selection is invalid');
+  const remaining = new Set<unknown>(ids);
+  if (
+    remaining.size !== ids.length ||
+    tables.manuscripts.some((row) => row.deleted_at !== null || !remaining.delete(row.id))
+  )
+    throw Error('desktop package selection is invalid');
+  return true;
+}
+
 function readPackage(bytes: Uint8Array): {
+  selected: boolean;
   kind: 'jyt' | 'jym';
   tables: Record<string, Row[]>;
   media: Map<string, Uint8Array>;
@@ -849,6 +949,7 @@ function readPackage(bytes: Uint8Array): {
     }
     tables[name] = rows;
   }
+  const selected = checkedSelection(manifest.manuscripts, tables, data.selection);
   const { files: videoProxies, recovered } = restoreBackupVideoProxies(
     tables,
     media,
@@ -869,7 +970,7 @@ function readPackage(bytes: Uint8Array): {
     }
     if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
-  return { kind, tables, media, attachments, sources, videoProxies };
+  return { kind, tables, media, attachments, sources, videoProxies, selected };
 }
 
 function checkAttachmentBytes(rows: Row[], files: Map<string, Uint8Array>): void {

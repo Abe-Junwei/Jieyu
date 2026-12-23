@@ -1,3 +1,4 @@
+import { hasIdentifierLedger, assertIdentifierIntegrity } from './projectIdentifiers';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import {
@@ -294,6 +295,7 @@ function verifyProjectDatabase<T>(
     if (!identity || identity.id !== expected.projectId) {
       throw new Error('backup project identity mismatch');
     }
+    if (hasIdentifierLedger(verifyDb)) assertIdentifierIntegrity(verifyDb);
     return inspect?.(verifyDb);
   } finally {
     verifyDb.close();

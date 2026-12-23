@@ -133,29 +133,20 @@ function probe(root, db) {
   assert.equal(video.project_folders.length, 0);
   assert.equal(video.manuscripts[0].folder_id, 'keep');
   assert.equal(one.project_assets.length, 0);
-  assert.equal(one.identifier_origins.length, 2);
-  assert.equal(video.identifier_counters.length, 0);
+  assert.equal(one.identifier_origins.length, 0);
+  assert.equal(full.identifier_origins.length, 1);
+  assert.deepEqual(video.identifier_counters, full.identifier_counters);
   assert.equal(video.identifier_origins.length, 0);
   const broken = create();
   try {
-    assert.throws(() => insertProjectPayload(broken, video), /doc serial exceeds counter/);
+    assert.throws(() => insertProjectPayload(broken, video), /references are invalid/);
     assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
-    for (const t of [one, { ...video, identifier_counters: full.identifier_counters }]) {
-      assert.throws(
-        () => insertProjectPayload(broken, t),
-        t === one ? /invalid material identifier/ : /references are invalid/,
-      );
-      assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
-    }
   } finally {
     broken.close();
   }
-  console.log('Baseline projection conflicts reproduced and rolled back');
+  console.log('B projection verified, isolated C folder conflict rolled back');
   // Change only the in-memory selected payloads. Neither exporter nor schema on disk changes.
   for (const t of [one, video]) {
-    t.identifier_counters = full.identifier_counters;
-    t.identifier_origins =
-      t === one ? t.identifier_origins.filter((r) => r.manuscript_id === 'm') : [];
     t.project_folders = [];
     for (const r of [...t.manuscripts, ...t.project_assets])
       Object.assign(r, { folder_id: null, location_revision: 1 });
@@ -188,11 +179,17 @@ function probe(root, db) {
   }
   console.log('Missing / low counters: 4 restore attempts rolled back');
   full.project_folders.reverse();
-  verify(root, 'full-jyt', full, false, 2);
-  verify(root, 'selected-jyt', one, true, 1);
+  verify(root, 'full-jyt', full, false, 1);
+  verify(root, 'selected-jyt', one, true, 0);
   verify(root, 'video-annotations-jyt', video, true, 0);
   for (const purpose of ['exchange', 'backup']) {
-    verify(root, purpose + '-jym', unpack(exportDesktopJym(db, root, purpose), 'jym'), false, 2);
+    verify(
+      root,
+      purpose + '-jym',
+      unpack(exportDesktopJym(db, root, purpose), 'jym'),
+      false,
+      purpose === 'backup' ? 2 : 1,
+    );
   }
 }
 const root = mkdtempSync(join(tmpdir(), 'jieyu-1d6bc-payload-'));

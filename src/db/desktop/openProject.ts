@@ -1,3 +1,4 @@
+import { assertIdentifierIntegrity, hasIdentifierLedger } from './projectIdentifiers';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
 import { assertAssetOrthographies } from './assetOrthography';
@@ -252,6 +253,22 @@ function assertDatabaseInsideFolder(folder: string, target: string): void {
   }
 }
 
+// A newly created staging database has no identity and no reserved numbers yet.
+function checkExistingNumbers(db: SqliteDatabase) {
+  if (!hasIdentifierLedger(db)) return;
+  if (db.prepare('SELECT 1 FROM project LIMIT 1').get() === undefined) {
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+      .all() as { name: string }[];
+    for (const { name } of tables) {
+      if (db.prepare(`SELECT 1 FROM "${name.replaceAll('"', '""')}" LIMIT 1`).get() !== undefined)
+        throw Error('numbered project identity is missing');
+    }
+    return;
+  }
+  assertIdentifierIntegrity(db);
+}
+
 function assertExistingProject(file: string, schemaSql: string, business = false): void {
   assertProjectHeader(file);
   if (journalIsHot(file)) {
@@ -268,6 +285,7 @@ function assertExistingProject(file: string, schemaSql: string, business = false
       assertAssetOrthographies(db);
       assertBridgeIntegrity(db);
       assertConversionIntegrity(db);
+      checkExistingNumbers(db);
     }
   } finally {
     db.close();
@@ -304,6 +322,7 @@ function assertRecoverableSchema(file: string, schemaSql: string, business: bool
         assertAssetOrthographies(db);
         assertBridgeIntegrity(db);
         assertConversionIntegrity(db);
+        checkExistingNumbers(db);
       }
     } finally {
       db.close();
