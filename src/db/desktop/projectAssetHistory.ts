@@ -189,6 +189,20 @@ export function replayAssetChange(
     (target.links.length > 0 || assetFileUsed(db, assetFileOf(target.asset)))
   )
     throw new Error('asset undo is stale');
+  // Project history can predate a manuscript created in its own history scope.
+  if (
+    target &&
+    current?.asset.media_id != null &&
+    (current.asset.media_id !== target.asset.media_id ||
+      current.asset.media_qualification_status !== target.asset.media_qualification_status) &&
+    db
+      .prepare(
+        `SELECT 1 FROM manuscripts WHERE asset_id=?
+      UNION ALL SELECT 1 FROM manuscript_source_alignments WHERE original_asset_id=? LIMIT 1`,
+      )
+      .get(undo.id, undo.id) !== undefined
+  )
+    throw new Error('asset undo is stale');
   if (!target && current && assetFileUsed(db, assetFileOf(current.asset)))
     throw new Error('asset undo is stale');
   db.prepare('DELETE FROM project_asset_links WHERE asset_id=?').run(undo.id);

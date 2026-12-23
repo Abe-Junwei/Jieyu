@@ -47,7 +47,7 @@ import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
-import { listProjectAssets } from './projectAssets';
+import { getProjectAsset, listProjectAssets } from './projectAssets';
 import {
   patchProjectAsset,
   linkProjectAsset,
@@ -3344,6 +3344,16 @@ export async function callDesktopSessionWithVerifiedFiles(
       audioTargets.add(target);
     }
   };
+  const replaySource = (id: string, target?: string | null) => {
+    // Silent sources have a verified video duration but no audio stream. The
+    // common digest check below still runs for every restored source.
+    if (
+      target != null &&
+      getProjectAsset(db, target).asset.media_qualification_status === 'ready-video-only'
+    )
+      ids.push(target);
+    else sourceIds(id, target);
+  };
   const replayProofs = proofReplayFiles();
   const verifyStep = (
     frame: import('./sessionHistory').HistoryFrame | undefined,
@@ -3363,14 +3373,14 @@ export async function callDesktopSessionWithVerifiedFiles(
     if (!undo && frame?.edit.kind === 'projectAsset' && frame.edit.undo.registration)
       registrations.push(frame.edit.undo.registration.media);
     if (frame?.edit.kind === 'attachMedia')
-      sourceIds(
+      replaySource(
         frame.edit.undo.manuscriptId,
         undo ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
       );
     if (frame?.edit.kind === 'detachMedia' && undo)
-      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+      replaySource(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
     if (frame?.edit.kind === 'sourceAlignmentComplete')
-      sourceIds(
+      replaySource(
         frame.edit.undo.manuscriptId,
         undo ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
       );

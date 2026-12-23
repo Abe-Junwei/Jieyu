@@ -3315,22 +3315,22 @@
     ]
   },
   {
-    "scope": "video-layout",
-    "spec": "tests/e2e-desktop/video-sync.spec.ts",
-    "capturedAt": "2026-12-22T05:30:01.417Z",
+    "scope": "video-frame-edges",
+    "spec": "tests/e2e-desktop/video-frame-stepping.spec.ts",
+    "capturedAt": "2026-12-23T02:39:43.132Z",
     "light": {
-      "image": "dbc84619cca63589",
-      "focused": 2
+      "image": "faacb4f7adff1809",
+      "focused": 4
     },
     "dark": {
-      "image": "508d8e233f95bb8b",
-      "focused": 2
+      "image": "00f3428708a07684",
+      "focused": 4
     },
     "files": {
-      "src/styles/pages/desktop-video-workspace.css": "580b9ce571fb82bd"
+      "src/styles/pages/desktop-video-workspace.css": "d248cd96eac14197"
     },
-    "keyboard": "视频布局、返回与播放按钮支持键盘焦点。",
-    "error": "调整视口不更改媒体源和时间。",
+    "keyboard": "亮暗主题逐项验证四个控件的焦点。按 Enter 把当前帧设为句段起点，再撤销读回。",
+    "error": "零时长、越过相邻句段及首尾越界时禁用对应操作。暂停在 250 毫秒隐藏并重显画面，保留帧时间。",
     "exceptions": {
       "f488ceeb38e8fca8": "代理视频操作随公共紧凑尺寸调整，保留原有视频工具栏对比度。"
     }

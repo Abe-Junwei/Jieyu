@@ -3627,6 +3627,14 @@
         "assets.import|standalone|desktop:call"
       ]
     },
+    "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles.replaySource|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "history.jump|multiple|desktop:call"
+      ]
+    },
     "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles.replayProofs|domain-call:proofReplayFiles": {
       "count": 1,
       "cases": ["history.redo|redo|desktop:call", "history.jump|multiple|desktop:call"]

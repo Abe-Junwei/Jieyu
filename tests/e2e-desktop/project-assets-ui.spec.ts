@@ -1,3 +1,4 @@
+import { silentVideo } from './video-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { fieldwork } from './fieldwork-flags';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -825,7 +826,7 @@ test('project assets filters and plays an imported silent video after reopening'
     await expect(dialog.locator('.dialog-footer')).toHaveCSS('border-top-width', '1px');
     await expect(
       dialog.getByRole('button', { name: 'Create manuscript from this asset…' }),
-    ).toHaveCount(process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED === 'true' ? 1 : 0);
+    ).toHaveCount(silentVideo ? 1 : 0);
     await video.evaluate((element: HTMLVideoElement) => {
       element.muted = true;
       return element.play();
@@ -850,7 +851,7 @@ test('project assets filters and plays an imported silent video after reopening'
 
 test('silent video transcript saves and reopens from both creation entries', async () => {
   test.skip(
-    process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED !== 'true' ||
+    !silentVideo ||
       process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
     'requires video annotation and the project home harness',
   );
