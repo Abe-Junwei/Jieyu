@@ -3,7 +3,7 @@ title: ELAR 专用输出 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-archive-elar-spec
 ---
 
@@ -20,7 +20,7 @@ source_of_truth: desktop-fieldwork-archive-elar-spec
 研究者在真实桌面项目完成本片操作，结果可重开读回或在输出目录独立验证。
 
 - [ ] 本片交付 ELAR 名称／bundle 分组／元数据及提交材料适配，不以通用清单或差距报告代替。
-- [ ] 以实际取得的当前馆方规则／模板为准，保留内部编号到目标名映射，原身份不改。
+- [ ] 以实际取得的当前馆方规则／模板为准，保留内部 ID 到目标名映射，原身份不改。
 - [ ] 未能验证的规则明确未就绪，历史小写与 bundle 示例不自动当作最新准入。
 
 ## 代码与依赖

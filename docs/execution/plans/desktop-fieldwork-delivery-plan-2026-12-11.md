@@ -3,11 +3,13 @@ title: 资料组织与存档代码核查及规格归属索引
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 source_of_truth: execution-plan
 ---
 
 # 资料组织与存档代码核查及规格归属索引
+
+> 2026-12-23 更新：涉及材料短码、强制编号及其界面、交换和验证的内容仅供追溯。当前以 [ADR-0205](../../adr/0205-desktop-file-naming.md) 和 [1d-6b 规格](../specs/desktop-fieldwork-identifiers/requirements.md) 为准。
 
 用户已确认按这些轮次的整套范围收敛规划，核对代码复用与缺口，拆交付规格和验证顺序。包括目录／批量整理／导入／生命周期、编号、元数据字段及面板重设计、成果导出四格式、三馆适配、资料检查恢复和交换备份衔接。本轮只做源码核查和规格拆分，没有授权产品实施或修改 Pixso。无旧项目、无历史兼容迁移需求；仍须验证新合同下项目之间的交换及本功能产生的备份恢复。
 

@@ -3,7 +3,7 @@ title: 成果范围映射与安全发布 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-export-common-spec
 ---
 
@@ -23,7 +23,7 @@ source_of_truth: desktop-fieldwork-export-common-spec
 
 - [ ] 选目录及后代全部文稿／资料，不受筛选影响；补目录外依赖，目录内用原位置，目录外放关联资料。
 - [ ] 同对象一次输出，多稿共用；同字节不同资料保留独立身份名称与声明。
-- [ ] 普通名为编号＋标题，保留中文，自动替换非法字符／截短标题，保留编号与扩展；预览全量名称及原名映射。
+- [ ] 以当前文件名为基础，保留中文和扩展名，处理非法字符、过长与重名；预览项目名称到输出名称的映射。
 - [ ] 按本阶段确认的发布范围排除证明、身份对应信息及禁止或未确认共享项，列出原因，不能安全排除则阻止输出；缺文件默认阻止，显式确认才输出不完整成果及报告。
 - [ ] 每次新目录，冲突建议名由用户确认，不覆盖已有成果；README／资料声明／身份路径映射与校验清单，不成为完整备份。
 

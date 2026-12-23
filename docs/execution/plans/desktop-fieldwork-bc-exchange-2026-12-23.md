@@ -9,6 +9,8 @@ source_of_truth: execution-plan
 
 # 1d-6b／c 编号与目录的交换、备份和恢复设计
 
+> 2026-12-23 更新：涉及材料短码、强制编号及其界面、交换和验证的内容仅供追溯。当前以 [ADR-0205](../../adr/0205-desktop-file-naming.md) 和 [1d-6b 规格](../specs/desktop-fieldwork-identifiers/requirements.md) 为准。
+
 [编号](../specs/desktop-fieldwork-identifiers/design.md)和[目录](../specs/desktop-fieldwork-folders/design.md)的分阶段验证记录。基线 `07ce58681`，开发格式 53，包外层版本 3。按[路线图](解语-主路线图-master-roadmap-2026-06-01.md)分别落实对应增量，本文不要求合片，不预占版本。第 1–6 节记录开工前设计和早期探针。编号接入见第 7 节，目录仍限隔离验证。以下路径默认相对 [src/db/desktop](../../../src/db/desktop)。
 
 **首要风险**　把新表加入 schema 后，普通单稿会默认放行未识别的目录和资料来源，视频单稿则会清掉必要的计数器和目录行。两条路径均已在合成库复现。编号片和目录片各自需要同时处理两种投影，再进行本片技术验收。

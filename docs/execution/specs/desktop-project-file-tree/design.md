@@ -47,7 +47,7 @@ P0 无页面改动。本轮已读取 DESIGN.md、tokens 与 Pixso 文件 va44BZL
 
 审查与开发基线均为远端 main 的 `07ce58681`，开发格式 53。使用独立工作树和合成数据。实施未获批，未改生产 DDL、开关、格式或既有项目。原 a／f 前置探针不计入本轮。准备阶段结束时将本节证据转入对应生产规格，再按 ADR-0051 结束本目录。
 
-- [b 编号提案与调用链](../desktop-fieldwork-identifiers/design.md)和[c 目录提案与调用链](../desktop-fieldwork-folders/design.md)的架构方向已登记 ADR-0201、0202。两片可分别开发，按实际 DDL 串行登记版本和集成。建议 b 先集成。c 只以稳定对象 ID 引用材料，不以编号作键。c 后接目录生命周期 d，b＋c 后接整目录导入 e，跨项目合并留 g。
+- [b 文件命名设计](../desktop-fieldwork-identifiers/design.md)和[c 目录提案与调用链](../desktop-fieldwork-folders/design.md)的架构方向已登记 ADR-0205、0202。两片可分别开发，按实际 DDL 串行登记版本和集成。建议 b 先集成。c 只以稳定对象 ID 引用材料，不以编号作键。c 后接目录生命周期 d，b＋c 后接整目录导入 e，跨项目合并留 g。
 - [交换与备份附件](../../plans/desktop-fieldwork-bc-exchange-2026-12-23.md)区分整库、普通选稿和视频分支。包内是否裁切由范围决定。单稿原始目录路径和未选资料不应外发，目标落当前目录或根，复用不移动。完整备份保留目录、计数和来源。
 - [候选界面与状态](../../plans/desktop-fieldwork-bc-ui-2026-12-23.md)覆盖两片公共入口，依据现有项目内容区和双视图。不改变项目侧栏、文稿与资料分签，也不新增文件系统操作。
 
@@ -67,6 +67,8 @@ P0 无页面改动。本轮已读取 DESIGN.md、tokens 与 Pixso 文件 va44BZL
 该脚本只实现针对反例的最小操作，未替代完整生产合同。特别是探针用简化摘要和当前行检查，不能作为产品会话授权或历史引擎。以下仅说明未修改的基线测试状态，不验证 b 或 c 设计。主线另运行 15 文件 147 项 Vitest 通过，覆盖交换附件列出的 11 文件及 projectAssets、projectOverview、projectAssetImport、editReceipts。类型检查通过。桌面结果见界面记录。
 
 ### 集中评审结论
+
+> 以下为旧方案记录。材料编号、短码及其交换规则由 [ADR-0205](../../../adr/0205-desktop-file-naming.md) 取代，旧批准不延续至新实现。
 
 2026-12-23，D1 按第二轮 A 根据名称建议短码，无固定默认值。D2 正式证明统一发号，D3 采用 NFC、区分大小写及逻辑名称规则。D4 所有选稿保留原短码及五类上限，含视频，预览说明披露。D5 确认编号、目录和界面方向。见 [ADR-0201](../../../adr/0201-desktop-readable-numbers.md) 和 [ADR-0202](../../../adr/0202-desktop-logical-folders.md)。后续[大型产品调研及增量探针](../../plans/desktop-bc-practices-2026-12-23.md)中的实现建议仍待验证。该轮仅确认方向。开工前修订完成后另获 b 启动授权。
 

@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-22
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -66,7 +66,7 @@ depends_on:
 
 ## 成熟度与证据
 
-当前 1d-6f 已定稿项目信息页，其余四组已确认采用。产品决定与 [a 字段表](../desktop-fieldwork-metadata-model/design.md)一致，a1 技术合同已接受为 [ADR-0178](../../../adr/0178-fieldwork-single-item-metadata-and-lifecycle.md)，接口及 DDL 详见 a 规格与技术附件；f2 精稿已定稿，a2 生产格式尚未冻结。依赖 a，编号区域联调依赖 b，不依赖 c／d／e。
+当前 1d-6f 已定稿项目信息页，其余四组已确认采用。产品决定与 [a 字段表](../desktop-fieldwork-metadata-model/design.md)一致，a1 技术合同已接受为 [ADR-0178](../../../adr/0178-fieldwork-single-item-metadata-and-lifecycle.md)，接口及 DDL 详见 a 规格与技术附件；f2 精稿已定稿，a2 生产格式尚未冻结。依赖 a，名称读写与 b 联调，不依赖 c／d／e。
 
 ## 1. Research／既有精稿
 
@@ -91,7 +91,7 @@ f1 只交单项标量／只读来源及既有扩展；下表批量、参与者�
 
 | 区域 | 控件和读取／写入边界 |
 | --- | --- |
-| 顶部 | 对象类别／标题标识；编号在 b 接通后次要只读显示；批量显示选中对象数，不拼入可编辑标题 |
+| 顶部 | 对象类别／标题标识；标题与文件名同值；批量显示选中对象数，不拼入可编辑标题 |
 | 内容 | 标题普通输入、说明可选多行；资料／文稿体裁与关键词多选可输入新增，无预设项，不加语言选择 |
 | 采集（仅资料） | 日期精度／范围、可选时刻；地点描述及可选 WGS84 十进制度经纬度成对输入、明示参照；未知留空不补值 |
 | 参与者 | 项目人物选择，可草稿新建／化名／匿名代号，沿既有人物必填 custom 定义补值；每人一行，化名优先，无实名权限时以编号兜底，可进入人物详情辨认；多角色可空，空显示角色未注明，不改全局 role |

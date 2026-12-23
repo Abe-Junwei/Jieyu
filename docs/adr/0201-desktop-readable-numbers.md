@@ -1,7 +1,7 @@
 ---
 title: ADR 0201 - 项目短码与稳定材料编号
 doc_type: adr
-status: accepted
+status: superseded
 owner: repo
 last_reviewed: 2026-12-23
 source_of_truth: decision-record
@@ -11,6 +11,8 @@ depends_on:
 ---
 
 # ADR 0201 · 项目短码与稳定材料编号
+
+> 已由 [ADR-0205](./0205-desktop-file-naming.md) 取代。以下只保留原决策。
 
 ## 背景
 

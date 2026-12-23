@@ -9,6 +9,8 @@ source_of_truth: execution-plan
 
 # 项目编号与目录交互评审
 
+> 2026-12-23 更新：涉及材料短码、强制编号及其界面、交换和验证的内容仅供追溯。当前以 [ADR-0205](../../adr/0205-desktop-file-naming.md) 和 [1d-6b 规格](../specs/desktop-fieldwork-identifiers/requirements.md) 为准。
+
 归属 [b 稳定编号](../specs/desktop-fieldwork-identifiers/design.md) 与 [c 逻辑目录](../specs/desktop-fieldwork-folders/design.md)。D5 已确认方向，局部稿仍为候选。批准后按范围回填对应设计与台账，未替代现行稿。合成演示与静态局部稿均不构成产品验收。
 
 ## 1. 设计状态和依据
