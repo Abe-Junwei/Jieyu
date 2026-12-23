@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { createOrthography } from './catalog';
 import {
   closeDesktopSession,
   desktopSessionFolder,
@@ -383,18 +384,18 @@ describe('layer structure', () => {
       sourceType: 'user-custom',
       iso6393: 'fra',
     }) as { id: string };
-    const orthography = callDesktopSession(sessionId, 'orthographies.create', {
+    const orthography = createOrthography(requireDesktopSession(sessionId).db, {
       languageId: language.id,
       name: { zh: '拉丁' },
       scriptTag: 'Latn',
       sourceType: 'user-custom',
-    }) as { id: string };
-    const foreign = callDesktopSession(sessionId, 'orthographies.create', {
+    });
+    const foreign = createOrthography(requireDesktopSession(sessionId).db, {
       languageId: other.id,
       name: { zh: '另一套' },
       scriptTag: 'Latn',
       sourceType: 'user-custom',
-    }) as { id: string };
+    });
     const bare = layer(sessionId, manuscriptId, 'tx2', 'transcription');
     for (const [index, languageId] of [language.id, other.id].entries())
       for (const role of ['object', 'working'] as const)

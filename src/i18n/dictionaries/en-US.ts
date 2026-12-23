@@ -808,6 +808,8 @@ export const enUSDictionary = {
   'app.directory.writingSystemsJson': 'Writing systems',
   'app.directory.schemeCharacters': 'Characters and order',
   'app.directory.schemeTags': 'Language and region tags',
+  'app.directory.schemeOutsideDirectory':
+    'This language is outside the project language directory, so you can’t add an orthography. Register it as a project language, or as a dialect or local variety of one, first.',
   'app.directory.schemeEmpty':
     'No orthographies for this language. Choose “New orthography” to add one.',
   'app.directory.removeSchemeTitle': 'Remove “{name}”',

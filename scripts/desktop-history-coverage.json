@@ -7070,6 +7070,14 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
+    "src/db/desktop/desktopCall.ts#operationHandlers.orthographies.create.run|domain-call:assertProjectDirectoryLanguage": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#assertProjectDirectoryLanguage|domain-call:projectDirectoryLanguageIds": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
+    },
     "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.used|domain-call:projectDirectoryLanguageIds": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
@@ -10951,7 +10959,7 @@
     "notes.listLexeme": "ER listLexemeNotes",
     "notes.saveLexeme": "EU editLexicon saveLexemeNote",
     "notes.update": "EU editContentNote updateContentNote",
-    "orthographies.create": "EU editCatalog createOrthography",
+    "orthographies.create": "EU editCatalog assertProjectDirectoryLanguage createOrthography",
     "orthographies.list": "ER listOrthographies",
     "orthographies.update": "EU editCatalog updateOrthography",
     "points.create": "CU withEditReceipt createPoint rememberSessionEdit",

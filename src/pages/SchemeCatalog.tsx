@@ -9,11 +9,14 @@ import type { DirectoryContext } from './projectDirectoryTypes';
 export function SchemeCatalog({
   context,
   parts,
+  inDirectory = true,
   selected,
   select,
 }: {
   context: DirectoryContext;
   parts: string[];
+  /** ADR-0204: new orthographies only for project-directory languages. */
+  inDirectory?: boolean;
   selected: string;
   select: (value: string) => void;
 }) {
@@ -26,7 +29,8 @@ export function SchemeCatalog({
     featureFlags.desktopProjectInfoLayoutEnabled && featureFlags.desktopOrthographyRulesEnabled;
   if (enabled && source && context.editing.startsWith('rules'))
     return <RulePanel {...{ source, context, schemes }} />;
-  const empty = !schemes.length && !context.editing && !context.failure && !model.recordOpen;
+  const empty =
+    inDirectory && !schemes.length && !context.editing && !context.failure && !model.recordOpen;
   return (
     <>
       {!context.editing && (
@@ -45,7 +49,7 @@ export function SchemeCatalog({
                 variant="subtle"
                 icon="Plus"
                 data-create-scheme
-                disabled={model.recordOpen}
+                disabled={model.recordOpen || !inDirectory}
                 onClick={() => edit('new')}
               >
                 {t(locale, 'app.directory.newScheme')}
@@ -53,7 +57,12 @@ export function SchemeCatalog({
               {enabled && source && <RuleActions context={context} />}
             </div>
           </header>
-          {!schemes.length && !empty && (
+          {!inDirectory && (
+            <p className="language-binding-hint" data-scheme-outside>
+              {t(locale, 'app.directory.schemeOutsideDirectory')}
+            </p>
+          )}
+          {!schemes.length && !empty && inDirectory && (
             <p className="language-binding-hint">{t(locale, 'app.directory.schemeEmpty')}</p>
           )}
         </div>

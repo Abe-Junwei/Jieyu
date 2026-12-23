@@ -311,6 +311,27 @@ export function insertManuscriptLanguages(
   insertLists(db, 'manuscript_languages', 'manuscript_id', id, lists);
 }
 /** New citations use current project roles. Existing citations and this write's registrations stay. */
+/** ADR-0204: only project-directory languages (roles, their ancestors and registered varieties) take new orthographies. */
+export function assertProjectDirectoryLanguage(db: SqliteDatabase, languageId: string): void {
+  if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(languageId) === undefined)
+    throw new Error('language is missing');
+  const parentById = new Map(
+    (
+      db.prepare('SELECT id, parent_id AS parentId FROM languages').all() as {
+        id: string;
+        parentId: string | null;
+      }[]
+    ).map((row) => [row.id, row.parentId]),
+  );
+  const roles = (
+    db.prepare('SELECT language_id AS languageId FROM project_languages').all() as {
+      languageId: string;
+    }[]
+  ).map((row) => row.languageId);
+  if (!projectDirectoryLanguageIds(roles, parentById).has(languageId))
+    throw new Error('language is outside the project directory');
+}
+
 export function assertSelectableLanguage(
   db: SqliteDatabase,
   languageId: string,

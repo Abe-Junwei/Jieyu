@@ -318,12 +318,18 @@ it('replays language and dependent orthography in binding order', () => {
     name: { und: 'Bound' },
     sourceType: 'user-custom',
   });
+  f.db
+    .prepare(
+      "INSERT INTO project_languages(project_id,role,language_id,sort_order) SELECT id,'working',?,99 FROM project",
+    )
+    .run(id);
   const initial = f.call<ProjectOrthography>('orthographies.create', {
     languageId: id,
     name: { und: 'Test' },
     scriptTag: 'Latn',
     sourceType: 'user-custom',
   });
+  f.db.prepare('DELETE FROM project_languages WHERE language_id=?').run(id);
   f.call('history.undo', f.request(f.projectScope, 'undo', 'remove-script'));
   f.call('history.undo', f.request(f.projectScope, 'undo', 'remove-language'));
   expect(f.call('catalog.getLanguage', { id })).toBeNull();

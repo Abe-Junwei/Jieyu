@@ -745,6 +745,8 @@ export const zhCNDictionary = {
   'app.directory.writingSystemsJson': '书写系统',
   'app.directory.schemeCharacters': '字符与排序',
   'app.directory.schemeTags': '语言与地区标签',
+  'app.directory.schemeOutsideDirectory':
+    '该语言不在项目语言目录中，不能新建正字法。请先把它登记为项目语言，或项目语言下的方言、土语。',
   'app.directory.schemeEmpty': '该语言暂无正字法。可点击「新建正字法」添加方案。',
   'app.directory.removeSchemeTitle': '移除「{name}」',
   'app.directory.removeSchemeHint': '将从当前语言移除此正字法。',
