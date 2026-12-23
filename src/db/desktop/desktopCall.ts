@@ -1,5 +1,6 @@
 import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
 import { materialOptions } from './materialOptions';
+import { inspectImportTicket, prepareImportTicket, type OutcomeRequest } from './importOutcome';
 import { checkParticipantReceipt } from './desktopInputChecks';
 import { participantDetail, participantDirectory } from './participantRead';
 import { proofReplayFiles } from './participantProofFiles';
@@ -63,7 +64,7 @@ import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
-import { updateMetadata } from './projectMetadata';
+import { updateMetadata, updateProjectShortCode, readProjectSnapshot } from './projectMetadata';
 import { readHistorySummary, historyPath } from './historyJump';
 import {
   jumpHistory,
@@ -449,6 +450,7 @@ const EDIT_METHODS = {
   moveUnit: 'units.moveUnit',
   delete: 'units.delete',
   deleteMany: 'units.deleteMany',
+  projectShortCode: 'project.updateShortCode',
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
   layerConversion: 'layers.convert',
@@ -729,7 +731,13 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['project.metadata.get']['check']>,
-    ) => readMetadata(ctx.db, 'project', input.id),
+    ) => readProjectSnapshot(ctx.db, input.id),
+  },
+  'project.updateShortCode': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['project.updateShortCode']['check']>,
+    ) => updateProjectShortCode(ctx.db, ctx.sessionId, input),
   },
   'project.metadata.update': {
     run: (ctx: ContractCtx, input: MetadataUpdate) =>
@@ -1413,6 +1421,14 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.dropRedo']['check']>) => ({
       dropped: dropSessionEdit(ctx.sessionId, 'redo', input.manuscriptId),
     }),
+  },
+  'imports.reconcile': {
+    run: (ctx: ContractCtx, input: OutcomeRequest) =>
+      input.action === 'inspect'
+        ? inspectImportTicket(ctx.db, input.ticket)
+        : prepareImportTicket(ctx.db, ctx.ownerWindowId, input.method, {
+            ...desktopOperations[input.method].check(input.args),
+          }),
   },
   'units.inspectEdit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {

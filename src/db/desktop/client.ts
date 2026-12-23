@@ -1,3 +1,11 @@
+import {
+  trackImport,
+  importStore,
+  reconcileImports,
+  acknowledgeImport,
+  type PendingImportStore,
+} from './pendingImports';
+import type { ImportTicket } from './importOutcome';
 import type { BatchSelection, BatchInput } from './fieldworkBatchTypes';
 import type { MaterialTarget } from './materialTypes';
 import type { ParticipantSave } from './participantTypes';
@@ -139,6 +147,7 @@ type EditMethod =
   | 'units.moveUnit'
   | 'units.delete'
   | 'units.deleteMany'
+  | 'project.updateShortCode'
   | 'project.metadata.update'
   | 'manuscripts.metadata.update'
   | 'exchange.importFile'
@@ -258,6 +267,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.moveUnit': 'moveUnit',
   'units.delete': 'delete',
   'units.deleteMany': 'deleteMany',
+  'project.updateShortCode': 'projectShortCode',
   'project.metadata.update': 'projectMetadata',
   'manuscripts.metadata.update': 'manuscriptMetadata',
   'exchange.importFile': 'annotationImport',
@@ -303,7 +313,11 @@ export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
  */
 export function createDesktopClient(
   bridge: DesktopBridge,
-  options?: { inspectRepeatedEdit?: boolean; checkOnly?: () => boolean },
+  options?: {
+    pendingImports?: PendingImportStore;
+    inspectRepeatedEdit?: boolean;
+    checkOnly?: () => boolean;
+  },
 ) {
   // A directory retry retains the same client and operation ID. Require a definitive
   // negative receipt before resending. Other callers keep their existing protocol.
@@ -326,6 +340,31 @@ export function createDesktopClient(
     method: K,
     payload: Record<string, unknown>,
     operationId: string = globalThis.crypto.randomUUID(),
+  ): Promise<DesktopOperations[K]['output']> {
+    const send = () => submitEdit(sessionId, method, payload, operationId);
+    if (
+      method === 'assets.import' ||
+      method === 'assets.reconnect' ||
+      method === 'exchange.importFile'
+    ) {
+      const request = structuredClone(payload);
+      return trackImport(
+        bridge,
+        importStore(options?.pendingImports),
+        sessionId,
+        method,
+        { ...request, operationId },
+        () => submitEdit(sessionId, method, request, operationId),
+        EDIT_OUTCOME_UNKNOWN,
+      );
+    }
+    return send();
+  }
+  async function submitEdit<K extends EditMethod>(
+    sessionId: string,
+    method: K,
+    payload: Record<string, unknown>,
+    operationId: string,
   ): Promise<DesktopOperations[K]['output']> {
     const args = { ...payload, operationId };
     const inspect = () =>
@@ -379,7 +418,39 @@ export function createDesktopClient(
       }
     }
   }
+  async function inspectImportEdit(
+    sessionId: string,
+    input: { kind: 'assets.import' | 'annotationImport'; operationId: string; payload: object },
+  ) {
+    const result = await once(sessionId, 'units.inspectEdit', input);
+    if (result.status === 'committed') {
+      try {
+        const store = importStore(options?.pendingImports);
+        if (store && store.length > 0) {
+          const method =
+            input.kind === 'annotationImport'
+              ? 'exchange.importFile'
+              : 'choice' in input.payload
+                ? 'assets.import'
+                : 'assets.reconnect';
+          const ticket = await once(sessionId, 'imports.reconcile', {
+            action: 'prepare',
+            method,
+            args: { ...input.payload, operationId: input.operationId },
+          });
+          if (ticket && 'fingerprint' in ticket) acknowledgeImport(store, ticket);
+        }
+      } catch {
+        /* Keep the ticket if the window or store closed during confirmation. */
+      }
+    }
+    return result;
+  }
   return {
+    reconcilePendingImports: (sessionId: string) =>
+      reconcileImports(bridge, importStore(options?.pendingImports), sessionId),
+    acknowledgeImportOutcome: (ticket: ImportTicket) =>
+      acknowledgeImport(importStore(options?.pendingImports), ticket),
     editLayer: (
       sessionId: string,
       method: DesktopLayerEditMethod,
@@ -402,7 +473,10 @@ export function createDesktopClient(
           | Omit<AssetLinkEdit, 'operationId'>
           | Omit<AssetLinkPatch, 'operationId'>;
       },
-    ) => once(sessionId, 'units.inspectEdit', input),
+    ) =>
+      input.kind === 'assets.import'
+        ? inspectImportEdit(sessionId, { ...input, kind: input.kind })
+        : once(sessionId, 'units.inspectEdit', input),
     inspectAssetLifecycle: (
       sessionId: string,
       input: {
@@ -513,6 +587,11 @@ export function createDesktopClient(
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'manuscripts.metadata.get', { id }),
+    updateProjectShortCode: (
+      sessionId: string,
+      input: Omit<import('./projectMetadata').ShortCodeUpdate, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'project.updateShortCode', { ...input }, operationId),
     updateProjectMetadata: (
       sessionId: string,
       input: Omit<MetadataUpdate, 'operationId'>,
@@ -649,7 +728,7 @@ export function createDesktopClient(
       },
       operationId: string,
     ) =>
-      once(sessionId, 'units.inspectEdit', {
+      inspectImportEdit(sessionId, {
         operationId,
         kind: 'annotationImport',
         payload: input,

@@ -131,7 +131,7 @@ BEGIN SELECT RAISE(ABORT,'asset number change'); END;
 | 候选接口 | 入口、守卫及返回 |
 | --- | --- |
 | `host.createConfiguredProject(grantId,{...fields,shortCode})` | 校验短码，复用建项目回执摘要。写项目及五行并读回；没有对象则 locked=false。 |
-| `project.updateShortCode({operationId,expectedMetadataRevision,shortCode})` | 复核项目身份、修订及五项均为零，条件更新并提升项目元数据修订，项目历史回放使用同一锁码校验。首号提交后旧修改不能回放改码。 |
+| `project.updateShortCode({projectId,operationId,expectedMetadataRevision,shortCode})` | 复核项目身份、修订及五项均为零，条件更新并提升项目元数据修订，项目历史回放使用同一锁码校验。首号提交后旧修改不能回放改码。 |
 | `readNumberState(db)` | 返回 `{shortCode,locked}`，与项目快照同读。首号提交后刷新项目信息；其他窗口的旧编辑保存时必须重查锁。 |
 | `takeSerial(db,kind)` | 必须在调用方写事务内。校验五行后执行下列 SQL，缺行或耗尽中止。对象 INSERT 后按 ID 回读 `{id,kind,serial,number}`、来源与关联值，不允许返回预估号。 |
 | `readIdentifiers(db,targets)` | 只为当前允许查看的结果附加编号。列表分页批读，完整编号按 ASCII 大小写不敏感解析短码和类型，显示、复制、保存始终保留确认短码原样。校验正安全整数及至少四位的规范十进制表示。编号排序使用类型及数值 serial，末键为稳定 ID，9999 位于 10000 之前。查询先核对短码，再按 doc.serial 或 (number_kind,serial) 查询，保持目录及可见范围。不得以查号突破敏感原件过滤。 |
@@ -178,7 +178,7 @@ UPDATE identifier_counters SET high_water=high_water+1
 - 候选库通过 createConfiguredProject 事务插入确认短码及五个零值，短码参加原始请求摘要。ensureProjectIdentity 打开缺身份的编号库时拒绝操作。暂存检查要求初始状态，发布后只复核合法状态，重投不改现值。当前格式 53 在占用目录前拒绝编号创建请求。
 - projectIdentifiers.test.ts 在临时 SQLite 文件创建 Fn8 后关闭重开，按原操作重投，改为 New，创建文稿后拒绝改码，再次重开读到 New 且已锁定。手工注入语言写入失败时，项目、语言、计数器及回执全部为空。旧修订无法覆盖短码修改，项目语言成员撤销与重做保留编号状态。
 - 独立审查复现 SQLite 替换项目行绕过 UPDATE 锁码。候选库只允许空库首次插入身份，禁止删除身份。递归触发器开关两种模式都拒绝替换与删除。两项探针复跑，五种恢复投影均能重开。
-- 静态历史登记按项目元数据读取与成员编辑关联。候选库的初始化、旧修订拒绝及成员回放由编号专项另验。短码写入函数由外层事务调用，尚无桌面改码命令、独立回执或改码历史。建议函数与桌面表单尚未连接。正式启用前还需核对宿主请求白名单、格式与创建恢复流程，复跑真实发布和桌面重开。
+- 静态历史登记按项目元数据读取与成员编辑关联。候选库的初始化、旧修订拒绝及成员回放由编号专项另验。短码写入函数由外层事务调用，本阶段后续的独立命令、回执和改码历史见第 10 节。建议函数与桌面表单尚未连接。正式启用前还需核对宿主请求白名单、格式与创建恢复流程，复跑真实发布和桌面重开。
 
 ## 8. 资料登记与证明材料
 
@@ -216,3 +216,23 @@ UPDATE identifier_counters SET high_water=high_water+1
 | openProject.test.ts | 非空暂存库缺身份被拒。事务中断留下热日志后，缺槽导致打开失败，原数据库和日志字节保持不变。 |
 
 测试由 src/test/identifierSchema.ts 装载候选结构。正式格式仍为 53，导出界面披露与目录功能未验收。
+
+## 10. 跨窗口结果核对与短码历史
+
+### 资料与外部导入
+
+候选编号库的 assets.import、assets.reconnect、exchange.importFile 共用 imports.reconcile。宿主按原命令校验输入并计算摘要，保留原窗口或授权对请求身份的约束。同一桌面配置和同一来源的窗口通过 localStorage 保留项目 ID、操作号、方法、库身份摘要和核对指纹。凭据不含文件路径、授权、候选、标题或请求正文。保存失败时不提交，确认成功清理匹配项，连接中断时保留。格式 53 的准备查询返回 null。
+
+读回必须在当前已打开的项目会话内。先核对项目和库文件身份（设备号、文件号、创建时间的摘要），再匹配原回执。缺回执或换库为 pending，同库请求不符为 conflict，撤销、清除、脱敏、敏感资料或绑定失效为 unavailable。已提交仅回报编号，不返回旧回执正文。外部导入在同一事务按发号上限增量记录新建对象，任一对象不可用则整项不展示。复用资料还检查保存时的关联、媒体绑定及资格，后来移除无关旧关联也会保守地返回不可用。
+
+跨窗口只读核对不触发重投。客户端 reconcilePendingImports 按当前项目列出核对结果，收到确认后可用 acknowledgeImportOutcome 清理相应凭据。清空本地存储、切换用户配置或开发服务器来源会失去本地线索，换盘或复制数据库应回到原库核对。文件身份是本机辅助判断，不能证明同一文件从未被原位覆写。
+
+### 项目短码
+
+项目快照在候选库返回 numberState。独立命令核实项目、当前元数据修订和未发号状态，回执与修订同步提交。历史沿用项目作用域，摘要只显示动作，撤销和重做再次校验锁及修订。首号事务成功时仅移除短码步骤，内层回滚不失效。首号撤销不退号，不解锁。重开保留数据与回执，沿用会话历史不跨重开的规则。
+
+### 复核入口
+
+- projectShortCode.test.ts、historyCoverage.shortCode.ts 覆盖旧修订、冲突、回执注入失败、首号失效及前后历史。改码 Fn → fN4、撤销、重做、跳回初始分别得到修订 1–4，各自关闭会话再开库核对，重复操作不重写。
+- importOutcome.test.ts、importOutcomeForeign.test.ts 覆盖同 ID 副本、损坏凭据隔离、复用关联撤销与重做、外部 EAF 导入后切换窗口身份。合成文件读回 MiX4_doc_0001、MiX4_res_0001、MiX4_aud_0001，同文件新授权与原请求不匹配。
+- 在仓库根目录执行 `node scripts/probe-1d6b-import-window.mjs`。隔离 Electron 配置下窗口 1 改码 Tx7，资料提交后关闭窗口阻断回包，关闭项目会话后重开，窗口 2 从真实 localStorage 核对 Tx7_res_0001，写入一次，短码锁定。探针通过 Playwright 接入 Node 宿主命令和候选 DDL，未覆盖正式 preload、整进程重启或待核对界面。

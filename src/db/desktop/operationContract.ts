@@ -59,7 +59,12 @@ import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
-import type { MetadataUpdate } from './projectMetadata';
+import type {
+  MetadataUpdate,
+  ShortCodeUpdate,
+  ShortCodeResult,
+  ProjectSnapshot,
+} from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
@@ -176,6 +181,7 @@ import type { Conversation, ConversationCreate } from './conversations';
 import type { Message, MessageAppend } from './messages';
 import type { BibliographyPatch, BibliographyReading } from './bibliographyFields';
 import type { LexemeLinkReading } from './referenceState';
+import type { ImportTicket, ImportMethod, OutcomeRequest, ImportOutcome } from './importOutcome';
 import type { ImportResult } from './foreignImport';
 import type { AnalysisApplyResult } from './analysis';
 import type { AnalysisImportResult } from './analysisImport';
@@ -2139,6 +2145,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'notes',
   'noteCreate',
   'viewText',
+  'projectShortCode',
   'projectMetadata',
   'manuscriptMetadata',
   'historyJump',
@@ -3103,7 +3110,23 @@ export const desktopOperations = {
       return { ids };
     },
   ),
-  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
+  'project.updateShortCode': spec<'undoable', ShortCodeUpdate, ShortCodeResult>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['projectId', 'expectedMetadataRevision', 'shortCode', 'operationId']);
+      if (!inputChecks.isProjectShortCode(input.shortCode))
+        throw Error('invalid project short code');
+      const expectedMetadataRevision = revisionOf(input.expectedMetadataRevision, 'project');
+      if (!Number.isSafeInteger(expectedMetadataRevision)) throw Error('invalid project revision');
+      return {
+        projectId: configuredId(input.projectId, 'projectId'),
+        expectedMetadataRevision,
+        shortCode: input.shortCode,
+        operationId: configuredId(input.operationId, 'operationId'),
+      };
+    },
+  ),
+  'project.metadata.get': spec<'read', { id: string }, ProjectSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -4474,6 +4497,38 @@ export const desktopOperations = {
   'units.dropRedo': spec<'history', { manuscriptId?: string }, { dropped: boolean }>(
     'history',
     unitStackDrop,
+  ),
+  'imports.reconcile': spec<'read', OutcomeRequest, ImportTicket | ImportOutcome | null>(
+    'read',
+    (raw) => {
+      function method(m: unknown): ImportMethod {
+        if (m === 'assets.import' || m === 'assets.reconnect' || m === 'exchange.importFile')
+          return m;
+        throw Error('invalid import method');
+      }
+      if (raw.action === 'prepare') {
+        knownKeys(raw, ['action', 'method', 'args']);
+        return { action: 'prepare', method: method(raw.method), args: objectArg(raw.args) };
+      }
+      knownKeys(raw, ['action', 'ticket']);
+      if (raw.action !== 'inspect') throw Error('invalid import action');
+      const t = objectArg(raw.ticket);
+      knownKeys(t, ['method', 'operationId', 'projectId', 'library', 'fingerprint']);
+      const library = requiredString(t.library, 'library');
+      if (!/^[0-9a-f]{64}$/.test(library)) throw Error('invalid library');
+      const fingerprint = requiredString(t.fingerprint, 'fingerprint');
+      if (!/^[0-9a-f]{64}$/.test(fingerprint)) throw Error('invalid import fingerprint');
+      return {
+        action: 'inspect',
+        ticket: {
+          method: method(t.method),
+          projectId: requiredString(t.projectId, 'projectId'),
+          operationId: requiredString(t.operationId, 'operationId'),
+          library,
+          fingerprint,
+        },
+      };
+    },
   ),
   'units.inspectEdit': spec<
     'read',

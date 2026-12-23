@@ -35,6 +35,7 @@ function catalogHistoryChange({ target, before, after }: CatalogUndo) {
 }
 
 function metadataChange(undo: MetadataUndo) {
+  if (undo.shortCode) return 'projectShortCode' as const;
   if (undo.profiles?.[0]) return catalogHistoryChange(undo.profiles[0]!);
   if (undo.removals?.[0]) return 'languageRemoved' as const;
   if (undo.registrations?.[0]) return catalogHistoryChange(undo.registrations[0]!);

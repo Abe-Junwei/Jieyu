@@ -240,6 +240,7 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
+    "project.updateShortCode": ["project.updateShortCode|shortCode|desktop:call"],
     "project.metadata.update": [
       "project.metadata.update|membership|desktop:call",
       "project.metadata.update|detach|desktop:call"
@@ -289,6 +290,7 @@
     "units.dropRedo": ["units.dropRedo|redo|desktop:call"],
     "units.dropUndo": ["units.dropUndo|undo|desktop:call"],
     "units.get": ["units.get|existing|desktop:call"],
+    "imports.reconcile": ["imports.reconcile|receipt|desktop:call"],
     "units.inspectEdit": ["units.inspectEdit|receipt|desktop:call"],
     "units.inspectTextSave": ["units.inspectTextSave|receipt|desktop:call"],
     "units.language.get": ["units.language.get|ranges|desktop:call"],
@@ -2577,6 +2579,15 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
     },
+    "project.updateShortCode|shortCode|desktop:call": {
+      "method": "project.updateShortCode",
+      "branch": "shortCode",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.project.updateShortCode.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.shortCode.ts"
+    },
     "project.metadata.update|membership|desktop:call": {
       "method": "project.metadata.update",
       "branch": "membership",
@@ -2753,6 +2764,15 @@
       "branch": "receipt",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.inspectTextSave.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.queries.ts"
+    },
+    "imports.reconcile|receipt|desktop:call": {
+      "method": "imports.reconcile",
+      "branch": "receipt",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run",
       "expectedPolicy": "read",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.queries.ts"
@@ -3075,6 +3095,174 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:trackImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit.store|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit|domain-call:acknowledgeImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:reconcileImports": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:acknowledgeImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.projectShortCode|receipt:project.updateShortCode": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.get.run|domain-call:readProjectSnapshot": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.project.updateShortCode.run|domain-call:updateProjectShortCode": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:inspectImportTicket": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:prepareImportTicket": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run|domain-call:captureImportNumbers": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#libraryIdentity|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#fingerprint|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#stillApplied.current|domain-call:readAssetSnapshot": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#prepareImportTicket|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#prepareImportTicket.{ projectId, digest }|domain-call:receiptContext": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#captureImportNumbers|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:hasFieldDelivery": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.row|domain-call:receiptOf": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.{ shortCode }|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.protectedAssets|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.number|domain-call:material": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:parseMaterialNumber": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/projectIdentifiers.ts#reserveMaterialNumber|domain-call:noteFirstNumber": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#readProjectSnapshot.snapshot|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#readProjectSnapshot|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#readProjectSnapshot.numberState|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["project.metadata.get|fields|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.before|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.previous|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.revision|domain-call:writeProjectShortCode": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.after|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:readNumberState": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata.revision|domain-call:writeProjectShortCode": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:readMetadata": {
+      "count": 1,
+      "cases": ["project.updateShortCode|shortCode|desktop:call"]
+    },
     "src/db/desktop/unitSplitFields.ts#splitFieldPlan.definitions|domain-call:requireDefinition": {
       "count": 1,
       "cases": ["units.splitPreview|body|desktop:call", "units.split|direct|desktop:call"]
@@ -11096,7 +11284,7 @@
     "exchange.exportJym": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym",
     "exchange.exportJyt": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt",
     "exchange.exportManuscript": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopManuscriptJyt",
-    "exchange.importFile": "DU withEditReceipt consumeExchangePath Error importForeignFile",
+    "exchange.importFile": "DU withEditReceipt consumeExchangePath Error captureImportNumbers importForeignFile",
     "exchange.releaseImport": "DX releaseExchangePath",
     "history.drop": "AH dropHistory desktopSessionEpoch",
     "history.jump": "AH jumpHistory desktopSessionEpoch",
@@ -11202,7 +11390,9 @@
     "points.updateLabel": "CU withEditReceipt getPoint updatePointLabel rememberSessionEdit",
     "project.get": "AR getProjectIdentity",
     "project.location": "AR ctx.folder",
-    "project.metadata.get": "AR readMetadata",
+    "project.metadata.get": "AR readProjectSnapshot",
+    "project.updateShortCode": "AU updateProjectShortCode",
+    "imports.reconcile": "AR inspectImportTicket prepareImportTicket",
     "project.metadata.update": "AU updateMetadata",
     "project.overview": "AR readProjectOverview",
     "recordings.attach": "DU editRecording attachRecording",

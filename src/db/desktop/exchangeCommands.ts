@@ -1,3 +1,4 @@
+import { captureImportNumbers } from './importOutcome';
 import type { DesktopOperations } from './operationContract';
 import type { requireDesktopSession } from './projectSession';
 import { withEditReceipt } from './editReceipts';
@@ -52,16 +53,18 @@ export const desktopExchangeHandlers = {
               : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
           if (input.participants && (input.operationId?.trim() ?? '') === '')
             throw Error('missing import operation id');
-          return importForeignFile({
-            grantId: input.grantId,
-            ...(input.participants ? { participants: input.participants } : {}),
-            sessionId: ctx.sessionId,
-            folder: ctx.folder,
-            file,
-            db: ctx.db,
-            ...(input.configuration === undefined ? {} : { configuration: input.configuration }),
-            ...(roles === undefined ? {} : { roles }),
-          });
+          return captureImportNumbers(ctx.db, () =>
+            importForeignFile({
+              grantId: input.grantId,
+              ...(input.participants ? { participants: input.participants } : {}),
+              sessionId: ctx.sessionId,
+              folder: ctx.folder,
+              file,
+              db: ctx.db,
+              ...(input.configuration === undefined ? {} : { configuration: input.configuration }),
+              ...(roles === undefined ? {} : { roles }),
+            }),
+          );
         },
       ),
   },

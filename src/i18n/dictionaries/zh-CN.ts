@@ -1157,6 +1157,7 @@ export const zhCNDictionary = {
   'app.history.change.projectName': '项目 · 修改名称',
   'app.history.change.projectDescription': '项目 · 修改说明',
   'app.history.change.projectFields': '项目 · 修改自定义字段',
+  'app.history.change.projectShortCode': '项目 · 修改短码',
   'app.history.change.projectLanguages': '项目 · 修改语言设置',
   'app.history.change.manuscriptName': '转写稿 · 修改名称',
   'app.history.change.manuscriptDescription': '转写稿 · 修改说明',

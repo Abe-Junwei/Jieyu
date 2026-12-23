@@ -1,3 +1,4 @@
+import { noteFirstNumber } from './sessionHistory';
 import * as inputChecks from './desktopInputChecks';
 import type Database from 'better-sqlite3';
 
@@ -15,7 +16,7 @@ const integer = (v: unknown, min: number): v is number =>
 function invalid(): never {
   throw Error('invalid material identifier');
 }
-function material(code: string, kind: Kind, serial: number): MaterialNumber {
+export function material(code: string, kind: Kind, serial: number): MaterialNumber {
   return { kind, serial, number: code + '_' + kind + '_' + String(serial).padStart(4, '0') };
 }
 export function parseMaterialNumber(input: string, code: string): MaterialNumber | null {
@@ -80,7 +81,7 @@ export function initializeIdentifierCounters(db: Db, shortCode: string) {
   assertInitialNumbers(db, shortCode);
 }
 
-// Shared by the future edit command and history replay; the caller owns the transaction.
+// Shared by the edit command and history replay; the caller owns the transaction.
 export function writeProjectShortCode(
   db: Db,
   projectId: string,
@@ -115,7 +116,7 @@ export function writeProjectShortCode(
 // Receipt lookup and object creation must share this transaction with allocation.
 export function reserveMaterialNumber(db: Db, kind: Kind): MaterialNumber {
   if (!db.inTransaction) throw Error('allocation transaction required');
-  const { code, counters } = state(db);
+  const { projectId, code, counters } = state(db);
   const next = counters.get(kind);
   if (next === undefined || next === Number.MAX_SAFE_INTEGER)
     throw Error('invalid or exhausted counter');
@@ -125,6 +126,7 @@ export function reserveMaterialNumber(db: Db, kind: Kind): MaterialNumber {
     )
     .get(kind, next) as { high_water: number } | undefined;
   if (serial?.high_water !== next + 1) invalid();
+  if ([...counters.values()].every((n) => n === 0)) noteFirstNumber(db, projectId);
   return material(code, kind, serial.high_water);
 }
 

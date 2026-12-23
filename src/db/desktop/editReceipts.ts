@@ -43,6 +43,7 @@ export type EditReceiptKind =
   | 'unitRecord'
   | 'manuscriptRestore'
   | 'manuscriptDelete'
+  | 'projectShortCode'
   | 'projectMetadata'
   | 'manuscriptMetadata'
   | 'historyJump'
@@ -159,6 +160,7 @@ export function editDigest(kind: string, payload: Record<string, unknown>): stri
 }
 
 interface ReceiptRow {
+  kind: string;
   project_id: string;
   digest: string;
   result_json: string;
@@ -174,13 +176,15 @@ export function hasFieldDelivery(db: SqliteDatabase, operationId: string): boole
   );
 }
 
-function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
+export function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
   return db
-    .prepare(`SELECT digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`)
+    .prepare(
+      `SELECT kind,digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`,
+    )
     .get(operationId) as ReceiptRow | undefined;
 }
 
-function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
+export function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const { operationId: _ignored, ...request } = payload;

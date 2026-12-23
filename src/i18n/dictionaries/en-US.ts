@@ -1244,6 +1244,7 @@ export const enUSDictionary = {
   'app.history.change.projectName': 'Project · Rename',
   'app.history.change.projectDescription': 'Project · Edit description',
   'app.history.change.projectFields': 'Project · Edit custom fields',
+  'app.history.change.projectShortCode': 'Project · Change short code',
   'app.history.change.projectLanguages': 'Project · Edit language settings',
   'app.history.change.manuscriptName': 'Manuscript · Rename',
   'app.history.change.manuscriptDescription': 'Manuscript · Edit description',

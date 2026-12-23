@@ -1135,6 +1135,7 @@ export const DICT_KEYS = [
   'app.history.change.projectName',
   'app.history.change.projectDescription',
   'app.history.change.projectFields',
+  'app.history.change.projectShortCode',
   'app.history.change.projectLanguages',
   'app.history.change.manuscriptName',
   'app.history.change.manuscriptDescription',
