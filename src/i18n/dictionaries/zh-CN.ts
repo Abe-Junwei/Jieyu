@@ -1284,6 +1284,7 @@ export const zhCNDictionary = {
   'app.creation.working': '工作语言（至少一种）',
   'app.creation.searchAndAdd': '搜索并添加语言…',
   'app.creation.search': '搜索并选择语言…',
+  'app.creation.languageList': '语言列表',
   'app.creation.schemeHint': '为「{language}」新建正字法。创建项目时保存选中的方案。',
   'app.creation.schemeDuplicate': '已有同名正字法，请换一个名称。',
   'app.creation.schemeSave': '添加并选用',

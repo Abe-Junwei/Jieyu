@@ -1262,6 +1262,7 @@ export const DICT_KEYS = [
   'app.creation.working',
   'app.creation.searchAndAdd',
   'app.creation.search',
+  'app.creation.languageList',
   'app.creation.schemeHint',
   'app.creation.schemeDuplicate',
   'app.creation.schemeSave',

@@ -1371,6 +1371,7 @@ export const enUSDictionary = {
   'app.creation.working': 'Working languages (at least one)',
   'app.creation.searchAndAdd': 'Search and add a language…',
   'app.creation.search': 'Search and select a language…',
+  'app.creation.languageList': 'Language list',
   'app.creation.schemeHint':
     'Create an orthography for {language}. Selected schemes are saved when you create the project.',
   'app.creation.schemeDuplicate': 'This orthography name is already in use.',
