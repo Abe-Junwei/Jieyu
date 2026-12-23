@@ -1,3 +1,4 @@
+import { checkFooterDivider } from './footer-divider';
 import { checkControlEdges } from './control-edges';
 import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
@@ -87,6 +88,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           .getByRole('button', { name: title, exact: true })
           .click();
         const form = page.getByRole('dialog', { name: title });
+        await checkFooterDivider(form);
         await form
           .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
           .fill('Fieldwork');

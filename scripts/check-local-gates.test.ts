@@ -75,6 +75,17 @@ it('selects existing CSS gates for CSS, TSX, tokens and guard configuration, but
     ]);
   }
   expect(checksFor(['docs/readme.md'])).toEqual([]);
+  for (const input of [
+    'design/jieyu-paper/design-registry.json',
+    'src/components/ui/DialogShell.tsx',
+    'scripts/check-pixso-panel.mjs',
+  ]) {
+    expect(
+      checksFor([input]).some((command: string[]) =>
+        command.includes('scripts/check-pixso-panel.test.ts'),
+      ),
+    ).toBe(true);
+  }
   expect(checksFor(['src/i18n/dictionaries/en-US.ts'])).toContainEqual(['check:desktop-selectors']);
 });
 

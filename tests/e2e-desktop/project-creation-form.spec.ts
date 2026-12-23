@@ -1,3 +1,4 @@
+import { checkFooterDivider } from './footer-divider';
 import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
@@ -27,9 +28,10 @@ type TestMapSession = {
 };
 const onlineDistribution = process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED === '1';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+
 async function checkMetadataFooter(panel: Locator) {
+  await checkFooterDivider(panel);
   const footer = panel.locator('.creation-dialog-footer');
-  await expect(footer).toHaveCSS('border-top-width', '1px');
   const layout = await footer.evaluate((node) => {
     const root = document.documentElement.style;
     const previous = root.getPropertyValue('--ui-font-scale');
@@ -110,6 +112,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .click();
       let dialog = page.getByRole('dialog', { name: labels.title, exact: true });
       await expect(dialog.locator('.creation-dialog-body')).toHaveCSS('padding-top', '16px');
+      await checkFooterDivider(dialog);
       await capturePanelThemes(dialog, 'project-create');
       const projectName = dialog.getByLabel(labels.name);
       await expect(projectName).toBeFocused();

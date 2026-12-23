@@ -110,6 +110,20 @@ export function checksFor(files, root = process.cwd()) {
   )
     checks.push(['check:desktop-history-coverage']);
   const tests = new Set();
+  if (
+    files.some((f) =>
+      [
+        'scripts/check-pixso-panel.mjs',
+        'design/jieyu-paper/design-registry.json',
+        'design/jieyu-paper/DESIGN.md',
+        'src/components/ui/DialogShell.tsx',
+        'src/components/ui/ModalPanel.tsx',
+        'src/styles/foundation/dialog-shell.css',
+        'src/styles/foundation/panel-design-presets.css',
+      ].includes(f),
+    )
+  )
+    tests.add('scripts/check-pixso-panel.test.ts');
   for (const file of files) {
     if (/\.test\.[cm]?[jt]sx?$/.test(file) && existsSync(resolve(root, file))) tests.add(file);
     if (
