@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import type { LanguageDisplay } from '../../desktop/languageDisplay';
 import {
   directoryLanguageIds,
   mostSpecificRoleMembers,
@@ -34,6 +35,8 @@ export interface CreationLanguages {
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
   newLanguages: InlineLanguage[];
+  /** Project only. Listed languages change; the rest keep their saved setting. */
+  languageDisplays?: LanguageDisplay[];
 }
 
 /** A fresh project database has no catalog. These failures are knowable before any directory exists. */
@@ -79,6 +82,9 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
   }
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
+  for (const { languageId } of input.languageDisplays ?? [])
+    if (!used.has(languageId))
+      throw new FreshCreationLanguageError('language is outside the project directory');
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */
@@ -146,6 +152,9 @@ export function prepareCreationLanguages(
     for (const member of [...objectLanguages, ...workingLanguages])
       if (!used.has(member.languageId))
         throw new Error('language is outside the project directory');
+  for (const { languageId } of input.languageDisplays ?? [])
+    if (!projectRoles || !used.has(languageId) || removedLanguageIds.has(languageId))
+      throw new Error('language is outside the project directory');
   // Install parents before children even if a caller sends the local variety first.
   const registrations = [...input.newLanguages].sort(
     (a, b) => Number(a.varietyKind === 'vernacular') - Number(b.varietyKind === 'vernacular'),
@@ -290,6 +299,10 @@ export function prepareCreationLanguages(
   return {
     objectLanguages: settle('object', resolvedObject),
     workingLanguages: settle('working', resolvedWorking),
+    languageDisplays: (input.languageDisplays ?? []).map((row) => ({
+      ...row,
+      languageId: identities.get(row.languageId) ?? row.languageId,
+    })),
     identities,
     orthographies,
     resolveMembers: resolve,
@@ -299,18 +312,17 @@ export function prepareCreationLanguages(
 export function insertProjectLanguages(
   db: SqliteDatabase,
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ): void {
   insertLists(db, 'project_languages', 'project_id', id, lists);
 }
 export function insertManuscriptLanguages(
   db: SqliteDatabase,
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ): void {
   insertLists(db, 'manuscript_languages', 'manuscript_id', id, lists);
 }
-/** New citations use current project roles. Existing citations and this write's registrations stay. */
 /** ADR-0204: only project-directory languages (roles, their ancestors and registered varieties) take new orthographies. */
 export function assertProjectDirectoryLanguage(db: SqliteDatabase, languageId: string): void {
   if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(languageId) === undefined)
@@ -332,6 +344,7 @@ export function assertProjectDirectoryLanguage(db: SqliteDatabase, languageId: s
     throw new Error('language is outside the project directory');
 }
 
+/** New citations use current project roles. Existing citations and this write's registrations stay. */
 export function assertSelectableLanguage(
   db: SqliteDatabase,
   languageId: string,
@@ -352,7 +365,7 @@ function insertLists(
   table: 'project_languages' | 'manuscript_languages',
   owner: 'project_id' | 'manuscript_id',
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ) {
   const insert = db.prepare(
     `INSERT INTO ${table} (${owner},role,language_id,orthography_id,sort_order) VALUES (?,?,?,?,?)`,

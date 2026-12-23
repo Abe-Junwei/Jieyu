@@ -4235,6 +4235,44 @@
         "manuscripts.metadata.update|title|desktop:call"
       ]
     },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays|commit:run": {
+      "count": 2,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays|sql:prepare:6f394e7d0cc8": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays.insert|sql:prepare:2a227c85937d": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.languageDisplays|domain-call:readLanguageDisplays": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|membership|desktop:call",
+        "project.metadata.get|fields|desktop:call"
+      ]
+    },
+    "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|domain-call:writeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:writeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertLanguageDisplayIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.target.languageDisplays|domain-call:mergeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
     "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|sql:prepare:f72e8ff46db2": {
       "count": 1,
       "cases": [

@@ -237,12 +237,25 @@ export const coverageScenarios = {
       workingLanguages,
       newLanguages: [],
     };
+    const seeded = {
+      languageId: objectLanguages[0]!.languageId,
+      mode: 'path' as const,
+      customValue: null,
+    };
     f.call('project.metadata.update', {
       id,
       operationId: 'seed',
       expectedRevision: revision,
-      patch: { ...next, objectLanguages, title: 'Seed' },
+      patch: {
+        ...next,
+        objectLanguages,
+        title: 'Seed',
+        languageDisplays: [seeded],
+      },
     });
+    const languageDisplays = [
+      { languageId: member.id, mode: 'custom' as const, customValue: 'Northern speech' },
+    ];
     const input = {
       id,
       operationId: 'rename',
@@ -257,9 +270,11 @@ export const coverageScenarios = {
         removeLanguages: [{ id: retired.id, expectedRevision: language(retired.id)!.revision }],
         title: 'Updated',
         description: ' Project notes ',
+        languageDisplays,
       },
     };
     const read = () => ({
+      languageDisplays: get().languageDisplays,
       family: language(member.id)?.profile?.fields.family,
       retired: language(retired.id)?.id ?? null,
       title: get().title,
@@ -270,6 +285,9 @@ export const coverageScenarios = {
     const before = capture(),
       scopes = [f.projectScope];
     const value = {
+      languageDisplays: [...languageDisplays, seeded].sort((a, b) =>
+        a.languageId < b.languageId ? -1 : 1,
+      ),
       family: 'Family',
       retired: null,
       title: { und: input.patch.title },

@@ -20,6 +20,7 @@ export function projectCreationRequest(
           'workingLanguages',
           'newLanguages',
           'newOrthographies',
+          'languageDisplays',
           'fieldValues',
         ].includes(key),
     )

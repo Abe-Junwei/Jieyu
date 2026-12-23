@@ -269,6 +269,40 @@ describe('desktop project schema', () => {
     db.close();
   });
 
+  it('keeps one display setting per language, with a value only in custom mode', () => {
+    const db = open();
+    try {
+      seed(db);
+      db.exec(
+        "INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES ('shown','{}','user-custom','t','t')",
+      );
+      const insert = (language: string, mode: string, value: string | null) =>
+        constraintCode(() =>
+          db
+            .prepare(
+              'INSERT INTO project_language_display(project_id,language_id,display_mode,custom_value) VALUES (?,?,?,?)',
+            )
+            .run('p', language, mode, value),
+        );
+      for (const [mode, value] of [
+        ['parent', null],
+        ['root', '名称'],
+        ['path', ''],
+        ['custom', null],
+        ['custom', ' '],
+      ] as const)
+        expect(insert('shown', mode, value)).toBe('SQLITE_CONSTRAINT_CHECK');
+      expect(insert('absent', 'root', null)).toBe('SQLITE_CONSTRAINT_FOREIGNKEY');
+      expect(insert('shown', 'custom', '名称')).toBe('');
+      expect(insert('shown', 'root', null)).toBe('SQLITE_CONSTRAINT_PRIMARYKEY');
+      expect(constraintCode(() => db.exec("DELETE FROM languages WHERE id='shown'"))).toBe(
+        'SQLITE_CONSTRAINT_FOREIGNKEY',
+      );
+    } finally {
+      db.close();
+    }
+  });
+
   it('guards layer defaults, variety bindings and record carriers', () => {
     const db = open();
     try {
@@ -368,6 +402,7 @@ describe('desktop project schema', () => {
       { name: 'project' },
       { name: 'project_asset_links' },
       { name: 'project_assets' },
+      { name: 'project_language_display' },
       { name: 'project_languages' },
       { name: 'project_members' },
       { name: 'project_roles' },

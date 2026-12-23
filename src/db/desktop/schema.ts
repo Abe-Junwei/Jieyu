@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** Candidate only. ADR-0199. No migration or release approval. */
-export const DESKTOP_PROJECT_USER_VERSION = 53;
+/** Candidate only. ADR-0204. No migration or release approval. */
+export const DESKTOP_PROJECT_USER_VERSION = 54;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -1575,6 +1575,19 @@ CREATE TABLE project_languages (
 CREATE INDEX project_languages_language ON project_languages (language_id);
 
 CREATE INDEX project_languages_orthography ON project_languages (orthography_id, language_id);
+
+CREATE TABLE project_language_display (
+  project_id TEXT NOT NULL REFERENCES project(id),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  display_mode TEXT NOT NULL CHECK (display_mode IN ('root', 'path', 'custom')),
+  custom_value TEXT CHECK (
+    (display_mode = 'custom') = (custom_value IS NOT NULL)
+    AND (custom_value IS NULL OR length(trim(custom_value)) > 0)
+  ),
+  PRIMARY KEY (project_id, language_id)
+);
+
+CREATE INDEX project_language_display_language ON project_language_display (language_id);
 
 CREATE TABLE manuscript_languages (
   manuscript_id TEXT NOT NULL REFERENCES manuscripts(id),
