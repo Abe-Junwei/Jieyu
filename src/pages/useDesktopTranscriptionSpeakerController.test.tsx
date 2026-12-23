@@ -134,9 +134,12 @@ describe('useDesktopTranscriptionSpeakerController', () => {
   });
 });
 
-it('counts physical conflicts, then locates the selected segment without retrying', async () => {
+it('legacy speaker menu counts physical conflicts, then locates the selected segment without retrying', async () => {
   const { featureFlags } = await import('../ai/config/featureFlags');
-  const previous = featureFlags.desktopTranscriptionBatchEditingEnabled;
+  const previous = {
+    desktopInterlocutorsEnabled: featureFlags.desktopInterlocutorsEnabled,
+    desktopTranscriptionBatchEditingEnabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
+  };
   const selectUnit = vi.fn();
   const desktopCall = vi.fn(async (_session: string, method: string) => {
     if (method === 'units.inspectEdit') return { status: 'not-submitted' };
@@ -172,7 +175,10 @@ it('counts physical conflicts, then locates the selected segment without retryin
     );
   }
   try {
-    Object.assign(featureFlags, { desktopTranscriptionBatchEditingEnabled: true });
+    Object.assign(featureFlags, {
+      desktopTranscriptionBatchEditingEnabled: true,
+      desktopInterlocutorsEnabled: false,
+    });
     render(
       <ToastProvider>
         <Batch />
@@ -190,6 +196,6 @@ it('counts physical conflicts, then locates the selected segment without retryin
     );
     expect(desktopCall).toHaveBeenCalledTimes(count);
   } finally {
-    Object.assign(featureFlags, { desktopTranscriptionBatchEditingEnabled: previous });
+    Object.assign(featureFlags, previous);
   }
 });

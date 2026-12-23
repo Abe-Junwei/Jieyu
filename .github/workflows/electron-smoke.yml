@@ -91,10 +91,16 @@ jobs:
           sudo apt-get "${ubuntu_apt[@]}" update -qq
           sudo apt-get "${ubuntu_apt[@]}" install -y --no-install-recommends ffmpeg
           /usr/bin/ffmpeg -version
-      - name: Electron project flow (tests/e2e-desktop)
+      - name: Electron project flow (including legacy assignment menus and language review)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+          VITE_DESKTOP_INTERLOCUTORS_ENABLED: '0'
+          VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '0'
         run: npm run test:e2e:desktop-project
+      - name: Transcription defaults (batch selection, assignment, language marks and replay)
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+        run: npm run test:e2e:desktop-project -- --grep 'transcription (complete batch|batch)|text languages|drag-selects and marks|mixed spellings'
       - name: Dashboard and project assets UI (legacy metadata fallback)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
@@ -114,10 +120,7 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
-          VITE_DESKTOP_INTERLOCUTORS_ENABLED: '1'
           VITE_DESKTOP_PROJECT_CLOSE_ENABLED: '1'
-          VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '1'
-          VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: '1'
         run: npm run test:e2e:desktop-project -- --grep 'project information workspace|transcription playback button|participant reference paging|participant profiles|fieldwork batch selection|1d-6 fieldwork save recovery.*en-US|participant local proof|participant project PNG|participant proof playback|shared control colors|interlocutor assignment|desktop offline local reads|project close workflow|text languages (zh-CN|en-US)'
       - name: Fieldwork metadata UI (previous layout, online enabled)
         env:

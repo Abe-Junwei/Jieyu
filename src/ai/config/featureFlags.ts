@@ -199,7 +199,7 @@ export const featureFlags = {
   desktopInterlocutorsEnabled:
     desktopParticipantsEnabled &&
     desktopLayerRecordsEnabled &&
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED) === true,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED) !== false,
   desktopProjectInfoLayoutEnabled,
   desktopFieldworkPanelsEnabled,
   desktopDistributionOnlineEnabled:
@@ -389,11 +389,11 @@ export const featureFlags = {
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTextLanguagesEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED) ?? true,
   desktopLayerRecordsEnabled,
   desktopTranscriptionBatchEditingEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
-    false,
+    true,
   /**
    * M5-C / C8：桌面项目字段管理。默认关闭，不进旧标注页。
    * Env `VITE_PROJECT_CUSTOM_FIELDS_ENABLED=true` opens it on the folder library page.

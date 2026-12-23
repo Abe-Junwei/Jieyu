@@ -2,9 +2,20 @@
  * @vitest-environment jsdom
  */
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as mount,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
+
+const render = (ui: React.ReactElement) => mount(ui, { wrapper: MemoryRouter });
 
 const props = {
   locale: 'zh-CN' as const,

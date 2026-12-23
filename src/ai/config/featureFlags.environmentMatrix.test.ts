@@ -33,11 +33,12 @@ describe('featureFlags environment matrix', () => {
       VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: layout,
       VITE_DESKTOP_PARTICIPANTS_ENABLED: '',
       VITE_DESKTOP_INTERLOCUTORS_ENABLED: '',
+      VITE_DESKTOP_LAYER_RECORDS_ENABLED: '',
       VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '',
     });
     expect(flags.desktopProjectInfoLayoutEnabled).toBe(expected);
     expect(flags.desktopParticipantsEnabled).toBe(expected);
-    expect(flags.desktopInterlocutorsEnabled).toBe(false);
+    expect(flags.desktopInterlocutorsEnabled).toBe(expected);
     expect(flags.desktopDistributionOnlineEnabled).toBe(expected);
   });
   it.each(['0', 'false'])('keeps the participant directory read-only for %s', async (value) => {
@@ -50,6 +51,29 @@ describe('featureFlags environment matrix', () => {
     expect(flags.desktopParticipantsEnabled).toBe(false);
     expect(flags.desktopInterlocutorsEnabled).toBe(false);
   });
+  it.each([
+    ['', '', '', '', true, true, true],
+    ['false', '1', '', '', false, true, true],
+    ['', '0', '', '', false, true, true],
+    ['', '', 'false', '', true, false, true],
+    ['', '', '', '0', true, true, false],
+  ] as const)(
+    'transcription defaults and overrides %s/%s/%s/%s',
+    async (people, layers, batch, text, expectedPeople, expectedBatch, expectedText) => {
+      const flags = await loadFeatureFlagsWithEnv({
+        VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '',
+        VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '',
+        VITE_DESKTOP_PARTICIPANTS_ENABLED: '',
+        VITE_DESKTOP_INTERLOCUTORS_ENABLED: people,
+        VITE_DESKTOP_LAYER_RECORDS_ENABLED: layers,
+        VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: batch,
+        VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: text,
+      });
+      expect(flags.desktopInterlocutorsEnabled).toBe(expectedPeople);
+      expect(flags.desktopTranscriptionBatchEditingEnabled).toBe(expectedBatch);
+      expect(flags.desktopTextLanguagesEnabled).toBe(expectedText);
+    },
+  );
   it('keeps the distribution opt-out in the new workspace', async () => {
     const flags = await loadFeatureFlagsWithEnv({
       VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '1',

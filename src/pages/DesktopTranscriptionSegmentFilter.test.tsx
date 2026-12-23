@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { featureFlags } from '../ai/config/featureFlags';
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   DesktopTranscriptionSegmentFilter,
@@ -131,7 +131,12 @@ it('searches speaker names and shows a count that the caller already deduped', (
   fireEvent.change(screen.getByRole('searchbox', { name: '搜索说话人' }), {
     target: { value: 'ada' },
   });
-  expect(screen.queryByRole('checkbox', { name: /博/ })).toBeNull();
+  expect(
+    within(screen.getByRole('group', { name: '说话人' })).queryByRole('checkbox', { name: /博/ }),
+  ).toBeNull();
+  expect(
+    within(screen.getByRole('group', { name: '受话人' })).getByRole('checkbox', { name: /博/ }),
+  ).toBeTruthy();
   expect(screen.getByRole('checkbox', { name: 'Ａda2' })).toBeTruthy();
 });
 
@@ -174,7 +179,7 @@ it('shows a speaker chip, the hit ratio, refresh, and the empty state', () => {
       })}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
+  fireEvent.click(screen.getByRole('button', { name: '说话人 Ada' }));
   expect(onCriteria).toHaveBeenCalledWith({ ...criteria, speakers: null });
   const status = render(
     <SegmentFilterStatus

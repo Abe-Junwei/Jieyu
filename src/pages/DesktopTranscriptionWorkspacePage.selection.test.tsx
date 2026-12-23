@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import type { ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
@@ -1089,7 +1089,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
     expect(screen.getAllByRole('button', { name: '调整层高' }).length).toBeGreaterThan(0);
     const pane = sidePaneContents.at(-1);
     if (pane === undefined) throw new Error('missing context column');
-    render(pane as ReactElement);
+    render(pane as ReactElement, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByRole('button', { name: /^层\d+$/ }));
     expect(screen.getByRole('button', { name: /^译文翻译$/ })).toBeTruthy();
     fireEvent.contextMenu(
@@ -1148,7 +1148,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
     });
     const pane = sidePaneContents.at(-1);
     if (pane === undefined) throw new Error('missing context column');
-    render(pane as ReactElement);
+    render(pane as ReactElement, { wrapper: MemoryRouter });
     fireEvent.contextMenu(
       within(screen.getByTestId('desktop-readonly-timeline')).getByText('翻译'),
     );
@@ -1189,7 +1189,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
     });
     const pane = sidePaneContents.at(-1);
     if (pane === undefined) throw new Error('missing context column');
-    render(pane as ReactElement);
+    render(pane as ReactElement, { wrapper: MemoryRouter });
     fireEvent.contextMenu(
       within(screen.getByTestId('desktop-readonly-timeline')).getByText('转写'),
     );

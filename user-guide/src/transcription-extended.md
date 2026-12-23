@@ -5,7 +5,7 @@ title: 扩展编辑
 # 扩展编辑
 
 ::: info 适用范围
-以下多选、说话人指派、确信程度与备注，只在已经启用批量编辑的版本里显示。当前默认界面不包含这一组入口；找不到时不表示转写稿损坏，也不需要为阅读本页改系统设置。截图在采集时显式启用了这些入口，不能据图推断所有安装包都已开放。不同说话人之间的合并限制尚未完成手测。
+桌面版默认开启批量编辑。在选中的句段上右键，先核对菜单里的数量，再执行操作。只想修改一段时，先单击该段取消其他选择。说话人不同的句段不能直接合并。
 :::
 
 「句段」区的搜索与筛选默认可用，不依赖批量编辑开关。
@@ -24,7 +24,7 @@ title: 扩展编辑
 <img src="/images/transcription-text-menu.png" width="264" alt="单段正文右键菜单，可见确信程度和向后合并。">
 <button type="button" class="guide-image-open" popovertarget="preview-transcription-text-menu" aria-label="放大：正文卡片菜单"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
 </div>
-<figcaption>在正文卡片上右键；启用扩展编辑时可见备注、确信程度与说话人。</figcaption>
+<figcaption>在正文卡片上右键，查看备注、确信程度与会话人选项。</figcaption>
 <div id="preview-transcription-text-menu" class="guide-image-popover" popover role="dialog" aria-label="正文卡片菜单">
 <div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-text-menu" popovertargetaction="hide" autofocus>关闭大图</button></div>
 <img src="/images/transcription-text-menu.png" width="528" alt="单段正文右键菜单，可见确信程度和向后合并。">
@@ -44,7 +44,7 @@ title: 扩展编辑
 
 ## 说话人分配与筛选 {#speakers}
 
-1. 选中一个或多个句段，右键进入「说话人」；选择已有说话人，或「新建并指派…」，填写姓名后确认。
+1. 选中一个或多个句段，右键打开「会话人 → 说话人」。搜索姓名、化名或编号，选择名单中的人。需要新增人物时，先到「管理参与者」建档，再回来指派。受话人和身份冲突的处理见[会话人指派](./transcription-segments.md#interlocutors)。
 2. 核对句段上的姓名。撤销指派会恢复原分配，但不会顺带删除刚建的说话人记录。若提示语段或人物信息已变化，这一批都没有改动。请核对名单和选中的句段，再从菜单重新选择。
 3. 在功能面板「句段」区用「搜索句段」查找正文。转写工作区里按 Ctrl+F（macOS 为 ⌘F）会把焦点放进这个搜索框。打开「筛选」后，说话人列表可以「搜索说话人」，每项带计数，并包含「说话人未指定」。「确信程度」含「未标记」。备注是「不限」「有备注」或「无备注」。筛中后底部显示「命中 N 段」。
 4. 层按钮默认显示「所有层」。打开后，「依附层」里勾选主层（标着「主层」）和依附层；「独立切分层 · 单独选择」用单选。菜单写着「选择独立切分层会取消其他层；勾选依附层会取消独立切分层。」
@@ -54,7 +54,7 @@ title: 扩展编辑
 
 翻译层菜单中的「所属句段的说话人」指向来源层句段，不会给译文本身另建一个独立说话人身份。
 
-对父句段指派、新建并指派或清除说话人，会同时作用于其全部时间细分子孙，一次撤销可还原整组。子段不能单独改成不同于父段的说话人。如果操作涉及当前筛选隐藏的子孙，先清除筛选条件，再重新操作；不会只改可见部分。筛选在提交前发生变化时，本次操作取消，需要重新确认。提交结果未知时先核实原操作，不重复新建说话人。
+对父句段指派或清除说话人，会同时作用于其全部时间细分子孙，一次撤销可还原整组。子段不能单独改成不同于父段的说话人。如果操作涉及当前筛选隐藏的子孙，先清除筛选条件，再重新操作；不会只改可见部分。筛选在提交前发生变化时，本次操作取消，需要重新确认。提交结果未知时先核实原操作，避免重复提交。
 
 ## 人工确信程度 {#certainty}
 
@@ -86,7 +86,7 @@ title: 扩展编辑
 
 选中同一适用范围内的多个句段，在其中一段右键选择「合并 N 个句段」。没有起止时间的句段按转写稿中的先后顺序参加这次合并，不会因为没有时间就被排除。确认框中检查实际段数、正文及关联内容；取消保留原状，确认后核对结果。先在副本练习，尤其是包含多层正文、备注或录音的句段。筛选遮住相关句段时，先点「清除条件」。
 
-菜单不可用时，把指针停在该项上或用键盘聚焦，会提示「需要同说话人的连续句段」。先看所选句段是不是同一说话人、中间有没有被隔开。不同说话人之间的限制尚未完成手测，不要把这次禁用写成已经保证的规则，也不要反复点击。
+菜单不可用时，把指针停在该项上或用键盘聚焦，会提示「需要同说话人的连续句段」。先看所选句段是不是同一说话人、中间有没有被隔开。
 
 <figure class="guide-teaching-figure">
 <div class="guide-image-frame">

@@ -1,4 +1,4 @@
-import { participantsEnabled } from './fieldwork-flags';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -96,9 +96,7 @@ type Row = {
   startMs: number;
 };
 const enabled =
-  process.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED === '1' &&
-  participantsEnabled &&
-  process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED === '1';
+  batchInterlocutorsEnabled;
 if (enabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`interlocutor assignment ${locale}`, async () => {

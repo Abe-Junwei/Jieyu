@@ -1,4 +1,4 @@
-import { participantsEnabled } from './fieldwork-flags';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,9 +31,7 @@ async function network(page: Page, offline: boolean) {
 
 if (
   process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED === '1' &&
-  participantsEnabled &&
-  process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED === '1'
+  batchInterlocutorsEnabled
 )
   for (const locale of ['en-US', 'zh-CN'] as const)
     test(`desktop offline local reads ${locale}`, async () => {
