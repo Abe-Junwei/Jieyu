@@ -174,13 +174,13 @@ const desktopLayerRecordsEnabled =
 
 export const featureFlags = {
   desktopProjectCloseEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) === true,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) ?? true,
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   desktopVideoAnnotationEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? true,
   desktopWaveformPlaybackScrollV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED) ??
     true,

@@ -93,6 +93,7 @@ jobs:
           /usr/bin/ffmpeg -version
       - name: Electron project flow (tests/e2e-desktop)
         env:
+          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: '0'
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
         run: npm run test:e2e:desktop-project
       - name: Dashboard and project assets UI (legacy metadata fallback)
@@ -101,7 +102,6 @@ jobs:
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
           VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED: 'true'
-          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: 'true'
           VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: 'false'
           VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '0'
         run: npm run test:e2e:desktop-project -- --grep 'desktop motion keeps|1d-1 recent projects page flow|1d-1 project creation form|desktop dashboard boundary|global project centers restore|manual purge through|recycle bin unresolved asset lock|1d-1 Dashboard browse|1d-1 Dashboard header|1d-1 annotation creation fields|1d-1 native creation process publishes|1d2 asset library UI|1d2 asset associations UI|manuscript attachments|material source change|material source picker|media picker paging|silent video transcript|video frame stepping'
@@ -115,10 +115,9 @@ jobs:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_INTERLOCUTORS_ENABLED: '1'
-          VITE_DESKTOP_PROJECT_CLOSE_ENABLED: '1'
           VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '1'
           VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep 'project information workspace|transcription playback button|participant reference paging|participant profiles|fieldwork batch selection|1d-6 fieldwork save recovery.*en-US|participant local proof|participant project PNG|participant proof playback|shared control colors|interlocutor assignment|desktop offline local reads|project close workflow|text languages (zh-CN|en-US)'
+        run: npm run test:e2e:desktop-project -- --grep 'project information workspace|transcription playback button|participant reference paging|participant profiles|fieldwork batch selection|1d-6 fieldwork save recovery.*en-US|participant local proof|participant project PNG|participant proof playback|shared control colors|interlocutor assignment|desktop offline local reads|project close workflow|video sync V2|text languages (zh-CN|en-US)'
       - name: Fieldwork metadata UI (previous layout, online enabled)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
