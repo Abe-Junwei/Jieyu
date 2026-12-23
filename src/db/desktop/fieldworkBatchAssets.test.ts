@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { ensureProjectLanguage } from './catalog';
 import { fixture, linkSharedAsset } from './historyCoverage.fixture';
 import type { BatchRead, BatchInput, BatchResult } from './fieldworkBatchTypes';
+import type { MetadataSnapshot } from './metadataSnapshot';
 import { checkBatchInput } from './fieldworkBatchInput';
 import { planBatchTarget } from './fieldworkBatchPlan';
 
@@ -341,49 +342,121 @@ it('reports the edited endpoint and target when a range cannot be saved', () => 
   expect(read()).toEqual(before);
 });
 
-it('guards the last project role during asset use, integrity checks and shared redo', () => {
+it('keeps asset language citations after a project role is removed and still rejects a missing language', () => {
   const { f, read, request, save, step } = setup();
   const snapshot = () =>
     f.call<import('./metadataSnapshot').MetadataSnapshot>('project.metadata.get', {
       id: f.projectScope.slice(8),
     });
-  // The project form predates the competing reference to the same language.
   const draft = snapshot();
   const input = request('attach-language', { languages: { action: 'add', values: [en] } });
   save(input);
   const before = snapshot();
   expect(before).toEqual(draft);
   const saved = read();
-  expect(() =>
-    f.call('project.metadata.update', {
-      id: before.id,
-      expectedRevision: draft.revision,
-      operationId: 'remove-last',
-      patch: {
-        title: 'Should roll back',
-        objectLanguages: before.objectLanguages.filter((r) => r.languageId !== en),
-        workingLanguages: before.workingLanguages,
-        newLanguages: [],
-      },
-    }),
-  ).toThrow('language is in use');
-  expect(snapshot()).toEqual(before);
-  const remove = () => f.db.prepare('DELETE FROM project_languages WHERE language_id=?').run(en);
-  expect(
-    f.db.transaction(() => {
-      remove();
-      assertProjectBusinessIntegrity(f.db);
-    }),
-  ).toThrow('invalid project language references');
-  expect(snapshot()).toEqual(before);
+  const removed = f.call<MetadataSnapshot>('project.metadata.update', {
+    id: before.id,
+    expectedRevision: draft.revision,
+    operationId: 'remove-role',
+    patch: {
+      title: before.title.und,
+      objectLanguages: before.objectLanguages.filter((r) => r.languageId !== en),
+      workingLanguages: before.workingLanguages,
+      newLanguages: [],
+    },
+  });
+  expect(removed.objectLanguages.some((row) => row.languageId === en)).toBe(false);
   expect(read()).toEqual(saved);
+  assertProjectBusinessIntegrity(f.db);
+  const languageRow = f.db.prepare('SELECT * FROM languages WHERE id=?').get(en);
+  f.db.pragma('foreign_keys = OFF');
+  f.db.prepare('DELETE FROM languages WHERE id=?').run(en);
+  expect(() => assertProjectBusinessIntegrity(f.db)).toThrow('invalid project language references');
+  f.db
+    .prepare(
+      `INSERT INTO languages(${Object.keys(languageRow as object).join(',')}) VALUES(${Object.keys(
+        languageRow as object,
+      )
+        .map(() => '?')
+        .join(',')})`,
+    )
+    .run(...Object.values(languageRow as object));
+  f.db.pragma('foreign_keys = ON');
+  step('undo', 'undo-role');
   step('undo', 'undo-language');
-  remove();
   const history = f.histories(),
     rows = read();
+  f.db.pragma('foreign_keys = OFF');
+  f.db.prepare('DELETE FROM orthographies WHERE language_id=?').run(en);
+  f.db.prepare('DELETE FROM languages WHERE id=?').run(en);
+  f.db.pragma('foreign_keys = ON');
   expect(() => step('redo', 'blocked-redo')).toThrow(/MISSING_LANGUAGE/);
   expect(f.histories()).toEqual(history);
   expect(read()).toEqual(rows);
+});
+
+it('undoes clearing an asset language after the cited node lost its project role', () => {
+  const { f, ids, single, read, step } = setup();
+  const id = ids[0]!;
+  single(id, { languages: [{ languageId: en, orthographyId: null }] }, 'cite-english');
+  const before = f.call<MetadataSnapshot>('project.metadata.get', {
+    id: f.projectScope.slice(8),
+  });
+  f.call('project.metadata.update', {
+    id: before.id,
+    expectedRevision: before.revision,
+    operationId: 'move-english-role',
+    patch: {
+      title: before.title.und,
+      objectLanguages: before.objectLanguages.map((row) =>
+        row.languageId === en ? { languageId: 'east', orthographyId: null } : row,
+      ),
+      workingLanguages: before.workingLanguages,
+      newLanguages: [
+        {
+          draftId: 'east',
+          parentId: en,
+          varietyKind: 'dialect',
+          definition: { name: { und: 'East' }, sourceType: 'user-custom' },
+        },
+      ],
+    },
+  });
+  expect(read([id])[0]?.languages).toEqual([{ languageId: en, orthographyId: null }]);
+  single(id, { languages: [] }, 'clear-english');
+  expect(read([id])[0]?.languages).toEqual([]);
+  step('undo', 'undo-clear');
+  expect(read([id])[0]?.languages).toEqual([{ languageId: en, orthographyId: null }]);
+  f.reopen();
+  expect(read([id])[0]?.languages).toEqual([{ languageId: en, orthographyId: null }]);
+});
+
+it('rejects a new batch language that is no longer a current project role', () => {
+  const { f, read, request, save } = setup();
+  const before = f.call<MetadataSnapshot>('project.metadata.get', {
+    id: f.projectScope.slice(8),
+  });
+  f.call('project.metadata.update', {
+    id: before.id,
+    expectedRevision: before.revision,
+    operationId: 'drop-english-role',
+    patch: {
+      title: before.title.und,
+      objectLanguages: before.objectLanguages.filter((row) => row.languageId !== en),
+      workingLanguages: before.workingLanguages,
+      newLanguages: [],
+    },
+  });
+  expect(() =>
+    save(request('add-roleless', { languages: { action: 'add', values: [en] } })),
+  ).toThrow(/MISSING_LANGUAGE/);
+  expect(read().every((row) => (row.languages ?? []).every((item) => item.languageId !== en))).toBe(
+    true,
+  );
+  f.reopen();
+  expect(read().every((row) => (row.languages ?? []).every((item) => item.languageId !== en))).toBe(
+    true,
+  );
 });
 
 it('does not relabel a non-date capture failure as a date error', () => {

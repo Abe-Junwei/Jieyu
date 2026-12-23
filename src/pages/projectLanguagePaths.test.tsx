@@ -49,15 +49,16 @@ function setup() {
     },
     ...locals,
   ];
-  const members = newLanguages.map((row) => ({ languageId: row.draftId }));
+  // ADR-0204: one role per path; Hill keeps the working role so it stays selectable.
+  const localRoles = locals.map((row) => ({ languageId: row.draftId }));
   createConfiguredProject(db, {
     operationId: 'create',
     projectId: 'project',
     authorizedTarget: folder,
     title: { und: 'Choices' },
     newLanguages,
-    objectLanguages: members,
-    workingLanguages: members,
+    objectLanguages: localRoles,
+    workingLanguages: [{ languageId: 'dialect' }],
   });
   const field = createDefinition(db, {
     targetType: 'project',

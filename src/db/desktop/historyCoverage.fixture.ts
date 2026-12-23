@@ -44,6 +44,7 @@ export function fixture() {
     duration: 2,
   });
   const project = call<ProjectIdentity>('project.get');
+  declareFixtureRoles(requireDesktopSession(sessionId).db);
   const make = (title: string) => {
     const manuscript = call<{ id: string }>('manuscripts.create', {
       title: { und: title },

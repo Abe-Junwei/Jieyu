@@ -84,16 +84,20 @@ export function createRecordingPair(db: SqliteDatabase, input: RecordingPairInpu
       .prepare('SELECT COALESCE(MAX(sort_order), -1) AS n FROM layers WHERE manuscript_id = ?')
       .get(host.manuscript_id) as { n: number };
     const hosts = [{ hostLayerId: host.id, preferred: true as const }];
-    const audio = createLayer(db, {
-      manuscriptId: host.manuscript_id,
-      key: freeKey(db, host.manuscript_id, prefix),
-      name: input.audioName,
-      tierType: 'symbolic-association',
-      contentType: content,
-      languageId: host.language_id,
-      sortOrder: sort.n + 1,
-      hosts,
-    });
+    const audio = createLayer(
+      db,
+      {
+        manuscriptId: host.manuscript_id,
+        key: freeKey(db, host.manuscript_id, prefix),
+        name: input.audioName,
+        tierType: 'symbolic-association',
+        contentType: content,
+        languageId: host.language_id,
+        sortOrder: sort.n + 1,
+        hosts,
+      },
+      new Set(host.language_id === null ? [] : [host.language_id]),
+    );
     db.prepare(`UPDATE layers SET modality = 'audio', updated_at = ? WHERE id = ?`).run(
       new Date().toISOString(),
       audio.id,

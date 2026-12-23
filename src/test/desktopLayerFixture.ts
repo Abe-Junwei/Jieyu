@@ -8,13 +8,46 @@ import { ensureProjectLanguage } from '../db/desktop/catalog';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import { openProject } from '../db/desktop/openProject';
 import { requireDesktopSession } from '../db/desktop/projectSession';
+import { ensureProjectIdentity } from '../db/desktop/projectIdentity';
+import { insertManuscriptLanguages, insertProjectLanguages } from '../db/desktop/projectLanguages';
 import type { LayerCreate } from '../db/desktop/layers';
+
+function fixtureRoles(db: InstanceType<typeof Database>) {
+  const project = ensureProjectIdentity(db, 'Synthetic public project');
+  const language = ensureProjectLanguage(db, {
+    id: 'synthetic-fixture-language',
+    name: { und: 'Synthetic fixture language' },
+    sourceType: 'user-custom',
+  });
+  const roles = {
+    objectLanguages: [{ languageId: language.id, orthographyId: null }],
+    workingLanguages: [{ languageId: language.id, orthographyId: null }],
+  };
+  if (
+    db.prepare('SELECT 1 FROM project_languages WHERE project_id=?').get(project.id) === undefined
+  )
+    insertProjectLanguages(db, project.id, roles);
+  return roles;
+}
+
+/** Explicitly completes a fixture seeded through session primitives before public exchange. */
+export function declareFixtureRoles(db: InstanceType<typeof Database>) {
+  const roles = fixtureRoles(db);
+  const manuscripts = db.prepare('SELECT id FROM manuscripts').all() as { id: string }[];
+  for (const row of manuscripts)
+    if (
+      db.prepare('SELECT 1 FROM manuscript_languages WHERE manuscript_id=?').get(row.id) ===
+      undefined
+    )
+      insertManuscriptLanguages(db, row.id, roles);
+}
 
 /** Explicit synthetic language for older unit/layer fixtures, using the real format-37 writer. */
 export function fixtureLayerInput(
   db: InstanceType<typeof Database>,
   input: LayerCreate,
 ): LayerCreate {
+  fixtureRoles(db);
   if (input.languageId !== undefined || input.contentType === 'point') return input;
   const language = ensureProjectLanguage(db, {
     id: 'synthetic-fixture-language',

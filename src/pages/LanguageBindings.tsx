@@ -12,6 +12,7 @@ import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { CreationRole } from './desktopProjectCreationDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
+import { mostSpecificRoleMembers, parentMapFromNodes } from '../desktop/languageRoleNormalize';
 
 const roles = ['object', 'working'] as const;
 
@@ -107,13 +108,7 @@ function RoleRemovalNotice({ context, role }: { context: DirectoryContext; role:
   );
 }
 
-export function LanguageBindings({
-  context,
-  adding,
-}: {
-  context: DirectoryContext;
-  adding: boolean;
-}) {
+export function LanguageBindings({ context }: { context: DirectoryContext; adding: boolean }) {
   const { language, model, manageSchemes } = context;
   const locale = useLocale();
   const removed = useRef<Partial<Record<CreationRole, string | null>>>({});
@@ -131,11 +126,6 @@ export function LanguageBindings({
   const member = (role: CreationRole) =>
     model.lists[role].find((row) => row.language.draftId === language.id);
   const active = roles.filter(member);
-  const locked =
-    active.length === 1 &&
-    (adding || language.parentId || model.nodes.some((n) => n.parentId === language.id))
-      ? active[0]
-      : undefined;
   const toggle = (role: CreationRole, on: boolean) => {
     if (!on) removed.current[role] = member(role)?.orthographyId ?? null;
     const restore = removed.current[role];
@@ -149,7 +139,13 @@ export function LanguageBindings({
           orthographyId: restore === undefined ? (original[index]?.orthographyId ?? null) : restore,
         });
       }
-      return { ...previous, [role]: rows };
+      return {
+        ...previous,
+        [role]: mostSpecificRoleMembers(
+          rows.map((row) => ({ ...row, languageId: row.language.draftId })),
+          parentMapFromNodes(model.nodes),
+        ).map(({ languageId: _languageId, ...row }) => row),
+      };
     });
   };
   return (
@@ -162,7 +158,6 @@ export function LanguageBindings({
         <RoleChecks
           checked={(role) => !!member(role)}
           change={toggle}
-          locked={locked}
           invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
         />
         {roles.map((role) =>
@@ -173,12 +168,6 @@ export function LanguageBindings({
           ) ? (
             <RoleRemovalNotice key={role} context={context} role={role} />
           ) : null,
-        )}
-        {locked && (
-          <p className="language-binding-hint language-role-hint">
-            <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
-            {t(locale, 'app.directory.hierarchyRole')}
-          </p>
         )}
       </FormDisclosure>
       <div data-language-scheme-overview="">

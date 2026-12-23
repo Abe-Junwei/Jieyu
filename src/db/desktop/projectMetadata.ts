@@ -9,7 +9,11 @@ import { registrationSnapshot, replayCatalog, type CatalogUndo } from './catalog
 import type Database from 'better-sqlite3';
 import { checkMetadataUpdate } from './operationContract';
 import { editDigest, withEditReceipt } from './editReceipts';
-import { prepareCreationLanguages, type CreationLanguages } from './projectLanguages';
+import {
+  assertSelectableLanguage,
+  prepareCreationLanguages,
+  type CreationLanguages,
+} from './projectLanguages';
 import {
   readMetadata,
   writeMetadataSnapshot,
@@ -91,7 +95,21 @@ export function editMetadataBatch(
         updateProjectLanguage(db, languageProfile);
         profiles.push({ ...registrationSnapshot(db, 'language', id), before });
       }
-      const prepared = prepareCreationLanguages(db, input.patch);
+      const prepared = prepareCreationLanguages(
+        db,
+        input.patch,
+        [],
+        false,
+        change.kind === 'project',
+        retiring,
+      );
+      if (change.kind === 'manuscript') {
+        const retained = new Set(
+          [...current.objectLanguages, ...current.workingLanguages].map((row) => row.languageId),
+        );
+        for (const row of [...prepared.objectLanguages, ...prepared.workingLanguages])
+          assertSelectableLanguage(db, row.languageId, retained);
+      }
       for (const id of prepared.identities.values())
         registrations.push(registrationSnapshot(db, 'language', id));
       for (const id of prepared.orthographies.values())
