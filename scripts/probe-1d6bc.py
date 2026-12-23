@@ -40,7 +40,8 @@ def sql_blocks(domain):
     )
 
 
-columns, guards, *_ = sql_blocks("identifiers")
+legacy = Path(__file__).resolve().parent / "fixtures/legacy-1d6b.sql"
+columns, guards = legacy.read_text(encoding="utf8").strip().split("\n-- LEGACY GUARDS\n")
 b = base
 for block in columns.strip().split("\n\n"):
     name, fields = block.split("\n", 1)

@@ -30,7 +30,10 @@ function sqlBlocks(domain) {
     m[1].trim(),
   );
 }
-const [cols, triggers] = sqlBlocks('identifiers');
+const [cols, triggers] = readFileSync(join(__dirname, 'fixtures/legacy-1d6b.sql'), 'utf8')
+  .replaceAll('\r\n', '\n')
+  .trim()
+  .split('\n-- LEGACY GUARDS\n');
 const folders = sqlBlocks('folders').find((b) => b.startsWith('CREATE TABLE project_folders('));
 assert.ok(folders && triggers.includes('CREATE TABLE identifier_counters('));
 let schema = DESKTOP_PROJECT_SCHEMA_SQL;

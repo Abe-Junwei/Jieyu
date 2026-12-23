@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-// Only synthetic databases use the candidate DDL until creation/import activate together.
-const spec = readFileSync('docs/execution/specs/desktop-fieldwork-identifiers/design.md', 'utf8');
-const [columns, guards] = Array.from(spec.matchAll(/^```sql\n([\s\S]*?)^```/gm), (m) =>
-  m[1]!.trim(),
-);
+// ADR-0201 regression fixture only. Never load into a product database.
+const [columns, guards] = readFileSync('scripts/fixtures/legacy-1d6b.sql', 'utf8')
+  .replaceAll('\r\n', '\n')
+  .trim()
+  .split('\n-- LEGACY GUARDS\n');
 export function identifierSchema(base: string) {
   let ddl = base;
   for (const block of columns!.split('\n\n')) {
