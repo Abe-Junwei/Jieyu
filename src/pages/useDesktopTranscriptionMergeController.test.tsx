@@ -445,6 +445,34 @@ describe('merge dialog', () => {
     expect(calls.mock.calls.map((call) => call[1])).not.toContain('units.merge');
   });
 
+  it('rejects a language change during the recording discard preview', async () => {
+    const earlier = Array.from({ length: 6 }, (_, i) => clip('a' + i, 'oral', 'file' + i));
+    let changed = false;
+    calls.mockImplementation(async (_session, method, args) => {
+      if (method !== 'units.mergePreview') return {};
+      const discarding = (args as { discardAudioIds?: string[] }).discardAudioIds?.length;
+      if (discarding) changed = true;
+      return {
+        ...preview,
+        earlier,
+        baseline: discarding ? 'new-mark-with-discard' : changed ? 'new-mark' : preview.baseline,
+      };
+    });
+    render(
+      <ToastProvider>
+        <Host text="甲" />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    fireEvent.click((await screen.findAllByRole('checkbox'))[0]!);
+    fireEvent.click(screen.getByRole('button', { name: '合并' }));
+    expect(
+      await screen.findByText('语段已更改，本次合并未提交。请查看更新后的预览。'),
+    ).toBeTruthy();
+    expect(calls.mock.calls.map((call) => call[1])).not.toContain('units.merge');
+    expect(screen.getAllByRole('checkbox')[0]).not.toBeChecked();
+  });
+
   it('does not merge when the saved baseline no longer matches', async () => {
     let previews = 0;
     calls.mockImplementation(async (sessionId: string, method: string) => {

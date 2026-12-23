@@ -2,7 +2,12 @@ import { readRecipients, recipientsOf, equalRecipients, writeRecipients } from '
 import type { RecipientSelection } from '../../desktop/speakerAssignmentBasis';
 import { combineFormRanges, readFormRanges } from './segmentFormRanges';
 import { combineTextLanguages } from './textLanguageTransforms';
-import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
+import { layerLanguageBasis } from './unitTextIdentity';
+import {
+  readTextLanguageRanges,
+  readTextLanguageRangesBatch,
+  readLayerLanguageNames,
+} from './textLanguageWrite';
 import { readUnitTextDraft } from './textSave';
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
@@ -281,8 +286,16 @@ export function mergeBaseline(
   const sources = orderedSources(db, input);
   const ids = sources.map((side) => side.unit.id);
   const children = childrenOf(db, ...ids);
+  const drafts = draftsOf(db, ...ids);
+  const texts = sources.flatMap((side) => side.texts);
+  const ranges = readTextLanguageRangesBatch(
+    db,
+    texts.map((row) => row.id),
+  );
+  const languageLayers = new Set([...texts, ...drafts].map((row) => row.layer_id));
   const payload = {
     ids,
+    languages: [...languageLayers].sort().map((id) => [id, layerLanguageBasis(db, id)]),
     units: sources
       .map((side) => side.unit)
       .map((unit) => ({
@@ -311,6 +324,8 @@ export function mergeBaseline(
         id: row.id,
         layer: row.layer_id,
         body: row.body,
+        languageRanges: ranges.get(row.id) ?? [],
+        formRanges: row.form_ranges_json,
         provenance: row.provenance_json,
         selfCertainty: row.self_certainty,
         ungrammatical: row.ungrammatical,
@@ -318,7 +333,7 @@ export function mergeBaseline(
         targetForm: row.target_form,
       })),
     ),
-    drafts: draftsOf(db, ...ids),
+    drafts,
     fields: sources.map((side) => fieldMap(db, side.unit.id)),
     clips: sources.map((side) =>
       side.texts.map((row) => audiosOfText(db, row.id).map((clip) => clip.id)),
