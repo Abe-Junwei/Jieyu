@@ -132,12 +132,12 @@ it.each(['both', 'left', 'right'])(
     const args = { unitId: root.id, time: 500 },
       preview = f.call<SplitTextPreview>('units.splitPreview', args);
     expect(preview.recipientSelection).toEqual({ recipientIds: ids, audience: null });
-    expect(() => f.call('units.split', { ...args, baseline: preview.baseline })).toThrow(
-      /recipient choice/,
+    expect(() => f.call('units.split', { ...args, baseline: 'stale' })).toThrow(
+      'split base changed',
     );
     const { left, right } = f.call<{ left: Unit; right: Unit }>('units.split', {
       ...args,
-      recipientSide: side,
+      ...(side === 'both' ? {} : { recipientSide: side }),
       baseline: preview.baseline,
     });
     const check = () => {

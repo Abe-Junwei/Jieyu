@@ -258,12 +258,14 @@ function segmentsOf(
   input: SegmentFilterInput,
   roots: ReadonlySet<string>,
   texts: ReadonlySet<string>,
+  layers: ReadonlyMap<string, SegmentFilterLayer>,
 ): Segment[] {
-  const layers = new Map(input.layers.map((layer) => [layer.id, layer]));
+  const owners = new Map<string, string>();
   const byId = new Map<string, Segment>();
   for (const unit of input.units) {
     if (!texts.has(unit.textLayerId)) continue;
-    const rootLayerId = rootOf(unit.ownerLayerId, layers);
+    const rootLayerId = owners.get(unit.ownerLayerId) ?? rootOf(unit.ownerLayerId, layers);
+    owners.set(unit.ownerLayerId, rootLayerId);
     if (!roots.has(rootLayerId)) continue;
     const segment = byId.get(unit.id) ?? {
       unitId: unit.id,
@@ -347,12 +349,12 @@ function rowOf(
   input: SegmentFilterInput,
   texts: ReadonlySet<string>,
   stale: boolean,
+  layerById: ReadonlyMap<string, SegmentFilterLayer>,
   previewTexts: ReadonlySet<string> = texts,
 ): SegmentFilterRow {
   const ordered = [...segment.texts.values()].sort(
     (a, b) =>
-      (input.layers.find((layer) => layer.id === a.layerId)?.sortOrder ?? 0) -
-        (input.layers.find((layer) => layer.id === b.layerId)?.sortOrder ?? 0) ||
+      (layerById.get(a.layerId)?.sortOrder ?? 0) - (layerById.get(b.layerId)?.sortOrder ?? 0) ||
       a.layerId.localeCompare(b.layerId),
   );
   const layers = ordered.filter((text) => texts.has(text.layerId));
@@ -377,7 +379,7 @@ function rowOf(
     summaries: layers.slice(1).flatMap((text) => {
       const ranges = rangesOf(text);
       if (ranges.length === 0) return [];
-      const layerName = input.layers.find((layer) => layer.id === text.layerId)?.name ?? '';
+      const layerName = layerById.get(text.layerId)?.name ?? '';
       return [
         {
           layerId: text.layerId,
@@ -392,7 +394,7 @@ function rowOf(
       .filter((text) => previewTexts.has(text.layerId))
       .map((text) => ({
         layerId: text.layerId,
-        layerName: input.layers.find((layer) => layer.id === text.layerId)?.name ?? '',
+        layerName: layerById.get(text.layerId)?.name ?? '',
         text: text.text,
         ranges: rangesOf(text),
         certainty: text.certainty,
@@ -479,27 +481,21 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
   const layers = new Map(input.layers.map((layer) => [layer.id, layer]));
   const active = segmentCriteriaActive(input.criteria);
   const scope = scopeOf(input, layers);
-  const all = segmentsOf(input, scope.roots, scope.texts).filter(
+  const all = segmentsOf(input, scope.roots, scope.texts, layers).filter(
     (segment) => active || segment.texts.has(input.mainLayerId),
   );
   const matched = all.filter((segment) => !active || matches(segment, input, scope.texts));
   const matchedIds = new Set(matched.map((segment) => segment.unitId));
   const frozenIds = active ? input.snapshot : undefined;
+  const frozen = frozenIds === undefined ? undefined : new Set(frozenIds);
   const listed =
-    frozenIds === undefined ? matched : all.filter((segment) => frozenIds.includes(segment.unitId));
+    frozen === undefined ? matched : all.filter((segment) => frozen.has(segment.unitId));
   const staleIds = listed
     .filter((segment) => !matchedIds.has(segment.unitId))
     .map((segment) => segment.unitId);
   const stale = new Set(staleIds);
-  const rows = listed.map((segment) =>
-    rowOf(
-      segment,
-      input,
-      active ? scope.texts : new Set([input.mainLayerId]),
-      stale.has(segment.unitId),
-      scope.texts,
-    ),
-  );
+  const visibleTexts = active ? scope.texts : new Set([input.mainLayerId]);
+  let groups: SegmentFilterGroup[] | undefined;
   const hits = listed.filter((segment) => matchedIds.has(segment.unitId));
   const byPerson = chosen(input.criteria.speakers) || chosen(input.criteria.recipients);
   const identity = countingIdentity(input.units, byPerson);
@@ -510,7 +506,15 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
   const ids = (source: Iterable<string>) => [...new Set(source)].sort();
   return {
     active,
-    groups: grouped(rows, input, !active, count),
+    // Folded side panes only need counts. Materialize previews once per filter snapshot.
+    get groups() {
+      if (groups) return groups;
+      const rows = listed.map((segment) =>
+        rowOf(segment, input, visibleTexts, stale.has(segment.unitId), layers, scope.texts),
+      );
+      groups = grouped(rows, input, !active, count);
+      return groups;
+    },
     hitCount,
     totalCount: active ? count(all) : mainCount,
     titleCount: hitCount,

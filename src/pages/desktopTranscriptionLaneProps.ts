@@ -35,6 +35,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   sessionId: string | null;
   manuscriptId: string | null;
   layerId: string | null;
+  projectUnits?: import('./desktopTranscriptionSpeakerFilter').PlaybackProjection | undefined;
   layers: readonly (RouteLayer & LayerRowLayer)[] | undefined;
   links: readonly RouteLink[] | undefined;
   view: DesktopLayerView;
@@ -44,10 +45,12 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   hideIllustration?: boolean;
   hasAudio: boolean;
   duration: number;
+  loadingOverview?: { url: string; width: number } | undefined;
   zoomPxPerSec: number;
   selectedUnitId: string | null;
   selectedUnitIds: readonly string[];
   bodyDraft: { unitId: string; text: string } | null;
+  draftSource?: import('../desktop/useDesktopDraftChannel').DraftTextSource | undefined;
   onEditBody: (
     unitId: string,
     text: string,
@@ -64,6 +67,8 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onPreserveBody?: () => Promise<boolean>;
   timelineKeys?: ReturnType<typeof timelinePlayback>['keys'];
+  atMaxZoom?: boolean;
+  zoomToUnit?: (start: number, end: number) => void;
   revealTime?: (seconds: number) => void;
   onSelectUnit: (
     unit: DesktopPlaybackUnit,
@@ -77,6 +82,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   reload: () => Promise<unknown>;
   tierRootRef?: RefObject<HTMLDivElement | null>;
   tierRef: RefObject<HTMLDivElement | null>;
+  timeWindow?: import('./desktopTimeWindow').TimeWindow | undefined;
   scrollLeftPx: number;
   waveCreateRef: MutableRefObject<WaveCreate | null>;
   waveCreateEnabled: boolean;

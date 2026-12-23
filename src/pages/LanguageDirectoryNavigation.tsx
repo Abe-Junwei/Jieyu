@@ -94,7 +94,7 @@ export function LanguageDirectoryNavigation({
           <h2>
             {t(
               locale,
-              layout
+              layout && !schemesTab
                 ? languageTab
                   ? 'app.metadata.projectLanguages'
                   : `app.directory.${tab}`

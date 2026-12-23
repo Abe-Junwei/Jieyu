@@ -571,7 +571,6 @@ export const enUSDictionary = {
   'app.projectInfo.complete': '{done} of {total} completed',
   'app.projectInfo.readOnly': 'Read only',
   'app.projectInfo.description': 'Project description',
-  'app.projectInfo.default': 'Default',
   'app.projectInfo.unmapped': 'Unmapped',
   'app.projectInfo.allPlaces': 'All places',
   'app.projectInfo.map': 'Distribution map',
@@ -665,7 +664,6 @@ export const enUSDictionary = {
   'app.directory.rangeError': 'Enter a value from {min} to {max}.',
   'app.directory.integerError': 'Enter a whole number.',
   'app.directory.isoError': 'Enter three lowercase letters, for example eng.',
-  'app.directory.roleError': 'Choose which language roles to apply the default to.',
   'app.directory.searchError': 'Place search failed. Try again or enter the place manually.',
   'app.directory.retry': 'Retry',
   'app.directory.place': 'Place',
@@ -761,7 +759,6 @@ export const enUSDictionary = {
   'app.directory.roleRetained':
     'Transcripts using {name} under {role} ({count}) will keep their settings. New transcripts will no longer include it by default.',
   'app.directory.hierarchyRole': 'Keep at least one role for a language in a hierarchy.',
-  'app.directory.saveBindingsFirst': 'Save the language settings before changing the default here.',
   'app.directory.errors': 'Errors: {count}',
   'app.directory.back': 'Back to map',
   'app.directory.empty': 'No records',
@@ -807,9 +804,11 @@ export const enUSDictionary = {
   'app.directory.schemeTags': 'Language and region tags',
   'app.directory.schemeEmpty':
     'No orthographies for this language. Choose “New orthography” to add one.',
-  'app.directory.schemeNeedsRole': 'Assign a role in Project languages before setting a default.',
   'app.directory.removeSchemeTitle': 'Remove “{name}”',
   'app.directory.removeSchemeHint': 'This removes the orthography from the current language.',
+  'app.directory.defaultOrthography': 'Default orthography',
+  'app.directory.objectDefault': 'Object language',
+  'app.directory.workingDefault': 'Working language',
   'app.directory.schemeDefaultFor': 'Default for',
   'app.directory.schemeSaveBeforeRemove':
     'Save or cancel changes before removing this orthography.',
@@ -833,7 +832,9 @@ export const enUSDictionary = {
   'app.rules.actual': 'Actual result',
   'app.rules.passed': '{count} passed',
   'app.rules.failed': '{count} failed',
-  'app.rules.conflict': 'Another rule set is active for this direction.',
+  'app.rules.conflictLinked':
+    'The active rule set for this direction is in use by a layer and cannot be deactivated.',
+  'app.rules.conflict': 'Another rule set is active for this direction. Deactivate it first.',
   'app.rules.linked': 'In use by a layer. Remove the reference before deactivating.',
   'app.rules.draft': 'Draft',
   'app.rules.active': 'Active',
@@ -846,6 +847,7 @@ export const enUSDictionary = {
   'app.rules.more': 'Actions for rule {index}',
   'app.rules.missing': 'Create another orthography for this language first.',
   'app.rules.empty': 'No conversion rules for this orthography.',
+  'app.rules.missingSample': 'Enter sample text or remove the sample.',
   'app.rules.invalid':
     'Fill in each original and sample input. Each original must have a single replacement.',
   'app.rules.compat': 'Compatibility normalization may change unmatched characters too.',
@@ -859,7 +861,6 @@ export const enUSDictionary = {
   'app.rules.stale': 'Rules or orthographies changed. Return to the list and check again.',
   'app.directory.newScheme': 'New orthography',
   'app.directory.script': 'Script code',
-  'app.directory.default': 'Set default',
   'app.info.prefer': 'Set as preferred',
   'app.info.records': 'Records: {count}',
   'app.info.years': 'Years: {count}',
@@ -889,7 +890,6 @@ export const enUSDictionary = {
   'app.directory.resize': 'Resize columns',
   'app.directory.current': 'Current orthography',
   'app.directory.stay': 'Save or cancel this edit first.',
-  'app.directory.both': 'Both',
   'app.directory.nameConflict':
     'A language already has this name or ISO code. Choose an existing node or create a separate one.',
   'app.directory.individual': 'Individual',
@@ -974,15 +974,12 @@ export const enUSDictionary = {
   'app.directory.ttb': 'Top to bottom',
   'app.directory.btt': 'Bottom to top',
   'app.directory.saveScheme': 'Save orthography',
-  'app.directory.scopeDefault':
-    'Only project defaults change. Existing manuscripts and layers keep their bindings.',
-  'app.directory.clearDefault': 'Clear default',
   'app.directory.schemeImpact':
     'Used by {uses}. Saving updates the shared orthography wherever it is used. Existing text will not be converted.',
   'app.directory.schemeInUse': 'This orthography is in use and cannot be removed.',
   'app.directory.schemeProject': 'Project defaults',
   'app.directory.schemeManuscript': 'Transcripts',
-  'app.directory.schemeLayer': 'Layers including Recently Deleted',
+  'app.directory.schemeLayer': 'Layers',
   'app.directory.schemeAsset': 'Assets',
   'app.directory.schemeBridge': 'Orthography bridges',
   'app.directory.schemeHeld':
@@ -1543,27 +1540,32 @@ export const enUSDictionary = {
     'That user guide page could not be found. Your project and input are unchanged.',
   'app.help.saveGuide': 'View guide (Chinese)',
   'app.help.quickStart': 'View quick start (Chinese)',
+  'app.conversion.previewOnly': 'Preview does not change the project',
+  'app.conversion.none': 'No new layer created',
+  'app.conversion.unavailable': 'No available target',
+  'app.conversion.unset': 'Not set',
+  'app.conversion.unselected': 'Unselected languages keep their original text',
+  'app.conversion.activate': 'Enable a conversion rule for {name} in Project info → Orthography.',
   'app.conversion.title': 'Convert orthography',
   'app.conversion.summary': 'Conversion preview',
-  'app.conversion.suggest': '{target} layer',
-  'app.conversion.input': 'Input: {name}',
-  'app.conversion.shared': 'Share segments with {name}',
+  'app.conversion.input':
+    'Convert text from “{name}” into a new layer. The original stays unchanged.',
+  'app.conversion.shared': 'The new layer shares segments, timing and interlocutors with {name}.',
   'app.conversion.from': 'Generated from {input} · {time}',
   'app.conversion.deleted': 'Removed',
   'app.conversion.revision': 'Revision {number}',
   'app.conversion.name': 'New layer name (required)',
   'app.conversion.required': 'Enter a new layer name.',
-  'app.conversion.nameConflict': 'Choose a different name. Existing transcriptions are kept.',
+  'app.conversion.nameConflict':
+    '“{name}” already exists. Choose a different name. The original will be kept.',
   'app.conversion.existing':
     '“{names}” already uses {target}. Both layers will share segments from {host}.',
-  'app.conversion.languages': 'Choose languages to convert',
-  'app.conversion.sourceScheme': 'Source orthography: {name}',
+  'app.conversion.sourceScheme': 'Source orthography',
   'app.conversion.keep': 'Keep original',
   'app.conversion.target': 'Target orthography',
   'app.conversion.rule': 'Conversion rule',
-  'app.conversion.enabled': 'The active rule for the target will be used.',
   'app.conversion.mixed':
-    'Other spellings in the same language may also change. Check the preview.',
+    'Other spellings in the same language may also change. Check the results.',
   'app.conversion.lost': 'Some directions are no longer available. Review languages and targets.',
   'app.conversion.conflict':
     'The operation ID was used for another edit. Preview again before creating the layer.',
@@ -1591,7 +1593,7 @@ export const enUSDictionary = {
   'app.conversion.checked':
     'All {count} segments checked. Timing and interlocutors come from {host}.',
   'app.conversion.independent':
-    'Edit new text separately. Timing and interlocutors come from {host}.',
+    'Edit the new text independently. Timing and interlocutors stay in sync.',
   'app.conversion.loading': 'Loading…',
   'app.conversion.choose': 'Select…',
   'app.conversion.loadError':
@@ -1617,6 +1619,7 @@ export const enUSDictionary = {
   'app.conversion.select': 'Choose a language',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
+  'app.desktopTranscription.layerDeleteSharedReason': 'Other layers share these segments.',
   'app.desktopTranscription.orthographyDeleteBlocked':
     "Can't delete this transcription layer. First delete the orthographic transcription layers that share its segments. Text and drafts are unchanged.",
   'app.desktopTranscription.timeOwner': 'Segment source layer',
@@ -1631,13 +1634,10 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearSplitTitle': 'Clear timing and split segment?',
   'app.desktopTranscription.clearSplitAction': 'Clear timing and split',
   'app.desktopTranscription.clearSplitExplain':
-    'The following intervals will be cleared from this segment and all descendants. Children remain whole and follow the chosen boundary. One undo restores the original structure and timing.',
-  'app.desktopTranscription.splitTitle': 'Split shared segment',
-  'app.desktopTranscription.childSplitBoundary':
-    'Child boundary: first N go left, the rest go right',
-  'app.desktopTranscription.childSplitChoose': 'Choose a continuous boundary',
-  'app.desktopTranscription.splitChildLeft': 'Left',
-  'app.desktopTranscription.splitChildRight': 'Right',
+    'These time ranges will be cleared. Text and children stay on the left. Undo restores the original ranges.',
+  'app.desktopTranscription.splitTitle': 'Complete the right segment',
+  'app.desktopTranscription.splitMissing':
+    'All text stays on the left. Complete the required fields for the right segment.',
   'app.desktopTranscription.pasteText': 'Paste text',
   'app.desktopTranscription.pasteCreate': 'Create {count} paragraphs',
   'app.desktopTranscription.pasteRule':
@@ -1764,11 +1764,8 @@ export const enUSDictionary = {
     'Could not clear range review mark',
   'app.desktopTranscription.commandRefreshFailed':
     'The change was saved, but the view could not refresh. Reopen the transcript to see it.',
-  'app.desktopTranscription.splitPoint': 'Cut position (leave blank to keep all text on the left)',
   'app.desktopTranscription.officialText': 'Saved text',
   'app.desktopTranscription.unsavedDraft': 'Unsaved draft',
-  'app.desktopTranscription.splitDraftKept':
-    'Keep the whole draft on the left without saving it. Pause autosave if its baseline conflicts.',
   'app.desktopTranscription.draftConflict':
     'This draft conflicts with saved text. Autosave is paused. Overwriting writes the whole draft into the left segment and keeps the right segment.',
   'app.desktopTranscription.draftKeep': 'Keep draft',
@@ -1860,6 +1857,9 @@ export const enUSDictionary = {
     'The filter changed. This edit was not submitted; try again.',
   'app.desktopTranscription.speakerFilterHidden':
     'This edit would affect hidden segments. Show all speakers and try again.',
+  'app.desktopTranscription.denseLegend':
+    'Stronger color indicates more segments in that time interval. A solid mark shows the selected segment.',
+  'app.desktopTranscription.denseRange': '{start} – {end} · Segments ({count})',
   'app.desktopTranscription.speakerFilterRestore': 'Show all speakers before this operation.',
   'app.desktopTranscription.speakerDirectoryEmpty': 'No matching speakers',
   'app.desktopTranscription.speakerCreateNeedsSelection':
@@ -1962,16 +1962,22 @@ export const enUSDictionary = {
     'Several linked layers: use Layer relationships to change them',
   'app.desktopTranscription.layerTextStays': 'Transcription text stays on its own segment',
   'app.desktopTranscription.layerDelete': 'Delete',
-  'app.desktopTranscription.layerDeleteTitle': 'Delete layer',
+  'app.desktopTranscription.layerDeleteTitle': 'Delete “{name}”?',
   'app.desktopTranscription.layerDeleteMigrate': 'Move onto a compatible layer',
-  'app.desktopTranscription.layerDeleteSoft': 'Delete for 90 days',
-  'app.desktopTranscription.layerDeletePurge': 'Delete permanently',
-  'app.desktopTranscription.layerDeletePurgeNote':
-    'Permanent delete removes this layer, its dependent layers and all annotations now. It cannot be undone.',
-  'app.desktopTranscription.layerDeleteIntro':
-    '"{name}" has {count} items and {children} dependent layers. Choose what to do.',
+  'app.desktopTranscription.layerBlockedTitle': 'Cannot delete “{name}”',
+  'app.desktopTranscription.layerBlockedNames':
+    'First delete the spelling layers that share these segments.',
+  'app.desktopTranscription.layerDeleteContent':
+    'All content on this layer and its dependents will be deleted.',
+  'app.desktopTranscription.layerDeleteIntro': 'Text and drafts on this layer will be deleted.',
+  'app.desktopTranscription.layerDeleteShared':
+    'Shared segments, timing and other layers will be kept.',
+  'app.desktopTranscription.layerDeleteCounts':
+    'This layer has {count} items and {children} dependent layers.',
+  'app.desktopTranscription.layerDeleteUndo':
+    'This skips the recycle bin. You can undo until you close the project.',
   'app.desktopTranscription.layerDeleteTargetHint':
-    'Only layers of the same type under the same layer are listed. Content moves into the one you pick, then this layer goes to the deleted list.',
+    'Only matching layers under the same parent are listed. The source layer is deleted after the move.',
   'app.desktopTranscription.layerDeleteTargetPlaceholder': 'Choose a target layer',
   'app.desktopTranscription.layerHeight': 'Resize layer',
   'app.desktopTranscription.laneMenu': 'Speaker tracks',
@@ -2141,7 +2147,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.recordSaveUnknown':
     'The save result is unavailable. Check the result before trying again.',
   'app.desktopTranscription.recordChoose': 'Choose',
-  'app.desktopTranscription.splitRecordBoth': 'Both segments',
   'app.desktopTranscription.formSetActual': 'Set as actual form',
   'app.desktopTranscription.formSetTarget': 'Set as target form',
   'app.desktopTranscription.formComparison': 'Form comparison',
@@ -2166,8 +2171,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerInterop': 'Interchange',
   'app.desktopTranscription.recheckSelection': 'Reload and confirm selection',
   'app.desktopTranscription.languageLocateUse': 'Locate usage',
-  'app.desktopTranscription.languageSplitLeft': 'Left text language preview',
-  'app.desktopTranscription.languageSplitRight': 'Right text language preview',
   'app.desktopTranscription.languagePreview': 'Language marking preview',
   'app.desktopTranscription.languageMark': 'Mark language…',
   'app.desktopTranscription.languageTitle': 'Mark language',
@@ -2218,16 +2221,13 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerPreviewStale':
     'The layer changed. Review the new values and check your changes again.',
   'app.desktopTranscription.layerPreviewHostUses': '{texts} text rows · {drafts} drafts',
-  'app.desktopTranscription.splitChooseRecordSide':
-    'Choose left, right, or both for each segment record before splitting.',
   'app.desktopTranscription.mergeResolveRecords':
     'Resolve the different segment record values before merging.',
   'app.desktopTranscription.layerPreviewStructureBlocked':
     'The current content or layer relationships prevent this structure change.',
   'app.desktopTranscription.layerPreviewHostsBlocked':
     'A host still contains text or drafts for this layer. Go back to keep the host, or resolve the affected text and drafts first.',
-  'app.desktopTranscription.splitPreviewStale':
-    'The segment changed. Review the updated preview and choose the assignments again.',
+  'app.desktopTranscription.splitPreviewStale': 'The segment or fields changed. Review and retry.',
   'app.desktopTranscription.layerPreviewUses': 'Items related to this layer: {count}',
   'app.desktopTranscription.layerProperties': 'Layer properties',
   'app.desktopTranscription.layerSource': 'List source',
@@ -2251,7 +2251,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.mergeTitle': 'Merge with the next segment',
   'app.desktopTranscription.mergeGap': 'The merged segment will include a {gap} s gap.',
   'app.desktopTranscription.mergeDropsTime': 'This merge drops the interval {start}–{end}.',
-  'app.desktopTranscription.splitNeedsCaret': 'Place the caret inside the text before splitting.',
   'app.desktopTranscription.detachRecording': 'Unlink recording',
   'app.desktopTranscription.detachRecordingConfirm': 'Confirm unlink',
   'app.desktopTranscription.detachKeepsTimes':
@@ -2310,6 +2309,8 @@ export const enUSDictionary = {
     'The segment was deleted, but the view could not refresh. Reopen the transcript to confirm.',
   'app.desktopTranscription.deleteBody':
     'This deletes the segment and the children below. Undo keeps the same identity.',
+  'app.desktopTranscription.deleteSharedSpelling':
+    'The corresponding segments in other spelling layers will also be deleted.',
   'app.desktopTranscription.deleteBodySolo':
     'This deletes the segment. Undo keeps the same identity.',
   'app.desktopTranscription.deleteBodyMany':

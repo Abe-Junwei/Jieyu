@@ -92,12 +92,8 @@ export async function persistStructuralDraft(
   }
 }
 
-/** A newer edit starts from the body already sent by an in-flight save. */
-export function textDraftRow(
-  current: DesktopTextDraft,
-  _inflight: DesktopTextDraft | null,
-  baseBody: string,
-): StoredTextDraft {
+/** Use the captured basis until a matching receipt proves a newer one. */
+export function textDraftRow(current: DesktopTextDraft, baseBody: string): StoredTextDraft {
   return {
     unitId: current.unitId,
     rawInput: current.text,

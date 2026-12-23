@@ -6,9 +6,11 @@ export function desktopPeakOverviewUrl(mediaUrl: string | null | undefined): URL
   return url.searchParams.get(PEAK_QUERY) === '1' ? url : null;
 }
 
-export function markDesktopPeakOverview(mediaUrl: string): string {
+export function markDesktopPeakOverview(mediaUrl: string, previewDuration?: number): string {
   const url = new URL(mediaUrl);
   url.searchParams.set(PEAK_QUERY, '1');
+  if (previewDuration !== undefined)
+    url.searchParams.set('overview-duration', String(previewDuration));
   return url.href;
 }
 

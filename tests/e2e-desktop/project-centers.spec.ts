@@ -98,9 +98,21 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(
       page.getByRole('button', { name: 'Recent projects actions', exact: true }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Current project actions Center B', exact: true }),
-    ).toHaveCount(0);
+    const actions = page.getByRole('button', {
+      name: 'Current project actions Center B',
+      exact: true,
+    });
+    if (/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '')) {
+      await expect(actions).toHaveCount(0);
+    } else {
+      await expect(actions).toBeVisible();
+      await actions.click();
+      await expect(
+        page.getByRole('menuitem', { name: 'Close project', exact: true }),
+      ).toBeEnabled();
+      await page.keyboard.press('Escape');
+      await expect(actions).toBeFocused();
+    }
     await page
       .locator('.dashboard-current-project')
       .getByRole('button', { name: 'Center A', exact: true })

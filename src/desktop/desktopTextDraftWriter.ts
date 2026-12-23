@@ -40,10 +40,14 @@ function advanceQueuedBasis(
   submitted: DesktopTextDraft,
 ): void {
   const basis = actions.committedBasis?.(submitted.unitId);
-  if (!basis || submitted.carryRawInput === undefined) return;
+  if (!basis) return;
   actions.queue.advance(submitted.unitId, basis);
   const latest = state.draft.current;
-  if (latest?.unitId === submitted.unitId && latest.text === submitted.carryRawInput) {
+  if (
+    latest?.unitId === submitted.unitId &&
+    latest.text !== submitted.text &&
+    latest.draftBasis !== undefined
+  ) {
     const { replacement: _replacement, ...next } = latest;
     actions.show({ ...next, draftBasis: basis });
   }
@@ -69,8 +73,21 @@ export async function writeDesktopTextDraft(
         advanceQueuedBasis(state, actions, previous.draft);
       }
       if (result === 'not-submitted') {
-        current = previous.draft;
-        retryId = previous.id;
+        const latest = state.draft.current;
+        const successor =
+          latest?.unitId === previous.draft.unitId && latest.text !== previous.draft.text
+            ? latest.text
+            : undefined;
+        if (previous.draft.carryRawInput === successor) {
+          current = previous.draft;
+          retryId = previous.id;
+        } else {
+          // A negative inspection permits a new operation, never a mutated replay.
+          const { carryRawInput: _old, draftBasis, ...original } = previous.draft;
+          const { rawInput: _carry, ...basis } = draftBasis ?? {};
+          current = draftBasis ? { ...original, draftBasis: basis as typeof draftBasis } : original;
+          state.operationId.current = null;
+        }
       } else current = queue.first(state.draft.current) ?? current;
       if (result === 'committed' && isSameTextDraft(current, previous.draft)) {
         state.operationId.current = null;

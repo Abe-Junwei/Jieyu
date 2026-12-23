@@ -11,7 +11,7 @@ import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { useQuery } from '@tanstack/react-query';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { createDesktopClient, type ContentNote } from '../app/desktopProjectReadPageAccess';
 import { useToast } from '../contexts/ToastContext';
 import { t } from '../i18n';
@@ -32,6 +32,13 @@ const CERTAINTY = [
 ] as const;
 
 export function useDesktopTranscriptionMetadataController(input: Input) {
+  const byLayer = useMemo(() => {
+    const entries = input.layers.map((layer) => {
+      const units = new Map(layer.units.map((unit) => [unit.id, unit]));
+      return [layer.id, { layer, units }] as const;
+    });
+    return new Map(entries);
+  }, [input.layers]);
   const live = useRef(input);
   live.current = input;
   const [request, setRequest] = useState<Request | null>(null);
@@ -223,8 +230,9 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
       ];
     },
     paint: (unitId, textLayerId) => {
-      const layer = input.layers.find((row) => row.id === textLayerId);
-      const unit = layer?.units.find((row) => row.id === unitId);
+      const index = textLayerId === undefined ? undefined : byLayer.get(textLayerId);
+      const layer = index?.layer;
+      const unit = index?.units.get(unitId);
       return {
         ...(enabled && unit?.selfCertainty != null ? { selfCertainty: unit.selfCertainty } : {}),
         ...record.paint(unit, layer, beforeMetadata),

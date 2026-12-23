@@ -20,22 +20,20 @@ export function ConversionSettings({
 }) {
   const locale = useLocale(),
     l = labels(locale);
-  const name = useRef<HTMLInputElement>(null);
+  const first = useRef<HTMLSelectElement>(null);
   const id = useId();
   useLayoutEffect(() => {
-    name.current?.focus();
-    name.current?.select();
+    first.current?.focus();
   }, []);
   const label = (n: Record<string, string> | undefined) => labelOf(n, locale);
   const matches = selected(options, input);
   const source = options.source;
+  const multi = options.members.length > 1;
+  const host = label(options.hostName);
+  const origin = label(options.inputName);
   return (
     <>
-      <div className="conversion-note">
-        {l('input', { name: label(options.inputName) })}
-        {label(options.inputName) !== label(options.hostName) &&
-          ' · ' + l('shared', { name: label(options.hostName) })}
-      </div>
+      <div className="conversion-note">{l('input', { name: origin })}</div>
       {source && (
         <div className="conversion-note">
           {l('from', {
@@ -54,71 +52,55 @@ export function ConversionSettings({
           ))}
         </div>
       )}
-      <FormField
-        label={l('name')}
-        htmlFor={id}
-        error={error ? <span id={id + '-error'}>{error}</span> : undefined}
-      >
-        <input
-          ref={name}
-          id={id}
-          required
-          aria-invalid={!!error}
-          aria-describedby={error ? id + '-error' : undefined}
-          value={input.name}
-          onChange={(e) => change({ ...input, name: e.currentTarget.value })}
-        />
-      </FormField>
-      {matches
-        .filter((d) => d.existingNames.length)
-        .map((d) => (
-          <div key={d.languageId} className="conversion-note">
-            {l('existing', {
-              names: d.existingNames.join(' / '),
-              target: label(d.targetName),
-              host: label(options.hostName),
-            })}
-          </div>
-        ))}
-      <strong>{l('languages')}</strong>
-      {options.members.map(({ languageId, languageName }) => {
+      {!options.members.length && <div className="conversion-error">{l('direction')}</div>}
+      {options.members.map(({ languageId, languageName, sourceName }) => {
         const list = options.directions.filter((d) => d.languageId === languageId);
         const active = matches.find((d) => d.languageId === languageId);
-        const target = (targetId?: string) =>
-          change({
-            ...input,
-            targets: [
-              ...input.targets.filter((r) => r.languageId !== languageId),
-              ...(targetId ? [{ languageId, targetId }] : []),
-            ],
-          });
+        const sourceLabel = label(active?.sourceName ?? sourceName);
+        const target = (targetId?: string) => {
+          const targets = input.targets.filter((row) => row.languageId !== languageId);
+          if (targetId) {
+            const index = input.targets.findIndex((row) => row.languageId === languageId);
+            targets.splice(index < 0 ? targets.length : index, 0, { languageId, targetId });
+          }
+          change({ ...input, targets });
+        };
         return (
           <section className="conversion-language" key={languageId}>
-            <div className="conversion-row">
-              <label className="panel-checkbox">
-                <input
-                  type="checkbox"
-                  disabled={!list.length}
-                  checked={!!active}
-                  onChange={(e) =>
-                    target(
-                      e.target.checked
-                        ? (list.find((d) => d.preferred) ?? list[0])?.targetId
-                        : undefined,
-                    )
-                  }
-                />{' '}
-                {label(languageName)}
-              </label>
-              <span className="conversion-note">
-                {active ? l('sourceScheme', { name: label(active.sourceName) }) : l('keep')}
-              </span>
-            </div>
-            {active && (
-              <>
-                <div className="conversion-pair">
+            {multi && (
+              <div className="conversion-row">
+                <label className="panel-checkbox">
+                  <input
+                    type="checkbox"
+                    disabled={!list.length}
+                    checked={!!active}
+                    onChange={(e) =>
+                      target(
+                        e.target.checked
+                          ? (list.find((d) => d.preferred) ?? list[0])?.targetId
+                          : undefined,
+                      )
+                    }
+                  />{' '}
+                  {label(languageName)}
+                </label>
+                {!active && <span className="conversion-note">{l('keep')}</span>}
+              </div>
+            )}
+            {(active || !multi) && (
+              <div className="conversion-pair">
+                <div className="conversion-source">
+                  <span className="dialog-field-label">{l('sourceScheme')}</span>
+                  <strong>{sourceLabel || l('unset')}</strong>
+                </div>
+                <span aria-hidden="true">→</span>
+                {active ? (
                   <FormField label={l('target')}>
-                    <select value={active.targetId} onChange={(e) => target(e.target.value)}>
+                    <select
+                      ref={!multi ? first : undefined}
+                      value={active.targetId}
+                      onChange={(e) => target(e.target.value)}
+                    >
                       {list.map((d) => (
                         <option key={d.targetId} value={d.targetId}>
                           {label(d.targetName)}
@@ -126,20 +108,50 @@ export function ConversionSettings({
                       ))}
                     </select>
                   </FormField>
-                  <div>
-                    {l('rule')}
-                    <div>
-                      {label(active.sourceName)} → {label(active.targetName)}
-                    </div>
+                ) : (
+                  <div className="conversion-source">
+                    <span className="dialog-field-label">{l('target')}</span>
+                    <span className="conversion-note">{l('unavailable')}</span>
                   </div>
-                </div>
-                <div className="conversion-note">{l('enabled')}</div>
-              </>
+                )}
+              </div>
+            )}
+            {!list.length && (
+              <span className={multi ? 'conversion-note' : 'conversion-error'}>
+                {sourceLabel ? l('activate', { name: sourceLabel }) : l('direction')}
+              </span>
             )}
           </section>
         );
       })}
-      <div className="conversion-note">{l(options.directions.length ? 'mixed' : 'direction')}</div>
+      {!!options.directions.length && (
+        <FormField
+          label={l('name')}
+          htmlFor={id}
+          hint={l('shared', { name: host })}
+          error={error ? <span id={id + '-error'}>{error}</span> : undefined}
+        >
+          <input
+            id={id}
+            required
+            aria-invalid={!!error}
+            aria-describedby={error ? id + '-error' : undefined}
+            value={input.name}
+            onChange={(e) => change({ ...input, name: e.currentTarget.value })}
+          />
+        </FormField>
+      )}
+      {matches
+        .filter((d) => d.existingNames.length && !error)
+        .map((d) => (
+          <div key={d.languageId} className="conversion-note">
+            {l('existing', {
+              names: d.existingNames.join(' / '),
+              target: label(d.targetName),
+              host,
+            })}
+          </div>
+        ))}
     </>
   );
 }

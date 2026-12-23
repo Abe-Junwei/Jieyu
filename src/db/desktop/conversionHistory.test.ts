@@ -207,3 +207,64 @@ it('holds a sibling recording across generation and replay and releases after hi
   f.reopen();
   expect(f.call('units.list', generated)).toMatchObject([{ id: unitId, text: 'Aʃ' }]);
 });
+
+it('undoes a language mark before its generated layer and restores both in order', () => {
+  const { f, id, input } = setup();
+  const step = (dir: 'undo' | 'redo', op: string) =>
+    f.call('history.' + dir, f.request(f.a.scope, dir, op));
+  const target = { unitId: f.a.unit.id, textLayerId: id };
+  f.call('units.language.mark', {
+    ...target,
+    basis: f.call('units.prepareTextEdit', target),
+    start: 0,
+    end: 1,
+    languageId: input.targets[0]!.languageId,
+    operationId: 'mark',
+  });
+  const { ranges } = f.call<{ ranges: unknown[] }>('units.language.get', target);
+  expect(ranges).toHaveLength(1);
+  step('undo', 'undo-mark');
+  step('undo', 'undo-generate');
+  step('redo', 'redo-generate');
+  step('redo', 'redo-mark');
+  f.reopen();
+  expect(f.call('units.language.get', target)).toMatchObject({ ranges });
+});
+
+it('rolls back a history jump when an extra language mark would be lost', () => {
+  const { f, id, input, snapshot, jump } = setup();
+  f.call('units.setSkipProcessing', { unitId: f.a.unit.id, skip: true, operationId: 'skip' });
+  f.db
+    .prepare(
+      `INSERT INTO unit_text_language_ranges(id,text_id,layer_id,start_utf16,end_utf16,state,language_id)
+      SELECT 'late',id,layer_id,0,1,'confirmed',? FROM unit_texts WHERE layer_id=?`,
+    )
+    .run(input.targets[0]!.languageId, id);
+  const before = snapshot();
+  expect(jump()).toMatchObject({ status: 'blocked', safeSteps: 1, reason: 'stale' });
+  expect(snapshot()).toEqual(before);
+  f.reopen();
+  expect(
+    f.db.prepare("SELECT layer_id FROM unit_text_language_ranges WHERE id='late'").get(),
+  ).toEqual({ layer_id: id });
+});
+
+it('does not describe a voice recording alone as another spelling', () => {
+  const { f, input } = conversionFixture();
+  const { id } = f.call<{ id: string }>('units.create', {
+    layerId: input.inputLayerId,
+    startMs: 1000,
+    endMs: 1850,
+    text: 'second',
+  });
+  f.call('recordings.createPair', {
+    hostLayerId: input.inputLayerId,
+    kind: 'voice',
+    audioName: recordingAudioName,
+    textName: recordingTextName,
+  });
+  expect(f.call('units.deletePreview', { unitId: id })).not.toHaveProperty('sharedSpelling');
+  expect(f.call('units.deleteManyPreview', { unitIds: [id, f.a.unit.id] })).not.toHaveProperty(
+    'sharedSpelling',
+  );
+});

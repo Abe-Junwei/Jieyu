@@ -10,15 +10,9 @@ import { midpoint, neighbor, timelineRows, type TimelineTarget } from './desktop
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
 import type { LayerTreeRow } from './desktopTranscriptionLayerTree';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
-import type { TimelineAnnotationItemProps } from '../components/TimelineAnnotationItem';
 import { textKey } from './desktopTranscriptionTextKey';
-
-export type TimelineNavigation = (
-  layerId: string,
-  unitId: string,
-  entryOnly?: boolean,
-) => TimelineAnnotationItemProps['navigation'];
-
+import type { TimelineNavigation } from './desktopTimelineNavigation';
+export type { TimelineNavigation } from './desktopTimelineNavigation';
 export function useDesktopTimelineNavigation(
   props: DesktopTranscriptionLaneProps,
   tree: readonly LayerTreeRow[],
@@ -34,18 +28,17 @@ export function useDesktopTimelineNavigation(
   },
 ) {
   const enabled = !props.paired;
-  const { layers, units, layerId, duration, hasAudio } = props;
+  const { projectUnits, layers, units, layerId, duration, hasAudio } = props;
   const includePoints =
     !!props.pointsApi && !props.sourceAlign?.gesture && !props.sourceAlign?.blockedReason;
   const { rows, lookup } = useMemo(() => {
-    const rows = enabled
-      ? timelineRows(tree, { layers, units, layerId, duration, hasAudio, includePoints })
-      : [];
+    const placement = { projectUnits, layers, units, layerId, duration, hasAudio, includePoints };
+    const rows = enabled ? timelineRows(tree, placement) : [];
     const lookup = new Map(
       rows.flatMap((row) => row.map((card) => [textKey(card.layerId, card.unitId), card] as const)),
     );
     return { rows, lookup };
-  }, [tree, enabled, layers, units, layerId, duration, hasAudio, includePoints]);
+  }, [tree, enabled, projectUnits, layers, units, layerId, duration, hasAudio, includePoints]);
   const lead = useRef<string | null>(null);
   const selected =
     props.selectedUnitIds.length > 1 && lead.current && props.selectedUnitIds.includes(lead.current)
@@ -82,6 +75,8 @@ export function useDesktopTimelineNavigation(
     returning.current = null;
     const origin = previousFocus.current;
     previousFocus.current = null;
+    const stale = entry?.layerId !== target.layerId || entry.unitId !== target.unitId;
+    if ((target.pending || props.timeWindow) && origin && stale) return;
     const el = timelineElement(props.tierRootRef?.current, target);
     if (
       el &&
@@ -99,7 +94,8 @@ export function useDesktopTimelineNavigation(
     intent: 'restore' | 'browse' | 'playhead' = 'restore',
   ) {
     const el = timelineElement(props.tierRootRef?.current, card);
-    if (!el && (hasAudio || intent === 'playhead')) return false;
+    const windowed = !!props.timeWindow && !card.point;
+    if (!el && !windowed && ((hasAudio && !card.pending) || intent === 'playhead')) return false;
     const source = document.activeElement;
     props.onLeave(() => {
       if (el && !el.isConnected) return;
@@ -112,7 +108,7 @@ export function useDesktopTimelineNavigation(
       if (intent === 'browse') props.timelineKeys?.browse();
       if (!vertical) anchor.current = midpoint(card);
       lead.current = card.unitId;
-      // The no-audio layout mounts distant cards only after the selection has moved.
+      // A distant text card or pending row mounts after the logical selection moves.
       if (!el) {
         previousFocus.current = document.activeElement;
         returning.current = card;
@@ -208,7 +204,6 @@ export function useDesktopTimelineNavigation(
       } else if (e.key === 'Tab') state.clearEdge();
       return;
     }
-    // A range can have a different primary unit and focused endpoint.
     if (props.selectedUnitIds.length > 1 && edgeKeyAction(e.nativeEvent) === 'cycleEdge') {
       e.preventDefault();
       e.stopPropagation();
@@ -268,8 +263,8 @@ export function useDesktopTimelineNavigation(
     } else if (!extend && props.selectedUnitIds.length > 1) move(card, false);
   }
 
-  const navigation: TimelineNavigation = (layer, id, entryOnly) => {
-    if (!enabled) return;
+  const navigate: TimelineNavigation = (layer, id, entryOnly) => {
+    if (!enabled || (entryOnly && (entry?.unitId !== id || entry.layerId !== layer))) return;
     const card = lookup.get(textKey(layer, id));
     if (!card || (entryOnly && entry !== card)) return;
     return {
@@ -293,8 +288,13 @@ export function useDesktopTimelineNavigation(
       onKeyDownCapture: (e) => handle(e, card),
     };
   };
+  navigate.locate = (layer, id) => {
+    const target = lookup.get(textKey(layer, id));
+    if (target) move(target, false, false, 'browse');
+  };
+  navigate.pendingEntry = entry?.pending ? entry : undefined;
   // Shared IDs do not imply shared visibility. Extend in the same order as keyboard navigation.
   const rowUnits = (id: string) =>
     rows.find((row) => row[0]?.layerId === id)?.map((card) => card.unit);
-  return { navigation, rowUnits };
+  return { navigation: navigate, rowUnits };
 }

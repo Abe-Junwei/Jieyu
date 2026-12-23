@@ -12,9 +12,10 @@ type Context = {
   manuscriptId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   beforeMetadata?: (open: () => void) => void;
-  onLayerMoved?: (id: string, hostIds: readonly string[]) => void;
+  currentLayerId: string | null;
+  selectConvertedLayer: (id: string, current: () => boolean) => Promise<boolean>;
+  revealConvertedHost: (hostId: string) => void;
   layers: readonly { id: string; name?: Record<string, string> }[] | undefined;
-  refresh: () => Promise<unknown>;
 };
 
 export function useConversion(latest: RefObject<Context>) {
@@ -61,17 +62,23 @@ export function useConversion(latest: RefObject<Context>) {
       if (!request) return;
       const token = sequence.current;
       set(null);
+      const target = result.undone ? request.inputLayerId : result.layerId;
+      const origin = latest.current.currentLayerId;
+      const current = () =>
+        token !== null &&
+        token === sequence.current &&
+        latest.current.sessionId === request.sessionId &&
+        latest.current.manuscriptId === request.manuscriptId &&
+        latest.current.currentLayerId === origin;
       try {
-        await latest.current.refresh();
+        if (!(await latest.current.selectConvertedLayer(target, current))) return;
       } catch {
         if (token === sequence.current)
           toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error');
         return;
       }
       if (token !== sequence.current) return;
-      latest.current.onLayerMoved?.(result.undone ? request.inputLayerId : result.layerId, [
-        hostId,
-      ]);
+      latest.current.revealConvertedHost(hostId);
       if (result.undone) toast.showToast(t(locale, 'app.conversion.undone'), 'info', 4000);
       else toast.showToast(tf(locale, 'app.conversion.success', { name }), 'success', 4000);
     };

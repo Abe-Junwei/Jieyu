@@ -67,7 +67,7 @@ test('manual: visual guide images open at original pixels offline and keep stati
     expect(await help.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await help.screenshot({ path: info.outputPath('visual-guide-narrow.png') });
     for (const page of [
-      { path: 'transcription-segments.html', heading: '句段：调整、拆分与合并', figures: 4 },
+      { path: 'transcription-segments.html', heading: '句段：调整、拆分与合并', figures: 2 },
       { path: 'transcription-extended.html', heading: '扩展编辑', figures: 4 },
     ]) {
       await help.goto(`jieyu-help://local/${page.path}`);

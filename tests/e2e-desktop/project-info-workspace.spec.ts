@@ -288,7 +288,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await tab.click();
           if (id !== 'people')
             await expect(workspace.locator('aside header h2')).toHaveText(
-              (await tab.innerText()).trim(),
+              id === 'orthographies'
+                ? zh
+                  ? '语言目录'
+                  : 'Language directory'
+                : (await tab.innerText()).trim(),
             );
           if (id !== 'people')
             await expect(workspace.locator('.directory-choice').first()).toBeEnabled();
@@ -1116,25 +1120,87 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               if (rules && scheme === 'Latin A')
                 await editor.locator('[name=font]').fill('Jieyu Missing Fixture Font');
               await bar.locator('[data-form-command=submit]').click();
-              await expect(toggle).toBeEnabled();
+              await expect(workspace.locator('.scheme-profile')).toBeVisible();
             }
             await expect(
               workspace.locator('[data-scheme-default],[data-clear-default]'),
             ).toHaveCount(0);
-            await expect(toggle).toHaveCount(1);
-            const role = workspace.getByRole('combobox', {
-              name: zh ? '项目语言角色' : 'Project language roles',
-            });
+            await expect(toggle).toHaveCount(0);
+            const usage = workspace.locator('.scheme-profile dd').nth(1);
+            const setDefault = async (role: 'object' | 'working', on: boolean) => {
+              const selected = await workspace
+                .locator('.directory-choice[aria-current=true]')
+                .getAttribute('data-node');
+              await workspace.locator('#project-info-languages-tab').click();
+              const language = workspace.locator(`.directory-choice[data-node="${selected}"]`);
+              if ((await language.getAttribute('aria-current')) !== 'true') await language.click();
+              const group = workspace.locator('[data-language-scheme-overview]');
+              const selector = group.locator(`select[name="${role}Default"]`);
+              await expect(selector).toBeAttached();
+              if (!(await selector.isVisible())) await group.locator('summary').click();
+              await expect(group.locator('summary')).toContainText(
+                zh ? '默认正字法' : 'Default orthography',
+              );
+              await expect(group.getByRole('list')).toHaveCount(0);
+              await expect(group.getByRole('combobox')).toHaveCount(2);
+              await selector.selectOption(on ? { label: 'Latin B · Latn' } : '');
+              if (role === 'working') {
+                await expect(page.locator('.transcription-toast')).toHaveCount(0);
+                const fields = group.getByRole('combobox');
+                await fields.first().focus();
+                await fields.first().press('Tab');
+                await expect(fields.last()).toBeFocused();
+                const layout = () =>
+                  group.evaluate((el) => {
+                    const [object, working] = [...el.querySelectorAll('select')].map((c) =>
+                      c.getBoundingClientRect(),
+                    );
+                    return {
+                      stacked: working!.top >= object!.bottom,
+                      overflow: el.scrollWidth > el.clientWidth,
+                    };
+                  });
+                expect(await layout()).toEqual({ stacked: false, overflow: false });
+                await capturePanelThemes(group, 'directory-scheme-default');
+                // Constrain only the field group, just as in a narrow detail pane.
+                await group.evaluate((el) => (el.style.maxWidth = '384px'));
+                try {
+                  expect(await layout()).toEqual({ stacked: true, overflow: false });
+                  await group.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+                  await group.screenshot({
+                    path: testInfo.outputPath('default-narrow.png'),
+                    scale: 'css',
+                  });
+                } finally {
+                  await group.evaluate((el) => el.style.removeProperty('max-width'));
+                }
+              }
+              await bar.locator('[data-form-command=submit]').click();
+              await expect(bar).toHaveCount(0);
+              await tab.click();
+              await expect(workspace.locator('.scheme-title select option:checked')).toContainText(
+                'Latin B',
+              );
+              await expect(usage).toHaveText(
+                on
+                  ? role === 'object'
+                    ? zh
+                      ? '对象语言'
+                      : 'Object languages'
+                    : zh
+                      ? '工作语言'
+                      : 'Working languages'
+                  : '—',
+              );
+            };
             await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
             await expect(workspace.locator('.scheme-editor [name=characters]')).not.toBeVisible();
             const schemeName = workspace.locator('.scheme-editor [name=name]');
             await schemeName.fill('Temporary');
-            await expect(toggle).toBeDisabled();
+            await expect(workspace.locator('.scheme-title select')).toBeDisabled();
             await schemeName.fill('Latin B');
-            await expect(toggle).toBeEnabled();
-            await toggle.press('Space');
-            await expect(toggle).toBeChecked();
-            await expect(toggle).toBeFocused();
+            await expect(workspace.locator('.scheme-title select')).toBeEnabled();
+            await setDefault('object', true);
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
             const inUse = workspace.locator('[data-remove-scheme]');
             await inUse.click();
@@ -1147,43 +1213,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(protection).toBeFocused();
             await protection.press('Enter');
             await expect(inUse).toBeFocused();
-            await expect(toggle).toBeChecked();
-            await role.focus();
-            await role.press('Space');
-            await expect(
-              workspace.locator('.directory-language-heading > select:open'),
-            ).toBeVisible();
-            await page.keyboard.press('Escape');
-            await expect(role).toBeFocused();
-            const catalog = workspace.locator('.scheme-catalog');
-            const scroller = workspace.locator('.directory-content');
-            await scroller.evaluate((el) => {
-              el.scrollTop = 0;
-            });
-            await capturePanelThemes(workspace, 'info-role-focus');
-            const gap = async () =>
-              (await role.boundingBox())!.y -
-              (await catalog.boundingBox())!.y -
-              (await catalog.boundingBox())!.height;
-            expect.soft(await gap()).toBeGreaterThanOrEqual(3);
-            await expect(role).not.toHaveCSS('box-shadow', 'none');
-            await toggle.focus();
-            await scroller.evaluate((el) => {
-              el.scrollTop = 24;
-            });
-            await page.keyboard.press('Shift+Tab');
-            await expect(role).toBeFocused();
-            await expect.soft.poll(gap, { timeout: 900 }).toBeGreaterThanOrEqual(3);
-            await scroller.evaluate((el) => {
-              el.scrollTop = 0;
-            });
-            await role.selectOption('workingLanguages');
-            await expect(toggle).not.toBeChecked();
+            await setDefault('object', false);
             await capturePanelThemes(workspace, 'info-default-off');
-            await role.selectOption('objectLanguages');
-            await expect(toggle).toBeChecked();
-            await toggle.click();
-            await expect(toggle).not.toBeChecked();
             await expect(bar).toHaveCount(0);
             const remove = workspace.locator('[data-remove-scheme]');
             await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(
@@ -1199,11 +1230,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(cancelRemoval).toBeFocused();
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
-            await role.selectOption('workingLanguages');
-            await toggle.press('Space');
-            await expect(toggle).toBeChecked();
-            await role.selectOption('objectLanguages');
-            await expect(toggle).not.toBeChecked();
+            await setDefault('working', true);
             const englishChoice = workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '英语' : 'English' })
@@ -1278,11 +1305,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               );
               await act(zh ? '添加样例' : 'Add sample');
               const samples = panel.locator('.rule-case input');
+              await expect(panel.locator('[data-failed]')).toHaveCount(0);
               await samples.first().fill('sha');
               await samples.nth(1).fill('X');
               const activate = panel.getByRole('button', {
                 name: zh ? '保存并启用' : 'Save and activate',
               });
+              await expect(panel.locator('[data-failed]')).toHaveCount(0);
+              await samples.nth(1).blur();
+              await expect(panel.locator('[data-failed=true]')).toBeVisible();
               await expect(activate).toBeDisabled();
               await samples.nth(1).fill('Xa');
               await expect(activate).toBeEnabled();
@@ -1306,6 +1337,30 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               await act(zh ? '编辑' : 'Edit');
               await expect(samples.last()).toHaveValue('Xa');
               await act(zh ? '取消' : 'Cancel');
+              await act(zh ? '新建规则' : 'New rule set');
+              const conflict = page.getByText(
+                zh
+                  ? '该方向已有启用的规则，请先停用原规则。'
+                  : 'Another rule set is active for this direction. Deactivate it first.',
+                { exact: true },
+              );
+              await fields.first().fill('b');
+              await fields.nth(1).fill('B');
+              await act(zh ? '添加样例' : 'Add sample');
+              await samples.first().fill('b');
+              await samples.nth(1).fill('B');
+              await expect(conflict).toHaveCount(0);
+              await activate.click();
+              await expect(conflict).toBeVisible();
+              await expect(page.getByRole('alert').filter({ has: conflict })).toBeVisible();
+              await capture('rules-conflict');
+              await expect(samples.first()).toHaveValue('b');
+              await expect(fields.nth(1)).toHaveValue('B');
+              await act(zh ? '保存草稿' : 'Save draft');
+              await expect(panel.locator('tbody tr')).toHaveCount(2);
+              await expect(panel.locator('tbody')).toContainText(zh ? '已启用' : 'Active');
+              await expect(panel.locator('tbody')).toContainText(zh ? '草稿' : 'Draft');
+              await expect(conflict).toHaveCount(0);
               await act(zh ? '返回正字法' : 'Back to orthographies');
             }
           }
@@ -1424,7 +1479,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           .filter({ hasText: zh ? '英语' : 'English' })
           .first()
           .click();
-        await expect(workspace.getByRole('switch')).toBeVisible();
+        await expect(workspace.locator('.scheme-profile')).toBeVisible();
         expect(
           await workspace
             .locator('.directory-content')
@@ -1436,7 +1491,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           await workspace.locator('[data-remove-scheme]').click();
           await page.getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' }).click();
           const panel = workspace.locator('.rule-panel');
-          await panel.getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true }).click();
+          await panel
+            .getByRole('row')
+            .filter({
+              has: page.getByRole('cell', { name: zh ? '已启用' : 'Active', exact: true }),
+            })
+            .getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true })
+            .click();
           await expect(panel.locator('.rule-case input').last()).toHaveValue('Xa');
           await capture('rules-narrow-dark');
           expect(

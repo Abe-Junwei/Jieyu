@@ -166,8 +166,10 @@ for (const theme of ['light', 'dark'] as const)
           await press('Enter');
           await go(first);
           await press('ControlOrMeta+Shift+s');
-          await open(dialog.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }));
           await expect(cards).toHaveCount(3);
+          await expect(dialog).toHaveCount(0);
+          await expect(first).toContainText('one');
+          await expect(cards.nth(1)).not.toContainText('one');
           await expect(cards.nth(1)).toBeFocused();
           await shot('split');
           await press('ControlOrMeta+z');

@@ -27,6 +27,31 @@ const commands: LayerCommandItem[] = [
 describe('DesktopLayerHeaderMenu', () => {
   afterEach(() => cleanup());
 
+  it('explains a disabled delete on focus and ignores activation', () => {
+    const onCommand = vi.fn();
+    const reason = '有其他层共用此层的语段，无法删除。';
+    render(
+      <DesktopLayerHeaderMenu
+        locale="zh-CN"
+        x={20}
+        y={20}
+        onCollapse={() => undefined}
+        commands={commands.map((item) =>
+          item.id === 'delete' ? { ...item, disabledReason: reason } : item,
+        )}
+        onCommand={onCommand}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '层' }));
+    const item = screen.getByRole('menuitem', { name: '删除' });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveAccessibleDescription(reason);
+    fireEvent.focus(item);
+    expect(screen.getByText(reason)).toBeVisible();
+    fireEvent.click(item);
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
   it('puts layer commands under 层', () => {
     const onCommand = vi.fn();
     render(

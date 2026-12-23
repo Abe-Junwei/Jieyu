@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
+  errorAggregationVersion,
   getStructuredErrorAggregation,
   type ErrorAggregationEntry,
 } from '../observability/errorAggregation';
@@ -54,16 +55,23 @@ export function DevErrorAggregationPanel() {
     [locale, uiFontScale, uiTextDirection, viewportWidth],
   );
   const messages = getDevErrorAggregationPanelMessages(locale);
-  const [entries, setEntries] = useState<ErrorAggregationEntry[]>(() =>
-    getStructuredErrorAggregation(),
-  );
+  const [snapshot, setSnapshot] = useState(() => ({
+    version: errorAggregationVersion(),
+    entries: getStructuredErrorAggregation(),
+  }));
+  const { entries } = snapshot;
 
   useEffect(() => {
-    const refresh = () => setEntries(getStructuredErrorAggregation());
+    let seen = snapshot.version;
+    const refresh = () => {
+      if (seen === errorAggregationVersion()) return;
+      seen = errorAggregationVersion();
+      setSnapshot({ version: seen, entries: getStructuredErrorAggregation() });
+    };
     refresh();
     const timer = window.setInterval(refresh, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [snapshot.version]);
 
   if (entries.length === 0) return null;
 

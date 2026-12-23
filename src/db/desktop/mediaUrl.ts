@@ -64,7 +64,10 @@ export function desktopMediaPlayUrl(
     media.duration <= DESKTOP_PEAK_MAX_DURATION_SEC;
   const token = grantDesktopMedia(sessionId, absolute, peaks ? media.duration : null, mediaId);
   const url = `jieyu-media://local/${token}`;
-  return { url: peaks ? markDesktopPeakOverview(url) : url };
+  const previewDuration = /\.(wav|flac|mp3|m4a|aac|ogg|opus)$/i.test(relative)
+    ? media.duration
+    : undefined;
+  return { url: peaks ? markDesktopPeakOverview(url, previewDuration) : url };
 }
 
 /** Duplicate recording imports must use the registered identity and its playback hold. */

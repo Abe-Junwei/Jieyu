@@ -3,6 +3,7 @@ import { InfoSummary } from './ProjectInfoDetails';
 import { profileDisplayValue } from './LanguageProfileField';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useId, useRef, useLayoutEffect, useState } from 'react';
+import { FormField } from '../components/ui/FormField';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
@@ -180,36 +181,43 @@ export function LanguageBindings({
           </p>
         )}
       </FormDisclosure>
-      <div className="language-scheme-overview">
+      <div data-language-scheme-overview="">
         <FormDisclosure
-          title={t(locale, 'app.directory.orthographies')}
+          title={t(locale, 'app.directory.defaultOrthography')}
           initial={!featureFlags.desktopProjectInfoLayoutEnabled}
-          caption={choices.map((choice) => dashboardTitle(choice.name, locale)).join(' · ')}
         >
-          {choices.length ? (
-            <ul>
-              {choices.map((scheme) => {
-                const defaults = active.filter((role) => member(role)?.orthographyId === scheme.id);
-                return (
-                  <li key={scheme.id}>
-                    <span>
-                      {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
-                    </span>
-                    {defaults.length > 0 && (
-                      <span className="language-binding-hint">
-                        {t(locale, 'app.directory.schemeDefaultFor')}{' '}
-                        {defaults
-                          .map((role) => t(locale, `app.workspace.${role}Languages`))
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
+          {!choices.length ? (
             <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
-          )}
+          ) : active.length > 0 ? (
+            <div className="language-scheme-defaults">
+              {active.map((role) => (
+                <FormField key={role} label={t(locale, `app.directory.${role}Default`)}>
+                  <select
+                    name={role + 'Default'}
+                    disabled={model.failed || !!model.conflict}
+                    className="panel-input"
+                    value={member(role)?.orthographyId ?? ''}
+                    onChange={(event) => {
+                      const orthographyId = event.target.value || null;
+                      model.setLists((lists) => ({
+                        ...lists,
+                        [role]: lists[role].map((row) =>
+                          row.language.draftId === language.id ? { ...row, orthographyId } : row,
+                        ),
+                      }));
+                    }}
+                  >
+                    <option value="">{t(locale, 'workspace.orthography.notSet')}</option>
+                    {choices.map((scheme) => (
+                      <option key={scheme.id} value={scheme.id}>
+                        {dashboardTitle(scheme.name, locale)} · {scheme.scriptTag}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ))}
+            </div>
+          ) : null}
           <div className="language-scheme-actions">
             <PanelButton variant="subtle" disabled={model.recordOpen} onClick={manageSchemes}>
               {t(locale, 'app.directory.manageSchemes')}

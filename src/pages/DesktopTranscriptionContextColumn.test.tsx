@@ -13,6 +13,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { segmentFilterBindings } from './DesktopTranscriptionSegmentFilter';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
 
 const render = (ui: React.ReactElement) => mount(ui, { wrapper: MemoryRouter });
@@ -48,6 +49,49 @@ describe('DesktopTranscriptionContextColumn', () => {
     expect(screen.getByRole('button', { name: '层0' }).getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: '转写稿' }));
     expect(screen.getByRole('button', { name: /村口对话/ })).toBeTruthy();
+  });
+
+  it('defers segment previews until expansion and keeps the search field and counts', () => {
+    const loadGroups = vi.fn(() => []);
+    const view = {
+      model: { units: [{ id: 'unrelated' }] },
+      criteria: { layers: null, query: 'ŋa', speakers: null, certainty: null, notes: null },
+      notesStatus: 'ready' as const,
+      result: {
+        active: true,
+        get groups() {
+          return loadGroups();
+        },
+        hitCount: 1,
+        totalCount: 2,
+        titleCount: 1,
+        showRatio: true,
+        matchedUnitIds: ['a'],
+        shownUnitIds: ['a'],
+        staleUnitIds: [],
+      },
+    };
+    const filter = segmentFilterBindings(view, [], {
+      onCriteria: vi.fn(),
+      onClear: vi.fn(),
+      onRetryNotes: vi.fn(),
+      onRefresh: vi.fn(),
+    });
+    expect(filter).not.toHaveProperty('model');
+    render(
+      <DesktopTranscriptionContextColumn
+        {...props}
+        progress={{ total: 2, timed: 1 }}
+        segmentFilter={filter}
+      />,
+    );
+    const search = screen.getByRole('searchbox', { hidden: true });
+    expect(search).toHaveValue('ŋa');
+    expect(loadGroups).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /句段/ }));
+    expect(loadGroups).toHaveBeenCalled();
+    expect(screen.getByRole('searchbox')).toBe(search);
+    expect(screen.getByText('/2')).toBeInTheDocument();
   });
 
   it('hangs the layer under the host chosen in the dialog', async () => {

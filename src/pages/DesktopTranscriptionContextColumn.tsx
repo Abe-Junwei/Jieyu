@@ -3,6 +3,7 @@ import { MotionFold } from '../components/ui/MotionFold';
 import {
   DesktopTranscriptionSegmentFilter,
   SegmentFilterStatus,
+  shownSegmentCount,
   type SegmentFilterPanelProps,
 } from './DesktopTranscriptionSegmentFilter';
 import { DesktopTranscriptionSegmentRows } from './DesktopTranscriptionSegmentRows';
@@ -53,6 +54,7 @@ export function DesktopTranscriptionContextColumn(props: {
   layerRequest?: LayerListRequest | null;
   onSelectLayer: (layerId: string) => void;
   units: readonly DesktopPlaybackUnit[];
+  progress?: { total: number; timed: number };
   durationLabel: string | null;
   selectionPanel?: React.ReactNode;
   selectionCount?: number | undefined;
@@ -70,10 +72,12 @@ export function DesktopTranscriptionContextColumn(props: {
   useEffect(() => {
     if (temporary) setOpen((state) => (state.segments ? state : { ...state, segments: true }));
   }, [temporary, props.selectionCount]);
+  const total = props.progress?.total ?? props.units.length;
+  const timed = props.progress?.timed ?? props.units.filter((unit) => unit.timed !== false).length;
   const aligning =
     featureFlags.desktopTranscriptionUntimedEnabled &&
     Boolean(props.durationLabel) &&
-    props.units.some((unit) => unit.timed === false);
+    timed < total;
   useEffect(() => {
     if (aligning) setOpen((state) => (state.layers ? state : { ...state, layers: true }));
   }, [aligning]);
@@ -124,7 +128,7 @@ export function DesktopTranscriptionContextColumn(props: {
         ? String(props.selectionCount || '')
         : props.segmentFilter?.result?.showRatio
           ? `${props.segmentFilter.result.hitCount}/${props.segmentFilter.result.totalCount}`
-          : String(props.units.length),
+          : String(total),
       empty: t(props.locale, 'app.desktopTranscription.contextEmptySegments'),
       rows: segmentResult
         ? []
@@ -227,7 +231,11 @@ export function DesktopTranscriptionContextColumn(props: {
                   ) : segmentResult && section.id === 'segments' ? (
                     <DesktopTranscriptionSegmentRows
                       locale={props.locale}
-                      groups={segmentResult.groups}
+                      groups={
+                        'getGroups' in segmentResult
+                          ? segmentResult.getGroups()
+                          : segmentResult.groups
+                      }
                       speakers={props.segmentFilter?.speakers ?? []}
                       selectedUnitId={props.selectedUnitId}
                       onSelect={props.onSelectUnit}
@@ -272,18 +280,16 @@ export function DesktopTranscriptionContextColumn(props: {
           </section>
         );
       })}
-      {featureFlags.desktopTranscriptionUntimedEnabled &&
-      props.durationLabel &&
-      props.units.some((unit) => unit.timed === false) ? (
+      {featureFlags.desktopTranscriptionUntimedEnabled && props.durationLabel && timed < total ? (
         <section className="desktop-tx-alignment-progress">
           <h3>{t(props.locale, 'app.desktopTranscription.alignmentProgress')}</h3>
           <span>
-            {props.units.filter((unit) => unit.timed !== false).length} / {props.units.length}
+            {timed} / {total}
           </span>
           <progress
             aria-label={t(props.locale, 'app.desktopTranscription.alignmentProgress')}
-            max={props.units.length}
-            value={props.units.filter((unit) => unit.timed !== false).length}
+            max={total}
+            value={timed}
           />
         </section>
       ) : null}
@@ -296,15 +302,15 @@ function hideSegmentRows(
     | {
         criteria: { notes: readonly unknown[] | null };
         notesStatus: string;
-        result: { showRatio: boolean; shownUnitIds: readonly string[] | null } | null;
+        result: SegmentFilterPanelProps['result'];
       }
     | undefined,
 ): boolean {
   if (!filter) return false;
   const notesPending = (filter.criteria.notes?.length ?? 0) > 0 && filter.notesStatus !== 'ready';
-  const hasSnapshot = filter.result?.shownUnitIds != null;
+  const hasSnapshot = shownSegmentCount(filter.result) !== null;
   if (notesPending && !hasSnapshot) return true;
-  return filter.result?.showRatio === true && filter.result.shownUnitIds?.length === 0;
+  return filter.result?.showRatio === true && shownSegmentCount(filter.result) === 0;
 }
 
 function formatCue(seconds: number): string {

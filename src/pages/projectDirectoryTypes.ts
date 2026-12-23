@@ -25,7 +25,6 @@ export interface Props {
 }
 export type DirectoryResult = {
   rulesSaved?: 'saved' | 'enabled' | 'disabled';
-  switched?: boolean;
   revision?: number;
   select?: string;
   schemeId?: string;

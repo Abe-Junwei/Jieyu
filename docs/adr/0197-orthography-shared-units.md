@@ -33,3 +33,7 @@ depends_on:
 活跃正字法转写层阻止语段来源层被删除或迁移删除。删除某一写法不移除共享语段和其他写法。转换输入若只是同宿主的另一写法，来源说明本身不阻止移除它。生成只补新层的必填字段，建规则时另验桥自身的必填字段。一步撤销只撤本次新增内容，重做恢复当次输出。
 
 [模型合同](../execution/specs/desktop-fieldwork-metadata-model/design.md#10-转换与历史)与[面板合同](../execution/specs/desktop-fieldwork-metadata-panels/design.md#63-f2c-正字法转换)配套执行。高级引擎、多步管线、覆盖原稿、跨稿批量及版本管理不在本片。
+
+## 2026-12-21 手测修订
+
+以 [ADR-0200](0200-desktop-fieldwork-review.md) 为准。规则与方案共用，角色默认值回项目语言页设置。普通及共享语段采用相同拆分规则。

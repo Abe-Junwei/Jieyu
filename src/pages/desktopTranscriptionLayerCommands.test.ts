@@ -143,7 +143,28 @@ it('explains the anchor deletion block and does not offer translation relations 
   expect(
     layerCommandItems({ ...input, layerId: 'ipa' }).find((row) => row.id === 'delete')
       ?.disabledReason,
-  ).toContain('请先删除');
+  ).toBe('有其他层共用此层的语段，无法删除。');
+  const root = { ...layers[0]!, id: 'root' };
+  const filtered = layerCommandItems({
+    ...input,
+    layerId: 'root',
+    layers: [root],
+    allLayers: [root, { ...layers[0]!, parentId: 'root' }, layers[1]!],
+  });
+  expect(filtered.find((item) => item.id === 'delete')?.disabledReason).toBe(
+    '有其他层共用此层的语段，无法删除。',
+  );
+  for (const state of [
+    { ...input, layerId: 'spelling' },
+    { ...input, layerId: 'ipa', links: [], layers: layers.slice(0, 1) },
+  ]) {
+    expect(layerCommandItems(state).find((row) => row.id === 'delete')).toMatchObject({
+      label: '删除',
+    });
+    expect(
+      layerCommandItems(state).find((row) => row.id === 'delete')?.disabledReason,
+    ).toBeUndefined();
+  }
   expect(
     layerCommandItems({ ...input, layerId: 'spelling' }).some((row) => row.id === 'hosts'),
   ).toBe(false);

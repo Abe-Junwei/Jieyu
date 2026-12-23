@@ -122,3 +122,7 @@ SQL 只保证类型、状态和引用。领域写入与公开打开／导入边�
 - D09 从层属性保存逐语言可选正字法。仅改绑定时，进程重开后各绑定及层默认正确读回。首次默认变化的历史回执匹配同次显式提交默认及绑定，具体操作手势未确定。完整语言和正字法编辑仍归 3b。
 
 复测记录、性能数据及精稿对照见[任务历史](https://github.com/Abe-Junwei/Jieyu/blob/db3727b38d724fdef3cf848541cc698e7fd5149d/docs/execution/specs/desktop-multilingual-text-marking/tasks.md)和[设计历史](https://github.com/Abe-Junwei/Jieyu/blob/db3727b38d724fdef3cf848541cc698e7fd5149d/docs/execution/specs/desktop-multilingual-text-marking/design.md)。验收完成后按 ADR-0051 清退活动规格。
+
+## 2026-12-21 手测修订
+
+以 [ADR-0200](0200-desktop-fieldwork-review.md) 为准。拆分不切正文及范围，完整留左。合并与普通文字编辑规则不变。

@@ -580,7 +580,6 @@
       "focused": 24
     },
     "files": {
-      "src/pages/DesktopSchemes.tsx": "1bfc3b2cdd665a97",
       "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
       "src/pages/SchemeCatalog.tsx": "7310f578ed43b120"
     },
@@ -938,18 +937,18 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-22T09:25:58.206Z",
+    "capturedAt": "2026-12-22T14:52:43.222Z",
     "light": {
-      "image": "27a1b48a99bc490c",
+      "image": "823af03d883486ac",
       "focused": 1
     },
     "dark": {
-      "image": "b3f74242dbc5831c",
+      "image": "7282696b3950119e",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWaveBand.tsx": "ddf465f2c841edde",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "b7835228931332df"
+      "src/pages/DesktopTranscriptionWaveBand.tsx": "1ec5166614dcdedb",
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1c88c545a3383c32"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"
@@ -1136,17 +1135,17 @@
     "scope": "history-tx-bar",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "e9b954eeca173cb3"
+      "src/pages/DesktopTranscriptionLane.tsx": "d9b0ebea0f9cf521"
     },
     "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
     "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
-    "capturedAt": "2026-12-22T03:47:16.900Z",
+    "capturedAt": "2026-12-22T14:54:06.030Z",
     "light": {
-      "image": "82d4d04e17080ae8",
+      "image": "a4a187b3f5cbf789",
       "focused": 14
     },
     "dark": {
-      "image": "25f73d898102c346",
+      "image": "9b6a200de1103547",
       "focused": 14
     },
     "related": [
@@ -1340,22 +1339,22 @@
     ]
   },
   {
-    "scope": "audio-no-layers",
-    "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-    "capturedAt": "2026-12-22T05:27:55.822Z",
+    "scope": "timeline-keyboard",
+    "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+    "capturedAt": "2026-12-22T14:54:13.818Z",
     "light": {
-      "image": "c72d68ef5ba268c8",
+      "image": "b27e876ec596a054",
       "focused": 1
     },
     "dark": {
-      "image": "d221dc09293c29d4",
+      "image": "95999ab94a44e008",
       "focused": 1
     },
     "files": {
-      "src/styles/pages/desktop-transcription-workspace.css": "e8488d703b85207a"
+      "src/styles/pages/desktop-transcription-workspace.css": "d79b8305205dccf9"
     },
-    "keyboard": "空层入口及波形工具支持键盘操作。",
-    "error": "暂无层时仍可通过菜单添加层，折叠不丢操作。",
+    "keyboard": "时间轴方向键跨层移动，Shift+F10 与 Esc 返回原段，Tab 可离开。",
+    "error": "编辑准备延迟期间移走焦点不会重开旧段，跨层定位后目标在视口内。",
     "exceptions": {
       "2adff3e33c46564a": "层列表原位重命名沿用输入框变量，行高对齐所在层操作。",
       "44b3a6a315199227": "播放栏音量滑轨保留实时渐变，命中高度与播放键同步缩放。",
@@ -1470,26 +1469,27 @@
   {
     "scope": "info-workspace-languages",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T09:27:11.544Z",
+    "capturedAt": "2026-12-22T14:53:26.305Z",
     "light": {
-      "image": "4171db6d62987e93",
+      "image": "cd6cb03be04fb93e",
       "focused": 17
     },
     "dark": {
-      "image": "4b3f747c9e33751b",
+      "image": "57e93474a4f43ff1",
       "focused": 17
     },
     "files": {
       "src/styles/pages/desktop-project-info.css": "d3524a8893269590",
-      "src/styles/pages/project-info-workspace.css": "deda673ab873f138",
-      "src/styles/pages/desktop-language-directory.css": "4a50e1be0505e2fa"
+      "src/styles/pages/project-info-workspace.css": "e1ccefbe28c6537b",
+      "src/styles/pages/desktop-language-directory.css": "53c32e605435ba2a"
     },
     "keyboard": "项目页的语言标签与详情表单保持可达。",
     "error": "未保存离开守卫保留草稿，长标签不挤压操作。",
     "exceptions": {
       "ca440f155b6b0af7": "地图提供方原生缩放控件跟随公共控件尺寸，地图本身不缩放。",
       "51fc09dad504af47": "目录侧栏的选择动作和辅助按钮使用统一标准行高。",
-      "b4b805e1d6b43e35": "紧凑目录操作在可用空间内使用公共紧凑高度。"
+      "b4b805e1d6b43e35": "紧凑目录操作在可用空间内使用公共紧凑高度。",
+      "8b15195533ea8f43": "语言目录保留既有复选框标签的横排与令牌间距。移除旧角色选择样式后，复选框仍使用公共外观。"
     },
     "related": [
       {
@@ -2044,117 +2044,6 @@
         }
       }
     ]
-  },
-  {
-    "scope": "conversion-settings",
-    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-    "capturedAt": "2026-12-21T13:06:02.932Z",
-    "light": {
-      "image": "9e49082431037816",
-      "focused": 6
-    },
-    "dark": {
-      "image": "660e38c24d65f96b",
-      "focused": 6
-    },
-    "files": {
-      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "34b83351768b119f"
-    },
-    "keyboard": "本次从层标签按 Shift+F10 进入转换，验证输入焦点与表单操作。原记录保留在关联场景。打开图层菜单与播放菜单，检查亮暗焦点和 Esc 退出。",
-    "error": "本次重名后禁用预览，取消后返回。菜单开关无独立校验，不延迟执行原有命令。",
-    "related": [
-      {
-        "scope": "playback-actions",
-        "spec": "tests/e2e-desktop/layer-records.spec.ts",
-        "capturedAt": "2026-12-15T12:14:05.643Z",
-        "light": {
-          "image": "6d2675e4bfeb8960",
-          "focused": 12
-        },
-        "dark": {
-          "image": "cfe3419ac5cf4c73",
-          "focused": 12
-        }
-      },
-      {
-        "scope": "conversion-preview",
-        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
-        "capturedAt": "2026-12-21T13:06:02.934Z",
-        "light": {
-          "image": "1526b6bd6f719057",
-          "focused": 7
-        },
-        "dark": {
-          "image": "67d31fcd7511cdc0",
-          "focused": 7
-        }
-      },
-      {
-        "scope": "layer-actions",
-        "spec": "tests/e2e-desktop/layer-records.spec.ts",
-        "capturedAt": "2026-12-15T12:14:06.463Z",
-        "light": {
-          "image": "ab934594c5e1e91f",
-          "focused": 13
-        },
-        "dark": {
-          "image": "b82a101308c07cdf",
-          "focused": 13
-        }
-      }
-    ],
-    "exceptions": {
-      "4150db0fbc487732": "沿用新建层菜单的原生 menuitem，交由 MenuFlyout 统一处理焦点和键盘导航。"
-    }
-  },
-  {
-    "scope": "motion-context",
-    "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-15T13:25:58.094Z",
-    "light": {
-      "image": "0a8fdf91a3f7d81c",
-      "focused": 4
-    },
-    "dark": {
-      "image": "c67466fdf8a56912",
-      "focused": 4
-    },
-    "files": {
-      "src/pages/DesktopTranscriptionLayerList.tsx": "ba7634ff679bf000"
-    },
-    "keyboard": "侧栏标题连续收展，亮暗主题下逐个检查焦点，收起后子项退出焦点序列。",
-    "error": "折叠本身没有错误态，关联层收展和拖动释放路径另测。",
-    "related": [
-      {
-        "scope": "motion-workspace",
-        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-15T12:14:02.767Z",
-        "light": {
-          "image": "e488f4d97878d185",
-          "focused": 20
-        },
-        "dark": {
-          "image": "9e4d288973e71b32",
-          "focused": 20
-        }
-      },
-      {
-        "scope": "layer-actions",
-        "spec": "tests/e2e-desktop/layer-records.spec.ts",
-        "capturedAt": "2026-12-15T12:14:06.463Z",
-        "light": {
-          "image": "ab934594c5e1e91f",
-          "focused": 13
-        },
-        "dark": {
-          "image": "b82a101308c07cdf",
-          "focused": 13
-        }
-      }
-    ],
-    "exceptions": {
-      "07b13cbd01375db6": "迁移目标是带列表框语义的触发器，复用 input 和 select-caret"
-    }
   },
   {
     "capturedAt": "2026-12-17T12:53:00.237Z",
@@ -3021,42 +2910,6 @@
     ]
   },
   {
-    "capturedAt": "2026-12-18T23:59:49.798Z",
-    "scope": "split-shared",
-    "spec": "tests/e2e-desktop/layer-records.spec.ts",
-    "files": {
-      "src/pages/DesktopRecordTransformFields.tsx": "5d674772b9e1ae45",
-      "src/pages/DesktopTranscriptionSplitDialog.tsx": "3aeb8355cbf559ac",
-      "src/pages/useDesktopSplitConfirmation.tsx": "d443a3c7e296c2ab"
-    },
-    "light": {
-      "image": "d2fc8aaeb9ef8165",
-      "focused": 5
-    },
-    "dark": {
-      "image": "6d78429f0fb47682",
-      "focused": 5
-    },
-    "keyboard": "亮暗逐控件检查可见焦点，Esc 取消拆分。",
-    "error": "拆分预览过期后重置受话人去向，禁用确认并保持原段。",
-    "related": [
-      {
-        "scope": "split-shared",
-        "spec": "tests/e2e-desktop/layer-records.spec.ts",
-        "capturedAt": "2026-12-19T00:00:07.402Z",
-        "light": {
-          "image": "88f6cdb731c6635b",
-          "focused": 5
-        },
-        "dark": {
-          "image": "c731b605b0022c05",
-          "focused": 5
-        },
-        "result": "中文亮暗各检查全部可用控件的可见焦点，操作与英文用例一致。"
-      }
-    ]
-  },
-  {
     "capturedAt": "2026-12-15T01:57:15.669Z",
     "scope": "form-comparison",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
@@ -3161,24 +3014,6 @@
     },
     "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
     "error": "模拟旧基线草稿，复验冲突与放弃草稿"
-  },
-  {
-    "capturedAt": "2026-12-18T11:52:32.029Z",
-    "scope": "edge-delete-segment",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "709d4cc900ed8b11"
-    },
-    "light": {
-      "image": "f1a09b49354a056d",
-      "focused": 2
-    },
-    "dark": {
-      "image": "6eaa392f3d160891",
-      "focused": 2
-    },
-    "keyboard": "亮暗分别检查删除和取消两项焦点环，确认后关闭，使用键盘撤销并读回原段和译文。",
-    "error": "本次菜单改动验证旧指派被拒，删除确认框无行为变更，未重新注入删除故障。"
   },
   {
     "capturedAt": "2026-12-15T01:57:02.329Z",
@@ -3859,79 +3694,6 @@
       "image": "4e4d6d8dab7e7700",
       "focused": 4
     }
-  },
-  {
-    "scope": "interlocutor-choices",
-    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-    "files": {
-      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "f8fd69c9759db22e"
-    },
-    "keyboard": "键盘打开筛选，Esc 返回入口。两种身份按编号搜索，交集命中后可分别清除。",
-    "error": "筛选没有结果时允许清除，恢复全部语段。",
-    "capturedAt": "2026-12-20T09:20:59.962Z",
-    "light": {
-      "image": "366ab7aa76d69293",
-      "focused": 18
-    },
-    "dark": {
-      "image": "50d6e040f757d7f1",
-      "focused": 18
-    },
-    "related": [
-      {
-        "scope": "segment-criteria",
-        "spec": "tests/e2e-desktop/segment-search.spec.ts",
-        "capturedAt": "2026-12-12T14:17:41.676Z",
-        "light": {
-          "image": "2f10cbb374002af8",
-          "focused": 10
-        },
-        "dark": {
-          "image": "80ad9892e4165e35",
-          "focused": 10
-        }
-      },
-      {
-        "scope": "segment-layer-options",
-        "spec": "tests/e2e-desktop/segment-search.spec.ts",
-        "capturedAt": "2026-12-12T14:17:41.417Z",
-        "light": {
-          "image": "7dec23d678853819",
-          "focused": 2
-        },
-        "dark": {
-          "image": "eff3ec68eea549d3",
-          "focused": 2
-        },
-        "result": "检查层范围与 Esc 返回。"
-      },
-      {
-        "scope": "interlocutor-choices",
-        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-        "capturedAt": "2026-12-19T05:17:18.900Z",
-        "light": {
-          "image": "1f3a062553ec3208",
-          "focused": 18
-        },
-        "dark": {
-          "image": "d053cc3ed0029de8",
-          "focused": 18
-        }
-      },
-      {
-        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-        "scope": "interlocutor-choices",
-        "capturedAt": "2026-12-20T09:21:22.618Z",
-        "light": {
-          "image": "f8d89e87f9252b2e",
-          "focused": 18
-        },
-        "dark": {
-          "image": "81d5c71206ddac3e",
-          "focused": 18
-        }
-      }
-    ]
   },
   {
     "scope": "retained-point",
@@ -4630,292 +4392,6 @@
           "focused": 21
         },
         "result": "底栏显示待移除数量。"
-      }
-    ]
-  },
-  {
-    "scope": "directory-scheme",
-    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "files": {
-      "src/pages/SchemeDefaultForm.tsx": "0b4effce323d7d16"
-    },
-    "capturedAt": "2026-12-16T12:38:26.816Z",
-    "light": {
-      "image": "b25b388339a922ac",
-      "focused": 14
-    },
-    "dark": {
-      "image": "7b92ce0b98410b2c",
-      "focused": 14
-    },
-    "keyboard": "单套方案直接显示表单，多套用方案选择框切换。改动锁定目录，取消恢复原值与名称焦点。窄窗保存操作可见。",
-    "error": "空名称和无效变体定位首错。回执中断后显示 Toast，关闭 Toast 后仍能由底栏重试，重开读回唯一方案。",
-    "related": [
-      {
-        "scope": "directory-scheme",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:57.468Z",
-        "light": {
-          "image": "2d3e614f544c04ff",
-          "focused": 14
-        },
-        "dark": {
-          "image": "413653e9dc3ea3ab",
-          "focused": 14
-        },
-        "result": "英文亮暗主题和焦点复核。"
-      },
-      {
-        "scope": "directory-scheme-view",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:28.167Z",
-        "light": {
-          "image": "49de82c2e7d14b31",
-          "focused": 18
-        },
-        "dark": {
-          "image": "5d0c0054d49d27bb",
-          "focused": 18
-        },
-        "result": "中文配置摘要下直接显示表单，书写示例可展开。"
-      },
-      {
-        "scope": "directory-scheme-view",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:58.850Z",
-        "light": {
-          "image": "98d8e10caabd4eac",
-          "focused": 18
-        },
-        "dark": {
-          "image": "7f9590cdc35ccf20",
-          "focused": 18
-        },
-        "result": "英文配置摘要下直接显示表单，书写示例可展开。"
-      },
-      {
-        "scope": "directory-scheme-error",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:27.084Z",
-        "light": {
-          "image": "4bb8517877858abc",
-          "focused": 14
-        },
-        "dark": {
-          "image": "4d2a3b44f7b0d816",
-          "focused": 14
-        },
-        "result": "中文错误与控件关联，聚焦名称。"
-      },
-      {
-        "scope": "directory-scheme-error",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:57.750Z",
-        "light": {
-          "image": "7c51ca3ff370fa86",
-          "focused": 14
-        },
-        "dark": {
-          "image": "fb07801ebbbedd6f",
-          "focused": 14
-        },
-        "result": "英文错误与控件关联，聚焦名称。"
-      },
-      {
-        "scope": "directory-scheme-narrow",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:28.743Z",
-        "light": {
-          "image": "d71f08f85a0170b0",
-          "focused": 13
-        },
-        "dark": {
-          "image": "9c53adc19d476b9f",
-          "focused": 13
-        },
-        "result": "中文窄窗保留草稿和底栏。"
-      },
-      {
-        "scope": "directory-scheme-narrow",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:59.343Z",
-        "light": {
-          "image": "027663f37b257214",
-          "focused": 13
-        },
-        "dark": {
-          "image": "eb6e54c58935d533",
-          "focused": 13
-        },
-        "result": "英文窄窗保留草稿和底栏。"
-      },
-      {
-        "scope": "directory-scheme-edit",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:28.467Z",
-        "light": {
-          "image": "450c3458de15d62b",
-          "focused": 14
-        },
-        "dark": {
-          "image": "9258f6affa20d4cd",
-          "focused": 14
-        },
-        "result": "中文修改后显示保存和取消，摘要保留已保存值。"
-      },
-      {
-        "scope": "directory-scheme-edit",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:59.083Z",
-        "light": {
-          "image": "5f4c7e06e8789c8d",
-          "focused": 14
-        },
-        "dark": {
-          "image": "ebe399051ef49d83",
-          "focused": 14
-        },
-        "result": "英文修改后显示保存和取消，摘要保留已保存值。"
-      },
-      {
-        "scope": "directory-scheme-default",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:29.680Z",
-        "light": {
-          "image": "b94b2843658ada46",
-          "focused": 7
-        },
-        "dark": {
-          "image": "671099a4d40fa86a",
-          "focused": 7
-        },
-        "result": "中文双角色选择范围。"
-      },
-      {
-        "scope": "directory-scheme-default",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:00.264Z",
-        "light": {
-          "image": "319f17fa96c785c9",
-          "focused": 7
-        },
-        "dark": {
-          "image": "7e52206f8271bf00",
-          "focused": 7
-        },
-        "result": "英文双角色选择范围。"
-      },
-      {
-        "scope": "directory-scheme-retry",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:27.534Z",
-        "light": {
-          "image": "e4f7e548b90f6f11",
-          "focused": 3
-        },
-        "dark": {
-          "image": "15789f463bcfbc07",
-          "focused": 3
-        },
-        "result": "中文未确认状态保留底栏恢复操作。"
-      },
-      {
-        "scope": "directory-scheme-retry",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:58.201Z",
-        "light": {
-          "image": "f4df766c0dc6c196",
-          "focused": 3
-        },
-        "dark": {
-          "image": "d675523caadde593",
-          "focused": 3
-        },
-        "result": "英文未确认状态保留底栏恢复操作。"
-      },
-      {
-        "scope": "directory-scheme-delete",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:38:29.045Z",
-        "light": {
-          "image": "21b33eb189858800",
-          "focused": 4
-        },
-        "dark": {
-          "image": "094749e3d07dee55",
-          "focused": 4
-        },
-        "result": "中文移除确认取消后恢复焦点。"
-      },
-      {
-        "scope": "directory-scheme-delete",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "capturedAt": "2026-12-16T12:37:59.646Z",
-        "light": {
-          "image": "bd716d8b66e1849e",
-          "focused": 4
-        },
-        "dark": {
-          "image": "99ccd260c346b4ef",
-          "focused": 4
-        },
-        "result": "英文移除确认取消后恢复焦点。"
-      },
-      {
-        "scope": "directory-scheme-impact",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "light": {
-          "image": "e6cf824166ea997b",
-          "focused": 12
-        },
-        "dark": {
-          "image": "17d8cfcba3634174",
-          "focused": 12
-        },
-        "capturedAt": "2026-12-16T12:38:31.682Z",
-        "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
-      },
-      {
-        "scope": "directory-scheme-impact",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "light": {
-          "image": "fc7658294dbfa137",
-          "focused": 12
-        },
-        "dark": {
-          "image": "9cfd19fcf35b25dc",
-          "focused": 12
-        },
-        "capturedAt": "2026-12-16T12:38:02.282Z",
-        "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
-      },
-      {
-        "scope": "directory-scheme-long",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "light": {
-          "image": "c1a11d5bb1201a45",
-          "focused": 17
-        },
-        "dark": {
-          "image": "748bff4098f431d0",
-          "focused": 17
-        },
-        "capturedAt": "2026-12-16T12:38:32.294Z",
-        "result": "中文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 a9d775e0ebdcc4ca, b81022ecace18de7。"
-      },
-      {
-        "scope": "directory-scheme-long",
-        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-        "light": {
-          "image": "bc8500c11ac187ce",
-          "focused": 18
-        },
-        "dark": {
-          "image": "d9c937ec101bea30",
-          "focused": 18
-        },
-        "capturedAt": "2026-12-16T12:38:02.894Z",
-        "result": "英文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 c4bdad5ac64b4713, a104a4b7b1d86ca9。"
       }
     ]
   },
@@ -5960,78 +5436,18 @@
     ]
   },
   {
-    "scope": "info-workspace-languages",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T04:20:29.498Z",
-    "light": {
-      "image": "3f41d4143751f154",
-      "focused": 14
-    },
-    "dark": {
-      "image": "1850c5ed9fe07cbc",
-      "focused": 14
-    },
     "files": {
-      "src/pages/LanguageBindings.tsx": "ed0086a5c8ecfa8c",
-      "src/pages/LanguageDirectoryNavigation.tsx": "62ca00ffdb3bd17e"
-    },
-    "keyboard": "检查项目语言列表、角色选择和打开详情后的焦点。",
-    "error": "切换语言拦截未保存修改，继续编辑保留内容，取消恢复原值。",
-    "related": [
-      {
-        "scope": "info-workspace-languages",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T02:14:52.602Z",
-        "light": {
-          "image": "ab24e7907f6fe18f",
-          "focused": 14
-        },
-        "dark": {
-          "image": "e6e054e9f991513c",
-          "focused": 14
-        }
-      },
-      {
-        "scope": "info-variety-saved",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T04:20:31.237Z",
-        "light": {
-          "image": "26a0700379bdb39f",
-          "focused": 23
-        },
-        "dark": {
-          "image": "0e353140f322d11f",
-          "focused": 23
-        }
-      },
-      {
-        "scope": "info-variety-saved",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-21T02:14:54.190Z",
-        "light": {
-          "image": "b9121deaf8d1bc66",
-          "focused": 23
-        },
-        "dark": {
-          "image": "48a3df1cdb7adab6",
-          "focused": 23
-        }
-      }
-    ]
-  },
-  {
-    "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "d0c6c0930416d999"
+      "src/pages/DesktopLanguageDirectory.tsx": "232dcc78ebf37b69"
     },
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T01:35:09.627Z",
+    "capturedAt": "2026-12-22T14:53:46.880Z",
     "light": {
-      "image": "36cf85c76da4a603",
+      "image": "febb15c8db26dac7",
       "focused": 14
     },
     "dark": {
-      "image": "c8cadebdd5345e80",
+      "image": "92e51a9642597742",
       "focused": 14
     },
     "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
@@ -6565,54 +5981,6 @@
         "dark": {
           "image": "ed31c8017b72ddd2",
           "focused": 18
-        }
-      }
-    ]
-  },
-  {
-    "files": {
-      "src/components/ui/FormSwitch.tsx": "14fa5b9d5244adee",
-      "src/styles/foundation/form-switch.css": "27240f6552c6fd5b",
-      "src/pages/SchemeDefaultSwitch.tsx": "3a104b6bd0f51aa9"
-    },
-    "scope": "info-workspace-orthographies",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-20T07:40:26.853Z",
-    "light": {
-      "image": "fba45bd4926d83dd",
-      "focused": 22
-    },
-    "dark": {
-      "image": "cc2197af9d0a501b",
-      "focused": 22
-    },
-    "keyboard": "双角色独立设置默认方案，Space 切换回焦开关。已引用方案只显示取消，返回详情时保留默认状态。800×600 暗色放大 140% 时 Enter 打开移除确认，取消回焦原按钮。",
-    "error": "方案名称编辑时禁用开关，还原后恢复。DesktopMetadataDialog.test.tsx 另验回执丢失、刷新中断和并发冲突。",
-    "related": [
-      {
-        "scope": "info-workspace-orthographies",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-20T01:08:11.233Z",
-        "light": {
-          "image": "1ac4eb36a7893529",
-          "focused": 22
-        },
-        "dark": {
-          "image": "5fec6f7213a28a36",
-          "focused": 22
-        }
-      },
-      {
-        "scope": "info-default-off",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T12:43:58.245Z",
-        "light": {
-          "image": "d026828d9ce0b449",
-          "focused": 22
-        },
-        "dark": {
-          "image": "530fdfe7200525d3",
-          "focused": 22
         }
       }
     ]
@@ -9061,70 +8429,6 @@
     ]
   },
   {
-    "scope": "timeline-pending-keys",
-    "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
-    "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7628ecd04c333965"
-    },
-    "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
-    "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。",
-    "exceptions": {
-      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
-      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
-      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
-      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
-      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
-      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
-      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
-      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
-      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
-      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
-      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
-      "1b5a9647ed9f4017": "待对齐正文沿用行内多行编辑器与输入法保护，Esc 返回对应行。",
-      "08090a0a525f16dd": "待对齐行正文保留原生按压状态、整行选择和复合焦点顺序。"
-    },
-    "capturedAt": "2026-12-20T16:14:23.316Z",
-    "light": {
-      "image": "5f77e8d0420860a8",
-      "focused": 1
-    },
-    "dark": {
-      "image": "24acc0bb3c2c6738",
-      "focused": 1
-    },
-    "related": [
-      {
-        "scope": "pending-time-fields",
-        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "capturedAt": "2026-12-12T14:18:04.055Z",
-        "light": {
-          "image": "492a49150b2ac7f6",
-          "focused": 4
-        },
-        "dark": {
-          "image": "f6a6c1201cabcfea",
-          "focused": 4
-        },
-        "result": "实际测量开始、结束、取消和保存的对齐。"
-      },
-      {
-        "scope": "pending-assign",
-        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
-        "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
-        "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
-        "capturedAt": "2026-12-12T14:18:03.816Z",
-        "light": {
-          "image": "5ec06fe0c5299156",
-          "focused": 5
-        },
-        "dark": {
-          "image": "4afe184c4b6ba8fe",
-          "focused": 5
-        }
-      }
-    ]
-  },
-  {
     "scope": "timeline-point-keys",
     "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
     "capturedAt": "2026-12-20T08:09:46.972Z",
@@ -9481,19 +8785,19 @@
   {
     "scope": "operation-history",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-22T03:47:58.129Z",
+    "capturedAt": "2026-12-22T14:54:06.632Z",
     "light": {
-      "image": "29148ade2f7dfd93",
+      "image": "14b704f59b5cb457",
       "focused": 3
     },
     "dark": {
-      "image": "e9d261dc883ae9c6",
+      "image": "d5c5623ef8c1b4c0",
       "focused": 3
     },
     "files": {
       "src/pages/DesktopHistoryEntry.tsx": "039d7b2d5d622072",
       "src/pages/DesktopOperationHistoryPanel.tsx": "dbbd5c3cbe41f46f",
-      "src/pages/DesktopTranscriptionFeedback.tsx": "41d64a19eaab903f",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "e5522658c5b6411e",
       "src/pages/DesktopHistoryRows.tsx": "503715a493171892"
     },
     "keyboard": "聚焦历史行预告步数，Enter 跳回，悬停未来行可见重做步数。Esc 归还顶部时钟焦点。",
@@ -10500,24 +9804,6 @@
     ]
   },
   {
-    "scope": "rule-list",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T12:14:13.633Z",
-    "light": {
-      "image": "d7338e4fe921b446",
-      "focused": 13
-    },
-    "dark": {
-      "image": "e251fc033a29b75a",
-      "focused": 13
-    },
-    "files": {
-      "src/pages/RulePanel.tsx": "9dd9df2e4d9d85f5"
-    },
-    "keyboard": "启用后列表的编辑、停用和返回按钮参与焦点检查。编辑后取消返回列表，再返回当前方案。",
-    "error": "样例不符时在编辑页阻止启用。更正后列表出现一条启用记录，重新编辑读回实际结果。"
-  },
-  {
     "scope": "rule-editor",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "capturedAt": "2026-12-21T12:14:13.161Z",
@@ -10530,7 +9816,6 @@
       "focused": 26
     },
     "files": {
-      "src/pages/RuleEditor.tsx": "b0537239bea9fb90",
       "src/styles/pages/orthography-rules.css": "dfd703d7b604c19a"
     },
     "keyboard": "从原文 Tab 至替换值，再到行菜单。Enter 展开菜单，Esc 回到该行更多按钮。",
@@ -10558,12 +9843,7 @@
       "focused": 7
     },
     "files": {
-      "src/components/desktop/DesktopSingleReference.tsx": "9db23a206362ec22",
-      "src/pages/ConversionDialog.tsx": "e89a7c40a5e5202d",
-      "src/pages/ConversionPreviewBody.tsx": "88c8a7c2982a62d8",
-      "src/pages/ConversionSettings.tsx": "22c66ed9b8d16fb2",
-      "src/pages/useConversion.tsx": "28cd1ff9e77a65e6",
-      "src/styles/pages/conversion-dialog.css": "09b3c3f68462c4b9"
+      "src/components/desktop/DesktopSingleReference.tsx": "9db23a206362ec22"
     },
     "keyboard": "Shift+F10 从文字层进入新建菜单，核对设置和预览的亮暗焦点。必填字段失效展开并定位首错。",
     "error": "同名禁用预览，未提交可修正。丢失响应仅查询原操作，复核阻断页和过期提示。",
@@ -11075,5 +10355,1134 @@
       "src/test/LegacyProjectReadHarness.tsx": "aec3b582fe500d92"
     },
     "inactive": "仅供 LegacyProjectReadHarness 单测使用，已移除旧备份面板，无桌面生产入口。"
+  },
+  {
+    "scope": "layer-source-protection",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T00:24:55.382Z",
+    "light": {
+      "image": "672a64fb8e4ce626",
+      "focused": 7
+    },
+    "dark": {
+      "image": "c213f3eb68b2dafe",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionLayerStyleMenu.tsx": "d01cd440be05fd7c"
+    },
+    "keyboard": "Shift+F10 打开菜单，禁用项可聚焦，Enter 不执行，Esc 关闭提示与菜单。",
+    "error": "悬停显示共享原因，解除依赖后删除入口恢复。写法层可删除和撤销。",
+    "related": [
+      {
+        "scope": "playback-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:05.643Z",
+        "light": {
+          "image": "6d2675e4bfeb8960",
+          "focused": 12
+        },
+        "dark": {
+          "image": "cfe3419ac5cf4c73",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "conversion-preview",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T13:06:02.934Z",
+        "light": {
+          "image": "1526b6bd6f719057",
+          "focused": 7
+        },
+        "dark": {
+          "image": "67d31fcd7511cdc0",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "layer-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:06.463Z",
+        "light": {
+          "image": "ab934594c5e1e91f",
+          "focused": 13
+        },
+        "dark": {
+          "image": "b82a101308c07cdf",
+          "focused": 13
+        }
+      },
+      {
+        "scope": "conversion-settings",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.380Z",
+        "light": {
+          "image": "e832ac821c7a94ee",
+          "focused": 5
+        },
+        "dark": {
+          "image": "09c596f2920b2cf7",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "layer-spelling-delete",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.384Z",
+        "light": {
+          "image": "9d0c43ffa6e6d86f",
+          "focused": 3
+        },
+        "dark": {
+          "image": "474825abc61571df",
+          "focused": 3
+        }
+      }
+    ],
+    "exceptions": {
+      "4150db0fbc487732": "沿用新建层菜单的原生 menuitem，交由 MenuFlyout 统一处理焦点和键盘导航。"
+    }
+  },
+  {
+    "capturedAt": "2026-12-22T09:07:44.920Z",
+    "scope": "conversion-delete-shared",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "files": {
+      "src/pages/DesktopTranscriptionEdgeChrome.tsx": "b5d36691f5ef0471"
+    },
+    "light": {
+      "image": "1201f291caaea250",
+      "focused": 2
+    },
+    "dark": {
+      "image": "08ad581d2300bc86",
+      "focused": 2
+    },
+    "keyboard": "亮暗检查删除与取消焦点环。删除后用键盘撤销，原层和共享写法按原语段读回。",
+    "error": "共享语段删除前提示影响全部写法并保留关联项计数。空白、多选与普通段另做组件和数据库回归。"
+  },
+  {
+    "capturedAt": "2026-12-22T14:36:44.152Z",
+    "scope": "long-notes",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "files": {
+      "src/pages/useDesktopTranscriptionMetadataController.tsx": "6521d103002f036c"
+    },
+    "light": {
+      "image": "c7070728e0aab706",
+      "focused": 26
+    },
+    "dark": {
+      "image": "6218f0d50ec8ffa8",
+      "focused": 26
+    },
+    "keyboard": "十二条长备注按行号区分入口，末行菜单可见并能进入编辑。",
+    "error": "编辑失败保留正文，取消与 Esc 回焦由组件测试覆盖。",
+    "related": [
+      {
+        "scope": "note-actions",
+        "spec": "tests/e2e-desktop/segment-badges-parity.spec.ts",
+        "capturedAt": "2026-12-12T13:01:55.449Z",
+        "light": {
+          "image": "7c7a0fbc6bb2c0ee",
+          "focused": 2
+        },
+        "dark": {
+          "image": "1686325cc35f3baf",
+          "focused": 2
+        },
+        "result": "悬停无焦点框，End 到危险项，Esc 返回更多按钮。"
+      }
+    ]
+  },
+  {
+    "scope": "interlocutor-choices",
+    "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+    "files": {
+      "src/pages/DesktopTranscriptionSegmentFilter.tsx": "1bbb9ada6be8acec"
+    },
+    "keyboard": "键盘打开筛选，Esc 返回入口。两种身份按编号搜索，交集命中后可分别清除。",
+    "error": "筛选没有结果时允许清除，恢复全部语段。",
+    "capturedAt": "2026-12-22T05:10:14.399Z",
+    "light": {
+      "image": "d982184341d886f0",
+      "focused": 20
+    },
+    "dark": {
+      "image": "fc12ebb9836fe971",
+      "focused": 20
+    },
+    "related": [
+      {
+        "scope": "segment-criteria",
+        "spec": "tests/e2e-desktop/segment-search.spec.ts",
+        "capturedAt": "2026-12-22T05:10:32.313Z",
+        "light": {
+          "image": "b26c36c2bbc4d182",
+          "focused": 14
+        },
+        "dark": {
+          "image": "fcd7c45063266070",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "segment-layer-options",
+        "spec": "tests/e2e-desktop/segment-search.spec.ts",
+        "capturedAt": "2026-12-22T05:10:31.596Z",
+        "light": {
+          "image": "943211d5f9b9c4f6",
+          "focused": 2
+        },
+        "dark": {
+          "image": "17355d64254b4e25",
+          "focused": 2
+        },
+        "result": "检查层范围与 Esc 返回。"
+      },
+      {
+        "scope": "interlocutor-choices",
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "capturedAt": "2026-12-19T05:17:18.900Z",
+        "light": {
+          "image": "1f3a062553ec3208",
+          "focused": 18
+        },
+        "dark": {
+          "image": "d053cc3ed0029de8",
+          "focused": 18
+        }
+      },
+      {
+        "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
+        "scope": "interlocutor-choices",
+        "capturedAt": "2026-12-20T09:21:22.618Z",
+        "light": {
+          "image": "f8d89e87f9252b2e",
+          "focused": 18
+        },
+        "dark": {
+          "image": "81d5c71206ddac3e",
+          "focused": 18
+        }
+      }
+    ]
+  },
+  {
+    "scope": "timeline-pending-end",
+    "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+    "capturedAt": "2026-12-22T16:04:52.133Z",
+    "light": {
+      "image": "fcd841d3b7d2f09d",
+      "focused": 4
+    },
+    "dark": {
+      "image": "3ddf7080583e484e",
+      "focused": 4
+    },
+    "files": {
+      "src/pages/DesktopUntimedPendingGroups.tsx": "d8829f363c842302",
+      "src/pages/DesktopUntimedPendingRow.tsx": "f8768bc89bf949b4"
+    },
+    "keyboard": "首行正文激活后 End 移至末段 Pending 119，键盘焦点保留在正文。亮暗核对正文、插入和补时间。",
+    "error": "窗口定位不写入，不产生业务错误。跨窗定位后检查末行可见和焦点，不留在已卸载的首行。",
+    "related": [
+      {
+        "scope": "pending-inline-edit",
+        "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+        "capturedAt": "2026-12-22T14:36:38.586Z",
+        "light": {
+          "image": "c4ec0ad24a485870",
+          "focused": 4
+        },
+        "dark": {
+          "image": "bc40f45341129b48",
+          "focused": 4
+        },
+        "keyboard": "End 跨窗口定位第 120 条待对齐正文，F2 进入编辑，Esc 返回。另一写法按 Enter 打开对应层的编辑器。",
+        "error": "两处编辑均用 Esc 取消，原文和另一写法仍各自显示原值。"
+      },
+      {
+        "scope": "timeline-pending-keys",
+        "spec": "tests/e2e-desktop/timeline-navigation-extended.spec.ts",
+        "capturedAt": "2026-12-20T16:14:23.316Z",
+        "light": {
+          "image": "5f77e8d0420860a8",
+          "focused": 1
+        },
+        "dark": {
+          "image": "24acc0bb3c2c6738",
+          "focused": 1
+        },
+        "keyboard": "双外观按可见跨度翻页。待对齐行 Shift + End 后反向选到层首，Esc 保留焦点段。F2 编辑再取消返回。纯文稿翻页及首尾扩选跨越未挂载段落。",
+        "error": "取消后读回文字和时间与原值一致，未改变原有提交错误处理。"
+      },
+      {
+        "scope": "pending-time-fields",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "capturedAt": "2026-12-12T14:18:04.055Z",
+        "light": {
+          "image": "492a49150b2ac7f6",
+          "focused": 4
+        },
+        "dark": {
+          "image": "f6a6c1201cabcfea",
+          "focused": 4
+        },
+        "result": "实际测量开始、结束、取消和保存的对齐。"
+      },
+      {
+        "scope": "pending-assign",
+        "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
+        "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
+        "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
+        "capturedAt": "2026-12-12T14:18:03.816Z",
+        "light": {
+          "image": "5ec06fe0c5299156",
+          "focused": 5
+        },
+        "dark": {
+          "image": "4afe184c4b6ba8fe",
+          "focused": 5
+        }
+      }
+    ],
+    "exceptions": {
+      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
+      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
+      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
+      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
+      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
+      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
+      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
+      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
+      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
+      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。",
+      "2dd31b5da188e797": "原文与其他写法共用行内多行编辑器，保留输入法组词、自动行高和跨行按键处理，沿用公共边框、面板底色与焦点色。",
+      "34f7456836e58645": "其他写法正文允许划选文字标记语言，按 Enter 才进入对应层编辑。与宿主正文共用行内文字样式和焦点环。",
+      "8643cafc9507d4c3": "宿主正文同时支持文字划选、键盘编辑和时间轴播放键，沿用公共正文样式和焦点环。"
+    }
+  },
+  {
+    "scope": "directory-scheme-default",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-22T15:07:49.528Z",
+    "light": {
+      "image": "1e89363737e0ff8d",
+      "focused": 2
+    },
+    "dark": {
+      "image": "74a722a7505880a9",
+      "focused": 2
+    },
+    "files": {
+      "src/pages/LanguageBindings.tsx": "d9e1a7038bb46bb3",
+      "src/pages/LanguageDirectoryNavigation.tsx": "2cb62a52cc627c53"
+    },
+    "keyboard": "对象语言 Tab 到工作语言，双栏与单列顺序不变，取消恢复原绑定。",
+    "error": "同一方案允许两角色共用，单独清空不影响另一角色。保存后关闭重开读回。",
+    "related": [
+      {
+        "scope": "info-variety-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T04:20:31.237Z",
+        "light": {
+          "image": "26a0700379bdb39f",
+          "focused": 23
+        },
+        "dark": {
+          "image": "0e353140f322d11f",
+          "focused": 23
+        }
+      },
+      {
+        "scope": "info-variety-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T02:14:54.190Z",
+        "light": {
+          "image": "b9121deaf8d1bc66",
+          "focused": 23
+        },
+        "dark": {
+          "image": "48a3df1cdb7adab6",
+          "focused": 23
+        }
+      },
+      {
+        "scope": "info-workspace-languages",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.370Z",
+        "light": {
+          "image": "911b83057df0b8a5",
+          "focused": 14
+        },
+        "dark": {
+          "image": "6d9cbd566bb66997",
+          "focused": 14
+        }
+      },
+      {
+        "scope": "directory-bindings",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.512Z",
+        "light": {
+          "image": "957a82b4db86d7fe",
+          "focused": 5
+        },
+        "dark": {
+          "image": "667c6b0612d521a5",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "directory-single-binding",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.514Z",
+        "light": {
+          "image": "4b912b4b35916487",
+          "focused": 3
+        },
+        "dark": {
+          "image": "05a7c5c3771c305d",
+          "focused": 3
+        }
+      }
+    ]
+  },
+  {
+    "scope": "directory-bindings",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-22T00:23:47.512Z",
+    "light": {
+      "image": "957a82b4db86d7fe",
+      "focused": 5
+    },
+    "dark": {
+      "image": "667c6b0612d521a5",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopSchemes.tsx": "eb738635348f3fdf"
+    },
+    "keyboard": "双角色选择框与管理正字法对齐，Enter 和空格展开收起，移除角色只显示另一项。",
+    "error": "单角色时不保留多余选择框，草稿编辑时保护管理入口。",
+    "related": [
+      {
+        "scope": "directory-scheme-default",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.368Z",
+        "light": {
+          "image": "c0764c6b0a5f4bc5",
+          "focused": 2
+        },
+        "dark": {
+          "image": "ceab426ef18f98af",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "rule-schemes",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.377Z",
+        "light": {
+          "image": "a0d61460fab359cb",
+          "focused": 20
+        },
+        "dark": {
+          "image": "338ac1e6c21fb6e9",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "directory-scheme",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:57.468Z",
+        "light": {
+          "image": "2d3e614f544c04ff",
+          "focused": 14
+        },
+        "dark": {
+          "image": "413653e9dc3ea3ab",
+          "focused": 14
+        },
+        "result": "英文亮暗主题和焦点复核。"
+      },
+      {
+        "scope": "directory-scheme-view",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:28.167Z",
+        "light": {
+          "image": "49de82c2e7d14b31",
+          "focused": 18
+        },
+        "dark": {
+          "image": "5d0c0054d49d27bb",
+          "focused": 18
+        },
+        "result": "中文配置摘要下直接显示表单，书写示例可展开。"
+      },
+      {
+        "scope": "directory-scheme-view",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:58.850Z",
+        "light": {
+          "image": "98d8e10caabd4eac",
+          "focused": 18
+        },
+        "dark": {
+          "image": "7f9590cdc35ccf20",
+          "focused": 18
+        },
+        "result": "英文配置摘要下直接显示表单，书写示例可展开。"
+      },
+      {
+        "scope": "directory-scheme-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:27.084Z",
+        "light": {
+          "image": "4bb8517877858abc",
+          "focused": 14
+        },
+        "dark": {
+          "image": "4d2a3b44f7b0d816",
+          "focused": 14
+        },
+        "result": "中文错误与控件关联，聚焦名称。"
+      },
+      {
+        "scope": "directory-scheme-error",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:57.750Z",
+        "light": {
+          "image": "7c51ca3ff370fa86",
+          "focused": 14
+        },
+        "dark": {
+          "image": "fb07801ebbbedd6f",
+          "focused": 14
+        },
+        "result": "英文错误与控件关联，聚焦名称。"
+      },
+      {
+        "scope": "directory-scheme-narrow",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:28.743Z",
+        "light": {
+          "image": "d71f08f85a0170b0",
+          "focused": 13
+        },
+        "dark": {
+          "image": "9c53adc19d476b9f",
+          "focused": 13
+        },
+        "result": "中文窄窗保留草稿和底栏。"
+      },
+      {
+        "scope": "directory-scheme-narrow",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:59.343Z",
+        "light": {
+          "image": "027663f37b257214",
+          "focused": 13
+        },
+        "dark": {
+          "image": "eb6e54c58935d533",
+          "focused": 13
+        },
+        "result": "英文窄窗保留草稿和底栏。"
+      },
+      {
+        "scope": "directory-scheme-edit",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:28.467Z",
+        "light": {
+          "image": "450c3458de15d62b",
+          "focused": 14
+        },
+        "dark": {
+          "image": "9258f6affa20d4cd",
+          "focused": 14
+        },
+        "result": "中文修改后显示保存和取消，摘要保留已保存值。"
+      },
+      {
+        "scope": "directory-scheme-edit",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:59.083Z",
+        "light": {
+          "image": "5f4c7e06e8789c8d",
+          "focused": 14
+        },
+        "dark": {
+          "image": "ebe399051ef49d83",
+          "focused": 14
+        },
+        "result": "英文修改后显示保存和取消，摘要保留已保存值。"
+      },
+      {
+        "scope": "directory-scheme-retry",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:27.534Z",
+        "light": {
+          "image": "e4f7e548b90f6f11",
+          "focused": 3
+        },
+        "dark": {
+          "image": "15789f463bcfbc07",
+          "focused": 3
+        },
+        "result": "中文未确认状态保留底栏恢复操作。"
+      },
+      {
+        "scope": "directory-scheme-retry",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:58.201Z",
+        "light": {
+          "image": "f4df766c0dc6c196",
+          "focused": 3
+        },
+        "dark": {
+          "image": "d675523caadde593",
+          "focused": 3
+        },
+        "result": "英文未确认状态保留底栏恢复操作。"
+      },
+      {
+        "scope": "directory-scheme-delete",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:38:29.045Z",
+        "light": {
+          "image": "21b33eb189858800",
+          "focused": 4
+        },
+        "dark": {
+          "image": "094749e3d07dee55",
+          "focused": 4
+        },
+        "result": "中文移除确认取消后恢复焦点。"
+      },
+      {
+        "scope": "directory-scheme-delete",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-16T12:37:59.646Z",
+        "light": {
+          "image": "bd716d8b66e1849e",
+          "focused": 4
+        },
+        "dark": {
+          "image": "99ccd260c346b4ef",
+          "focused": 4
+        },
+        "result": "英文移除确认取消后恢复焦点。"
+      },
+      {
+        "scope": "directory-scheme-impact",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "e6cf824166ea997b",
+          "focused": 12
+        },
+        "dark": {
+          "image": "17d8cfcba3634174",
+          "focused": 12
+        },
+        "capturedAt": "2026-12-16T12:38:31.682Z",
+        "result": "中文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
+      },
+      {
+        "scope": "directory-scheme-impact",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "fc7658294dbfa137",
+          "focused": 12
+        },
+        "dark": {
+          "image": "9cfd19fcf35b25dc",
+          "focused": 12
+        },
+        "capturedAt": "2026-12-16T12:38:02.282Z",
+        "result": "英文编辑已引用方案，首屏显示项目默认引用和共享修改的影响。"
+      },
+      {
+        "scope": "directory-scheme-long",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "c1a11d5bb1201a45",
+          "focused": 17
+        },
+        "dark": {
+          "image": "748bff4098f431d0",
+          "focused": 17
+        },
+        "capturedAt": "2026-12-16T12:38:32.294Z",
+        "result": "中文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 a9d775e0ebdcc4ca, b81022ecace18de7。"
+      },
+      {
+        "scope": "directory-scheme-long",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "bc8500c11ac187ce",
+          "focused": 18
+        },
+        "dark": {
+          "image": "d9c937ec101bea30",
+          "focused": 18
+        },
+        "capturedAt": "2026-12-16T12:38:02.894Z",
+        "result": "英文 800×720 窄窗，三套方案中两套长名仅末尾不同。菜单换行且不越界，Esc 恢复焦点，切换后表单和默认用途正确。展开截图亮暗指纹 c4bdad5ac64b4713, a104a4b7b1d86ca9。"
+      },
+      {
+        "scope": "directory-fold",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T12:18:50.350Z",
+        "light": {
+          "image": "9ebea5536247ee75",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b0aa4ed7a26575b9",
+          "focused": 7
+        },
+        "result": "英文目录检查鼠标收起无边框副本、键盘焦点内收和减少动态效果。"
+      },
+      {
+        "scope": "project-info-languages",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:06.773Z",
+        "light": {
+          "image": "82d1e8d24f928b4d",
+          "focused": 23
+        },
+        "dark": {
+          "image": "33d1149d7e3925a0",
+          "focused": 23
+        }
+      },
+      {
+        "scope": "directory-bindings",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:47.637Z",
+        "light": {
+          "image": "1391c19e46d5b23b",
+          "focused": 3
+        },
+        "dark": {
+          "image": "6da6cfff71dd6295",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "directory-usage",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-17T11:55:49.700Z",
+        "light": {
+          "image": "bbe72827075a00c6",
+          "focused": 10
+        },
+        "dark": {
+          "image": "c44ef661f19d5fe9",
+          "focused": 10
+        }
+      },
+      {
+        "scope": "directory-fold",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "light": {
+          "image": "4ec7a891889d642e",
+          "focused": 7
+        },
+        "dark": {
+          "image": "8008c5a7d8c0d992",
+          "focused": 7
+        },
+        "capturedAt": "2026-12-17T12:19:08.219Z"
+      },
+      {
+        "scope": "info-research-form",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:25:02.762Z",
+        "light": {
+          "image": "592451f3f49f070c",
+          "focused": 17
+        },
+        "dark": {
+          "image": "908091938cd43cb1",
+          "focused": 17
+        }
+      },
+      {
+        "scope": "info-research-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:25:03.208Z",
+        "light": {
+          "image": "c52a9ef7fa718988",
+          "focused": 16
+        },
+        "dark": {
+          "image": "0cb3ca4357d88ebb",
+          "focused": 16
+        }
+      },
+      {
+        "scope": "info-usage-saved",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-17T13:25:00.072Z",
+        "light": {
+          "image": "0ed5d7e8ba841116",
+          "focused": 11
+        },
+        "dark": {
+          "image": "18a04f4f5e5e7672",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "participant-inline-actions",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-20T01:47:46.941Z",
+        "light": {
+          "image": "507866c2329cf634",
+          "focused": 28
+        },
+        "dark": {
+          "image": "1dce732481b49bb6",
+          "focused": 28
+        }
+      },
+      {
+        "scope": "info-workspace-orthographies",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.372Z",
+        "light": {
+          "image": "f8bebf22e904484a",
+          "focused": 20
+        },
+        "dark": {
+          "image": "092f784418210e46",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "directory-scheme-default",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-22T00:26:06.165Z",
+        "light": {
+          "image": "7c8d9608e9e74d78",
+          "focused": 2
+        },
+        "dark": {
+          "image": "6caa2223d02fd8e9",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "directory-single-binding",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "capturedAt": "2026-12-22T00:23:47.514Z",
+        "light": {
+          "image": "4b912b4b35916487",
+          "focused": 3
+        },
+        "dark": {
+          "image": "05a7c5c3771c305d",
+          "focused": 3
+        }
+      }
+    ],
+    "exceptions": {
+      "8b15195533ea8f43": "沿用语言目录既有复选框标签的横排对齐与令牌间距。仅移除了已退出的角色单选样式，公共控件外观保持不变。"
+    }
+  },
+  {
+    "scope": "rule-editor",
+    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+    "capturedAt": "2026-12-22T00:26:06.170Z",
+    "light": {
+      "image": "9c2d7534a61a6a47",
+      "focused": 26
+    },
+    "dark": {
+      "image": "2dff8957695ecd26",
+      "focused": 26
+    },
+    "files": {
+      "src/pages/RuleEditor.tsx": "34f3268353ecbfc3",
+      "src/pages/RulePanel.tsx": "f3e6c5f0da200157"
+    },
+    "keyboard": "方向和样例按 Tab 顺序编辑，激活受阻后输入保留，仍能保存草稿。",
+    "error": "同方向已有启用规则，仅尝试启用时显示错误 Toast。引用中的启用规则不可停用。",
+    "related": [
+      {
+        "scope": "rule-list",
+        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
+        "capturedAt": "2026-12-21T16:07:04.375Z",
+        "light": {
+          "image": "365b9a6a67d7969c",
+          "focused": 13
+        },
+        "dark": {
+          "image": "9e3d9e65c4df324c",
+          "focused": 13
+        }
+      }
+    ]
+  },
+  {
+    "scope": "conversion-settings",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T01:29:59.748Z",
+    "light": {
+      "image": "5977275e610df9cc",
+      "focused": 5
+    },
+    "dark": {
+      "image": "1156088cf712d0ca",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/ConversionSettings.tsx": "a9b77430f50e2d69",
+      "src/pages/ConversionDialog.tsx": "2e79be16b7dd6a66",
+      "src/styles/pages/conversion-dialog.css": "ec85db90f68fc9e9"
+    },
+    "keyboard": "目标正字法首焦点，Tab 到新层名，组词回车保留焦点。",
+    "error": "同目标更换规则时提示重新核对，保留新层名称，未再次预览前不生成。重名要求另取名称。"
+  },
+  {
+    "scope": "conversion-missing",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T01:29:59.750Z",
+    "light": {
+      "image": "65698640c2c61851",
+      "focused": 7
+    },
+    "dark": {
+      "image": "dd015632b1ebbc56",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/ConversionPreviewBody.tsx": "dda5201c277e4eb1"
+    },
+    "keyboard": "Enter 和空格控制折叠。英文 800×600、字号 140%，20 行预览折叠后重验，首个缺项获焦。",
+    "error": "首次填写不提前标错。重验新增必填时展开，字段与说明完整可见，填写前禁止继续。"
+  },
+  {
+    "scope": "split-right-fields",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-21T16:09:10.884Z",
+    "light": {
+      "image": "4bc7d462aed94634",
+      "focused": 4
+    },
+    "dark": {
+      "image": "8405c9d0c746833d",
+      "focused": 4
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionSplitDialog.tsx": "13c2c063c9eaef8f",
+      "src/pages/useDesktopSplitConfirmation.tsx": "b450f0424dc9cead"
+    },
+    "keyboard": "焦点进入右段必填项，Esc 取消不产生写入，快捷键直接拆分。",
+    "error": "缺项禁用提交，取消不拆分，失回执原号核实，过期拒绝并重新预检。",
+    "related": [
+      {
+        "scope": "motion-workspace",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-18T11:52:12.590Z",
+        "light": {
+          "image": "6ccfd86c8f1211ef",
+          "focused": 24
+        },
+        "dark": {
+          "image": "8a1beeffaf848e22",
+          "focused": 24
+        },
+        "keyboard": "亮暗各检查 24 个可用控件的聚焦和焦点环。工作区切换、折叠和 Esc 收起见 motion 用例。",
+        "error": "说话人选择过期时保留中途写入，刷新后可重新打开菜单完成指派。"
+      },
+      {
+        "scope": "playback-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:05.643Z",
+        "light": {
+          "image": "6d2675e4bfeb8960",
+          "focused": 12
+        },
+        "dark": {
+          "image": "cfe3419ac5cf4c73",
+          "focused": 12
+        }
+      },
+      {
+        "scope": "timeline-playback",
+        "spec": "tests/e2e-desktop/timeline-playback.spec.ts",
+        "keyboard": "播放中用键盘浏览，返回播放头后焦点恢复。单段、连续选区和跨小时试听都检查当前时间与焦点。",
+        "error": "播放头位于空白时保留原选择，焦点回到滚屏按钮。无时间和不连续选区拒绝试听。",
+        "capturedAt": "2026-12-20T12:11:29.288Z",
+        "light": {
+          "image": "e6bb55e49787181d",
+          "focused": 1
+        },
+        "dark": {
+          "image": "f0a271fbd736301a",
+          "focused": 1
+        }
+      },
+      {
+        "scope": "timeline-keyboard",
+        "spec": "tests/e2e-desktop/timeline-navigation.spec.ts",
+        "capturedAt": "2026-12-20T16:14:31.918Z",
+        "light": {
+          "image": "75e8f5fb304d7ee8",
+          "focused": 1
+        },
+        "dark": {
+          "image": "b4320edd2422bf39",
+          "focused": 1
+        }
+      }
+    ]
+  },
+  {
+    "scope": "merge",
+    "spec": "tests/e2e-desktop/layer-records.spec.ts",
+    "capturedAt": "2026-12-21T16:07:04.362Z",
+    "light": {
+      "image": "2a7fe15e4406cfc9",
+      "focused": 5
+    },
+    "dark": {
+      "image": "276b873153726627",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopRecordTransformFields.tsx": "166cca686937f24f"
+    },
+    "keyboard": "共享表单亮暗主题逐项聚焦，确认后撤销恢复。",
+    "error": "不一致的语段记录逐项核对，取消不写入。"
+  },
+  {
+    "scope": "layer-spelling-delete",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T00:24:55.384Z",
+    "light": {
+      "image": "9d0c43ffa6e6d86f",
+      "focused": 3
+    },
+    "dark": {
+      "image": "474825abc61571df",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/DesktopTranscriptionLayerList.tsx": "6b38b02ed1315ead",
+      "src/pages/LayerDeleteDialog.tsx": "5ffb62aa5869cd75"
+    },
+    "keyboard": "Shift+F10 打开层菜单，Esc 关闭保护提示，删除后键盘撤销。",
+    "error": "有共享依赖时菜单禁用删除并显示原因，删除独立写法层后可撤销。",
+    "related": [
+      {
+        "scope": "layer-source-protection",
+        "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+        "capturedAt": "2026-12-22T00:24:55.382Z",
+        "light": {
+          "image": "672a64fb8e4ce626",
+          "focused": 7
+        },
+        "dark": {
+          "image": "c213f3eb68b2dafe",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "motion-workspace",
+        "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
+        "capturedAt": "2026-12-15T12:14:02.767Z",
+        "light": {
+          "image": "e488f4d97878d185",
+          "focused": 20
+        },
+        "dark": {
+          "image": "9e4d288973e71b32",
+          "focused": 20
+        }
+      },
+      {
+        "scope": "layer-actions",
+        "spec": "tests/e2e-desktop/layer-records.spec.ts",
+        "capturedAt": "2026-12-15T12:14:06.463Z",
+        "light": {
+          "image": "ab934594c5e1e91f",
+          "focused": 13
+        },
+        "dark": {
+          "image": "b82a101308c07cdf",
+          "focused": 13
+        }
+      }
+    ]
+  },
+  {
+    "scope": "conversion-preview",
+    "spec": "tests/e2e-desktop/orthography-conversion.spec.ts",
+    "capturedAt": "2026-12-22T03:59:54.031Z",
+    "light": {
+      "image": "e2d7613fa55dd85e",
+      "focused": 7
+    },
+    "dark": {
+      "image": "d9c008c3fabf9e19",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/useConversion.tsx": "67c6cbf08235f3cc"
+    },
+    "keyboard": "转换预览表单逐项核对焦点，重新预览后生成，检查共享语段。",
+    "error": "核对未匹配正文提示和来源保护。切换写法后同一语段的两种正文独立读回。"
+  },
+  {
+    "scope": "timeline-density",
+    "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
+    "capturedAt": "2026-12-22T05:44:53.955Z",
+    "light": {
+      "image": "2c08d3e25e58a449",
+      "focused": 17
+    },
+    "dark": {
+      "image": "51cf757642f5838e",
+      "focused": 17
+    },
+    "files": {
+      "src/pages/DesktopLaneWaveOverlay.tsx": "4955707b81a66130",
+      "src/styles/pages/desktop-density.css": "626c5cea11287c2a",
+      "src/pages/DesktopDensityBands.tsx": "676a8c27ba95d41c"
+    },
+    "keyboard": "单击定位后焦点在段数入口。向下键展开并聚焦最近段，Esc 返回密度条。再次打开用 Enter 选择，F2 进入编辑，Esc 返回该段。亮暗逐项聚焦入口和 16 个候选。",
+    "error": "取消候选不提交。相同时间和已到缩放上限通过组件用例确认可展开；候选列表自身没有表单提交。",
+    "exceptions": {
+      "419e5e2ec7a8bf01": "时间候选使用 desktop-popover 外框，原编号、等宽时间与正文按行对齐，行内文本保持原方向。",
+      "1280a28e8b39132d": "候选的悬停和方向键焦点共用主题强调色，焦点另有实线轮廓。",
+      "62914dc7834b7f4e": "滚动浏览时段数展开按钮固定在列表顶端，沿用公共面板底色以遮挡后方行。",
+      "ee04ba4f91dd080c": "沿用公共焦点色和 1.5 像素环，向内绘制避免滚动容器裁剪首末候选。"
+    }
+  },
+  {
+    "scope": "dev-error-summary",
+    "spec": "tests/e2e-desktop/dev-error-aggregation.spec.ts",
+    "capturedAt": "2026-12-22T14:53:01.639Z",
+    "light": {
+      "image": "958404ab3da9bddb",
+      "focused": 1
+    },
+    "dark": {
+      "image": "aca1f4ea241e33ba",
+      "focused": 1
+    },
+    "files": {
+      "src/components/DevErrorAggregationPanel.tsx": "9c28d61ef4138e0e",
+      "src/styles/panels/dev-error-aggregation.css": "d9dee6c6f113d899"
+    },
+    "keyboard": "开发版原生摘要按 Enter 展开，键盘焦点在重复错误刷新后仍保留，空格折叠。",
+    "error": "注入两次相同的可恢复校验错误，计数从 1 增至 2，亮暗主题核对摘要和次数均使用正文前景色。"
   }
 ]

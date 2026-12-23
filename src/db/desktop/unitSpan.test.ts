@@ -186,7 +186,7 @@ describe('unit span', () => {
     });
   });
 
-  it('copies a required field onto the new unit and rolls back when that field is missing', () => {
+  it('fills a required field separately for the right half and rolls back when that field is missing', () => {
     const session = open();
     const unitId = seed(session.sessionId, 0, 40, 'pre-fix');
     const field = callDesktopSession(session.sessionId, 'customFields.createDefinition', {
@@ -207,7 +207,18 @@ describe('unit span', () => {
       value: 'filled',
       expectedRevision: 1,
     });
-    const split = splitUnit(db, { unitId, time: 20 });
+    const { baseline } = callDesktopSession(session.sessionId, 'units.splitPreview', {
+      unitId,
+      time: 20,
+    }) as { baseline: string };
+    const split = splitUnit(db, {
+      unitId,
+      time: 20,
+      baseline,
+      rightFieldValues: { [unitId]: { [field.id]: 'right' } },
+    });
+    expect(readFieldValue(db, field.id, 'unit', split.left.id)).toBe('filled');
+    expect(readFieldValue(db, field.id, 'unit', split.right.id)).toBe('right');
     const dir = desktopSessionFolder(session.sessionId);
     closeDesktopSession(session.sessionId);
     const again = openDesktopSession(dir, [dir]);
@@ -356,7 +367,7 @@ describe('unit span', () => {
     const keptNode = kept?.nodes.find((node) => node.customFields?.[nodeField.id] === 'kept');
     const keptRelation = kept?.relations[0];
     expect(readFieldValue(db, select.id, 'unit', split.left.id)).toBe(optionId);
-    expect(readFieldValue(db, unitRef.id, 'unit', split.right.id)).toEqual(externalRef);
+    expect(readFieldValue(db, unitRef.id, 'unit', split.right.id)).toBeNull();
     expect(readFieldValue(db, noteField.id, 'note', 'unit-note')).toBe('记');
     expect(keptNode?.customFields?.[nodeRef.id]).toEqual(nodePointer);
     expect(keptNode?.customFields?.[danglingRef.id]).toEqual(danglingPointer);
@@ -409,6 +420,12 @@ describe('unit span', () => {
     const split = callDesktopSession(session.sessionId, 'units.split', {
       unitId,
       time: 20,
+      baseline: (
+        callDesktopSession(session.sessionId, 'units.splitPreview', { unitId, time: 20 }) as {
+          baseline: string;
+        }
+      ).baseline,
+      rightFieldValues: { [unitId]: { [field.id]: { targetType: 'unit', targetId } } },
     }) as { left: { id: string; endMs: number }; right: { id: string } };
     removeUnitValue(db, { definitionId: field.id, unitId: split.left.id });
     const optional = createDefinition(db, {

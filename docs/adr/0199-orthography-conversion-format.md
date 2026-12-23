@@ -3,7 +3,7 @@ title: ADR 0199 - 共用语段的转换格式边界
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 source_of_truth: decision-record
 depends_on:
   - ./0197-orthography-shared-units.md
@@ -51,11 +51,13 @@ depends_on:
 
 [会话历史](../../src/db/desktop/sessionHistory.ts) 在内存持有差异。修改回放算法本身无需新增库表。持久边界包括实际表行、edit_receipts 的操作标识、摘要和 result_json，以及包内保留的记录。language_catalog_history 是目录操作记录，不承载层撤销栈。普通交换按 exchangeReceipts 筛选回执，不能假设恢复后有原会话历史。若生成需要新持久载荷，须先审其版本、重试和包范围，再审格式。不得把本次观测当作冻结通过。
 
-## 新格式落地后待验
+## 开发增量 52、53 的验证与剩余发布验收
 
-| 场景 | 验收条件 |
+[52 规则与桥](../execution/specs/desktop-fieldwork-metadata-model/design.md#275-第一批本地验收)、[53 生成与重开](../execution/specs/desktop-fieldwork-metadata-model/design.md#276-第二批本地验收)及[53 交换与恢复](../execution/specs/desktop-fieldwork-metadata-model/design.md#277-第三批本地验收)分别保留当批证据。下表记录开发验证。首发格式、全版本兼容矩阵、候选安装包的驱动和平台文件行为待发布阶段验收。
+
+| 场景 | 开发证据与剩余条件 |
 | --- | --- |
-| 同版新建、保存、重开及备份恢复 | 逐列核对桥、修订、来源、字段、共享语段和独立正文，重试不重复建层。核对备份回执和文件完整性 |
-| 同版 JYM 整库、JYT 单稿独立恢复 | [单稿范围](../../src/db/desktop/projectExchangeCatalog.ts) 跟随活动引用。C 连带 A、时间、会话人、语言成员、方案、正文范围及必填字段。已删除的 B 和桥不靠摘要带回，不带其他稿 |
-| 同版坏包与异常库 | [载荷校验](../../src/db/desktop/projectExchangePayload.ts) 核对精确列集和插入顺序。缺列、多旧列、重复正文、无效来源结构或修订、冲突活动方向、非法绑定、错挂或缺宿主、缺必要引用均拒绝，不留下半成品。旧引擎和空状态不得执行 |
-| 异版、伪造同版或结构漂移 | 库、备份、交换包分别验证拒绝，旧文件字节不变，不自动迁移或静默丢列。候选 50、51 保持原签名 |
+| 同版新建、保存、重开及备份恢复 | [桥](../../src/db/desktop/bridgeStore.test.ts)及[生成](../../src/db/desktop/conversion.test.ts)已核对桥、修订、来源、字段、共享语段和独立正文，重试不重复建层。[恢复](../../src/db/desktop/conversionExchange.test.ts)核对文件与业务值，备份回执全集留首发矩阵 |
+| 同版 JYM 整库、JYT 单稿独立恢复 | [独立恢复](../../src/db/desktop/conversionExchange.test.ts)已验保留和清理输入层两种情况。[单稿范围](../../src/db/desktop/projectExchangeCatalog.ts) 跟随活动引用。C 连带 A、时间、会话人、语言成员、方案、正文范围及必填字段。已删除的 B 和桥不靠摘要带回，不带其他稿 |
+| 同版坏包与异常库 | [桥](../../src/db/desktop/bridgeStore.test.ts)与[共享层](../../src/db/desktop/conversionExchange.test.ts)已验坏包原子拒绝。[载荷校验](../../src/db/desktop/projectExchangePayload.ts) 核对精确列集和插入顺序。缺列、多旧列、重复正文、无效来源结构或修订、冲突活动方向、非法绑定、错挂或缺宿主、缺必要引用均拒绝，不留下半成品。旧引擎和空状态不得执行 |
+| 异版、伪造同版或结构漂移 | [打开](../../src/db/desktop/openProject.test.ts)与[格式签名](../../src/db/desktop/formatFreeze.test.ts)已验异版及结构漂移拒绝、原库字节不变。53 恢复反例覆盖旧版 52。候选 50、51 保持原签名，首发前再核全部组合 |

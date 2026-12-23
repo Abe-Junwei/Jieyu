@@ -23,10 +23,24 @@ interface FilterLink {
   isPreferred: boolean;
 }
 
+interface SegmentSummary {
+  hitCount: number;
+  totalCount: number;
+  showRatio: boolean;
+  staleCount: number;
+  shownCount: number | null;
+  getGroups: () => SegmentFilterResult['groups'];
+}
+
+export function shownSegmentCount(result: SegmentFilterPanelProps['result']) {
+  if (!result) return null;
+  return 'shownCount' in result ? result.shownCount : (result.shownUnitIds?.length ?? null);
+}
+
 export interface SegmentFilterPanelProps {
   locale: Locale;
   criteria: SegmentFilterCriteria;
-  result: SegmentFilterResult | null;
+  result: SegmentFilterResult | SegmentSummary | null;
   notesStatus: 'loading' | 'error' | 'ready';
   layers: readonly FilterLayer[];
   links: readonly FilterLink[];
@@ -67,12 +81,28 @@ export function structureFilter(applied: boolean, clear: () => void) {
 export function segmentFilterBindings(
   view: Pick<
     SegmentFilterPanelProps,
-    'criteria' | 'result' | 'notesStatus' | 'speakerCounts' | 'recipientCounts'
-  >,
+    'criteria' | 'notesStatus' | 'speakerCounts' | 'recipientCounts'
+  > & { result: SegmentFilterResult | null },
   speakers: SegmentFilterPanelProps['speakers'],
   actions: Pick<SegmentFilterPanelProps, 'onCriteria' | 'onRefresh' | 'onClear' | 'onRetryNotes'>,
 ) {
-  return { ...view, speakers, ...actions };
+  const { criteria, notesStatus, speakerCounts, recipientCounts, result } = view;
+  return {
+    criteria,
+    notesStatus,
+    ...(speakerCounts ? { speakerCounts } : {}),
+    ...(recipientCounts ? { recipientCounts } : {}),
+    speakers,
+    ...actions,
+    result: result && {
+      hitCount: result.hitCount,
+      totalCount: result.totalCount,
+      showRatio: result.showRatio,
+      staleCount: result.staleUnitIds.length,
+      shownCount: result.shownUnitIds?.length ?? null,
+      getGroups: () => result.groups,
+    },
+  };
 }
 
 /** Search row, layer menu, filter popover, and criterion chips for one manuscript. */
@@ -93,18 +123,22 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
     (props.criteria.speakers?.length ?? 0) +
     (props.criteria.certainty?.length ?? 0) +
     (props.criteria.notes?.length ?? 0);
-  const layers = props.layers
-    .filter((layer) => layer.contentType !== 'point')
-    .map((layer) => ({
-      id: layer.id,
-      name: layerTitle(layer.name, layer.id),
-      sortOrder: layer.sortOrder ?? 0,
-      hostLayerId:
-        props.links.find((link) => link.layerId === layer.id && link.isPreferred)?.hostLayerId ??
-        props.links.find((link) => link.layerId === layer.id)?.hostLayerId ??
-        null,
-    }))
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+  const layers =
+    menu !== 'layers' && props.criteria.layers === null
+      ? []
+      : props.layers
+          .filter((layer) => layer.contentType !== 'point')
+          .map((layer) => ({
+            id: layer.id,
+            name: layerTitle(layer.name, layer.id),
+            sortOrder: layer.sortOrder ?? 0,
+            hostLayerId:
+              props.links.find((link) => link.layerId === layer.id && link.isPreferred)
+                ?.hostLayerId ??
+              props.links.find((link) => link.layerId === layer.id)?.hostLayerId ??
+              null,
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
   const mainId = props.mainLayerId ?? layers[0]?.id ?? null;
   const independent = new Set(
     layers
@@ -424,7 +458,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
             </PanelButton>
           ) : null}
         </p>
-      ) : props.result?.showRatio && props.result.shownUnitIds?.length === 0 ? (
+      ) : props.result?.showRatio && shownSegmentCount(props.result) === 0 ? (
         <p className="desktop-tx-context__empty">
           {t(props.locale, 'app.desktopTranscription.segmentEmpty')}
           <PanelButton variant="subtle" size="compact" onClick={props.onClear}>
@@ -549,7 +583,9 @@ export function SegmentFilterStatus(
         <span className="desktop-tx-segment__ratio">
           <span>{props.result.hitCount}</span>
           <span>/{props.result.totalCount}</span>
-          {props.result.staleUnitIds.length > 0 ? (
+          {('staleCount' in props.result
+            ? props.result.staleCount
+            : props.result.staleUnitIds.length) > 0 ? (
             <button
               type="button"
               aria-label={t(props.locale, 'app.desktopTranscription.segmentRefresh')}

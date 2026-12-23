@@ -472,8 +472,6 @@ it('maps real transcription screenshot styles to their published tutorials', asy
         'transcription-merge-result',
         'transcription-selection-menu',
         'transcription-split-before',
-        'transcription-split-preview',
-        'transcription-split-result',
         'transcription-text-menu',
         'transcription-wave-menu',
         'transcription-workspace',
