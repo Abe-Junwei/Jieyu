@@ -1047,3 +1047,43 @@ it('rejects completion when only points exist with no timed units', () => {
   expect(() => complete(f, a)).toThrow('source alignment has no timed text to confirm');
   expect(pendingCount(f.db)).toBe(1);
 });
+
+it('recovers the silent original and timed text when undoing a completed alignment', async () => {
+  const f = fixture();
+  f.db
+    .prepare("UPDATE project_assets SET media_qualification_status='ready-video-only' WHERE id=?")
+    .run(f.a.assetId);
+  complete(f, start(f));
+  const manuscriptId = f.manuscript.id;
+  const replay = (method: 'units.undo' | 'units.redo') =>
+    callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      method,
+      { manuscriptId },
+      undefined,
+      undefined,
+      () => true,
+      async (file) => {
+        if (file.endsWith('first.wav')) throw Error('silent original has no audio');
+        return 5;
+      },
+    );
+  await replay('units.undo');
+  expect(getManuscript(f.db, manuscriptId)).toMatchObject({
+    assetId: f.a.assetId,
+    videoOnly: true,
+  });
+  await replay('units.redo');
+  expect(getManuscript(f.db, manuscriptId)?.assetId).toBe(f.b.assetId);
+  await replay('units.undo');
+  call(f.sessionId, 'reopen', {});
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, manuscriptId)).toMatchObject({
+    assetId: f.a.assetId,
+    videoOnly: true,
+  });
+  expect(unitOf(f.sessionId, f.unit.id)).toMatchObject({
+    startMs: 100,
+    endMs: 200,
+    text: 'before',
+  });
+});

@@ -1,3 +1,4 @@
+import { listActiveMedia } from './media';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -325,4 +326,69 @@ it('retires a promoted attachment only after its last reference and history hold
   });
   f.call('reopen');
   expect(state()).toBeUndefined();
+});
+
+it.each(['no-audio', 'unavailable'] as const)(
+  'keeps silent manuscript playback after reuse probes as %s',
+  async (status) => {
+    const f = fixture();
+    const first = f.call<AssetSnapshot>(
+      'assets.import',
+      f.input(await f.prepare({ status: 'ready-video-only', durationSec: 2 })),
+    );
+    const assetId = first.asset.id;
+    const manuscript = f.call<{ id: string }>('manuscripts.create', {
+      title: { und: 'Silent' },
+      assetId,
+    });
+    const input = {
+      ...f.input(await f.prepare({ status })),
+      choice: { kind: 'reuse', assetId, assetExpectedRevision: first.asset.metadata_revision },
+    };
+    f.call('assets.import', input);
+    f.call('reopen');
+    expect(f.call('manuscripts.list')).toContainEqual(
+      expect.objectContaining({ id: manuscript.id, assetId, videoOnly: true }),
+    );
+    expect(f.call('assets.get', { assetId })).toEqual(first);
+    expect(f.call('assets.import', input)).toEqual(first);
+    expect(listActiveMedia(f.db())).toContainEqual(
+      expect.objectContaining({ id: first.asset.media_id, duration: 2 }),
+    );
+  },
+);
+
+it('blocks demoting a promoted silent source used by a newer manuscript', async () => {
+  const f = fixture();
+  const old = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'no-audio' })),
+  );
+  const assetId = old.asset.id;
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    ...f.input(await f.prepare({ status: 'ready-video-only', durationSec: 2 })),
+    choice: { kind: 'reuse', assetId, assetExpectedRevision: old.asset.metadata_revision },
+  });
+  const manuscript = f.call<{ id: string }>('manuscripts.create', {
+    title: { und: 'Silent' },
+    assetId,
+  });
+  const scopeId = 'project/' + f.call<{ id: string }>('project.get').id;
+  const state = f.call<{ revision: number; undo: { frameId: string }[] }>('history.state', {
+    scopeId,
+  });
+  expect(() =>
+    f.call('history.undo', {
+      scopeId,
+      frameId: state.undo.at(-1)!.frameId,
+      revisions: { [scopeId]: state.revision },
+      operationId: randomUUID(),
+    }),
+  ).toThrow('asset undo is stale');
+  expect(f.call('history.state', { scopeId })).toEqual(state);
+  f.call('reopen');
+  expect(f.call('assets.get', { assetId })).toEqual(saved);
+  expect(f.call('manuscripts.list')).toContainEqual(
+    expect.objectContaining({ id: manuscript.id, assetId, videoOnly: true }),
+  );
 });

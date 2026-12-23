@@ -2,7 +2,7 @@ import * as assetFiles from './projectAssetFiles';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -964,5 +964,53 @@ it('verifies intermediate sources before a jump and rechecks the writer epoch af
   expect(getManuscript(requireDesktopSession(f.sessionId).db, id)).toMatchObject({
     assetId: f.second,
     deletedAt: null,
+  });
+});
+
+it('restores a verified silent source without requiring audio and still checks file integrity', async () => {
+  const f = fixture();
+  f.db
+    .prepare("UPDATE project_assets SET media_qualification_status='ready-video-only' WHERE id=?")
+    .run(f.a.assetId);
+  const { id } = f.make(f.a.assetId);
+  const scopeId = 'manuscript/' + id;
+  f.attach(id, f.b.assetId);
+  const replay = (direction: 'undo' | 'redo') => {
+    const state = call(f.sessionId, 'history.state', { scopeId }) as {
+      revision: number;
+      undo: { frameId: string }[];
+      redo: { frameId: string }[];
+    };
+    return callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'history.' + direction,
+      {
+        scopeId,
+        frameId: state[direction].at(-1)!.frameId,
+        revisions: { [scopeId]: state.revision },
+        operationId: randomUUID(),
+      },
+      undefined,
+      0,
+      () => true,
+      async (file) => {
+        if (basename(file) === 'first.wav') throw Error('no audio');
+        return 5;
+      },
+    );
+  };
+  writeFileSync(join(f.folder, 'first.wav'), 'corrupt');
+  await expect(replay('undo')).rejects.toThrow();
+  expect(getManuscript(f.db, id)?.assetId).toBe(f.b.assetId);
+  writeFileSync(join(f.folder, 'first.wav'), 'first');
+  await replay('undo');
+  expect(getManuscript(f.db, id)).toMatchObject({ assetId: f.a.assetId, videoOnly: true });
+  await replay('redo');
+  expect(getManuscript(f.db, id)?.assetId).toBe(f.b.assetId);
+  await replay('undo');
+  call(f.sessionId, 'reopen', {});
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, id)).toMatchObject({
+    assetId: f.a.assetId,
+    videoOnly: true,
   });
 });
