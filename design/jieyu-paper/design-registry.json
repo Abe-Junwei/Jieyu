@@ -606,6 +606,18 @@
       ]
     },
     {
+      "scope": "desktop-fieldwork-identifiers-and-folders/appearance",
+      "status": "deferred",
+      "basis": "2026-12-23 基线 358a99035，编号与目录局部稿和短码、历史、导入核对共 40 个画框。青绿与墨色亮暗回读见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 第 6 节。原 PDF 仅供流程参考。",
+      "question": "短码冲突、历史和导入核对的入口、返回与提示是否按局部稿采用？",
+      "resumeWhen": "确认局部交互并核对正式窗口、长译文和字号缩放后按范围采用。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "432:131662"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:580"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:1"}
+      ]
+    },
+    {
       "scope": "design-system/qing-component-library",
       "status": "deferred",
       "basis": "2026-12-16 青绿组件 37 组 268 变体含 12 色标签。精简后维持全文件 113 变量，分类使用 48 填充样式与 --category-dark。语义文字样式 7 档，另以青绿/桌面分组复用 20 种实测稿排版组合。组件页 09 保留转写稿原图，精修空项目、录音、查找、文件缺失、首次使用 5 个矢量主件。48 个按钮变体按字形校准居中。基础区 256 个变体首层引用原组件，另有 12 个分类变体。焦点改用实线，反馈区增加核实与信息提示。组件页 10 组合业务状态、反馈、导航、侧栏、工具栏和 8 类叠加状态。二级视图按用户参考使用竖向圆角槽和选中浮卡，10 处相关整页实例继承。全页使用可复用实例与局部覆盖，未发布。",
