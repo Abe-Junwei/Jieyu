@@ -156,7 +156,7 @@ export function checkIdentifierInput(table: string, row: Record<string, unknown>
   }
 }
 
-type Origin = {
+export type Origin = {
   asset_id: string | null;
   manuscript_id: string | null;
   relation: 'derived' | 'imported';

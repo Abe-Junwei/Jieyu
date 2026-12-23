@@ -56,29 +56,37 @@ export function mediaRelpath(folder: string, relpath: string): string {
 }
 
 export function createMedia(db: SqliteDatabase, folder: string, input: MediaCreate): Media {
+  return db.transaction(() => {
+    const media = storeMediaRow(db, folder, input);
+    registerMediaAsset(db, media.id, media.filename);
+    return media;
+  })();
+}
+
+// Internal only. Promotion binds this row to an existing asset in the same transaction.
+export function storeMediaRow(db: SqliteDatabase, folder: string, input: MediaCreate): Media {
+  if (!db.inTransaction) throw Error('media transaction required');
   const relpath = mediaRelpath(folder, input.relpath);
   const filename = input.filename?.trim() ?? '';
   const id = randomUUID();
   const now = new Date().toISOString();
-  const write = db.transaction(() => {
-    db.prepare(
-      `INSERT INTO media (id, relpath, sha256, filename, duration, created_at)
+
+  db.prepare(
+    `INSERT INTO media (id, relpath, sha256, filename, duration, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      relpath,
-      input.sha256,
-      filename.length > 0 ? filename : path.posix.basename(relpath),
-      input.duration,
-      now,
-    );
-    writeRequiredFieldValues(db, 'media', id, input.fieldValues);
-    const media = getMedia(db, id);
-    if (!media) throw new Error('media readback failed');
-    registerMediaAsset(db, id, media.filename);
-    return media;
-  });
-  return write();
+  ).run(
+    id,
+    relpath,
+    input.sha256,
+    filename.length > 0 ? filename : path.posix.basename(relpath),
+    input.duration,
+    now,
+  );
+  writeRequiredFieldValues(db, 'media', id, input.fieldValues);
+  const media = getMedia(db, id);
+  if (!media) throw new Error('media readback failed');
+
+  return media;
 }
 
 export interface DeletedMedia {

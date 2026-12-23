@@ -1,13 +1,13 @@
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { createMedia, mediaRelpath, playableRecording } from './media';
+import { storeMediaRow, mediaRelpath, playableRecording } from './media';
 import { existingTimedMedia } from './projectAssetProbe';
 import { registration } from './mediaRegistrationHistory';
 import { qualifiedMediaPath, type AssetScope, type AssetCandidate } from './projectAssetCandidates';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
-import { registerProjectAsset } from './projectAssets';
+import { onHistoryRollback } from './sessionHistory';
 
 type Sqlite = InstanceType<typeof Database>;
 function fileRow(db: Sqlite, file: AssetFile): { sha256: string; relpath: string } {
@@ -53,23 +53,20 @@ export function importTimedMedia(
   if (existing) {
     verifyFile(db, scope.folder, { kind: 'media', id: existing.id }, candidate.digest);
     return {
-      assetId: registerProjectAsset(db, { kind: 'media', id: existing.id }, candidate.filename),
+      mediaId: existing.id,
       saved: undefined,
     };
   }
   const relpath = qualifiedMediaPath(candidate);
-  candidate.staged.reconnect(relpath);
-  const media = createMedia(db, scope.folder, {
+  candidate.staged.reconnect(relpath, onHistoryRollback);
+  const media = storeMediaRow(db, scope.folder, {
     relpath,
     sha256: candidate.digest,
     filename: candidate.filename,
     duration,
   });
-  const asset = db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
-    id: string;
-  };
   return {
-    assetId: asset.id,
+    mediaId: media.id,
     saved: candidate.previewDurationSec === undefined ? undefined : registration(db, media.id),
   };
 }

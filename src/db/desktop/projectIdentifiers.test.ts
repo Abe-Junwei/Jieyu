@@ -8,14 +8,13 @@ import {
   createConfiguredManuscript,
 } from './projectCreation';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
-import Database from 'better-sqlite3';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { dbs, roots, type Db, open, project } from '../../test/projectIdentifierFixture';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { createManuscript } from './manuscripts';
 import { withEditReceipt } from './editReceipts';
-import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 import { insertProjectPayload, projectTableNames } from './projectExchangePayload';
 import {
   assertIdentifierIntegrity,
@@ -27,41 +26,6 @@ import {
   reserveMaterialNumber,
 } from './projectIdentifiers';
 
-// Only synthetic B1 databases use the candidate DDL until creation/import activate together.
-const spec = readFileSync('docs/execution/specs/desktop-fieldwork-identifiers/design.md', 'utf8');
-const [columns, guards] = Array.from(spec.matchAll(/^```sql\n([\s\S]*?)^```/gm), (m) =>
-  m[1]!.trim(),
-);
-let ddl = DESKTOP_PROJECT_SCHEMA_SQL;
-for (const block of columns!.split('\n\n')) {
-  const [name, ...fields] = block.split('\n');
-  const marker = 'CREATE TABLE ' + name!.slice(3) + ' (';
-  ddl = ddl.replace(marker, marker + fields.join('\n') + ',');
-}
-type Db = InstanceType<typeof Database>;
-const dbs = new Set<Db>();
-const roots: string[] = [];
-afterEach(() => {
-  for (const d of dbs) d.close();
-  dbs.clear();
-  for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true });
-});
-function open(file = ':memory:', existing = false) {
-  const d = new Database(file, { fileMustExist: existing });
-  dbs.add(d);
-  d.pragma('foreign_keys=ON');
-  if (!existing) d.exec(ddl + guards);
-  return d;
-}
-function project(d: Db) {
-  d.transaction(() => {
-    d.exec(`INSERT INTO project(id,title_json,short_code,created_at,updated_at) VALUES('p','{"und":"Field notes"}','Fn','t','t');
-    INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES
-      ('a','{"und":"A"}','user-custom','t','t'),('b','{"und":"B"}','user-custom','t','t');
-    INSERT INTO project_languages VALUES ('p','object','a',NULL,0),('p','working','b',NULL,0);`);
-    initializeIdentifierCounters(d, 'Fn');
-  })();
-}
 function manuscript(d: Db, id: string) {
   return d.transaction(() => {
     const number = reserveMaterialNumber(d, 'doc');

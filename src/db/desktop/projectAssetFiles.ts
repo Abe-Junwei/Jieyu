@@ -142,7 +142,8 @@ function removeOwnTemp(file: string, owner: string): void {
 }
 
 /** No overwrite fallback: a failed link leaves the existing target and original untouched. */
-function publish(prepared: ReturnType<typeof prepare>, digest: string): void {
+type Rollback = (undo: () => void) => void;
+function publish(prepared: ReturnType<typeof prepare>, digest: string, rollback?: Rollback): void {
   prepared.recheck();
   try {
     fs.linkSync(prepared.temp, prepared.target);
@@ -155,6 +156,14 @@ function publish(prepared: ReturnType<typeof prepare>, digest: string): void {
   if (identity(prepared.temp) !== identity(prepared.target)) throw new Error(ESCAPE);
   fs.unlinkSync(prepared.temp);
   prepared.recheck();
+  if (rollback) {
+    const stamp = assetFileStamp(prepared.target);
+    rollback(() => {
+      prepared.recheck();
+      if (fs.existsSync(prepared.target) && assetFileStamp(prepared.target) === stamp)
+        fs.unlinkSync(prepared.target);
+    });
+  }
 }
 
 export function publishManagedBytes(folder: string, relpath: string, bytes: Uint8Array): void {
@@ -181,8 +190,8 @@ export interface StagedAssetFile {
   byteSize: number;
   verify(): void;
   readPath(): string;
-  publish(): void;
-  reconnect(targetRelpath?: string): boolean;
+  publish(rollback?: Rollback): void;
+  reconnect(targetRelpath?: string, rollback?: Rollback): boolean;
   discard(): void;
 }
 export async function stageManagedAsset(
@@ -217,14 +226,14 @@ export async function stageManagedAsset(
         verify();
         return published ? prepared.target : prepared.temp;
       },
-      publish() {
+      publish(rollback) {
         verify();
         if (!published) {
-          publish(prepared, digest);
+          publish(prepared, digest, rollback);
           published = true;
         }
       },
-      reconnect(targetRelpath = relpath) {
+      reconnect(targetRelpath = relpath, rollback) {
         verify();
         const repair = prepare(folder, targetRelpath);
         fs.copyFileSync(
@@ -238,6 +247,11 @@ export async function stageManagedAsset(
           if (hashAssetFileSync(repair.temp) !== digest)
             throw new Error('media hash does not match');
           repair.recheck();
+          // A fresh attachment keeps the original staging file available for receipt retries.
+          if (rollback && targetRelpath === relpath) {
+            publish(repair, digest, rollback);
+            return false;
+          }
           let preserved = false;
           if (fs.existsSync(repair.target) && hashAssetFileSync(repair.target) !== digest) {
             const previous = identity(repair.target),
@@ -248,7 +262,7 @@ export async function stageManagedAsset(
             fs.unlinkSync(repair.target);
             preserved = true;
           }
-          publish(repair, digest);
+          publish(repair, digest, preserved ? undefined : rollback);
           if (targetRelpath === relpath) published = true;
           return preserved;
         } finally {
