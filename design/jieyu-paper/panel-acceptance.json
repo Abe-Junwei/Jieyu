@@ -2393,20 +2393,20 @@
     ]
   },
   {
-    "capturedAt": "2026-12-15T01:57:42.581Z",
+    "capturedAt": "2026-12-23T04:36:20.558Z",
     "scope": "source-alignment-confirm",
     "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
     "files": {
       "src/components/ui/ModalPanel.tsx": "4954a2140fc7518b",
-      "src/hooks/ui/useFocusTrap.ts": "6ca117ff9f864ae2",
+      "src/hooks/ui/useFocusTrap.ts": "2efd885ace9de76e",
       "src/pages/DesktopSourceAlignmentCompleteDialog.tsx": "df292e37cb3bc2a5"
     },
     "light": {
-      "image": "7e812bf2e00c5fad",
+      "image": "31723936159a2b30",
       "focused": 2
     },
     "dark": {
-      "image": "294f620a2d23574b",
+      "image": "29f88004033d19b4",
       "focused": 2
     },
     "keyboard": "Esc 退出并把焦点还给完成按钮，重新打开后 Tab 焦点留在弹窗内。",
@@ -2415,13 +2415,13 @@
       {
         "scope": "source-alignment-backup-failed",
         "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
-        "capturedAt": "2026-12-15T01:57:43.582Z",
+        "capturedAt": "2026-12-23T04:36:22.024Z",
         "light": {
-          "image": "9ebbba348ececd27",
+          "image": "068d88c951489244",
           "focused": 4
         },
         "dark": {
-          "image": "4d5c05fc78fa40b5",
+          "image": "db81ade23cde2656",
           "focused": 4
         },
         "result": "备份失败仍显示标题栏关闭入口，重试和返回条件单独验证。"
