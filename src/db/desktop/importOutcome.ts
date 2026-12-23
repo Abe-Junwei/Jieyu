@@ -2,12 +2,11 @@ import { readAssetSnapshot, type AssetSnapshot } from './projectAssets';
 import { statSync } from 'node:fs';
 import type Database from 'better-sqlite3';
 import { editDigest, receiptContext, receiptOf, hasFieldDelivery } from './editReceipts';
-import {
-  hasIdentifierLedger,
-  readNumberState,
-  material,
-  parseMaterialNumber,
-} from './projectIdentifiers';
+import { requireAssetCandidate, type AssetScope } from './projectAssetCandidates';
+import { previewExchangePath, checkImportSource } from '../../desktop/exchangePathGrant';
+import { foreignImportSnapshot } from './foreignImport';
+import type { ImportPeople } from './annotationParticipants';
+import type { ImportRef } from './importResultIds';
 import { readAssetSensitivity } from './projectAssetSensitivity';
 import { getProjectIdentity } from './projectIdentity';
 
@@ -21,7 +20,8 @@ export interface ImportTicket {
   fingerprint: string;
 }
 export type ImportOutcome =
-  { status: 'pending' | 'unavailable' | 'conflict' } | { status: 'committed'; numbers: string[] };
+  | { status: 'pending' | 'unavailable' | 'conflict' | 'wrong-library' | 'not-found' }
+  | { status: 'committed'; items: (ImportRef & { name: string })[] };
 export type OutcomeRequest =
   | { action: 'prepare'; method: ImportMethod; args: Record<string, unknown> }
   | { action: 'inspect'; ticket: ImportTicket };
@@ -55,115 +55,165 @@ function stillApplied(db: Db, saved: AssetSnapshot) {
   const links = new Set(current.links.map((link) => link.id));
   return saved.links.every((link) => links.has(link.id));
 }
+
+// A ticket is distinct from a direct receipt replay. The latter still requires the
+// exact same window/candidate or grant and must never reauthorize another write.
+export function assetImportDigest(db: Db, scope: AssetScope, input: Record<string, unknown>) {
+  const { candidateId, ...request } = input;
+  const candidate = requireAssetCandidate(scope, String(candidateId));
+  return receiptContext(db, 'assets.import', {
+    ...request,
+    content: candidate.digest,
+    mimeType: candidate.mimeType,
+  }).digest;
+}
+function foreignTicketSource(db: Db, sessionId: string, input: Record<string, unknown>) {
+  const { grantId, rolesGrantId, participants, ...request } = input;
+  const file = previewExchangePath(sessionId, String(grantId), 'import');
+  const snapshot = foreignImportSnapshot({
+    file,
+    ...(rolesGrantId === undefined
+      ? {}
+      : { roles: previewExchangePath(sessionId, String(rolesGrantId), 'import-roles') }),
+  });
+  checkImportSource(sessionId, String(grantId), editDigest('import.source', snapshot.evidence));
+  // Preview basis and revisions embed the temporary grant; bindPeople still checks both.
+  const choices = (participants as ImportPeople | undefined)?.choices.map((c) =>
+    'existing' in c ? { source: c.source, existing: c.existing } : c,
+  );
+  const digest = receiptContext(db, 'annotationImport', {
+    ...request,
+    choices,
+    evidence: snapshot.evidence,
+  }).digest;
+  return { snapshot, digest };
+}
+
+type Stored = {
+  _importDigest?: string;
+  _importObjects?: ImportRef[];
+  asset?: AssetSnapshot['asset'];
+  links?: AssetSnapshot['links'];
+  assetId?: string;
+};
+// An unconfirmed request may still be submitted by its original window. Never
+// infer failure from absence alone, even if this connection has been closed.
+// This cache only describes outstanding work; evictions must never authorize a write.
+const prepared = new WeakMap<Db, Set<string>>();
+export function confirmForeignSource(
+  db: Db,
+  sessionId: string,
+  input: Record<string, unknown>,
+  expected?: string,
+) {
+  const source = foreignTicketSource(db, sessionId, input);
+  if (
+    expected !== undefined &&
+    expected !==
+      fingerprint(
+        libraryIdentity(db),
+        'exchange.importFile',
+        String(input.operationId),
+        source.digest,
+      )
+  )
+    throw Error('import source changed');
+  return source;
+}
 export function prepareImportTicket(
   db: Db,
-  ownerWindowId: number,
+  scope: AssetScope,
   method: ImportMethod,
   input: Record<string, unknown>,
-): ImportTicket | null {
-  if (!hasIdentifierLedger(db)) return null;
+): ImportTicket {
   const operationId = input.operationId;
   if (typeof operationId !== 'string' || operationId.trim() === '')
     throw Error('missing import operation id');
-  const { projectId, digest } = receiptContext(
+  const kind = kindOf(method);
+  const replay = receiptContext(
     db,
-    kindOf(method),
-    method === 'exchange.importFile' ? input : { ...input, ownerWindowId },
+    kind,
+    method === 'exchange.importFile' ? input : { ...input, ownerWindowId: scope.ownerId },
   );
+  const row = receiptOf(db, operationId);
+  const saved =
+    row?.kind === kind && row.project_id === replay.projectId && row.digest === replay.digest
+      ? (JSON.parse(row.result_json) as Stored | null)
+      : null;
+  const digest =
+    saved?._importDigest ??
+    (method === 'exchange.importFile'
+      ? foreignTicketSource(db, scope.sessionId, input).digest
+      : assetImportDigest(db, scope, input));
   const library = libraryIdentity(db);
-  return {
-    projectId,
+  const ticket = {
+    projectId: replay.projectId,
     method,
     operationId,
     library,
     fingerprint: fingerprint(library, method, operationId, digest),
   };
-}
-
-type Ref = { id: string; kind: Parameters<typeof material>[1]; serial: number };
-// Foreign imports may create a source, a medium and a manuscript in the same transaction.
-export function captureImportNumbers<T>(db: Db, write: () => T) {
-  if (!hasIdentifierLedger(db)) return write();
-  const before = db
-    .prepare('SELECT kind,high_water FROM identifier_counters ORDER BY kind')
-    .all() as { kind: string; high_water: number }[];
-  const result = write();
-  const issued = before.flatMap(
-    ({ kind, high_water }) =>
-      (kind === 'doc'
-        ? db
-            .prepare(
-              "SELECT id,'doc' AS kind,serial FROM manuscripts WHERE serial>? ORDER BY serial",
-            )
-            .all(high_water)
-        : db
-            .prepare(
-              'SELECT id,number_kind AS kind,serial FROM project_assets WHERE number_kind=? AND serial>? ORDER BY serial',
-            )
-            .all(kind, high_water)) as Ref[],
-  );
-  return { ...result, issued };
+  if (!row) {
+    const pending = prepared.get(db) ?? new Set<string>();
+    if (pending.size >= 512) pending.delete(pending.keys().next().value!);
+    pending.add(ticket.fingerprint);
+    prepared.set(db, pending);
+  }
+  return ticket;
 }
 export function inspectImportTicket(db: Db, ticket: ImportTicket): ImportOutcome {
   const { method, projectId, operationId } = ticket;
-  if (
-    !hasIdentifierLedger(db) ||
-    projectId !== getProjectIdentity(db)?.id ||
-    libraryIdentity(db) !== ticket.library
-  )
-    return { status: 'pending' };
+  if (projectId !== getProjectIdentity(db)?.id || libraryIdentity(db) !== ticket.library)
+    return { status: 'wrong-library' };
   if (hasFieldDelivery(db, operationId)) return { status: 'conflict' };
   const row = receiptOf(db, operationId);
-  if (!row) return { status: 'pending' };
+  if (!row)
+    return { status: prepared.get(db)?.has(ticket.fingerprint) === true ? 'pending' : 'not-found' };
   if (row.project_id !== projectId || row.kind !== kindOf(method)) return { status: 'conflict' };
   if (row.digest === '0'.repeat(64) || row.result_json === 'null') return { status: 'unavailable' };
-  if (fingerprint(ticket.library, method, operationId, row.digest) !== ticket.fingerprint)
+  const saved = JSON.parse(row.result_json) as Stored;
+  if (typeof saved._importDigest !== 'string') return { status: 'unavailable' };
+  if (fingerprint(ticket.library, method, operationId, saved._importDigest) !== ticket.fingerprint)
     return { status: 'conflict' };
-  const saved = JSON.parse(row.result_json) as {
-    issued?: Ref[];
-    asset?: AssetSnapshot['asset'];
-    links?: AssetSnapshot['links'];
-    assetId?: string;
-  };
-  if (
-    method === 'assets.import' &&
-    (!saved.asset || !saved.links || !stillApplied(db, { asset: saved.asset, links: saved.links }))
-  )
-    return { status: 'unavailable' };
-  const refs =
-    method === 'exchange.importFile'
-      ? saved.issued
-      : method === 'assets.import' &&
-          saved.asset?.number_kind !== undefined &&
-          saved.asset.serial !== undefined
-        ? [{ ...saved.asset, kind: saved.asset.number_kind }]
-        : method === 'assets.reconnect' && saved.assetId !== undefined
-          ? [{ id: saved.assetId }]
-          : undefined;
-  if (!Array.isArray(refs)) return { status: 'unavailable' };
-  const { shortCode } = readNumberState(db);
-  const numbers: string[] = [];
-  const protectedAssets = readAssetSensitivity(db);
-  for (const ref of refs) {
-    const doc = 'kind' in ref && ref.kind === 'doc';
-    const current = (
-      doc
-        ? db.prepare(
-            "SELECT 'doc' AS kind,serial FROM manuscripts WHERE id=? AND deleted_at IS NULL",
-          )
-        : db.prepare(
-            'SELECT number_kind AS kind,serial FROM project_assets WHERE id=? AND deleted_at IS NULL',
-          )
-    ).get(ref.id) as Ref | undefined;
+  let refs: ImportRef[];
+  if (method === 'exchange.importFile') {
+    if (!Array.isArray(saved._importObjects)) return { status: 'unavailable' };
+    refs = saved._importObjects;
+  } else if (method === 'assets.import') {
     if (
-      !current ||
-      (!doc && protectedAssets.has(ref.id)) ||
-      ('kind' in ref && (ref.kind !== current.kind || ref.serial !== current.serial))
+      !saved.asset ||
+      !saved.links ||
+      !stillApplied(db, { asset: saved.asset, links: saved.links })
     )
       return { status: 'unavailable' };
-    const number = material(shortCode, current.kind, current.serial).number;
-    if (!parseMaterialNumber(number, shortCode)) return { status: 'unavailable' };
-    numbers.push(number);
+    refs = [{ kind: 'asset', id: saved.asset.id }];
+  } else {
+    if (typeof saved.assetId !== 'string') return { status: 'unavailable' };
+    refs = [{ kind: 'asset', id: saved.assetId }];
   }
-  return { status: 'committed', numbers };
+  const protectedAssets = readAssetSensitivity(db);
+  const items: (ImportRef & { name: string })[] = [];
+  const doc = db.prepare(
+    "SELECT json_extract(title_json,'$.und') AS name FROM manuscripts WHERE id=? AND deleted_at IS NULL",
+  );
+  const asset = db.prepare(
+    'SELECT display_name AS name FROM project_assets WHERE id=? AND deleted_at IS NULL',
+  );
+  const entry = db.prepare(
+    "SELECT json_extract(entry_json,'$.headword') AS name FROM lexemes WHERE id=? AND kind='entry' AND (access_rights IS NULL OR access_rights='open')",
+  );
+  if (refs.length === 0) return { status: 'unavailable' };
+  for (const { id, kind } of refs) {
+    if (
+      typeof id !== 'string' ||
+      (kind !== 'manuscript' && kind !== 'asset' && kind !== 'lexeme') ||
+      (kind === 'asset' && protectedAssets.has(id))
+    )
+      return { status: 'unavailable' };
+    const current = (kind === 'manuscript' ? doc : kind === 'lexeme' ? entry : asset).get(id) as
+      { name: string } | undefined;
+    if (typeof current?.name !== 'string' || current.name === '') return { status: 'unavailable' };
+    items.push({ kind, id, name: current.name });
+  }
+  return { status: 'committed', items };
 }

@@ -1,3 +1,4 @@
+import type { ImportTicket, ImportMethod, OutcomeRequest, ImportOutcome } from './importOutcome';
 import type { BatchSelection, BatchInput, BatchRead, BatchResult } from './fieldworkBatchTypes';
 import type { MaterialOptions, MaterialTarget } from './materialTypes';
 import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
@@ -59,12 +60,7 @@ import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
-import type {
-  MetadataUpdate,
-  ShortCodeUpdate,
-  ShortCodeResult,
-  ProjectSnapshot,
-} from './projectMetadata';
+import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
@@ -181,7 +177,6 @@ import type { Conversation, ConversationCreate } from './conversations';
 import type { Message, MessageAppend } from './messages';
 import type { BibliographyPatch, BibliographyReading } from './bibliographyFields';
 import type { LexemeLinkReading } from './referenceState';
-import type { ImportTicket, ImportMethod, OutcomeRequest, ImportOutcome } from './importOutcome';
 import type { ImportResult } from './foreignImport';
 import type { AnalysisApplyResult } from './analysis';
 import type { AnalysisImportResult } from './analysisImport';
@@ -531,13 +526,10 @@ function creationEncoding(input: Record<string, unknown>): 1 {
 }
 export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
   const input = objectArg(raw);
-  if ('shortCode' in input && !inputChecks.isProjectShortCode(input.shortCode))
-    throw new Error('invalid project short code');
   knownKeys(input, [
     'encodingVersion',
     'projectId',
     'authorizedTarget',
-    'shortCode',
     'operationId',
     'title',
     'objectLanguages',
@@ -550,7 +542,6 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     encodingVersion: creationEncoding(input),
     projectId: configuredId(input.projectId, 'projectId'),
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
-    ...(inputChecks.isProjectShortCode(input.shortCode) ? { shortCode: input.shortCode } : {}),
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
     ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),
@@ -2145,7 +2136,6 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'notes',
   'noteCreate',
   'viewText',
-  'projectShortCode',
   'projectMetadata',
   'manuscriptMetadata',
   'historyJump',
@@ -2940,11 +2930,25 @@ function importChoices(raw: unknown): import('./annotationParticipants').ImportP
 function exchangeImport(input: Record<string, unknown>): {
   grantId: string;
   rolesGrantId?: string;
+  importFingerprint?: string;
   configuration?: AnnotationImportFields;
   participants?: ReturnType<typeof importChoices>;
   operationId?: string;
 } {
-  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'participants', 'operationId']);
+  knownKeys(input, [
+    'grantId',
+    'rolesGrantId',
+    'configuration',
+    'participants',
+    'operationId',
+    'importFingerprint',
+  ]);
+  const fingerprint = input.importFingerprint;
+  if (
+    fingerprint !== undefined &&
+    (typeof fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(fingerprint))
+  )
+    throw Error('invalid import fingerprint');
   const rolesGrantId =
     input.rolesGrantId === undefined
       ? undefined
@@ -2958,6 +2962,7 @@ function exchangeImport(input: Record<string, unknown>): {
       ? {}
       : { configuration: inputChecks.checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
+    ...(fingerprint === undefined ? {} : { importFingerprint: fingerprint }),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
 }
@@ -3110,23 +3115,7 @@ export const desktopOperations = {
       return { ids };
     },
   ),
-  'project.updateShortCode': spec<'undoable', ShortCodeUpdate, ShortCodeResult>(
-    'undoable',
-    (input) => {
-      knownKeys(input, ['projectId', 'expectedMetadataRevision', 'shortCode', 'operationId']);
-      if (!inputChecks.isProjectShortCode(input.shortCode))
-        throw Error('invalid project short code');
-      const expectedMetadataRevision = revisionOf(input.expectedMetadataRevision, 'project');
-      if (!Number.isSafeInteger(expectedMetadataRevision)) throw Error('invalid project revision');
-      return {
-        projectId: configuredId(input.projectId, 'projectId'),
-        expectedMetadataRevision,
-        shortCode: input.shortCode,
-        operationId: configuredId(input.operationId, 'operationId'),
-      };
-    },
-  ),
-  'project.metadata.get': spec<'read', { id: string }, ProjectSnapshot>('read', (input) => {
+  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),

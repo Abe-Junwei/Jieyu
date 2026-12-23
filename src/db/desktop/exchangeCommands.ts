@@ -1,4 +1,5 @@
-import { captureImportNumbers } from './importOutcome';
+import { confirmForeignSource } from './importOutcome';
+import { captureImportObjects, type ImportRef } from './importResultIds';
 import type { DesktopOperations } from './operationContract';
 import type { requireDesktopSession } from './projectSession';
 import { withEditReceipt } from './editReceipts';
@@ -36,16 +37,28 @@ export const desktopExchangeHandlers = {
       }),
   },
   'exchange.importFile': {
-    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['exchange.importFile']['check']>) =>
-      withEditReceipt(
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['exchange.importFile']['check']>,
+    ) => {
+      const { importFingerprint, ...payload } = input;
+      const refs: ImportRef[] = [];
+      let source: ReturnType<typeof confirmForeignSource> | undefined;
+      return withEditReceipt(
         ctx.db,
         {
           operationId: input.operationId,
           kind: 'annotationImport',
-          payload: input,
+          payload,
+          importDigest: () => {
+            source = confirmForeignSource(ctx.db, ctx.sessionId, payload, importFingerprint);
+            return source.digest;
+          },
+          importObjects: refs,
           manuscriptId: () => null,
         },
         () => {
+          source ??= confirmForeignSource(ctx.db, ctx.sessionId, payload, importFingerprint);
           const file = consumeExchangePath(ctx.sessionId, input.grantId, 'import');
           const roles =
             input.rolesGrantId === undefined
@@ -53,20 +66,26 @@ export const desktopExchangeHandlers = {
               : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
           if (input.participants && (input.operationId?.trim() ?? '') === '')
             throw Error('missing import operation id');
-          return captureImportNumbers(ctx.db, () =>
-            importForeignFile({
-              grantId: input.grantId,
-              ...(input.participants ? { participants: input.participants } : {}),
-              sessionId: ctx.sessionId,
-              folder: ctx.folder,
-              file,
-              db: ctx.db,
-              ...(input.configuration === undefined ? {} : { configuration: input.configuration }),
-              ...(roles === undefined ? {} : { roles }),
-            }),
+          return captureImportObjects(ctx.db, refs, () =>
+            importForeignFile(
+              {
+                grantId: input.grantId,
+                ...(input.participants ? { participants: input.participants } : {}),
+                sessionId: ctx.sessionId,
+                folder: ctx.folder,
+                file,
+                db: ctx.db,
+                ...(input.configuration === undefined
+                  ? {}
+                  : { configuration: input.configuration }),
+                ...(roles === undefined ? {} : { roles }),
+              },
+              source?.snapshot,
+            ),
           );
         },
-      ),
+      );
+    },
   },
   'exchange.exportJyt': {
     run: (

@@ -147,7 +147,7 @@ async function run(root, vite) {
         raw.edit_receipts.some(
           (r) => r.operation_id === 'PRIVATE_OPERATION' && r.manuscript_id === host,
         ),
-        !videoOnly,
+        backup,
       );
       assert.equal(raw.probe_rules.length, videoOnly ? 0 : 2);
       assert.equal(raw.probe_prefixes.length, videoOnly ? 0 : 3);
@@ -349,7 +349,4 @@ async function main() {
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+require('node:test')('probe-1d6b-naming-exchange', main);

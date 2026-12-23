@@ -1,3 +1,4 @@
+import { recordImportedObject } from './importResultIds';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
 import { rememberAssetChange } from './projectAssetHistory';
@@ -49,7 +50,7 @@ const ROLE_WORD = {
 type Role = (typeof ROLE_WORD)[keyof typeof ROLE_WORD];
 type ProjectedRole = 'transcription' | 'translation' | 'note';
 
-type Word = {
+export type Word = {
   form: string;
   gloss?: Record<string, string>;
   pos?: string;
@@ -125,25 +126,67 @@ export function previewForeignFile(input: FileInput & { db: Sqlite }) {
     ...(input.grantId !== undefined ? { grantId: input.grantId } : {}),
   });
 }
-export function importForeignFile(input: {
-  folder: string;
-  grantId?: string;
-  participants?: ImportPeople;
-  file: string;
-  roles?: string;
-  configuration?: AnnotationImportFields;
-  sessionId?: string;
-  db?: Sqlite;
-}): ImportResult {
+// Stable input identity for a read-only ticket. The grant remains mandatory at commit.
+// Include sidecars actually selected by the same decoder as the import itself.
+export function foreignImportSnapshot(input: FileInput) {
+  const decoded = decodeFile(input);
+  const { bytes, text, parsed, roles } = decoded;
+  const dir = path.dirname(input.file);
+  const audio =
+    parsed && chooseIntervals(parsed.tiers, roles, []).length > 0
+      ? tryFindAudio(dir, parsed.audio)
+      : undefined;
+  const images = new Map<string, string>();
+  if (!parsed)
+    for (const entries of liftImages(dir, text).values()) {
+      for (const image of entries)
+        if (!images.has(image.absolute))
+          images.set(image.absolute, digestOf(readFileSync(image.absolute)));
+    }
+  return {
+    decoded,
+    audio,
+    images,
+    evidence: {
+      file: digestOf(bytes),
+      format: path.extname(input.file).toLowerCase(),
+      roles: [...(roles ?? [])],
+      related: audio ? [digestOf(audio.bytes)] : [...images.values()],
+    },
+  };
+}
+type ForeignSnapshot = ReturnType<typeof foreignImportSnapshot>;
+
+export function importForeignFile(
+  input: {
+    folder: string;
+    grantId?: string;
+    participants?: ImportPeople;
+    file: string;
+    roles?: string;
+    configuration?: AnnotationImportFields;
+    sessionId?: string;
+    db?: Sqlite;
+  },
+  snapshot?: ForeignSnapshot,
+): ImportResult {
   if (!EXTENSIONS.has(path.extname(input.file).toLowerCase()))
     throw Error('import extension is unsupported');
   if (!existsSync(path.join(input.folder, 'project.sqlite'))) {
     throw new Error('project library is missing');
   }
-  const { bytes, text, parsed, roles } = decodeFile(input);
+  const { bytes, text, parsed, roles } = snapshot?.decoded ?? decodeFile(input);
   if (!parsed) {
     if (input.participants) throw Error('unexpected import participants');
-    return importLift(input.folder, input.file, bytes, text, input.db, input.sessionId);
+    return importLift(
+      input.folder,
+      input.file,
+      bytes,
+      text,
+      input.db,
+      input.sessionId,
+      snapshot?.images,
+    );
   }
   return writeAnnotation(
     input.folder,
@@ -157,6 +200,7 @@ export function importForeignFile(input: {
     input.sessionId,
     input.grantId,
     input.participants,
+    snapshot?.audio,
   );
 }
 
@@ -207,6 +251,7 @@ function writeAnnotation(
   sessionId?: string,
   grantId?: string,
   participants?: ImportPeople,
+  selectedAudio?: ForeignSnapshot['audio'],
 ): ImportResult {
   const unprojected = [...parsed.unprojected];
   let release = (): void => undefined;
@@ -242,7 +287,10 @@ function writeAnnotation(
         rememberAssetChange(held.db, sessionId, null, assetId);
     };
     if (chosen.length > 0) {
-      const audio = findAudio(sourceDir, parsed.audio);
+      // The established source-only failure records the annotation bytes first.
+      // A missing sidecar at snapshot time cannot be substituted afterwards.
+      if (selectedAudio === null) throw Error('media file is missing');
+      const audio = selectedAudio ?? findAudio(sourceDir, parsed.audio);
       const audioDigest = digestOf(audio.bytes);
       const audioExt = extensionOf(audio.name);
       const relpath = `media/${audioDigest}${audioExt}`;
@@ -652,7 +700,12 @@ function digestOf(bytes: Buffer | Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function findAudio(sourceDir: string, names: string[]): { name: string; bytes: Buffer } {
+function findAudio(sourceDir: string, names: string[]) {
+  const audio = tryFindAudio(sourceDir, names);
+  if (!audio) throw Error('media file is missing');
+  return audio;
+}
+function tryFindAudio(sourceDir: string, names: string[]): { name: string; bytes: Buffer } | null {
   for (const name of names) {
     const candidate = path.join(sourceDir, name);
     if (!existsSync(candidate)) continue;
@@ -663,7 +716,7 @@ function findAudio(sourceDir: string, names: string[]): { name: string; bytes: B
     }
     return { name, bytes: readFileSync(candidate) };
   }
-  throw new Error('media file is missing');
+  return null;
 }
 
 function sameStemWav(file: string): string {
@@ -990,6 +1043,7 @@ function importLift(
   xml: string,
   db?: Sqlite,
   sessionId?: string,
+  imageHashes?: Map<string, string>,
 ): ImportResult {
   const parsed = parseLiftXml(xml, 'desktop');
   if (!parsed.ok) throw new Error('import field does not fit');
@@ -1032,6 +1086,7 @@ function importLift(
         const rewritten = rewriteIds(lexeme.entry, idMap) as Record<string, unknown>;
         const saved = saveLexemeEntry(held.db, { id: String(rewritten.id), entry: rewritten });
         entries.push(saved.id);
+        recordImportedObject(held.db, 'lexeme', saved.id);
         const senses = sensePairs(lexeme.entry, idMap);
         held.db
           .prepare('UPDATE lexemes SET provenance_json = ? WHERE id = ?')
@@ -1039,6 +1094,8 @@ function importLift(
         for (const href of images.get(sourceEntryId) ?? []) {
           const image = readFileSync(href.absolute);
           const digest = digestOf(image);
+          if (imageHashes && imageHashes.get(href.absolute) !== digest)
+            throw Error('import source changed');
           publishAttachment(held.db, folder, {
             operationId: `img${digest.slice(0, 16)}${count}`,
             lexemeId: saved.id,

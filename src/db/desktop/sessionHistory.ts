@@ -45,30 +45,6 @@ export function afterHistoryCommit(action: () => void) {
   else action();
 }
 let activityDatabase: SqliteDatabase | undefined;
-let firstNumberProject: string | undefined;
-
-// A savepoint may still roll back the allocation before the outer history transaction ends.
-export function noteFirstNumber(db: SqliteDatabase, projectId: string) {
-  if (db === activityDatabase) firstNumberProject = projectId;
-}
-function expireShortCodeFrames(db: SqliteDatabase) {
-  if (
-    firstNumberProject === undefined ||
-    db.prepare('SELECT 1 FROM identifier_counters WHERE high_water>0 LIMIT 1').get() === undefined
-  )
-    return;
-  const scope: HistoryScope = `project/${firstNumberProject}`;
-  for (const [sessionId, books] of readHistory().books) {
-    const book = books.get(scope);
-    if (!book) continue;
-    const ids = new Set(
-      [...book.undo, ...book.redo]
-        .filter(({ edit }) => edit.kind === 'metadata' && edit.undo.shortCode !== undefined)
-        .map((frame) => frame.frameId),
-    );
-    removeFrames(sessionId, ids);
-  }
-}
 let recordContext: { groupId?: string; operationId?: string } = {};
 export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
 export const historyInTransaction = () => transactionDepth > 0;
@@ -138,7 +114,6 @@ export function withHistoryTransaction<T>(
   try {
     result = db.transaction(() => {
       const result = run();
-      expireShortCodeFrames(db);
       if (external && candidate) throw new Error('history requires the outermost transaction');
       return result;
     })();
@@ -152,7 +127,6 @@ export function withHistoryTransaction<T>(
     afterCommit = [];
     transactionDepth = 0;
     activityDatabase = undefined;
-    firstNumberProject = undefined;
     recordContext = {};
   }
   runHistoryActions(actions);

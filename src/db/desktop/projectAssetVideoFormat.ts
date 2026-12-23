@@ -1,6 +1,6 @@
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 
-export type Read = (offset: number, length: number) => Buffer;
+type Read = (offset: number, length: number) => Buffer;
 type Tracks = { video: boolean; audio: boolean };
 type Element = { id: number | string; body: number; end: number };
 
@@ -59,11 +59,8 @@ function bmffTracks(read: Read, end: number): Tracks | undefined {
   return video || audio ? { video, audio } : undefined;
 }
 
-export function ebmlTracks(
-  read: Read,
-  end: number,
-  format: 'webm' | 'matroska',
-): Tracks | undefined {
+function webmTracks(read: Read, end: number): Tracks | undefined {
+  const format = 'webm';
   function vint(start: number, id: boolean) {
     const first = read(start, 1)[0]!;
     const length = Math.clz32(first) - 23;
@@ -114,7 +111,7 @@ export function ebmlTracks(
 }
 
 /** Bounded, synchronous header inspection. Unsupported or truncated files remain unknown. */
-export function scanMedia<T>(
+function scanMedia<T>(
   source: string | Uint8Array,
   inspect: (read: Read, size: number) => T,
 ): T | null {
@@ -156,7 +153,7 @@ export function readAssetMediaContainer(
   return scanMedia(source, (read, size) => {
     const header = read(0, 8);
     if (header.readUInt32BE(0) === 0x1a45dfa3) {
-      const tracks = ebmlTracks(read, size, 'webm');
+      const tracks = webmTracks(read, size);
       if (!tracks) return null;
       return { mimeType: tracks.video ? 'video/webm' : 'audio/webm', hasAudioTrack: tracks.audio };
     }

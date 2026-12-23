@@ -564,6 +564,3 @@ export function checkParticipantSave(raw: Record<string, unknown>): ParticipantS
     throw Error('participant profile is invalid');
   return checked as ParticipantSave;
 }
-
-export const isProjectShortCode = (v: unknown): v is string =>
-  typeof v === 'string' && /^[a-zA-Z0-9]{1,16}$/.test(v);

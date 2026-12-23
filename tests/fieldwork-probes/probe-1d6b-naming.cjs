@@ -6,7 +6,7 @@ const { join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const Database = require('better-sqlite3');
 const load = require('jiti').createJiti(__filename, { fsCache: false });
-const desktop = (name) => load('../src/db/desktop/' + name + '.ts');
+const desktop = (name) => load('../../src/db/desktop/' + name + '.ts');
 const { unzipSync, strFromU8 } = require('fflate');
 const { prepareAssetCandidate, resetAssetCandidates } = desktop('projectAssetCandidates');
 const { importProjectAsset } = desktop('projectAssetImport');
@@ -16,7 +16,7 @@ const { replaySessionHistory } = desktop('historyCommands');
 const { exportDesktopJym, importDesktopJym } = desktop('projectExchange');
 const { openProject } = desktop('openProject');
 const { prepareImportTicket } = desktop('importOutcome');
-const { openConfiguredFixture } = load('../src/test/desktopConfiguredFixture.ts');
+const { openConfiguredFixture } = load('../../src/test/desktopConfiguredFixture.ts');
 function wav() {
   const b = Buffer.alloc(16044);
   b.write('RIFF');
@@ -71,7 +71,10 @@ async function baseline(root) {
           },
         },
       };
-      assert.equal(prepareImportTicket(db, 1, 'assets.import', input), null);
+      assert.equal(
+        prepareImportTicket(db, scope, 'assets.import', input).operationId,
+        input.operationId,
+      );
       const saved = importProjectAsset(db, scope, input);
       assert.equal(importProjectAsset(db, scope, input).asset.id, saved.asset.id);
     }
@@ -104,7 +107,7 @@ async function baseline(root) {
     const tables = JSON.parse(strFromU8(unzipSync(exchange)['data/project.json'])).tables;
     assert.equal(tables.media[0].filename, 'PRIVATE_SOURCE.wav');
     console.log(
-      'BASE shared media, replay, undo/redo OK; original name in exchange; ticket=null; exchange receipt kinds',
+      'BASE shared media, replay, undo/redo OK; original name in exchange; ticket issued; exchange receipt kinds',
       tables.edit_receipts.map((r) => r.kind),
     );
     backup = exportDesktopJym(db, folder, 'backup');
@@ -148,10 +151,7 @@ async function run() {
     rmSync(root, { recursive: true, force: true });
   }
 }
-run().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+require('node:test')('probe-1d6b-naming', run);
 
 // Candidate transaction protocol. No schema injection into the product project.
 async function model(root) {

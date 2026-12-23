@@ -3,7 +3,12 @@ import path from 'node:path';
 
 export type ExchangePathPurpose = 'import' | 'import-roles' | 'export';
 
-type Grant = { sessionId: string; file: string; purpose: ExchangePathPurpose };
+type Grant = {
+  sessionId: string;
+  file: string;
+  purpose: ExchangePathPurpose;
+  sourceDigest?: string;
+};
 
 const grants = new Map<string, Grant>();
 
@@ -54,4 +59,15 @@ export function releaseExchangePath(
 ): void {
   const grant = grants.get(grantId);
   if (grant?.sessionId === sessionId && grant.purpose === purpose) grants.delete(grantId);
+}
+
+// Keep source identity for the lifetime of this one-shot capability. No path,
+// contents, or authorization are transferred to the renderer by this binding.
+export function checkImportSource(sessionId: string, grantId: string, digest: string) {
+  const grant = grants.get(grantId);
+  if (!grant || grant.sessionId !== sessionId || grant.purpose !== 'import')
+    throw Error('exchange path is not granted');
+  if (grant.sourceDigest !== undefined && grant.sourceDigest !== digest)
+    throw Error('import source changed');
+  grant.sourceDigest = digest;
 }

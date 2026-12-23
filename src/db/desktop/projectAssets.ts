@@ -1,5 +1,4 @@
-import { hasIdentifierLedger, reserveMaterialNumber } from './projectIdentifiers';
-import { assetNumberKind, type AssetNumberKind } from './projectAssetNumber';
+import { recordImportedObject } from './importResultIds';
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
 import { readAssetCapture, type AssetCapture, type CapturePatch } from './assetCapture';
@@ -10,8 +9,6 @@ import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface ProjectAssetRow {
   id: string;
-  number_kind?: AssetNumberKind;
-  serial?: number;
   media_id: string | null;
   file_id: string | null;
   source_file_id: string | null;
@@ -110,22 +107,13 @@ export function registerProjectAsset(db: Sqlite, file: AssetFile, displayName: s
   ];
   const id = randomUUID(),
     now = new Date().toISOString();
-  const number = hasIdentifierLedger(db)
-    ? reserveMaterialNumber(db, assetNumberKind(db, file))
-    : undefined;
-  if (number) {
-    db.prepare(
-      `INSERT INTO project_assets(id,${column},display_name,created_at,updated_at,number_kind,serial) VALUES (?,?,?,?,?,?,?)`,
-    ).run(id, file.id, displayName, now, now, number.kind, number.serial);
-  } else
-    db.prepare(
-      `INSERT INTO project_assets(id,${column},display_name,created_at,updated_at) VALUES (?,?,?,?,?)`,
-    ).run(id, file.id, displayName, now, now);
+  db.prepare(
+    `INSERT INTO project_assets(id,${column},display_name,created_at,updated_at) VALUES (?,?,?,?,?)`,
+  ).run(id, file.id, displayName, now, now);
   const row = getProjectAsset(db, id).asset;
-  if (number && (row.number_kind !== number.kind || row.serial !== number.serial))
-    throw Error('asset number readback failed');
   if (row[column] !== file.id || row.display_name !== displayName || row.deleted_at !== null)
     throw Error('asset registration readback failed');
+  recordImportedObject(db, 'asset', id);
   return id;
 }
 export function registerMediaAsset(db: Sqlite, mediaId: string, name: string): void {

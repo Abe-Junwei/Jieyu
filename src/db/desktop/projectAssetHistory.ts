@@ -1,4 +1,3 @@
-import { assertIdentifierIntegrity, type Origin } from './projectIdentifiers';
 import { retargetBatch } from './fieldworkBatchHistory';
 import { retargetMetadataHistory } from './projectMetadata';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
@@ -39,17 +38,7 @@ import {
   assetFileUsed,
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
-function assetOrigins(db: Sqlite, id: string) {
-  return db
-    .prepare(
-      'SELECT * FROM identifier_origins WHERE asset_id=? ORDER BY relation,source_project_id,source_domain,source_object_id',
-    )
-    .all(id) as Origin[];
-}
-
 export interface AssetUndo {
-  // Session-private: provenance is never included in public asset snapshots.
-  origins?: Origin[];
   material?: MaterialChange;
   directText?: DirectTextChange;
   registration?: Registration;
@@ -125,9 +114,6 @@ export function assetChange(
     id,
     before,
     after,
-    ...(before === null && after?.asset.serial !== undefined
-      ? { origins: assetOrigins(db, id) }
-      : {}),
     ...(registration ? { registration } : {}),
     expectedRevision: after?.asset.metadata_revision ?? null,
     lastRevision: after?.asset.metadata_revision ?? 0,
@@ -160,8 +146,6 @@ export function replayAssetChange(
     expected = forward ? undo.before : undo.after,
     target = forward ? undo.after : undo.before;
   if (
-    (undo.origins &&
-      JSON.stringify(assetOrigins(db, undo.id)) !== JSON.stringify(current ? undo.origins : [])) ||
     (current?.asset.metadata_revision ?? null) !== undo.expectedRevision ||
     (current?.asset.lifecycle_generation ?? null) !== undo.expectedGeneration ||
     editDigest('asset', { value: content(current) }) !==
@@ -258,23 +242,6 @@ export function replayAssetChange(
       db.prepare(`INSERT INTO project_assets (${keys}) VALUES (${keys.map(() => '?')})`).run(
         ...keys.map((k) => row[k]),
       );
-    if (!current && undo.origins !== undefined && undo.origins.length > 0) {
-      const insert = db.prepare(
-        'INSERT INTO identifier_origins(asset_id,relation,source_project_id,source_domain,source_object_id,source_number) VALUES(?,?,?,?,?,?)',
-      );
-      for (const origin of undo.origins)
-        insert.run(
-          undo.id,
-          origin.relation,
-          origin.source_project_id,
-          origin.source_domain,
-          origin.source_object_id,
-          origin.source_number,
-        );
-      if (JSON.stringify(assetOrigins(db, undo.id)) !== JSON.stringify(undo.origins))
-        throw Error('origin replay readback failed');
-      assertIdentifierIntegrity(db);
-    }
     if (target.languages?.some((row) => row.orthographyId !== null) === true)
       assertAssetOrthography(db, undo.id);
     writeAssetLanguages(db, undo.id, target.languages ?? []);

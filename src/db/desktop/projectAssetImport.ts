@@ -1,3 +1,4 @@
+import { assetImportDigest } from './importOutcome';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { timingForImport } from './projectAssetProbe';
 import { importTimedMedia, verifyFile, existingFile } from './projectAssetTimedImport';
@@ -28,7 +29,6 @@ import {
   type AssetSnapshot,
   type AssetTarget,
 } from './projectAssets';
-import { hasIdentifierLedger } from './projectIdentifiers';
 import { withHistoryTransaction, onHistoryRollback } from './sessionHistory';
 
 type Sqlite = InstanceType<typeof Database>;
@@ -56,6 +56,7 @@ export function importProjectAsset(
           operationId: input.operationId,
           kind: 'assets.import',
           payload: { ...input, ownerWindowId: scope.ownerId },
+          importDigest: () => assetImportDigest(db, scope, { ...input }),
           manuscriptId: (result) => assetReceiptManuscript(db, result.links),
         },
         () => {
@@ -109,8 +110,7 @@ export function importProjectAsset(
                     .get(candidate.digest) as AssetFile | undefined);
             if (file) verifyFile(db, scope.folder, file, candidate.digest);
             else {
-              if (hasIdentifierLedger(db)) candidate.staged.reconnect(undefined, onHistoryRollback);
-              else candidate.staged.publish();
+              candidate.staged.reconnect(undefined, onHistoryRollback);
               file = { kind: 'attachment', id: randomUUID() };
               db.prepare(
                 `INSERT INTO attachment_files(id,sha256,relpath,byte_size,kind,mime_type,state,created_at) VALUES (?,?,?,?,?,?,'ready',?)`,
@@ -127,11 +127,6 @@ export function importProjectAsset(
             assetId = registerProjectAsset(db, file, input.choice.information.displayName);
           }
           if (input.choice.kind === 'new') {
-            if (
-              candidate.previewNumberKind !== undefined &&
-              getProjectAsset(db, assetId).asset.number_kind !== candidate.previewNumberKind
-            )
-              throw Error('asset number kind changed');
             const info = input.choice.information;
             db.prepare(
               'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=?,sharing_allowed=? WHERE id=?',

@@ -17,7 +17,6 @@ import { openProject, readExistingProjectIdentity } from './openProject';
 import { createConfiguredProject } from './projectCreation';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { assetBytesHash } from './projectAssetFiles';
-import { readNumberState } from './projectIdentifiers';
 import type { Manuscript } from './manuscripts';
 import type { SourceAlignment, SourceAlignmentPreview } from './manuscriptSourceAlignment';
 import {
@@ -28,12 +27,6 @@ import {
   type SourceAlignmentBackupManifest,
 } from './sourceAlignmentBackup';
 
-vi.mock('./schema', async (importOriginal) => {
-  const base = await importOriginal<typeof import('./schema')>();
-  const { identifierSchema } = await import('../../test/identifierSchema');
-  return { ...base, DESKTOP_PROJECT_SCHEMA_SQL: identifierSchema(base.DESKTOP_PROJECT_SCHEMA_SQL) };
-});
-
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();
@@ -43,7 +36,7 @@ afterEach(() => {
 
 function setup() {
   vi.stubEnv('VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED', '1');
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-numbered-alignment-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-alignment-')));
   roots.push(root);
   const folder = join(root, 'source'),
     backupDir = join(root, 'backups'),
@@ -55,7 +48,6 @@ function setup() {
       projectId: 'p',
       authorizedTarget: folder,
       title: { und: 'Archive' },
-      shortCode: 'MiX4',
       objectLanguages: [{ languageId: 'a' }],
       workingLanguages: [{ languageId: 'b' }],
       newLanguages: ['a', 'b'].map((draftId) => ({
@@ -105,10 +97,6 @@ function setup() {
     endMs: 16000,
     text: 'Outside unit',
   });
-  db.prepare(
-    "INSERT INTO identifier_origins (asset_id,relation,source_project_id,source_domain,source_object_id,source_number) VALUES(?,'imported','foreign','asset','old','ABC_aud_0001')",
-  ).run(orig.assetId);
-  db.exec("UPDATE identifier_counters SET high_water=55 WHERE kind='vid'");
   const align = callDesktopFixture(sessionId, 'manuscripts.beginSourceAlignment', {
     manuscriptId: manuscript.id,
     assetId: target.assetId,
@@ -121,7 +109,7 @@ function setup() {
     expectedRevision: 0,
   }) as SourceAlignmentPreview;
   expect(preview.backupRequired).toBe(true);
-  const operationId = 'numbered-backup';
+  const operationId = 'backup';
   const save = () =>
     createSourceAlignmentBackup({
       db,
@@ -138,44 +126,31 @@ function setup() {
   const entry = join(sourceAlignmentBackupPoolDir(backupDir), operationId);
   return { db, backupDir, entry, save, restore, destination, align, manuscript, orig, target };
 }
-it('keeps the private numbered alignment snapshot, including its unused pools, after restore and reopen', async () => {
+it('keeps the asset identities and pre-edit names in the alignment snapshot, after restore and reopen', async () => {
   const { db, backupDir, save, restore, destination, align, manuscript, orig, target } = setup();
   const result = await save();
   expect(result.state).toBe('verified');
   expect(await save()).toEqual(result);
   expect(await listSourceAlignmentBackups({ backupDir, projectId: 'p' })).toHaveLength(1);
-  db.exec("UPDATE identifier_counters SET high_water=56 WHERE kind='vid'");
+  db.exec("UPDATE project_assets SET display_name='renamed.wav'");
   await restore();
   expect(readExistingProjectIdentity(destination)).toBe('p');
   const project = openProject(destination);
   try {
-    expect(readNumberState(project.db)).toEqual({ shortCode: 'MiX4', locked: true });
-    expect(
-      project.db.prepare('SELECT kind,high_water FROM identifier_counters ORDER BY kind').all(),
-    ).toEqual([
-      { kind: 'aud', high_water: 2 },
-      { kind: 'doc', high_water: 1 },
-      { kind: 'img', high_water: 0 },
-      { kind: 'res', high_water: 0 },
-      { kind: 'vid', high_water: 55 },
-    ]);
-    expect(project.db.prepare('SELECT id,serial,asset_id FROM manuscripts').get()).toEqual({
+    expect(project.db.prepare('SELECT id,asset_id FROM manuscripts').get()).toEqual({
       id: manuscript.id,
-      serial: 1,
       asset_id: target.assetId,
     });
     expect(
       project.db.prepare('SELECT id,original_asset_id FROM manuscript_source_alignments').get(),
     ).toEqual({ id: align.id, original_asset_id: orig.assetId });
-    expect(
-      project.db.prepare('SELECT asset_id,source_number FROM identifier_origins').get(),
-    ).toEqual({ asset_id: orig.assetId, source_number: 'ABC_aud_0001' });
-    for (const [index, asset] of [orig, target].entries()) {
+    for (const [asset, label] of [
+      [orig, 'orig.wav'],
+      [target, 'target.wav'],
+    ] as const) {
       expect(
-        project.db
-          .prepare('SELECT number_kind,serial FROM project_assets WHERE id=?')
-          .get(asset.assetId),
-      ).toEqual({ number_kind: 'aud', serial: index + 1 });
+        project.db.prepare('SELECT display_name FROM project_assets WHERE id=?').get(asset.assetId),
+      ).toEqual({ display_name: label });
       expect(readFileSync(join(destination, asset.relpath))).toEqual(asset.bytes);
     }
   } finally {
@@ -183,29 +158,22 @@ it('keeps the private numbered alignment snapshot, including its unused pools, a
   }
 });
 
-function removeCounter(db: InstanceType<typeof Database>) {
-  const sql = (
-    db.prepare("SELECT sql FROM sqlite_master WHERE name='identifier_counter_keep'").get() as {
-      sql: string;
-    }
-  ).sql;
-  db.exec(
-    "DROP TRIGGER identifier_counter_keep; DELETE FROM identifier_counters WHERE kind='res';" + sql,
-  );
+function corruptDate(db: InstanceType<typeof Database>) {
+  db.exec("UPDATE project_assets SET updated_at='not-a-date'");
 }
-it('rejects a missing unused counter before publishing a source-alignment backup', async () => {
+it('rejects an invalid asset timestamp before publishing a source-alignment backup', async () => {
   const { db, save, entry } = setup();
-  removeCounter(db);
-  await expect(save()).rejects.toThrow('invalid material identifier');
+  corruptDate(db);
+  await expect(save()).rejects.toThrow('asset date is invalid');
   expect(existsSync(entry)).toBe(false);
 });
-it('rejects reuse and restore of a backup with a valid file manifest but a missing pool', async () => {
+it('rejects reuse and restore of a backup with a valid file manifest but an invalid asset timestamp', async () => {
   const { entry, save, restore, destination } = setup();
   await save();
   const file = join(entry, 'project', 'project.sqlite');
   const snapshot = new Database(file, { fileMustExist: true });
   try {
-    removeCounter(snapshot);
+    corruptDate(snapshot);
   } finally {
     snapshot.close();
   }
@@ -216,7 +184,7 @@ it('rejects reuse and restore of a backup with a valid file manifest but a missi
   database.sha256 = assetBytesHash(bytes);
   database.byteSize = bytes.length;
   writeFileSync(path, JSON.stringify(manifest));
-  await expect(save()).rejects.toThrow('invalid material identifier');
-  await expect(restore()).rejects.toThrow('invalid material identifier');
+  await expect(save()).rejects.toThrow('asset date is invalid');
+  await expect(restore()).rejects.toThrow('asset date is invalid');
   expect(existsSync(destination)).toBe(false);
 });

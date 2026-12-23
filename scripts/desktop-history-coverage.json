@@ -240,7 +240,6 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.updateShortCode": ["project.updateShortCode|shortCode|desktop:call"],
     "project.metadata.update": [
       "project.metadata.update|membership|desktop:call",
       "project.metadata.update|detach|desktop:call"
@@ -290,7 +289,6 @@
     "units.dropRedo": ["units.dropRedo|redo|desktop:call"],
     "units.dropUndo": ["units.dropUndo|undo|desktop:call"],
     "units.get": ["units.get|existing|desktop:call"],
-    "imports.reconcile": ["imports.reconcile|receipt|desktop:call"],
     "units.inspectEdit": ["units.inspectEdit|receipt|desktop:call"],
     "units.inspectTextSave": ["units.inspectTextSave|receipt|desktop:call"],
     "units.language.get": ["units.language.get|ranges|desktop:call"],
@@ -339,7 +337,8 @@
       "fieldwork.batch|manuscript|desktop:call",
       "fieldwork.batch|capture|desktop:call"
     ],
-    "fieldwork.read": ["fieldwork.read|selection|desktop:call"]
+    "fieldwork.read": ["fieldwork.read|selection|desktop:call"],
+    "imports.reconcile": ["imports.reconcile|receipt|desktop:call"]
   },
   "cases": {
     "layers.convert|shared|desktop:call": {
@@ -2579,15 +2578,6 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.edits.ts"
     },
-    "project.updateShortCode|shortCode|desktop:call": {
-      "method": "project.updateShortCode",
-      "branch": "shortCode",
-      "entry": "desktop:call",
-      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.project.updateShortCode.run",
-      "expectedPolicy": "undoable",
-      "status": "verified",
-      "test": "src/db/desktop/historyCoverage.shortCode.ts"
-    },
     "project.metadata.update|membership|desktop:call": {
       "method": "project.metadata.update",
       "branch": "membership",
@@ -2764,15 +2754,6 @@
       "branch": "receipt",
       "entry": "desktop:call",
       "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.inspectTextSave.run",
-      "expectedPolicy": "read",
-      "status": "verified",
-      "test": "src/db/desktop/historyCoverage.queries.ts"
-    },
-    "imports.reconcile|receipt|desktop:call": {
-      "method": "imports.reconcile",
-      "branch": "receipt",
-      "entry": "desktop:call",
-      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run",
       "expectedPolicy": "read",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.queries.ts"
@@ -3092,177 +3073,18 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.fieldwork.ts"
+    },
+    "imports.reconcile|receipt|desktop:call": {
+      "method": "imports.reconcile",
+      "branch": "receipt",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.queries.ts"
     }
   },
   "writerCases": {
-    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:trackImport": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:importStore": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit.store|domain-call:importStore": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit|domain-call:acknowledgeImport": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:reconcileImports": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:importStore": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:acknowledgeImport": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:importStore": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#EDIT_METHODS.projectShortCode|receipt:project.updateShortCode": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.get.run|domain-call:readProjectSnapshot": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.project.updateShortCode.run|domain-call:updateProjectShortCode": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:inspectImportTicket": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:prepareImportTicket": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run|domain-call:captureImportNumbers": {
-      "count": 1,
-      "cases": ["exchange.importFile|annotation|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#libraryIdentity|domain-call:editDigest": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#fingerprint|domain-call:editDigest": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#stillApplied.current|domain-call:readAssetSnapshot": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#prepareImportTicket|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#prepareImportTicket.{ projectId, digest }|domain-call:receiptContext": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#captureImportNumbers|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["exchange.importFile|annotation|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:getProjectIdentity": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:hasFieldDelivery": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket.row|domain-call:receiptOf": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket.{ shortCode }|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket.protectedAssets|domain-call:readAssetSensitivity": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket.number|domain-call:material": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:parseMaterialNumber": {
-      "count": 1,
-      "cases": ["imports.reconcile|receipt|desktop:call"]
-    },
-    "src/db/desktop/projectIdentifiers.ts#reserveMaterialNumber|domain-call:noteFirstNumber": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#readProjectSnapshot.snapshot|domain-call:readMetadata": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#readProjectSnapshot|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#readProjectSnapshot.numberState|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:withEditReceipt": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.before|domain-call:readMetadata": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.previous|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.revision|domain-call:writeProjectShortCode": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode.after|domain-call:readMetadata": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#updateProjectShortCode|domain-call:rememberHistoryFrame": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#replayMetadata.revision|domain-call:writeProjectShortCode": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
-    "src/db/desktop/projectMetadata.ts#replayMetadata|domain-call:readMetadata": {
-      "count": 1,
-      "cases": ["project.updateShortCode|shortCode|desktop:call"]
-    },
     "src/db/desktop/unitSplitFields.ts#splitFieldPlan.definitions|domain-call:requireDefinition": {
       "count": 1,
       "cases": ["units.splitPreview|body|desktop:call", "units.split|direct|desktop:call"]
@@ -3346,50 +3168,6 @@
     "src/db/desktop/unitMerge.ts#mergeUnits.write|domain-call:resolveUnitTextContext": {
       "count": 2,
       "cases": ["units.merge|pair|desktop:call"]
-    },
-    "src/db/desktop/openProject.ts#checkExistingNumbers|sql:prepare:32714c8a8782": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/sourceAlignmentBackup.ts#verifyProjectDatabase|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
-    },
-    "src/db/desktop/sourceAlignmentBackup.ts#verifyProjectDatabase|domain-call:assertIdentifierIntegrity": {
-      "count": 1,
-      "cases": ["manuscripts.completeSourceAlignment|offset|desktop:call"]
-    },
-    "src/db/desktop/openProject.ts#checkExistingNumbers|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/openProject.ts#checkExistingNumbers|domain-call:assertIdentifierIntegrity": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectExchange.ts#snapshot|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": [
-        "exchange.exportJyt|project|desktop:call",
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportManuscript|single|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertIdentifierIntegrity": {
-      "count": 1,
-      "cases": [
-        "exchange.exportJyt|project|desktop:call",
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportManuscript|single|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectExchange.ts#snapshot.sensitive|domain-call:readAssetSensitivity": {
-      "count": 1,
-      "cases": [
-        "exchange.exportJyt|project|desktop:call",
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportManuscript|single|desktop:call"
-      ]
     },
     "src/db/desktop/projectExchange.ts#snapshot|domain-call:assertConversionIntegrity": {
       "count": 1,
@@ -3681,39 +3459,66 @@
     },
     "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:hydrateIso6393SeedsFromRows": {
       "count": 1,
-      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
     },
     "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:primeLanguageCatalogRuntimeCacheForSession": {
       "count": 1,
-      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
     },
     "src/desktop/importLanguageCatalog.ts#ensureImportLanguageCatalog|domain-call:buildBaselineLanguageCatalogRuntimeCacheFromPublicRecords": {
       "count": 1,
-      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
     },
     "electron/main.ts#handle|domain-call:runStartupProjectTask": {
       "count": 1,
-      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+      "cases": [
+        "history.readSummary|inspect|desktop:inspect-project-close",
+        "history.readSummary|release|desktop:close-project-session"
+      ]
     },
     "electron/main.ts#registerIpc|domain-call:setImportLanguageCatalogRoot": {
       "count": 1,
-      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
     },
     "electron/main.ts#openWindow|domain-call:desktopSessionClosing": {
       "count": 1,
-      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+      "cases": [
+        "history.readSummary|inspect|desktop:inspect-project-close",
+        "history.readSummary|release|desktop:close-project-session"
+      ]
     },
     "electron/projectClose.ts#runStartupProjectTask.live|domain-call:liveDesktopSession": {
       "count": 1,
-      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+      "cases": [
+        "history.readSummary|inspect|desktop:inspect-project-close",
+        "history.readSummary|release|desktop:close-project-session"
+      ]
     },
     "electron/projectClose.ts#runStartupProjectTask|domain-call:desktopSessionClosing": {
       "count": 1,
-      "cases": ["history.readSummary|inspect|desktop:inspect-project-close", "history.readSummary|release|desktop:close-project-session"]
+      "cases": [
+        "history.readSummary|inspect|desktop:inspect-project-close",
+        "history.readSummary|release|desktop:close-project-session"
+      ]
     },
     "src/db/desktop/foreignImport.ts#eafTiers|domain-call:ensureImportLanguageCatalog": {
       "count": 1,
-      "cases": ["exchange.previewImport|participants|desktop:call", "exchange.importFile|annotation|desktop:call"]
+      "cases": [
+        "exchange.previewImport|participants|desktop:call",
+        "exchange.importFile|annotation|desktop:call"
+      ]
     },
     "src/db/desktop/participantProofImport.ts#createOriginal.timing|domain-call:timingForImport": {
       "count": 1,
@@ -3722,239 +3527,6 @@
     "src/db/desktop/participantProofImport.ts#createOriginal.duration|domain-call:assetPreviewDuration": {
       "count": 1,
       "cases": ["participants.save|localProof|desktop:call"]
-    },
-    "src/db/desktop/projectAssetNumber.ts#assetNumberKind.row|sql:prepare:a8b771920b83": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#assetNumberKind.path|domain-call:managedAssetPath": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#assetNumberKind.stamp|domain-call:assetFileStamp": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#assetNumberKind|domain-call:assetFileStamp": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#originalNumberKind.{ previewKind, mimeType }|domain-call:previewFormat": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#originalNumberKind|domain-call:scanMedia": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetNumber.ts#originalNumberKind.tracks|domain-call:ebmlTracks": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/media.ts#createMedia|commit:transaction": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "media.create|register|desktop:call",
-        "participants.save|localProof|desktop:call"
-      ]
-    },
-    "src/db/desktop/media.ts#createMedia|domain-call:registerMediaAsset": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "media.create|register|desktop:call",
-        "participants.save|localProof|desktop:call"
-      ]
-    },
-    "src/db/desktop/media.ts#storeMediaRow|commit:run": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "media.create|register|desktop:call",
-        "participants.save|localProof|desktop:call"
-      ]
-    },
-    "src/db/desktop/media.ts#storeMediaRow|sql:prepare:e1382942b466": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "media.create|register|desktop:call",
-        "participants.save|localProof|desktop:call"
-      ]
-    },
-    "src/db/desktop/media.ts#storeMediaRow|domain-call:writeRequiredFieldValues": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "media.create|register|desktop:call",
-        "participants.save|localProof|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetCandidates.ts#describeAssetCandidate|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["assets.candidate|duplicate|desktop:call"]
-    },
-    "src/db/desktop/projectAssetCandidates.ts#describeAssetCandidate|domain-call:originalNumberKind": {
-      "count": 1,
-      "cases": ["assets.candidate|duplicate|desktop:call"]
-    },
-    "src/db/desktop/projectAssetContent.ts#inspectAssetContent.format|domain-call:previewFormat": {
-      "count": 1,
-      "cases": ["assets.get|linked|desktop:call"]
-    },
-    "src/db/desktop/projectAssetFiles.ts#publish|file:unlinkSync": {
-      "count": 2,
-      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
-    },
-    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|commit:run": {
-      "count": 7,
-      "cases": ["history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
-    },
-    "src/db/desktop/projectAssetHistory.ts#replayAssetChange.insert|sql:prepare:42aa22a217c3": {
-      "count": 1,
-      "cases": ["history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
-    },
-    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertIdentifierIntegrity": {
-      "count": 1,
-      "cases": ["history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:getProjectAsset": {
-      "count": 4,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "assets.import|new-linked|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.imported|domain-call:importTimedMedia": {
-      "count": 2,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "assets.import|new-linked|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:registerProjectAsset": {
-      "count": 2,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "assets.import|new-linked|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "assets.import|reuse-linked|desktop:call",
-        "assets.import|new-linked|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssetImport.ts#promoteUnavailableMedia.mediaId|domain-call:storeMediaRow": {
-      "count": 1,
-      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
-    },
-    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.media|domain-call:storeMediaRow": {
-      "count": 1,
-      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
-    },
-    "src/db/desktop/projectAssets.ts#registerProjectAsset|commit:run": {
-      "count": 2,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssets.ts#registerProjectAsset.number|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssets.ts#registerProjectAsset.number|domain-call:reserveMaterialNumber": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssets.ts#registerProjectAsset.number|domain-call:assetNumberKind": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectAssets.ts#registerProjectAsset|sql:prepare:d589bc9d94ed": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "attachments.publish|lexeme|desktop:call",
-        "exchange.importFile|annotation|desktop:call",
-        "media.create|register|desktop:call"
-      ]
     },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.timing|domain-call:timingForImport": {
       "count": 1,
@@ -4052,7 +3624,15 @@
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.assetId|domain-call:registerProjectAsset": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
     "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.relpath|domain-call:qualifiedMediaPath": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.media|domain-call:createMedia": {
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
@@ -4134,6 +3714,22 @@
     },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:verifyFile": {
       "count": 2,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.imported|domain-call:importTimedMedia": {
+      "count": 2,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.mediaId|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:importTimedMedia": {
+      "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.file|domain-call:existingFile": {
@@ -8470,118 +8066,6 @@
       "count": 1,
       "cases": ["manuscripts.beginSourceAlignment|timed|desktop:call"]
     },
-    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectCreation.ts#createConfiguredProject|commit:run": {
-      "count": 2,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectCreation.ts#createConfiguredProject|sql:prepare:375900ed37d0": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:initializeIdentifierCounters": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:assertInitialNumbers": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectIdentifiers.ts#initializeIdentifierCounters.insert|sql:prepare:ec9a2182e7c0": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectIdentifiers.ts#initializeIdentifierCounters|commit:run": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectIdentifiers.ts#writeProjectShortCode.result|sql:prepare:f27cb8979669": {
-      "count": 1,
-      "cases": ["project.metadata.update|membership|desktop:call"]
-    },
-    "src/db/desktop/projectIdentity.ts#ensureProjectIdentity|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectIdentity.ts#ensureProjectIdentity|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:assertInitialNumbers": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/desktop/skeleton/projectCreationDatabase.ts#inspectCreationDatabase|domain-call:readNumberState": {
-      "count": 1,
-      "cases": ["project.metadata.get|fields|desktop:call"]
-    },
-    "src/db/desktop/projectIdentifiers.ts#reserveMaterialNumber.serial|sql:prepare:616dc0daabea": {
-      "count": 1,
-      "cases": [
-        "manuscripts.createConfigured|roles|desktop:call",
-        "manuscripts.createText|empty|desktop:call",
-        "manuscripts.create|media|desktop:call"
-      ]
-    },
-    "src/db/desktop/manuscripts.ts#createManuscript.write.allocation|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": [
-        "manuscripts.createConfigured|roles|desktop:call",
-        "manuscripts.createText|empty|desktop:call",
-        "manuscripts.create|media|desktop:call"
-      ]
-    },
-    "src/db/desktop/manuscripts.ts#createManuscript.write.allocation|domain-call:reserveMaterialNumber": {
-      "count": 1,
-      "cases": [
-        "manuscripts.createConfigured|roles|desktop:call",
-        "manuscripts.createText|empty|desktop:call",
-        "manuscripts.create|media|desktop:call"
-      ]
-    },
-    "src/db/desktop/manuscripts.ts#createManuscript.write|commit:run": {
-      "count": 2,
-      "cases": [
-        "manuscripts.createConfigured|roles|desktop:call",
-        "manuscripts.createText|empty|desktop:call",
-        "manuscripts.create|media|desktop:call"
-      ]
-    },
-    "src/db/desktop/manuscripts.ts#createManuscript.write|sql:prepare:bb45f1f2e20c": {
-      "count": 1,
-      "cases": [
-        "manuscripts.createConfigured|roles|desktop:call",
-        "manuscripts.createText|empty|desktop:call",
-        "manuscripts.create|media|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|domain-call:checkIdentifierInput": {
-      "count": 1,
-      "cases": ["exchange.importFile|annotation|desktop:call"]
-    },
-    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:hasIdentifierLedger": {
-      "count": 1,
-      "cases": [
-        "exchange.importFile|annotation|desktop:call",
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportJyt|project|desktop:call"
-      ]
-    },
-    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertIdentifierIntegrity": {
-      "count": 1,
-      "cases": [
-        "exchange.importFile|annotation|desktop:call",
-        "exchange.exportJym|project|desktop:call",
-        "exchange.exportJyt|project|desktop:call"
-      ]
-    },
     "src/db/desktop/manuscripts.ts#createManuscript.write|sql:prepare:773a6ca346ee": {
       "count": 1,
       "cases": [
@@ -8988,6 +8472,14 @@
         "history.redo|redo|desktop:call",
         "units.undo|undo|desktop:call",
         "units.redo|redo|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:getProjectAsset": {
+      "count": 3,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
       ]
     },
     "src/db/desktop/projectAssetOperations.ts#edit.stored|domain-call:getProjectAsset": {
@@ -10612,6 +10104,247 @@
     "src/db/desktop/bridgeStore.ts#persist.filled|domain-call:fillBridgeRequirements": {
       "count": 1,
       "cases": ["bridges.update|rules|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:trackImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.receipted|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit.store|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.inspectImportEdit|domain-call:acknowledgeImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:reconcileImports": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.reconcilePendingImports|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:acknowledgeImport": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/client.ts#createDesktopClient.acknowledgeImportOutcome|domain-call:importStore": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:inspectImportTicket": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.imports.reconcile.run|domain-call:prepareImportTicket": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#libraryIdentity|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#fingerprint|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#stillApplied.current|domain-call:readAssetSnapshot": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket|domain-call:hasFieldDelivery": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.row|domain-call:receiptOf": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#inspectImportTicket.protectedAssets|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/media.ts#createMedia|commit:transaction": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#createMedia|domain-call:registerMediaAsset": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#storeMediaRow|commit:run": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#storeMediaRow|sql:prepare:e1382942b466": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#storeMediaRow|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetContent.ts#inspectAssetContent.format|domain-call:previewFormat": {
+      "count": 1,
+      "cases": ["assets.get|linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetFiles.ts#publish|file:unlinkSync": {
+      "count": 2,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:registerProjectAsset": {
+      "count": 2,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|reuse-linked|desktop:call",
+        "assets.import|new-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#promoteUnavailableMedia.mediaId|domain-call:storeMediaRow": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
+    },
+    "src/db/desktop/projectAssetTimedImport.ts#importTimedMedia.media|domain-call:storeMediaRow": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|reuse-linked|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run|domain-call:captureImportObjects": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/importOutcome.ts#assetImportDigest.candidate|domain-call:requireAssetCandidate": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#assetImportDigest|domain-call:receiptContext": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#prepareImportTicket.replay|domain-call:receiptContext": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#prepareImportTicket.row|domain-call:receiptOf": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write|domain-call:recordImportedObject": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result.importDigest|domain-call:assetImportDigest": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "assets.import|new-linked|desktop:call",
+        "assets.import|reuse-linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetReconnect.ts#reconnectProjectAsset.result.importDigest|domain-call:assetImportDigest": {
+      "count": 1,
+      "cases": ["assets.reconnect|identical|desktop:call"]
+    },
+    "src/db/desktop/projectAssets.ts#registerProjectAsset|domain-call:recordImportedObject": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/sourceAlignmentBackup.ts#verifyProjectDatabase|domain-call:assertProjectAssetIntegrity": {
+      "count": 1,
+      "cases": ["project.location|folder|desktop:call"]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run.importDigest|domain-call:confirmForeignSource": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.importFile.run|domain-call:confirmForeignSource": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/foreignImport.ts#importLift.written|domain-call:recordImportedObject": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource.file|domain-call:previewExchangePath": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource.snapshot|domain-call:foreignImportSnapshot": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource.snapshot.roles|domain-call:previewExchangePath": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource|domain-call:checkImportSource": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource|domain-call:editDigest": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/importOutcome.ts#foreignTicketSource.digest|domain-call:receiptContext": {
+      "count": 1,
+      "cases": ["imports.reconcile|receipt|desktop:call"]
     }
   },
   "decisions": [
@@ -11284,7 +11017,7 @@
     "exchange.exportJym": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym",
     "exchange.exportJyt": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt",
     "exchange.exportManuscript": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopManuscriptJyt",
-    "exchange.importFile": "DU withEditReceipt consumeExchangePath Error captureImportNumbers importForeignFile",
+    "exchange.importFile": "DU withEditReceipt confirmForeignSource consumeExchangePath Error captureImportObjects importForeignFile",
     "exchange.releaseImport": "DX releaseExchangePath",
     "history.drop": "AH dropHistory desktopSessionEpoch",
     "history.jump": "AH jumpHistory desktopSessionEpoch",
@@ -11390,9 +11123,7 @@
     "points.updateLabel": "CU withEditReceipt getPoint updatePointLabel rememberSessionEdit",
     "project.get": "AR getProjectIdentity",
     "project.location": "AR ctx.folder",
-    "project.metadata.get": "AR readProjectSnapshot",
-    "project.updateShortCode": "AU updateProjectShortCode",
-    "imports.reconcile": "AR inspectImportTicket prepareImportTicket",
+    "project.metadata.get": "AR readMetadata",
     "project.metadata.update": "AU updateMetadata",
     "project.overview": "AR readProjectOverview",
     "recordings.attach": "DU editRecording attachRecording",
@@ -11469,7 +11200,8 @@
     "material.options": "CR materialOptions",
     "materialTerms.remove": "EU removeMaterialTerm",
     "fieldwork.batch": "EU editFieldworkBatch",
-    "fieldwork.read": "ER readFieldworkBatch"
+    "fieldwork.read": "ER readFieldworkBatch",
+    "imports.reconcile": "AR inspectImportTicket prepareImportTicket assetScope"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

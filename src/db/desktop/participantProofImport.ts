@@ -108,11 +108,6 @@ function createOriginal(
     'UPDATE project_assets SET display_name=?,source_text=?,media_qualification_status=? WHERE id=?',
   ).run(name, source, timing.mediaQualification?.status ?? null, assetId);
   const snapshot = getProjectAsset(db, assetId);
-  if (
-    candidate.previewNumberKind !== undefined &&
-    snapshot.asset.number_kind !== candidate.previewNumberKind
-  )
-    throw Error('asset number kind changed');
   if (snapshot.asset.display_name !== name || snapshot.asset.source_text !== source)
     throw Error('participant proof readback failed');
   return {

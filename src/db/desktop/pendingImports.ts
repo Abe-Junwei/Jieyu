@@ -19,7 +19,7 @@ export async function trackImport<T>(
   sessionId: string,
   method: ImportMethod,
   args: Record<string, unknown>,
-  send: () => Promise<T>,
+  send: (ticket?: ImportTicket) => Promise<T>,
   unknownMessage: string,
 ) {
   if (!store) return send();
@@ -36,7 +36,7 @@ export async function trackImport<T>(
   if (store.getItem(name) !== data) throw Error('cannot save pending import');
   let clear = false;
   try {
-    const result = await send();
+    const result = await send(ticket);
     clear = true;
     return result;
   } catch (error) {

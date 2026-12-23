@@ -46,6 +46,8 @@ function interrupted(step: string) {
 }
 it('publishes exclusively, reloads the configured database and replays without changing its bytes', () => {
   const f = fixture();
+  expect(() => f.engine.create({ ...f.input, shortCode: 'OLD' }, f.authority)).toThrow();
+  expect(fs.existsSync(f.input.authorizedTarget)).toBe(false);
   expect(f.engine.create(f.input, f.authority)).toMatchObject({
     state: 'committed',
     needsCleanup: false,
@@ -53,6 +55,15 @@ it('publishes exclusively, reloads the configured database and replays without c
   const file = path.join(f.input.authorizedTarget, 'project.sqlite');
   expect(fs.statSync(file).nlink).toBe(1);
   const project = openProject(f.input.authorizedTarget);
+  for (const table of ['project', 'manuscripts', 'project_assets']) {
+    expect(
+      project.db
+        .prepare(
+          `SELECT name FROM pragma_table_info(?) WHERE name IN ('short_code','serial','number_kind')`,
+        )
+        .all(table),
+    ).toEqual([]);
+  }
   expect(project.db.prepare('SELECT id FROM project').get()).toEqual({ id: f.input.projectId });
   expect(project.db.prepare('SELECT COUNT(*) AS n FROM project_languages').get()).toEqual({ n: 2 });
   project.close();
@@ -245,12 +256,4 @@ it('rejects an unregistered language before creating a project directory', () =>
   expect(fs.readdirSync(f.profile).filter((name) => name !== 'generation.json')).not.toContain(
     `${input.operationId}.json`,
   );
-});
-it('refuses a numbered request before claiming a format-53 target', () => {
-  const f = fixture();
-  expect(() => f.engine.create({ ...f.input, shortCode: 'Fn' }, f.authority)).toThrow(
-    'not enabled',
-  );
-  expect(fs.existsSync(f.input.authorizedTarget)).toBe(false);
-  expect(f.engine.create(f.input, f.authority)).toMatchObject({ state: 'committed' });
 });

@@ -159,7 +159,6 @@ describe('desktop operation contract', () => {
       'metadata.languageUses',
       'metadata.languageRemoval',
       'project.location',
-      'project.updateShortCode',
       'project.metadata.get',
       'project.metadata.update',
       'manuscripts.metadata.get',

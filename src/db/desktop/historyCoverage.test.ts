@@ -1,4 +1,3 @@
-import { coverageScenarios as shortCode } from './historyCoverage.shortCode';
 import { coverageScenarios as fieldwork } from './historyCoverage.fieldwork';
 import { coverageScenarios as participants } from './historyCoverage.participants';
 import { readAssetCapture } from './assetCapture';
@@ -450,13 +449,12 @@ const coverageScenarios = {
   ...repairs,
   ...drafts,
   ...edits,
-  ...shortCode,
   'units.get|existing|desktop:call': verifyReadCoverage,
   'units.setSkipProcessing|independent|desktop:call': verifySkipCoverage,
   'units.updateText|grouped|desktop:call': verifyTextCoverage,
   'assets.patch|shared|desktop:call': verifySharedCoverage,
 } satisfies Record<keyof typeof manifest.cases, (verify: VerifyCoverageEffect) => void>;
-const endpointCases = { ...edits, ...shortCode, ...links };
+const endpointCases = { ...edits, ...links };
 for (const key of Object.keys(endpointCases) as (keyof typeof endpointCases)[]) {
   it.each(['edit', 'undo', 'redo'] as const)(key + ' persists after %s', async (endpoint) => {
     const method = manifest.cases[key].method;

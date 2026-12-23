@@ -1,8 +1,3 @@
-import {
-  hasIdentifierLedger,
-  assertInitialNumbers,
-  readNumberState,
-} from '../../db/desktop/projectIdentifiers';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openProject } from '../../db/desktop/openProject';
@@ -63,7 +58,6 @@ export function inspectCreationDatabase(
   file: string,
   privateRoot: string,
   record: CreationRecord,
-  phase: 'stage' | 'published' = 'published',
 ): { state: 'uncommitted' } | { state: 'committed'; result: ConfiguredProjectResult } {
   assertRegularFile(file);
   const scratch = fs.mkdtempSync(path.join(privateRoot, '.inspect-'));
@@ -91,11 +85,6 @@ export function inspectCreationDatabase(
       }
       if (rows.length !== 1 || rows[0]?.id !== record.input.projectId)
         throw new Error('creation identity conflicts');
-      if (hasIdentifierLedger(db)) {
-        if (record.input.shortCode === undefined) throw Error('missing creation code');
-        if (phase === 'stage') assertInitialNumbers(db, record.input.shortCode);
-        else readNumberState(db);
-      } else if (record.input.shortCode !== undefined) throw Error('unexpected creation code');
       const receipt = db
         .prepare(
           'SELECT kind,project_id,digest,result_json FROM edit_receipts WHERE operation_id=?',
@@ -165,6 +154,6 @@ export function prepareCreationDatabase(
   }
   syncPath(file);
   syncPath(path.dirname(file));
-  if (inspectCreationDatabase(file, privateRoot, record, 'stage').state !== 'committed')
+  if (inspectCreationDatabase(file, privateRoot, record).state !== 'committed')
     throw new Error('creation staging readback failed');
 }

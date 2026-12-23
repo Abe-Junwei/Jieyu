@@ -43,7 +43,6 @@ export type EditReceiptKind =
   | 'unitRecord'
   | 'manuscriptRestore'
   | 'manuscriptDelete'
-  | 'projectShortCode'
   | 'projectMetadata'
   | 'manuscriptMetadata'
   | 'historyJump'
@@ -188,9 +187,26 @@ export function receiptContext(db: SqliteDatabase, kind: string, payload: Record
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const { operationId: _ignored, ...request } = payload;
+  // The transport fingerprint guards the first write. Replay still binds the original grant.
+  if (kind === 'annotationImport') delete request.importFingerprint;
   if (kind === 'recordings.attach' && request.bytes instanceof Uint8Array)
     request.bytes = createHash('sha256').update(request.bytes).digest('hex');
   return { projectId, digest: editDigest(kind, { projectId, request }) };
+}
+
+// The bridge must see exactly the original result, including on replay.
+// Only the host's cross-window inspection reads the content-bound identity.
+function replayResult(row: ReceiptRow) {
+  const value: unknown = JSON.parse(row.result_json);
+  if (
+    (row.kind === 'assets.import' || row.kind === 'annotationImport') &&
+    value !== null &&
+    typeof value === 'object'
+  ) {
+    if ('_importDigest' in value) Reflect.deleteProperty(value, '_importDigest');
+    if ('_importObjects' in value) Reflect.deleteProperty(value, '_importObjects');
+  }
+  return value;
 }
 
 /**
@@ -204,6 +220,8 @@ export function withEditReceipt<T>(
     kind: string;
     payload: Record<string, unknown>;
     manuscriptId: (value: T) => string | null;
+    importDigest?: () => string;
+    importObjects?: import('./importResultIds').ImportRef[];
   },
   exec: () => T,
 ): T {
@@ -216,8 +234,9 @@ export function withEditReceipt<T>(
     if (row !== undefined) {
       if (row.digest !== digest || row.project_id !== projectId)
         throw new Error('operation id conflict');
-      return JSON.parse(row.result_json) as T;
+      return replayResult(row) as T;
     }
+    const importDigest = receipt.importDigest?.();
     const value = exec();
     const manuscriptId = receipt.manuscriptId(value);
     if (
@@ -226,7 +245,11 @@ export function withEditReceipt<T>(
       db.prepare('SELECT id FROM manuscripts WHERE id = ?').get(manuscriptId) === undefined
     )
       throw new Error('receipt manuscript is missing');
-    const resultJson = JSON.stringify(value ?? null);
+    const resultJson = JSON.stringify(
+      importDigest === undefined
+        ? (value ?? null)
+        : { ...value, _importDigest: importDigest, _importObjects: receipt.importObjects },
+    );
     db.prepare(
       `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at, project_id)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -281,7 +304,7 @@ export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): E
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
   if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
-  const result: unknown = JSON.parse(row.result_json);
+  const result = replayResult(row);
   if (input.kind === 'layerConversion') {
     const layerId = (result as { layerId?: string })?.layerId;
     if (typeof layerId !== 'string') return { status: 'conflict' };

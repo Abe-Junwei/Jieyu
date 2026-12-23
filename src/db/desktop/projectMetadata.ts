@@ -1,4 +1,3 @@
-import { hasIdentifierLedger, readNumberState, writeProjectShortCode } from './projectIdentifiers';
 import { retargetBatch } from './fieldworkBatchHistory';
 import { writeRelations, materialReceipt } from './materialRelations';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
@@ -36,67 +35,7 @@ export interface MetadataUpdate {
     fieldValues?: Record<string, unknown>;
   };
 }
-export type ProjectSnapshot = MetadataSnapshot & {
-  numberState?: ReturnType<typeof readNumberState>;
-};
-export interface ShortCodeUpdate {
-  projectId: string;
-  expectedMetadataRevision: number;
-  operationId: string;
-  shortCode: string;
-}
-export interface ShortCodeResult {
-  projectId: string;
-  revision: number;
-  shortCode: string;
-}
-export function readProjectSnapshot(db: SqliteDatabase, id: string): ProjectSnapshot {
-  const snapshot = readMetadata(db, 'project', id);
-  return hasIdentifierLedger(db) ? { ...snapshot, numberState: readNumberState(db) } : snapshot;
-}
-
-export function updateProjectShortCode(
-  db: SqliteDatabase,
-  sessionId: string,
-  input: ShortCodeUpdate,
-): ShortCodeResult {
-  return withEditReceipt(
-    db,
-    {
-      operationId: input.operationId,
-      kind: 'projectShortCode',
-      payload: { ...input },
-      manuscriptId: () => null,
-    },
-    () => {
-      const { projectId, expectedMetadataRevision, shortCode } = input;
-      const before = readMetadata(db, 'project', projectId);
-      if (!hasIdentifierLedger(db)) throw Error('project numbering unavailable');
-      const previous = readNumberState(db).shortCode;
-      const revision = writeProjectShortCode(db, projectId, expectedMetadataRevision, shortCode);
-      const after = readMetadata(db, 'project', projectId);
-      const scope = metadataScope(before);
-      // An earlier project frame must remain reachable when the first number removes this step.
-      retargetMetadataHistory(db, sessionId, [scope]);
-      rememberHistoryFrame(
-        sessionId,
-        {
-          kind: 'metadata',
-          undo: {
-            shortCode: { before: previous, after: shortCode },
-            before: [before],
-            after: [after],
-            expectedRevisions: [revision],
-          },
-        },
-        [scope],
-      );
-      return { projectId, revision, shortCode };
-    },
-  );
-}
 export interface MetadataUndo {
-  shortCode?: { before: string; after: string };
   material?: MaterialChange;
   detached?: LayerDetach[];
   profiles?: CatalogUndo[];
@@ -266,20 +205,6 @@ export function replayMetadata(
     return actual;
   });
   try {
-    if (undo.shortCode) {
-      const actual = current[0]!;
-      const { before, after } = undo.shortCode;
-      if (readNumberState(db).shortCode !== (forward ? before : after))
-        throw Error('metadata undo is stale');
-      const revision = writeProjectShortCode(
-        db,
-        actual.id,
-        actual.revision,
-        forward ? after : before,
-      );
-      undo.expectedRevisions = [revision];
-      return [readMetadata(db, 'project', actual.id)];
-    }
     if (undo.material) undo.material = replayMaterial(db, undo.material, forward, context);
     const restore = forward ? undo.registrations : undo.removals;
     const retire = forward ? undo.removals : undo.registrations;

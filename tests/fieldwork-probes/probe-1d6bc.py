@@ -1,10 +1,8 @@
 """Candidate-only SQLite experiment. No Electron or project access. Python 3.10+, SQLite 3.37+."""
 
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Barrier
 import hashlib
 import re
 import sqlite3
@@ -20,7 +18,7 @@ base = (
             "show",
             "07ce58681f2022661da3139374c19abc29e1c310:src/db/desktop/schema.ts",
         ],
-        cwd=Path(__file__).resolve().parents[1],
+        cwd=Path(__file__).resolve().parents[2],
         text=True,
     )
     .split("SCHEMA_SQL = `")[1]
@@ -30,7 +28,7 @@ base = (
 
 def sql_blocks(domain):
     spec = (
-        Path(__file__).resolve().parents[1]
+        Path(__file__).resolve().parents[2]
         / "docs/execution/specs"
         / ("desktop-fieldwork-" + domain)
         / "design.md"
@@ -40,15 +38,6 @@ def sql_blocks(domain):
     )
 
 
-legacy = Path(__file__).resolve().parent / "fixtures/legacy-1d6b.sql"
-columns, guards = legacy.read_text(encoding="utf8").strip().split("\n-- LEGACY GUARDS\n")
-b = base
-for block in columns.strip().split("\n\n"):
-    name, fields = block.split("\n", 1)
-    marker = "CREATE TABLE " + name.removeprefix("-- ") + " ("
-    assert b.count(marker) == 1
-    b = b.replace(marker, marker + fields + ",")
-b += guards
 c = next(
     block
     for block in sql_blocks("folders")
@@ -81,42 +70,6 @@ def reject(error=sqlite3.IntegrityError):
 
 def one(d, q, args=()):
     return d.execute(q, args).fetchone()[0]
-
-
-def issue(d, op, kind="doc", fail=False):
-    with txn(d):
-        old = d.execute(
-            "SELECT digest,result_json FROM edit_receipts WHERE operation_id=?", (op,)
-        ).fetchone()
-        digest = hashlib.sha256((kind + op).encode()).hexdigest()
-        if old:
-            if old[0] != digest:
-                raise ValueError("different request")
-            return int(old[1])
-        row = d.execute(
-            "UPDATE identifier_counters SET high_water=high_water+1 WHERE kind=? AND high_water<9007199254740991 RETURNING high_water",
-            (kind,),
-        ).fetchone()
-        if not row:
-            raise OverflowError
-        n = row[0]
-        if kind == "doc":
-            d.execute(
-                "INSERT INTO manuscripts(id,serial,title_json,created_at,updated_at) VALUES(?,?,'{\"und\":\"Probe\"}','t','t')",
-                (op, n),
-            )
-        else:
-            d.execute(
-                "INSERT INTO project_assets(id,serial,number_kind,file_id,display_name,created_at,updated_at) VALUES(?,?,?,'file','same','t','t')",
-                (op, n, kind),
-            )
-        if fail:
-            raise ValueError("before receipt")
-        d.execute(
-            "INSERT INTO edit_receipts VALUES(?,'probe',?,'p',NULL,?,'t')",
-            (op, digest, str(n)),
-        )
-        return n
 
 
 tree = """WITH RECURSIVE sub(id) AS (SELECT id FROM project_folders WHERE id=?
@@ -192,139 +145,23 @@ def move(d, items, target, project="p", preview=None, op=None):
 
 def test(root):
     path = root / "candidate.sqlite"
-    for sql in [b, base + c]:
-        with closing(connect(":memory:")) as d:
-            d.executescript(sql)
     payload = root / "bytes"
     payload.write_bytes(b"synthetic")
     sha = hashlib.sha256(payload.read_bytes()).hexdigest()
     with closing(connect(path)) as d:
-        d.executescript(b + c)
-        d.execute(
-            "INSERT INTO project(id,title_json,created_at,updated_at,short_code) VALUES('p','{\"und\":\"Probe\"}','t','t','P')"
-        )
-        with reject():
-            d.execute("UPDATE project SET short_code='a_b'")
-        doc_sql = """INSERT INTO manuscripts(id,serial,title_json,created_at,updated_at)
-        VALUES('bad-doc',?,'{"und":"Out of range"}','t','t')"""
-        asset_sql = """INSERT INTO project_assets(id,serial,number_kind,file_id,display_name,created_at,updated_at)
-        VALUES('bad-asset',?,'img','file','probe','t','t')"""
-        for sql, msg in [(doc_sql, "doc"), (asset_sql, "asset")]:
-            try:
-                d.execute(sql, (1,))
-            except sqlite3.IntegrityError as e:
-                assert str(e) == msg + " serial exceeds counter"
-            else:
-                raise AssertionError("missing slot accepted")
-        d.executemany(
-            "INSERT INTO identifier_counters VALUES(?,0)",
-            [(k,) for k in ("doc", "aud", "vid", "img", "res")],
-        )
+        d.executescript(base + c)
+        d.executescript("""
+        INSERT INTO project(id,title_json,created_at,updated_at) VALUES('p','{"und":"Probe"}','t','t');
+        INSERT INTO manuscripts(id,title_json,created_at,updated_at) VALUES('m0','{"und":"Draft"}','t','t');
+        """)
         d.execute(
             "INSERT INTO attachment_files VALUES('file',?,?,9,'image','image/png','ready','t')",
             (sha, "attachments/objects/" + sha),
         )
-    barrier = Barrier(8)
-
-    def writer(i):
-        with closing(connect(path)) as d:
-            barrier.wait(10)
-            return issue(d, "m" + str(i % 6))
-
-    with ThreadPoolExecutor(8) as pool:
-        nums = list(pool.map(writer, range(8)))
-    assert sorted(set(nums)) == list(range(1, 7)) and nums[:2] == nums[6:]
-    with closing(connect(path)) as d:
-        for recursive in (0, 1):
-            d.execute(f"PRAGMA recursive_triggers={recursive}")
-            with reject():
-                d.execute("INSERT OR REPLACE INTO identifier_counters VALUES('doc',0)")
-            assert (
-                one(d, "SELECT high_water FROM identifier_counters WHERE kind='doc'")
-                == 6
-            )
-        for q in [
-            "UPDATE project SET short_code='new'",
-            "UPDATE identifier_counters SET high_water=0 WHERE kind='doc'",
-            "DELETE FROM identifier_counters",
-            "UPDATE manuscripts SET serial=777 WHERE id='m0'",
-        ]:
-            with reject():
-                d.execute(q)
-        with reject():
-            d.execute(
-                "INSERT INTO manuscripts(id,serial,title_json,created_at,updated_at) SELECT 'dup',serial,title_json,created_at,updated_at FROM manuscripts WHERE id='m0'"
-            )
-        with reject(ValueError), txn(d):
-            d.execute("DELETE FROM manuscripts")
-            with reject():
-                d.execute("UPDATE project SET short_code='new'")
-            raise ValueError("rollback simulated purge")
-        with reject(ValueError):
-            issue(d, "m0", "img")
-        with reject(ValueError):
-            issue(d, "bad", fail=True)
-        assert one(d, "SELECT count(*) FROM manuscripts") == 6
-        assert issue(d, "a", "img") == 1 and issue(d, "b", "img") == 2
-        assert one(d, "SELECT count(DISTINCT file_id) FROM project_assets") == 1
-        with reject():
-            d.execute("UPDATE project_assets SET serial=1 WHERE id='b'")
-        with reject():
-            d.execute("UPDATE project_assets SET number_kind='res' WHERE id='b'")
-        with reject():
-            d.execute(
-                "INSERT INTO project_assets(id,number_kind,serial,file_id,display_name,created_at,updated_at) SELECT 'dup',number_kind,serial,file_id,display_name,created_at,updated_at FROM project_assets WHERE id='b'"
-            )
-        for sql, n, msg in [(doc_sql, 7, "doc"), (asset_sql, 3, "asset")]:
-            try:
-                d.execute(sql, (n,))
-            except sqlite3.IntegrityError as e:
-                assert str(e) == msg + " serial exceeds counter"
-            else:
-                raise AssertionError("over-limit number accepted")
-        # The allocated doc counter must not cover an out-of-range image serial.
-        assert (
-            one(d, "SELECT high_water FROM identifier_counters WHERE kind='img'") == 2
+        d.executemany(
+            "INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at) VALUES(?,'file',?,'t','t')",
+            [('a', 'one.png'), ('b', 'two.png')],
         )
-        assert issue(d, "retired") == 7
-        d.execute("DELETE FROM manuscripts WHERE id='retired'")
-        assert issue(d, "next") == 8
-        snapshot = d.execute("SELECT * FROM manuscripts WHERE id='next'").fetchone()
-        d.execute("DELETE FROM manuscripts WHERE id='next'")
-        d.execute(
-            "INSERT INTO manuscripts VALUES(" + ",".join("?" * len(snapshot)) + ")",
-            snapshot,
-        )
-        assert (
-            issue(d, "next") == 8
-            and one(d, "SELECT serial FROM manuscripts WHERE id='next'") == 8
-        )
-        d.execute("UPDATE identifier_counters SET high_water=9999 WHERE kind='doc'")
-        assert issue(d, "limit") == 10000
-        d.execute(
-            "UPDATE identifier_counters SET high_water=9007199254740991 WHERE kind='res'"
-        )
-        with reject(OverflowError):
-            issue(d, "overflow", "res")
-        d.execute(
-            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','other','asset','src','P_img_0001')"
-        )
-        d.execute(
-            "INSERT INTO identifier_origins VALUES('b',NULL,'derived','p','asset','a','P_img_0001')"
-        )
-        for sql in [
-            "INSERT INTO identifier_origins VALUES('a',NULL,'derived','p','asset','a','P_img_0001')",
-            "INSERT INTO identifier_origins VALUES(NULL,'next','derived','p','manuscript','next','P_doc_0008')",
-            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','p','asset','b','P_img_0002')",
-            "INSERT INTO identifier_origins VALUES('a',NULL,'derived','other','asset','x','Q_img_0001')",
-            "UPDATE identifier_origins SET source_object_id='b' WHERE asset_id='b'",
-        ]:
-            with reject():
-                d.execute(sql)
-        print(
-            "B missing/over-limit counters, derived/imported and self-reference guards OK"
-        )
-        print("B concurrent/retry, rollback, shared bytes, purge, replay, bounds OK")
         d.executemany(
             "INSERT INTO project_folders VALUES(?,?,?,1)",
             [("x", None, "X"), ("y", "x", "Y"), ("z", None, "Z")],
@@ -410,29 +247,14 @@ def test(root):
                 not d.execute("PRAGMA foreign_key_check").fetchall()
                 and one(d, "PRAGMA integrity_check") == "ok"
             )
-            assert (
-                one(d, "SELECT serial FROM manuscripts WHERE folder_id='y'") == nums[0]
-            )
-            assert (
-                one(
-                    d, "SELECT source_number FROM identifier_origins WHERE asset_id='a'"
-                )
-                == "P_img_0001"
-            )
+            assert one(d, "SELECT id FROM manuscripts WHERE folder_id='y'") == "m0"
             move(d, [("project_assets", "b", 1)], "y", op="place-b")
             assert (
                 one(d, "SELECT location_revision FROM project_assets WHERE id='b'") == 2
             )
-            assert (
-                one(
-                    d,
-                    "SELECT source_object_id FROM identifier_origins WHERE asset_id='b'",
-                )
-                == "a"
-            )
-            assert issue(d, "limit") == 10000 and issue(d, "after") == 10001
+            assert one(d, "SELECT count(*) FROM project_assets WHERE file_id='file'") == 2
             assert hashlib.sha256(payload.read_bytes()).hexdigest() == sha
-    print("BC reopen + SQLite backup readback OK")
+    print("C reopen + SQLite backup readback OK")
     with closing(connect(":memory:")) as d:
         d.executescript(base + c)
         d.executemany(

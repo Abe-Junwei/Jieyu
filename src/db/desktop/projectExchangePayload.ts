@@ -1,4 +1,3 @@
-import { checkIdentifierInput } from './projectIdentifiers';
 import { PAYLOAD_VALIDATION_SQL } from './projectPayloadValidation';
 import { checkPeoplePayload } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
@@ -48,7 +47,6 @@ export function insertProjectPayload(
     throw new Error('desktop package table set is incomplete');
   checkPeoplePayload(tables, files);
   const order = insertOrder(db, Object.keys(tables));
-  const hasNumbers = known.has('identifier_counters');
   const project = tables.project?.[0];
   const revision = project?.form_revision;
   if (
@@ -93,7 +91,6 @@ export function insertProjectPayload(
             ))
         )
           throw Error('invalid bridge payload');
-        if (hasNumbers) checkIdentifierInput(name, row);
         const numberColumns = CATALOG_NUMBERS[name];
         if (
           numberColumns !== undefined &&
@@ -163,12 +160,7 @@ export function insertProjectPayload(
 }
 
 // Trigger checks that read another table, not visible through foreign keys.
-const TRIGGER_DEPENDENCIES: Record<string, string[]> = {
-  unit_texts: ['layer_links'],
-  manuscripts: ['identifier_counters'],
-  project_assets: ['identifier_counters'],
-  identifier_origins: ['project'],
-};
+const TRIGGER_DEPENDENCIES: Record<string, string[]> = { unit_texts: ['layer_links'] };
 
 function insertOrder(db: SqliteDatabase, names: string[]): string[] {
   const pending = new Map<string, Set<string>>();

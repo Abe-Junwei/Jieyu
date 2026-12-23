@@ -147,7 +147,6 @@ type EditMethod =
   | 'units.moveUnit'
   | 'units.delete'
   | 'units.deleteMany'
-  | 'project.updateShortCode'
   | 'project.metadata.update'
   | 'manuscripts.metadata.update'
   | 'exchange.importFile'
@@ -267,7 +266,6 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.moveUnit': 'moveUnit',
   'units.delete': 'delete',
   'units.deleteMany': 'deleteMany',
-  'project.updateShortCode': 'projectShortCode',
   'project.metadata.update': 'projectMetadata',
   'manuscripts.metadata.update': 'manuscriptMetadata',
   'exchange.importFile': 'annotationImport',
@@ -354,7 +352,15 @@ export function createDesktopClient(
         sessionId,
         method,
         { ...request, operationId },
-        () => submitEdit(sessionId, method, request, operationId),
+        (ticket) =>
+          submitEdit(
+            sessionId,
+            method,
+            method === 'exchange.importFile' && ticket
+              ? { ...request, importFingerprint: ticket.fingerprint }
+              : request,
+            operationId,
+          ),
         EDIT_OUTCOME_UNKNOWN,
       );
     }
@@ -587,11 +593,6 @@ export function createDesktopClient(
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'manuscripts.metadata.get', { id }),
-    updateProjectShortCode: (
-      sessionId: string,
-      input: Omit<import('./projectMetadata').ShortCodeUpdate, 'operationId'>,
-      operationId?: string,
-    ) => receipted(sessionId, 'project.updateShortCode', { ...input }, operationId),
     updateProjectMetadata: (
       sessionId: string,
       input: Omit<MetadataUpdate, 'operationId'>,

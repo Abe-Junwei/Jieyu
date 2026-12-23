@@ -1,12 +1,9 @@
-import { assertIdentifierIntegrity, hasIdentifierLedger } from './projectIdentifiers';
-import { readAssetSensitivity } from './projectAssetSensitivity';
 import { assertConversionIntegrity } from './conversionSource';
 import {
   analysisGraphFingerprint,
   type AnalysisGraphPayload,
 } from '../../annotation/analysisGraphDomain';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
-import { readAssetSnapshot } from './projectAssets';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
@@ -171,6 +168,7 @@ export function exportDesktopJym(
         ...(tables.lexemes ?? []),
       ]),
       videoProxies,
+      purpose,
     );
   });
 }
@@ -244,7 +242,6 @@ function removeSpeakerFields(fields: Row): boolean {
 
 // A video manuscript package carries its annotations and the catalog rows they need.
 const VIDEO_MANUSCRIPT_TABLES = new Set([
-  'identifier_counters',
   'project',
   'project_languages',
   'media',
@@ -369,8 +366,6 @@ export function videoExchangeReviewKey(db: SqliteDatabase, manuscriptId: string)
   return createHash('sha256')
     .update(
       JSON.stringify([
-        tables.project?.[0]?.short_code,
-        tables.identifier_counters,
         tables.manuscripts,
         tables.project_assets,
         tables.units,
@@ -430,7 +425,7 @@ export function exportDesktopVideoManuscript(
 export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: string): boolean {
   try {
     const parsed = readPackage(bytes);
-    if (parsed.kind !== 'jym' || parsed.selected) return false;
+    if (parsed.kind !== 'jym' || parsed.selected || parsed.purpose === 'exchange') return false;
     if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
       return false;
     assertCurrentProjectPayload(parsed.tables, parsed);
@@ -483,6 +478,7 @@ function installPackage(
   if (
     backup &&
     (parsed.selected ||
+      parsed.purpose === 'exchange' ||
       (backup.expectedProjectId !== undefined &&
         parsed.tables.project?.[0]?.id !== backup.expectedProjectId))
   )
@@ -536,17 +532,9 @@ function installPackage(
 }
 
 // Ordinary packages carry current records. Old edit results can still contain retired identities.
-// Text origin is derived from creation receipts. Asset snapshots also need scope checks in keepRow.
-const EXCHANGE_ASSET_RECEIPTS = new Set([
-  'assets.import',
-  'assets.link',
-  'assets.unlink',
-  'assets.patch',
-]);
-
-function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Row[] {
+// Keep only redacted text origins and pending cleanup, never local import results.
+function exchangeReceipts(tables: Record<string, Row[]>): Row[] {
   const manuscripts = new Set(tables.manuscripts?.map((row) => row.id));
-  const assets = new Map<string, string>();
   const retained: Row[] = [];
   for (const row of tables.edit_receipts ?? []) {
     // A retained file with unresolved cleanup requires the matching purge receipt on reopen.
@@ -567,21 +555,7 @@ function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Ro
         digest: '0'.repeat(64),
         result_json: row.kind === 'createText' ? 'null' : '{"mode":"text"}',
       });
-      continue;
     }
-    if (
-      tables.identifier_counters ||
-      typeof row.kind !== 'string' ||
-      !EXCHANGE_ASSET_RECEIPTS.has(row.kind)
-    )
-      continue;
-    const result: unknown = JSON.parse(String(row.result_json));
-    if (!isRecord(result) || !isRecord(result.asset) || typeof result.asset.id !== 'string')
-      continue;
-    const id = result.asset.id;
-    if (!assets.has(id)) assets.set(id, JSON.stringify(readAssetSnapshot(db, id)));
-    // A scoped asset can outlive its original description, capture data or link notes.
-    if (assets.get(id) === row.result_json) retained.push(row);
   }
   return retained;
 }
@@ -590,7 +564,6 @@ function snapshot(
   db: SqliteDatabase,
   purpose: 'exchange' | 'backup' | 'video' = 'exchange',
 ): Record<string, Row[]> {
-  if (hasIdentifierLedger(db)) assertIdentifierIntegrity(db);
   assertProjectAssetIntegrity(db);
   assertPeopleIntegrity(db);
   assertConversionIntegrity(db);
@@ -600,43 +573,7 @@ function snapshot(
     tables[name] =
       name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
   }
-  if (purpose === 'exchange') {
-    tables.edit_receipts = exchangeReceipts(db, tables);
-    if (tables.identifier_origins) {
-      // No authority to disclose external, missing, retired or protected originals.
-      const sensitive = readAssetSensitivity(db);
-      const assets = new Set(
-        tables
-          .project_assets!.filter(
-            (row) => row.deleted_at === null && !sensitive.has(String(row.id)),
-          )
-          .map((row) => row.id),
-      );
-      const restrictedAlignments = new Set(
-        tables
-          .manuscript_source_alignments!.filter(
-            (row) => row.original_asset_id !== null && !assets.has(row.original_asset_id),
-          )
-          .map((row) => row.manuscript_id),
-      );
-      const manuscripts = new Set(
-        tables
-          .manuscripts!.filter(
-            (row) =>
-              row.deleted_at === null &&
-              !restrictedAlignments.has(row.id) &&
-              (row.asset_id === null || assets.has(row.asset_id)),
-          )
-          .map((row) => row.id),
-      );
-      tables.identifier_origins = tables.identifier_origins.filter(
-        (row) =>
-          row.relation === 'derived' &&
-          (row.asset_id === null ? manuscripts.has(row.manuscript_id) : assets.has(row.asset_id)) &&
-          (row.source_domain === 'asset' ? assets : manuscripts).has(row.source_object_id),
-      );
-    }
-  }
+  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(tables);
   if (purpose !== 'backup') {
     for (const row of tables.manuscripts!)
       Object.assign(row, { direct_text: 0, cloud_processing: 'unknown' });
@@ -725,36 +662,17 @@ function filterManuscripts(
 }
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
-  if (name === 'identifier_counters') return true;
-  if (name === 'identifier_origins')
-    return (
-      (row.asset_id === null
-        ? scope.wanted.has(String(row.manuscript_id))
-        : scope.assetIds.has(String(row.asset_id))) &&
-      (row.source_domain === 'asset' ? scope.assetIds : scope.wanted).has(
-        String(row.source_object_id),
-      )
-    );
   if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
   if (name === 'fieldwork_metadata') return scope.assetIds.has(String(row.asset_id));
   if (name === 'fieldwork_asset_languages') return scope.assetIds.has(String(row.asset_id));
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
-  if (name === 'edit_receipts') {
-    if (row.manuscript_id == null || !scope.wanted.has(String(row.manuscript_id))) return false;
-    if (row.kind === 'createText' || row.kind === 'createConfigured') return true;
-    const result: unknown = JSON.parse(String(row.result_json));
+  if (name === 'edit_receipts')
     return (
-      isRecord(result) &&
-      isRecord(result.asset) &&
-      scope.assetIds.has(String(result.asset.id)) &&
-      Array.isArray(result.links) &&
-      result.links.every(
-        (link: unknown) => isRecord(link) && scope.assetLinkIds.has(String(link.id)),
-      )
+      (row.kind === 'createText' || row.kind === 'createConfigured') &&
+      scope.wanted.has(String(row.manuscript_id))
     );
-  }
   if (name === 'manuscripts') return scope.wanted.has(String(row.id));
   if (name === 'media') return scope.mediaIds.has(String(row.id));
   if (name === 'token_lexeme_links') {
@@ -803,6 +721,7 @@ function pack(
   attachments: Map<string, Uint8Array> | null,
   sources: Map<string, Uint8Array> | null,
   videoProxies?: Map<string, Uint8Array>,
+  purpose: 'exchange' | 'backup' = 'exchange',
 ): Uint8Array {
   const kind = media === null ? 'jyt' : 'jym';
   if (media && attachments && sources) {
@@ -822,7 +741,8 @@ function pack(
     payload: 'desktop-sqlite',
     userVersion: DESKTOP_PROJECT_USER_VERSION,
     tables,
-    ...(tables.identifier_counters ? { selection: manuscriptIds !== null } : {}),
+    selection: manuscriptIds !== null,
+    purpose,
   };
   const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
     [MIME_PATH]: [strToU8(kind === 'jyt' ? JYT_MIMETYPE : JYM_MIMETYPE), { level: 0 }],
@@ -844,7 +764,8 @@ function pack(
 
 function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected: unknown) {
   const scoped = ids !== null;
-  if (tables.identifier_counters && selected !== scoped)
+  // Older format-53 packages only carry the manifest selection. Validate both when present.
+  if (selected !== undefined && selected !== scoped)
     throw Error('desktop package selection is invalid');
   if (!scoped) return false;
   if (
@@ -865,6 +786,7 @@ function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected:
 
 function readPackage(bytes: Uint8Array): {
   selected: boolean;
+  purpose: 'exchange' | 'backup' | undefined;
   kind: 'jyt' | 'jym';
   tables: Record<string, Row[]>;
   media: Map<string, Uint8Array>;
@@ -950,6 +872,15 @@ function readPackage(bytes: Uint8Array): {
     tables[name] = rows;
   }
   const selected = checkedSelection(manifest.manuscripts, tables, data.selection);
+  // Older complete format-53 archives lack a purpose. An explicitly scoped archive
+  // or redacted exchange must not be offered as a full daily backup.
+  const purpose = data.purpose;
+  if (
+    purpose !== undefined &&
+    purpose !== 'exchange' &&
+    !(purpose === 'backup' && kind === 'jym' && !selected)
+  )
+    throw Error('desktop package purpose is invalid');
   const { files: videoProxies, recovered } = restoreBackupVideoProxies(
     tables,
     media,
@@ -970,7 +901,7 @@ function readPackage(bytes: Uint8Array): {
     }
     if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
-  return { kind, tables, media, attachments, sources, videoProxies, selected };
+  return { kind, tables, media, attachments, sources, videoProxies, selected, purpose };
 }
 
 function checkAttachmentBytes(rows: Row[], files: Map<string, Uint8Array>): void {

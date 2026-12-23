@@ -89,7 +89,7 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 #### 1d-6 依赖与设计成熟度
 
-**2026-12-23 b 改案，c 仍在设计。** 按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 终止短码和五类稳定编号方案。[旧候选实现处置与命名设计](../specs/desktop-fieldwork-identifiers/design.md)待验证，未批准生产实施。保留 [P0 调查](../specs/desktop-project-file-tree/design.md)及[目录设计](../specs/desktop-fieldwork-folders/design.md)，目录只依赖对象身份。
+**2026-12-23 b 改案，c 仍在设计。** 按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 终止短码和五类稳定编号方案。[旧候选实现处置与命名设计](../specs/desktop-fieldwork-identifiers/design.md)已采用修正稿，首批拆除强制编号，保留资料复用和导入核对。统一名称及可选预设待实施。保留 [P0 调查](../specs/desktop-project-file-tree/design.md)及[目录设计](../specs/desktop-fieldwork-folders/design.md)，目录只依赖对象身份。
 
 **2026-12-21 三批本地收尾。** a2a／f2a、a2b／f2b 已完成八项修复与定向联合复验。见[模型读写、历史和恢复](../specs/desktop-fieldwork-metadata-model/design.md#三批联合复核2026-12-21)和[面板与精稿](../specs/desktop-fieldwork-metadata-panels/tasks.md#联合收尾)。单稿裁剪为 JYT，JYM 验整库交换和备份。[本机补验](../specs/desktop-fieldwork-metadata-panels/design.md#三批本机补验)通过指标与地点、同名方案、系统输入法选词和失效桥回放保护。VoiceOver 按用户选择保留，系统候选窗外观未单验。发布前用同一干净候选复验包内驱动、完整 M1／M2／M8、签名与平台、断网音视频和真实地图服务。未开放新开关、未冻结 50／51、a2c／f2c 后续仅完成前置核查。
 

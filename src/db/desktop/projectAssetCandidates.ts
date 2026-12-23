@@ -1,5 +1,3 @@
-import { originalNumberKind, type AssetNumberKind } from './projectAssetNumber';
-import { hasIdentifierLedger } from './projectIdentifiers';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
@@ -22,7 +20,6 @@ export interface AssetScope {
   folder: string;
 }
 export interface AssetCandidateView {
-  numberKind?: AssetNumberKind;
   candidateId: string;
   filename: string;
   sha256: string;
@@ -102,7 +99,6 @@ function assetKind(mime: string): AssetCandidateView['kind'] {
         : 'other';
 }
 export interface AssetCandidate {
-  previewNumberKind?: AssetNumberKind;
   verifyOriginal(): void;
   scope: AssetScope;
   id: string;
@@ -265,15 +261,12 @@ export function describeAssetCandidate(
   id: string,
 ): AssetCandidateView {
   const value = requireAssetCandidate(scope, id);
-  if (hasIdentifierLedger(db))
-    value.previewNumberKind = originalNumberKind(value.staged.readPath(), value.mimeType);
-  else value.staged.verify();
+  value.staged.verify();
   const duplicates = assetDuplicates(db, value.digest);
   const unavailableProofIds = unavailableForProof(db, scope, value.digest, duplicates);
   const unavailableOriginal =
     duplicates.length === unavailableProofIds.length && existingOriginal(db, value.digest);
   return {
-    ...(value.previewNumberKind !== undefined ? { numberKind: value.previewNumberKind } : {}),
     candidateId: id,
     filename: value.filename,
     sha256: value.digest,

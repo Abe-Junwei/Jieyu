@@ -48,8 +48,6 @@ export class ProjectCreation {
   }
   private input(raw: unknown): ConfiguredProjectInput {
     const input = checkConfiguredProject(raw);
-    // Format 53 cannot persist a confirmed code. Reject before reserving a directory.
-    if (input.shortCode !== undefined) throw Error('numbered project creation is not enabled');
     this.files.locations(input);
     return input;
   }
@@ -133,7 +131,7 @@ export class ProjectCreation {
         return { state: 'unknown' };
       if (!existsEntry(loc.stage)) return { state: 'incomplete' };
       if (assertRegularFile(loc.stage).nlink !== 1) return { state: 'unknown' };
-      const probe = inspectCreationDatabase(loc.stage, this.files.root, record, 'stage');
+      const probe = inspectCreationDatabase(loc.stage, this.files.root, record);
       return probe.state === 'committed'
         ? {
             state: 'staged',

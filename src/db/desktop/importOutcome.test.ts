@@ -2,7 +2,7 @@ import { createManuscript } from './manuscripts';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { callDesktopSession } from './desktopCall';
 import { openProject } from './openProject';
 import { createConfiguredProject } from './projectCreation';
@@ -12,12 +12,6 @@ import {
   requireDesktopSession,
   resetDesktopSessions,
 } from './projectSession';
-
-vi.mock('./schema', async (importOriginal) => {
-  const base = await importOriginal<typeof import('./schema')>();
-  const { identifierSchema } = await import('../../test/identifierSchema');
-  return { ...base, DESKTOP_PROJECT_SCHEMA_SQL: identifierSchema(base.DESKTOP_PROJECT_SCHEMA_SQL) };
-});
 
 const roots: string[] = [];
 afterEach(() => {
@@ -33,7 +27,6 @@ function createArchive(folder: string) {
       projectId: 'p',
       authorizedTarget: folder,
       title: { und: 'Archive' },
-      shortCode: 'MiX4',
       objectLanguages: [{ languageId: 'a' }],
       workingLanguages: [{ languageId: 'b' }],
       newLanguages: ['a', 'b'].map((draftId) => ({
@@ -128,14 +121,15 @@ it('closes the session after a lost reply, checks in another owner without a sec
   expect(results).toEqual([
     {
       ticket: expect.objectContaining({ operationId: 'lost' }),
-      outcome: { status: 'committed', numbers: ['MiX4_res_0001'] },
+      outcome: {
+        status: 'committed',
+        items: [{ kind: 'asset', id: expect.any(String), name: 'private.txt' }],
+      },
     },
   ]);
   const ticket = results[0]!.ticket;
   const { db } = requireDesktopSession(sessionId);
-  expect(db.prepare("SELECT high_water FROM identifier_counters WHERE kind='res'").get()).toEqual({
-    high_water: 1,
-  });
+  expect(db.prepare('SELECT id FROM project_assets').all()).toHaveLength(1);
   const inspect = (value: ImportTicket) =>
     callDesktopSession(
       sessionId,
@@ -145,15 +139,15 @@ it('closes the session after a lost reply, checks in another owner without a sec
       22,
     );
   expect(inspect({ ...ticket, fingerprint: '0'.repeat(64) })).toEqual({ status: 'conflict' });
-  expect(inspect({ ...ticket, operationId: 'missing' })).toEqual({ status: 'pending' });
-  expect(inspect({ ...ticket, projectId: 'other' })).toEqual({ status: 'pending' });
+  expect(inspect({ ...ticket, operationId: 'missing' })).toEqual({ status: 'not-found' });
+  expect(inspect({ ...ticket, projectId: 'other' })).toEqual({ status: 'wrong-library' });
   closeDesktopSession(sessionId);
   const backup = join(f.root, 'copy');
   createArchive(backup);
   copyFileSync(join(f.folder, 'project.sqlite'), join(backup, 'project.sqlite'));
   const copy = openDesktopSession(backup, [backup]);
   expect((await next.reconcilePendingImports(copy.sessionId))[0]?.outcome).toEqual({
-    status: 'pending',
+    status: 'wrong-library',
   });
   closeDesktopSession(copy.sessionId);
   const again = openDesktopSession(f.folder, [f.folder]);
@@ -242,7 +236,12 @@ it.each([false, true])(
     expect(db.prepare('SELECT id FROM project_assets').all()).toEqual([{ id: asset.id }]);
     expect(db.prepare('SELECT id FROM project_asset_links').all()).toHaveLength(redo ? 1 : 0);
     expect((await f.client(22).reconcilePendingImports(sessionId))[0]?.outcome).toEqual(
-      redo ? { status: 'committed', numbers: ['MiX4_res_0001'] } : { status: 'unavailable' },
+      redo
+        ? {
+            status: 'committed',
+            items: [{ kind: 'asset', id: expect.any(String), name: 'private.txt' }],
+          }
+        : { status: 'unavailable' },
     );
   },
 );
@@ -294,10 +293,10 @@ it('checks a reconnect after the candidate expires without registering a new ass
   const next = f.client(22);
   expect((await next.reconcilePendingImports(sessionId))[0]?.outcome).toEqual({
     status: 'committed',
-    numbers: ['MiX4_res_0001'],
+    items: [{ kind: 'asset', id: expect.any(String), name: 'private.txt' }],
   });
   expect(
-    requireDesktopSession(sessionId).db.prepare('SELECT id,serial FROM project_assets').all(),
-  ).toEqual([{ id: asset.id, serial: 1 }]);
+    requireDesktopSession(sessionId).db.prepare('SELECT id FROM project_assets').all(),
+  ).toEqual([{ id: asset.id }]);
   expect(f.writes()).toBe(2);
 });

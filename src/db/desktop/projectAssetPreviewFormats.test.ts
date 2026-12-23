@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { originalNumberKind } from './projectAssetNumber';
 import { previewFormat, readAssetMediaContainer } from './projectAssetVideoFormat';
 
 const hex = (s: string) => Buffer.from(s, 'hex');
@@ -39,19 +38,6 @@ function matroska(...types: number[]) {
     ...tracks,
   ]);
 }
-function ogg(...codecs: string[]) {
-  return Buffer.concat(
-    codecs.map((codec, i) => {
-      const page = Buffer.alloc(28);
-      page.write('OggS');
-      page[5] = 2;
-      page.writeUInt32LE(i + 1, 14);
-      page[26] = 1;
-      page[27] = codec.length;
-      return Buffer.concat([page, Buffer.from(codec, 'latin1')]);
-    }),
-  );
-}
 function asf(...streams: string[]) {
   const header = Buffer.alloc(30);
   hex('3026b2758e66cf11a6d900aa0062ce6c').copy(header);
@@ -74,45 +60,34 @@ const caf = hex(
   '636166660001000064657363000000000000002040e58880000000006c70636d0000000200000002000000010000000100000010',
 );
 
-describe('asset numbering inspects the original independently of preview rights', () => {
+describe('asset preview keeps unsupported media inaccessible', () => {
   it.each([
-    ['silent AVI', avi('vids'), 'vid'],
-    ['audio AVI', avi('auds'), 'aud'],
-    ['mixed AVI', avi('auds', 'vids'), 'vid'],
-    ['silent Matroska', matroska(1), 'vid'],
-    ['mixed Matroska', matroska(2, 1), 'vid'],
-    ['audio Matroska', matroska(2), 'aud'],
-    ['MPEG-1 PS video', hex('000001ba2100010001c33367000001bb0009c333670021ffe0e0e6'), 'vid'],
-    ['MPEG-2 PS video', hex('000001ba4400040004018666cff8000001bb0009c333670021ffe0e0e6'), 'vid'],
-    ['MPEG-1 PS audio', hex('000001ba2100010001800813000001bb00098008130420ffc0c020'), 'aud'],
-    ['Windows Media Audio', asf(sound), 'aud'],
-    ['Windows Media Video', asf(sound, picture), 'vid'],
-    ['Core Audio', caf, 'aud'],
-  ] as const)('classifies %s without enabling preview', (_, bytes, expected) => {
-    expect(originalNumberKind(bytes, 'application/octet-stream')).toBe(expected);
+    ['silent AVI', avi('vids')],
+    ['audio AVI', avi('auds')],
+    ['mixed AVI', avi('auds', 'vids')],
+    ['silent Matroska', matroska(1)],
+    ['mixed Matroska', matroska(2, 1)],
+    ['audio Matroska', matroska(2)],
+    ['MPEG-1 PS video', hex('000001ba2100010001c33367000001bb0009c333670021ffe0e0e6')],
+    ['MPEG-2 PS video', hex('000001ba4400040004018666cff8000001bb0009c333670021ffe0e0e6')],
+    ['MPEG-1 PS audio', hex('000001ba2100010001800813000001bb00098008130420ffc0c020')],
+    ['Windows Media Audio', asf(sound)],
+    ['Windows Media Video', asf(sound, picture)],
+    ['Core Audio', caf],
+  ] as const)('does not enable preview for %s', (_, bytes) => {
     expect(previewFormat(bytes, '')).toEqual({ previewKind: null, mimeType: null });
     expect(readAssetMediaContainer(bytes, '')).toBeNull();
-    expect(originalNumberKind(bytes.subarray(0, -1), 'video/mp4')).toBe('res');
-  });
-  it.each([
-    ['Theora', ogg('\x80theora'), 'vid'],
-    ['Theora after audio', ogg('OpusHead', '\x80theora'), 'vid'],
-    ['Opus', ogg('OpusHead'), 'aud'],
-    ['Vorbis', ogg('\x01vorbis'), 'aud'],
-    ['FLAC', ogg('\x7fFLAC'), 'aud'],
-    ['opaque Ogg', ogg('unknown'), 'res'],
-  ] as const)('uses Ogg stream identification for %s', (_, bytes, expected) => {
-    expect(originalNumberKind(bytes, 'audio/ogg')).toBe(expected);
+    expect(readAssetMediaContainer(bytes.subarray(0, -1), 'video/mp4')).toBeNull();
   });
   it.each([
     ['fake AVI', Buffer.from('RIFF0000AVI vids')],
     ['truncated Ogg', Buffer.from('OggS')],
-    ['embedded codec name', ogg('xOpusHead')],
+    ['embedded codec name', Buffer.from('OggSxOpusHead')],
     ['subtitle Matroska', matroska(17)],
     ['unsupported ASF stream', asf('00'.repeat(16))],
     ['over budget', avi(...Array<string>(90).fill('auds'), 'vids')],
     ['misleading MIME', Buffer.from('not media')],
   ] as const)('leaves %s unresolved', (_, bytes) => {
-    expect(originalNumberKind(bytes, 'video/quicktime')).toBe('res');
+    expect(readAssetMediaContainer(bytes, 'video/quicktime')).toBeNull();
   });
 });

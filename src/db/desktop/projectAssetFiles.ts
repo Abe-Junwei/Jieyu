@@ -247,8 +247,8 @@ export async function stageManagedAsset(
           if (hashAssetFileSync(repair.temp) !== digest)
             throw new Error('media hash does not match');
           repair.recheck();
-          // A fresh attachment keeps the original staging file available for receipt retries.
-          if (rollback && targetRelpath === relpath) {
+          // Registration must never quarantine an existing target. Only explicit repair can replace it.
+          if (rollback) {
             publish(repair, digest, rollback);
             return false;
           }
@@ -262,7 +262,7 @@ export async function stageManagedAsset(
             fs.unlinkSync(repair.target);
             preserved = true;
           }
-          publish(repair, digest, preserved ? undefined : rollback);
+          publish(repair, digest);
           if (targetRelpath === relpath) published = true;
           return preserved;
         } finally {

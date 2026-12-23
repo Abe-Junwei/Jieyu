@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { listDailyBackupDays, restoreDailyBackup, saveDailyProjectBackup } from './dailyBackup';
 import { readExistingProjectIdentity, openProject } from './openProject';
 import { createConfiguredProject } from './projectCreation';
@@ -16,32 +16,10 @@ import {
   importDesktopJym,
   isCurrentDesktopBackup,
 } from './projectExchange';
-import { readNumberState } from './projectIdentifiers';
-
-// Only the test schema changes. Run the actual archive writer, validator, installer and opener.
-vi.mock('./schema', async (importOriginal) => {
-  const base = await importOriginal<typeof import('./schema')>();
-  const { identifierSchema } = await import('../../test/identifierSchema');
-  return { ...base, DESKTOP_PROJECT_SCHEMA_SQL: identifierSchema(base.DESKTOP_PROJECT_SCHEMA_SQL) };
-});
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-const counters = [
-  ['aud', 128],
-  ['doc', 12],
-  ['img', 18],
-  ['res', 0],
-  ['vid', 4],
-] as const;
-const origin = {
-  relation: 'imported',
-  source_project_id: 'private-project',
-  source_domain: 'asset',
-  source_object_id: 'private-record',
-  source_number: 'FoO_aud_0009',
-};
 function audio(folder: string, name: string) {
   const bytes = Buffer.from('RIFF0000WAVEfmt ' + name);
   const relpath = 'media/' + name + '.wav';
@@ -50,7 +28,7 @@ function audio(folder: string, name: string) {
   return { relpath, sha256: assetBytesHash(bytes), duration: 2 };
 }
 function fixture(projectId = 'p') {
-  const root = mkdtempSync(join(tmpdir(), 'jieyu-numbered-backup-'));
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-archive-backup-'));
   roots.push(root);
   const folder = join(root, 'original'),
     backupDir = join(root, 'backups');
@@ -62,7 +40,6 @@ function fixture(projectId = 'p') {
       projectId,
       authorizedTarget: folder,
       title: { und: 'Archive' },
-      shortCode: 'MiX4',
       objectLanguages: [{ languageId: 'a' }],
       workingLanguages: [{ languageId: 'b' }],
       newLanguages: ['a', 'b'].map((draftId) => ({
@@ -74,18 +51,7 @@ function fixture(projectId = 'p') {
     const { id } = db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
       id: string;
     };
-    db.prepare(
-      'INSERT INTO identifier_origins (asset_id,relation,source_project_id,source_domain,source_object_id,source_number) VALUES (?,?,?,?,?,?)',
-    ).run(
-      id,
-      origin.relation,
-      origin.source_project_id,
-      origin.source_domain,
-      origin.source_object_id,
-      origin.source_number,
-    );
-    for (const [kind, value] of counters)
-      db.prepare('UPDATE identifier_counters SET high_water=? WHERE kind=?').run(value, kind);
+    db.prepare("UPDATE project_assets SET display_name='current.wav' WHERE id=?").run(id);
     const file = saveDailyProjectBackup({ db, folder, backupDir, now: new Date(2026, 11, 23, 12) });
     const backup = readFileSync(file);
     const exchange = exportDesktopJym(db, folder);
@@ -94,7 +60,7 @@ function fixture(projectId = 'p') {
     project.close();
   }
 }
-it('restores private origins only from daily backup and continues both archives above retired numbers', () => {
+it('keeps current names and identities through backup and exchange and edit after install', () => {
   const { root, folder, backupDir, backup, exchange, id, media } = fixture();
   expect(listDailyBackupDays(backupDir, 'p')).toEqual(['2026-12-23']);
   expect(isCurrentDesktopBackup(backup, 'p')).toBe(true);
@@ -104,8 +70,12 @@ it('restores private origins only from daily backup and continues both archives 
   ] as const) {
     const destination = join(root, purpose);
     const data = strFromU8(unzipSync(bytes)['data/project.json']!);
-    for (const secret of ['private-project', 'private-record', 'FoO_aud_0009'])
-      expect(data.includes(secret)).toBe(purpose === 'daily');
+    expect(JSON.parse(data).selection).toBe(false);
+    expect(
+      JSON.parse(data).tables.edit_receipts.some(
+        (row: { operation_id: string }) => row.operation_id === 'create',
+      ),
+    ).toBe(purpose === 'daily');
     if (purpose === 'daily')
       restoreDailyBackup({ backupDir, day: '2026-12-23', destination, expectedProjectId: 'p' });
     else importDesktopJym(destination, bytes);
@@ -113,16 +83,9 @@ it('restores private origins only from daily backup and continues both archives 
     const restored = openProject(destination);
     try {
       const db = restored.db;
-      expect(readNumberState(db)).toEqual({ shortCode: 'MiX4', locked: true });
-      expect(db.prepare('SELECT * FROM identifier_counters ORDER BY kind').all()).toEqual(
-        counters.map(([kind, high_water]) => ({ kind, high_water })),
-      );
-      expect(db.prepare('SELECT * FROM identifier_origins').all()).toEqual(
-        purpose === 'daily' ? [{ ...origin, asset_id: id, manuscript_id: null }] : [],
-      );
-      expect(db.prepare('SELECT id,media_id,number_kind,serial FROM project_assets').all()).toEqual(
-        [{ id, media_id: media.id, number_kind: 'aud', serial: 1 }],
-      );
+      expect(db.prepare('SELECT id,media_id,display_name FROM project_assets').all()).toEqual([
+        { id, media_id: media.id, display_name: 'current.wav' },
+      ]);
       expect(readFileSync(join(destination, media.relpath))).toEqual(
         readFileSync(join(folder, media.relpath)),
       );
@@ -132,36 +95,26 @@ it('restores private origins only from daily backup and continues both archives 
     }
     const again = openProject(destination);
     try {
+      expect(again.db.prepare('SELECT id FROM project_assets').all()).toHaveLength(2);
       expect(
-        again.db
-          .prepare("SELECT serial FROM project_assets WHERE number_kind='aud' ORDER BY serial")
-          .all(),
-      ).toEqual([{ serial: 1 }, { serial: 129 }]);
-      expect(
-        again.db.prepare("SELECT high_water FROM identifier_counters WHERE kind='aud'").get(),
-      ).toEqual({ high_water: 129 });
+        again.db.prepare('SELECT display_name FROM project_assets WHERE id=?').get(id),
+      ).toEqual({ display_name: 'current.wav' });
     } finally {
       again.close();
     }
   }
 });
-it('rejects malformed numbered packages before writing media or replacing an unreadable daily archive', () => {
+it('rejects malformed packages before writing media or replacing an unreadable daily archive', () => {
   const { root, folder, backupDir, file, backup } = fixture();
   const packed = unzipSync(backup);
   const original = strFromU8(packed['data/project.json']!);
-  for (const mode of ['missing', 'low', 'coercion', 'overflow', 'origin']) {
-    const { tables } = JSON.parse(original) as {
-      tables: {
-        identifier_counters: { kind: string; high_water: unknown }[];
-        identifier_origins: { source_number: string }[];
-      };
-    };
-    const rows = tables.identifier_counters;
-    if (mode === 'missing') tables.identifier_counters = rows.filter((r) => r.kind !== 'res');
-    else if (mode === 'origin') tables.identifier_origins[0]!.source_number = 'invalid';
-    else
-      rows.find((r) => r.kind === 'aud')!.high_water =
-        mode === 'low' ? 0 : mode === 'coercion' ? '128' : Number.MAX_SAFE_INTEGER + 1;
+  for (const mode of ['missing', 'dangling', 'column', 'title', 'duplicate']) {
+    const { tables } = JSON.parse(original);
+    if (mode === 'missing') delete tables.project_assets;
+    if (mode === 'dangling') tables.project_assets[0].media_id = 'unknown';
+    if (mode === 'column') tables.project_assets[0].extra = 'unsupported';
+    if (mode === 'title') tables.project[0].title_json = '{}';
+    if (mode === 'duplicate') tables.project_assets.push(tables.project_assets[0]);
     const damaged = zipSync({
       ...packed,
       'data/project.json': strToU8(JSON.stringify({ ...JSON.parse(original), tables })),
@@ -194,32 +147,11 @@ it('rejects malformed numbered packages before writing media or replacing an unr
   }
 });
 
-it('round-trips a full JYT and filters derived origins if either side shares bytes with a restricted attachment', () => {
+it('keeps sensitivity and distinct asset IDs sharing the same bytes in a metadata-only JYT', () => {
   const { root, folder, media, id } = fixture();
   const source = openProject(folder);
-  const { db } = source;
   try {
-    const ids = ['second', 'third'].map((name) => {
-      const value = source.media.create(audio(folder, name));
-      return (
-        db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(value.id) as { id: string }
-      ).id;
-    });
-    const second = ids[0]!,
-      third = ids[1]!;
-    const insert = db.prepare(
-      "INSERT INTO identifier_origins(asset_id,relation,source_project_id,source_domain,source_object_id,source_number) VALUES(?,'derived','p','asset',?,?)",
-    );
-    insert.run(second, id, 'MiX4_aud_0001');
-    insert.run(id, third, 'MiX4_aud_0130');
-    insert.run(second, third, 'MiX4_aud_0130');
-    const rows = (archive: Uint8Array) => {
-      const body = JSON.parse(strFromU8(unzipSync(archive)['data/project.json']!)) as {
-        tables: { identifier_origins: unknown[] };
-      };
-      return body.tables.identifier_origins;
-    };
-    expect(rows(exportDesktopJyt(db))).toHaveLength(3);
+    const { db } = source;
     const { fileId } = storeAttachmentFile(db, folder, {
       bytes: readFileSync(join(folder, media.relpath)),
       kind: 'audio',
@@ -230,40 +162,18 @@ it('round-trips a full JYT and filters derived origins if either side shares byt
       registerProjectAsset(db, { kind: 'attachment', id: fileId }, 'Restricted alias'),
     )();
     db.prepare("INSERT INTO asset_sensitivity VALUES(?,'identity')").run(alias);
-    const safe = {
-      asset_id: second,
-      manuscript_id: null,
-      relation: 'derived',
-      source_project_id: 'p',
-      source_domain: 'asset',
-      source_object_id: third,
-      source_number: 'MiX4_aud_0130',
-    };
     const jyt = exportDesktopJyt(db);
-    expect(rows(jyt)).toEqual([safe]);
-    expect(rows(exportDesktopJym(db, folder))).toEqual([safe]);
-    expect(rows(exportDesktopJym(db, folder, 'backup'))).toHaveLength(4);
     const destination = join(root, 'metadata');
     importDesktopJyt(destination, jyt);
     expect(readExistingProjectIdentity(destination)).toBe('p');
     expect(existsSync(join(destination, media.relpath))).toBe(false);
     const restored = openProject(destination);
     try {
-      expect(readNumberState(restored.db)).toEqual({ shortCode: 'MiX4', locked: true });
-      expect(restored.db.prepare('SELECT * FROM identifier_origins').all()).toEqual([safe]);
-      expect(restored.db.prepare('SELECT * FROM identifier_counters ORDER BY kind').all()).toEqual(
-        counters.map(([kind, value]) => ({ kind, high_water: kind === 'aud' ? 131 : value })),
-      );
-      expect(
-        restored.db
-          .prepare('SELECT id,number_kind,serial FROM project_assets ORDER BY serial')
-          .all(),
-      ).toEqual(
-        [id, second, third, alias].map((asset, index) => ({
-          id: asset,
-          number_kind: 'aud',
-          serial: [1, 129, 130, 131][index],
-        })),
+      expect(restored.db.prepare('SELECT asset_id FROM asset_sensitivity').get()).toEqual({
+        asset_id: alias,
+      });
+      expect(restored.db.prepare('SELECT id FROM project_assets').all()).toEqual(
+        expect.arrayContaining([{ id }, { id: alias }]),
       );
     } finally {
       restored.close();
@@ -289,4 +199,35 @@ it('does not overwrite or prune a valid daily package from a different project',
   } finally {
     project.close();
   }
+});
+
+it('opens a complete format 53 backup without the optional selection flag', () => {
+  const { backup, root, id } = fixture();
+  const files = unzipSync(backup),
+    key = 'data/project.json';
+  const data = JSON.parse(strFromU8(files[key]!));
+  delete data.selection;
+  delete data.purpose;
+  const legacy = zipSync({ ...files, [key]: strToU8(JSON.stringify(data)) });
+  expect(isCurrentDesktopBackup(legacy, 'p')).toBe(true);
+  const folder = join(root, 'legacy');
+  importDesktopJym(folder, legacy, { expectedProjectId: 'p' });
+  const project = openProject(folder);
+  try {
+    expect(project.db.prepare('SELECT id FROM project_assets').get()).toEqual({ id });
+  } finally {
+    project.close();
+  }
+});
+
+it('refuses a redacted ordinary exchange in a daily backup slot', () => {
+  const { exchange, root, backupDir, file } = fixture();
+  expect(isCurrentDesktopBackup(exchange, 'p')).toBe(false);
+  writeFileSync(file, exchange);
+  expect(listDailyBackupDays(backupDir, 'p')).toEqual([]);
+  const destination = join(root, 'refused');
+  expect(() => importDesktopJym(destination, exchange, { expectedProjectId: 'p' })).toThrow(
+    /backup/,
+  );
+  expect(existsSync(destination)).toBe(false);
 });

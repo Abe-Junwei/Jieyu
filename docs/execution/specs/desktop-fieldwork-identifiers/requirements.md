@@ -35,4 +35,4 @@ source_of_truth: desktop-fieldwork-identifiers-spec
 
 ## 开工条件
 
-[设计](./design.md)与[任务](./tasks.md)仍待技术验证。先审持久化、交换、回执及失败合同，核准 Pixso 和非草案 UI 对照后再实施。旧方案批准与测试不能代替新方案验收。
+[设计](./design.md)与[任务](./tasks.md)已完成开工复审，修正后的 Pixso 精稿已采用。首批仅拆除旧编号并保留复用与核对能力。预设持久化及桌面交互仍待实施与验收。旧方案批准与测试不能代替新方案验收。

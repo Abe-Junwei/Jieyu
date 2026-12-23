@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import {
   grantExchangePath,
   previewExchangePath,
@@ -18,12 +18,6 @@ import {
 } from './projectSession';
 import { historyState } from './sessionHistory';
 
-vi.mock('./schema', async (importOriginal) => {
-  const base = await importOriginal<typeof import('./schema')>();
-  const { identifierSchema } = await import('../../test/identifierSchema');
-  return { ...base, DESKTOP_PROJECT_SCHEMA_SQL: identifierSchema(base.DESKTOP_PROJECT_SCHEMA_SQL) };
-});
-
 const roots: string[] = [];
 afterEach(() => {
   resetExchangePathGrants();
@@ -39,7 +33,6 @@ function createArchive(folder: string) {
       projectId: 'p',
       authorizedTarget: folder,
       title: { und: 'Archive' },
-      shortCode: 'MiX4',
       objectLanguages: [{ languageId: 'a' }],
       workingLanguages: [{ languageId: 'b' }],
       newLanguages: ['a', 'b'].map((draftId) => ({
@@ -114,21 +107,23 @@ function setup() {
     throw Error('lost import reply');
   }).toThrow('lost import reply');
   expect(() => previewExchangePath(sessionId, args.grantId, 'import')).toThrow('not granted');
-  // Picking the same file again does not reproduce the old request identity.
+  // Grant identity does not participate in the ticket. A changed companion does.
+  expect(JSON.stringify(otherTicket)).toBe(serialized);
+  writeFileSync(join(root, 'test.wav'), 'RIFF0000WAVEfmt other-audio');
+  expect(() => prepare(otherGrant)).toThrow('import source changed');
+  const changed = prepare(grantExchangePath(sessionId, file, 'import'));
   expect(
     callDesktopSession(
       sessionId,
       'imports.reconcile',
-      { action: 'inspect', ticket: otherTicket },
+      { action: 'inspect', ticket: changed },
       undefined,
       11,
     ),
   ).toEqual({ status: 'conflict' });
   expect(previewExchangePath(sessionId, otherGrant, 'import')).toBe(file);
   const { db } = requireDesktopSession(sessionId);
-  expect(db.prepare('SELECT serial FROM manuscripts WHERE deleted_at IS NULL').all()).toEqual([
-    { serial: 1 },
-  ]);
+  expect(db.prepare('SELECT id FROM manuscripts WHERE deleted_at IS NULL').all()).toHaveLength(1);
   return { sessionId, folder, grantId: args.grantId, serialized };
 }
 
@@ -171,17 +166,125 @@ it.each([false, true])(
     const outcome = inspect();
     if (undone) expect(outcome).toEqual({ status: 'unavailable' });
     else {
-      const numbers = ['MiX4_doc_0001', 'MiX4_res_0001', 'MiX4_aud_0001'];
-      expect(outcome).toEqual({ status: 'committed', numbers: expect.arrayContaining(numbers) });
-      expect((outcome as { numbers: string[] }).numbers).toHaveLength(numbers.length);
+      const items = db
+        .prepare(
+          `SELECT 'manuscript' AS kind,id,json_extract(title_json,'$.und') AS name FROM manuscripts UNION ALL SELECT 'asset',id,display_name FROM project_assets`,
+        )
+        .all();
+      expect(items).toHaveLength(3);
+      expect(outcome).toEqual({ status: 'committed', items: expect.arrayContaining(items) });
+      expect((outcome as { items: unknown[] }).items).toHaveLength(3);
     }
     expect(inspect()).toEqual(outcome);
     expect(db.prepare('SELECT total_changes()').get()).toEqual(before);
-    expect(db.prepare('SELECT serial FROM manuscripts WHERE deleted_at IS NULL').all()).toEqual(
-      undone ? [] : [{ serial: 1 }],
-    );
-    expect(db.prepare("SELECT high_water FROM identifier_counters WHERE kind='doc'").get()).toEqual(
-      { high_water: 1 },
+    expect(db.prepare('SELECT id FROM manuscripts WHERE deleted_at IS NULL').all()).toHaveLength(
+      undone ? 0 : 1,
     );
   },
 );
+
+function liftSetup() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-lift-outcome-')));
+  roots.push(root);
+  const folder = join(root, 'project');
+  createArchive(folder);
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const file = join(root, 'words.lift');
+  const xml =
+    '<lift version="0.13"><entry id="e1"><lexical-unit><form lang="und"><text>word</text></form></lexical-unit><sense id="s1"><definition><form lang="und"><text>meaning</text></form></definition></sense></entry></lift>';
+  writeFileSync(file, xml);
+  const args = (operationId: string) => ({
+    grantId: grantExchangePath(sessionId, file, 'import'),
+    operationId,
+  });
+  const method = 'exchange.importFile';
+  const prepare = (a: ReturnType<typeof args>) =>
+    callDesktopSession(
+      sessionId,
+      'imports.reconcile',
+      { action: 'prepare', method, args: a },
+      undefined,
+      11,
+    ) as import('./importOutcome').ImportTicket;
+  const inspect = (ticket: ReturnType<typeof prepare>) =>
+    callDesktopSession(
+      sessionId,
+      'imports.reconcile',
+      { action: 'inspect', ticket },
+      undefined,
+      11,
+    );
+  const save = (a: ReturnType<typeof args>, importFingerprint?: string) =>
+    callDesktopSession(
+      sessionId,
+      method,
+      { ...a, ...(importFingerprint !== undefined ? { importFingerprint } : {}) },
+      undefined,
+      11,
+    );
+  const { db } = requireDesktopSession(sessionId);
+  return { root, file, xml, sessionId, args, prepare, inspect, save, db };
+}
+it('tracks the actual LIFT entry when its source is reused, including undo and redo', () => {
+  const { sessionId, args, prepare, inspect, save } = liftSetup();
+  save(args('first'));
+  const a = args('next'),
+    ticket = prepare(a);
+  expect(inspect(ticket)).toEqual({ status: 'pending' });
+  const result = save(a, ticket.fingerprint);
+  expect(result).toEqual({ written: 1, unprojected: [] });
+  expect(save(a, ticket.fingerprint)).toEqual(result);
+  expect(save(a)).toEqual(result);
+  expect(
+    callDesktopSession(
+      sessionId,
+      'units.inspectEdit',
+      {
+        operationId: a.operationId,
+        kind: 'annotationImport',
+        payload: { grantId: a.grantId, importFingerprint: ticket.fingerprint },
+      },
+      undefined,
+      11,
+    ),
+  ).toEqual({ status: 'committed', result });
+  const committed = {
+    status: 'committed',
+    items: [{ kind: 'lexeme', name: 'word', id: expect.any(String) }],
+  };
+  expect(inspect(ticket)).toEqual(committed);
+  const scopeId = 'project/p';
+  for (const direction of ['undo', 'redo'] as const) {
+    const h = historyState(sessionId, scopeId);
+    callDesktopSession(
+      sessionId,
+      'history.' + direction,
+      {
+        scopeId,
+        frameId: h[direction].at(-1)!.frameId,
+        revisions: { [scopeId]: h.revision },
+        operationId: direction,
+      },
+      undefined,
+      11,
+    );
+    expect(inspect(ticket)).toEqual(direction === 'undo' ? { status: 'unavailable' } : committed);
+  }
+});
+it('does not authorize changed LIFT sidecars after pending observations expire', () => {
+  const { root, file, xml, db, args, prepare, save, inspect } = liftSetup();
+  writeFileSync(file, xml.replace('<definition>', '<illustration href="photo.png"/><definition>'));
+  writeFileSync(join(root, 'photo.png'), 'initial');
+  const a = args('first'),
+    ticket = prepare(a);
+  for (let i = 0; i < 513; i++) prepare({ ...a, operationId: String(i) });
+  expect(inspect(ticket)).toEqual({ status: 'not-found' });
+  writeFileSync(join(root, 'photo.png'), 'changed');
+  expect(() => prepare(a)).toThrow('import source changed');
+  expect(() => save(a)).toThrow('import source changed');
+  expect(() => save(args('first'), ticket.fingerprint)).toThrow('import source changed');
+  expect(db.prepare('SELECT id FROM lexemes').all()).toEqual([]);
+  expect(
+    db.prepare("SELECT operation_id FROM edit_receipts WHERE operation_id='first'").all(),
+  ).toEqual([]);
+});
