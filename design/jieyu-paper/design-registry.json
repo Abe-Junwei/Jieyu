@@ -20,6 +20,16 @@
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
     {
+      "scope": "desktop/project-material-import-naming",
+      "status": "candidate",
+      "basis": "2026-12-23 单份导入时可选命名预设。32 个状态覆盖首次使用、预设管理、输入校验、重名避让、复用、重试、结果核对与同源建稿。四种外观按公共控件和浮层规格复核，独立演示使用合成数据。未改变产品行为或已有编号合同。",
+      "question": "是否采用本组轻量命名交互作为导入与建稿的正式设计？",
+      "resumeWhen": "用户评审成稿后再整合现行入口，实施另行授权。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:774797"}
+      ]
+    },
+    {
       "scope": "design-system/desktop-control-scale",
       "status": "current",
       "basis": "2026-12-22 用户确认协同缩放规则。四档尺寸与状态为设计目标，未发布组件或改动产品。",
