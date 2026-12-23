@@ -1,3 +1,4 @@
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import { useDesignScale, openRailRoute } from './desktop-layout';
 import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
@@ -3456,6 +3457,11 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
       manuscriptId: manuscript.id, key: 'batch-translation', name: { und: 'Batch translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
     });
 
+    const person = batchInterlocutorsEnabled
+      ? await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+          name: 'Batch speaker', operationId: randomUUID(),
+        })
+      : null;
     await open1b4(page);
     await useDesignScale(page);
     await waitForAudio(page);
@@ -3555,7 +3561,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     await page.keyboard.press('Meta+z');
     for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
     await page.screenshot({ path: test.info().outputPath('batch-skip-three.png') });
-    expect(await desktopCall(page, session, 'speakers.list', {})).toEqual([]);
+    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(person ? 1 : 0);
     await cards[1]!.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).hover();
     const submenus = page.getByRole('menu');
@@ -3570,14 +3576,23 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     // Leaving both panels must dismiss the hover submenu without closing the root.
     await page.mouse.move(2, 2);
     await expect(submenus).toHaveCount(1);
-    await openInterlocutorAssignment(page, 'speaker');
-    await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
-    const dialog = page.getByRole('dialog');
-    await capturePanelThemes(dialog, 'create-and-assign-speaker');
-    await expect(dialog).toContainText(/3/);
-    await dialog.getByRole('textbox', { name: /Name|姓名/ }).fill('Batch speaker');
-    await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
-    await expect(dialog).toHaveCount(0);
+    if (person) {
+      await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).press('ArrowRight');
+      await page.getByRole('menuitem', { name: /^(Speaker|说话人)$/ }).press('ArrowRight');
+      const picker = page.locator('.interlocutor-picker');
+      await expect(picker.getByRole('searchbox')).toBeFocused();
+      await picker.locator(`[data-person-id="${person.id}"]`).click();
+      await expect(picker).toBeHidden();
+    } else {
+      await openInterlocutorAssignment(page, 'speaker');
+      await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+      const dialog = page.getByRole('dialog');
+      await capturePanelThemes(dialog, 'create-and-assign-speaker');
+      await expect(dialog).toContainText(/3/);
+      await dialog.getByRole('textbox', { name: /Name|姓名/ }).fill('Batch speaker');
+      await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+      await expect(dialog).toHaveCount(0);
+    }
     for (const card of cards) await expect(card).toContainText('Batch speaker');
     await expect(page.locator(`[data-layer-id="${translation.id}"] [data-testid="speaker-name"]`)).toHaveCount(0);
     const listedSpeakers = await desktopCall<{ id: string }[]>(page, session, 'speakers.list', {});

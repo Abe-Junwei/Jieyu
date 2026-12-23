@@ -3627,6 +3627,14 @@
         "assets.import|standalone|desktop:call"
       ]
     },
+    "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles.replaySource|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": [
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call",
+        "history.jump|multiple|desktop:call"
+      ]
+    },
     "src/db/desktop/desktopCall.ts#callDesktopSessionWithVerifiedFiles.replayProofs|domain-call:proofReplayFiles": {
       "count": 1,
       "cases": ["history.redo|redo|desktop:call", "history.jump|multiple|desktop:call"]
@@ -7671,6 +7679,14 @@
     "src/db/desktop/unitMerge.ts#recipientConflict.recipientConflict|domain-call:recipientsOf": {
       "count": 1,
       "cases": ["units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#mergeBaseline.ranges|domain-call:readTextLanguageRangesBatch": {
+      "count": 1,
+      "cases": ["units.mergePreview|adjacent|desktop:call", "units.merge|pair|desktop:call"]
+    },
+    "src/db/desktop/unitMerge.ts#mergeBaseline.payload.languages|domain-call:layerLanguageBasis": {
+      "count": 1,
+      "cases": ["units.mergePreview|adjacent|desktop:call", "units.merge|pair|desktop:call"]
     },
     "src/db/desktop/unitMerge.ts#mergeBaseline.payload.units.people|domain-call:readRecipients": {
       "count": 1,

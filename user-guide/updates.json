@@ -649,6 +649,22 @@
           "anchor": "operation-history"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-23-video-annotation",
+      "sequence": 20,
+      "version": "1.1.0",
+      "date": "2026-12-23",
+      "changes": [
+        {
+          "id": "silent-video-and-frame-edges",
+          "kind": "improved",
+          "title": "无音轨视频可以建稿，暂停画面后可以逐帧标注",
+          "summary": "从通过检查的视频新建转写稿。在同步画面中暂停并选中句段，按前一帧或后一帧定位，再把该帧的开始时间设为句段起点或终点。",
+          "articleId": "project-assets",
+          "anchor": "transcription-media"
+        }
+      ]
     }
   ]
 }

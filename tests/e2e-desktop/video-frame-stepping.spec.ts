@@ -1,3 +1,5 @@
+import { capturePanelThemes } from './panel-theme-capture';
+import { videoFrames } from './video-flags';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,8 +19,7 @@ import {
 
 test('video frame stepping uses actual VFR timestamps and saves both segment boundaries', async ({}, info) => {
   test.skip(
-    process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED !== 'true' ||
-      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    !videoFrames || process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -119,6 +120,10 @@ test('video frame stepping uses actual VFR timestamps and saves both segment bou
     await expect(end).toBeDisabled();
     await next.click();
     await expect(time).toHaveText('00:00:00.250');
+    await page.getByRole('button', { name: 'Hide video', exact: true }).click();
+    await expect(controls).toBeHidden();
+    await page.getByRole('button', { name: 'Show video', exact: true }).click();
+    await expect(time).toHaveText('00:00:00.250');
     await next.click();
     await expect(time).toHaveText('00:00:00.450');
     await previous.click();
@@ -143,7 +148,9 @@ test('video frame stepping uses actual VFR timestamps and saves both segment bou
     await expect(end).toBeDisabled();
     await ruler.fill('0.35');
     await expect(time).toHaveText('00:00:00.250');
-    await start.click();
+    await expect(start).toBeEnabled();
+    await capturePanelThemes(controls, 'video-frame-edges');
+    await start.press('Enter');
     const list = (session: string) =>
       desktopCall<{ id: string; startMs: number; endMs: number; text: string }[]>(
         page,

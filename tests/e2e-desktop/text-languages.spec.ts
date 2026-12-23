@@ -48,7 +48,7 @@ async function interruptLanguageSave(app: ElectronApplication, committed: boolea
   }, committed);
 }
 const openProject = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
-const enabled = ['true', '1'].includes(process.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED ?? '');
+const enabled = !/^(0|false)$/i.test(process.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED?.trim() ?? '');
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`text languages ${locale}`, async () => {
     const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

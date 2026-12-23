@@ -10,7 +10,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-it('does no media work with the default-off flag', () => {
+it('does no media work when sync is explicitly disabled', () => {
   flags.desktopVideoSyncV1Enabled = false;
   const fetch = vi.fn();
   vi.stubGlobal('fetch', fetch);
@@ -53,4 +53,21 @@ it('ignores stale probe/events after switching manuscripts and offers explicit a
   act(() => result.current.useAudio());
   expect(result.current.mediaElement).toBeUndefined();
   expect(result.current.visible).toBe(false);
+});
+
+it('can restore a hidden video-only panel even when probing and decoding fail', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('probe failed')));
+  const { result } = renderHook(() =>
+    useDesktopVideoController('jieyu-media://local/cap', 'silent', true),
+  );
+  await act(async () => {
+    result.current.element!.dispatchEvent(new Event('error'));
+  });
+  expect(result.current.failed).toBe(true);
+  expect(result.current.visible).toBe(true);
+  act(() => result.current.hide());
+  expect(result.current.visible).toBe(false);
+  expect(result.current.available).toBe(true);
+  act(() => result.current.show());
+  expect(result.current.visible).toBe(true);
 });

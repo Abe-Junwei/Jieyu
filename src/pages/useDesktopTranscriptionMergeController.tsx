@@ -170,26 +170,27 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
       return true;
     };
     try {
-      const bare = (await desktopCall(sessionId, 'units.mergePreview', pair)) as MergePreviewView;
-      if (mine !== flight.current || (await hold())) return;
-      if (bare.baseline !== open.preview.baseline || !samePair(open.preview, bare)) {
-        showStale(bare);
-        return;
-      }
-      let baseline = bare.baseline;
+      // Validate the preview the user saw *after* resolving any recording choices.
+      // The write transaction then checks the exact baseline including those choices.
+      let withDiscard: MergePreviewView | undefined;
       if (discard.length > 0) {
-        const fresh = (await desktopCall(sessionId, 'units.mergePreview', {
+        withDiscard = (await desktopCall(sessionId, 'units.mergePreview', {
           ...pair,
           discardAudioIds: discard,
         })) as MergePreviewView;
         if (mine !== flight.current || (await hold())) return;
-        if (!samePair(bare, fresh)) {
-          showStale(bare);
-          return;
-        }
-        baseline = fresh.baseline;
       }
-      if (await hold()) return;
+      const bare = (await desktopCall(sessionId, 'units.mergePreview', pair)) as MergePreviewView;
+      if (mine !== flight.current || (await hold())) return;
+      if (
+        bare.baseline !== open.preview.baseline ||
+        !samePair(open.preview, bare) ||
+        (withDiscard && !samePair(bare, withDiscard))
+      ) {
+        showStale(bare);
+        return;
+      }
+      const baseline = withDiscard?.baseline ?? bare.baseline;
       const now = live.current;
       if (
         now.sessionId === null ||

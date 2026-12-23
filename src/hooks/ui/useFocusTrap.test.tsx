@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { ModalPanel } from '../../components/ui/ModalPanel';
-import { StrictMode, useRef, useState } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useFocusTrap } from './useFocusTrap';
@@ -102,4 +102,24 @@ it('restores the trigger after React autoFocus and a StrictMode effect replay', 
   expect(document.activeElement).toBe(field);
   fireEvent.keyDown(field, { key: 'Escape' });
   await waitFor(() => expect(document.activeElement).toBe(trigger));
+});
+
+it('dismisses an auto-focused modal on Escape before passive effects run', () => {
+  function Prompt() {
+    const [open, setOpen] = useState(true);
+    useLayoutEffect(() => {
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(document.activeElement).toBe(cancel);
+      cancel.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    }, []);
+    return (
+      <ModalPanel isOpen={open} title="Delete segment" onClose={() => setOpen(false)}>
+        <button autoFocus>Cancel</button>
+      </ModalPanel>
+    );
+  }
+  render(<Prompt />);
+  expect(screen.queryByRole('dialog', { name: 'Delete segment' })).toBeNull();
 });

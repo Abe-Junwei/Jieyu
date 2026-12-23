@@ -582,11 +582,16 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await refresh(page);
   const card=(id:string)=>page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
   const read=async()=>Promise.all([parent.id,child.id].map(id=>call<Unit>(page,session,'units.get',{id})));
-  // The menu reflects Alpha. An intervening clear must survive clicking Beta on that old menu.
+  // The menu reflects Alpha. An intervening clear must survive choosing Beta on that old menu.
   await card(parent.id).click({button:'right'});
   await openInterlocutorAssignment(page, 'speaker');
+  // Keep the keyboard-opened submenu active across the external write.
+  const beforeClear=page.getByRole('menuitem',{name:'Tree Beta',exact:true});
+  await beforeClear.focus();
+  await expect(beforeClear).toBeFocused();
   await call(page,session,'speakers.clear',{unitIds:[parent.id]});
-  await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await expect(beforeClear).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByText(/The segments or speaker have changed|语段或人物信息已变化/).first()).toBeVisible();
   expect((await read()).map(unit=>unit.speakerId)).toEqual([null,null]);
   await call(page,session,'units.undo',{manuscriptId:manuscript.id});

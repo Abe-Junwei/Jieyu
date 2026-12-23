@@ -133,9 +133,12 @@ export function importProjectAsset(
               assetId,
             );
           }
+          // Reuse verified the same bytes. A later probe must not change the
+          // playback mode of manuscripts that already reference this silent asset.
           const status =
             before &&
             (preserveProof ||
+              before.asset.media_qualification_status === 'ready-video-only' ||
               (candidate.previewDurationSec !== undefined && before.asset.media_id !== null))
               ? before.asset.media_qualification_status
               : (timing.mediaQualification?.status ??

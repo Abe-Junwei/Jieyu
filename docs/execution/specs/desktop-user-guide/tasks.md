@@ -3,7 +3,7 @@ title: 解语内置使用说明 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-23
 source_of_truth: desktop-user-guide-spec
 ---
 
@@ -15,7 +15,7 @@ source_of_truth: desktop-user-guide-spec
 
 ### 6. 随主功能扩展
 
-- [x] 将 recording 按当前桌面入口重写为 boundary，补层与依附、句段、时间点、正文、口译录音及扩展编辑说明，登记真实场景和影响路径；明确批量编辑默认关闭。
+- [x] 将 recording 按当前桌面入口重写为 boundary，补层与依附、句段、时间点、正文、口译录音及扩展编辑说明，登记真实场景和影响路径；2026-12-23 已同步批量编辑和正文语言标记的默认入口。
 - [ ] annotation / lexicon / corpus / export / settings 按各自已开放入口逐篇核对并重写；不得再以“无对应切片”笼统延期。
 - [ ] collaboration / faq 按实际开放范围确认；未开放内容继续 draft。
 - [x] 正文、正式图和更新清单变化后重建同源开发 PDF；自动检查坏图/内链/字体，新增更新与历史页经 Poppler 提取中文并渲染核对。页数/体积/dirty 状态看产物元数据，开发产物不入 Git，不代替独立阅读器发行验收。

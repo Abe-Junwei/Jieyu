@@ -1,4 +1,4 @@
-import { participantsEnabled } from './fieldwork-flags';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
   waitForAudio,
 } from './project-flow.fixtures';
 import { setFontScale } from './participant-layout';
@@ -96,9 +97,7 @@ type Row = {
   startMs: number;
 };
 const enabled =
-  process.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED === '1' &&
-  participantsEnabled &&
-  process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED === '1';
+  batchInterlocutorsEnabled;
 if (enabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`interlocutor assignment ${locale}`, async () => {
@@ -387,13 +386,13 @@ if (enabled)
         await check(0, [ada]);
         await check(1, [ada]);
         await check(2, [ada], lee);
-        const audio = view.locator('audio');
-        await audio.evaluate(async (el: HTMLAudioElement) => {
+        const audio = transcriptionMedia(view);
+        await audio.evaluate(async (el: HTMLMediaElement) => {
           el.currentTime = 0;
           await el.play();
         });
         const playback = () =>
-          audio.evaluate((el: HTMLAudioElement) => ({ paused: el.paused, time: el.currentTime }));
+          audio.evaluate((el: HTMLMediaElement) => ({ paused: el.paused, time: el.currentTime }));
         await expect.poll(async () => (await playback()).time).toBeGreaterThan(0.04);
         expect((await playback()).paused).toBe(false);
         await locate.click();
@@ -640,7 +639,7 @@ async function inspectTimeline(page: Page, first: Locator, pair: Locator) {
     const box = (await first.boundingBox())!;
     await inner.click({ position: { x: box.width / 2, y: 12 } });
     await expect
-      .poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.currentTime))
+      .poll(() => transcriptionMedia(page).evaluate((el: HTMLMediaElement) => el.currentTime))
       .toBeCloseTo(0.2, 2);
     await expect(ruler.locator('.time-ruler-label-text').filter({ hasText: '0:00.2' })).toBeVisible(
       { timeout: 2500 },

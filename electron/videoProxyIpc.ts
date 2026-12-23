@@ -172,8 +172,12 @@ export function registerVideoProxyIpc(
               return { kind: 'idle', filename };
             }
             const facts = await proxyStreamInfo(ffprobe, source.source, signal, helper !== null);
-            if (facts.video.codec_name === 'prores_raw')
+            if (facts.video.codec_name === 'prores_raw') {
               await nativeTimeline(helper!, 'probe', source.source, '', signal);
+            } else {
+              const routes = facts.routes;
+              if (!routes.remux && !routes.transcode) return unavailable;
+            }
             return { kind: 'idle', filename };
           } catch {
             return unavailable;
@@ -196,22 +200,16 @@ export function registerVideoProxyIpc(
           const facts = vendor
             ? null
             : await proxyStreamInfo(ffprobe, source.source, signal, helper !== null);
-          const original =
-            !facts || facts.video.codec_name === 'prores_raw'
-              ? null
-              : await proxyTimeline(ffprobe, source.source, signal);
+          const routes = facts && facts.video.codec_name !== 'prores_raw' ? facts.routes : null;
+          if (routes && !routes.remux && !routes.transcode) return unavailable;
+          const original = !routes ? null : await proxyTimeline(ffprobe, source.source, signal);
           const copyAudio = facts?.audio.every((track) => track.codec_name === 'aac') ?? false;
           const sound = copyAudio
             ? ['-c:a', 'copy']
             : ['-af', 'aresample=async=1:first_pts=0', '-c:a', 'aac'];
           const attempts: string[][] = [];
-          if (original && original.video.codec_name !== 'prores')
-            attempts.push(['-c:v', 'copy', ...sound]);
-          if (
-            original &&
-            process.platform === 'darwin' &&
-            !['arib-std-b67', 'smpte2084'].includes(original.video.color_transfer ?? '')
-          ) {
+          if (routes?.remux) attempts.push(['-c:v', 'copy', ...sound]);
+          if (routes?.transcode) {
             attempts.push([
               '-c:v',
               'h264_videotoolbox',

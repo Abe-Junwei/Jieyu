@@ -17,6 +17,8 @@ source_of_truth: desktop-video-annotation-spec
 - 第二批已人工通过逐帧与按帧取时。「无音轨直导」读回正文「逐帧手测」，实际句段边界为 600–1000 毫秒。
 - 第三批已人工通过 ProRes 双音轨副本生成、切换、编辑并重开。磁盘读回「副本重开测试」及 500–1750 毫秒边界，副本选用记录和两个文件摘要一致。该记录覆盖首个切片的既定手测范围。
 
+**2026-12-23 默认开放复核。** 带音轨视频的同步画面独立默认开启。macOS Electron 复验无音轨建稿、逐帧、H.264／HEVC／ProRes 副本重开。探测和解码失败后仍可恢复隐藏的无音轨面板。普通无音轨建稿、逐帧默认开启。兼容副本与交换保持关闭。无可用 ProRes 转码路径时不提供生成操作，仍需跨平台验证及下文首次交换包复核。
+
 ## 第一批 · 无音轨视频开稿
 
 - [ ] 先核定新格式、冻结记录及交换读写合同。用已知可播的无音轨样本验证 Electron 元数据、首尾呈现和完整视频时长。先复用 `tests/e2e-desktop/project-assets-ui.spec.ts` 的无音轨视频样本；补损坏、时长未知和缺失文件的定向用例。
@@ -24,7 +26,7 @@ source_of_truth: desktop-video-annotation-spec
 - [ ] 验证视频沿用现有 WaveSurfer 控制与时间轴且跳过音频取峰和解码。对照 Pixso 精稿后接入视频工作区。手动验收两条开稿入口、视频全长赋时、保存重开、全长定位、撤销及既有有声视频和音频工作流。覆盖素材末尾及两条入口都无法开稿的异常文件。
 - [ ] 本批运行 `npm run typecheck`、`npm run check:architecture-guard`、`npx vitest run electron/mediaProbe.test.ts src/db/desktop/projectAssetMediaImport.test.ts src/db/desktop/manuscriptSource.test.ts`。新增的定向桌面用例使用 `npm run test:e2e:desktop-project -- --grep "silent video transcript"`，以实际新增用例名匹配。新建、编辑和重开用例在 macOS 和 Windows 桌面验证。
 
-- 其他无音轨格式按样本矩阵补测。功能新增入口默认关闭。
+- 其他无音轨格式按样本矩阵补测。副本关闭时不开放需要专用解码的无音轨 BRAW／R3D 建稿。
 
 ## 第二批 · 逐帧定位与取时
 

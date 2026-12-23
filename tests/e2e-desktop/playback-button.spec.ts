@@ -1,7 +1,12 @@
 import { useDesignScale } from './desktop-layout';
 import { themeColor } from './appearance-color';
 import { expect, test } from '@playwright/test';
-import { launch, stubFolderDialog, waitForAudio } from './project-flow.fixtures';
+import {
+  launch,
+  stubFolderDialog,
+  transcriptionMedia,
+  waitForAudio,
+} from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
 import { setFontScale } from './participant-layout';
 
@@ -27,7 +32,7 @@ for (const locale of ['zh-CN', 'en-US'] as const) {
       const jump = bar.locator('.desktop-tx-icon').nth(1);
       const icon = play.locator('svg');
       const root = page.locator('html');
-      const audio = page.locator('audio').first();
+      const audio = transcriptionMedia(page);
       const transparent = 'rgba(0, 0, 0, 0)';
       for (const theme of ['light', 'dark'] as const) {
         await root.evaluate((el, value) => el.setAttribute('data-theme', value), theme);

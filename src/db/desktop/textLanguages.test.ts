@@ -974,3 +974,69 @@ it('jumps across text, language and record changes together and reopens the rest
   closeDesktopSession(s.sessionId);
   expect(read(openDesktopSession(s.dir, [s.dir]).sessionId)).toEqual(after);
 });
+
+it.each(['mark', 'default'] as const)(
+  'rejects stale batch merge after a language %s change and preserves it through replay and reopen',
+  (change) => {
+    const s = setup();
+    const ids = [
+      s.unitId,
+      ...[1, 2].map(
+        (i) =>
+          (
+            call(s.sessionId, 'units.create', {
+              layerId: s.layerId,
+              startMs: i * 1000,
+              endMs: (i + 1) * 1000,
+              text: 'more',
+            }) as { id: string }
+          ).id,
+      ),
+    ];
+    const selection = { keepId: s.unitId, removeId: ids[1]!, unitIds: ids };
+    const preview = () =>
+      (call(s.sessionId, 'units.mergePreview', selection) as { baseline: string }).baseline;
+    const stale = preview();
+    if (change === 'mark') s.mark(0, 2);
+    else {
+      const layer = call(s.sessionId, 'layers.metadata.get', {
+        id: s.layerId,
+      }) as import('./layerMetadata').LayerMetadataView;
+      call(s.sessionId, 'layers.metadata.update', {
+        id: s.layerId,
+        baseline: layer.baseline,
+        operationId: 'change-default',
+        patch: { languageId: 'second-language' },
+      });
+    }
+    const before = s.state();
+    const merge = (baseline: string) =>
+      call(s.sessionId, 'units.merge', { ...selection, baseline, operationId: 'merge-' + change });
+    expect(() => merge(stale)).toThrow('merge baseline changed');
+    const rows = () => call(s.sessionId, 'units.list', { layerId: s.layerId });
+    expect(rows()).toHaveLength(3);
+    expect(s.state()).toEqual(before);
+    const { id } = merge(preview()) as { id: string };
+    const readMerged = (sessionId = s.sessionId) =>
+      call(sessionId, 'units.language.get', {
+        unitId: id,
+        textLayerId: s.layerId,
+      }) as TextLanguageState;
+    const merged = readMerged();
+    expect(merged.basis.baseBody).toBe('ab cd more more');
+    if (change === 'default') expect(merged.defaultId).toBe('second-language');
+    if (change === 'mark')
+      expect(merged.ranges).toMatchObject([{ start: 0, end: 2, languageId: 'second-language' }]);
+    expect(merged.basis.baseLayerLanguageBasis).toBe(before.basis.baseLayerLanguageBasis);
+    call(s.sessionId, 'units.undo', {});
+    expect(rows()).toHaveLength(3);
+    expect(s.state().ranges).toEqual(before.ranges);
+    call(s.sessionId, 'units.redo', {});
+    expect(rows()).toHaveLength(1);
+    const after = readMerged();
+    expect(after.ranges).toEqual(merged.ranges);
+    closeDesktopSession(s.sessionId);
+    const reopened = openDesktopSession(s.dir, [s.dir]);
+    expect(readMerged(reopened.sessionId)).toEqual(after);
+  },
+);

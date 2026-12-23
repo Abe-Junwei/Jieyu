@@ -1,3 +1,4 @@
+import { videoProxy } from './video-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -48,7 +49,7 @@ async function openFromHome(page: Page) {
 for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as const) {
   test(`video proxy workspace generates switches and reopens ${codec}`, async ({}, info) => {
     test.skip(
-      process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED !== 'true' ||
+      !videoProxy ||
         process.env.JIEYU_VIDEO_PROXY_TEST_ENCODER !== 'h264_videotoolbox',
       'requires the development proxy toolchain',
     );

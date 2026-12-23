@@ -66,7 +66,9 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 [ADR-0185](../../adr/0185-project-and-fieldwork-metadata.md) 取消独立 3b 排期。[首期、按需与删除清单](../specs/desktop-fieldwork-metadata-model/requirements.md#范围审查)归 a2／f2，复用 D02、D09。目录维护和材料引用一起验，按 [ADR-0186](../../adr/0186-basic-orthography-conversion.md) 增验基础规则、样例、预览与独立文字层，语段归属按 [ADR-0197](../../adr/0197-orthography-shared-units.md)。语言分布基础地图纳入 a2a／f2a。输入辅助及高级转换不作本批退出条件。下列旧决议中提及的 3b 编号仅供追溯。
 
-**2026-12-21 · 1d-6 进度**　以本地主线 d6b21c679 为准。[#781](https://github.com/Abe-Junwei/Jieyu/pull/781) 已交付 a1／f1 单项信息。语言目录、正字法、分布及新版项目信息布局已进入主线，新布局默认开启。统一人物档案、证明、会话人指派与筛选已接入候选 51，人物编辑与会话人指派开关仍默认关闭。此前人物与面板第 0–10 批是分项验收记录，不抵扣下列收尾任务。见[模型 §46](../specs/desktop-fieldwork-metadata-model/design.md#46-候选-51-生产联合切换)及[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md)。
+**2026-12-23 · 转写默认入口**　会话人指派、转写批量编辑和正文语言标记在 macOS 本机验收后默认开放，保留独立回退开关。系统读屏与跨平台手测按用户确认留到发布前。见[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md)和[转写开关](../specs/desktop-4ws-slice1b-transcription-editing/tasks.md#开关退出与规格清理)。
+
+**2026-12-21 · 1d-6 进度**　以本地主线 d6b21c679 为准。[#781](https://github.com/Abe-Junwei/Jieyu/pull/781) 已交付 a1／f1 单项信息。语言目录、正字法、分布及新版项目信息布局已进入主线，新布局默认开启。统一人物档案、证明、会话人指派与筛选已接入候选 51，该快照中人物编辑与会话人指派尚未默认开放。此前人物与面板第 0–10 批是分项验收记录，不抵扣下列收尾任务。见[模型 §46](../specs/desktop-fieldwork-metadata-model/design.md#46-候选-51-生产联合切换)及[面板任务](../specs/desktop-fieldwork-metadata-panels/tasks.md)。
 
 这是对 1d-1／1d-2 已交能力的新增批次，不重新打开已销账项。仍尊重 1d-3／1d-4 的字段／格式协调与 1d-5 历史合同；保持 1b／1c／1e 既有顺序。a2／f2 精稿采用与产品实施另行确认。
 

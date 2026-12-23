@@ -2393,20 +2393,20 @@
     ]
   },
   {
-    "capturedAt": "2026-12-15T01:57:42.581Z",
+    "capturedAt": "2026-12-23T04:36:20.558Z",
     "scope": "source-alignment-confirm",
     "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
     "files": {
       "src/components/ui/ModalPanel.tsx": "4954a2140fc7518b",
-      "src/hooks/ui/useFocusTrap.ts": "6ca117ff9f864ae2",
+      "src/hooks/ui/useFocusTrap.ts": "2efd885ace9de76e",
       "src/pages/DesktopSourceAlignmentCompleteDialog.tsx": "df292e37cb3bc2a5"
     },
     "light": {
-      "image": "7e812bf2e00c5fad",
+      "image": "31723936159a2b30",
       "focused": 2
     },
     "dark": {
-      "image": "294f620a2d23574b",
+      "image": "29f88004033d19b4",
       "focused": 2
     },
     "keyboard": "Esc 退出并把焦点还给完成按钮，重新打开后 Tab 焦点留在弹窗内。",
@@ -2415,13 +2415,13 @@
       {
         "scope": "source-alignment-backup-failed",
         "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
-        "capturedAt": "2026-12-15T01:57:43.582Z",
+        "capturedAt": "2026-12-23T04:36:22.024Z",
         "light": {
-          "image": "9ebbba348ececd27",
+          "image": "068d88c951489244",
           "focused": 4
         },
         "dark": {
-          "image": "4d5c05fc78fa40b5",
+          "image": "db81ade23cde2656",
           "focused": 4
         },
         "result": "备份失败仍显示标题栏关闭入口，重试和返回条件单独验证。"
@@ -3034,12 +3034,45 @@
     "error": "关系预览失败后更改选项重算"
   },
   {
+    "capturedAt": "2026-12-23T01:35:52.981Z",
+    "scope": "merge-recordings-ready",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "files": {
+      "src/pages/useDesktopTranscriptionMergeController.tsx": "e21989db45dece7e"
+    },
+    "light": {
+      "image": "ba5528c3e3261ced",
+      "focused": 18
+    },
+    "dark": {
+      "image": "14e2b28686d92633",
+      "focused": 18
+    },
+    "keyboard": "亮暗主题分别逐项检查 18 个控件焦点，拆分后键盘撤销并读回录音。",
+    "error": "三段六条录音超限时禁止合并。试听并勾选丢弃一条后合并，读回五条，拆分再撤销保留同一组录音。语言标记并发更新由控制器回归覆盖。",
+    "related": [
+      {
+        "scope": "merge-recordings",
+        "spec": "tests/e2e-desktop/project-flow.spec.ts",
+        "capturedAt": "2026-12-23T01:35:52.147Z",
+        "light": {
+          "image": "36d31323252f5e42",
+          "focused": 17
+        },
+        "dark": {
+          "image": "fbc8e1c26f45b363",
+          "focused": 17
+        },
+        "result": "超限时合并不可用，亮暗主题各检查 17 个控件焦点。"
+      }
+    ]
+  },
+  {
     "capturedAt": "2026-12-18T23:59:48.965Z",
     "scope": "merge",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionMergeDialog.tsx": "a054ebd50645ae56",
-      "src/pages/useDesktopTranscriptionMergeController.tsx": "be5a20a325346514"
+      "src/pages/DesktopTranscriptionMergeDialog.tsx": "a054ebd50645ae56"
     },
     "light": {
       "image": "9e8f6750193f60aa",
@@ -3282,22 +3315,22 @@
     ]
   },
   {
-    "scope": "video-layout",
-    "spec": "tests/e2e-desktop/video-sync.spec.ts",
-    "capturedAt": "2026-12-22T05:30:01.417Z",
+    "scope": "video-frame-edges",
+    "spec": "tests/e2e-desktop/video-frame-stepping.spec.ts",
+    "capturedAt": "2026-12-23T02:39:43.132Z",
     "light": {
-      "image": "dbc84619cca63589",
-      "focused": 2
+      "image": "faacb4f7adff1809",
+      "focused": 4
     },
     "dark": {
-      "image": "508d8e233f95bb8b",
-      "focused": 2
+      "image": "00f3428708a07684",
+      "focused": 4
     },
     "files": {
-      "src/styles/pages/desktop-video-workspace.css": "580b9ce571fb82bd"
+      "src/styles/pages/desktop-video-workspace.css": "d248cd96eac14197"
     },
-    "keyboard": "视频布局、返回与播放按钮支持键盘焦点。",
-    "error": "调整视口不更改媒体源和时间。",
+    "keyboard": "亮暗主题逐项验证四个控件的焦点。按 Enter 把当前帧设为句段起点，再撤销读回。",
+    "error": "零时长、越过相邻句段及首尾越界时禁用对应操作。暂停在 250 毫秒隐藏并重显画面，保留帧时间。",
     "exceptions": {
       "f488ceeb38e8fca8": "代理视频操作随公共紧凑尺寸调整，保留原有视频工具栏对比度。"
     }

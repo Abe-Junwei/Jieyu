@@ -1,8 +1,9 @@
+import { videoFrames, videoProxy } from './video-flags';
 import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
@@ -12,6 +13,7 @@ import {
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
+  restoreStartupSession,
   desktopCall,
   expandContextPane,
 } from './project-flow.fixtures';
@@ -72,13 +74,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     let page = await app.firstWindow();
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await stubFolderDialog(app, project);
-      await rememberChosenSession(app);
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
-      let session = await chosenSessionId(app);
+      const openProject = async () => {
+        await stubFolderDialog(app, project);
+        await rememberChosenSession(app);
+        await page
+          .locator('main')
+          .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+          .click();
+        return chosenSessionId(app);
+      };
+      let session = await openProject();
       const manuscripts: { id: string; title: string; layerId: string }[] = [];
       for (const [index, file] of files.entries()) {
         await stubFolderDialog(app, file);
@@ -127,7 +132,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const panel = () => page.getByRole('region', { name: /^(Synchronized video|同步画面)$/ });
       const video = () => page.getByTestId('desktop-sync-video');
       const transport = () => page.getByTestId('desktop-video-transport');
-      const enabled = ['1', 'true'].includes(process.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED ?? '');
+      const enabled = !/^(0|false)$/i.test(
+        process.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED?.trim() ?? '',
+      );
       if (!enabled) {
         await expect(video()).toHaveCount(0);
         await expect(panel()).toHaveCount(0);
@@ -149,6 +156,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(panel()).toBeVisible();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
       await expect(transport().getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      await expect(page.getByTestId('desktop-video-frame-controls')).toHaveCount(
+        videoFrames ? 1 : 0,
+      );
+      if (!videoProxy) await expect(page.getByTestId('desktop-video-proxy')).toHaveCount(0);
       await video().evaluate((v: HTMLVideoElement) => {
         (window as unknown as { oldVideo: HTMLVideoElement }).oldVideo = v;
       });
@@ -434,7 +445,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           (window as unknown as { oldVideo: HTMLVideoElement }).oldVideo.hasAttribute('src'),
         ),
       ).toBe(false);
-      await transport().locator('summary').click();
+      // Video dimensions can arrive before the new manuscript's transport is ready.
+      await expect(rate).toHaveAttribute('aria-disabled', 'false');
+      await rate.click();
       await transport().getByRole('menuitemradio', { name: '1.5×', exact: true }).click();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.5);
       await video().evaluate((v: HTMLVideoElement) => {
@@ -497,13 +510,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await panel().evaluate((node) => (node.style.inlineSize = '260px'));
       await expect.poll(transportLayout).toEqual({ sameRow: false, overflows: false });
       await panel().evaluate((node) => node.style.removeProperty('inline-size'));
-      await page.screenshot({ path: info.outputPath('video-portrait-narrow.png') });
       const browserWindow = await app.browserWindow(page);
+      // Capture the native surface after fullscreen and viewport changes. Chromium's
+      // screenshot command can stall on a hidden macOS window at this point.
+      const capturePortrait = () =>
+        browserWindow.evaluate(async (win) => {
+          win.webContents.invalidate();
+          return (await win.webContents.capturePage()).toPNG().toString('base64');
+        });
+      const portrait = await capturePortrait();
+      expect(portrait.length).toBeGreaterThan(0);
+      writeFileSync(info.outputPath('video-portrait-narrow.png'), Buffer.from(portrait, 'base64'));
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1.4));
-      await page.screenshot({ path: info.outputPath('video-portrait-narrow-140.png') });
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(700);
+      // Present a new frame after the zoom so the native snapshot reflects the
+      // scaled controls. At 25 fps the frame containing 1.21 s begins at 1.20 s.
+      await transport()
+        .getByRole('slider', { name: /^(Video playback position|视频播放位置)$/ })
+        .fill('1.21');
+      await expect
+        .poll(() => video().evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeCloseTo(1.21, 2);
+      if (videoFrames) {
+        const controls = page.getByTestId('desktop-video-frame-controls');
+        const timestamp = controls.getByTestId('desktop-video-frame-time');
+        await expect(timestamp).toHaveText('00:00:01.200');
+        await expect(timestamp).toHaveCSS('white-space', 'nowrap');
+        expect(await controls.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
+      }
+      const zoomed = await capturePortrait();
+      expect(zoomed.length).toBeGreaterThan(0);
+      expect(zoomed === portrait).toBe(false);
+      writeFileSync(
+        info.outputPath('video-portrait-narrow-140.png'),
+        Buffer.from(zoomed, 'base64'),
+      );
       expect(await transport().evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1));
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(960);
+      await page.setViewportSize({ width: 1440, height: 900 });
       await select(3);
       await expect(panel().getByRole('alert')).toBeVisible();
       await video().evaluate((v: HTMLVideoElement) => {
@@ -527,28 +572,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         layerId: manuscripts[0]!.layerId,
       });
       await app.close();
+      const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
       app = await launch(
         'video-sync-reopen',
-        profile,
+        dashboard ? profile : join(root, 'legacy-reopen'),
         { JIEYU_DESKTOP_FFMPEG_PATH: decoder },
         undefined,
         locale,
       );
       page = await app.firstWindow();
-      const restored = await page.evaluate(() =>
-        (
-          window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
-        ).jieyuDesktop.restoreStartupProject(),
-      );
-      if (!('sessionId' in restored) || !restored.sessionId) throw new Error('Restore failed');
-      session = restored.sessionId;
+      session = dashboard ? await restoreStartupSession(page) : await openProject();
       expect(
         await desktopCall(page, session, 'units.list', { layerId: manuscripts[0]!.layerId }),
       ).toEqual(units);
-      await page
-        .locator('.dashboard-item-title')
-        .filter({ hasText: /^Video test 0$/ })
-        .click();
+      if (dashboard) {
+        await page
+          .locator('.dashboard-item-title')
+          .filter({ hasText: /^Video test 0$/ })
+          .click();
+      } else {
+        await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+        await select(0);
+      }
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expect(panel()).toBeVisible();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
