@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 // @ts-expect-error — .mjs guard script without type declarations
-import { inspectPanel, panelReadbackScript } from './check-pixso-panel.mjs';
+import { inspectControlSet, inspectPanel, panelReadbackScript } from './check-pixso-panel.mjs';
 
 function fixture() {
   const layer = { visible: true, opacity: 1, strokes: [], layoutGrow: 0 };
@@ -172,11 +172,12 @@ function matchingFixture(create = false) {
     name: 'ModalPanel · 核对',
     children: [header, dialogBody, line, actions],
   };
+  const placedPanel = { ...panel, x: 493, y: 244, height: 400 };
   const window = {
     ...frame,
     width: 1466,
     height: 888,
-    children: [{ ...panel, x: 493, y: 244, height: 400 }],
+    children: [placedPanel],
   };
   const run = (matched = true) => {
     const script = panelReadbackScript(['2:9'], '4:16', { matched });
@@ -186,6 +187,7 @@ function matchingFixture(create = false) {
   return {
     run,
     window,
+    placedPanel,
     title,
     header,
     label,
@@ -257,11 +259,65 @@ it('rejects a nested input disguised as a decorative instance', () => {
   expect(sample.run()).not.toEqual([]);
 });
 it('detects a hidden window or a panel outside its viewport', () => {
-  const { window, run } = matchingFixture();
+  const { window, placedPanel, run } = matchingFixture();
   window.visible = false;
   expect(run()).toContain('hidden window');
   window.visible = true;
-  window.children[0].x = 1200;
+  placedPanel.x = 1200;
   expect(run()).toContain('panel outside window');
   expect(run(false)).toEqual([]);
+});
+
+it.each([true, false])('checks complete control sets and focus geometry (menu=%s)', (menu) => {
+  const states = menu
+    ? ['default', 'hover', 'disabled', 'focus']
+    : ['default', 'hover', 'active', 'disabled', 'busy', 'focus'];
+  const variants = menu
+    ? ['kind=default', 'kind=danger']
+    : ['primary', 'secondary', 'ghost', 'danger', 'subtle', 'danger-subtle'].flatMap((kind) =>
+        ['default', 'compact'].map((size) => 'variant=' + kind + ', size=' + size),
+      );
+  const focus = {
+    name: '焦点环',
+    visible: true,
+    strokeWeight: 1.5,
+    strokeAlign: menu ? 'INSIDE' : 'OUTSIDE',
+    strokes: [{ boundVariables: { color: { id: '4:19' } } }],
+    layoutPositioning: 'ABSOLUTE',
+    x: -2,
+    y: -2,
+    width: 84,
+  };
+  const children = variants.flatMap((v) =>
+    states.map((state) => {
+      const h = v.includes('compact') ? 28 : 32;
+      const inset = menu || h === 28 ? 8 : 12;
+      const label = {
+        name: 'label',
+        textStyleId: menu ? '4:95' : '11:29128',
+        y: (h - 20) / 2,
+        height: 20,
+      };
+      return {
+        ...(menu && state === 'focus' ? focus : {}),
+        name: v + ', state=' + state,
+        width: 80,
+        height: h,
+        paddingLeft: inset,
+        paddingRight: inset,
+        children: state === 'focus' && !menu ? [label, { ...focus, height: h + 4 }] : [label],
+      };
+    }),
+  );
+  const run = () => inspectControlSet({ children }, menu);
+  expect(run()).toEqual([]);
+  const node = children.find((n) => n.name.endsWith('state=focus'));
+  if (!node) throw Error('missing focus fixture');
+  node.height += 2;
+  expect(run()).toContainEqual(expect.stringContaining('control size'));
+  node.height -= 2;
+  Object.assign(menu ? node : node.children.at(-1)!, { strokeAlign: menu ? 'OUTSIDE' : 'INSIDE' });
+  expect(run()).toContainEqual(expect.stringContaining('focus ring'));
+  children.pop();
+  expect(run()).toContainEqual(expect.stringContaining('missing'));
 });

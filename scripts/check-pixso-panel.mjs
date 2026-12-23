@@ -195,8 +195,77 @@ export function panelReadbackScript(windowIds, token = '4:16', { matched = false
     });`;
 }
 
+// Only for the shared library at 100%. Instance overrides are checked separately.
+export function inspectControlSet(set, menu) {
+  const errors = [];
+  const pending = new Set();
+  const sizes = menu ? [''] : ['size=default, ', 'size=compact, '];
+  const variants = menu
+    ? ['default', 'danger']
+    : ['primary', 'secondary', 'ghost', 'danger', 'subtle', 'danger-subtle'];
+  const states = ['default', 'hover', 'focus', 'disabled', ...(menu ? [] : ['active', 'busy'])];
+  for (const variant of variants)
+    for (const size of sizes)
+      for (const state of states)
+        pending.add((menu ? 'kind=' : 'variant=') + variant + ', ' + size + 'state=' + state);
+  for (const node of set.children) {
+    if (!pending.delete(node.name)) errors.push(node.id + ' unexpected or duplicate variant');
+    const compact = node.name.includes('size=compact');
+    const height = compact ? 28 : 32;
+    const inset = compact || menu ? 8 : 12;
+    const label = node.children.find((t) => t.name === 'label');
+    if (
+      node.height !== height ||
+      node.paddingLeft !== inset ||
+      node.paddingRight !== inset ||
+      label?.textStyleId !== (menu ? '4:95' : '11:29128') ||
+      label.y + label.height / 2 !== height / 2
+    )
+      errors.push(node.id + ' control size, inset or text alignment');
+    if (!node.name.endsWith('state=focus')) continue;
+    const ring = menu ? node : node.children.find((t) => t.name === '焦点环');
+    if (
+      !ring?.visible ||
+      ring.strokeWeight !== 1.5 ||
+      ring.strokeAlign !== (menu ? 'INSIDE' : 'OUTSIDE') ||
+      ring.strokes[0]?.boundVariables?.color?.id !== '4:19' ||
+      (!menu &&
+        (ring.layoutPositioning !== 'ABSOLUTE' ||
+          ring.x !== -2 ||
+          ring.y !== -2 ||
+          ring.width !== node.width + 4 ||
+          ring.height !== height + 4))
+    )
+      errors.push(node.id + ' focus ring');
+  }
+  return errors.concat([...pending].map((name) => 'missing ' + name));
+}
+
+export function systemReadbackScript() {
+  return `const inspect = ${inspectPanel.toString()};
+    const controls = ${inspectControlSet.toString()};
+    const card = pixso.getNodeById('11:29920');
+    const menu = pixso.getNodeById('11:29840');
+    const errors = inspect(card, '4:16');
+    const [header,body,,footer] = card.children;
+    if (card.paddingTop || card.paddingBottom ||
+        [header,body,footer].some(n=>n.paddingLeft!==24 || n.paddingRight!==24) ||
+        header.children[0]?.textStyleId!=='4:93' || footer.children.some(n=>n.height!==32))
+      errors.push('modal insets, title or action height');
+    for (const n of [card,menu]) {
+      if ([n.topLeftRadius,n.topRightRadius,n.bottomLeftRadius,n.bottomRightRadius].some(r=>r!==8) ||
+          n.effectStyleId!==(n===card?'11:10':'11:6')) errors.push(n.id + ' radius or light effect');
+    }
+    return errors.concat(controls(pixso.getNodeById('11:29237'),false),
+                         controls(pixso.getNodeById('11:29837'),true));`;
+}
+
 // Output only a read-only script. Canvas access is provided separately by Pixso.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const matched = process.argv[2] === '--matched';
-  console.log(panelReadbackScript(process.argv.slice(matched ? 3 : 2), '4:16', { matched }));
+  if (process.argv[2] === '--system') {
+    console.log(systemReadbackScript());
+  } else {
+    const matched = process.argv[2] === '--matched';
+    console.log(panelReadbackScript(process.argv.slice(matched ? 3 : 2), '4:16', { matched }));
+  }
 }
