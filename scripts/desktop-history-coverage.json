@@ -3740,14 +3740,6 @@
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
-    "src/db/desktop/projectOverview.ts#readProjectOverview.media|sql:prepare:a67771133ac6": {
-      "count": 1,
-      "cases": [
-        "assets.import|standalone|desktop:call",
-        "participants.save|localProof|desktop:call",
-        "media.create|register|desktop:call"
-      ]
-    },
     "src/db/desktop/sessionEdit.ts#<module>|domain-call:historyHoldsAsset": {
       "count": 1,
       "cases": [
@@ -3864,16 +3856,12 @@
       "count": 1,
       "cases": ["participants.save|localProof|desktop:call"]
     },
-    "src/db/desktop/participantProofImport.ts#createOriginal.media|domain-call:createMedia": {
-      "count": 1,
-      "cases": ["participants.save|localProof|desktop:call"]
-    },
     "src/db/desktop/participantProofImport.ts#createOriginal|domain-call:registration": {
       "count": 1,
       "cases": ["participants.save|localProof|desktop:call"]
     },
     "src/db/desktop/participantProofImport.ts#createOriginal|domain-call:registerProjectAsset": {
-      "count": 1,
+      "count": 2,
       "cases": ["participants.save|localProof|desktop:call"]
     },
     "src/db/desktop/participantProofImport.ts#createOriginal|commit:run": {
@@ -4554,10 +4542,6 @@
         "recordings.transcribe|create|desktop:call",
         "recordings.transcribe|write|desktop:call"
       ]
-    },
-    "src/db/desktop/mediaRegistrationHistory.ts#registration.media|domain-call:getMedia": {
-      "count": 1,
-      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
     },
     "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration.folder|domain-call:projectFolder": {
       "count": 1,
@@ -6534,9 +6518,13 @@
         "participants.detail|profile|desktop:call"
       ]
     },
-    "src/db/desktop/customFieldReferences.ts#searchReferenceCandidates.rows|sql:prepare:3eb37b98783a": {
+    "src/db/desktop/customFieldReferences.ts#searchReferenceCandidates.rows|sql:prepare:5815ecd925dc": {
       "count": 1,
-      "cases": ["catalog.updateLanguage|extensions|desktop:call"]
+      "cases": [
+        "catalog.updateLanguage|extensions|desktop:call",
+        "media.create|register|desktop:call",
+        "assets.patch|shared|desktop:call"
+      ]
     },
     "src/db/desktop/customFieldReferences.ts#referenceLanguageLabels.rows|domain-call:languageChoiceRows": {
       "count": 1,
@@ -10345,6 +10333,109 @@
     "src/db/desktop/importOutcome.ts#foreignTicketSource.digest|domain-call:receiptContext": {
       "count": 1,
       "cases": ["imports.reconcile|receipt|desktop:call"]
+    },
+    "src/db/desktop/projectExchangeProjection.ts#projectMediaLabels|domain-call:mediaStorageLabel": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#storeMediaRow|domain-call:mediaStorageLabel": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#listActiveMedia.rows|sql:prepare:7fe667499242": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/media.ts#getMedia.row|sql:prepare:2e6f27ffe0f6": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#registration.media|domain-call:getStoredMedia": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|domain-call:mediaStorageLabel": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/participantProofImport.ts#createOriginal.media|domain-call:storeMediaRow": {
+      "count": 1,
+      "cases": ["participants.save|localProof|desktop:call"]
+    },
+    "src/db/desktop/projectAssetContent.ts#assetContentFile.{ asset }|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "assets.catalog|linked|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:projectMediaLabels": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchange.ts#readPackage|domain-call:projectMediaLabels": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectOverview.ts#readProjectOverview.media|sql:prepare:988a57b66b50": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectOverview.ts#readProjectOverview.names|sql:prepare:7a5cd6c03473": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "media.create|register|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.reregister|created|desktop:call"
+      ]
+    },
+    "electron/videoProxyPlayback.ts#sourceFor.media|domain-call:getAssetMedia": {
+      "count": 1,
+      "cases": ["manuscripts.create|media|desktop:call", "media.create|register|desktop:call"]
+    },
+    "src/db/desktop/media.ts#getAssetMedia.row|sql:prepare:8bad3e84a695": {
+      "count": 1,
+      "cases": ["manuscripts.create|media|desktop:call", "media.create|register|desktop:call"]
     }
   },
   "decisions": [

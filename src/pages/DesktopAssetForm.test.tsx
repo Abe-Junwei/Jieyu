@@ -127,7 +127,7 @@ function show(f: Awaited<ReturnType<typeof fixture>>, source: AssetFormSource) {
 it('imports through the form, keeps null rights, edits and reads information back after reopen', async () => {
   const f = await fixture();
   const app = show(f, { kind: 'import', candidate: f.candidate });
-  fireEvent.change(screen.getByRole('textbox', { name: 'Asset name (required)' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Field notes' },
   });
   fireEvent.change(screen.getByRole('textbox', { name: 'Source (optional)' }), {
@@ -144,7 +144,7 @@ it('imports through the form, keeps null rights, edits and reads information bac
     access_text: null,
   });
   const edit = show(f, { kind: 'edit', assetId: imported.id });
-  const name = await screen.findByRole('textbox', { name: 'Asset name (required)' });
+  const name = await screen.findByRole('textbox', { name: 'File name (required)' });
   fireEvent.change(name, { target: { value: 'Updated field notes' } });
   fireEvent.change(screen.getByRole('textbox', { name: 'License (optional)' }), {
     target: { value: 'Ask first' },
@@ -182,7 +182,7 @@ it('keeps a draft after revision conflict and only replaces it on explicit load 
     association: null,
   });
   show(f, { kind: 'edit', assetId: saved.asset.id });
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Asset name (required)' }), {
+  fireEvent.change(await screen.findByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Unsaved draft' },
   });
   f.call('assets.patch', {
@@ -194,11 +194,11 @@ it('keeps a draft after revision conflict and only replaces it on explicit load 
   });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await screen.findByText('External update');
-  expect(screen.getByRole('textbox', { name: 'Asset name (required)' })).toHaveValue(
+  expect(screen.getByRole('textbox', { name: 'File name (required)' })).toHaveValue(
     'Unsaved draft',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Load latest content' }));
-  expect(screen.getByRole('textbox', { name: 'Asset name (required)' })).toHaveValue(
+  expect(screen.getByRole('textbox', { name: 'File name (required)' })).toHaveValue(
     'External update',
   );
 });
@@ -209,12 +209,12 @@ it('keeps the import draft on a definite write failure and retries only after ex
     "CREATE TEMP TRIGGER fail_asset_ui BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'receipt failed'); END",
   );
   const app = show(f, { kind: 'import', candidate: f.candidate });
-  fireEvent.change(screen.getByRole('textbox', { name: 'Asset name (required)' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Retained input' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
   await screen.findByText('Could not save. Your input is kept. Review it and try again.');
-  expect(screen.getByRole('textbox', { name: 'Asset name (required)' })).toHaveValue(
+  expect(screen.getByRole('textbox', { name: 'File name (required)' })).toHaveValue(
     'Retained input',
   );
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(0);
@@ -243,10 +243,10 @@ it('confirms cancellation before dropping a prepared import and leaves the origi
 it('focuses the required name and never imports an unnamed asset', async () => {
   const f = await fixture();
   show(f, { kind: 'import', candidate: f.candidate });
-  const name = screen.getByRole('textbox', { name: 'Asset name (required)' });
+  const name = screen.getByRole('textbox', { name: 'File name (required)' });
   fireEvent.change(name, { target: { value: '   ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
-  await screen.findByText('Enter an asset name.');
+  await screen.findByText('Enter a file name.');
   await waitFor(() => expect(name).toHaveFocus());
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(0);
 });
@@ -259,7 +259,7 @@ it('keeps a proven unsubmitted metadata edit retryable when its conflict refresh
     association: null,
   });
   const app = show(f, { kind: 'edit', assetId: saved.asset.id });
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Asset name (required)' }), {
+  fireEvent.change(await screen.findByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Retryable edit' },
   });
   f.setReject(true);

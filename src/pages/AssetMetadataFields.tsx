@@ -17,13 +17,13 @@ export function AssetMetadataFields({
   host,
   sessionId,
   disabled,
-  original,
+  fileInfo,
 }: {
   model: ReturnType<typeof useDesktopAssetFormController>;
   host: DesktopReadHost;
   sessionId: string;
   disabled: boolean;
-  original: string;
+  fileInfo: string;
 }) {
   const locale = useLocale();
   const missingName = model.invalid && !model.fields.displayName.trim();
@@ -63,9 +63,9 @@ export function AssetMetadataFields({
             }
           />
         </FormField>
-        {key === 'displayName' && original !== '' && (
+        {key === 'displayName' && fileInfo !== '' && (
           <div className="metadata-original">
-            {t(locale, 'app.metadata.original')} · {original}
+            {t(locale, 'app.assets.fileInfo')} · {fileInfo}
           </div>
         )}
       </Fragment>

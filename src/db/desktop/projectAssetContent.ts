@@ -1,4 +1,3 @@
-import { basename } from 'node:path';
 import { lstatSync } from 'node:fs';
 import { readAssetSensitivity, type AssetSensitivity } from './projectAssetSensitivity';
 import type Database from 'better-sqlite3';
@@ -43,7 +42,8 @@ export interface AssetContentFile {
   ready: boolean;
 }
 export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile {
-  const file = assetFileOf(getProjectAsset(db, assetId).asset);
+  const { asset } = getProjectAsset(db, assetId);
+  const file = assetFileOf(asset);
   if (file.kind === 'media') {
     const row = db
       .prepare(
@@ -63,7 +63,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     return {
       file,
       relpath: row.relpath,
-      filename: basename(row.filename),
+      filename: asset.display_name,
       sha256: row.sha256,
       mimeType: /\.(mov|braw|r3d)$/i.test(row.filename)
         ? assetMime(row.filename)

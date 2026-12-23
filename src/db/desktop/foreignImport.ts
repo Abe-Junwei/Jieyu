@@ -571,9 +571,8 @@ function readyMedia(
 ): string | undefined {
   const absolute = managedAssetPath(folder, relpath, true);
   const row = db
-    .prepare('SELECT id, sha256, deleted_at, filename FROM media WHERE relpath = ?')
-    .get(relpath) as
-    { id: string; sha256: string; deleted_at: string | null; filename: string } | undefined;
+    .prepare('SELECT id, sha256, deleted_at FROM media WHERE relpath = ?')
+    .get(relpath) as { id: string; sha256: string; deleted_at: string | null } | undefined;
   if (row !== undefined) {
     if (!existsSync(absolute)) throw new Error('media file is missing');
     if (row.sha256 !== digest || digestOf(readFileSync(absolute)) !== digest) {
@@ -581,7 +580,7 @@ function readyMedia(
     }
     if (row.deleted_at !== null) throw new Error('media file is missing');
     assertAssetFileReady(db, { kind: 'media', id: row.id });
-    registerMediaAsset(db, row.id, row.filename);
+    registerMediaAsset(db, row.id, filename);
     return row.id;
   }
   if (blocked(db, 'media')) return undefined;

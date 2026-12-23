@@ -104,7 +104,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           'base64',
         );
         fs.writeFileSync(file, bytes);
-        const name = link.getByLabel(zh ? '资料名称（必填）' : 'Asset name (required)');
+        const name = link.getByLabel(zh ? '文件名（必填）' : 'File name (required)');
         await choose(file);
         await expect(name).toHaveValue('signed.png');
         // Choosing a file replaces the focused control. Wait for the dialog to reclaim focus.

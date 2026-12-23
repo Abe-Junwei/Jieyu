@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, basename } = require('node:path');
+const { join } = require('node:path');
 const { strFromU8, strToU8, unzipSync, zipSync } = require('fflate');
 const names = ['probe_rules', 'probe_prefixes'];
 const ddl = `
@@ -26,15 +26,6 @@ function change(bytes, edit) {
   return zipSync(files);
 }
 const assetKinds = new Set(['assets.import', 'assets.link', 'assets.unlink', 'assets.patch']);
-function project(bytes, backup) {
-  return change(bytes, (t) => {
-    for (const m of t.media) m.filename = basename(m.relpath);
-    if (!backup) {
-      for (const key of names) t[key] = [];
-      t.edit_receipts = t.edit_receipts.filter((row) => !assetKinds.has(row.kind));
-    }
-  });
-}
 // Candidate preflight on synthetic archives only. The real importer still checks
 // every column, value constraint, FK and media before any files are installed.
 function preflight(t, backup) {
@@ -69,8 +60,7 @@ function preflight(t, backup) {
     )
       throw Error('inconsistent prefix history');
   }
-  if (t.media.some((m) => m.filename !== basename(m.relpath)))
-    throw Error('nontechnical media label');
+  if (t.media.some((m) => m.filename !== 'media.mp4')) throw Error('nontechnical media label');
 }
 async function run(root, vite) {
   const load = (name) => vite.ssrLoadModule('/src/db/desktop/' + name + '.ts');
@@ -142,16 +132,16 @@ async function run(root, vite) {
         jym = name.endsWith('jym'),
         videoOnly = name.startsWith('video');
       const raw = tablesOf(bytes);
-      assert.equal(raw.media[0].filename, 'PRIVATE_NAME.mp4');
+      assert.equal(raw.media[0].filename, 'media.mp4');
       assert.equal(
         raw.edit_receipts.some(
           (r) => r.operation_id === 'PRIVATE_OPERATION' && r.manuscript_id === host,
         ),
         backup,
       );
-      assert.equal(raw.probe_rules.length, videoOnly ? 0 : 2);
-      assert.equal(raw.probe_prefixes.length, videoOnly ? 0 : 3);
-      const candidate = project(bytes, backup);
+      assert.equal(raw.probe_rules.length, backup ? 2 : 0);
+      assert.equal(raw.probe_prefixes.length, backup ? 3 : 0);
+      const candidate = bytes;
       for (const entry of Object.values(unzipSync(candidate))) {
         assert.equal(Buffer.from(entry).includes('PRIVATE_NAME'), false);
         if (!backup) assert.equal(Buffer.from(entry).includes('PRIVATE_'), false);
@@ -179,7 +169,7 @@ async function run(root, vite) {
           backup ? 1 : 0,
         );
         const row = d.prepare('select filename,relpath from media').get();
-        assert.equal(row.filename, basename(row.relpath));
+        assert.equal(row.filename, 'media.mp4');
         if (jym) assert.deepEqual(fs.readFileSync(join(dir, row.relpath)), content);
         if (!videoOnly)
           assert.equal(
@@ -201,7 +191,7 @@ async function run(root, vite) {
         reopened.close();
       }
     }
-    const backup = project(cases.at(-1)[1], true);
+    const backup = cases.at(-1)[1];
     function reject(name, edit, pattern, restore = true) {
       const dir = join(root, 'bad-' + name);
       assert.throws(() => install(dir, change(backup, edit), true, restore), pattern);

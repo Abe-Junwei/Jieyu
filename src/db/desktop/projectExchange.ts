@@ -32,6 +32,11 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { openProject } from './openProject';
 import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import {
+  EXCHANGE_TABLES,
+  VIDEO_MANUSCRIPT_TABLES,
+  projectMediaLabels,
+} from './projectExchangeProjection';
 import { projectManuscriptCatalog } from './projectExchangeCatalog';
 import {
   insertProjectPayload,
@@ -240,52 +245,6 @@ function removeSpeakerFields(fields: Row): boolean {
   return changed;
 }
 
-// A video manuscript package carries its annotations and the catalog rows they need.
-const VIDEO_MANUSCRIPT_TABLES = new Set([
-  'project',
-  'project_languages',
-  'media',
-  'project_assets',
-  'fieldwork_metadata',
-  'speakers',
-  'asset_people',
-  'asset_roles',
-  'asset_terms',
-  'manuscript_people',
-  'manuscript_roles',
-  'manuscript_terms',
-  'participant_terms',
-  'unit_recipients',
-  'speaker_consent_evidence',
-  'asset_sensitivity',
-  'languages',
-  'language_display_names',
-  'language_aliases',
-  'language_catalog_history',
-  'language_distribution_places',
-  'language_observations',
-  'fieldwork_asset_languages',
-  'orthographies',
-  'orthography_bridges',
-  'manuscripts',
-  'manuscript_languages',
-  'layers',
-  'layer_languages',
-  'layer_links',
-  'units',
-  'layer_lane_locks',
-  'unit_texts',
-  'unit_text_language_ranges',
-  'unit_text_language_evidence',
-  'points',
-  'tokens',
-  'morphemes',
-  'notes',
-  'custom_field_definitions',
-  'custom_field_options',
-  'custom_field_values',
-]);
-
 function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record<string, Row[]> {
   rejectPendingSourceEdit(db, manuscriptId);
   const tables = manuscriptExchangeTables(db, [manuscriptId], 'video');
@@ -488,6 +447,15 @@ function installPackage(
   }
   // Validate the complete payload before creating the target or publishing any originals.
   assertCurrentProjectPayload(parsed.tables, parsed);
+  if (parsed.purpose === 'exchange' || parsed.kind === 'jyt' || parsed.selected) {
+    // Older exchanges can include local operations. Validate their original shape
+    // above, then retain only the evidence needed by the installed project.
+    parsed.tables.edit_receipts = exchangeReceipts(parsed.tables);
+    parsed.tables.text_save_receipts = [];
+    for (const [name, rows] of Object.entries(parsed.tables))
+      if (rows.length > 0 && !EXCHANGE_TABLES.has(name))
+        throw Error('desktop package scope is invalid');
+  }
   const target = path.join(folder, 'project.sqlite');
   const files =
     expected === 'jym'
@@ -540,7 +508,15 @@ function exchangeReceipts(tables: Record<string, Row[]>): Row[] {
     // A retained file with unresolved cleanup requires the matching purge receipt on reopen.
     if (row.kind === 'assets.purge' && row.manuscript_id === null) {
       const result: unknown = JSON.parse(String(row.result_json));
-      if (isRecord(result) && result.state === 'unknown') retained.push(row);
+      if (isRecord(result) && result.state === 'unknown' && typeof result.assetId === 'string')
+        retained.push({
+          ...row,
+          result_json: JSON.stringify({
+            assetId: result.assetId,
+            state: 'unknown',
+            fileRemoved: false,
+          }),
+        });
       continue;
     }
     if (!manuscripts.has(row.manuscript_id)) continue;
@@ -569,10 +545,9 @@ function snapshot(
   assertConversionIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) {
-    // Diagnostic delivery summaries can reference people outside the exported manuscript.
-    tables[name] =
-      name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
+    tables[name] = purpose === 'backup' || EXCHANGE_TABLES.has(name) ? selectAll(db, name) : [];
   }
+  projectMediaLabels(tables.media ?? []);
   if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(tables);
   if (purpose !== 'backup') {
     for (const row of tables.manuscripts!)
@@ -901,6 +876,7 @@ function readPackage(bytes: Uint8Array): {
     }
     if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
+  projectMediaLabels(tables.media ?? []);
   return { kind, tables, media, attachments, sources, videoProxies, selected, purpose };
 }
 

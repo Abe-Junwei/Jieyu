@@ -618,10 +618,8 @@
     },
     {
       "scope": "desktop/project-material-filenames-and-folders",
-      "status": "candidate",
-      "basis": "2026-12-23 按 ADR-0205 修订。35 场景四外观，文件导航与直接选择按已确认方案 A。详情、改名、移动与历史共用当前文件名。导入、建稿与核对沿用已采用的命名组件。见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 开头。",
-      "question": "资料改名与移动冲突整窗是否采用？",
-      "resumeWhen": "用户审阅修订整窗后，按确认范围接入。命名预设既有采用决定保持不变。",
+      "status": "current",
+      "basis": "2026-12-23 用户采用修正后的 35 场景四种外观整窗稿。按 ADR-0205 以当前文件名贯穿导入、详情、资料改名、移动和历史，导航与直接选择采用方案 A。实施分属 1d-6b 和 1d-6c，生产验收另计。见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md。",
       "nodes": [
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:825910"}
       ]

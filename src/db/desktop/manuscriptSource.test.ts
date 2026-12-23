@@ -1,3 +1,6 @@
+import { searchReferenceCandidates } from './customFieldReferences';
+import { getMedia, listActiveMedia } from './media';
+import { readProjectOverview } from './projectOverview';
 import * as assetFiles from './projectAssetFiles';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
@@ -78,6 +81,68 @@ function fixture() {
   };
   return { folder, db, sessionId, a, b, second, make, attach };
 }
+it('reads the selected current filename per manuscript and protects media aliases after reopening', () => {
+  const f = fixture();
+  const first = f.make(f.a.assetId);
+  const second = f.make(f.second);
+  const revision = readProjectOverview(f.db, f.folder).revision;
+  const patch = (assetId: string, displayName: string) => {
+    const { asset } = getProjectAsset(f.db, assetId);
+    call(f.sessionId, 'assets.patch', {
+      assetId,
+      assetExpectedGeneration: asset.lifecycle_generation,
+      assetExpectedRevision: asset.metadata_revision,
+      operationId: randomUUID(),
+      patch: { displayName },
+    });
+  };
+  patch(f.a.assetId, 'a.wav');
+  patch(f.second, 'b.wav');
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  const db = requireDesktopSession(sessionId).db;
+  const read = () => readProjectOverview(db, f.folder);
+  const overview = read();
+  expect(overview.revision).not.toBe(revision);
+  expect(overview.recordings.count).toBe(2);
+  expect(overview.manuscripts.find((row) => row.id === first.id)?.recording?.filename).toBe(
+    'a.wav',
+  );
+  expect(overview.manuscripts.find((row) => row.id === second.id)?.recording?.filename).toBe(
+    'b.wav',
+  );
+  const media = () => listActiveMedia(db).find((row) => row.id === f.a.mediaId);
+  const search = (query: string) =>
+    searchReferenceCandidates(db, ['media'], { query, offset: 0 }).entries;
+  expect(media()?.filename).toBe('a.wav · b.wav');
+  expect(getMedia(db, f.a.mediaId)).toEqual(media());
+  expect(search('b.wav')).toMatchObject([
+    { ref: { targetId: f.a.mediaId }, label: { und: 'b.wav' } },
+  ]);
+  expect(search('first.wav')).toEqual([]);
+  const alias = (name: string) =>
+    registerProjectAsset(db, { kind: 'media', id: f.a.mediaId }, name);
+  alias('c.wav');
+  const fourth = alias('d.wav');
+  expect(media()?.filename).toBe('a.wav · b.wav · c.wav');
+  expect(search('D.wav')).toMatchObject([
+    { ref: { targetId: f.a.mediaId }, label: { und: 'd.wav' } },
+  ]);
+  db.prepare("UPDATE project_assets SET media_qualification_status='unavailable' WHERE id=?").run(
+    fourth,
+  );
+  expect(search('D.wav')).toEqual([]);
+  db.prepare(
+    "UPDATE project_assets SET media_qualification_status='ready', deleted_at=created_at, retain_until=created_at WHERE id=?",
+  ).run(fourth);
+  expect(search('D.wav')).toEqual([]);
+  db.prepare("INSERT INTO asset_sensitivity(asset_id,category) VALUES(?,'identity')").run(f.second);
+  expect(media()?.filename).toBe('');
+  expect(search('b.wav')).toEqual([]);
+  expect(search('a.wav')).toEqual([]);
+  expect(read().manuscripts.map((m) => m.recording?.filename)).toEqual([null, null]);
+});
+
 it('keeps two selected asset identities through creation receipts, process-equivalent reopen, selected and full packages', () => {
   const f = fixture();
   const first = f.make(f.a.assetId),

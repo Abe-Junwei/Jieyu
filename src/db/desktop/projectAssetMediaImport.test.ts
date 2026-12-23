@@ -97,7 +97,7 @@ it('persists shared media identity, independent assets and qualification through
     }
   }
 });
-it('stores a qualified QuickTime asset in the existing managed media format and preserves its filename and bytes', async () => {
+it('stores a qualified QuickTime asset in the existing managed media format and preserves its container and bytes without a source label', async () => {
   const f = fixture('clip.mov');
   const asset = f.call<AssetSnapshot>(
     'assets.import',
@@ -111,7 +111,7 @@ it('stores a qualified QuickTime asset in the existing managed media format and 
     relpath: string;
     filename: string;
   };
-  expect(file.filename).toBe('clip.mov');
+  expect(file.filename).toBe('media.mov');
   expect(file.relpath).toMatch(/^media\/[a-f0-9]{64}\.mp4$/);
   expect(readFileSync(join(f.root, file.relpath))).toEqual(readFileSync(f.source));
 });

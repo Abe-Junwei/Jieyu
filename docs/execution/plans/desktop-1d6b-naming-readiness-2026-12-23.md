@@ -92,3 +92,15 @@ D1 两项均不改变单稿和视频交换不传预设的建议，不通过名�
 - 在仓库根目录执行 `node --test --test-concurrency=1 tests/fieldwork-probes/probe-1d6b*js`。五项 Node 测试全部通过。目录隔离探针 `python3 tests/fieldwork-probes/probe-1d6bc.py` 通过。以上均自建临时项目，不接受外部项目路径，沿用仓库 fieldwork-probes 测试目录。
 - 以 07ce58681 的独立源代码副本交叉验证本批格式 53。完整 JYM 备份、单稿 JYT、全稿 JYT 双向共六次安装、关闭重开和文稿 ID 读回通过。仅验证合成项目。
 - 运行 `vitest run src/db/desktop src/desktop/skeleton src/desktop/exchangePathGrant.test.ts`，另设临时 JIEYU_DESKTOP_FLOW_OUT 单跑 projectFlowSeed.test.ts。历史清单检查通过，269 个方法、301 个场景，静态清单不替代运行验收。
+
+## 七、第二批文件名与普通交换
+
+本节更新第六节末尾关于源名和新增表的现状。已采用[整窗修订稿](./desktop-fieldwork-bc-ui-2026-12-23.md)。本批沿用现有资料和证明表单、文件信息行和主题样式，统一中英文文件名文案。目录、多选归 1d-6c。导入主名与扩展名分栏、冲突预览和命名预设仍待实施。
+
+- 格式 53 保留 media.filename 作为容器提示，新写入与历史重放只存 media 加已知媒体扩展名，其他为 media.bin。托管路径和物理文件不改名。稿名仍读 title_json.und，资料名读 project_assets.display_name。原库开库不做物理清洗，旧标签不再用作展示名。用户主动沿用的名称、历史操作结果、说明和原始字节内嵌信息不属于独立原名字段。
+- 按资料 ID 读稿件来源和视频代理。按媒体 ID 的摘要最多列三个可见名称，检索先匹配所有有效别名，再取摘要。同源敏感资料不透出其他名称。独审复现代理串名、第四份资料名漏搜，修正后独立复测通过。
+- 普通包仅允许已登记表传出行，新增表保持空数组。保留来源与未决清除所需的最小证据。完整备份保留全部表和业务回执。旧版无用途标记的完整 JYM 仍无法区分原用途。生产出包和安装均归一媒体标签。隔离目录探针在内存显式补回候选目录，未来接入 c 需再审投影。
+- 使用合成资料、实际 SQLite 及项目读写接口。manuscriptSource.test.ts 改名两份共享媒体的资料，关闭会话再开，分别读回 a.wav 和 b.wav，身份与引用不变。projectExchangeProjection.test.ts 验证当前名 current.wav 和技术标签 media.wav，检查 JYM 原件、外键和回执。probe-1d6b-naming.cjs 复验 B.wav、C.wav、撤销重做和独立备份恢复。probe-1d6b-naming-exchange.cjs 直接安装六类包并重开读回 abc0080_story.mp4，预设表及损坏包预检仍属隔离实验。
+- 桌面验证使用 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 和 VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED=1，执行 npm run test:e2e:desktop-project -- project-assets-ui.spec.ts -g '1d2 asset library UI import duplicate edit preview and reopen'。中英文各一次通过，覆盖导入、重复资料、改名、预览、关闭应用与重新打开。未验真实视频转码和跨平台辅助技术。
+- 同一桌面用例开启 JIEYU_PANEL_THEME_AUDIT=1，JIEYU_PANEL_THEME_SCOPE 取 asset-information-qing,asset-information-ink,asset-document-import-qing,asset-document-import-ink。两种语言、两面板、两套配色和明暗模式共 16 组。文件名标签和输入框采用共享组件，13 与 14 的字号比随缩放保持，内距 24 px，固定页脚分隔线 1 px。此处通过 DOM 切换配色进行核对，未验证偏好持久化或全套整窗。
+- 采集焦点时另设 JIEYU_PANEL_FOCUS_AUDIT=1，范围追加 asset-information,asset-document-import。门禁台账保留原证据，新增本次资料信息 6 个、导入 8 个控件的亮暗焦点与截图指纹。桌面用例使用合成项目，测试入口以外的其他面板未做全量回归。

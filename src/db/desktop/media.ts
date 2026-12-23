@@ -1,3 +1,5 @@
+import { mediaDisplayName, visibleMedia } from './mediaDisplayName';
+import { mediaStorageLabel } from './mediaStorageLabel';
 import { registerMediaAsset } from './projectAssets';
 import { randomUUID } from 'node:crypto';
 import { realpathSync, statSync } from 'node:fs';
@@ -58,8 +60,10 @@ export function mediaRelpath(folder: string, relpath: string): string {
 export function createMedia(db: SqliteDatabase, folder: string, input: MediaCreate): Media {
   return db.transaction(() => {
     const media = storeMediaRow(db, folder, input);
-    registerMediaAsset(db, media.id, media.filename);
-    return media;
+    const label = input.filename?.trim() ?? '';
+    const filename = label.length > 0 ? label : path.posix.basename(media.relpath);
+    registerMediaAsset(db, media.id, filename);
+    return { ...media, filename };
   })();
 }
 
@@ -74,16 +78,9 @@ export function storeMediaRow(db: SqliteDatabase, folder: string, input: MediaCr
   db.prepare(
     `INSERT INTO media (id, relpath, sha256, filename, duration, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    relpath,
-    input.sha256,
-    filename.length > 0 ? filename : path.posix.basename(relpath),
-    input.duration,
-    now,
-  );
+  ).run(id, relpath, input.sha256, mediaStorageLabel(filename, relpath), input.duration, now);
   writeRequiredFieldValues(db, 'media', id, input.fieldValues);
-  const media = getMedia(db, id);
+  const media = getStoredMedia(db, id);
   if (!media) throw new Error('media readback failed');
 
   return media;
@@ -121,25 +118,48 @@ export const playableRecording = `(
 export function listActiveMedia(db: SqliteDatabase): Media[] {
   const rows = db
     .prepare(
-      `SELECT id, relpath, sha256, filename, duration, created_at
+      `SELECT id, relpath, sha256, ${mediaDisplayName} AS filename, duration, created_at
        FROM media WHERE deleted_at IS NULL AND ${playableRecording} ORDER BY created_at, id`,
     )
     .all() as MediaRow[];
-  return rows.map((row) => ({
-    id: row.id,
-    relpath: row.relpath,
-    sha256: row.sha256,
-    filename: row.filename,
-    duration: row.duration,
-    createdAt: row.created_at,
-  }));
+  return rows.map(mediaFromRow);
 }
 
 export function getMedia(db: SqliteDatabase, id: string): Media | null {
   const row = db
+    .prepare(
+      `SELECT id, relpath, sha256, ${mediaDisplayName} AS filename, duration, created_at FROM media WHERE id = ?`,
+    )
+    .get(id) as MediaRow | undefined;
+  return row ? mediaFromRow(row) : null;
+}
+
+// If the caller has a selected asset, never substitute a sibling's name.
+export function getAssetMedia(
+  db: SqliteDatabase,
+  id: string,
+  assetId: string | null,
+): Media | null {
+  const row = db
+    .prepare(
+      `SELECT media.id, media.relpath, media.sha256,
+      CASE WHEN ${visibleMedia} THEN a.display_name ELSE '' END AS filename, media.duration, media.created_at
+      FROM media JOIN project_assets a ON a.media_id=media.id
+      WHERE media.id=? AND a.id=? AND a.deleted_at IS NULL`,
+    )
+    .get(id, assetId) as MediaRow | undefined;
+  return row ? mediaFromRow(row) : null;
+}
+
+// Storage and history compare physical registrations, independent of any aliases.
+export function getStoredMedia(db: SqliteDatabase, id: string): Media | null {
+  const row = db
     .prepare('SELECT id, relpath, sha256, filename, duration, created_at FROM media WHERE id = ?')
     .get(id) as MediaRow | undefined;
-  if (!row) return null;
+  return row ? mediaFromRow(row) : null;
+}
+
+function mediaFromRow(row: MediaRow): Media {
   return {
     id: row.id,
     relpath: row.relpath,

@@ -11,7 +11,7 @@ source_of_truth: execution-plan
 
 ## 本轮整窗修订
 
-按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 与 [文件命名规格](../specs/desktop-fieldwork-identifiers/requirements.md)，采用的[单份导入与命名预设](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A774797)继续有效。[整窗修订稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A825910)供评审，目录归属 [1d-6c](../specs/desktop-fieldwork-folders/design.md)。旧整窗和三组局部稿已在画布标记停用，保留用于追溯。
+按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 与 [文件命名规格](../specs/desktop-fieldwork-identifiers/requirements.md)，采用的[单份导入与命名预设](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A774797)继续有效。[整窗修订稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A825910)已采用，目录归属 [1d-6c](../specs/desktop-fieldwork-folders/design.md)。旧整窗和三组局部稿已在画布标记停用，保留用于追溯。
 
 | 场景 | 交互与边界 |
 | --- | --- |

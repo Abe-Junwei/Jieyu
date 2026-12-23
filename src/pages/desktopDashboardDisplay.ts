@@ -54,7 +54,7 @@ export function dashboardKind(item: OverviewManuscript, locale: Locale): string 
 export function dashboardRecording(item: OverviewManuscript, locale: Locale): string {
   if (!item.recording)
     return t(locale, item.kind === 'text' ? 'app.workspace.noRecording' : 'app.workspace.unknown');
-  const name = item.recording.filename ?? '';
+  const name = item.recording.filename || t(locale, 'app.center.kind.recording');
   const state = item.recording.availability;
   return state === 'available'
     ? name

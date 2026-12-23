@@ -84,7 +84,7 @@ async function baseline(root) {
       ['B.wav', 'C.wav'],
     );
     assert.equal(rows[0].media_id, rows[1].media_id);
-    assert.equal(rows[0].filename, 'PRIVATE_SOURCE.wav');
+    assert.equal(rows[0].filename, 'media.wav');
     const scopeId = 'project/' + db.prepare('select id from project').get().id;
     for (const direction of ['undo', 'redo']) {
       const h = historyState(scope.sessionId, scopeId);
@@ -105,9 +105,9 @@ async function baseline(root) {
     }
     const exchange = exportDesktopJym(db, folder);
     const tables = JSON.parse(strFromU8(unzipSync(exchange)['data/project.json'])).tables;
-    assert.equal(tables.media[0].filename, 'PRIVATE_SOURCE.wav');
+    assert.equal(tables.media[0].filename, 'media.wav');
     console.log(
-      'BASE shared media, replay, undo/redo OK; original name in exchange; ticket issued; exchange receipt kinds',
+      'BASE shared media, replay, undo/redo OK; technical label in exchange; ticket issued; exchange receipt kinds',
       tables.edit_receipts.map((r) => r.kind),
     );
     backup = exportDesktopJym(db, folder, 'backup');
@@ -119,8 +119,8 @@ async function baseline(root) {
       );
       const pack = exportDesktopJym(db, folder);
       const exported = JSON.parse(strFromU8(unzipSync(pack)['data/project.json'])).tables;
-      assert.equal(exported.probe_preset[0].label, 'PRIVATE_RULE');
-      console.log('CANARY new table included in ordinary JYM by default');
+      assert.deepEqual(exported.probe_preset, []);
+      console.log('CANARY new table empty in ordinary JYM by default');
     } finally {
       db.exec('ROLLBACK');
     }

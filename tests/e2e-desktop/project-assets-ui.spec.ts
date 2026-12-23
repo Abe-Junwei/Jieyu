@@ -3,7 +3,7 @@ import { capturePanelThemes } from './panel-theme-capture';
 import { fieldwork } from './fieldwork-flags';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import { randomUUID, createHash } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,35 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+
+// Keep the default audit captures and opt into both palettes for filename reviews.
+async function captureFilenamePanel(panel: Locator, scope: string) {
+  if (process.env.JIEYU_PANEL_THEME_AUDIT !== '1') return;
+  const root = panel.page().locator('html');
+  const previous = await root.getAttribute('data-appearance');
+  const setAppearance = (value: string | null) =>
+    root.evaluate((node, next) => {
+      if (next === null) node.removeAttribute('data-appearance');
+      else node.setAttribute('data-appearance', next);
+    }, value);
+  try {
+    for (const palette of ['qing', 'ink']) {
+      const key = scope + '-' + palette;
+      if (!process.env.JIEYU_PANEL_THEME_SCOPE?.split(',').includes(key)) continue;
+      await setAppearance(palette === 'qing' ? 'qing' : null);
+      const input = panel.getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ });
+      await expect(input).toBeVisible();
+      expect(await input.evaluate((node) => {
+        const dialog = node.closest('[role="dialog"]')!;
+        return node.getBoundingClientRect().left - dialog.getBoundingClientRect().left - dialog.clientLeft;
+      })).toBe(24);
+      await expect(panel.locator('.creation-dialog-footer')).toHaveCSS('border-top-width', '1px');
+      await capturePanelThemes(panel, key);
+    }
+  } finally {
+    await setAppearance(previous);
+  }
+}
 
 // Two seconds of generated VP8 frames, 64 × 36, with no audio track.
 const silentVideoFixture = Buffer.from(
@@ -231,7 +260,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));
       await dialog
-        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
         .fill('Synthetic plate');
       await dialog
         .getByRole('textbox', { name: /^(Source \(optional\)|来源（可选）)$/ })
@@ -279,7 +308,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('radio', { name: /^(Create an independent asset record|建立独立资料记录)$/ })
         .check();
       await dialog
-        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
         .fill('Independent provenance');
       await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(dialog).toHaveCount(0);
@@ -346,7 +375,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(
         page.getByRole('button', { name: /^(Sort, Name: Ascending|排序，名称：升序)$/ }),
       ).toBeVisible();
-      const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
+      const search = page.getByRole('textbox', { name: /^(Search file names|搜索文件名)$/ });
       await search.fill('no-such-material-072');
       await expect(
         page.locator('#dashboard-assets').getByRole('status').getByRole('heading', {
@@ -396,8 +425,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await preview.getByRole('button', { name: /^(Asset information|资料信息)$/ }).click();
       const info = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
       await capturePanelThemes(info, 'asset-information');
+      await captureFilenamePanel(info, 'asset-information');
       await info
-        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
         .fill('Reviewed plate');
       if (fieldwork) {
         const access = info.locator('#asset-accessText');
@@ -439,7 +469,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const bounds = await info.boundingBox();
       expect(bounds!.height).toBeLessThanOrEqual(640 * 0.85 + 1);
       await expect(
-        info.getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ }),
+        info.getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ }),
       ).toHaveValue('Reviewed plate');
       await expect
         .poll(() =>
@@ -490,8 +520,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         name: /^(Import project asset|导入项目资料)$/,
       });
       await capturePanelThemes(documentImport, 'asset-document-import');
+      await captureFilenamePanel(documentImport, 'asset-document-import');
       await documentImport
-        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
         .fill('Synthetic document');
       await documentImport.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(documentImport).toHaveCount(0);

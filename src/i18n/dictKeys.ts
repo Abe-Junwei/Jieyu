@@ -914,7 +914,6 @@ export const DICT_KEYS = [
   'app.metadata.saveGo',
   'app.metadata.discardGo',
   'app.metadata.stayHere',
-  'app.metadata.original',
   'app.metadata.capture',
   'app.metadata.date',
   'app.metadata.time',

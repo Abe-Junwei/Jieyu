@@ -99,7 +99,7 @@ export function importProjectAsset(
             assetId = registerProjectAsset(
               db,
               { kind: 'media', id: imported.mediaId },
-              candidate.filename,
+              input.choice.information.displayName,
             );
           } else {
             let file =
@@ -193,7 +193,6 @@ export function importProjectAsset(
 interface UnavailableMediaRow {
   file_id: string;
   id: string;
-  display_name: string;
   relpath: string;
   sha256: string;
   mime_type: string;
@@ -209,7 +208,7 @@ export async function requalifyUnavailableAssets(
 ): Promise<void> {
   const rows = db
     .prepare(
-      `SELECT a.id, a.display_name, a.file_id, f.relpath, f.sha256, f.mime_type
+      `SELECT a.id, a.file_id, f.relpath, f.sha256, f.mime_type
        FROM project_assets a JOIN attachment_files f ON f.id=a.file_id
        WHERE a.deleted_at IS NULL AND a.media_qualification_status='unavailable'
          AND f.state='ready' AND (f.mime_type LIKE 'audio/%' OR f.mime_type LIKE 'video/%' OR f.kind='audio')
@@ -294,7 +293,7 @@ async function promoteUnavailableMedia(
         storeMediaRow(db, folder, {
           relpath,
           sha256: row.sha256,
-          filename: row.display_name,
+          filename: row.mime_type === 'video/quicktime' ? 'media.mov' : relpath,
           duration,
         }).id;
       db.prepare(

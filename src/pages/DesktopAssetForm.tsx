@@ -51,13 +51,9 @@ export function DesktopAssetForm({
     onSaved,
     returningToTranscript,
   );
-  const original =
+  const fileInfo =
     model.captureEnabled && item
-      ? [
-          item.content.filename,
-          t(locale, `app.assets.${assetTypeGroup(item)}`),
-          assetListSummary(item.content, locale),
-        ]
+      ? [t(locale, `app.assets.${assetTypeGroup(item)}`), assetListSummary(item.content, locale)]
           .filter(Boolean)
           .join(' · ')
       : '';
@@ -185,7 +181,7 @@ export function DesktopAssetForm({
           </>
         )}
         {ready && model.reuse === null && (
-          <AssetMetadataFields {...{ model, host, sessionId, disabled, original }} />
+          <AssetMetadataFields {...{ model, host, sessionId, disabled, fileInfo }} />
         )}
         {source.kind === 'import' &&
           model.association &&

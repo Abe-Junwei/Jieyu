@@ -7138,22 +7138,61 @@
   },
   {
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "a4dbac72689b498a"
+      "src/pages/DesktopAssetForm.tsx": "2717d2a49d4c9a96"
     },
-    "scope": "material-asset",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:47:55.946Z",
+    "scope": "asset-document-import",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-23T15:11:15.711Z",
     "light": {
-      "image": "d310f7eb304fc0b3",
-      "focused": 18
+      "image": "2718b5e5ee59b2ab",
+      "focused": 8
     },
     "dark": {
-      "image": "ae36ec0bfc4476df",
-      "focused": 18
+      "image": "8f0acc5323edced7",
+      "focused": 8
     },
-    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
-    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
+    "keyboard": "通过文件名输入、资料信息编辑与保存流程，采集亮暗焦点和青绿、墨色两种配色，检查内距 24 px 及固定页脚分隔线。",
+    "error": "空文件名时保留表单，必填提示关联输入框；冲突时不得覆盖外部修改。另见 DesktopAssetForm.test.tsx。",
     "related": [
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:55.946Z",
+        "light": {
+          "image": "d310f7eb304fc0b3",
+          "focused": 18
+        },
+        "dark": {
+          "image": "ae36ec0bfc4476df",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "asset-document-import-qing",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:11:15.944Z",
+        "light": {
+          "image": "2718b5e5ee59b2ab",
+          "focused": 8
+        },
+        "dark": {
+          "image": "8f0acc5323edced7",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "asset-document-import-ink",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:11:16.211Z",
+        "light": {
+          "image": "a9d428ac777fb70f",
+          "focused": 8
+        },
+        "dark": {
+          "image": "ab9fb6999ea8ced0",
+          "focused": 8
+        }
+      },
       {
         "scope": "capture-date-error",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
@@ -10019,22 +10058,61 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "b773ff0b39017d0e"
+      "src/pages/AssetMetadataFields.tsx": "2424ad56eb1420b5"
     },
-    "scope": "material-asset",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:57:05.918Z",
+    "scope": "asset-information",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-23T15:11:12.665Z",
     "light": {
-      "image": "e2ace4503947a1b5",
-      "focused": 18
+      "image": "e62fd435d673834d",
+      "focused": 6
     },
     "dark": {
-      "image": "ef9563c6557a303f",
-      "focused": 18
+      "image": "7bedfbd2f2cfee5e",
+      "focused": 6
     },
-    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。 访问与共享复选框在文案左侧，点击文案切换，空格恢复。",
-    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
+    "keyboard": "通过文件名输入、资料信息编辑与保存流程，采集亮暗焦点和青绿、墨色两种配色，检查内距 24 px 及固定页脚分隔线。",
+    "error": "空文件名时保留表单，必填提示关联输入框；冲突时不得覆盖外部修改。另见 DesktopAssetForm.test.tsx。",
     "related": [
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:57:05.918Z",
+        "light": {
+          "image": "e2ace4503947a1b5",
+          "focused": 18
+        },
+        "dark": {
+          "image": "ef9563c6557a303f",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "asset-information-qing",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:11:12.882Z",
+        "light": {
+          "image": "e62fd435d673834d",
+          "focused": 6
+        },
+        "dark": {
+          "image": "7bedfbd2f2cfee5e",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "asset-information-ink",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:11:13.098Z",
+        "light": {
+          "image": "0f045d1fccb8f038",
+          "focused": 6
+        },
+        "dark": {
+          "image": "b7e34ef8404b7362",
+          "focused": 6
+        }
+      },
       {
         "scope": "capture-date-error",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",

@@ -99,7 +99,12 @@ function probe(root, db) {
   const video = unpack(exportDesktopVideoManuscript(db, root, 'm', 'annotations'));
   // Counterexamples: current projection cannot safely carry these proposed fields as-is.
   assert.equal(one.manuscripts.length, 1);
-  assert.equal(one.project_folders.length, 3);
+  assert.deepEqual(one.project_folders, []);
+  const ordinary = unpack(exportDesktopJym(db, root, 'exchange'), 'jym');
+  const backup = unpack(exportDesktopJym(db, root, 'backup'), 'jym');
+  assert.deepEqual(full.project_folders, []);
+  assert.deepEqual(ordinary.project_folders, []);
+  assert.equal(backup.project_folders.length, 3);
   assert.equal(video.project_folders.length, 0);
   assert.equal(video.manuscripts[0].folder_id, 'keep');
   assert.equal(one.project_assets.length, 0);
@@ -117,13 +122,14 @@ function probe(root, db) {
     for (const r of [...t.manuscripts, ...t.project_assets])
       Object.assign(r, { folder_id: null, location_revision: 1 });
   }
-  full.project_folders.reverse();
+  // Simulate a future explicit full-project allowlist entry for the candidate table.
+  full.project_folders = [...backup.project_folders].reverse();
+  ordinary.project_folders = backup.project_folders;
   verify(root, 'full-jyt', full, false);
   verify(root, 'selected-jyt', one, true);
   verify(root, 'video-annotations-jyt', video, true);
-  for (const purpose of ['exchange', 'backup']) {
-    verify(root, purpose + '-jym', unpack(exportDesktopJym(db, root, purpose), 'jym'), false);
-  }
+  verify(root, 'exchange-jym', ordinary, false);
+  verify(root, 'backup-jym', backup, false);
 }
 require('node:test')('probe-1d6bc-exchange', async () => {
   const root = mkdtempSync(join(tmpdir(), 'jieyu-1d6bc-payload-'));
