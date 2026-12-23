@@ -65,7 +65,7 @@ export function inspectMatchedRoles(card) {
   const title = header.children[0];
   if (header.children.length !== 1 || title?.type !== 'TEXT') return ['expected one title'];
   const create = title.characters === '新建项目';
-  const inset = create ? 24 : 16;
+  const inset = 24;
   const checkInsets = (node, top, bottom) => {
     if (
       node.paddingLeft !== inset ||
@@ -78,6 +78,14 @@ export function inspectMatchedRoles(card) {
   checkInsets(header, 16, 0);
   checkInsets(body, 16, 12);
   checkInsets(footer, create ? 16 : 12, create ? 24 : 12);
+  const lastAction = footer.children[footer.children.length - 1];
+  if (
+    title.x !== inset ||
+    body.children.some((n) => n.x !== inset || n.x + n.width > body.width - inset + 0.5) ||
+    !lastAction ||
+    Math.abs(lastAction.x + lastAction.width - (footer.width - inset)) > 0.5
+  )
+    errors.push('content must align to the 24 px horizontal insets');
   if (body.itemSpacing !== (create ? 16 : 12)) errors.push('body spacing');
   if (
     !body.children.length ||

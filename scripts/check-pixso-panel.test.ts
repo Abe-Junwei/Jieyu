@@ -84,7 +84,7 @@ it('does not silently check an empty or repeated sample', () => {
 
 function matchingFixture(create = false) {
   const { card, line, footer, body } = fixture();
-  const inset = create ? 24 : 16;
+  const inset = 24;
   const frame = {
     type: 'FRAME',
     visible: true,
@@ -110,6 +110,7 @@ function matchingFixture(create = false) {
   });
   const title = {
     ...text('4:93', 16, 24, true),
+    x: inset,
     characters: create ? '新建项目' : '核对上次导入',
     y: 16,
   };
@@ -120,6 +121,7 @@ function matchingFixture(create = false) {
     ...frame,
     type: 'INSTANCE',
     name: 'Input',
+    width: 480 - 2 * inset,
     mainComponent: { id: '11:29516' },
     y: 28,
     height: 32,
@@ -127,17 +129,21 @@ function matchingFixture(create = false) {
   };
   const field = {
     ...frame,
+    x: inset,
+    width: 480 - 2 * inset,
     y: 16,
     height: 60,
     itemSpacing: 8,
     layoutMode: 'VERTICAL',
     children: [label, input],
   };
-  const note = { ...text('11:29130', 12, 18), y: create ? 92 : 88 };
+  const note = { ...text('11:29130', 12, 18), x: inset, y: create ? 92 : 88 };
   const buttonText = create ? text('434:173560', 14, 22, true) : text('11:29128', 13, 20, true);
   const button = {
     ...frame,
     name: 'Button',
+    x: 480 - inset - 100,
+    width: 100,
     y: create ? 16 : 12,
     height: 32,
     type: 'INSTANCE',
@@ -216,6 +222,12 @@ it.each([
   expect(run()).not.toEqual([]);
 });
 it.each([
+  ['header', { paddingLeft: 16 }],
+  ['dialogBody', { paddingRight: 16 }],
+  ['actions', { paddingRight: 16 }],
+  ['title', { x: 16 }],
+  ['field', { width: 448 }],
+  ['button', { x: 364 }],
   ['label', { textStyleId: '4:91' }],
   ['field', { itemSpacing: 6 }],
   ['dialogBody', { itemSpacing: 16 }],
