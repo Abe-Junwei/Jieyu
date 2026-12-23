@@ -608,10 +608,11 @@
     {
       "scope": "desktop-fieldwork-identifiers-and-folders/appearance",
       "status": "deferred",
-      "basis": "2026-12-23 基线 358a99035，编号与目录局部稿和短码、历史、导入核对共 40 个画框。青绿与墨色亮暗回读见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 第 6 节。原 PDF 仅供流程参考。",
-      "question": "短码冲突、历史和导入核对的入口、返回与提示是否按局部稿采用？",
-      "resumeWhen": "确认局部交互并核对正式窗口、长译文和字号缩放后按范围采用。",
+      "basis": "2026-12-23 基线 2d5b013fd，整窗 434:859 为当前评审入口。20 个场景 × 4 种外观。装配依据与边界见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 第 7 节。原三组仅保留为局部对照，不能作为页面布局依据。",
+      "question": "整窗内短码编辑、目录多选和结果核对的入口、返回与提示是否采用？",
+      "resumeWhen": "确认整窗交互并核对正式窗口、长译文和字号缩放后按范围采用。",
       "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:859"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "432:131662"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:580"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:1"}
