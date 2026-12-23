@@ -13,6 +13,19 @@ type Stream = {
   channels?: number;
   color_transfer?: string;
 };
+// Keep the availability check and the actual encoder choices in sync.
+export function proxyRoutes(
+  video: Pick<Stream, 'codec_name' | 'color_transfer'>,
+  platform = process.platform,
+) {
+  const remux = video.codec_name === 'h264' || video.codec_name === 'hevc';
+  const transcode =
+    (remux || video.codec_name === 'prores') &&
+    platform === 'darwin' &&
+    !['arib-std-b67', 'smpte2084'].includes(video.color_transfer ?? '');
+  return { remux, transcode };
+}
+
 export type ProxyTimeline = Awaited<ReturnType<typeof proxyTimeline>>;
 
 async function readProbe<T>(
@@ -58,7 +71,7 @@ export async function proxyStreamInfo(
   const origin = Number(facts.format.start_time ?? 0);
   const duration = Number(facts.format.duration);
   if (!(duration > 0 && duration <= 3600)) throw new Error('video duration not verified');
-  return { origin, duration, audio, video: video[0]! };
+  return { origin, duration, audio, video: video[0]!, routes: proxyRoutes(video[0]!) };
 }
 
 export async function proxyTimeline(probe: string, file: string, signal: AbortSignal) {

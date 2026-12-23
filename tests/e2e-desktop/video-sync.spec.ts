@@ -1,8 +1,9 @@
+import { videoFrames, videoProxy } from './video-flags';
 import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
@@ -155,6 +156,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(panel()).toBeVisible();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
       await expect(transport().getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      await expect(page.getByTestId('desktop-video-frame-controls')).toHaveCount(
+        videoFrames ? 1 : 0,
+      );
+      if (!videoProxy) await expect(page.getByTestId('desktop-video-proxy')).toHaveCount(0);
       await video().evaluate((v: HTMLVideoElement) => {
         (window as unknown as { oldVideo: HTMLVideoElement }).oldVideo = v;
       });
@@ -505,13 +510,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await panel().evaluate((node) => (node.style.inlineSize = '260px'));
       await expect.poll(transportLayout).toEqual({ sameRow: false, overflows: false });
       await panel().evaluate((node) => node.style.removeProperty('inline-size'));
-      await page.screenshot({ path: info.outputPath('video-portrait-narrow.png') });
       const browserWindow = await app.browserWindow(page);
+      // Capture the native surface after fullscreen and viewport changes. Chromium's
+      // screenshot command can stall on a hidden macOS window at this point.
+      const capturePortrait = () =>
+        browserWindow.evaluate(async (win) => {
+          win.webContents.invalidate();
+          return (await win.webContents.capturePage()).toPNG().toString('base64');
+        });
+      const portrait = await capturePortrait();
+      expect(portrait.length).toBeGreaterThan(0);
+      writeFileSync(info.outputPath('video-portrait-narrow.png'), Buffer.from(portrait, 'base64'));
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1.4));
-      await page.screenshot({ path: info.outputPath('video-portrait-narrow-140.png') });
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(700);
+      // Present a new frame after the zoom so the native snapshot reflects the
+      // scaled controls. At 25 fps the frame containing 1.21 s begins at 1.20 s.
+      await transport()
+        .getByRole('slider', { name: /^(Video playback position|视频播放位置)$/ })
+        .fill('1.21');
+      await expect
+        .poll(() => video().evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeCloseTo(1.21, 2);
+      if (videoFrames) {
+        const controls = page.getByTestId('desktop-video-frame-controls');
+        const timestamp = controls.getByTestId('desktop-video-frame-time');
+        await expect(timestamp).toHaveText('00:00:01.200');
+        await expect(timestamp).toHaveCSS('white-space', 'nowrap');
+        expect(await controls.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
+      }
+      const zoomed = await capturePortrait();
+      expect(zoomed.length).toBeGreaterThan(0);
+      expect(zoomed === portrait).toBe(false);
+      writeFileSync(
+        info.outputPath('video-portrait-narrow-140.png'),
+        Buffer.from(zoomed, 'base64'),
+      );
       expect(await transport().evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1));
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(960);
+      await page.setViewportSize({ width: 1440, height: 900 });
       await select(3);
       await expect(panel().getByRole('alert')).toBeVisible();
       await video().evaluate((v: HTMLVideoElement) => {

@@ -300,11 +300,16 @@
   font-size: 12px;
 }
 
+.desktop-video-frame-nav {
+  flex-wrap: wrap;
+}
+
 .desktop-video-frame-nav > output {
   overflow-wrap: anywhere;
 }
 
 .desktop-video-frame-timestamp {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }

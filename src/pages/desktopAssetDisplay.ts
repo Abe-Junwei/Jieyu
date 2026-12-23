@@ -94,12 +94,15 @@ export function assetListSummary(content: AssetCatalogItem['content'], locale: L
 }
 
 export function transcriptionAssetAvailable(item: AssetCatalogItem): boolean {
+  // The vendor SDK can qualify a silent RAW file without native Chromium playback.
+  const needsProxy = ['video/x-blackmagic-raw', 'video/x-red-r3d'].includes(item.content.mimeType);
   return (
     item.asset.deleted_at === null &&
     item.asset.media_id !== null &&
     isQualifiedMedia(item.asset.media_qualification_status) &&
     (item.asset.media_qualification_status !== 'ready-video-only' ||
-      featureFlags.desktopVideoAnnotationEnabled) &&
+      (featureFlags.desktopSilentVideoEnabled &&
+        (!needsProxy || featureFlags.desktopVideoAnnotationEnabled))) &&
     item.content.status === 'present'
   );
 }

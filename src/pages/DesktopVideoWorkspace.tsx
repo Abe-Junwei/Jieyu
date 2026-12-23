@@ -239,7 +239,7 @@ export function DesktopVideoWorkspace({
                 audioFallback={audioFallback}
               />
             )}
-            {featureFlags.desktopVideoAnnotationEnabled && video.visible && (
+            {featureFlags.desktopVideoFramesEnabled && video.available && (
               <DesktopVideoFrameControls
                 video={video.element}
                 url={sourceUrl ?? null}

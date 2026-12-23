@@ -1088,7 +1088,7 @@
       "id": "project-assets-library",
       "testFile": "tests/e2e-desktop/project-assets-ui.spec.ts",
       "testTitle": "1d2 asset library UI import duplicate edit preview and reopen",
-      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopVideoAnnotationEnabled", "desktopVideoSyncV1Enabled"],
+      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopVideoAnnotationEnabled", "desktopVideoSyncV1Enabled", "desktopSilentVideoEnabled", "desktopVideoFramesEnabled"],
       "sourcePaths": [
         "src/pages/DesktopProjectAssets.tsx",
         "src/pages/DesktopAssetForm.tsx",
