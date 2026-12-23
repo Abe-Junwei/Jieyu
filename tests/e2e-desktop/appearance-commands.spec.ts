@@ -7,7 +7,7 @@ import { launch, stubFolderDialog } from './project-flow.fixtures';
 
 const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Promise<void>> = {
   split: async (page, keyboard) => {
-    const { timeline, open, press, inspect, close } = keyboard;
+    const { timeline, open, press, shot } = keyboard;
     await timeline();
     await page
       .locator('audio')
@@ -28,9 +28,7 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
       )
       .toBeGreaterThan(0.14);
     await press('Enter');
-    await press('ControlOrMeta+Shift+s');
-    await inspect('split');
-    await close();
+    await shot('split');
     await confirmEdit(page, keyboard, 'split');
   },
   edge: async (page, { timeline, open, press, shot }) => {

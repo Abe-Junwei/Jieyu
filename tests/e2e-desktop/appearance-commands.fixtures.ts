@@ -80,11 +80,15 @@ export async function confirmEdit(
   const cards = page.locator('.timeline-annotation');
   await expect(cards).toHaveCount(2);
   await press(command === 'split' ? 'ControlOrMeta+Shift+s' : 'ControlOrMeta+m');
-  const action = command === 'split' ? /^(Split shared segment|拆分共享句段)$/ : /^(Merge|合并)$/;
-  await open(dialog.getByRole('button', { name: action }));
-  await expect(dialog).toHaveCount(0, { timeout: 4000 });
+  if (command === 'merge') await open(dialog.getByRole('button', { name: /^(Merge|合并)$/ }));
   const count = command === 'split' ? 3 : 1;
   await expect(cards).toHaveCount(count, { timeout: 4000 });
+  await expect(dialog).toHaveCount(0, { timeout: 4000 });
+  if (command === 'split') {
+    await expect(cards.first()).toContainText('one');
+    await expect(cards.nth(1)).not.toContainText('one');
+    await expect(cards.last()).toContainText('two');
+  }
   await shot(command + '-done');
   await press('ControlOrMeta+z');
   await expect(cards).toHaveCount(2, { timeout: 4000 });

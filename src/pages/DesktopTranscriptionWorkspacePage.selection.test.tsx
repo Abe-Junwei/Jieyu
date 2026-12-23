@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as windowing from './desktopTimeWindow';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
@@ -585,32 +586,47 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     });
   });
 
-  it('saves when an IME composition ends and holds the leave dialog while it is open', async () => {
-    renderWorkspace();
-    fireEvent.click(screen.getByText('alpha'));
-    fireEvent.click(screen.getByText('alpha'));
-    const input = await waitFor(bodyInput);
-    fireEvent.compositionStart(input);
-    fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
-    fireEvent.click(screen.getByText('beta'));
-    expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
-    expect(saveText).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
-    await waitFor(() => expect(document.activeElement).toBe(input));
-    fireEvent.change(input, { target: { value: '你' }, isComposing: true });
-    fireEvent.compositionEnd(input);
-    await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith(
-        'u-a',
-        '你',
-        expect.any(String),
-        'layer-1',
-        undefined,
-        true,
-        expect.objectContaining({ groupId: expect.any(String) }),
-      );
-    });
-  });
+  it.each([false, true])(
+    'saves on IME confirmation and guards leave (local draft %s)',
+    async (local) => {
+      const flags = featureFlags as { desktopLocalDraftEnabled: boolean };
+      const prior = flags.desktopLocalDraftEnabled;
+      flags.desktopLocalDraftEnabled = local;
+      try {
+        renderWorkspace();
+        fireEvent.click(screen.getByText('alpha'));
+        fireEvent.click(screen.getByText('alpha'));
+        const input = await waitFor(bodyInput);
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: 'n' }, isComposing: true });
+        expect(bodyInput()).toBe(input);
+        expect(input.value).toBe('n');
+        fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
+        expect(bodyInput()).toBe(input);
+        expect(input.value).toBe('ni');
+        fireEvent.click(screen.getByText('beta'));
+        expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
+        expect(saveText).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
+        await waitFor(() => expect(document.activeElement).toBe(input));
+        fireEvent.change(input, { target: { value: '你' }, isComposing: true });
+        fireEvent.compositionEnd(input);
+        await waitFor(() => {
+          expect(saveText).toHaveBeenCalledWith(
+            'u-a',
+            '你',
+            expect.any(String),
+            'layer-1',
+            undefined,
+            true,
+            expect.objectContaining({ groupId: expect.any(String) }),
+          );
+        });
+      } finally {
+        flags.desktopLocalDraftEnabled = prior;
+      }
+    },
+  );
 
   it('edits a linked layer row’s own text and guards switching away from it', async () => {
     readState.model = {
@@ -1202,4 +1218,142 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
       });
     });
   });
+});
+
+it('keeps one host queue when the generated spelling becomes the main layer', async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const host = readState.base().layers[0]!;
+  const units = readState.base().units.map((unit) => ({ ...unit, startMs: null, endMs: null }));
+  const spelling = units.map((unit) => ({ ...unit, text: 'converted ' + unit.text }));
+  Object.assign(readState.model, { layers: [{ ...host, units }], units });
+  renderWorkspace();
+  const first = screen.getByText('alpha').closest('li');
+  readState.model = Object.assign(readState.base(), {
+    layerId: 'generated',
+    layers: [
+      { ...host, units },
+      {
+        ...host,
+        id: 'generated',
+        name: { zh: '新写法' },
+        tierType: 'symbolic-association',
+        units: spelling,
+      },
+    ],
+    links: [{ layerId: 'generated', hostLayerId: host.id, isPreferred: true, sortOrder: 0 }],
+    units: spelling,
+  });
+  // Selection re-renders the workspace with the post-conversion read model.
+  fireEvent.click(within(first!).getByText('alpha'));
+  const rows = Array.from(
+    document.querySelectorAll<HTMLElement>('.desktop-tx-alignment-list__rows > li'),
+  );
+  expect(rows.map((row) => row.dataset.unitId)).toEqual(['u-a', 'u-b']);
+  expect(document.querySelectorAll('#desktop-alignment-editor-u-a')).toHaveLength(1);
+  expect(annotation('converted alpha')).toBeNull();
+  expect(rows[0]).toBe(first);
+  fireEvent.click(within(rows[0]!).getByText('alpha'));
+  fireEvent.click(await within(rows[0]!).findByText('converted alpha'));
+  const editor = await within(rows[0]!).findByRole('textbox');
+  expect(editor.dataset.layerId).toBe('generated');
+  expect((editor as HTMLTextAreaElement).value).toBe('converted alpha');
+});
+
+it('mounts distant pending targets before moving focus and keeps the composing node', async () => {
+  const flags = featureFlags as { desktopPendingVirtualizationEnabled: boolean };
+  const old = flags.desktopPendingVirtualizationEnabled;
+  const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(280);
+  const rowHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(52);
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  flags.desktopPendingVirtualizationEnabled = true;
+  try {
+    const base = readState.base();
+    const pending = Array.from({ length: 300 }, (_, i) => ({
+      ...base.units[0],
+      id: 'pending-' + i,
+      text: 'sentence ' + i,
+      startMs: null,
+      endMs: null,
+    }));
+    const units = [base.units[0], ...pending];
+    Object.assign(readState.model, { units, layers: [{ ...base.layers[0], units }] });
+    renderWorkspace();
+    const list = document.querySelector<HTMLElement>('.desktop-tx-alignment-list ol')!;
+    const first = within(list).getByText('sentence 0');
+    expect(within(list).queryByText('sentence 299')).toBeNull();
+    fireEvent.click(first);
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End', shiftKey: true });
+    const last = await within(list).findByText('sentence 299');
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    expect(last.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(last);
+    const row = last.closest('li')!;
+    expect(row.getAttribute('aria-posinset')).toBe('300');
+    expect(row.getAttribute('aria-setsize')).toBe('300');
+    expect(row.querySelector('.desktop-tx-alignment-index')?.textContent).toBe('301');
+    expect(list.children.length).toBeLessThan(40);
+    // A measured neighbour pushes the focused endpoint below the outer viewport.
+    const tiers = list.closest('.desktop-tx-tiers')!;
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 800, 280);
+    tiers.getBoundingClientRect = () => new DOMRect(0, 0, 800, 144);
+    let y = 200;
+    last.getBoundingClientRect = () => new DOMRect(0, y, 100, 32);
+    last.scrollIntoView = () => {
+      y = 112;
+    };
+    await waitFor(() => expect(last.getBoundingClientRect().bottom).toBe(144));
+    fireEvent.keyDown(last, { key: 'Escape' });
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.keyDown(last, { key: 'F2' });
+    const editor = await within(row).findByRole('textbox');
+    fireEvent.compositionStart(editor);
+    fireEvent.scroll(list, { target: { scrollTop: 6000 } });
+    fireEvent.keyDown(editor, { key: 'Escape', isComposing: true });
+    expect(document.activeElement).toBe(editor);
+    expect(within(row).getByRole('textbox')).toBe(editor);
+    fireEvent.compositionEnd(editor);
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(within(row).getByText('sentence 299')));
+  } finally {
+    flags.desktopPendingVirtualizationEnabled = old;
+    height.mockRestore();
+    rowHeight.mockRestore();
+  }
+});
+
+it('selects and mounts an offscreen timed card before focus, edit and return', async () => {
+  const flags = featureFlags as { desktopDenseTimelineEnabled: boolean };
+  const old = flags.desktopDenseTimelineEnabled;
+  const window = vi.spyOn(windowing, 'timeWindow').mockReturnValue({ start: 0, end: 3 });
+  flags.desktopDenseTimelineEnabled = true;
+  try {
+    const base = readState.base();
+    const units = Array.from({ length: 120 }, (_, i) => ({
+      ...base.units[0]!,
+      id: 'time-' + i,
+      text: 'timed ' + i,
+      startMs: i * 1000,
+      endMs: i * 1000 + 950,
+    }));
+    Object.assign(readState.model, { units, layers: [{ ...base.layers[0], units }] });
+    renderWorkspace();
+    const first = annotation('timed 0') as HTMLElement;
+    expect(first).toBeTruthy();
+    expect(annotation('timed 119')).toBeNull();
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End' });
+    await waitFor(() => expect(document.activeElement).toBe(annotation('timed 119')));
+    const last = annotation('timed 119')!;
+    fireEvent.keyDown(last, { key: 'F2' });
+    await waitFor(() => expect(bodyInput().value).toBe('timed 119'));
+    fireEvent.keyDown(bodyInput(), { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(annotation('timed 119')));
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(annotation('timed 119')).toBeNull();
+  } finally {
+    window.mockRestore();
+    flags.desktopDenseTimelineEnabled = old;
+  }
 });

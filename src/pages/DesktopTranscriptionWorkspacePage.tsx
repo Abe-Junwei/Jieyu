@@ -1,3 +1,4 @@
+import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
 import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
@@ -15,16 +16,11 @@ import {
 } from './DesktopSourceAlignmentSlot';
 import { useClearUnitRangeReview } from './useClearUnitRangeReview';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
-import { useDesktopSplitUnits } from './useDesktopSplitUnits';
+import { usePlaybackRows } from './useDesktopSplitUnits';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
 import { structureFilter } from './DesktopTranscriptionSegmentFilter';
 import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
-import {
-  playbackUnits,
-  layerPlaybackUnits,
-  transcriptionSelectionScope,
-  selectionRow,
-} from './desktopTranscriptionSpeakerFilter';
+import { playbackUnits, transcriptionSelectionScope } from './desktopTranscriptionSpeakerFilter';
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
 import { useTranscriptionHistory } from './useTranscriptionHistory';
@@ -130,21 +126,6 @@ function DesktopTranscriptionWorkspace() {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const { draft, textSave, openBody } = useDesktopWorkspaceTextDraft(
-    read,
-    oralGate,
-    paired,
-    locale,
-    host,
-  );
-  const timing = useDesktopTranscriptionTiming(
-    locale,
-    { ...read, scopeKey: viewScope },
-    host?.desktopCall,
-    (go) => filter.leaveRef.current(go),
-  );
-  const shownUnits = viewModel?.units;
-  const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const {
     hasAudio: hasMedia,
     recordingLinked,
@@ -154,11 +135,25 @@ function DesktopTranscriptionWorkspace() {
   const videoOnly =
     read.model?.manuscripts.find((item) => item.id === read.model?.manuscriptId)?.videoOnly ===
     true;
-  const aligning =
-    hasMedia &&
-    !videoOnly &&
-    featureFlags.desktopTranscriptionUntimedEnabled &&
-    hasUntimedLayerUnit(viewModel?.layers);
+  const audioTimeline = hasMedia && !videoOnly;
+  const hasUntimed = audioTimeline && hasUntimedLayerUnit(viewModel?.layers);
+  const aligning = featureFlags.desktopTranscriptionUntimedEnabled && hasUntimed;
+  const { draft, outcome, openBody } = useDesktopWorkspaceTextDraft(
+    read,
+    oralGate,
+    paired,
+    locale,
+    host,
+    featureFlags.desktopLocalDraftEnabled && audioTimeline && !paired && !hasUntimed,
+  );
+  const timing = useDesktopTranscriptionTiming(
+    locale,
+    { ...read, scopeKey: viewScope },
+    host?.desktopCall,
+    (go) => filter.leaveRef.current(go),
+  );
+  const shownUnits = viewModel?.units;
+  const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const selection = useDesktopTranscriptionSelectionController(
     locate?.unitId ?? null,
     transcriptionSelectionScope(read.sessionId, viewModel),
@@ -170,12 +165,7 @@ function DesktopTranscriptionWorkspace() {
     seek = true,
     visibleRow?: readonly DesktopPlaybackUnit[],
   ) => {
-    const row =
-      visibleRow ??
-      selectionRow(unit.id, units, viewModel?.layers, {
-        hasAudio: hasMedia,
-        playbackSeconds: playback.duration,
-      });
+    const row = visibleRow ?? rowFor(unit.id);
     const select = () => {
       selection.selectUnit(unit, event, row, seek);
       if (center) playback.centerUnit(unit);
@@ -213,13 +203,10 @@ function DesktopTranscriptionWorkspace() {
   });
   const receiver = useRef<ReturnToSentence | null>(null);
   const timelinePlayer = timelinePlayback(playback, receiver, paired);
-  const units = useMemo(
-    () =>
-      layerPlaybackUnits(shownUnits, viewModel?.layers, {
-        hasAudio: hasMedia,
-        playbackSeconds: playback.duration,
-      }),
-    [shownUnits, viewModel?.layers, hasMedia, playback.duration],
+  const { units, projectUnits, splitUnits, rowFor } = usePlaybackRows(
+    viewModel,
+    hasMedia,
+    playback.duration,
   );
   const sourceWaveProps = useSourceAlignmentWaveProps(
     locale,
@@ -227,7 +214,6 @@ function DesktopTranscriptionWorkspace() {
     viewModel?.layers,
     playback.duration,
   );
-  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, hasMedia, playback.duration);
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -280,7 +266,6 @@ function DesktopTranscriptionWorkspace() {
     textLayerId,
     viewRevision: visible.revision,
     units: splitUnits,
-    draft: draft.draft,
     desktopCall: host?.desktopCall,
     hasAudio: hasMedia,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
@@ -302,6 +287,8 @@ function DesktopTranscriptionWorkspace() {
     layers: read.model?.layers,
     links: read.model?.links,
     currentLayerId: read.model?.layerId ?? null,
+    selectConvertedLayer: read.selectConvertedLayer,
+    revealConvertedHost: (hostId) => layerView.reveal([hostId]),
     refresh: () => read.refresh(),
     beforeMetadata: (open) => oral.leave(() => draft.leave(open)),
     onLayerMoved: (layerId, hostIds) => {
@@ -428,6 +415,7 @@ function DesktopTranscriptionWorkspace() {
     canUnlinkRecording,
     selectPlaybackUnitRef,
   });
+  const statusUnits = rowFor(selection.selectedUnitId);
   const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   const history = useTranscriptionHistory({
     read,
@@ -435,7 +423,7 @@ function DesktopTranscriptionWorkspace() {
     playback,
     leave: filter.leaveRef.current,
     disabled: untimed.busy || read.selectionPending || draft.unknown || oralGate.current.holding,
-    saving: draft.saving,
+    saving: useDraftSelector(draft.source, () => draft.saving),
     blockUndo: !!sourceWaveProps.sourceAlign?.blockHistoryUndo,
   });
   if (host === null) return <Navigate to="/" replace />;
@@ -446,6 +434,9 @@ function DesktopTranscriptionWorkspace() {
     );
   return (
     <section
+      data-dense-axis={
+        (featureFlags.desktopDenseTimelineEnabled && hasMedia && !paired) || undefined
+      }
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
@@ -605,6 +596,7 @@ function DesktopTranscriptionWorkspace() {
               hidden={paired && Boolean(read.model?.manuscriptId)}
             >
               <DesktopTranscriptionLane
+                projectUnits={projectUnits}
                 tierRootRef={textWheelRef}
                 sourceAlign={sourceWaveProps.sourceAlign}
                 locale={locale}
@@ -624,10 +616,22 @@ function DesktopTranscriptionWorkspace() {
                 units={units}
                 hasAudio={hasMedia}
                 duration={hasMedia ? playback.duration : playback.documentSpanSec}
+                loadingOverview={
+                  !paired &&
+                  !videoOnly &&
+                  !playback.isReady &&
+                  !playback.loadError &&
+                  playback.timeWindow?.end === 0 &&
+                  playback.spectrumMediaUrl &&
+                  playback.waveWidth > 0
+                    ? { url: playback.spectrumMediaUrl, width: playback.waveWidth }
+                    : undefined
+                }
                 zoomPxPerSec={playback.zoomPxPerSec}
                 selectedUnitId={selection.selectedUnitId}
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
+                draftSource={draft.source}
                 editRequest={untimed.editRequest}
                 finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
@@ -648,6 +652,8 @@ function DesktopTranscriptionWorkspace() {
                 }}
                 onPreserveBody={draft.persistForStructure}
                 timelineKeys={timelinePlayer.keys}
+                atMaxZoom={playback.zoomPercent >= playback.maxZoomPercent}
+                zoomToUnit={playback.zoomToUnit}
                 revealTime={playback.revealTime}
                 onSelectUnit={(unit, modifiers, seek, row) => {
                   points.clearSelection();
@@ -664,6 +670,7 @@ function DesktopTranscriptionWorkspace() {
                 onSeek={playback.seekTo}
                 reload={() => read.refresh()}
                 tierRef={tierRef}
+                timeWindow={paired ? undefined : playback.timeWindow}
                 scrollLeftPx={playback.scrollLeftPx}
                 waveCreateRef={waveCreateRef}
                 waveCreateEnabled={!read.selectionPending}
@@ -723,13 +730,12 @@ function DesktopTranscriptionWorkspace() {
       </div>
       {history.recovery}
       <DesktopTranscriptionFeedback
-        {...{ locale, draft, units }}
-        outcome={textSave.outcome(draft.draft)}
-        model={viewModel}
-        selectedUnitId={selection.selectedUnitId}
+        {...{ locale, draft }}
+        outcome={outcome}
+        manuscriptId={viewModel?.manuscriptId ?? null}
+        index={statusUnits.findIndex((unit) => unit.id === selection.selectedUnitId) + 1}
+        total={statusUnits.length}
         selectedCount={selection.selectedUnitIds.length}
-        hasAudio={hasMedia}
-        playbackSeconds={playback.duration}
         hint={layerActions.drag.reasonKey ? t(locale, layerActions.drag.reasonKey) : null}
       />
       {split.dialog}

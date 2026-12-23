@@ -174,7 +174,7 @@ const desktopLayerRecordsEnabled =
 
 export const featureFlags = {
   desktopProjectCloseEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) === true,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) ?? true,
   desktopOperationHistoryV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   desktopVideoAnnotationEnabled:
@@ -386,6 +386,12 @@ export const featureFlags = {
   desktopTranscriptionAutoSegmentEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
     true,
+  desktopLocalDraftEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LOCAL_DRAFT_ENABLED) ?? true,
+  desktopDenseTimelineEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED) ?? true,
+  desktopPendingVirtualizationEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED) ?? true,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTextLanguagesEnabled:

@@ -291,6 +291,17 @@
   overflow-y: auto;
 }
 
+/* Overlay scrollbars intercept pointer hits without reducing clientWidth.
+   Keep the waveform, ruler and timed lanes on the same usable width. */
+.desktop-tx-workspace[data-dense-axis] .desktop-tx-stage {
+  padding-inline-end: 16px;
+}
+
+.desktop-tx-workspace[data-dense-axis] .desktop-tx-tiers {
+  margin-inline-end: -16px;
+  padding-inline-end: 16px;
+}
+
 .desktop-tx-tiers[hidden] {
   display: none;
 }
@@ -4192,6 +4203,10 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   scrollbar-gutter: stable;
 }
 
+.desktop-tx-alignment-list__rows[data-virtualized] {
+  overflow-anchor: none;
+}
+
 .desktop-tx-alignment-list__rows > li {
   padding: 0 24px;
   border-bottom: 1px solid var(--border-subtle);
@@ -5673,6 +5688,22 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 
 :root[data-appearance='qing'] .desktop-tx-add-paragraph:enabled:hover {
   border-color: var(--mark-secondary);
+}
+
+/* Keep the real keyboard target without handing its invisible resize handles
+   pointer priority over the density band. */
+.desktop-tx-lane .timeline-annotation[data-density-anchor],
+.desktop-tx-addable-segment:has(> [data-density-anchor]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.desktop-tx-lane .timeline-annotation[data-density-anchor] *,
+.desktop-tx-addable-segment:has(> [data-density-anchor]) * {
+  pointer-events: none;
+}
+.desktop-tx-lane .timeline-annotation[data-density-editor] {
+  min-width: 120px;
+  z-index: calc(var(--z-timeline-seg-tools) + 1);
 }
 
 .desktop-tx-no-audio:has(.qing-empty),

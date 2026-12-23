@@ -1,11 +1,6 @@
 import { FormField } from '../components/ui/FormField';
 import { t, tf, type Locale } from '../i18n';
-import type {
-  SplitRecordChoice,
-  SplitRecordField,
-  MergeRecordChoice,
-  MergeRecordConflict,
-} from '../app/desktopProjectReadPageAccess';
+import type { MergeRecordChoice, MergeRecordConflict } from '../app/desktopProjectReadPageAccess';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 
 const fieldLabels = {
@@ -28,64 +23,6 @@ function fieldLabel(
       ? t(locale, 'app.desktopTranscription.recordWholeSegment')
       : layerLabel(layerNames[item.layerId] ?? {}, locale, '');
   return [scope, t(locale, fieldLabels[item.field])].filter(Boolean).join(' · ');
-}
-
-export function SplitRecordFields(
-  props: Names & {
-    fields: SplitRecordField[];
-    values: SplitRecordChoice['side'][];
-    setValue: (index: number, side: SplitRecordChoice['side']) => void;
-  },
-) {
-  if (props.fields.length === 0) return null;
-  const units = [...new Set(props.fields.map((item) => item.unitId))];
-  return (
-    <fieldset className="desktop-tx-record-fields" disabled={props.disabled}>
-      <legend>{t(props.locale, 'app.desktopTranscription.unitRecord')}</legend>
-      {props.fields.map((item, index) => (
-        <FormField
-          key={JSON.stringify([item.unitId, item.layerId, item.field])}
-          label={
-            <>
-              {units.length > 1
-                ? tf(props.locale, 'app.desktopTranscription.recordSourceValue', {
-                    index: units.indexOf(item.unitId) + 1,
-                    value: fieldLabel(props, item),
-                  })
-                : fieldLabel(props, item)}
-              {item.field === 'ungrammatical'
-                ? ` · ${t(props.locale, item.value === 'suspect' ? 'app.desktopTranscription.recordSuspect' : 'workspace.annotation.ungrammatical')}`
-                : typeof item.value === 'string'
-                  ? ` · ${item.value}`
-                  : ''}
-            </>
-          }
-        >
-          <select
-            value={props.values[index] ?? ''}
-            onChange={(event) => {
-              const side = event.target.value;
-              if (side === 'left' || side === 'right' || side === 'both')
-                props.setValue(index, side);
-            }}
-          >
-            <option value="" disabled>
-              {t(props.locale, 'app.desktopTranscription.recordChoose')}
-            </option>
-            <option value="left">
-              {t(props.locale, 'app.desktopTranscription.splitChildLeft')}
-            </option>
-            <option value="right">
-              {t(props.locale, 'app.desktopTranscription.splitChildRight')}
-            </option>
-            <option value="both">
-              {t(props.locale, 'app.desktopTranscription.splitRecordBoth')}
-            </option>
-          </select>
-        </FormField>
-      ))}
-    </fieldset>
-  );
 }
 
 export interface MergeRecordSelection {

@@ -1,6 +1,7 @@
+import { LayerDeleteDialog } from './LayerDeleteDialog';
 import { MotionRows } from '../components/ui/MotionRows';
 import { PanelButton } from '../components/ui/PanelButton';
-import { orthographyDeletionBlocked } from './desktopTranscriptionLayerCommands';
+import { layerDeletionImpact } from './desktopTranscriptionLayerCommands';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, type Locale } from '../i18n';
@@ -17,7 +18,7 @@ export interface ContextLayer {
   tierType: string | undefined;
   parentId?: string | null;
   sortOrder?: number;
-  /** Own units plus stored texts; zero means the layer can go without asking. */
+  /** Own units, points, stored texts and drafts; zero means the layer can go without asking. */
   contentCount: number;
 }
 
@@ -69,7 +70,6 @@ export function DesktopTranscriptionLayerList(props: {
   const [migrating, setMigrating] = useState<ContextLayer | null>(null);
   const [targetId, setTargetId] = useState('');
   const [hostsLayer, setHostsLayer] = useState<ContextLayer | null>(null);
-  const deletionBlocked = (id: string) => orthographyDeletionBlocked(id, props.layers, props.links);
   const [targetOpen, setTargetOpen] = useState(false);
   const renameOpen = useRef(false);
   const seenRequest = useRef<number | null>(null);
@@ -82,12 +82,6 @@ export function DesktopTranscriptionLayerList(props: {
     if (trimmed.length === 0 || trimmed === current) return;
     const localeKey = props.locale.startsWith('zh') ? 'zh' : 'en';
     props.onRename(layer.id, { ...layer.name, [localeKey]: trimmed });
-  };
-  const childCount = (id: string) => {
-    const ids = new Set<string>();
-    for (const link of props.links) if (link.hostLayerId === id) ids.add(link.layerId);
-    for (const layer of props.layers) if (layer.parentId === id) ids.add(layer.id);
-    return ids.size;
   };
   const hostOf = (id: string) => {
     const preferred = props.links.find((link) => link.layerId === id && link.isPreferred === true);
@@ -134,7 +128,8 @@ export function DesktopTranscriptionLayerList(props: {
       }
       return;
     }
-    if (request.action === 'migrate' && deletionBlocked(layer.id)) {
+    const impact = layerDeletionImpact(layer.id, props.layers, props.links);
+    if (request.action === 'migrate' && impact.dependents.length) {
       setDeleting(layer);
       return;
     }
@@ -145,7 +140,7 @@ export function DesktopTranscriptionLayerList(props: {
       setTargetOpen(false);
       return;
     }
-    if (layer.contentCount === 0 && childCount(layer.id) === 0) {
+    if (layer.contentCount === 0 && impact.childrenCount === 0) {
       props.onDelete(layer.id, 'soft');
       return;
     }
@@ -310,58 +305,22 @@ export function DesktopTranscriptionLayerList(props: {
           }}
         />
       )}
-      <ModalPanel
-        isOpen={deleting !== null}
-        onClose={() => {
-          setTargetOpen(false);
-          setDeleting(null);
-        }}
-        title={t(props.locale, 'app.desktopTranscription.layerDeleteTitle')}
-        footerClassName="desktop-tx-layer-delete__footer"
-        footer={
-          deleting === null ? null : (
-            <>
-              <PanelButton
-                type="button"
-                disabled={deletionBlocked(deleting.id)}
-                onClick={() => {
-                  props.onDelete(deleting.id, 'soft');
-                  setDeleting(null);
-                }}
-              >
-                {t(props.locale, 'app.desktopTranscription.layerDeleteSoft')}
-              </PanelButton>
-              <PanelButton
-                type="button"
-                variant="danger"
-                disabled={deletionBlocked(deleting.id)}
-                onClick={() => {
-                  props.onDelete(deleting.id, 'purge');
-                  setDeleting(null);
-                }}
-              >
-                {t(props.locale, 'app.desktopTranscription.layerDeletePurge')}
-              </PanelButton>
-            </>
-          )
-        }
-      >
-        {deleting !== null && deletionBlocked(deleting.id) ? (
-          <p role="alert">{t(props.locale, 'app.desktopTranscription.orthographyDeleteBlocked')}</p>
-        ) : null}
-        {deleting === null ? null : (
-          <p className="desktop-tx-layer-delete__note">
-            {tf(props.locale, 'app.desktopTranscription.layerDeleteIntro', {
-              name: layerLabel(deleting.name, props.locale, deleting.id),
-              count: deleting.contentCount,
-              children: childCount(deleting.id),
-            })}
-          </p>
-        )}
-        <p className="desktop-tx-layer-delete__note">
-          {t(props.locale, 'app.desktopTranscription.layerDeletePurgeNote')}
-        </p>
-      </ModalPanel>
+      {deleting && (
+        <LayerDeleteDialog
+          locale={props.locale}
+          layer={deleting}
+          {...layerDeletionImpact(
+            deleting.id,
+            ordered.map((row) => row.layer),
+            props.links,
+          )}
+          onClose={() => setDeleting(null)}
+          onDelete={() => {
+            props.onDelete(deleting.id, 'soft');
+            setDeleting(null);
+          }}
+        />
+      )}
       <ModalPanel
         isOpen={migrating !== null}
         onClose={() => {

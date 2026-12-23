@@ -49,6 +49,7 @@ it.each([
       .run(media.id);
     const url = new URL(desktopMediaPlayUrl(session.sessionId, media.id, hasDecoder).url);
     expect(url.searchParams.has('precomputed-waveform')).toBe(peaks);
+    expect(url.searchParams.get('overview-duration')).toBe(peaks ? String(duration) : null);
     expect(resolveDesktopMedia(url.pathname.slice(1))).toBe(file);
     expect(desktopWaveformDuration(url.pathname.slice(1))).toBe(peaks ? duration : null);
   },

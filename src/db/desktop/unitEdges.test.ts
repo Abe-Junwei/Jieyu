@@ -300,8 +300,39 @@ describe('desktop unit edges', () => {
     expect(linked()).toBe(0);
     callDesktopSession(id, 'units.updateText', { unitId: host, textLayerId: tl, text: 'gloss' });
     expect(linked()).toBe(1);
+    expect(callDesktopSession(id, 'units.deletePreview', { unitId: host })).not.toHaveProperty(
+      'sharedSpelling',
+    );
     callDesktopSession(id, 'units.updateText', { unitId: host, textLayerId: tl, text: '' });
     expect(linked()).toBe(0);
+  });
+  it('warns about shared spellings even before they have text, except for layer-only clearing', () => {
+    const dir = folder();
+    const { sessionId: id } = openDesktopSession(dir, [dir]);
+    const tx = layer(id, true);
+    const { manuscriptId } = requireDesktopSession(id)
+      .db.prepare('SELECT manuscript_id AS manuscriptId FROM layers WHERE id = ?')
+      .get(tx) as { manuscriptId: string };
+    const host = unit(id, tx, 0, 1000, '句');
+    const second = unit(id, tx, 1000, 2000, '段');
+    const preview = () => callDesktopSession(id, 'units.deletePreview', { unitId: host });
+    const { id: textLayerId } = callDesktopSession(id, 'layers.create', {
+      manuscriptId,
+      key: 'spelling',
+      name: { zh: '写法' },
+      tierType: 'symbolic-association',
+      contentType: 'transcription',
+      hosts: [{ hostLayerId: tx }],
+    }) as { id: string };
+    expect(preview()).toMatchObject({ sharedSpelling: true, linkedTexts: 0 });
+    expect(
+      callDesktopSession(id, 'units.deleteManyPreview', { unitIds: [host, second] }),
+    ).toMatchObject({ sharedSpelling: true, linkedTexts: 0 });
+    callDesktopSession(id, 'units.updateText', { unitId: host, textLayerId, text: 'a' });
+    expect(preview()).toMatchObject({ sharedSpelling: true, linkedTexts: 1 });
+    expect(
+      callDesktopSession(id, 'units.deletePreview', { unitId: host, textLayerId }),
+    ).not.toHaveProperty('sharedSpelling');
   });
   it('deletes selected units in one transaction and restores them in one undo step', () => {
     const dir = folder();

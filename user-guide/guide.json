@@ -133,6 +133,7 @@
       "scenarios": [
         "from-empty-practice-import-reopen",
         "transcription-inline-save-reopen",
+        "dense-timeline",
         "transcription-visual-capture",
         "operation-history",
         "playback-scroll",
@@ -303,7 +304,7 @@
       ],
       "dictKeys": [
         "app.desktopTranscription.splitSegment",
-        "app.desktopTranscription.splitNeedsCaret",
+        "app.desktopTranscription.splitMissing",
         "app.desktopTranscription.mergeNext",
         "app.desktopTranscription.addFirstParagraph",
         "app.desktopTranscription.addAfterParagraph",
@@ -348,10 +349,6 @@
         "app.desktopTranscription.formChooseRange",
         "app.desktopTranscription.formInvalidSelection",
         "app.desktopTranscription.recordChoose",
-        "app.desktopTranscription.splitChildLeft",
-        "app.desktopTranscription.splitChildRight",
-        "app.desktopTranscription.splitRecordBoth",
-        "app.desktopTranscription.splitChooseRecordSide",
         "app.desktopTranscription.mergeKeepsRecords",
         "app.desktopTranscription.mergeResolveRecords",
         "app.desktopTranscription.recordNewValue",
@@ -704,10 +701,21 @@
       ]
     },
     {
+      "id": "dense-timeline",
+      "testFile": "tests/e2e-desktop/dense-timeline.spec.ts",
+      "testTitle": "dense timeline candidates and pending keyboard return",
+      "flagKeys": ["desktopDenseTimelineEnabled", "desktopPendingVirtualizationEnabled"],
+      "sourcePaths": [
+        "src/pages/DesktopDensityBands.tsx",
+        "src/pages/desktopDensity.ts",
+        "src/pages/usePendingWindow.ts"
+      ]
+    },
+    {
       "id": "transcription-inline-save-reopen",
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: transcription inline editing saves and reads back in the real workspace",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLocalDraftEnabled"],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopTranscriptionLane.tsx",

@@ -1,14 +1,14 @@
-import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useLayoutEffect, type Dispatch, type RefObject, type SetStateAction } from 'react';
 
 export function useDesktopWaveWidth(
+  setWidth: Dispatch<SetStateAction<number>>,
   viewport: RefObject<HTMLElement | null>,
   mediaUrl: string | null,
   spanSec: number,
   mode: 'fit-all' | 'fit-selection' | 'custom',
   setZoomPercent: Dispatch<SetStateAction<number>>,
 ) {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) {
       setWidth(0);
@@ -31,6 +31,5 @@ export function useDesktopWaveWidth(
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [viewport, mediaUrl, spanSec, mode, setZoomPercent]);
-  return width;
+  }, [viewport, mediaUrl, spanSec, mode, setZoomPercent, setWidth]);
 }

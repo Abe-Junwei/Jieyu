@@ -29,7 +29,7 @@ export function resetIconTips(): void {
   lastLeftAt = 0;
 }
 
-type Place = { x: number; y: number; below: boolean; corner: boolean };
+type Place = { x: number; y: number; below: boolean; corner: boolean; side?: 'left' | 'right' };
 
 function measure(node: HTMLElement, corner: boolean, preferBelow: boolean): Place {
   const rect = node.getBoundingClientRect();
@@ -78,6 +78,7 @@ function useIconTip(
   corner: boolean,
   tipClassName = '',
   preferBelow = false,
+  preferSide = false,
 ) {
   const hostRef = useRef<HTMLElement | null>(null);
   const tipRef = useRef<HTMLSpanElement | null>(null);
@@ -234,6 +235,22 @@ function useIconTip(
     if (!place || !tip || clamped.current === place) return;
     const box = tip.getBoundingClientRect();
     tip.toggleAttribute('data-scrollable', tip.scrollHeight > tip.clientHeight);
+    // Keep the reason clear of adjacent commands. Fall back to the usual placement in narrow windows.
+    if (preferSide && !place.side && hostRef.current) {
+      const rect = hostRef.current.getBoundingClientRect();
+      const right = rect.right + 12;
+      const left = rect.left - 12 - box.width;
+      const fitsRight = right + box.width <= window.innerWidth - EDGE;
+      if (fitsRight || left >= EDGE) {
+        setPlace({
+          ...place,
+          side: fitsRight ? 'right' : 'left',
+          x: fitsRight ? right : left,
+          y: rect.top + (rect.height - box.height) / 2,
+        });
+        return;
+      }
+    }
     const deltaX =
       box.left < EDGE
         ? EDGE - box.left
@@ -249,7 +266,7 @@ function useIconTip(
     clamped.current = place;
     if (deltaX !== 0) setShift(deltaX);
     if (deltaY !== 0) setShiftY(deltaY);
-  }, [place, shift, shiftY]);
+  }, [place, shift, shiftY, preferSide]);
 
   const onPointerDown = () => {
     pressed.current = true;
@@ -278,16 +295,18 @@ function useIconTip(
           <span
             ref={tipRef}
             className={['jieyu-icon-tip', tipClassName].filter(Boolean).join(' ')}
-            data-side={place.corner ? 'corner' : place.below ? 'below' : 'above'}
+            data-side={place.side ?? (place.corner ? 'corner' : place.below ? 'below' : 'above')}
             aria-hidden="true"
             style={{
               left: place.x,
               top: place.y,
-              transform: place.corner
-                ? `translate(calc(4px + ${shift}px), calc(4px + ${shiftY}px))`
-                : place.below
-                  ? `translate(calc(-50% + ${shift}px), 4px)`
-                  : `translate(calc(-50% + ${shift}px), calc(-100% - 4px))`,
+              transform: place.side
+                ? `translate(${shift}px, ${shiftY}px)`
+                : place.corner
+                  ? `translate(calc(4px + ${shift}px), calc(4px + ${shiftY}px))`
+                  : place.below
+                    ? `translate(calc(-50% + ${shift}px), 4px)`
+                    : `translate(calc(-50% + ${shift}px), calc(-100% - 4px))`,
             }}
             onPointerEnter={clearClose}
             onPointerLeave={(event) => {
@@ -360,6 +379,7 @@ export function IconTipTrigger(props: {
   /** Left rail: sit at the button’s bottom-right so the tip does not cover the icon above. */
   corner?: boolean;
   preferBelow?: boolean;
+  preferSide?: boolean;
   children: ReactElement<{
     onPointerEnter?: (event: PointerEvent<HTMLElement>) => void;
     onPointerLeave?: (event: PointerEvent<HTMLElement>) => void;
@@ -374,6 +394,7 @@ export function IconTipTrigger(props: {
     props.corner ?? false,
     props.tipClassName,
     props.preferBelow,
+    props.preferSide,
   );
   const child = props.children;
   return (

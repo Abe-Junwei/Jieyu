@@ -1,3 +1,4 @@
+import { splitFieldPlan } from './unitSplitFields';
 import { readRecipients, recipientsOf } from './unitRecipients';
 import type { RecipientSelection } from '../../desktop/speakerAssignmentBasis';
 import { readFormRanges } from './segmentFormRanges';
@@ -8,7 +9,7 @@ import { splitRecordFields, type SplitRecordField } from './unitRecordTransforms
 import type { RemovedUnit } from './unitSpan';
 
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
-import { unitTreeTimes, descendantTimes } from './unitTimeTree';
+import { unitTreeTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -19,6 +20,8 @@ export interface FormalCut {
 }
 export interface SplitTextPreview {
   baseline: string;
+  missingRightUnits?: { unitId: string; layerName: Record<string, string>; text: string }[];
+  missingRightFields?: import('./customFields').CustomFieldDefinition[];
   recipientSelection?: RecipientSelection;
   recordFields?: SplitRecordField[];
   retainedTimes?: ReturnType<typeof unitTreeTimes>;
@@ -35,6 +38,51 @@ export interface SplitTextPreview {
     defaultLanguageId?: string;
     draftNeedsReview?: boolean;
   }[];
+}
+
+// Only recursively split descendants reached through a crossing parent.
+// An untimed child keeps its entire subtree, even when a grandchild has a time.
+export function splitTargets(
+  tree: ReturnType<typeof unitTreeTimes>,
+  unitId: string,
+  time?: number,
+): string[] {
+  if (time === undefined) return [unitId];
+  const point = time;
+  const children = new Map<string, typeof tree>();
+  for (const row of tree) {
+    if (row.parentId === null) continue;
+    const siblings = children.get(row.parentId) ?? [];
+    siblings.push(row);
+    children.set(row.parentId, siblings);
+  }
+  const root = tree.find((row) => row.id === unitId);
+  if (!root) throw Error('unit is missing');
+  const targets = new Set<string>();
+  function visit(row: (typeof tree)[number]) {
+    const { startMs, endMs, id } = row;
+    if (
+      targets.has(id) ||
+      startMs === null ||
+      endMs === null ||
+      !Number.isInteger(time) ||
+      point - startMs < 10 ||
+      endMs - point < 10
+    )
+      throw Error('split point is outside the unit');
+    targets.add(id);
+    for (const child of children.get(id) ?? []) {
+      if (
+        child.startMs !== null &&
+        child.endMs !== null &&
+        child.startMs < point &&
+        child.endMs > point
+      )
+        visit(child);
+    }
+  }
+  visit(root);
+  return [...targets];
 }
 
 export function splitTextPreview(
@@ -67,26 +115,9 @@ export function splitTextPreview(
       baseBody: string | null;
     }[];
     const material = db.prepare(`SELECT * FROM units WHERE id = ?`).get(unitId);
-    const texts = db
-      .prepare('SELECT * FROM unit_texts WHERE unit_id = ? ORDER BY layer_id, role')
-      .all(unitId);
-    const drafts = db
-      .prepare('SELECT * FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id')
-      .all(unitId);
-    const descendants = descendantTimes(db, [unitId]);
-    const splitIds = [
-      unitId,
-      ...descendants
-        .filter(
-          (row) =>
-            time !== undefined &&
-            row.startMs !== null &&
-            row.endMs !== null &&
-            row.startMs < time &&
-            row.endMs > time,
-        )
-        .map((row) => row.id),
-    ];
+    const tree = unitTreeTimes(db, [unitId]);
+    const descendants = tree.filter((row) => row.id !== unitId);
+    const splitIds = splitTargets(tree, unitId, time);
     const recordFields = splitIds.flatMap((id) =>
       splitRecordFields({
         unit: { id },
@@ -98,22 +129,47 @@ export function splitTextPreview(
           .all(id) as RemovedUnit['texts'],
       }),
     );
-    const descendantForms = splitIds
-      .slice(1)
-      .flatMap((id) =>
-        db
-          .prepare(
-            "SELECT id, form_ranges_json FROM unit_texts WHERE unit_id=? AND form_ranges_json <> '[]' ORDER BY id",
-          )
-          .all(id),
-      );
+    const ids = JSON.stringify(splitIds);
+    const texts = db
+      .prepare(
+        'SELECT * FROM unit_texts WHERE unit_id IN(SELECT value FROM json_each(?)) ORDER BY unit_id,layer_id,role',
+      )
+      .all(ids);
+    const drafts = db
+      .prepare(
+        'SELECT * FROM unit_text_drafts WHERE unit_id IN(SELECT value FROM json_each(?)) ORDER BY unit_id,layer_id',
+      )
+      .all(ids);
+    const timeDrafts = db
+      .prepare(
+        'SELECT * FROM unit_time_drafts WHERE unit_id IN(SELECT value FROM json_each(?)) ORDER BY unit_id,edge',
+      )
+      .all(ids);
     const children = descendants
       .filter((row) => row.parentId === unitId)
       .map(({ id, layerId, text }) => ({ id, layerId, text }));
+    const fields = splitFieldPlan(db, splitIds);
+    const byId = new Map(tree.map((row) => [row.id, row]));
+    const missingRightUnits =
+      fields.missing.length === 0
+        ? undefined
+        : splitIds.map((id) => {
+            const row = byId.get(id);
+            if (!row) throw Error('unit is missing');
+            return { unitId: id, layerName: row.layerName, text: row.text };
+          });
+    const values = db
+      .prepare(
+        "SELECT definition_id,target_id,value_json FROM custom_field_values WHERE target_type='unit' AND target_id IN (SELECT value FROM json_each(?)) ORDER BY target_id,definition_id",
+      )
+      .all(JSON.stringify(splitIds));
     const people = readRecipients(db, unitId);
     const baseline = createHash('sha256')
       .update(
         JSON.stringify([
+          fields,
+          missingRightUnits,
+          values,
           people,
           material,
           layers,
@@ -121,7 +177,7 @@ export function splitTextPreview(
           drafts,
           descendants,
           recordFields,
-          descendantForms,
+          timeDrafts,
           [
             ...readTextLanguageRangesBatch(
               db,
@@ -139,14 +195,14 @@ export function splitTextPreview(
       .digest('hex');
     return {
       baseline,
+      missingRightFields: fields.missing,
+      ...(missingRightUnits ? { missingRightUnits } : {}),
       ...(people.parentUnitId === null &&
       (people.audience !== null || people.recipientIds.length > 0)
         ? { recipientSelection: recipientsOf(people) }
         : {}),
       recordFields,
-      retainedTimes: unitTreeTimes(db, [unitId]).filter(
-        (row) => row.startMs !== null && row.endMs !== null,
-      ),
+      retainedTimes: tree.filter((row) => row.startMs !== null && row.endMs !== null),
       children,
       layers: layers.map((layer) => ({
         ...layer,

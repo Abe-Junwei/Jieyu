@@ -622,6 +622,7 @@ export function DesktopLayerHeaderMenu(props: {
         <>
           <div className="desktop-tx-menu__rule" role="separator" />
           <IconTipTrigger
+            preferSide
             label={deleteCommand.disabledReason ?? ''}
             suspended={!deleteCommand.disabledReason}
           >

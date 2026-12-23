@@ -1,9 +1,7 @@
+import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
 import type { Locale } from '../i18n';
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import type { TextSaveResult } from '../desktop/desktopTextDraft';
-import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
-import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
-import { selectionRow } from './desktopTranscriptionSpeakerFilter';
 import { DesktopTranscriptionStatusBar } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
 import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
@@ -12,20 +10,16 @@ export function DesktopTranscriptionFeedback(props: {
   locale: Locale;
   draft: ReturnType<typeof useDesktopDraftGuard>;
   outcome: TextSaveResult | undefined;
-  model: DesktopProjectRead | null;
-  units: readonly DesktopPlaybackUnit[];
-  selectedUnitId: string | null;
+  manuscriptId: string | null;
+  index: number;
+  total: number;
   selectedCount: number;
-  hasAudio: boolean;
-  playbackSeconds: number;
   hint: string | null;
 }) {
   const { locale, draft, outcome } = props;
-  const units =
-    props.selectedUnitId === null
-      ? props.units
-      : selectionRow(props.selectedUnitId, props.units, props.model?.layers, props);
-  const status = draft.saving
+  const pending = useDraftSelector(draft.source, () => draft.pending);
+  const saving = useDraftSelector(draft.source, () => draft.saving);
+  const status = saving
     ? 'saving'
     : draft.conflict
       ? 'conflict'
@@ -33,17 +27,17 @@ export function DesktopTranscriptionFeedback(props: {
         ? 'unknown'
         : outcome === 'refresh-failed'
           ? outcome
-          : draft.pending
+          : pending
             ? (outcome ?? 'pending')
             : 'saved';
   return (
     <>
-      {props.model?.manuscriptId ? (
+      {props.manuscriptId ? (
         <DesktopTranscriptionStatusBar
           locale={locale}
           status={status}
-          index={units.findIndex((unit) => unit.id === props.selectedUnitId) + 1}
-          total={units.length}
+          index={props.index}
+          total={props.total}
           selectedCount={props.selectedCount}
           hint={props.hint}
           onRetry={() => void draft.commit()}
@@ -59,7 +53,7 @@ export function DesktopTranscriptionFeedback(props: {
         <DesktopDraftLeaveDialog
           failed={draft.prompt.failed}
           unknown={draft.unknown}
-          saving={draft.saving}
+          saving={saving}
           canRetry={draft.canRetry}
           onRetry={draft.retry}
           onDiscard={draft.discard}

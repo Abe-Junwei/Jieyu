@@ -117,7 +117,6 @@ export function DesktopLanguageDirectory({
     }
     if (tab === 'orthographies') {
       if (key === 'new') focus(detailRef, nameSelector);
-      if (key === 'default' || key === 'clearDefault') focus(detailRef, 'input[name=role]');
       if (!key) {
         setShowDetail(true);
         resetProfile((value) => value + 1);
@@ -125,8 +124,6 @@ export function DesktopLanguageDirectory({
           detailRef,
           ...(restore ? [restore] : []),
           ...(editing === 'new' && !saved ? ['[data-create-scheme]'] : []),
-          ...(editing === 'clearDefault' ? ['[data-clear-default]'] : []),
-          ...(editing === 'default' || editing === 'clearDefault' ? ['[data-scheme-default]'] : []),
           nameSelector,
           '[data-create-scheme]',
         );

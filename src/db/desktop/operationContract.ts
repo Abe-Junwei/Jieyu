@@ -1567,6 +1567,7 @@ function mergeRecordChoices(raw: unknown): MergeRecordChoice[] {
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  rightFieldValues?: Record<string, Record<string, unknown>>;
   recipientSide?: 'left' | 'right' | 'both';
   recordChoices?: SplitRecordChoice[];
   clearAlignment?: boolean;
@@ -1592,6 +1593,7 @@ function unitSplit(input: Record<string, unknown>): {
     'childSplitIndex',
     'clearAlignment',
     'recipientSide',
+    'rightFieldValues',
     'recordChoices',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
@@ -1615,6 +1617,16 @@ function unitSplit(input: Record<string, unknown>): {
   if (side !== undefined && side !== 'left' && side !== 'right' && side !== 'both')
     throw Error('invalid recipient side');
   return {
+    ...('rightFieldValues' in input
+      ? {
+          rightFieldValues: Object.fromEntries(
+            Object.entries(fieldValueMap(input.rightFieldValues)).map(([unitId, values]) => [
+              unitId,
+              fieldValueMap(values),
+            ]),
+          ),
+        }
+      : {}),
     ...(side === undefined ? {} : { recipientSide: side }),
     ...(input.recordChoices === undefined
       ? {}
@@ -4489,6 +4501,7 @@ export const desktopOperations = {
   'units.split': spec<
     'undoable',
     {
+      rightFieldValues?: Record<string, Record<string, unknown>>;
       recipientSide?: 'left' | 'right' | 'both';
       recordChoices?: SplitRecordChoice[];
       clearAlignment?: boolean;

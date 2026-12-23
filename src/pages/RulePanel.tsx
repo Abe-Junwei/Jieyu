@@ -212,7 +212,7 @@ export function RulePanel({ source, schemes, context }: Props) {
                   );
                 const { actual } = ruleTable(b.rules, b.sampleCases, target.fields?.normalization);
                 const mismatches = b.sampleCases.filter(
-                  (s, i) => !actual[i] || s.expectedOutput !== actual[i],
+                  (s, i) => s.expectedOutput !== actual[i],
                 ).length;
                 return (
                   <tr key={b.id}>

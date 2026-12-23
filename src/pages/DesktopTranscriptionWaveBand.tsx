@@ -358,6 +358,7 @@ export function DesktopTranscriptionWaveBand({
           </IconTipButton>
         ) : null}
         <TimeRuler
+          viewportWidth={playback.waveWidth}
           duration={rulerDuration}
           disabled={!playback.isReady}
           waveformCursor={<DesktopWaveRulerCursor wave={playback.waveformRef} />}

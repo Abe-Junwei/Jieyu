@@ -197,3 +197,7 @@ depends_on:
 ## 实施载体与退出
 
 [工程规格三件套](../execution/specs/desktop-engineering-contract/requirements.md)记录状态机、验收映射及尚未完成的技术规格任务；[发布清单](../execution/release-gates/desktop-product-design-acceptance.md)负责 go/no-go。字段编码、正式语法符号、正则引擎、复杂度限值、逐格式损失矩阵尚须定稿／验证，不因本篇 accepted 而假定完成。规格阶段结束才分片请求实施，任何实质产品取舍另问用户；依赖新增比较维护、体积、许可与成本。单元测试通过不替代 Electron、外部工具和数据重开读回证据。
+
+## 2026-12-21 手测修订
+
+以 [ADR-0200](0200-desktop-fieldwork-review.md) 为准。E06 拆段不再按文字位置切文，删除层不进入统一回收站，保留撤销与清理保护。

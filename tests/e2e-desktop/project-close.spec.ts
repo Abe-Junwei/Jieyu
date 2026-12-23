@@ -18,8 +18,8 @@ import { capturePanelThemes } from './panel-theme-capture';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 
 if (
-  process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED === '1' &&
   process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
   projectInfoLayout
 )
   for (const locale of ['en-US', 'zh-CN'] as const)

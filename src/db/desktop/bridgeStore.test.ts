@@ -49,8 +49,22 @@ it('uses longest, non-recursive whole graphemes, preserves untouched slices and 
   expect(table.evaluate('sha👩‍🔬o\u0308').unmatched).toBe(2);
   expect(table.rules.mappings).toHaveLength(5);
   expect(ruleTable({ mappings }, [], 'NFC').preview('o\u0308')).toBe('ö');
-  expect(ruleTable({ mappings }, [{ input: 'é', expectedOutput: '' }]).valid).toBe(false);
+  expect(ruleTable({ mappings }, [{ input: 'é', expectedOutput: '' }]).valid).toBe(true);
   expect(ruleTable({ mappings }, [], 'NFKD').preview('Ａ')).toBe('A');
+});
+it('keeps an intentional deletion sample active through undo, redo and reopen', () => {
+  const { f, base } = setup();
+  const sampleCases = [{ input: 'a', expectedOutput: '' }];
+  const row = f.call<ProjectBridge>('bridges.create', {
+    ...base,
+    rules: { mappings: [{ from: 'a', to: '' }] },
+    sampleCases,
+  });
+  f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-deletion-rule'));
+  expect(f.call('bridges.list', {})).toEqual([]);
+  f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-deletion-rule'));
+  f.reopen();
+  expect(f.call('bridges.list', {})).toMatchObject([{ id: row.id, status: 'active', sampleCases }]);
 });
 it('rejects alternate representations and invalid activations without writing', () => {
   const { f, base } = setup();

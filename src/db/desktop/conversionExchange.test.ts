@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3';
+import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
 import { expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +10,7 @@ import { participantMaterials } from './participantReadMaterials';
 import { openProject } from './openProject';
 import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import {
+  isCurrentDesktopBackup,
   exportDesktopManuscriptJyt,
   exportDesktopJym,
   importDesktopJyt,
@@ -233,4 +236,48 @@ it('blocks export while the only link to the actual unit host is missing', () =>
   expect(() => exportDesktopManuscriptJyt(f.db, [f.a.scope.slice(11)])).toThrow('conversion host');
   expect(() => exportDesktopJym(f.db, f.folder)).toThrow('conversion host');
   expect(() => exportDesktopJym(f.db, f.folder, 'backup')).toThrow('conversion host');
+});
+
+it('prepares each repeated statement once and restores all daily backup text revisions', () => {
+  const { f, read, expected } = scenario();
+  const revisions = (db: Db) =>
+    db.prepare('SELECT id,form_revision FROM unit_texts ORDER BY id').all();
+  const before = revisions(f.db);
+  const backupDir = tempFolder('conversion-daily-');
+  const day = '2026-12-01';
+  const file = saveDailyProjectBackup({
+    db: f.db,
+    folder: f.folder,
+    backupDir,
+    now: new Date(2026, 11, 1, 12),
+  });
+  f.reopen();
+  expect(read(f.db)).toEqual(expected);
+  const spy = vi.spyOn(Database.prototype, 'prepare');
+  try {
+    expect(isCurrentDesktopBackup(readFileSync(file))).toBe(true);
+    for (const prefix of [
+      'INSERT INTO units (',
+      'INSERT INTO unit_texts (',
+      'SELECT COUNT(*) AS n FROM unit_texts WHERE unit_id',
+      'UPDATE unit_texts SET form_revision',
+    ]) {
+      expect(
+        spy.mock.calls.filter(([sql]) => typeof sql === 'string' && sql.startsWith(prefix)),
+        prefix,
+      ).toHaveLength(1);
+    }
+  } finally {
+    spy.mockRestore();
+  }
+  const destination = tempFolder('conversion-restored-');
+  restoreDailyBackup({ backupDir, day, destination });
+  const restored = openProject(destination);
+  try {
+    assertProjectBusinessIntegrity(restored.db);
+    expect(read(restored.db)).toEqual(expected);
+    expect(revisions(restored.db)).toEqual(before);
+  } finally {
+    restored.close();
+  }
 });

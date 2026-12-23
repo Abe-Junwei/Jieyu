@@ -1,7 +1,8 @@
+import { useDesktopDraftChannel, useDraftCommands } from './useDesktopDraftChannel';
 import { nativeTextReplacement, type NativeTextEdit } from './nativeTextEdit';
 import { writeDesktopTextDraft } from './desktopTextDraftWriter';
 import { useDesktopDraftConflict } from './useDesktopDraftConflict';
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import {
   useDesktopDraftLeaveGuard,
   type NavigationLeaveGate,
@@ -25,12 +26,11 @@ export function useDesktopDraftGuard(
   store?: DraftStore,
   navigationGate?: RefObject<NavigationLeaveGate>,
   manualRetry = false,
+  local = false,
 ) {
   const conflict = useDesktopDraftConflict();
-  const [draft, setDraft] = useState<DesktopTextDraft | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { draftRef, show, notifySaving, source } = useDesktopDraftChannel(local);
   const composing = useRef(false);
-  const draftRef = useRef(draft);
   const baseText = useRef('');
   const operationId = useRef<string | null>(null);
   const sent = useRef<{ id: string; text: string; unitId: string } | null>(null);
@@ -42,14 +42,8 @@ export function useDesktopDraftGuard(
   const timers = useDesktopDraftTimers(() => flushRef.current());
   const saveRef = useRef(save);
   const storeRef = useRef(store);
-  draftRef.current = draft;
   saveRef.current = save;
   storeRef.current = store;
-
-  const show = (next: DesktopTextDraft | null) => {
-    draftRef.current = next;
-    setDraft(next);
-  };
 
   const markHeld = (next: DesktopTextDraft | null) => {
     heldDraft.current = next;
@@ -70,12 +64,14 @@ export function useDesktopDraftGuard(
 
   const submittable = (_current: DesktopTextDraft) =>
     !composing.current && conflict.current.current === null;
+  const staged = useRef<Promise<unknown> | null>(null);
   const persist = async (current: DesktopTextDraft) => {
     try {
-      // Do not queue a stale basis behind its own commit in the serialized view.
-      if (sent.current?.unitId === current.unitId && flight.current) await flight.current;
+      // Preserve the exact successor promised by a queued save until it is
+      // dispatched. Later edits need not await its reply or query refresh.
+      if (sent.current?.unitId === current.unitId) await staged.current?.catch(() => undefined);
       if (draftRef.current !== current || held(current)) return;
-      await storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
+      await storeRef.current?.persist(textDraftRow(current, baseText.current));
     } catch {
       if (draftRef.current === current && unresolved.current === null) leaving.fail();
     }
@@ -93,7 +89,7 @@ export function useDesktopDraftGuard(
         save: (draft, id) => saveRef.current(draft, id),
         forSave: (draft) => storeRef.current?.forSave?.(draft) ?? draft,
         committedBasis: (unitId) => storeRef.current?.committedBasis?.(unitId),
-        stage: (row) => storeRef.current?.persist(row) ?? Promise.resolve(),
+        stage: (row) => (staged.current = storeRef.current?.persist(row) ?? Promise.resolve()),
         inspect: (draft, id) =>
           storeRef.current?.inspect?.(draft, id) ?? Promise.resolve('conflict'),
         submittable,
@@ -103,8 +99,9 @@ export function useDesktopDraftGuard(
         clearTimers: timers.clear,
         next: trySave,
         busy: (value) => {
+          if (!value) staged.current = null;
           flying.current = value;
-          setSaving(value);
+          notifySaving(value);
         },
       },
       current,
@@ -133,8 +130,7 @@ export function useDesktopDraftGuard(
     navigationGate,
   );
 
-  return {
-    draft,
+  const actions = {
     conflict: conflict.value,
     textBasis: (unitId: string) =>
       draftRef.current?.unitId === unitId && draftRef.current.draftBasis
@@ -158,11 +154,8 @@ export function useDesktopDraftGuard(
       );
     },
     structureCommitted: () => reset(null),
-    saving,
-    pending: draft !== null && !held(draft),
     prompt: leaving.prompt,
     unknown: unresolved.current !== null,
-    canRetry: unresolved.current !== null || (draft !== null && !held(draft)),
     edit: (unitId: string, text: string, savedText: string, native?: NativeTextEdit) => {
       const original =
         draftRef.current?.unitId === unitId ? draftRef.current.draftBasis : undefined;
@@ -218,7 +211,7 @@ export function useDesktopDraftGuard(
       }
       if (conflict.current.current?.unitId === unitId)
         conflict.show({ ...conflict.current.current, rawInput: text });
-      show(next);
+      show(next, !heldMoved && conflict.current.current === null && unresolved.current === null);
       void persist(next);
       arm();
     },
@@ -297,4 +290,5 @@ export function useDesktopDraftGuard(
     },
     stay: () => leaving.finish(false),
   };
+  return useDraftCommands(actions, source, draftRef, held, flying);
 }

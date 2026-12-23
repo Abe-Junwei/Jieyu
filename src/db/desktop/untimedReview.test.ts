@@ -936,3 +936,83 @@ function assetFor(sessionId: string, mediaId: string): string {
       .get(mediaId) as { id: string }
   ).id;
 }
+
+it.each([false, true])(
+  'direct split retains untimed children left and recurses through timed crossings, timed=%s',
+  (timed) => {
+    const f = fixture();
+    const root = timed ? f.make(0, 2000, 'abcd') : f.make(null, null, 'abcd');
+    const childLayer = f.call('layers.create', {
+      manuscriptId: f.manuscript.id,
+      key: 'sub',
+      name: { und: 'Children' },
+      tierType: 'time-subdivision',
+      contentType: 'transcription',
+      hosts: [{ hostLayerId: f.layer.id }],
+    }) as { id: string };
+    const untimed = f.make(null, null, 'child', childLayer.id, root.id);
+    let grandLayer: string | undefined;
+    if (timed) {
+      const cross = f.make(200, 1800, 'cross', childLayer.id, root.id);
+      grandLayer = (
+        f.call('layers.create', {
+          manuscriptId: f.manuscript.id,
+          key: 'grand',
+          name: { und: 'grand' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        }) as { id: string }
+      ).id;
+      f.make(300, 1500, 'grandchild', grandLayer, cross.id);
+      expect(() => f.call('units.splitPreview', { unitId: root.id, time: 305 })).toThrow(
+        'split point is outside',
+      );
+    }
+    const args = { unitId: root.id, ...(timed ? { time: 1000 } : {}) };
+    const { baseline } = f.call('units.splitPreview', args) as { baseline: string };
+    const { left, right } = f.call('units.split', { ...args, baseline }) as {
+      left: Unit;
+      right: Unit;
+    };
+    expect(left.text).toBe('abcd');
+    expect(right.text).toBe('');
+    const verify = (sessionId: string) => {
+      const children = callDesktopSession(sessionId, 'units.list', {
+        layerId: childLayer.id,
+      }) as Unit[];
+      expect(children.find((c) => c.id === untimed.id)).toMatchObject({
+        parentUnitId: left.id,
+        text: 'child',
+        startMs: null,
+        endMs: null,
+      });
+      if (grandLayer !== undefined) {
+        const pieces = callDesktopSession(sessionId, 'units.list', {
+          layerId: grandLayer,
+        }) as Unit[];
+        expect(pieces).toMatchObject([
+          {
+            parentUnitId: children.find((c) => c.text === 'cross')?.id,
+            text: 'grandchild',
+            endMs: 1000,
+          },
+          { parentUnitId: children.find((c) => c.startMs === 1000)?.id, text: '', startMs: 1000 },
+        ]);
+      }
+      if (timed)
+        expect(children).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ parentUnitId: left.id, text: 'cross', endMs: 1000 }),
+            expect.objectContaining({ parentUnitId: right.id, text: '', startMs: 1000 }),
+          ]),
+        );
+    };
+    verify(f.sessionId);
+    f.call('units.undo', { manuscriptId: f.manuscript.id });
+    expect(f.call('units.get', { id: untimed.id })).toMatchObject({ parentUnitId: root.id });
+    f.call('units.redo', { manuscriptId: f.manuscript.id });
+    verify(f.sessionId);
+    closeDesktopSession(f.sessionId);
+    verify(openDesktopSession(f.dir, [f.dir]).sessionId);
+  },
+);

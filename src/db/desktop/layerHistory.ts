@@ -153,7 +153,7 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
       );
       for (const change of affected) {
         const id = ids(change)[0];
-        assertRemovableLayer(db, String(id));
+        assertRemovableLayer(db, String(id), edit.changes, expected);
         const known = new Set(
           edit.changes
             .filter((c) => c.table === 'custom_field_values')

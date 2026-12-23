@@ -12,8 +12,8 @@ import type {
   ConversionPreview,
   ConversionOptions,
 } from '../types/orthographyConversion';
-import { validDesktopField } from './desktopCustomFieldDraft';
-import { defaults, labels, selected } from './conversionLabels';
+import { reviewConversion, fieldIssues } from './conversionReview';
+import { defaults, labels, suggestName, nameIssue, settingsStatus } from './conversionLabels';
 import { labelOf } from './desktopOrthographyLabels';
 import { ConversionSettings } from './ConversionSettings';
 import { ConversionPreviewBody } from './ConversionPreviewBody';
@@ -47,12 +47,15 @@ export function ConversionDialog({
   const [input, setInput] = useState(() => defaults(manuscriptId, inputLayerId, options, locale));
   const [view, setView] = useState<{
     result: ConversionPreview;
+    rechecked: boolean;
     page: number;
     input: ConversionInput;
   } | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState<Operation | null>(null);
   const [busy, setBusy] = useState(false);
+  const renamed = useRef(false);
+  const previewed = useRef(false);
   const lock = useRef(false);
   const outstanding = useRef<Operation | null>(null);
   const alive = useRef(true);
@@ -67,23 +70,10 @@ export function ConversionDialog({
   }, [dismiss, toastKey]);
   const client = createDesktopClient({ desktopCall: call });
   const clean = { ...input, name: input.name.trim().normalize() };
-  const conflicts = selected(options, input).some((d) =>
-    d.existingNames.some((n) => n.trim().normalize() === clean.name),
-  );
-  const nameError = !clean.name ? l('required') : conflicts ? l('nameConflict') : '';
-  const errors: string[] = [];
-  let missing = 0;
+  const nameError = nameIssue(clean, options, locale);
+  const { errors, missing } = fieldIssues(input, view);
   const stale = error === 'stale';
   const result = view?.result;
-  for (const def of result?.definitions ?? []) {
-    const value = input.fieldValues[def.id];
-    if (value === undefined) missing++;
-    else if (
-      !validDesktopField(def, value) ||
-      (result?.invalidFields.includes(def.id) && view?.input.fieldValues[def.id] === value)
-    )
-      errors.push(def.id);
-  }
   const dirty = view && view.input !== input;
   const check =
     !view ||
@@ -104,6 +94,10 @@ export function ConversionDialog({
     setInput(draft);
     setError('');
   };
+  const configure = (draft: ConversionInput, available = options) => {
+    if (draft.name !== input.name) renamed.current = true;
+    change(renamed.current ? draft : suggestName(draft, available, locale));
+  };
   async function run(task: () => Promise<void>) {
     if (lock.current || !alive.current) return;
     lock.current = true;
@@ -120,34 +114,39 @@ export function ConversionDialog({
   }
   async function preview(page: number, paging = false) {
     await run(async () => {
-      const fresh = await client.loadConversion(sessionId, { inputLayerId });
+      const review = await reviewConversion(client, sessionId, options, clean, page, paging);
+      const { fresh, targets } = review;
       setOptions(fresh);
-      const targets = clean.targets.filter((target) =>
-        fresh.directions.some(
-          (d) => d.languageId === target.languageId && d.targetId === target.targetId,
-        ),
-      );
-      if (targets.length !== clean.targets.length) {
-        setInput({ ...clean, targets });
+      if (targets) {
+        const fallback = defaults(manuscriptId, inputLayerId, fresh, locale);
+        const previous = clean.targets.filter((t) =>
+          fresh.directions.some((d) => d.languageId === t.languageId && d.targetId === t.targetId),
+        );
+        configure(
+          {
+            ...input,
+            targets:
+              fresh.members.length > 1 ? targets : previous.length ? previous : fallback.targets,
+          },
+          fresh,
+        );
         setView(null);
         setError('lost');
         return;
       }
-      let next = await client.previewConversion(sessionId, clean, page, !paging);
+      const { reviewed, result: next } = review;
       if (paging && view?.result.baseline !== next.baseline) {
         setError('stale');
         return;
       }
-      const fieldValues = Object.fromEntries(
-        Object.entries(clean.fieldValues).filter(([id]) =>
-          next.definitions.some((def) => def.id === id),
-        ),
-      );
-      const reviewed = { ...clean, fieldValues };
-      if (Object.keys(fieldValues).length !== Object.keys(clean.fieldValues).length)
-        next = await client.previewConversion(sessionId, reviewed, page, !paging);
       setInput(reviewed);
-      setView({ input: reviewed, page: next.page ?? page, result: next });
+      setView({
+        input: reviewed,
+        page: next.page ?? page,
+        result: next,
+        rechecked: paging ? !!view?.rechecked : previewed.current,
+      });
+      previewed.current = true;
     });
   }
   async function submit(operation: Operation, query: boolean) {
@@ -219,11 +218,7 @@ export function ConversionDialog({
       ? l(error)
       : result
         ? l('count', { host, count: result.total })
-        : nameError
-          ? l('rename')
-          : !input.targets.length
-            ? l('select')
-            : l('shared', { name: host });
+        : l(settingsStatus(input, options, nameError));
   return (
     <ModalPanel
       isOpen
@@ -232,6 +227,7 @@ export function ConversionDialog({
         if (!frozen) close();
       }}
       closeDisabled={frozen}
+      className="conversion-dialog"
       bodyClassName="conversion-body"
       footerClassName="conversion-feedback"
       footer={
@@ -248,7 +244,7 @@ export function ConversionDialog({
           >
             {status}
           </span>
-          <PanelButton disabled={frozen} onClick={close}>
+          <PanelButton variant="subtle" disabled={frozen} onClick={close}>
             {t(locale, 'app.desktopTranscription.cancel')}
           </PanelButton>
           <PanelButton variant="primary" disabled={disabled} onClick={go}>
@@ -282,7 +278,7 @@ export function ConversionDialog({
           <ConversionSettings
             options={options}
             input={input}
-            change={change}
+            change={configure}
             error={nameError}
             layers={layers}
           />

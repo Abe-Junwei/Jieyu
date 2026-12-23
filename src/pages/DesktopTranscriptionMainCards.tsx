@@ -1,17 +1,15 @@
+import { keepTimed } from './desktopTimeWindow';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textFrameVisible } from './desktopTextDocumentLayout';
 import type { DesktopTextViewport } from './useDesktopTextLayout';
 import { retainedTimeLabel } from './desktopRetainedTime';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
-import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
-import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
-import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import { useRef, type ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
-import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
+import { DesktopDraftCard } from './DesktopDraftCard';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import {
   mainAnnotationStyle,
@@ -37,10 +35,12 @@ export function DesktopTranscriptionMainCards({
   resetMainFocus,
   stopEdit,
   commitBody,
+  crowded,
   excludedIds,
   textLayout,
 }: {
   navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
+  crowded: ReadonlySet<string>;
   excludedIds: ReadonlySet<string>;
   textLayout?: DesktopTextViewport | undefined;
   props: Pick<
@@ -48,8 +48,10 @@ export function DesktopTranscriptionMainCards({
     | 'sourceAlign'
     | 'units'
     | 'selectedUnitId'
+    | 'timeWindow'
     | 'selectedUnitIds'
     | 'bodyDraft'
+    | 'draftSource'
     | 'layerId'
     | 'layers'
     | 'zoomPxPerSec'
@@ -73,6 +75,7 @@ export function DesktopTranscriptionMainCards({
   stopEdit: () => void;
   commitBody: () => void;
 }) {
+  const painted = mainAnnotationStyle(props.layers, props.layerId);
   const draggedId = useRef<string | null>(null);
   const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const keyOf = (unitId: string) =>
@@ -82,6 +85,17 @@ export function DesktopTranscriptionMainCards({
       {props.units
         .filter((unit) => !excludedIds.has(unit.id))
         .map((unit, index) => {
+          if (
+            (crowded.has(unit.id) ||
+              !keepTimed(props.timeWindow, unit, props.selectedUnitId, edges.ui.preview)) &&
+            unit.id !== props.selectedUnitId &&
+            unit.id !== edges.ui.preview?.unitId &&
+            unit.id !== edges.ui.preview?.otherId &&
+            edges.ui.menu?.unitId !== unit.id &&
+            editing?.unitId !== unit.id &&
+            navigation(props.layerId ?? '', unit.id, true)?.tabIndex !== 0
+          )
+            return null;
           const shown = playbackWithPreview(unit, edges.ui.preview);
           const pixelFrame = textLayout?.frames.get(textFlowFrameKey(props.layerId ?? '', unit.id));
           if (
@@ -106,7 +120,7 @@ export function DesktopTranscriptionMainCards({
           const shownSelected = props.selectedUnitIds.includes(unit.id) && focus === null;
           const draft =
             props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
-          const painted = mainAnnotationStyle(props.layers, props.layerId);
+
           return (
             <DesktopTranscriptionSegmentAdd
               key={unit.id}
@@ -118,7 +132,9 @@ export function DesktopTranscriptionMainCards({
                   : undefined
               }
             >
-              <TimelineAnnotationItem
+              <DesktopDraftCard
+                draftKey={keyOf(unit.id)}
+                source={active ? props.draftSource : undefined}
                 textFlow={textLayout ? 'wrap' : undefined}
                 editorDisabled={props.bodyDisabled === true}
                 key={unit.id}
@@ -128,6 +144,7 @@ export function DesktopTranscriptionMainCards({
                 width={frame.width ?? 0}
                 isSelected={shownSelected}
                 isSelectionMember={!selected}
+                densityAnchor={crowded.has(unit.id)}
                 isActive={active}
                 isCompact={props.view.compact}
                 skipProcessing={unit.skipProcessing === true}
@@ -242,57 +259,6 @@ export function DesktopTranscriptionMainCards({
         })}
     </>
   );
-}
-
-export function DesktopTranscriptionMainPendingGroups({
-  source,
-  navigation,
-  groups,
-  onPick,
-  onCommit,
-  openMenu,
-  editing,
-  onStartEdit,
-  onStopEdit,
-}: {
-  source: ComponentProps<typeof DesktopTranscriptionLane>;
-  navigation: import('./useDesktopTimelineNavigation').TimelineNavigation;
-  groups: readonly UntimedGroup[];
-  editing: LayerCardRef | null;
-  onStartEdit: (card: LayerCardRef, text: string) => void;
-  onStopEdit: () => void;
-  onPick: (unit: DesktopPlaybackUnit, event: SelectionModifiers) => void;
-  onCommit: () => void;
-  openMenu: ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'];
-}) {
-  return source.layerId && groups.length ? (
-    <DesktopUntimedPendingGroups
-      navigation={navigation}
-      metadata={source.lanes?.metadata}
-      speakerName={source.lanes?.nameOf}
-      locale={source.locale}
-      layerId={source.layerId}
-      groups={groups}
-      selectedIds={source.selectedUnitIds}
-      allUnits={source.units}
-      layers={source.layers ?? []}
-      editing={editing}
-      onStartEdit={onStartEdit}
-      onStopEdit={onStopEdit}
-      onRelatedMenu={(card, name, event) => openMenu(card.unitId, event, card.layerId, name, false)}
-      {...(source.audioTools ? { audioTools: source.audioTools } : {})}
-      disabled={source.bodyDisabled === true}
-      draft={source.bodyDraft}
-      onPick={onPick}
-      onEdit={source.onEditBody}
-      onCommit={onCommit}
-      onCompose={source.onComposeBody}
-      onNext={source.onNextBody}
-      onAdd={source.onAddUntimed}
-      onAssign={source.hasAudio ? source.onAssignTime : undefined}
-      onMenu={(id, event) => openMenu(id, event)}
-    />
-  ) : null;
 }
 
 /** Footer count uses stored timing flags, never interpolated display spans. */

@@ -40,6 +40,54 @@ function spelling(many: boolean) {
   return { f, c, unitIds };
 }
 export const coverageScenarios = {
+  'units.split|direct|desktop:call': (verify) => {
+    const f = fixture();
+    const unitId = f.a.unit.id;
+    const field = f.call<{ id: string }>('customFields.createDefinition', {
+      targetType: 'unit',
+      name: { und: 'Label' },
+      fieldType: 'text',
+      required: true,
+    });
+    f.call('customFields.setValue', {
+      definitionId: field.id,
+      targetType: 'unit',
+      targetId: unitId,
+      expectedRevision: 1,
+      value: 'retained',
+    });
+    const args = { unitId, time: 500 };
+    const { baseline } = f.call<{ baseline: string }>('units.splitPreview', args);
+    const input = { ...args, baseline, rightFieldValues: { [unitId]: { [field.id]: 'new' } } };
+    const read = () =>
+      list(f).map((u) => [
+        u.startMs,
+        u.endMs,
+        u.text,
+        (
+          f.db
+            .prepare(
+              "SELECT value_json FROM custom_field_values WHERE target_type='unit' AND target_id=? AND definition_id=?",
+            )
+            .get(u.id, field.id) as { value_json: string } | undefined
+        )?.value_json,
+      ]);
+    const c = change(
+      f,
+      input,
+      read,
+      [
+        [0, 500, 'A', JSON.stringify('retained')],
+        [500, 1000, '', JSON.stringify('new')],
+      ],
+      'split',
+    );
+    const result = verify(c.effect) as { left: Unit; right: Unit };
+    expect(result.left.text).toBe('A');
+    expect(result.right.text).toBe('');
+    c.replay(() => f.call('units.split', c.effect.input));
+    expect(list(f).map((u) => u.id)).toEqual([result.left.id, result.right.id]);
+  },
   'units.split|cut|desktop:call': (verify) => {
     const f = fixture(),
       unitId = f.a.unit.id;

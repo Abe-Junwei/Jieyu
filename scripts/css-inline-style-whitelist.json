@@ -426,13 +426,13 @@
     },
     {
       "file": "src/components/ui/IconTip.tsx",
-      "reason": "The tip portal follows the live host box; left, top, and transform clamp to the viewport after measure.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-24",
+      "reason": "The portal must measure its host, tip width and available space on both sides to position the tip and clamp it within the viewport. Retire when CSS anchors can handle these constraints.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-22",
       "snippets": [
         {
           "anchor": "left: place.x,",
-          "reviewedSha256": "6120cfa0b1dfd5bf77d17d8a790aef40bc2d969598ffb15b8ab53bdef3441a46"
+          "reviewedSha256": "34ba2450b49b267a5068c15a50ff1d669e08c294ca60911fd124c4fbd926af95"
         }
       ]
     },
@@ -489,6 +489,34 @@
         {
           "anchor": "'--range-fill'",
           "reviewedSha256": "3ab7222b0c9fc7792ac358410b2e77f1a93b8d6ee5705f69c490bb70902ec49b"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/DesktopDensityBands.tsx",
+      "reason": "Pixso 417:131843. Band extents, color stops per time bin and the selection marker depend on zoom, scroll and actual segment data. Inspected both tracks in the 5000-segment Electron recording. Retire with this projection renderer.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-22",
+      "snippets": [
+        {
+          "anchor": "left: left - (waveOffset ?? 0)",
+          "reviewedSha256": "dd2f08bea2dff6a27d7fd23645f7a08ed6539b0393d9d9a1049d5da9746719b8"
+        },
+        {
+          "anchor": "left: current.startTime * scale - left",
+          "reviewedSha256": "e1f7b9f4fe030bc0fb2320a9a7fb20bae408c920e3aad82dc76ccee672544122"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/DesktopUntimedPendingRow.tsx",
+      "reason": "Measured hidden rows before and after each mounted range require dynamic block margins. Verified first and last row visibility and retained composition focus in Electron with variable heights and 140% scale. Retire when the pending list no longer needs virtual spacers.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-22",
+      "snippets": [
+        {
+          "anchor": "marginBlockStart: placement.before",
+          "reviewedSha256": "786aaced2c3d72d5b8cca98737f05f80663ccb05faf499dc77ab4e1b8f3d4777"
         }
       ]
     }

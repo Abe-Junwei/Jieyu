@@ -28,7 +28,7 @@ const options: ConversionOptions = {
       bridgeId: 'b',
       preferred: true,
       normalization: 'none',
-      existingNames: ['音标层'],
+      existingNames: ['音标'],
     },
   ],
 };
@@ -42,13 +42,14 @@ const field = {
   options: [],
 } as const;
 const result: ConversionPreview = {
+  directions: options.directions,
   baseline: 'one',
   total: 1,
   hits: 1,
   unmatched: 1,
   rows: [{ unitId: 'unit', before: 'sha', after: 'ʃa', unmatched: [{ start: 2, end: 3 }] }],
   compatibility: false,
-  existingNames: ['音标层'],
+  existingNames: ['音标'],
   hostLayerId: 'host',
   definitions: [],
   invalidFields: [],
@@ -57,7 +58,7 @@ const result: ConversionPreview = {
 const button = (name: string) => screen.getByRole('button', { name });
 beforeAll(() => preloadLocaleDictionary('zh-CN'));
 afterEach(cleanup);
-async function open(
+function mount(
   call: (method: string, input: ConversionInput) => unknown,
   refresh = () => options,
   initial = options,
@@ -85,6 +86,14 @@ async function open(
       </QueryClientProvider>
     </LocaleProvider>,
   );
+  return finish;
+}
+async function open(
+  call: (method: string, input: ConversionInput) => unknown,
+  refresh = () => options,
+  initial = options,
+) {
+  const finish = mount(call, refresh, initial);
   expect(button('预览转换')).toBeDisabled();
   fireEvent.change(screen.getByLabelText('新层名称（必填）'), { target: { value: '复校' } });
   if (initial.members.length > 1) fireEvent.click(screen.getByRole('checkbox', { name: '乙' }));
@@ -202,6 +211,7 @@ it('retains valid language selections and values after one direction disappears'
       inputs.push(input);
       return {
         ...result,
+        directions: refreshed ? [extra] : both.directions,
         definitions: [{ ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' }],
       };
     },
@@ -313,4 +323,175 @@ it('opens the first blocked page and allows reviewing adjacent pages without sna
     { page: 0, locateBlocked: true },
     { page: 0, locateBlocked: false },
   ]);
+});
+
+it('uses the target name until manually renamed, even after returning from preview', async () => {
+  const initial = {
+    ...options,
+    directions: [
+      ...options.directions,
+      {
+        ...options.directions[0]!,
+        targetId: 'C',
+        targetName: { zh: '校订写法' },
+        preferred: false,
+        existingNames: [],
+      },
+    ],
+  };
+  mount(
+    (_, input) => ({
+      ...result,
+      directions: initial.directions.filter((d) => d.targetId === input.targets[0]?.targetId),
+    }),
+    () => initial,
+    initial,
+  );
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByText('甲')).toBeNull();
+  const target = screen.getByRole('combobox');
+  const name = screen.getByRole('textbox');
+  expect(name).toHaveValue('音标');
+  expect(screen.getByText(/已有「音标」/)).toBeVisible();
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.change(target, { target: { value: 'C' } });
+  expect(name).toHaveValue('校订写法');
+  expect(button('预览转换')).toBeEnabled();
+  fireEvent.change(name, { target: { value: ' ' } });
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.change(name, { target: { value: '复校' } });
+  fireEvent.click(button('预览转换'));
+  await screen.findByText('校订 → 复校');
+  fireEvent.click(button('修改设置'));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'B' } });
+  expect(screen.getByRole('textbox')).toHaveValue('复校');
+});
+
+it('shows the source scheme and guidance when no rule is available', () => {
+  const initial = {
+    ...options,
+    members: [{ ...member, sourceName: { zh: '田野记音' } }],
+    directions: [],
+  };
+  mount(vi.fn(), () => initial, initial);
+  expect(screen.getByText('田野记音')).toBeVisible();
+  expect(screen.getByText(/为田野记音启用转换规则/)).toBeVisible();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(button('预览转换')).toBeDisabled();
+});
+
+it('requires a language selection and keeps unselected languages anonymous in preview', async () => {
+  const other = { languageName: { zh: '乙' }, languageId: 'b' };
+  const initial = {
+    ...options,
+    members: [member, other],
+    directions: [
+      ...options.directions,
+      {
+        ...options.directions[0]!,
+        ...other,
+        targetId: 'D',
+        targetName: { zh: '校订写法' },
+        preferred: false,
+        existingNames: [],
+      },
+    ],
+  };
+  mount(
+    (_, input) => ({
+      ...result,
+      directions: initial.directions.filter((d) => d.targetId === input.targets[0]?.targetId),
+    }),
+    () => initial,
+    initial,
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: '甲' }));
+  expect(button('预览转换')).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: '乙' }));
+  expect(screen.getByRole('textbox')).toHaveValue('校订写法');
+  fireEvent.click(button('预览转换'));
+  await screen.findByText(/未选语言保留原文/);
+  expect(screen.queryByText(/甲/)).toBeNull();
+  expect(screen.queryByText(/乙/)).toBeNull();
+});
+
+it.each(['bridgeId', 'sourceId'] as const)(
+  'requires confirmation when %s changes under the same target',
+  async (key) => {
+    const fresh = { ...options, directions: [{ ...options.directions[0]!, [key]: 'replacement' }] };
+    const preview = vi.fn(() => ({ ...result, directions: fresh.directions }));
+    mount(preview, () => fresh);
+    fireEvent.change(screen.getByLabelText('新层名称（必填）'), { target: { value: '复校' } });
+    fireEvent.click(button('预览转换'));
+    await screen.findByText(/部分转换方向已失效/);
+    expect(preview).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('新层名称（必填）')).toHaveValue('复校');
+    fireEvent.click(button('预览转换'));
+    await screen.findByText('ʃa');
+    expect(preview).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('keeps first entry neutral and focuses a new required field below the rows on recheck', async () => {
+  let recheck = false;
+  await open(() => ({
+    ...result,
+    rows: Array.from({ length: 20 }, (_, i) => ({
+      ...result.rows[0],
+      unitId: String(i),
+      after: i ? 'a' : 'ʃa',
+    })),
+    total: 20,
+    definitions: [
+      { ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' },
+      ...(recheck ? [{ ...field, id: 'b', name: { zh: '已定稿' }, fieldType: 'boolean' }] : []),
+    ],
+    invalidFields: recheck ? ['b'] : ['n'],
+  }));
+  const n = screen.getByLabelText('校对次数（必填）');
+  expect(n).not.toHaveAttribute('aria-invalid', 'true');
+  fireEvent.change(n, { target: { value: '0' } });
+  fireEvent.click(screen.getByText('新层必填字段'));
+  recheck = true;
+  fireEvent.click(button('重新预览'));
+  const b = await screen.findByLabelText('已定稿（必填）');
+  expect(b.closest('details')).toHaveAttribute('open');
+  expect(b).toHaveFocus();
+  expect(n).toHaveValue(0);
+  expect(button('重新预览')).toBeDisabled();
+});
+
+it.each([null, 'source'] as const)(
+  'rejects a replacement between the options read and the preview calculation (blocked %s)',
+  async (blocked) => {
+    const replacement = { ...options.directions[0]!, bridgeId: 'late' };
+    const refresh = vi
+      .fn()
+      .mockReturnValueOnce(options)
+      .mockReturnValue({ ...options, directions: [replacement] });
+    mount(() => ({ ...result, blocked, directions: [replacement] }), refresh);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '复校' } });
+    fireEvent.click(button('预览转换'));
+    await screen.findByText(/部分转换方向已失效/);
+    expect(screen.queryByText('ʃa')).toBeNull();
+    fireEvent.click(button('预览转换'));
+    await screen.findByText('ʃa');
+  },
+);
+
+it('locates new mandatory fields after returning from a preview without fields', async () => {
+  let added = false;
+  await open(() =>
+    added
+      ? {
+          ...result,
+          definitions: [{ ...field, id: 'n', name: { zh: '校对次数' }, fieldType: 'number' }],
+          invalidFields: ['n'],
+        }
+      : result,
+  );
+  fireEvent.click(button('修改设置'));
+  added = true;
+  fireEvent.click(button('预览转换'));
+  expect(await screen.findByLabelText('校对次数（必填）')).toHaveFocus();
 });
