@@ -23,6 +23,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const bar = page.getByTestId('desktop-transcription-status');
       await expect(bar).toBeVisible();
       await expect(bar).toContainText(locale === 'en-US' ? 'Text saved' : '正文已保存');
+      // Wait for audio initialization before targeting a card on the fitted timeline.
+      await expect(page.locator('.desktop-tx-play')).toBeEnabled();
       const id = await page
         .locator('.timeline-annotation', { hasText: 'two' })
         .first()
