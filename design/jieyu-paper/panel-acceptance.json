@@ -5953,53 +5953,6 @@
     ]
   },
   {
-    "files": {
-      "src/components/ui/FormSwitch.tsx": "14fa5b9d5244adee",
-      "src/styles/foundation/form-switch.css": "27240f6552c6fd5b"
-    },
-    "scope": "info-workspace-orthographies",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-20T07:40:26.853Z",
-    "light": {
-      "image": "fba45bd4926d83dd",
-      "focused": 22
-    },
-    "dark": {
-      "image": "cc2197af9d0a501b",
-      "focused": 22
-    },
-    "keyboard": "双角色独立设置默认方案，Space 切换回焦开关。已引用方案只显示取消，返回详情时保留默认状态。800×600 暗色放大 140% 时 Enter 打开移除确认，取消回焦原按钮。",
-    "error": "方案名称编辑时禁用开关，还原后恢复。DesktopMetadataDialog.test.tsx 另验回执丢失、刷新中断和并发冲突。",
-    "related": [
-      {
-        "scope": "info-workspace-orthographies",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-20T01:08:11.233Z",
-        "light": {
-          "image": "1ac4eb36a7893529",
-          "focused": 22
-        },
-        "dark": {
-          "image": "5fec6f7213a28a36",
-          "focused": 22
-        }
-      },
-      {
-        "scope": "info-default-off",
-        "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-        "capturedAt": "2026-12-17T12:43:58.245Z",
-        "light": {
-          "image": "d026828d9ce0b449",
-          "focused": 22
-        },
-        "dark": {
-          "image": "530fdfe7200525d3",
-          "focused": 22
-        }
-      }
-    ]
-  },
-  {
     "scope": "info-place-provider",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "capturedAt": "2026-12-18T02:51:58.099Z",

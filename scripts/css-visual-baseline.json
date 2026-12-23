@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T14:52:24.506Z",
-  "aggregate": "aa207cf441a0f0a70d06a33dc61adf7e2e51c34089dc88cd94f97c388d363199",
+  "generatedAt": "2026-12-23T00:01:52.276Z",
+  "aggregate": "5ae75f56db890cdd906344e1bfb5329a0b67d7cf41484c9e9b6efd949885da4e",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -18,7 +18,6 @@
     "src/styles/foundation/desktop-tabs.css": "10df2316d8c9f44b417bcb6da8e331000213390e394c4a4b689ced526e631f95",
     "src/styles/foundation/dialog-shell.css": "96d4ef30379233e03cf82daf1e75a0d8ebe2cd9b2b4a9bf2003745746e9993fb",
     "src/styles/foundation/form-layout.css": "12648ca0498c4e043511712df9dd0ef7f7e5940255f662a7944e3b8a4b9c2e62",
-    "src/styles/foundation/form-switch.css": "27240f6552c6fd5b6bf50a0a80a60e6caeb568100dbafc7a8c782e85e8699f9c",
     "src/styles/foundation/global-toast.css": "e16b342b399c43bf440e1124779c05f84835fb6430a91ecf39e467dddb887904",
     "src/styles/foundation/jieyu-icon.css": "e9f163f5bfa39b080eefca7c3b3c41b79969f0ef3256ea080808b36183e9c18e",
     "src/styles/foundation/language-asset-section-contract.css": "077f6dc0b06c3c7e0463f6812560c2152393c2e76cc7c5abf03568150c3f9b1b",
