@@ -126,7 +126,7 @@ export function useTranscriptionHistory({
         apply(action, result);
     } catch {
       if (active.current.sessionId === sessionId)
-        showToast(t(locale, 'app.history.unknown'), 'warning');
+        showToast(t(locale, 'app.history.unknown'), 'warning', 0);
     } finally {
       const queued = afterCommit.current;
       afterCommit.current = null;

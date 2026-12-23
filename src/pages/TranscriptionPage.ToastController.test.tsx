@@ -92,7 +92,7 @@ describe('ToastController overlap cycle toast', () => {
   it('shows lightweight toast when overlap cycle payload updates', () => {
     const { rerender } = render(<ToastController {...baseProps} overlapCycleToast={null} />);
 
-    expect(showToast).not.toHaveBeenCalledWith('重叠候选 2/4', 'info', 2000);
+    expect(showToast).not.toHaveBeenCalledWith('重叠候选 2/4', 'info');
 
     rerender(
       <ToastController
@@ -101,7 +101,7 @@ describe('ToastController overlap cycle toast', () => {
       />,
     );
 
-    expect(showToast).toHaveBeenCalledWith('重叠候选 2/4', 'info', 2000);
+    expect(showToast).toHaveBeenCalledWith('重叠候选 2/4', 'info');
   });
 
   it('does not show overlap cycle toast when payload is absent', () => {
@@ -122,7 +122,7 @@ describe('ToastController overlap cycle toast', () => {
       />,
     );
 
-    expect(showToast).toHaveBeenCalledWith('锁定冲突 2 项：甲、乙', 'info', 2000);
+    expect(showToast).toHaveBeenCalledWith('锁定冲突 2 项：甲、乙', 'info');
   });
 
   it('shows voice error toast when voice agent exposes error', () => {
@@ -139,7 +139,6 @@ describe('ToastController overlap cycle toast', () => {
     expect(showToast).toHaveBeenCalledWith(
       '语音唤醒启动失败，已自动关闭。请检查麦克风权限后重试。',
       'error',
-      0,
     );
   });
 
@@ -208,7 +207,7 @@ describe('ToastController overlap cycle toast', () => {
       }),
     );
 
-    expect(showToast).toHaveBeenCalledWith('模型已就绪', 'info', 2000);
+    expect(showToast).toHaveBeenCalledWith('模型已就绪', 'info');
   });
 
   it('shows cancelled webllm warmup event as info toast', () => {
@@ -220,7 +219,7 @@ describe('ToastController overlap cycle toast', () => {
       }),
     );
 
-    expect(showToast).toHaveBeenCalledWith('已取消预热', 'info', 2000);
+    expect(showToast).toHaveBeenCalledWith('已取消预热', 'info');
   });
 
   it('shows taskrunner stale recovered event as toast', () => {

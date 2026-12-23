@@ -4,7 +4,7 @@ import { expectRecordAppendPosition } from './record-append-layout';
 import { setFontScale } from './participant-layout';
 import { expectThemeColor } from './appearance-color';
 import { expectInlineChoices } from './inline-choice-layout';
-import { fieldwork, tabbed } from './fieldwork-flags';
+import { fieldwork, projectInfoLayout, tabbed } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
@@ -189,17 +189,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/creation-form-${locale}-languages.png`),
         animations: 'disabled',
       });
+      await object.press('Escape');
+      await expect(dialog.getByRole('listbox')).toHaveCount(0);
+      await object.press('Escape');
+      await expect(object).toBeHidden();
       const objectGroup = dialog.getByRole('region', { name: labels.object });
       const spelling = objectGroup.locator('select');
       await expect(spelling).toHaveValue('');
       await expect(spelling.locator('option:checked')).toHaveText(/^(Orthography|选择正字法)$/);
-      await expect(spelling).toHaveCSS('background-position', 'calc(100% - 10px) 50%');
+      await expect(spelling).toHaveCSS(
+        'background-position',
+        'calc(100% - 26px) 50%, calc(100% - 10px) 50%',
+      );
       await expect(spelling).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
       await expect(spelling).toHaveCSS('background-image', /url/);
       expect(
         await spelling.evaluate((select) => getComputedStyle(select, '::picker-icon').display),
       ).toBe('none');
-      await expect(spelling).toHaveCSS('padding-right', '28px');
+      await expect(spelling).toHaveCSS('padding-right', '34px');
       await spelling.selectOption({ index: 1 });
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
@@ -278,6 +285,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('region', { name: labels.working })
         .locator('.creation-add-language');
       await addWorking.click();
+      await expect(dialog.getByRole('listbox')).toHaveCount(0);
+      const restingHeight = (await dialog.boundingBox())!.height;
       await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       const pageScroll = await page.evaluate(() => globalThis.scrollY);
       const candidate = dialog.getByRole('option', {
@@ -294,11 +303,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const popup = (await dialog.locator('.creation-language-popover').boundingBox())!;
       const input = (await narrowWorking.boundingBox())!;
-      const footerTop = await dialog
-        .locator('.creation-dialog-footer')
-        .evaluate((element) => element.getBoundingClientRect().top);
-      expect(popup.y).toBeGreaterThanOrEqual(input.y + input.height);
-      expect(popup.y + popup.height).toBeLessThanOrEqual(footerTop);
+      expect((await dialog.boundingBox())!.height).toBe(restingHeight);
+      const below = popup.y >= input.y + input.height - 1;
+      const above = popup.y + popup.height <= input.y + 1;
+      expect(below || above).toBe(true);
+      expect(popup.y).toBeGreaterThanOrEqual(0);
+      expect(popup.y + popup.height).toBeLessThanOrEqual(600);
       await narrowWorking.press('Enter');
       await expect(candidate).toHaveAttribute('aria-selected', 'true');
       await dialog.locator('.creation-candidate-confirm').click();
@@ -394,7 +404,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (tabbed) {
         const titleField = details.locator('#metadata-name');
         await titleField.press('Tab');
-        await expect(details.locator('#metadata-description')).toBeFocused();
+        await expect(
+          details.locator(projectInfoLayout ? '#metadata-location' : '#metadata-description'),
+        ).toBeFocused();
         await page.keyboard.press('Shift+Tab');
         await expect(titleField).toBeFocused();
         await titleField.fill('');
@@ -403,25 +415,51 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(titleField).toBeFocused();
         await titleField.fill(name);
         await expect(details.locator('.form-action-bar')).toHaveCount(0);
-        await details.getByRole('tab').first().press('ArrowRight');
-        await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-        if (fieldwork)
+        const moreTabs = details.getByRole('combobox', {
+          name: locale === 'zh-CN' ? '更多页签' : 'More tabs',
+          exact: true,
+        });
+        const tabsVisible = (await details.getByRole('tab').count()) > 0;
+        if (tabsVisible) {
+          await details.getByRole('tab').first().press('ArrowRight');
+          await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
+        } else await moreTabs.selectOption({ index: 1 });
+        if (fieldwork) {
+          if (projectInfoLayout)
+            await details
+              .locator('summary')
+              .filter({
+                hasText: locale === 'zh-CN' ? '项目语言角色' : 'Project language roles',
+              })
+              .click();
           await expectInlineChoices(details.locator('.language-role-checks .panel-checkbox'), 2);
+        }
         await capturePanelThemes(details, 'project-info-languages');
         await expect(details.getByRole('tabpanel')).toBeVisible();
-        await expect(details.getByRole('tab')).toHaveCount(fieldwork ? 5 : 2);
-        if (fieldwork)
-          await expect(details.getByRole('tab').nth(2)).toHaveText(
-            locale === 'zh-CN' ? '正字法' : 'Orthographies',
-          );
+        const tabCount = projectInfoLayout ? 6 : fieldwork ? 5 : 2;
+        if (tabsVisible) {
+          await expect(details.getByRole('tab')).toHaveCount(tabCount);
+          if (fieldwork)
+            await expect(details.getByRole('tab').nth(2)).toHaveText(
+              locale === 'zh-CN' ? '正字法' : 'Orthographies',
+            );
+        } else await expect(moreTabs.locator('option')).toHaveCount(tabCount);
         await details.screenshot({
           path: path.resolve(`test-results/project-languages-${locale}.png`),
         });
 
-        await details.getByRole('tab').first().click();
+        if (tabsVisible) await details.getByRole('tab').first().click();
+        else await moreTabs.selectOption({ index: 0 });
       }
       const description = '  Cafe\u0301 · 调查记录\n第二行  ';
-      if (tabbed) await details.locator('#metadata-description').fill(description);
+      const notesLabel = locale === 'zh-CN' ? '说明' : 'Description';
+      const descriptionTitle = locale === 'zh-CN' ? '项目说明' : 'Project description';
+      if (tabbed) {
+        if (projectInfoLayout) {
+          await details.locator('summary').filter({ hasText: descriptionTitle }).click();
+          await details.getByRole('textbox', { name: notesLabel, exact: true }).fill(description);
+        } else await details.locator('#metadata-description').fill(description);
+      }
       const renamed = `${name} revised`;
       await details
         .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
@@ -460,6 +498,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       expect(fs.existsSync(path.join(parent, renamed))).toBe(false);
+      if (tabbed) {
+        await expect(details.locator('.form-action-bar')).toHaveCount(0);
+        await details
+          .getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close', exact: true })
+          .click();
+        await expect(details).toBeHidden();
+      }
       await page.locator('.desktop-dashboard h1').click();
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -480,10 +525,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             exact: true,
           })
           .click();
-        await expect(page.locator('#metadata-description')).toHaveValue(description);
+        if (projectInfoLayout) {
+          await page
+            .locator('.project-info-page summary')
+            .filter({ hasText: descriptionTitle })
+            .click();
+          await expect(page.getByRole('textbox', { name: notesLabel, exact: true })).toHaveValue(
+            description,
+          );
+        } else await expect(page.locator('#metadata-description')).toHaveValue(description);
         await expect(page.locator('.project-info-page .form-action-bar')).toHaveCount(0);
         await page
-          .locator('.project-info-actions')
+          .locator('.project-info-page')
           .getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close', exact: true })
           .click();
       }
@@ -1021,6 +1074,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
     let app = await launch('creation-varieties', profile, undefined, undefined, locale, entry);
     try {
       let page = await app.firstWindow();
+      await setFontScale(page, 100);
       const openDialog = async () => {
         await page
           .locator('.desktop-recent-projects')
@@ -1039,10 +1093,23 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const results = dialog.getByRole('listbox', { name: labels.object, exact: true });
       const options = results.getByRole('option');
       const restingHeight = (await dialog.boundingBox())!.height;
+      const listButton = zh ? '语言列表' : 'Language list';
+      const languageToggle = picker
+        .locator('xpath=ancestor::*[contains(@class,"creation-combobox")]')
+        .getByRole('button', { name: listButton, exact: true });
+      await expect(languageToggle).toHaveCSS('border-top-width', '0px');
+      await expect(picker).toHaveCSS('padding-right', '34px');
       const stableSearch = async (field: Locator, role: string) => {
         await field.click();
+        await expect(dialog.getByRole('listbox', { name: role, exact: true })).toHaveCount(0);
+        expect((await dialog.boundingBox())!.height).toBe(restingHeight);
+        await field
+          .locator('xpath=ancestor::*[contains(@class,"creation-combobox")]')
+          .getByRole('button', { name: listButton, exact: true })
+          .click();
         const list = dialog.getByRole('listbox', { name: role, exact: true });
         await expect(list.getByRole('option').nth(4)).toBeAttached();
+        expect((await dialog.boundingBox())!.height).toBe(restingHeight);
         const top = (await field.boundingBox())!.y;
         const assertPosition = async () => {
           await expect(field).toBeInViewport();
@@ -1078,6 +1145,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
         await motion.dispose();
       };
       await stableSearch(picker, labels.object);
+      await picker.press('Escape');
+      await expect(dialog.getByRole('listbox')).toHaveCount(0);
       const workingSearch = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await stableSearch(workingSearch, labels.working);
       await workingSearch.press('Escape');
@@ -1090,6 +1159,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
         (await options.first().boundingBox())!.height,
         2,
       );
+      await expect(dialog.locator('.creation-language-popover')).toHaveCSS('border-radius', '8px');
       await capturePanelThemes(
         dialog.locator('.creation-language-popover'),
         'project-create-language-dropdown',
@@ -1139,6 +1209,9 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       const workingRole = dialog.getByRole('region', { name: labels.working });
       const objectSpelling = objectRole.locator('select');
       const workingSpelling = workingRole.locator('select');
+      expect(
+        await objectSpelling.evaluate((node) => getComputedStyle(node).backgroundImage),
+      ).toContain('linear-gradient');
       await objectSpelling.selectOption('new-scheme');
       const schemeDialog = page.getByRole('region', { name: /^(Project details|项目信息)$/i });
       await expect(schemeDialog.locator('#project-info-orthographies-tab')).toHaveAttribute(
@@ -1489,6 +1562,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       const objectPicker = object.getByRole('combobox', { name: labels.object, exact: true });
       await objectPicker.click();
+      await expect(object.getByRole('listbox')).toHaveCount(0);
+      await object
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '语言列表' : 'Language list',
+          exact: true,
+        })
+        .click();
       const hoverCandidate = object.getByRole('option').nth(1);
       const background = () =>
         hoverCandidate.evaluate((row) => getComputedStyle(row).backgroundColor);
@@ -1590,9 +1670,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .locator('.directory-footer, .form-action-bar')
             .getByRole('button', { name: zh ? '取消' : 'Cancel' })
             .click();
-        await expect(editor.locator('.project-summary dl')).toHaveCount(2);
+        if (projectInfoLayout) {
+          await editor.locator('.info-detail details:has(.project-summary) > summary').click();
+          await expect(editor.locator('.project-summary')).toBeVisible();
+          await expect(editor.locator('.project-summary dt')).toHaveCount(4);
+        } else await expect(editor.locator('.project-summary dl')).toHaveCount(2);
         await expect(editor.locator('.form-action-bar')).toHaveCount(0);
-        const split = editor.locator('.project-basic .project-split');
+        const split = editor.locator(
+          projectInfoLayout ? '.project-split' : '.project-basic .project-split',
+        );
         const before = (await split.boundingBox())!;
         const bar = (await editor.getByRole('tablist').boundingBox())!;
         expect(Math.abs(before.y - bar.y - bar.height)).toBeLessThan(1);

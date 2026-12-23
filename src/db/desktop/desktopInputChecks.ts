@@ -10,6 +10,7 @@ import { capturePeriod } from './capturePeriod';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
+import type { CapturePatch } from './assetCapture';
 import type {
   AssetPatch,
   AssetLinkInformation,
@@ -365,7 +366,7 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
   const choice = assetObject(raw.choice);
   let parsed: AssetImport['choice'];
   if (choice.kind === 'new') {
-    assetKeys(choice, ['kind', 'information']);
+    assetKeys(choice, ['kind', 'information', 'capture']);
     assetKeys(assetObject(choice.information), [
       'displayName',
       'description',
@@ -392,6 +393,9 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
         accessText: patch.accessText ?? null,
         ...(patch.sharingAllowed === undefined ? {} : { sharingAllowed: patch.sharingAllowed }),
       },
+      ...(choice.capture === undefined || choice.capture === null
+        ? {}
+        : { capture: checkImportCapture(choice.capture) }),
     };
   } else if (choice.kind === 'reuse') {
     assetKeys(choice, ['kind', 'assetId', 'assetExpectedRevision']);
@@ -419,6 +423,24 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
     choice: parsed,
     ...(raw.naming === undefined ? {} : { naming: checkImportNaming(raw.naming, parsed) }),
     association,
+  };
+}
+
+function checkImportCapture(value: unknown): CapturePatch {
+  const capture = assetObject(value);
+  assetKeys(capture, ['locationText', 'coordinates', 'capturePeriod']);
+  if (Object.keys(capture).length === 0) throw new Error('invalid capture patch');
+  const patch = checkAssetPatch({
+    assetId: 'candidate',
+    operationId: 'candidate',
+    assetExpectedRevision: 0,
+    assetExpectedGeneration: 0,
+    patch: capture,
+  }).patch;
+  return {
+    ...(patch.locationText === undefined ? {} : { locationText: patch.locationText }),
+    ...(patch.coordinates === undefined ? {} : { coordinates: patch.coordinates }),
+    ...(patch.capturePeriod === undefined ? {} : { capturePeriod: patch.capturePeriod }),
   };
 }
 

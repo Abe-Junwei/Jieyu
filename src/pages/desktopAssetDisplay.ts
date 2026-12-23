@@ -79,7 +79,10 @@ export function dashboardAssets(
   );
 }
 
-export function assetListSummary(content: AssetCatalogItem['content'], locale: Locale): string {
+export function assetListSummary(
+  content: Pick<AssetCatalogItem['content'], 'mimeType' | 'durationSec' | 'byteSize'>,
+  locale: Locale,
+): string {
   const format =
     content.mimeType === 'application/octet-stream'
       ? null

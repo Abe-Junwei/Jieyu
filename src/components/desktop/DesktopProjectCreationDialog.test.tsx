@@ -55,7 +55,6 @@ async function fill() {
   await screen.findByDisplayValue('/fieldwork');
   for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
     const input = screen.getByRole('combobox', { name: role });
-    fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'English' } });
     fireEvent.click(await screen.findByRole('option', { name: 'English' }));
     expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -100,7 +99,9 @@ it('keeps the chosen location and full preview when a replacement is cancelled',
 it('registers a code-less language only in the form, independently of role membership', async () => {
   const app = show();
   const object = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
-  fireEvent.focus(object);
+  fireEvent.click(
+    within(object.closest('section')!).getByRole('button', { name: 'Language list' }),
+  );
   const register = await screen.findByRole('button', { name: 'Register a language…' });
   await waitFor(() => expect(register).toBeEnabled());
   fireEvent.click(register);
@@ -147,7 +148,6 @@ it('preserves selected languages when the catalog fails and only offers an expli
   fails = true;
   fireEvent.click(screen.getAllByRole('button', { name: 'Add language' })[0]!);
   const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
-  fireEvent.focus(input);
   fireEvent.change(input, { target: { value: 'other' } });
   await screen.findByText('The language list is unavailable. Your selections are kept.');
   expect(screen.getAllByText('English').length).toBeGreaterThanOrEqual(2);
@@ -442,8 +442,9 @@ it('retains the first page on a failed append, retries once and ignores late pag
     },
   });
   const input = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
-  fireEvent.focus(input);
+  fireEvent.click(within(input.closest('section')!).getByRole('button', { name: 'Language list' }));
   const list = await screen.findByRole('listbox');
+  expect(list.closest('.creation-language-popover')).toHaveClass('desktop-popover');
   await screen.findByRole('option', { name: 'English' });
   Object.defineProperties(list, { scrollHeight: { value: 500 }, clientHeight: { value: 100 } });
   fireEvent.scroll(list, { target: { scrollTop: 400 } });
@@ -506,7 +507,7 @@ it('checks conflicting references in one selection before changing either role',
     searchCreationLanguages: async () => ({ entries: rows, total: rows.length, next: null }),
   });
   const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
-  fireEvent.focus(object.getByRole('combobox'));
+  fireEvent.click(object.getByRole('button', { name: 'Language list' }));
   fireEvent.click(await object.findByRole('option', { name: 'South' }));
   fireEvent.click(object.getByRole('option', { name: 'North' }));
   fireEvent.click(object.getByRole('button', { name: 'Add 2 languages' }));
@@ -518,4 +519,22 @@ it('checks conflicting references in one selection before changing either role',
   expect(object.getByRole('button', { name: 'Remove language North' })).toBeVisible();
   expect(object.getByRole('button', { name: 'Remove language South' })).toBeVisible();
   expect(app.submitted()).toBeNull();
+});
+
+it('opens the language list from the dropdown button rather than focusing the search field', async () => {
+  show();
+  const object = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
+  fireEvent.focus(object);
+  fireEvent.click(object);
+  expect(screen.queryByRole('listbox', { name: 'Object languages (at least one)' })).toBeNull();
+  fireEvent.click(
+    within(object.closest('section')!).getByRole('button', { name: 'Language list' }),
+  );
+  expect(
+    await screen.findByRole('listbox', { name: 'Object languages (at least one)' }),
+  ).toBeVisible();
+  fireEvent.click(
+    within(object.closest('section')!).getByRole('button', { name: 'Language list' }),
+  );
+  expect(screen.queryByRole('listbox', { name: 'Object languages (at least one)' })).toBeNull();
 });

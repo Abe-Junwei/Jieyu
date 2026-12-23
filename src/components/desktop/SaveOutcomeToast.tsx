@@ -10,7 +10,7 @@ export function SaveOutcomeToast() {
     // A replayed mount must not enqueue an exiting duplicate.
     let current = true;
     queueMicrotask(() => {
-      if (current) showToast(t(locale, 'app.metadata.unknown'), 'error');
+      if (current) showToast(t(locale, 'app.metadata.unknown'), 'error', 0);
     });
     return () => {
       current = false;

@@ -1,22 +1,31 @@
-import { materialFailure } from './materialDraft';
 import { useMaterialDraft } from './useMaterialDraft';
-import { captureDraft, parseCapture } from './desktopCaptureDraft';
+import { captureDraft } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
-import { t, useLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { useBlocker } from 'react-router-dom';
 import { createDesktopClient, type AssetSnapshot } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { assetInformation } from './desktopAssetDisplay';
 import {
+  bindAssetFormUnload,
+  completeAssetFormSave,
+  inspectAssetFormAttempt,
+  submitAssetFormAttempt,
+} from './desktopAssetFormSubmit';
+import {
   initialAssetInformation,
-  buildAssetFormAttempt,
+  prepareAssetFormSave,
   type AssetFormAttempt,
   type AssetFormSource,
 } from './desktopAssetFormDraft';
+import {
+  importChoicePending,
+  initialImportReuse,
+  type ImportReuse,
+} from './desktopAssetImportDraft';
 type AssetDetails = Awaited<ReturnType<ReturnType<typeof createDesktopClient>['getProjectAsset']>>;
 export type { AssetFormSource } from './desktopAssetFormDraft';
 export function useDesktopAssetFormController(
@@ -36,13 +45,13 @@ export function useDesktopAssetFormController(
     source.kind === 'import' ? (source.association ?? null) : null,
   );
   const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
-  const captureEnabled = featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit';
+  const importFields = featureFlags.desktopAssetImportFieldsEnabled && source.kind === 'import';
+  const captureEnabled =
+    (featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit') || importFields;
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(initial);
   const [snapshot, setSnapshot] = useState<AssetDetails | null>(null);
-  const [reuse, setReuse] = useState<string | null>(
-    source.kind === 'import' ? (source.candidate.duplicates[0]?.id ?? null) : null,
-  );
+  const [reuse, setReuse] = useState<ImportReuse>(() => initialImportReuse(source, importFields));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -99,9 +108,12 @@ export function useDesktopAssetFormController(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const languageChanged =
-    captureEnabled && JSON.stringify(languages) !== JSON.stringify(snapshot?.languages ?? []);
+    source.kind === 'edit' &&
+    captureEnabled &&
+    JSON.stringify(languages) !== JSON.stringify(snapshot?.languages ?? []);
   const captureChanged =
     captureEnabled && JSON.stringify(capture) !== JSON.stringify(captureDraft(snapshot?.capture));
+  const choicePending = importChoicePending(source, reuse);
   const dirty =
     !!draft.material ||
     languageChanged ||
@@ -112,77 +124,66 @@ export function useDesktopAssetFormController(
   useEffect(() => {
     if (blocker.state === 'blocked' && !unknown && !busy) setLeaving(true);
   }, [blocker.state, unknown, busy]);
-  useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => {
-      if (dirty || busy || unknown) {
-        event.preventDefault();
-        event.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', unload);
-    const stop = host.onTextClose?.((token) => {
-      if (dirty || busy || unknown) {
-        if (!unknown && !busy) setLeaving(true);
-        host.reportTextClose?.('stay', token);
-      } else host.reportTextClose?.('saved', token);
+  useEffect(
+    () => bindAssetFormUnload(host, dirty, busy, unknown, setLeaving),
+    [host, dirty, busy, unknown],
+  );
+  const complete = (result: unknown) =>
+    completeAssetFormSave({
+      sessionId,
+      source,
+      result,
+      saved: attempt.current,
+      onSaved,
+      onClose,
+      proceed: blocker.state === 'blocked' ? () => blocker.proceed() : undefined,
+      returningToTranscript,
+      current,
+      locale,
+      showToast,
     });
-    return () => {
-      window.removeEventListener('beforeunload', unload);
-      stop?.();
-    };
-  }, [host, dirty, busy, unknown]);
-  const complete = async (result: unknown) => {
-    const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
-    if (!current()) return;
-    if (onSaved && source.kind === 'import') onSaved(result as AssetSnapshot);
-    onClose();
-    if (blocker.state === 'blocked') blocker.proceed();
-    // Embedded pickers present the committed record themselves; a global toast can cover their next action.
-    if ((onSaved && source.kind === 'import') || (returningToTranscript && refreshed)) return;
-    const saved = attempt.current;
-    const successKey =
-      saved?.kind === 'assets.reconnect'
-        ? 'app.assets.reconnected'
-        : saved?.kind === 'assets.import' && saved.payload.choice.kind === 'reuse'
-          ? 'app.assets.reused'
-          : 'app.metadata.saved';
-    showToast(
-      t(locale, refreshed ? successKey : 'app.workspace.refreshAfterWrite'),
-      refreshed ? 'success' : 'warning',
-      undefined,
-      refreshed ? 'asset-form-success' : undefined,
-    );
-  };
-  const inspect = async (saved: AssetFormAttempt, error?: unknown) => {
-    const result = await client.inspectAssetEdit(sessionId, {
-      ...saved,
-      kind: saved.kind === 'assets.reconnect' ? 'assets.import' : saved.kind,
+  const inspect = (saved: AssetFormAttempt, error?: unknown) =>
+    inspectAssetFormAttempt({
+      client,
+      sessionId,
+      source,
+      snapshot,
+      saved,
+      error,
+      locale,
+      current,
+      complete,
+      setUnknown,
+      setFailed,
+      setConflict,
+      clearAttempt: () => {
+        attempt.current = null;
+      },
+      releaseCandidate: () => {
+        keepCandidate.current = false;
+      },
     });
-    if (!current()) return;
-    if (result.status === 'committed') await complete(result.result);
-    else if (result.status === 'not-submitted') {
-      keepCandidate.current = false;
-      setUnknown(false);
-      attempt.current = null;
-      setFailed(materialFailure(locale, error, 'app.assets.saveFailed'));
-      if (source.kind === 'edit' && snapshot) {
-        // The receipt already proves no write; a failed advisory refresh cannot make it unknown.
-        const latest = await client.getProjectAsset(sessionId, source.assetId).catch(() => null);
-        if (
-          current() &&
-          latest !== null &&
-          (latest.asset.metadata_revision !== snapshot.asset.metadata_revision ||
-            latest.asset.lifecycle_generation !== snapshot.asset.lifecycle_generation)
-        )
-          setConflict(latest);
-      }
-    } else setUnknown(true);
-  };
   const save = async () => {
-    if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
-    const missingName = source.kind !== 'reconnect' && !reuse && !fields.displayName.trim();
-    const parsed = captureChanged ? parseCapture(capture) : null;
-    if (missingName || (parsed && 'error' in parsed)) {
+    if (
+      pending.current ||
+      unknown ||
+      conflict ||
+      choicePending ||
+      (source.kind !== 'import' && !snapshot)
+    )
+      return;
+    const prepared = prepareAssetFormSave({
+      source: source.kind === 'import' ? { ...source, association } : source,
+      snapshot,
+      fields,
+      reuse,
+      capture,
+      captureChanged,
+      languages,
+      languageChanged,
+      material: draft.material,
+    });
+    if (prepared.invalid) {
       setValidationAttempt((value) => value + 1);
       setLeaving(false);
       return;
@@ -191,16 +192,7 @@ export function useDesktopAssetFormController(
       onClose();
       return;
     }
-    const saved = buildAssetFormAttempt(
-      source.kind === 'import' ? { ...source, association } : source,
-      snapshot,
-      fields,
-      reuse,
-    );
-    if (saved.kind === 'assets.patch' && draft.material)
-      saved.payload.patch.material = draft.material;
-    if (languageChanged && saved.kind === 'assets.patch') saved.payload.patch.languages = languages;
-    if (parsed && saved.kind === 'assets.patch') Object.assign(saved.payload.patch, parsed.patch);
+    const saved = prepared.attempt;
     attempt.current = saved;
     keepCandidate.current = true;
     pending.current = true;
@@ -208,12 +200,7 @@ export function useDesktopAssetFormController(
     setFailed(undefined);
     setLeaving(false);
     try {
-      const result =
-        saved.kind === 'assets.import'
-          ? await client.importProjectAsset(sessionId, saved.payload, saved.operationId)
-          : saved.kind === 'assets.reconnect'
-            ? await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId)
-            : await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
+      const result = await submitAssetFormAttempt(client, sessionId, saved);
       if (current()) await complete(result);
     } catch (error) {
       if (current()) {
@@ -241,11 +228,14 @@ export function useDesktopAssetFormController(
       if (live.current) setBusy(false);
     }
   };
+  const idle = () => !pending.current && !unknown;
   return {
     fields,
     ...draft,
     dirty,
     captureEnabled,
+    importFields,
+    choicePending,
     languages,
     setLanguages,
     capture,
@@ -268,22 +258,17 @@ export function useDesktopAssetFormController(
     save,
     check,
     close: () => {
-      if (!pending.current && !unknown) {
-        if (dirty) setLeaving(true);
-        else onClose();
-      }
+      if (idle()) dirty ? setLeaving(true) : onClose();
     },
     stay: () => {
-      if (!pending.current && !unknown) {
-        setLeaving(false);
-        if (blocker.state === 'blocked') blocker.reset();
-      }
+      if (!idle()) return;
+      setLeaving(false);
+      if (blocker.state === 'blocked') blocker.reset();
     },
     discard: () => {
-      if (!pending.current && !unknown) {
-        onClose();
-        if (blocker.state === 'blocked') blocker.proceed();
-      }
+      if (!idle()) return;
+      onClose();
+      if (blocker.state === 'blocked') blocker.proceed();
     },
     useLatest: () => {
       if (conflict) adopt(conflict);

@@ -246,7 +246,6 @@ export function DesktopProjectCreationDialog({
                     role === 'object' ? 'app.creation.objectTitle' : 'app.creation.workingTitle',
                   )}
                   multipleSelection
-                  inlineOptions
                   varieties={{
                     newScheme: (language) => {
                       if (input.finish()) setScheme({ role, language });

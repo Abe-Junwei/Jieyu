@@ -90,7 +90,7 @@ export function useReadyWorkspaceDeepLinkEffects(input: UseReadyWorkspaceDeepLin
       if (!exists) {
         pendingPostTextIdDeepLinkRef.current = null;
         setSearchParams((prev) => stripTranscriptionDeepLinkSearchParams(prev), { replace: true });
-        showToast(tfB('transcription.toast.deepLinkTextNotFound', { textId: raw }), 'error', 3600);
+        showToast(tfB('transcription.toast.deepLinkTextNotFound', { textId: raw }), 'error');
         return;
       }
       setActiveTextId(raw);

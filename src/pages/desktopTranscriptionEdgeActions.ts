@@ -99,7 +99,7 @@ export interface EdgeControllerInput {
   message: (kind: EdgeNoticeKind, time: string) => string;
   snapMessage: (kind: 'neighbor' | 'playhead', time: string) => string;
   draftSavedMessage: string;
-  notify: (message: string, tone?: 'error' | 'info') => void;
+  notify: (message: string, tone?: 'error' | 'info', persist?: boolean) => void;
   /** Gives keyboard focus back to the segment after the delete dialog closes. */
   focusUnit?: (unitId: string) => void;
   /** Every layer of the manuscript and its explicit host links; a create routes through these (ADR-0132). */
@@ -729,7 +729,7 @@ export function createEdgeActions(ctx: {
         .then(() => {
           closeDelete(firstId, true);
           return Promise.resolve(live.current.reload()).catch(() => {
-            live.current.notify(live.current.message('deleteRefreshFailed', ''));
+            live.current.notify(live.current.message('deleteRefreshFailed', ''), 'error', true);
           });
         })
         .catch((error: unknown) => {

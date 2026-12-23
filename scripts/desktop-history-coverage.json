@@ -25,6 +25,7 @@
     "assets.get": ["assets.get|linked|desktop:call"],
     "assets.import": [
       "assets.import|standalone|desktop:call",
+      "assets.import|capture-language|desktop:call",
       "assets.import|new-linked|desktop:call",
       "assets.import|reuse-linked|desktop:call",
       "assets.import|preset|desktop:call"
@@ -2257,6 +2258,15 @@
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.links.ts"
     },
+    "assets.import|capture-language|desktop:call": {
+      "method": "assets.import",
+      "branch": "capture-language",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
     "assets.import|new-linked|desktop:call": {
       "method": "assets.import",
       "branch": "new-linked",
@@ -4307,6 +4317,30 @@
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.changed|domain-call:mergeAssetCapture": {
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:writeAssetCapture": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:mergeAssetCapture": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#attachUniqueObjectLanguage.file|domain-call:assetContentFile": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#attachUniqueObjectLanguage|domain-call:assertSchemeAllowed": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#attachUniqueObjectLanguage|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
+    },
+    "src/db/desktop/projectAssetImport.ts#attachUniqueObjectLanguage|domain-call:writeAssetLanguages": {
+      "count": 1,
+      "cases": ["assets.import|capture-language|desktop:call"]
     },
     "src/db/desktop/projectAssets.ts#readAssetSnapshot.capture|domain-call:readAssetCapture": {
       "count": 1,

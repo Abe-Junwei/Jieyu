@@ -143,7 +143,7 @@ export function useDesktopUnitRecord(input: Input) {
           try {
             await refresh();
           } catch {
-            toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error');
+            toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0);
           }
         }
       }
@@ -180,6 +180,7 @@ export function useDesktopUnitRecord(input: Input) {
             : 'app.desktopTranscription.layerActionFailed',
         ),
         'error',
+        error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN ? 0 : undefined,
       );
       return;
     } finally {
@@ -187,7 +188,7 @@ export function useDesktopUnitRecord(input: Input) {
     }
     if (live.current.sessionId === sessionId && live.current.manuscriptId === manuscriptId)
       await refresh().catch(() =>
-        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error'),
+        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0),
       );
   }
   const reloadForm = () =>

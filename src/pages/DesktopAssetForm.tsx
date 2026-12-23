@@ -18,6 +18,7 @@ import {
   assetSize,
   assetTypeGroup,
 } from './desktopAssetDisplay';
+import { importFileSummary } from './desktopAssetImportDraft';
 import {
   useDesktopAssetFormController,
   type AssetFormSource,
@@ -67,7 +68,9 @@ export function DesktopAssetForm({
         hideCloseButton
         {...assetDialogClasses}
         titleClassName={
-          source.kind === 'edit' ? 'form-page-title' : assetDialogClasses.titleClassName
+          source.kind === 'edit' || model.importFields
+            ? 'form-page-title'
+            : assetDialogClasses.titleClassName
         }
         containerRef={formRoot}
         isOpen={!model.leaving}
@@ -99,6 +102,7 @@ export function DesktopAssetForm({
                 variant="primary"
                 disabled={
                   retained ||
+                  model.choicePending ||
                   (!model.dirty && !model.unknown && model.captureEnabled) ||
                   model.busy ||
                   !ready ||
@@ -111,7 +115,9 @@ export function DesktopAssetForm({
                   model.unknown
                     ? 'app.metadata.check'
                     : source.kind === 'import'
-                      ? 'app.assets.import'
+                      ? model.importFields
+                        ? 'app.assets.saveImport'
+                        : 'app.assets.import'
                       : 'app.metadata.save',
                 )}
               </PanelButton>
@@ -121,10 +127,19 @@ export function DesktopAssetForm({
       >
         {source.kind === 'import' && (
           <>
-            <p>
-              {source.candidate.filename} · {assetSize(source.candidate.byteSize, locale)}
-            </p>
-            <p>{t(locale, 'app.assets.originalKept')}</p>
+            {model.importFields ? (
+              <>
+                <p className="desktop-asset-import-name">{source.candidate.filename}</p>
+                <p className="desktop-asset-import-meta">
+                  {assetListSummary(importFileSummary(source.candidate), locale)}
+                </p>
+              </>
+            ) : (
+              <p>
+                {source.candidate.filename} · {assetSize(source.candidate.byteSize, locale)}
+              </p>
+            )}
+            {!model.importFields && <p>{t(locale, 'app.assets.originalKept')}</p>}
             {source.candidate.mediaQualification && (
               <DesktopMediaQualification live status={source.candidate.mediaQualification.status} />
             )}
@@ -158,6 +173,9 @@ export function DesktopAssetForm({
                 </label>
               </fieldset>
             )}
+            {model.importFields && typeof model.reuse === 'string' && (
+              <p>{t(locale, 'app.assets.reuseKeeps')}</p>
+            )}
           </>
         )}
         {!model.captureEnabled && item && <p>{assetMetadata(item.content, locale)}</p>}
@@ -181,9 +199,12 @@ export function DesktopAssetForm({
           </>
         )}
         {ready && model.reuse === null && (
-          <AssetMetadataFields {...{ model, host, sessionId, disabled, fileInfo }} />
+          <AssetMetadataFields
+            {...{ model, host, sessionId, disabled, fileInfo, hideAssociationInformation }}
+          />
         )}
         {source.kind === 'import' &&
+          !model.importFields &&
           model.association &&
           !hideAssociationInformation &&
           (['purposeNote', 'additionalRestriction'] as const).map((field) => (
@@ -212,6 +233,9 @@ export function DesktopAssetForm({
               />
             </FormField>
           ))}
+        {source.kind === 'import' && model.importFields && (
+          <p>{t(locale, 'app.assets.importKept')}</p>
+        )}
         {model.failed && <p role="alert">{model.failed}</p>}
         {model.unknown && <SaveOutcomeToast />}
         {model.conflict && (
@@ -238,7 +262,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={model.conflict !== null}
+                disabled={model.choicePending || model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}

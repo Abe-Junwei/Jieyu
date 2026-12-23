@@ -2270,7 +2270,10 @@ it('corrects a stale inline registration while keeping its parent project draft'
   fireEvent.change(await screen.findByDisplayValue('Original'), {
     target: { value: 'Pending title' },
   });
-  fireEvent.focus(screen.getByRole('combobox', { name: 'Object languages (at least one)' }));
+  const object = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
+  fireEvent.click(
+    within(object.closest('section')!).getByRole('button', { name: 'Language list' }),
+  );
   const register = await screen.findByRole('button', { name: 'Register a language…' });
   await waitFor(() => expect(register).toBeEnabled());
   fireEvent.click(register);

@@ -11,6 +11,7 @@ import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
 import { useDesktopCreationCatalogController } from '../../pages/useDesktopCreationCatalogController';
 import { JieyuIcon } from '../ui/JieyuIcon';
+import { IconTipButton } from '../ui/IconTip';
 import { PanelButton } from '../ui/PanelButton';
 import { t, tf, useLocale } from '../../i18n';
 import { CreationLanguageMember, type VarietyEditor } from './CreationLanguageMember';
@@ -26,7 +27,6 @@ export function DesktopCreationLanguageField({
   error,
   multipleSelection = false,
   closeOnSelect = false,
-  inlineOptions = false,
   varieties,
   addLabel,
   onChange,
@@ -42,7 +42,6 @@ export function DesktopCreationLanguageField({
   error?: string | undefined;
   multipleSelection?: boolean;
   closeOnSelect?: boolean;
-  inlineOptions?: boolean;
   varieties?: VarietyEditor;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
@@ -58,58 +57,31 @@ export function DesktopCreationLanguageField({
   const catalog = useDesktopCreationCatalogController(host, locale, selected, local);
   const trigger = useRef<HTMLButtonElement>(null);
   const append = !!groupTitle && selected.length > 0;
+  const [appending, setAppending] = useState(false);
   const { setOpen, setQuery } = catalog;
   const restoreTrigger = useRef(false);
+  const showSearch = !append || appending;
   useEffect(() => {
-    if (append && catalog.open) input.current?.focus({ preventScroll: true });
+    if (append && appending) input.current?.focus({ preventScroll: true });
     if (restoreTrigger.current) {
       restoreTrigger.current = false;
       trigger.current?.focus({ preventScroll: true });
       trigger.current?.scrollIntoView?.({ block: 'nearest' });
     }
-  }, [append, catalog.open]);
+  }, [append, appending]);
 
   const [active, setActive] = useState(0);
   const [pending, setPending] = useState<CreationCatalogLanguage[]>([]);
   const nativePopover =
-    !inlineOptions &&
     typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
     CSS.supports('anchor-scope: --creation-language-anchor') &&
     'showPopover' in HTMLElement.prototype;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (catalog.open && nativePopover) popover.current?.showPopover();
   }, [catalog.open, nativePopover]);
-  // The centered dialog must not resize or clamp its scroll range on every
-  // query. Reserve room on the form, not on the result list itself.
-  useLayoutEffect(() => {
-    const menu = popover.current;
-    const form = menu?.closest('form');
-    if (!inlineOptions || !catalog.open || !menu || !form) return;
-    menu.dataset.measureLanguageMenu = '';
-    const previous = form.style.minHeight;
-    form.style.minHeight = `${form.getBoundingClientRect().height}px`;
-    menu.scrollIntoView?.({ block: 'nearest' });
-    delete menu.dataset.measureLanguageMenu;
-    return () => {
-      form.style.minHeight = previous;
-    };
-  }, [inlineOptions, catalog.open]);
-
-  const lastMenuHeight = useRef(0);
-  useLayoutEffect(() => {
-    const menu = popover.current;
-    if (!inlineOptions || !catalog.open || !menu) {
-      lastMenuHeight.current = 0;
-      return;
-    }
-    // Keep the action row in place while the next query is debounced.
-    menu.style.minHeight =
-      catalog.busy && lastMenuHeight.current ? `${lastMenuHeight.current}px` : '';
-    if (!catalog.busy) lastMenuHeight.current = menu.getBoundingClientRect().height;
-  }, [inlineOptions, catalog.open, catalog.busy]);
   useEffect(() => {
-    if (!catalog.open || !inlineOptions) return;
+    if (!catalog.open) return;
     let frame = 0;
     const start = (event: PointerEvent) => {
       dismissAfterPointer.current =
@@ -119,9 +91,7 @@ export function DesktopCreationLanguageField({
     const finish = () => {
       if (!dismissAfterPointer.current) return;
       dismissAfterPointer.current = false;
-      // In-flow options would shift the outside click target if removed on pointerdown blur.
       frame = requestAnimationFrame(() => {
-        if (groupTitle) setQuery('');
         setOpen(false);
         setPending([]);
         setActive(0);
@@ -137,7 +107,7 @@ export function DesktopCreationLanguageField({
       document.removeEventListener('pointerup', finish, true);
       document.removeEventListener('pointercancel', finish, true);
     };
-  }, [catalog.open, inlineOptions, setOpen, groupTitle, setQuery]);
+  }, [catalog.open, setOpen]);
   useEffect(() => {
     if (!catalog.open) return;
     const row = document.getElementById(`${id}-option-${active}`);
@@ -163,7 +133,7 @@ export function DesktopCreationLanguageField({
       void catalog.more();
     }
   }, [autoPage, catalog, id]);
-  const toggle = (language: CreationCatalogLanguage) => {
+  const togglePending = (language: CreationCatalogLanguage) => {
     setPending((current) =>
       current.some((item) => item.draftId === language.draftId)
         ? current.filter((item) => item.draftId !== language.draftId)
@@ -178,18 +148,22 @@ export function DesktopCreationLanguageField({
   const multiple = multipleSelection;
   const selectCandidate = (language: CreationCatalogLanguage) => {
     if (multiple) {
-      toggle(language);
+      togglePending(language);
       return;
     }
     accept([language]);
     setQuery('');
     if (closeOnSelect) close();
   };
-  const close = () => {
-    if (groupTitle) setQuery('');
+  const closeList = () => {
     catalog.setOpen(false);
     setPending([]);
     setActive(0);
+  };
+  const close = () => {
+    if (groupTitle) setQuery('');
+    closeList();
+    setAppending(false);
   };
   const candidates = local.filter(
     (item) => !selected.some((row) => row.language.draftId === item.draftId),
@@ -225,6 +199,10 @@ export function DesktopCreationLanguageField({
       }
     />
   ));
+  const openList = () => {
+    catalog.setOpen(true);
+    input.current?.focus({ preventScroll: true });
+  };
   return (
     <section className="creation-languages" aria-label={label}>
       {prompt && <DesktopCreationLanguageRegistration key={prompt.candidate.draftId} {...prompt} />}
@@ -239,30 +217,33 @@ export function DesktopCreationLanguageField({
               variant="subtle"
               size="compact"
               disabled={disabled}
-              aria-expanded={catalog.open}
+              aria-expanded={appending}
               onKeyDown={(event) => {
-                if (event.key === 'Escape' && catalog.open) {
-                  event.stopPropagation();
-                  event.preventDefault();
+                if (event.key !== 'Escape' || !appending) return;
+                event.stopPropagation();
+                event.preventDefault();
+                if (catalog.open) closeList();
+                else {
                   close();
+                  restoreTrigger.current = true;
                 }
               }}
               onBlur={(event) => {
                 if (
-                  catalog.open &&
+                  appending &&
                   event.relatedTarget &&
                   !combobox.current?.contains(event.relatedTarget)
                 )
                   close();
               }}
               onClick={() => {
-                if (catalog.open) {
+                if (appending) {
                   close();
                   restoreTrigger.current = true;
-                } else setOpen(true);
+                } else setAppending(true);
               }}
             >
-              {t(locale, catalog.open ? 'app.creation.cancelAppend' : 'app.creation.append')}
+              {t(locale, appending ? 'app.creation.cancelAppend' : 'app.creation.append')}
             </PanelButton>
           )}
         </div>
@@ -275,7 +256,7 @@ export function DesktopCreationLanguageField({
         </label>
       )}
       {!groupTitle && members}
-      {(!append || catalog.open) &&
+      {showSearch &&
         (addLabel ? (
           candidates.length > 0 && (
             <select
@@ -304,20 +285,27 @@ export function DesktopCreationLanguageField({
             ref={combobox}
             onBlur={(event) => {
               if (
-                // Switching search fields transfers the form height in the same commit.
-                (!dismissAfterPointer.current ||
-                  event.relatedTarget?.matches('input[role="combobox"]')) &&
+                !dismissAfterPointer.current &&
                 !trigger.current?.contains(event.relatedTarget) &&
                 !event.currentTarget.contains(event.relatedTarget)
-              )
-                close();
+              ) {
+                if (appending && !catalog.open) close();
+                else closeList();
+              }
             }}
             onKeyDown={(event) => {
-              if (event.key !== 'Escape' || !catalog.open || event.nativeEvent.isComposing) return;
+              if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+              if (catalog.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                input.current?.focus({ preventScroll: true });
+                closeList();
+                return;
+              }
+              if (!appending) return;
               event.preventDefault();
               event.stopPropagation();
-              if (append) restoreTrigger.current = true;
-              else input.current?.focus({ preventScroll: true });
+              restoreTrigger.current = true;
               close();
             }}
           >
@@ -330,7 +318,7 @@ export function DesktopCreationLanguageField({
                   disabled={disabled}
                   removeLabel={t(locale, 'app.creation.deselectLanguage')}
                   onRemove={() => {
-                    toggle(language);
+                    togglePending(language);
                     input.current?.focus({ preventScroll: true });
                   }}
                 />
@@ -359,10 +347,6 @@ export function DesktopCreationLanguageField({
                       ? 'app.creation.searchAndAdd'
                       : 'app.creation.search',
                 )}
-                onFocus={() => {
-                  if (!error) catalog.setOpen(true);
-                }}
-                onClick={() => catalog.setOpen(true)}
                 onChange={(event) => {
                   setQuery(event.target.value);
                   catalog.setOpen(true);
@@ -396,11 +380,27 @@ export function DesktopCreationLanguageField({
                   }
                 }}
               />
-              {!groupTitle && <JieyuIcon name="ChevronDown" />}
+              <IconTipButton
+                className="icon-btn creation-language-toggle"
+                label={t(locale, 'app.creation.languageList')}
+                disabled={disabled}
+                aria-expanded={catalog.open}
+                aria-controls={`${id}-list`}
+                aria-haspopup="listbox"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (catalog.open) {
+                    closeList();
+                    input.current?.focus({ preventScroll: true });
+                  } else openList();
+                }}
+              >
+                <JieyuIcon name="ChevronDown" />
+              </IconTipButton>
             </div>
             {catalog.open && (
               <div
-                className="creation-language-popover"
+                className="desktop-popover creation-language-popover"
                 ref={popover}
                 popover={nativePopover ? 'manual' : undefined}
               >

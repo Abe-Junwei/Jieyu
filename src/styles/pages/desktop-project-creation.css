@@ -175,24 +175,54 @@
   anchor-name: --creation-language-anchor;
   position: relative;
 }
-.creation-combobox-input input {
+.creation-combobox-input > input,
+.desktop-creation-dialog:is(.panel-design-match) .creation-combobox-input > input {
   width: 100%;
-  padding-inline-end: var(--control-32);
+  padding-inline-end: var(--control-34);
 }
-.creation-combobox-input > svg {
+.creation-combobox-input > .jieyu-icon-tip-host {
   position: absolute;
-  inset-inline-end: 10px;
-  top: 8px;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.creation-combobox-input .creation-language-toggle,
+.creation-combobox-input .creation-language-toggle:hover:not(:disabled),
+.creation-combobox-input .creation-language-toggle:focus-visible {
+  --icon-btn-border: 0;
+  --icon-btn-background: transparent;
+  --icon-btn-hover-background: transparent;
+  --icon-btn-hover-border-color: transparent;
+  --icon-btn-border-radius: 0;
+  --icon-btn-height: var(--control-32);
+  --icon-btn-min-width: var(--control-34);
+  --icon-btn-padding: 0;
+  width: var(--control-34);
+  height: var(--control-32);
+  background-color: transparent;
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--text-tertiary) 26%, transparent),
+      color-mix(in srgb, var(--text-tertiary) 12%, transparent)
+    ),
+    var(--select-caret-icon);
+  background-repeat: no-repeat;
+  background-position:
+    8px 50%,
+    calc(100% - 10px) 50%;
+  background-size:
+    1px 14px,
+    10px 10px;
+}
+.creation-combobox-input .creation-language-toggle svg {
+  opacity: 0;
 }
 .creation-combobox-input:has(> .creation-pending-language) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  padding-inline: var(--space-1) var(--space-8);
+  padding-inline: var(--space-1) var(--control-34);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--surface-panel);
@@ -225,21 +255,15 @@
 .creation-language-popover {
   position: relative;
   margin-top: 4px;
-  border: 1px solid var(--border-soft);
-  border-radius: 4px;
-  background: var(--surface-panel);
-  box-shadow: var(--shadow-popover);
-  padding: 4px;
 }
 .creation-language-popover:popover-open {
   position: fixed;
   position-anchor: --creation-language-anchor;
   position-area: block-end;
   position-try-fallbacks: flip-block;
-  position-try-order: most-height;
   inset: auto;
   width: anchor-size(width);
-  max-height: calc(100dvh - 32px);
+  max-height: min(280px, calc(100dvh - 32px));
   overflow-y: auto;
   box-sizing: border-box;
   margin: 4px 0;
@@ -506,9 +530,9 @@
 .desktop-creation-dialog .creation-language-card .creation-language-row select {
   width: fit-content;
   max-width: 38%;
-  padding-inline-end: var(--control-28);
+  padding-inline-end: var(--control-34);
   border-color: transparent;
-  background: transparent var(--select-caret-icon) no-repeat right 10px center / 10px 10px;
+  background-color: transparent;
 }
 .desktop-creation-dialog .creation-language-card .creation-language-row select:focus {
   border-color: var(--text-secondary);
@@ -738,13 +762,6 @@
   padding: var(--space-1) var(--space-2);
 }
 
-/* Measure the longest downward menu once before the first paint. */
-.creation-language-popover[data-measure-language-menu] .creation-language-options {
-  height: var(--language-list-limit);
-}
-.creation-language-popover[data-measure-language-menu] > p {
-  display: none;
-}
 .creation-language-popover:not([popover]):has(> p[role='status']) {
   display: flex;
   flex-direction: column;

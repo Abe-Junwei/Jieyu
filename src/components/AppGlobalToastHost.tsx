@@ -6,7 +6,7 @@ const DEDUP_MS = 4000;
 
 /**
  * 应用壳层全局 Toast：把 `dispatchAppGlobalToast` 转给唯一的 ToastProvider（F-1 / F-3）。
- * 不自带容器，避免与页面内提示条重叠；错误默认不自动关闭（ADR-0116）。
+ * 不自带容器，避免与页面内提示条重叠；只有持续状态传 0。
  */
 export function AppGlobalToastHost(): null {
   const { showToast } = useToast();
@@ -23,7 +23,7 @@ export function AppGlobalToastHost(): null {
         return;
       }
       lastRef.current = { text: detail.message, variant: v, at: now };
-      showToast(detail.message, v, detail.autoDismissMs);
+      showToast(detail.message, v, detail.autoDismissMs === 0 ? 0 : undefined);
     },
     [showToast],
   );

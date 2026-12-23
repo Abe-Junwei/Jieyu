@@ -13,20 +13,29 @@ import {
   type ReactNode,
 } from 'react';
 
-const OPEN_MS = 400;
-const SKIP_MS = 300;
+const OPEN_MS = 700;
+const SKIP_MS = 500;
 const GAP_MS = 100;
 const CLEARANCE = 32;
 const EDGE = 8;
 
 let closeCurrent: (() => void) | null = null;
 let lastLeftAt = 0;
+let lastLeftScope: Element | null = null;
 
 /** Test hook. Production callers never need this. */
 export function resetIconTips(): void {
   closeCurrent?.();
   closeCurrent = null;
   lastLeftAt = 0;
+  lastLeftScope = null;
+}
+
+function tipScope(node: HTMLElement): Element {
+  return (
+    node.closest('[role="dialog"], [role="alertdialog"], .app-side-pane, [role="region"]') ??
+    document.documentElement
+  );
 }
 
 type Place = { x: number; y: number; below: boolean; corner: boolean; side?: 'left' | 'right' };
@@ -130,12 +139,14 @@ function useIconTip(
     if (suspended || pressed.current) return;
     clearClose();
     window.clearTimeout(openTimer.current);
-    if (openRef.current || immediate || Date.now() - lastLeftAt < SKIP_MS) show(node);
+    const skipAdjacent = lastLeftScope === tipScope(node) && Date.now() - lastLeftAt < SKIP_MS;
+    if (openRef.current || immediate || skipAdjacent) show(node);
     else openTimer.current = window.setTimeout(() => show(node), OPEN_MS);
   };
 
   const armClose = () => {
     lastLeftAt = Date.now();
+    if (hostRef.current) lastLeftScope = tipScope(hostRef.current);
     window.clearTimeout(openTimer.current);
     if (closeTimer.current) return;
     closeTimer.current = window.setTimeout(() => {
@@ -277,6 +288,7 @@ function useIconTip(
   const onPointerLeave = (event: PointerEvent<HTMLElement>) => {
     pressed.current = false;
     if (holds(event.relatedTarget, tipRef.current)) return;
+    lastLeftScope = tipScope(event.currentTarget);
     armClose();
   };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
