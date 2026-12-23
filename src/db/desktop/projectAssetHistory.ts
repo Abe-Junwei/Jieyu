@@ -250,7 +250,12 @@ export function replayAssetChange(
       );
     if (target.languages?.some((row) => row.orthographyId !== null) === true)
       assertAssetOrthography(db, undo.id);
-    writeAssetLanguages(db, undo.id, target.languages ?? []);
+    writeAssetLanguages(
+      db,
+      undo.id,
+      target.languages ?? [],
+      new Set((target.languages ?? []).map((row) => row.languageId)),
+    );
     if (writeAssetCapture(db, undo.id, current?.capture ?? null, target.capture ?? null))
       written.asset.metadata_revision++;
     for (const link of target.links) {

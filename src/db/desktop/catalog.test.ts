@@ -138,7 +138,13 @@ describe('project catalog', () => {
         contentType: 'transcription',
         languageId: 'missing',
       }),
-    ).toThrow('FOREIGN KEY constraint failed');
+    ).toThrow('language is missing');
+    for (const role of ['object', 'working'] as const)
+      requireDesktopSession(session.sessionId)
+        .db.prepare(
+          'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+        )
+        .run(first.id, role);
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
       key: 'tx',

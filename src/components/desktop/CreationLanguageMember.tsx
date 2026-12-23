@@ -18,8 +18,13 @@ export type VarietyEditor = {
   input: ReturnType<typeof useCreationVarietyInput>;
   role: 'object' | 'working';
   other: SelectedCreationLanguage[];
-  add: (languageId: string, item: Omit<CreationVariety, 'draftId'>) => void;
+  add: (
+    languageId: string,
+    item: Omit<CreationVariety, 'draftId'>,
+    role: 'object' | 'working',
+  ) => void;
   remove: (languageId: string, draftId: string) => void;
+  members: string[];
 };
 
 export function CreationLanguageMember({
@@ -166,7 +171,9 @@ export function CreationLanguageMember({
             shared={shared}
             language={label}
             input={varieties.input}
-            onAdd={(item) => varieties.add(languageId, item)}
+            members={varieties.members}
+            role={varieties.role}
+            onAdd={(item) => varieties.add(languageId, item, varieties.role)}
             onRemove={(draftId) => varieties.remove(languageId, draftId)}
           />
         )}

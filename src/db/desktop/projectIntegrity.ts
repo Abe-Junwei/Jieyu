@@ -39,12 +39,24 @@ export function assertProjectBusinessIntegrity(
         `WITH RECURSIVE ancestors(node,ancestor) AS (
  SELECT id,parent_id FROM languages WHERE parent_id IS NOT NULL
  UNION SELECT node,l.parent_id FROM ancestors a JOIN languages l ON l.id=a.ancestor WHERE l.parent_id IS NOT NULL)
- SELECT 1 FROM ancestors WHERE node=ancestor OR NOT EXISTS(SELECT 1 FROM project_languages WHERE language_id=ancestor)
- UNION ALL SELECT 1 FROM fieldwork_asset_languages a WHERE NOT EXISTS(SELECT 1 FROM project_languages p WHERE p.language_id=a.language_id) LIMIT 1`,
+ SELECT 1 FROM ancestors WHERE node=ancestor OR NOT EXISTS(SELECT 1 FROM languages WHERE id=ancestor)
+ UNION ALL SELECT 1 FROM fieldwork_asset_languages a WHERE NOT EXISTS(SELECT 1 FROM languages l WHERE l.id=a.language_id) LIMIT 1`,
       )
       .get() !== undefined
   )
     throw Error('invalid project language references');
+  if (
+    db
+      .prepare(
+        `WITH RECURSIVE ancestors(node,ancestor) AS (
+ SELECT id,parent_id FROM languages WHERE parent_id IS NOT NULL
+ UNION SELECT node,l.parent_id FROM ancestors a JOIN languages l ON l.id=a.ancestor WHERE l.parent_id IS NOT NULL)
+ SELECT 1 FROM project_languages d JOIN ancestors a ON a.node=d.language_id
+ JOIN project_languages p ON p.project_id=d.project_id AND p.role=d.role AND p.language_id=a.ancestor LIMIT 1`,
+      )
+      .get() !== undefined
+  )
+    throw Error('project language role is not the most specific node on its path');
   for (const row of db
     .prepare(
       'SELECT description FROM project UNION ALL SELECT description FROM manuscripts UNION ALL SELECT location_text AS description FROM fieldwork_metadata',

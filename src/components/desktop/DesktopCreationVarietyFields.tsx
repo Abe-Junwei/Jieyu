@@ -20,6 +20,8 @@ export function DesktopCreationVarietyFields({
   input,
   onAdd,
   onRemove,
+  members = [],
+  role,
 }: {
   id: string;
   language: string;
@@ -29,6 +31,8 @@ export function DesktopCreationVarietyFields({
   input: ReturnType<typeof useCreationVarietyInput>;
   onAdd: (item: Omit<CreationVariety, 'draftId'>) => void;
   onRemove: (draftId: string) => void;
+  members?: string[];
+  role?: 'object' | 'working';
 }) {
   const locale = useLocale();
   const [confirm, setConfirm] = useState<CreationVariety | null>(null);
@@ -88,7 +92,11 @@ export function DesktopCreationVarietyFields({
           items.map((item) => (
             <CreationInputTag
               key={item.draftId}
-              name={display(item)}
+              name={
+                role && members.includes(item.draftId)
+                  ? `${display(item)} · ${t(locale, `app.workspace.${role}Languages`)}`
+                  : display(item)
+              }
               id={id + item.draftId}
               disabled={disabled}
               removeLabel={t(locale, 'app.creation.removeLocal')}
@@ -191,9 +199,16 @@ export function DesktopCreationVarietyFields({
         <VarietyRow
           key={dialect.draftId}
           name={
-            <strong tabIndex={-1} id={id + dialect.draftId}>
-              {display(dialect)}
-            </strong>
+            <>
+              <strong tabIndex={-1} id={id + dialect.draftId}>
+                {display(dialect)}
+              </strong>
+              {role && members.includes(dialect.draftId) ? (
+                <small className="creation-role-mark">
+                  {t(locale, `app.workspace.${role}Languages`)}
+                </small>
+              ) : null}
+            </>
           }
           action={
             <IconTipButton

@@ -291,7 +291,9 @@ it('keeps three current-format backups, restores the multilingual project and pr
   const receipt = item.db
     .prepare('SELECT project_id,manuscript_id,result_json FROM edit_receipts')
     .get();
-  item.db.exec("UPDATE languages SET parent_id='a',family='Field family' WHERE id='b'");
+  // A role stays only on the most specific node of each path (ADR-0204).
+  item.db.exec(`UPDATE languages SET parent_id='a',family='Field family' WHERE id='b';
+    DELETE FROM project_languages WHERE role='object' AND language_id='a';`);
   const backupDir = directory();
   const originals = [
     join(backupDir, '2026-12-04.jym'),

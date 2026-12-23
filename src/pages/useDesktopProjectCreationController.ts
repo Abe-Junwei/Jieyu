@@ -15,6 +15,13 @@ import {
   type CreationVarieties,
   type CreationVariety,
 } from './desktopProjectCreationDraft';
+import {
+  appendCreationVariety,
+  applyCreationScheme,
+  dropCreationVariety,
+  registerCreationRole,
+  replaceCreationRole,
+} from './desktopLanguageRoleDraft';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
@@ -163,7 +170,7 @@ export function useDesktopProjectCreationController(
       await adopt(
         await host.createConfiguredProject(
           location.grantId,
-          creationFields(name, lists, varieties),
+          creationFields(name, lists, varieties, localLanguages),
         ),
         isCurrent,
       );
@@ -182,18 +189,7 @@ export function useDesktopProjectCreationController(
     lists,
     varieties,
     setRole: (role: CreationRole, members: CreationLanguageLists[CreationRole]) =>
-      setDraft((previous) => {
-        const lists = { ...previous.lists, [role]: members };
-        const selected = new Set(
-          [...lists.object, ...lists.working].map(({ language }) => language.draftId),
-        );
-        return {
-          lists,
-          varieties: Object.fromEntries(
-            Object.entries(previous.varieties).filter(([id]) => selected.has(id)),
-          ),
-        };
-      }),
+      setDraft((previous) => replaceCreationRole(previous, role, members)),
     addScheme: (
       role: CreationRole,
       language: CreationCatalogLanguage,
@@ -225,39 +221,31 @@ export function useDesktopProjectCreationController(
         ...previous.filter((item) => item.draftId !== language.draftId),
         updated,
       ]);
-      setDraft((previous) => {
-        const members = (key: CreationRole) =>
-          previous.lists[key].map((row) =>
-            row.language.draftId === language.draftId
-              ? { language: updated, orthographyId: key === role ? draftId : row.orthographyId }
-              : row,
-          );
-        return { ...previous, lists: { object: members('object'), working: members('working') } };
-      });
-    },
-    addVariety: (languageId: string, item: Omit<CreationVariety, 'draftId'>) => {
-      const { name: value, dialectId } = item;
-      const name = value.trim().normalize('NFC');
-      if (!name) return;
-      const draftId = crypto.randomUUID();
-      setDraft((previous) => {
-        const entries = previous.varieties[languageId] ?? [];
-        if (dialectId && !entries.some((row) => !row.dialectId && row.draftId === dialectId))
-          return previous;
-        const next = [...entries, { ...item, draftId, name }];
-        return { ...previous, varieties: { ...previous.varieties, [languageId]: next } };
-      });
-    },
-    removeVariety: (languageId: string, draftId: string) =>
       setDraft((previous) => ({
         ...previous,
-        varieties: {
-          ...previous.varieties,
-          [languageId]: previous.varieties[languageId]?.filter(
-            (entry) => entry.draftId !== draftId && entry.dialectId !== draftId,
-          ),
-        },
-      })),
+        lists: applyCreationScheme(previous.lists, role, language.draftId, updated, draftId),
+      }));
+    },
+    addVariety: (
+      languageId: string,
+      item: Omit<CreationVariety, 'draftId'>,
+      role: CreationRole,
+    ) => {
+      const name = item.name.trim().normalize('NFC');
+      if (!name) return;
+      const draftId = crypto.randomUUID();
+      setDraft((previous) =>
+        appendCreationVariety(
+          previous,
+          localLanguages,
+          languageId,
+          { ...item, draftId, name },
+          role,
+        ),
+      );
+    },
+    removeVariety: (languageId: string, draftId: string) =>
+      setDraft((previous) => dropCreationVariety(previous, localLanguages, languageId, draftId)),
     localLanguages,
     result,
     busy,
@@ -273,17 +261,7 @@ export function useDesktopProjectCreationController(
       setLocalLanguages((previous) =>
         previous.some((row) => row.draftId === known.draftId) ? previous : [...previous, known],
       );
-      setDraft((previous) => {
-        const members = previous.lists[role];
-        if (members.some((row) => row.language.draftId === known.draftId)) return previous;
-        return {
-          ...previous,
-          lists: {
-            ...previous.lists,
-            [role]: [...members, { language: known, orthographyId: null }],
-          },
-        };
-      });
+      setDraft((previous) => registerCreationRole(previous, role, known));
     },
     close: () => {
       if (pending.current) return;

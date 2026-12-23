@@ -10,6 +10,7 @@ import {
   prepareCreationLanguages,
   insertProjectLanguages,
   insertManuscriptLanguages,
+  assertSelectableLanguage,
   type CreationLanguages,
   type LanguageSelection,
 } from './projectLanguages';
@@ -117,6 +118,16 @@ export function createConfiguredManuscript(
       if (input.assetId !== null) manuscriptSource(db, input.assetId, folder);
       if (input.naming) assertManuscriptName(db, input.assetId, input.title.und!, input.naming);
       const lists = prepareCreationLanguages(db, input, input.layerLanguages);
+      for (const row of [
+        ...lists.objectLanguages,
+        ...lists.workingLanguages,
+        ...(input.layerLanguages ?? []),
+      ])
+        assertSelectableLanguage(
+          db,
+          lists.identities.get(row.languageId) ?? row.languageId,
+          new Set(),
+        );
       const manuscript = createManuscript(
         db,
         {

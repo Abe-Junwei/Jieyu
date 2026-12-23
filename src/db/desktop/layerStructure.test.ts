@@ -7,6 +7,7 @@ import {
   closeDesktopSession,
   desktopSessionFolder,
   openDesktopSession,
+  requireDesktopSession,
   resetDesktopSessions,
 } from './projectSession';
 
@@ -394,10 +395,17 @@ describe('layer structure', () => {
       scriptTag: 'Latn',
       sourceType: 'user-custom',
     }) as { id: string };
+    const bare = layer(sessionId, manuscriptId, 'tx2', 'transcription');
+    for (const [index, languageId] of [language.id, other.id].entries())
+      for (const role of ['object', 'working'] as const)
+        requireDesktopSession(sessionId)
+          .db.prepare(
+            'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,? FROM project',
+          )
+          .run(languageId, role, index + 1);
     const owned = layer(sessionId, manuscriptId, 'tx', 'transcription', {
       languageId: language.id,
     });
-    const bare = layer(sessionId, manuscriptId, 'tx2', 'transcription');
     const styled = callDesktopSession(sessionId, 'layers.setStyle', {
       id: owned.id,
       orthographyId: orthography.id,

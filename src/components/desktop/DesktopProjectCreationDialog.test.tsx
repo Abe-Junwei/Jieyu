@@ -344,9 +344,11 @@ it('shares variety drafts across roles and submits them as catalog children', as
     parentId: child.draftId,
     definition: { name: { und: 'Stone Bridge' } },
   });
-  const membership = { languageId: child.draftId, orthographyId: null };
-  expect(fields.objectLanguages).toContainEqual(membership);
-  expect(fields.workingLanguages).toContainEqual(membership);
+  const vernacularIds = fields.newLanguages
+    .filter((entry) => entry.varietyKind === 'vernacular')
+    .map((entry) => entry.draftId);
+  expect(fields.objectLanguages.map((row) => row.languageId).sort()).toEqual(vernacularIds.sort());
+  expect(fields.workingLanguages).toEqual([{ languageId: english.draftId, orthographyId: null }]);
 });
 
 it('removes the name validation toast when its field is corrected', async () => {

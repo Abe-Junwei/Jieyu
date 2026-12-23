@@ -103,7 +103,7 @@ export function checkBasis(actual: BatchBasis, expected: BatchBasis) {
 }
 export function checkLanguages(db: Db, ids: string[]) {
   for (const id of ids)
-    if (db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(id) === undefined)
+    if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(id) === undefined)
       throw new BatchError('MISSING_LANGUAGE', 'languages');
 }
 // Each actual capture insert, delete or update also advances metadata_revision via trigger.

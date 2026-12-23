@@ -640,7 +640,8 @@
 .creation-child-list:not(:empty) {
   margin-block-start: var(--space-2);
 }
-.creation-kind {
+.creation-kind,
+.creation-role-mark {
   color: var(--text-secondary);
   font-size: var(--type-meta-tool-size);
 }

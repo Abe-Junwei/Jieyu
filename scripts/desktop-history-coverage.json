@@ -7155,6 +7155,66 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "assets.patch|languages|desktop:call"]
     },
+    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.parentById|domain-call:parentMapFromDrafts": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.objectLanguages|domain-call:mostSpecificRoleMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.workingLanguages|domain-call:mostSpecificRoleMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.used|domain-call:directoryLanguageIds": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.objectLanguages|domain-call:mostSpecificRoleMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.workingLanguages|domain-call:mostSpecificRoleMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.settle|domain-call:mostSpecificRoleMembers": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.settle|domain-call:rollbackRoleAfterRemoval": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.used|domain-call:directoryLanguageIds": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.used|domain-call:projectDirectoryLanguageIds": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/fieldworkBatch.ts#commit.selection|domain-call:assertSelectableLanguage": {
+      "count": 1,
+      "cases": ["fieldwork.batch|asset|desktop:call"]
+    },
+    "src/db/desktop/layerMetadata.ts#updateLayerMetadata|domain-call:assertSelectableLanguage": {
+      "count": 1,
+      "cases": ["layers.metadata.update|participantLabel|desktop:call"]
+    },
+    "src/db/desktop/layers.ts#createLayer.write|domain-call:assertSelectableLanguage": {
+      "count": 1,
+      "cases": ["layers.create|root|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredManuscript|domain-call:assertSelectableLanguage": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|roles|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch|domain-call:assertSelectableLanguage": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
     "src/db/desktop/projectLanguages.ts#prepareCreationLanguages|commit:run": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]

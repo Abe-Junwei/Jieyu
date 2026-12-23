@@ -1309,7 +1309,9 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await remove.press('Enter');
       await confirmation.getByRole('button', { name: zh ? '全部移除' : 'Remove all' }).click();
       await expect(objectRole).not.toContainText('Discarded dialect');
-      await expect(objectRole.getByText(vernacular, { exact: true })).toHaveCount(1);
+      await expect(
+        objectRole.locator('.creation-variety-tag').filter({ hasText: vernacular }),
+      ).toHaveCount(1);
       await workingToggle.click();
       const tag = objectRole.locator('.creation-variety-tag');
       await tag.hover();
@@ -1444,17 +1446,21 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       );
       expect(schemes).toContainEqual(
         expect.objectContaining({
-          id: objects.find((entry) => entry.languageId === language.id)?.orthographyId,
           name: { und: 'Field writing' },
           scriptTag: 'Latn',
           fields: expect.objectContaining({ notes: 'Draft scheme notes' }),
         }),
       );
-      expect(workers.find((entry) => entry.languageId === language.id)?.orthographyId).toBeNull();
-      for (const child of catalog.filter((entry) => entry.varietyKind != null)) {
-        expect(objects.find((entry) => entry.languageId === child.id)?.orthographyId).toBeNull();
-        expect(workers.find((entry) => entry.languageId === child.id)?.orthographyId).toBeNull();
-      }
+      expect(objects.map((entry) => entry.languageId).sort()).toEqual(
+        catalog
+          .filter((entry) => entry.varietyKind === 'vernacular')
+          .map((entry) => entry.id)
+          .sort(),
+      );
+      expect(objects.every((entry) => entry.orthographyId === null)).toBe(true);
+      expect(workers).toEqual([
+        expect.objectContaining({ languageId: language.id, orthographyId: null }),
+      ]);
     } finally {
       await app.close();
       fs.rmSync(root, { recursive: true, force: true });
@@ -2151,19 +2157,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(west).click();
         await expect(tree.locator('strong')).toHaveText(west);
         await capturePanelThemes(childGroup, 'directory-selected-dialect');
+        await action(river).click();
+        await expect(editName).toHaveValue(river);
         const roleChecks = editor.locator('.language-role-checks input');
         const roleHint = editor.locator('.language-role-hint:not([role="status"])');
         await expect(roleHint).toHaveCount(0);
-        await roleChecks.last().uncheck();
-        await expect(roleChecks.first()).toBeDisabled();
-        await expect(roleHint).toBeVisible();
-        await expect(roleHint).toHaveCSS('font-size', '13px');
+        await expect(roleChecks.first()).toBeChecked();
+        await roleChecks.first().uncheck();
+        await expect(roleChecks.last()).toBeEnabled();
+        await expect(roleChecks.first()).not.toBeChecked();
+        await expect(editor.locator('.language-role-hint[role="status"]')).toBeVisible();
+        await expect(editor.locator('.language-role-hint[role="status"]')).toHaveCSS(
+          'font-size',
+          '13px',
+        );
         await capturePanelThemes(editor.locator('.language-bindings'), 'directory-role-hint');
-        await roleChecks.last().check();
-        await expect(roleHint).toHaveCount(0);
+        await roleChecks.first().check();
+        await expect(editor.locator('.language-role-hint[role="status"]')).toHaveCount(0);
         await expect(saveLanguage).toHaveCount(0);
-        await expect(action(river)).toBeVisible();
-        await action(south).click();
+        await editor.locator('.language-parent').click();
         await expect(editName).toHaveValue(south);
         await editor.locator('.language-parent').click();
         await expect(action(south)).toBeFocused();
