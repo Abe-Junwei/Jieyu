@@ -6,6 +6,8 @@ import type {
   AssetPatch,
   AssetReconnect,
 } from '../app/desktopProjectReadPageAccess';
+import { parseCapture, type CaptureDraft } from './desktopCaptureDraft';
+import { withImportCapture } from './desktopAssetImportDraft';
 
 export type AssetFormAttempt = { operationId: string } & (
   | { kind: 'assets.import'; payload: Omit<AssetImport, 'operationId'> }
@@ -21,7 +23,7 @@ export function buildAssetFormAttempt(
   source: AssetFormSource,
   snapshot: AssetSnapshot | null,
   fields: AssetInformation,
-  reuse: string | null,
+  reuse: string | null | undefined,
 ): AssetFormAttempt {
   if (source.kind === 'reconnect')
     return {
@@ -66,6 +68,36 @@ export function buildAssetFormAttempt(
           },
         };
   return saved;
+}
+
+export function prepareAssetFormSave(input: {
+  source: AssetFormSource;
+  snapshot: AssetSnapshot | null;
+  fields: AssetInformation;
+  reuse: string | null | undefined;
+  capture: CaptureDraft;
+  captureChanged: boolean;
+  languages: NonNullable<AssetSnapshot['languages']>;
+  languageChanged: boolean;
+  material: AssetPatch['patch']['material'] | undefined;
+}): { invalid: true } | { invalid: false; attempt: AssetFormAttempt } {
+  const missingName =
+    input.source.kind !== 'reconnect' && input.reuse == null && !input.fields.displayName.trim();
+  const parsed = input.captureChanged ? parseCapture(input.capture) : null;
+  if (missingName || (parsed && 'error' in parsed)) return { invalid: true };
+  const attempt = withImportCapture(
+    buildAssetFormAttempt(input.source, input.snapshot, input.fields, input.reuse),
+    parsed && !('error' in parsed) && input.source.kind === 'import' && input.reuse == null
+      ? parsed.patch
+      : undefined,
+  );
+  if (attempt.kind === 'assets.patch' && input.material)
+    attempt.payload.patch.material = input.material;
+  if (input.languageChanged && attempt.kind === 'assets.patch')
+    attempt.payload.patch.languages = input.languages;
+  if (parsed && !('error' in parsed) && attempt.kind === 'assets.patch')
+    Object.assign(attempt.payload.patch, parsed.patch);
+  return { invalid: false, attempt };
 }
 
 export function initialAssetInformation(source: AssetFormSource): AssetInformation {

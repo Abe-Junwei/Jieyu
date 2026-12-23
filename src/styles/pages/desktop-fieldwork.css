@@ -71,6 +71,17 @@
   gap: 12px;
   container-type: inline-size;
 }
+.desktop-asset-import-name {
+  margin: 0;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+}
+.desktop-asset-import-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-body-reg-line);
+}
 .metadata-groups {
   display: grid;
   min-width: 0;

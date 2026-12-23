@@ -370,6 +370,12 @@ export const enUSDictionary = {
     'Identical bytes may have different sources or rights. Reuse keeps existing information; a new record has independent information.',
   'app.assets.reuse': 'Reuse existing asset',
   'app.assets.newRecord': 'Create an independent asset record',
+  'app.assets.importCapture': 'Capture',
+  'app.assets.importAccess': 'License and access',
+  'app.assets.importKept':
+    'Asset information is kept. Saving does not make this file transcription media.',
+  'app.assets.reuseKeeps': 'The existing name, information, capture and languages will be kept.',
+  'app.assets.saveImport': 'Save as project asset',
   'app.assets.displayName': 'Asset name (required)',
   'app.assets.description': 'Description (optional)',
   'app.assets.sourceText': 'Source (optional)',

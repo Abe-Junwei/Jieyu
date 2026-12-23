@@ -5,6 +5,8 @@ import { DesktopAssetLanguages } from './DesktopAssetLanguages';
 import { Fragment } from 'react';
 import { DesktopCaptureFields } from './DesktopCaptureFields';
 import { FormField } from '../components/ui/FormField';
+import { FormDisclosure } from '../components/ui/FormDisclosure';
+import { importGroupCaptions } from './desktopAssetImportDraft';
 
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -18,17 +20,20 @@ export function AssetMetadataFields({
   sessionId,
   disabled,
   original,
+  hideAssociationInformation = false,
 }: {
   model: ReturnType<typeof useDesktopAssetFormController>;
   host: DesktopReadHost;
   sessionId: string;
   disabled: boolean;
   original: string;
+  hideAssociationInformation?: boolean;
 }) {
   const locale = useLocale();
   const missingName = model.invalid && !model.fields.displayName.trim();
   const field = (key: FieldKey) => {
-    const Field = model.captureEnabled && key !== 'displayName' ? 'textarea' : 'input';
+    const Field =
+      model.captureEnabled && !model.importFields && key !== 'displayName' ? 'textarea' : 'input';
     return (
       <Fragment key={key}>
         <FormField
@@ -94,6 +99,55 @@ export function AssetMetadataFields({
       {sharing}
     </>
   );
+  if (model.importFields) {
+    const captions = importGroupCaptions(model.fields, model.capture);
+    const association =
+      model.association && !hideAssociationInformation
+        ? (['purposeNote', 'additionalRestriction'] as const).map((key) => (
+            <FormField key={key} label={t(locale, `app.assets.${key}`)} htmlFor={`import-${key}`}>
+              <input
+                id={`import-${key}`}
+                disabled={disabled}
+                value={model.association?.information[key] ?? ''}
+                onChange={(event) =>
+                  model.setAssociation((current) =>
+                    current
+                      ? {
+                          ...current,
+                          information: {
+                            ...current.information,
+                            [key]: event.target.value.trim() ? event.target.value : null,
+                          },
+                        }
+                      : null,
+                  )
+                }
+              />
+            </FormField>
+          ))
+        : null;
+    return (
+      <div className="metadata-groups">
+        {field('displayName')}
+        <FormDisclosure title={t(locale, 'app.metadata.basic')} caption={captions.basic}>
+          {field('description')}
+          {field('sourceText')}
+        </FormDisclosure>
+        <FormDisclosure title={t(locale, 'app.assets.importCapture')} caption={captions.capture}>
+          <DesktopCaptureFields
+            disabled={disabled}
+            draft={model.capture}
+            onChange={model.setCapture}
+            attempted={model.validationAttempt}
+          />
+        </FormDisclosure>
+        <FormDisclosure title={t(locale, 'app.assets.importAccess')} caption={captions.access}>
+          {access}
+          {association}
+        </FormDisclosure>
+      </div>
+    );
+  }
   if (!model.captureEnabled)
     return (
       <>

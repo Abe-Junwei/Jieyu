@@ -7185,21 +7185,21 @@
   },
   {
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "a4dbac72689b498a"
+      "src/pages/DesktopAssetForm.tsx": "532983df4a04065c"
     },
-    "scope": "material-asset",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:47:55.946Z",
+    "scope": "asset-import-fields",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-23T11:13:10.635Z",
     "light": {
-      "image": "d310f7eb304fc0b3",
-      "focused": 18
+      "image": "d605c7f9082af9bc",
+      "focused": 3
     },
     "dark": {
-      "image": "ae36ec0bfc4476df",
-      "focused": 18
+      "image": "c64fa39e5235538c",
+      "focused": 3
     },
-    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。",
-    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
+    "keyboard": "导入弹窗名称框自动聚焦。Tab 可到取消和保存为项目资料。折叠组用摘要展开。",
+    "error": "名称为空时保存会提示必填。重复文件未选择前保存不可用。",
     "related": [
       {
         "scope": "capture-date-error",
@@ -8439,21 +8439,21 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "metadata-recovery",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T09:26:49.184Z",
+    "scope": "asset-import-fields",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-23T11:13:10.635Z",
     "light": {
-      "image": "d54cdd924c2a5683",
-      "focused": 1
+      "image": "d605c7f9082af9bc",
+      "focused": 3
     },
     "dark": {
-      "image": "dffef9dc68b6d610",
-      "focused": 1
+      "image": "c64fa39e5235538c",
+      "focused": 3
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "28230fbfa0d4ab7c"
+      "src/styles/pages/desktop-fieldwork.css": "c4f30a2e95d53b98"
     },
-    "keyboard": "检查结果操作在错误提示内可聚焦。",
+    "keyboard": "检查结果操作在错误提示内可聚焦。导入文件名与类型摘要按正文和次级字号排列。",
     "error": "保存结果未知时先检查状态，再恢复编辑。",
     "exceptions": {
       "1eb5ba68bf560835": "来源与路径选择同一行，与输入框标准高度对齐。",
@@ -10066,21 +10066,21 @@
   },
   {
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "b773ff0b39017d0e"
+      "src/pages/AssetMetadataFields.tsx": "22f1a56b564da1ae"
     },
-    "scope": "material-asset",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:57:05.918Z",
+    "scope": "asset-import-fields",
+    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+    "capturedAt": "2026-12-23T11:13:10.635Z",
     "light": {
-      "image": "e2ace4503947a1b5",
-      "focused": 18
+      "image": "d605c7f9082af9bc",
+      "focused": 3
     },
     "dark": {
-      "image": "ef9563c6557a303f",
-      "focused": 18
+      "image": "c64fa39e5235538c",
+      "focused": 3
     },
-    "keyboard": "键盘展开访问与共享，核对两人证明的类别、人数、原件保护说明。无标记时整项隐藏，基本信息仍可添加语言。 访问与共享复选框在文案左侧，点击文案切换，空格恢复。",
-    "error": "解除全部关联后保留原件类别与状态。列表读取失败先显示待核实，资料信息单独读取后可重新核对。",
+    "keyboard": "导入时名称常显，基本信息、采集信息、许可与访问默认折叠。展开后字段可键盘填写。",
+    "error": "名称为空或采集日期不合法时不能保存，草稿保留。",
     "related": [
       {
         "scope": "capture-date-error",

@@ -185,6 +185,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .click();
 
       const importButton = page.getByRole('button', { name: /^(Import asset|导入资料)$/ });
+      const saveImport =
+        process.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED === '1'
+          ? /^(Save as project asset|保存为项目资料)$/
+          : /^(Import asset|导入资料)$/;
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
         await app.evaluate((main) => {
           const dialog = (main as unknown as { dialog: { showOpenDialog: () => Promise<unknown> } })
@@ -230,16 +234,21 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));
+      await capturePanelThemes(dialog, 'asset-import-fields');
       await dialog
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Synthetic plate');
+      if (process.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED === '1') {
+        await dialog.getByText(/^(Basic information|基本信息)$/).click();
+        await dialog.getByText(/^(License and access|许可与访问)$/).click();
+      }
       await dialog
         .getByRole('textbox', { name: /^(Source \(optional\)|来源（可选）)$/ })
         .fill('Synthetic field visit');
       await dialog
         .getByRole('textbox', { name: /^(License \(optional\)|许可（可选）)$/ })
         .fill('Research example');
-      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await dialog.getByRole('button', { name: saveImport }).click();
       await expect(dialog).toHaveCount(0);
       expect(horizontalOverflow).toBe(0);
       await expect(
@@ -256,10 +265,17 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(original.source_text).toBe('Synthetic field visit');
       expect(original.access_text).toBeNull();
       dialog = await importFile();
-      await expect(
-        dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
-      ).toBeChecked();
-      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      if (process.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED === '1') {
+        await expect(
+          dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
+        ).not.toBeChecked();
+        await expect(dialog.getByRole('button', { name: saveImport })).toBeDisabled();
+        await dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }).check();
+      } else
+        await expect(
+          dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
+        ).toBeChecked();
+      await dialog.getByRole('button', { name: saveImport }).click();
       await expect(dialog).toHaveCount(0);
       expect(
         await desktopCall<AssetSnapshot['asset'][]>(page, sessionId, 'assets.list', {}),
@@ -281,7 +297,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await dialog
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Independent provenance');
-      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await dialog.getByRole('button', { name: saveImport }).click();
       await expect(dialog).toHaveCount(0);
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
       const listView = page.getByRole('button', { name: /^(List|列表)$/ });
@@ -493,7 +509,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await documentImport
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Synthetic document');
-      await documentImport.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await documentImport.getByRole('button', { name: saveImport }).click();
       await expect(documentImport).toHaveCount(0);
       await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
       const documentPreview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });

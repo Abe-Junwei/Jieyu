@@ -18,11 +18,15 @@ import { stageManagedAsset, hashAssetFileSync, managedAssetPath } from './projec
 import { rememberAssetChange } from './projectAssetHistory';
 import { insertProjectAssetLink } from './projectAssetOperations';
 import { queueUnreferencedAttachment, type AssetFile } from './projectAssetReferences';
+import { mergeAssetCapture, writeAssetCapture, type CapturePatch } from './assetCapture';
+import { assertSchemeAllowed } from './assetOrthography';
+import { assetContentFile } from './projectAssetContent';
 import {
   assetFileOf,
   assetReceiptManuscript,
   getProjectAsset,
   registerProjectAsset,
+  writeAssetLanguages,
   type AssetInformation,
   type AssetLinkInformation,
   type AssetSnapshot,
@@ -35,7 +39,7 @@ export interface AssetImport {
   candidateId: string;
   operationId: string;
   choice:
-    | { kind: 'new'; information: AssetInformation }
+    | { kind: 'new'; information: AssetInformation; capture?: CapturePatch }
     | { kind: 'reuse'; assetId: string; assetExpectedRevision: number };
   association: { target: AssetTarget; information: AssetLinkInformation } | null;
 }
@@ -132,6 +136,9 @@ export function importProjectAsset(
               info.sharingAllowed ?? 0,
               assetId,
             );
+            if (input.choice.capture)
+              writeAssetCapture(db, assetId, null, mergeAssetCapture(null, input.choice.capture));
+            attachUniqueObjectLanguage(db, scope.folder, assetId);
           }
           // Reuse verified the same bytes. A later probe must not change the
           // playback mode of manuscripts that already reference this silent asset.
@@ -181,6 +188,27 @@ export function importProjectAsset(
   );
   cancelAssetCandidate(scope, input.candidateId);
   return result;
+}
+
+function attachUniqueObjectLanguage(db: Sqlite, folder: string, assetId: string) {
+  const rows = db
+    .prepare(
+      `SELECT language_id AS languageId, orthography_id AS orthographyId
+       FROM project_languages WHERE role='object' ORDER BY sort_order, language_id`,
+    )
+    .all() as { languageId: string; orthographyId: string | null }[];
+  if (rows.length !== 1) return;
+  const chosen = rows[0]!;
+  let orthographyId = chosen.orthographyId;
+  if (orthographyId !== null) {
+    const file = assetContentFile(db, assetId);
+    try {
+      assertSchemeAllowed(file, managedAssetPath(folder, file.relpath));
+    } catch {
+      orthographyId = null;
+    }
+  }
+  writeAssetLanguages(db, assetId, [{ languageId: chosen.languageId, orthographyId }]);
 }
 
 interface UnavailableMediaRow {

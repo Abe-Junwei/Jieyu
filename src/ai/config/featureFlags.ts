@@ -162,6 +162,9 @@ const aiToolWriteGateDefaultEnabled =
 const desktopFieldworkPanelsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
 
+const desktopAssetImportFieldsEnabled =
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED) ?? false;
+
 const desktopProjectInfoLayoutEnabled =
   desktopFieldworkPanelsEnabled &&
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) !== false;
@@ -215,6 +218,7 @@ export const featureFlags = {
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED) !== false,
   desktopProjectInfoLayoutEnabled,
   desktopFieldworkPanelsEnabled,
+  desktopAssetImportFieldsEnabled,
   desktopDistributionOnlineEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
     desktopProjectInfoLayoutEnabled,

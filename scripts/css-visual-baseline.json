@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T08:16:11.553Z",
-  "aggregate": "20a0ed95c7b1b385fdb3e7296f6fb024cf4cfb2865142ee0c7eec603951c0075",
+  "generatedAt": "2026-12-23T11:14:23.488Z",
+  "aggregate": "bf2e43dd1dbbd4a11ab7a24825a5ec7e60c26168ed97238ab8f9402a523f2b01",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -40,7 +40,7 @@
     "src/styles/pages/desktop-dashboard.css": "93a0a6871bddb8b931130942c5ea5e0347c878c4bcc83c2ce6099784c75a2973",
     "src/styles/pages/desktop-density.css": "626c5cea11287c2a47d0cf1f18e836eae5b773be033e4324fa651ec9934446da",
     "src/styles/pages/desktop-fieldwork-batch.css": "9d2da4ae75b4ecde963aed6da5c3ac74b00ef5a96aa0193a92f79de0080231bf",
-    "src/styles/pages/desktop-fieldwork.css": "28230fbfa0d4ab7c1e3fe296c2f13da5e70b030601f7143fd1efee0f112f942f",
+    "src/styles/pages/desktop-fieldwork.css": "c4f30a2e95d53b982c721d23badc6239448e9e42c297b2a8f6d776a3c6964103",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-language-directory.css": "53c32e605435ba2ad7dbd1c0b9b6eb902632140511aca66d6ffa07e00c8bcd31",
     "src/styles/pages/desktop-media-picker.css": "db1e6173b4a94cf99f4fc2402d92c350bf87d06f2bf99b53d41db9e6d84e7560",
