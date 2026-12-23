@@ -126,12 +126,23 @@ def descendants(d, key):
     return {r[0] for r in d.execute(tree, (key,))}
 
 
+def reachable(d):
+    # Valid adjacency tree: every row is reachable from a NULL parent.
+    return bool(
+        one(
+            d,
+            """WITH RECURSIVE visible(id) AS (
+       SELECT id FROM project_folders WHERE parent_id IS NULL
+       UNION SELECT f.id FROM project_folders f JOIN visible v ON f.parent_id=v.id
+    ) SELECT (SELECT count(*) FROM visible)=(SELECT count(*) FROM project_folders)""",
+        )
+    )
+
+
 def scope(d, key):
-    ids = sorted(descendants(d, key))
-    folders = [
-        d.execute("SELECT * FROM project_folders WHERE id=?", (k,)).fetchone()
-        for k in ids
-    ]
+    folders = d.execute(
+        "SELECT * FROM project_folders WHERE id IN (" + tree + ") ORDER BY id", (key,)
+    ).fetchall()
     members = [
         (table, row)
         for table in tables
@@ -189,7 +200,7 @@ def test(root):
     with closing(connect(path)) as d:
         d.executescript(b + c)
         d.execute(
-            "INSERT INTO project(id,title_json,created_at,updated_at,short_code) VALUES('p','{\"und\":\"Probe\"}','t','t','jy')"
+            "INSERT INTO project(id,title_json,created_at,updated_at,short_code) VALUES('p','{\"und\":\"Probe\"}','t','t','P')"
         )
         with reject():
             d.execute("UPDATE project SET short_code='a_b'")
@@ -212,6 +223,14 @@ def test(root):
         nums = list(pool.map(writer, range(8)))
     assert sorted(set(nums)) == list(range(1, 7)) and nums[:2] == nums[6:]
     with closing(connect(path)) as d:
+        for recursive in (0, 1):
+            d.execute(f"PRAGMA recursive_triggers={recursive}")
+            with reject():
+                d.execute("INSERT OR REPLACE INTO identifier_counters VALUES('doc',0)")
+            assert (
+                one(d, "SELECT high_water FROM identifier_counters WHERE kind='doc'")
+                == 6
+            )
         for q in [
             "UPDATE project SET short_code='new'",
             "UPDATE identifier_counters SET high_water=0 WHERE kind='doc'",
@@ -265,7 +284,7 @@ def test(root):
         with reject(OverflowError):
             issue(d, "overflow", "res")
         d.execute(
-            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','other','src','jy_img_0001')"
+            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','other','src','P_img_0001')"
         )
         print("B concurrent/retry, rollback, shared bytes, purge, replay, bounds OK")
         d.executemany(
@@ -282,6 +301,13 @@ def test(root):
                 d.execute(sql)
         with reject(ValueError):
             move(d, [("project_folders", "x", 1)], "y")
+        assert reachable(d)
+        with reject(ValueError), txn(d):
+            d.execute("UPDATE project_folders SET parent_id='y' WHERE id='x'")
+            assert not d.execute("PRAGMA foreign_key_check").fetchall()
+            if not reachable(d):
+                raise ValueError("disconnected cycle")
+        assert reachable(d)
         selection = {"x", "y"}
         roots = {
             k
@@ -353,7 +379,7 @@ def test(root):
                 one(
                     d, "SELECT source_number FROM identifier_origins WHERE asset_id='a'"
                 )
-                == "jy_img_0001"
+                == "P_img_0001"
             )
             move(d, [("project_assets", "b", 1)], "y", op="place-b")
             assert (
@@ -368,6 +394,14 @@ def test(root):
             "INSERT INTO project_folders VALUES(?,?,?,1)",
             [(str(i), str((i - 1) // 10) if i else None, str(i)) for i in range(10000)],
         )
+        assert reachable(d)
+        queries = []
+        d.set_trace_callback(queries.append)
+        with txn(d):
+            assert len(scope(d, "0")[0]) == 10000
+        d.set_trace_callback(None)
+        assert len([q for q in queries if q.startswith("SELECT")]) == 3
+        print("10k scope: 3 reads including both object tables")
         start = time.perf_counter()
         assert len(descendants(d, "0")) == 10000
         print(
@@ -380,6 +414,7 @@ def test(root):
             )
         start = time.perf_counter()
         assert len(descendants(d, "0")) == 10000
+        assert reachable(d)
         print("10k chain closure ms", round((time.perf_counter() - start) * 1000, 2))
 
 

@@ -11,19 +11,19 @@ depends_on:
 
 # 稳定可读编号设计草案
 
-2026-12-23 对照 `07ce58681`，数据库开发格式 53。仅设计，未改生产代码，未分配格式号。待审项为短码规则、证明材料范围、技术合同与精稿。以下源码路径相对 [src/db/desktop](../../../../src/db/desktop)，便于在上述提交逐项复核。
+2026-12-23 对照 `07ce58681`，数据库开发格式 53。仅设计，未改生产代码，未分配格式号。产品及架构方向已确认，技术细节与精稿待验。以下源码路径相对 [src/db/desktop](../../../../src/db/desktop)，便于在上述提交逐项复核。
 
-## 1. 拟议 ADR · 项目内按类型单调发号
+## 1. 已确认方向 · 项目内按类型单调发号
 
-**状态**　待审。文档治理只允许已接受或已取代的 ADR 进入正式目录，批准后另行登记。接续 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)、[既有产品决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md#编号稳定性与协作)及[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)。
+**状态**　[ADR-0201](../../../adr/0201-desktop-readable-numbers.md) 已接受。接续 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)、[既有产品决定](../../plans/desktop-automatic-file-naming-research-2026-12-11.md#编号稳定性与协作)及[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)。
 
 **背景**　同一媒体可以有多个登记对象，导入和历史回放还会暂时创建或移除资料行。若以文件哈希发号，独立对象会共用编号。若用当前最大号加一，清除最高编号或撤销创建后会复用已发号。UUID 继续承担外键及跨表身份，编号只在项目内唯一。
 
-**提案**　每库一个项目，短码随项目，每个类型保存不可回退的高水位。每个文稿或资料直接持有不可变序号，展示时以短码、类型、十进制序号拼接，至少四位补零。如 `jy_aud_0001`。独立对象采用自己的序号，可保存多条直接来源快照。完整编号不再重复存一份；单独的多态登记表会引入双向完整性和清除同步问题。人员已有计数与发号语义独立，不能挪用。
+**架构方向**　每库一个项目，短码随项目，每个类型保存不可回退的高水位。每个文稿或资料直接持有不可变序号，展示时以短码、类型、十进制序号拼接，至少四位补零。如 `KLYKSCL_aud_0001`。独立对象采用自己的序号，可保存多条直接来源快照。完整编号不再重复存一份；单独的多态登记表会引入双向完整性和清除同步问题。人员已有计数与发号语义独立，不能挪用。
 
 **影响**　高水位和五个计数槽随包读回；高水位超过存活最大值合法，不能“修复”为当前最大号。各项目短码可重名，来源以项目和对象身份核对。逻辑移动、改名、共享媒体、播放资格变化和绑定变更均不改变原编号。分叉项目同 ID 不同内容交给 g 检查冲突，禁止静默合并。无旧项目迁移，发布前按实际 DDL 逐片登记。不得通过 UI 开关生成缺号库。
 
-**待确认的产品细节**　推荐短码为 1–16 位 ASCII 字母或数字，保留输入大小写，默认建议 `jy`，创建时可改并确认，不自动暴露地点、姓名或推定语言。首号前允许在项目信息修改。推荐所有持久资料含明确登记的证明统一发号，继续按原权限、敏感标注与导出规则限制显示；若要豁免证明须先定义同一资料同时用于普通用途和证明时的资格转换，再调整约束。
+**D1、D2 已确认**　按名称建议，中文取拼音首字母，英文取单词首字母，不可靠留空。无固定默认码。保留手填大小写，创建确认，首号前在项目信息可改。全部正式资料含证明均发号，保持既有披露范围。建议时不联网，不把名称或短码写进遥测。详见[对标及验证](../../plans/desktop-bc-practices-2026-12-23.md)。
 
 ## 2. 写入口与资格调查
 
@@ -78,6 +78,9 @@ CREATE TABLE identifier_origins(
 CREATE TRIGGER identifier_lock BEFORE UPDATE OF short_code ON project
 WHEN NEW.short_code<>OLD.short_code AND EXISTS(SELECT 1 FROM identifier_counters WHERE high_water>0)
 BEGIN SELECT RAISE(ABORT,'short code locked'); END;
+CREATE TRIGGER identifier_counter_once BEFORE INSERT ON identifier_counters
+WHEN EXISTS(SELECT 1 FROM identifier_counters WHERE kind=NEW.kind)
+BEGIN SELECT RAISE(ABORT,'counter exists'); END;
 CREATE TRIGGER identifier_counter_guard BEFORE UPDATE ON identifier_counters
 WHEN NEW.kind<>OLD.kind OR NEW.high_water<OLD.high_water
 BEGIN SELECT RAISE(ABORT,'counter regression'); END;
@@ -90,7 +93,7 @@ WHEN NEW.serial<>OLD.serial OR NEW.number_kind<>OLD.number_kind
 BEGIN SELECT RAISE(ABORT,'asset number change'); END;
 ```
 
-五行齐全、计数不小于对应对象最大序号、来源格式合法等跨行断言由业务读回和整库校验承担。禁止 REPLACE、用普通创建接口接受序号、清库重插计数器或从可见行推算下一号。序号上限取 JS 最大安全整数。对来源逐条校验非空、无 NUL、合法项目与对象身份、规范完整编号，禁止本项目自指。来源快照没有指向原件的强外键，删除原件不反向删除派生对象。只保留直接来源的身份和编号，不复制原路径、人员及标题。
+五行齐全、计数不小于对应对象最大序号、来源格式合法等跨行断言由业务读回和整库校验承担。计数表首次建槽和空库恢复用普通 INSERT，重插已有类型由 identifier_counter_once 拒绝。DELETE 守卫在关闭递归触发器时不能防止替换。禁止 REPLACE、用普通创建接口接受序号、清库重插计数器或从可见行推算下一号。序号上限取 JS 最大安全整数。对来源逐条校验非空、无 NUL、合法项目与对象身份、规范完整编号，禁止本项目自指。来源快照没有指向原件的强外键，删除原件不反向删除派生对象。只保留直接来源的身份和编号，不复制原路径、人员及标题。
 
 ## 4. 命令、回执和历史
 
@@ -100,7 +103,7 @@ BEGIN SELECT RAISE(ABORT,'asset number change'); END;
 | --- | --- |
 | `host.createConfiguredProject(grantId,{...fields,shortCode})` | 校验短码，复用建项目回执摘要。写项目及五行并读回；没有对象则 locked=false。 |
 | `project.updateShortCode({operationId,expectedMetadataRevision,shortCode})` | 复核项目身份、修订及五项均为零，条件更新并提升项目元数据修订，项目历史回放使用同一锁码校验。首号提交后旧修改不能回放改码。 |
-| `readNumberState(db)` | 返回 `{shortCode,locked}`，与项目快照同读。首号提交后刷新设置；其他窗口的旧编辑保存时必须重查锁。 |
+| `readNumberState(db)` | 返回 `{shortCode,locked}`，与项目快照同读。首号提交后刷新项目信息；其他窗口的旧编辑保存时必须重查锁。 |
 | `takeSerial(db,kind)` | 必须在调用方写事务内。校验五行后执行下列 SQL，缺行或耗尽中止。对象 INSERT 后按 ID 回读 `{id,kind,serial,number}`、来源与关联值，不允许返回预估号。 |
 | `readIdentifiers(db,targets)` | 只为当前允许查看的结果附加编号。列表分页批读，完整编号先解析并核对短码，再按 doc.serial 或 (number_kind,serial) 查询，保持目录及可见范围。不得以查号突破敏感原件过滤。 |
 

@@ -55,12 +55,12 @@ function seed(db, root) {
   writeFileSync(join(root, attachment), bytes, { flag: 'wx' });
   db.transaction(() =>
     db.exec(`
-INSERT INTO project (short_code,id,title_json,created_at,updated_at) VALUES ('jy','p','{"und":"Field notes"}','t','t');
+INSERT INTO project (short_code,id,title_json,created_at,updated_at) VALUES ('FN','p','{"und":"Field notes"}','t','t');
 INSERT INTO languages (id,name_json,source_type,created_at,updated_at) VALUES
  ('a','{"und":"A"}','user-custom','t','t'),('b','{"und":"B"}','user-custom','t','t');
 INSERT INTO project_languages (project_id,role,language_id,orthography_id,sort_order) VALUES ('p','object','a',NULL,0),('p','working','b',NULL,0);
 INSERT INTO project_folders(id,parent_id,name) VALUES ('root',NULL,'Root'),('keep','root','Keep'),('private','root','Private');
-INSERT INTO identifier_counters VALUES ('doc',12),('img',1),('aud',0),('vid',0),('res',0);
+INSERT INTO identifier_counters VALUES ('doc',12),('img',18),('aud',128),('vid',4),('res',0);
 INSERT INTO manuscripts(serial,id,title_json,created_at,updated_at,folder_id,location_revision) VALUES
  (1,'m','{"und":"Clip"}','t','t','keep',2),(2,'other','{"und":"Other"}','t','t','private',2);
 INSERT INTO manuscript_languages VALUES ('m','object','a',NULL,0),('m','working','b',NULL,0),('other','object','a',NULL,0),('other','working','b',NULL,0);
@@ -98,8 +98,17 @@ function verify(root, name, t, scoped, origins) {
       db.prepare("SELECT source_number FROM identifier_origins WHERE manuscript_id='m'").get(),
       origins ? { source_number: 'zz_doc_0001' } : undefined,
     );
-    assert.equal(db.prepare('SELECT short_code FROM project').get().short_code, 'jy');
-    assert.equal(db.prepare('SELECT count(*) n FROM identifier_counters').get().n, 5);
+    assert.equal(db.prepare('SELECT short_code FROM project').get().short_code, 'FN');
+    assert.deepEqual(
+      db.prepare('SELECT kind,high_water FROM identifier_counters ORDER BY kind').raw().all(),
+      [
+        ['aud', 128],
+        ['doc', 12],
+        ['img', 18],
+        ['res', 0],
+        ['vid', 4],
+      ],
+    );
     assert.equal(
       db.prepare("SELECT high_water FROM identifier_counters WHERE kind='doc'").get().high_water,
       12,

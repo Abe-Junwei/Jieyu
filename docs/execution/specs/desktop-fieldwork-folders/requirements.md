@@ -40,7 +40,7 @@ source_of_truth: desktop-fieldwork-folders-spec
 
 ## 开工条件
 
-规格成熟度为待审设计。见[详细设计](design.md)与 [目录决策提案](design.md#2-目录决策提案)。批准技术方案与批准实施分别记录。
+[ADR-0202](../../../adr/0202-desktop-logical-folders.md) 已接受，详细技术设计待验。见[详细设计](design.md)与 [目录决策提案](design.md#2-目录决策提案)。批准技术方案与批准实施分别记录。
 
 - 本片设计／字段／失败合同及适用 ADR 获批；draft 不是实施批准。
 - 新持久字段同片接入交换、备份及完整性，不依赖后片补救。
