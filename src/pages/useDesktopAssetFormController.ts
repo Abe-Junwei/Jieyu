@@ -149,7 +149,7 @@ export function useDesktopAssetFormController(
     showToast(
       t(locale, refreshed ? successKey : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
-      undefined,
+      refreshed ? undefined : 0,
       refreshed ? 'asset-form-success' : undefined,
     );
   };

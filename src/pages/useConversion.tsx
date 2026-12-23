@@ -74,13 +74,13 @@ export function useConversion(latest: RefObject<Context>) {
         if (!(await latest.current.selectConvertedLayer(target, current))) return;
       } catch {
         if (token === sequence.current)
-          toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error');
+          toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0);
         return;
       }
       if (token !== sequence.current) return;
       latest.current.revealConvertedHost(hostId);
-      if (result.undone) toast.showToast(t(locale, 'app.conversion.undone'), 'info', 4000);
-      else toast.showToast(tf(locale, 'app.conversion.success', { name }), 'success', 4000);
+      if (result.undone) toast.showToast(t(locale, 'app.conversion.undone'), 'info');
+      else toast.showToast(tf(locale, 'app.conversion.success', { name }), 'success');
     };
     return {
       open: featureFlags.desktopOrthographyConversionEnabled ? open : undefined,

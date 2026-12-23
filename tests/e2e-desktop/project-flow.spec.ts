@@ -321,9 +321,10 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await expect(missingMic).toHaveCount(1);
     await expect(missingMic).toContainText(/No microphone|麦克风/);
     await expect(record).toBeEnabled();
+    await missingMic.hover();
     await capturePanelThemes(missingMic, 'microphone-unavailable');
-    await missingMic.locator('.transcription-toast-close').click();
-    await expect(missingMic).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await expect(missingMic).toHaveCount(0, { timeout: 8000 });
     await record.click();
     const stop = page.locator('.timeline-translation-audio-btn-recording');
     await expect(stop).toBeVisible();

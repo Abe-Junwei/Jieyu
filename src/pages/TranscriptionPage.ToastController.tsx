@@ -102,7 +102,7 @@ export function ToastController({
       voiceAgent.error !== null &&
       voiceAgent.error.length > 0
     ) {
-      showToast(voiceAgent.error, 'error', 0);
+      showToast(voiceAgent.error, 'error');
     }
   }, [shouldSyncVoice, showToast, voiceAgent.error]);
 
@@ -129,14 +129,13 @@ export function ToastController({
         total: overlapCycleToast.total,
       }),
       'info',
-      2000,
     );
   }, [overlapCycleToast, shouldSyncCore, showToast, tf]);
 
   useEffect(() => {
     if (!shouldSyncCore) return;
     if (!lockConflictToast) return;
-    showToast(buildLockConflictMessage(tf, lockConflictToast), 'info', 2000);
+    showToast(buildLockConflictMessage(tf, lockConflictToast), 'info');
   }, [lockConflictToast, shouldSyncCore, showToast, tf]);
 
   // Voice agent state → toast

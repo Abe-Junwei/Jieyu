@@ -123,7 +123,7 @@ describe('ToastContext', () => {
       expect(screen.queryByRole('status')).toBeNull();
     });
 
-    it('does NOT auto-dismiss error toasts (ADR-0116)', () => {
+    it('auto-dismisses error toasts after the error duration clamp', () => {
       vi.useFakeTimers();
       let ctx: ReturnType<typeof useToast>;
       renderInProvider(
@@ -137,9 +137,13 @@ describe('ToastContext', () => {
         ctx!.showToast('error', 'error');
       });
       act(() => {
-        vi.advanceTimersByTime(60000);
+        vi.advanceTimersByTime(3999);
       });
       expect(screen.getByRole('status').textContent).toBe('error');
+      act(() => {
+        vi.advanceTimersByTime(1 + TOAST_FADE_OUT_MS);
+      });
+      expect(screen.queryByRole('status')).toBeNull();
     });
 
     it('does NOT auto-dismiss for recording variant (persistent)', () => {
@@ -199,7 +203,7 @@ describe('ToastContext', () => {
       expect(screen.getByRole('status').textContent).toBe('persistent');
     });
 
-    it('respects explicit autoDismissMs override', () => {
+    it('ignores a positive autoDismissMs and uses the grapheme duration', () => {
       vi.useFakeTimers();
       let ctx: ReturnType<typeof useToast>;
       renderInProvider(
@@ -213,11 +217,11 @@ describe('ToastContext', () => {
         ctx!.showToast('short', 'info', 500);
       });
       act(() => {
-        vi.advanceTimersByTime(499);
+        vi.advanceTimersByTime(500);
       });
       expect(screen.queryByRole('status')).not.toBeNull();
       act(() => {
-        vi.advanceTimersByTime(2 + TOAST_FADE_OUT_MS);
+        vi.advanceTimersByTime(2240 + TOAST_FADE_OUT_MS);
       });
       expect(screen.queryByRole('status')).toBeNull();
     });
@@ -327,14 +331,14 @@ describe('ToastContext', () => {
       });
       const container = document.querySelector('.transcription-toast-container')!;
       act(() => {
-        vi.advanceTimersByTime(3000);
+        vi.advanceTimersByTime(1000);
         fireEvent.mouseEnter(container);
         vi.advanceTimersByTime(30000);
       });
       expect(texts()).toEqual(['hover me']);
       act(() => {
         fireEvent.mouseLeave(container);
-        vi.advanceTimersByTime(1000 + TOAST_FADE_OUT_MS);
+        vi.advanceTimersByTime(1920 + TOAST_FADE_OUT_MS);
       });
       expect(texts()).toEqual([]);
     });
@@ -405,7 +409,7 @@ describe('ToastContext', () => {
       expect(screen.queryByRole('status')).toBeNull();
     });
 
-    it('keeps a save error toast until dismissed', () => {
+    it('auto-dismisses a save error toast after the error duration clamp', () => {
       vi.useFakeTimers();
       let ctx: ReturnType<typeof useToast>;
       renderInProvider(
@@ -420,9 +424,41 @@ describe('ToastContext', () => {
       });
       expect(document.querySelector('.toast-error')).not.toBeNull();
       act(() => {
-        vi.advanceTimersByTime(60000);
+        vi.advanceTimersByTime(4000 + TOAST_FADE_OUT_MS);
       });
-      expect(document.querySelector('.toast-error')).not.toBeNull();
+      expect(document.querySelector('.toast-error')).toBeNull();
+    });
+
+    it('keeps saving and unknown save results until the state ends', () => {
+      vi.useFakeTimers();
+      let ctx: ReturnType<typeof useToast>;
+      renderInProvider(
+        <TestConsumer
+          onMount={(c) => {
+            ctx = c;
+          }}
+        />,
+      );
+      act(() => {
+        ctx!.showSaveState({ kind: 'saving' });
+      });
+      act(() => {
+        vi.advanceTimersByTime(10000);
+      });
+      expect(screen.getByRole('status').textContent).toBe(t('zh-CN', 'transcription.toast.saving'));
+      act(() => {
+        ctx!.showSaveState({
+          kind: 'error',
+          message: '还无法核实正文是否已保存。',
+          persist: true,
+          actionLabel: '核实',
+          onAction: () => undefined,
+        });
+      });
+      act(() => {
+        vi.advanceTimersByTime(10000);
+      });
+      expect(screen.getByRole('button', { name: '核实' })).toBeTruthy();
     });
 
     it('renders error toast with custom message', () => {

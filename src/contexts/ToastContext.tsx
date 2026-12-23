@@ -6,6 +6,7 @@ import type { SaveState } from '../hooks/transcription/transcriptionTypes';
 import type { VoiceAgentMode } from '../services/VoiceAgentService';
 import { isDictKey, t, useLocale, type Locale } from '../i18n';
 import { createLogger } from '../observability/logger';
+import { toastDismissDelayMs } from './toastDuration';
 
 // ── Toast variant & item ────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ export interface ToastItem {
 }
 
 export interface ToastContextValue {
-  /** Show a simple toast message. Pass autoDismissMs=0 to persist until dismiss(). */
+  /** Show a simple toast message. Pass autoDismissMs=0 to persist until dismiss(). Positive values are ignored. */
   showToast: (
     message: string,
     variant?: ToastVariant,
@@ -81,8 +82,6 @@ export function useToast(): ToastContextValue {
 
 // ── Auto-dismiss delays ──────────────────────────────────────────────────────
 
-/** 结果 4 秒；错误与常驻状态不自动关闭（ADR-0116）。 */
-const DISMISS_DELAY_MS = 4000;
 const TOAST_DEDUP_WINDOW_MS = 2500;
 const SAVE_DONE_TOAST_COOLDOWN_MS = 6000;
 const SAVE_TOAST_KEY = 'save';
@@ -188,6 +187,18 @@ function isVoiceToastVariant(variant: ToastVariant): boolean {
   );
 }
 
+function toastDelayMs(
+  message: string,
+  variant: ToastVariant,
+  autoDismissMs: number | undefined,
+  action?: Pick<ToastItem, 'actionLabel' | 'onAction'>,
+): number {
+  if (autoDismissMs === 0 || variant === 'recording' || isVoiceToastVariant(variant)) return 0;
+  const errorOrAction =
+    variant === 'error' || (action?.actionLabel !== undefined && action.onAction !== undefined);
+  return toastDismissDelayMs(message, errorOrAction);
+}
+
 // ── ToastProvider ─────────────────────────────────────────────────────────────
 
 interface Props {
@@ -233,14 +244,7 @@ function ToastProviderRoot({ children }: Props) {
         return;
       }
 
-      const persistent =
-        variant === 'error' ||
-        variant === 'recording' ||
-        variant === 'listening' ||
-        variant === 'routing' ||
-        variant === 'executing' ||
-        variant === 'ai-thinking';
-      const totalDelay = autoDismissMs ?? (persistent ? 0 : DISMISS_DELAY_MS);
+      const totalDelay = toastDelayMs(message, variant, autoDismissMs, action);
 
       lastToastRef.current = {
         message,
@@ -331,15 +335,25 @@ function ToastProviderRoot({ children }: Props) {
               actionLabel: state.actionLabel,
               onAction: state.onAction,
             },
-            0,
+            state.persist === true
+              ? 0
+              : toastDelayMs(normalized.message, normalized.variant, undefined, {
+                  actionLabel: state.actionLabel,
+                  onAction: state.onAction,
+                }),
           );
           return;
         }
-        showToast(normalized.message, normalized.variant, undefined, SAVE_TOAST_KEY);
+        showToast(
+          normalized.message,
+          normalized.variant,
+          state.persist === true ? 0 : undefined,
+          SAVE_TOAST_KEY,
+        );
         return;
       }
 
-      showToast(message, defaultVariant, undefined, SAVE_TOAST_KEY);
+      showToast(message, defaultVariant, state.kind === 'saving' ? 0 : undefined, SAVE_TOAST_KEY);
     },
     [dismissWhere, locale, push, showToast],
   );

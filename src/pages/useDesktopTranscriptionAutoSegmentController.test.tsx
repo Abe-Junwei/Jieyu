@@ -117,7 +117,7 @@ it('sends the stored media basis in whole milliseconds and does not rewrite afte
   refresh.mockRejectedValueOnce(new Error('reload failed'));
   act(() => result.current.run());
   await waitFor(() =>
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/were saved|已保存/), 'error'),
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/were saved|已保存/), 'error', 0),
   );
   expect(run).toHaveBeenCalledWith(
     expect.objectContaining({ durationSec: 3.1 }),

@@ -110,6 +110,7 @@ export function useDesktopAssetAssociationController(
     showToast(
       t(locale, refreshed ? 'app.assets.associationSaved' : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
+      refreshed ? undefined : 0,
     );
   };
   const inspect = async (saved: AssociationAttempt) => {

@@ -55,7 +55,7 @@ export type OralBag = {
 
 export function oralControllerApi(ctx: {
   locale: Locale;
-  toast: { showToast: (message: string, tone: 'error' | 'info') => void };
+  toast: { showToast: (message: string, tone: 'error' | 'info', delay?: number) => void };
   takes: Record<string, { id: string | null; url: string }[]>;
   picked: Record<string, string>;
   setPicked: (
@@ -138,7 +138,7 @@ export function oralControllerApi(ctx: {
             setPicked((current) => ({ ...current, [save.pinned.key]: audioId }));
           }
           if (result.status === 'refresh') {
-            toast.showToast(t(locale, 'app.desktopTranscription.oralRefreshFailed'), 'error');
+            toast.showToast(t(locale, 'app.desktopTranscription.oralRefreshFailed'), 'error', 0);
           }
           if (bag.current.pendingSave?.id === save.id) remember(kept);
           setUi((current) => (current.save?.id === save.id ? { ...current, save: kept } : current));

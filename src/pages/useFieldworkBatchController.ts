@@ -186,7 +186,7 @@ export function useFieldworkBatchController(props: BatchProps) {
     showToast(
       t(locale, refreshed ? 'app.metadata.saved' : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
-      undefined,
+      refreshed ? undefined : 0,
       'asset-form-success',
     );
   }

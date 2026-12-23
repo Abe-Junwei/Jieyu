@@ -265,7 +265,9 @@ describe('edge actions delete selection', () => {
     });
     await actions.askDelete('u1');
     actions.confirmDelete();
-    await vi.waitFor(() => expect(run.notify).toHaveBeenCalledWith('deleteRefreshFailed'));
+    await vi.waitFor(() =>
+      expect(run.notify).toHaveBeenCalledWith('deleteRefreshFailed', 'error', true),
+    );
     expect(run.notify).not.toHaveBeenCalledWith('deleteFailed');
   });
 });
