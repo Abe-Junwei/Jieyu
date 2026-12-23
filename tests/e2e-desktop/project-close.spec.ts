@@ -281,7 +281,7 @@ if (
     });
 
 if (
-  process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED === '1' &&
+  !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
   process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
   projectInfoLayout
 )

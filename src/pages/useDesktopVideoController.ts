@@ -67,13 +67,14 @@ export function useDesktopVideoController(
       element.removeEventListener('error', error);
     };
   }, [element, url]);
-  const available = !!element && facts?.element === element && facts.video && fallback !== element;
+  const available =
+    !!element && (videoOnly || (facts?.element === element && facts.video)) && fallback !== element;
   return {
     videoOnly,
     enabled,
     element,
     available,
-    visible: (available || (videoOnly && !!element)) && hidden !== element,
+    visible: available && hidden !== element,
     failed: !!facts && facts.element === element && facts.failed,
     mediaElement: element && fallback !== element ? element : undefined,
     show: () => setHidden(undefined),

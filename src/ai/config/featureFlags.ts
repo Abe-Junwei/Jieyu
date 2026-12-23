@@ -180,7 +180,7 @@ export const featureFlags = {
   desktopVideoAnnotationEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? true,
   desktopWaveformPlaybackScrollV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED) ??
     true,

@@ -326,3 +326,26 @@ describe('featureFlags environment matrix', () => {
     expect(flags.sqliteStoragePortEnabled).toBe(true);
   });
 });
+
+describe('desktop project close and synchronized video', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ['', '', true, true],
+    ['0', '', false, true],
+    ['', 'false', true, false],
+    ['false', '0', false, false],
+  ] as const)('close %s and sync %s', async (close, sync, canClose, canSync) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_PROJECT_CLOSE_ENABLED: close,
+      VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: sync,
+      VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED: '',
+    });
+    expect(flags.desktopProjectCloseEnabled).toBe(canClose);
+    expect(flags.desktopVideoSyncV1Enabled).toBe(canSync);
+    expect(flags.desktopVideoAnnotationEnabled).toBe(false);
+  });
+});

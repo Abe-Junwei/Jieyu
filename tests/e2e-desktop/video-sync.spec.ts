@@ -12,6 +12,7 @@ import {
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
+  restoreStartupSession,
   desktopCall,
   expandContextPane,
 } from './project-flow.fixtures';
@@ -72,13 +73,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     let page = await app.firstWindow();
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await stubFolderDialog(app, project);
-      await rememberChosenSession(app);
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
-      let session = await chosenSessionId(app);
+      const openProject = async () => {
+        await stubFolderDialog(app, project);
+        await rememberChosenSession(app);
+        await page
+          .locator('main')
+          .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+          .click();
+        return chosenSessionId(app);
+      };
+      let session = await openProject();
       const manuscripts: { id: string; title: string; layerId: string }[] = [];
       for (const [index, file] of files.entries()) {
         await stubFolderDialog(app, file);
@@ -127,7 +131,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const panel = () => page.getByRole('region', { name: /^(Synchronized video|同步画面)$/ });
       const video = () => page.getByTestId('desktop-sync-video');
       const transport = () => page.getByTestId('desktop-video-transport');
-      const enabled = ['1', 'true'].includes(process.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED ?? '');
+      const enabled = !/^(0|false)$/i.test(
+        process.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED?.trim() ?? '',
+      );
       if (!enabled) {
         await expect(video()).toHaveCount(0);
         await expect(panel()).toHaveCount(0);
@@ -434,7 +440,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           (window as unknown as { oldVideo: HTMLVideoElement }).oldVideo.hasAttribute('src'),
         ),
       ).toBe(false);
-      await transport().locator('summary').click();
+      // Video dimensions can arrive before the new manuscript's transport is ready.
+      await expect(rate).toHaveAttribute('aria-disabled', 'false');
+      await rate.click();
       await transport().getByRole('menuitemradio', { name: '1.5×', exact: true }).click();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.5);
       await video().evaluate((v: HTMLVideoElement) => {
@@ -527,28 +535,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         layerId: manuscripts[0]!.layerId,
       });
       await app.close();
+      const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
       app = await launch(
         'video-sync-reopen',
-        profile,
+        dashboard ? profile : join(root, 'legacy-reopen'),
         { JIEYU_DESKTOP_FFMPEG_PATH: decoder },
         undefined,
         locale,
       );
       page = await app.firstWindow();
-      const restored = await page.evaluate(() =>
-        (
-          window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
-        ).jieyuDesktop.restoreStartupProject(),
-      );
-      if (!('sessionId' in restored) || !restored.sessionId) throw new Error('Restore failed');
-      session = restored.sessionId;
+      session = dashboard ? await restoreStartupSession(page) : await openProject();
       expect(
         await desktopCall(page, session, 'units.list', { layerId: manuscripts[0]!.layerId }),
       ).toEqual(units);
-      await page
-        .locator('.dashboard-item-title')
-        .filter({ hasText: /^Video test 0$/ })
-        .click();
+      if (dashboard) {
+        await page
+          .locator('.dashboard-item-title')
+          .filter({ hasText: /^Video test 0$/ })
+          .click();
+      } else {
+        await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+        await select(0);
+      }
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expect(panel()).toBeVisible();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
