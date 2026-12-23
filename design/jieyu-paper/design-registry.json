@@ -619,21 +619,29 @@
     {
       "scope": "desktop/project-material-filenames-and-folders",
       "status": "candidate",
-      "basis": "2026-12-23 按 ADR-0205 修订。30 场景四外观，路径行另有 11 态四外观。统计紧跟当前位置，右侧独立多选。详情、改名、移动与历史共用当前文件名。导入、建稿与核对沿用已采用的命名组件。见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 开头。",
-      "question": "整窗目录、资料改名与移动冲突处理是否采用？",
+      "basis": "2026-12-23 按 ADR-0205 修订。35 场景四外观，文件导航与直接选择按已确认方案 A。详情、改名、移动与历史共用当前文件名。导入、建稿与核对沿用已采用的命名组件。见 docs/execution/plans/desktop-fieldwork-bc-ui-2026-12-23.md 开头。",
+      "question": "资料改名与移动冲突整窗是否采用？",
       "resumeWhen": "用户审阅修订整窗后，按确认范围接入。命名预设既有采用决定保持不变。",
       "nodes": [
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:825910"},
-        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:906588"}
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:825910"}
+      ]
+    },
+    {
+      "scope": "desktop/project-material-navigation-selection",
+      "status": "current",
+      "basis": "2026-12-23 用户采用方案 A。路径导航、分组统计、列表汇总、悬停或聚焦勾选、更多菜单及批量栏。15 个状态四种外观，整窗 03–06 与 31–35 仅按此范围采用。生产实现和验收另计。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:3473890"}
       ]
     },
     {
       "scope": "desktop-fieldwork-identifiers-and-folders/appearance",
       "status": "deferred",
-      "basis": "仅供追溯的停用画板，原 20 态及三组局部均退出实施依据。保留画布和组件引用，未物理删除。按 ADR-0205 不再使用项目短码及材料发号。",
+      "basis": "仅供追溯的停用画板，原常驻多选路径行、20 态及三组局部均退出实施依据。保留画布和组件引用，未物理删除。按 ADR-0205 不再使用项目短码及材料发号。",
       "question": "旧稿仅供历史查证，是否保留由后续归档任务处理。",
       "resumeWhen": "只在明确授权清理并检查实例引用后处理，不恢复为实施依据。",
       "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:906588"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:859"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "432:131662"},
         {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:580"},
