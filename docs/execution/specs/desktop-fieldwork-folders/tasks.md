@@ -15,6 +15,9 @@ depends_on:
 
 ## 设计与开工
 
+- [ ] 交付时展示 c 无独立删除的限制，验证刚建空目录撤销、回收成员阻断、重开后的引导。批量回收与恢复仅属 d。
+- [ ] 键集游标覆盖同键、双向排序、跨分区、改名跨页、锚点消失和无关写入不跳首屏。
+
 - [x] 2026-12-23 用户确认产品与架构方向，见 [ADR-0202](../../../adr/0202-desktop-logical-folders.md)。
 
 - [x] 运行[联合隔离验证](../desktop-project-file-tree/design.md)与[交换探针](../../plans/desktop-fieldwork-bc-exchange-2026-12-23.md)，提交[局部界面候选](../../plans/desktop-fieldwork-bc-ui-2026-12-23.md)供评审。

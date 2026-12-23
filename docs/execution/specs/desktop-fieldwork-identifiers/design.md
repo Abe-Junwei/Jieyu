@@ -68,13 +68,29 @@ CREATE TABLE identifier_origins(
   asset_id TEXT REFERENCES project_assets(id) ON DELETE CASCADE,
   manuscript_id TEXT REFERENCES manuscripts(id) ON DELETE CASCADE,
   relation TEXT NOT NULL CHECK(relation IN ('derived','imported')),
-  source_project_id TEXT NOT NULL,
-  source_object_id TEXT NOT NULL,
+  source_project_id TEXT NOT NULL CHECK(length(trim(source_project_id))>0),
+  source_domain TEXT NOT NULL CHECK(source_domain IN ('asset','manuscript')),
+  source_object_id TEXT NOT NULL CHECK(length(trim(source_object_id))>0),
   source_number TEXT NOT NULL,
   CHECK((asset_id IS NULL)<>(manuscript_id IS NULL)),
-  UNIQUE(asset_id,relation,source_project_id,source_object_id),
-  UNIQUE(manuscript_id,relation,source_project_id,source_object_id)
+  UNIQUE(asset_id,relation,source_project_id,source_domain,source_object_id),
+  UNIQUE(manuscript_id,relation,source_project_id,source_domain,source_object_id)
 );
+CREATE TRIGGER identifier_doc_bound BEFORE INSERT ON manuscripts
+WHEN NOT EXISTS(SELECT 1 FROM identifier_counters WHERE kind='doc' AND high_water>=NEW.serial)
+BEGIN SELECT RAISE(ABORT,'doc serial exceeds counter'); END;
+CREATE TRIGGER identifier_asset_bound BEFORE INSERT ON project_assets
+WHEN NOT EXISTS(SELECT 1 FROM identifier_counters WHERE kind=NEW.number_kind AND high_water>=NEW.serial)
+BEGIN SELECT RAISE(ABORT,'asset serial exceeds counter'); END;
+CREATE TRIGGER identifier_origin_check BEFORE INSERT ON identifier_origins
+WHEN NOT EXISTS(SELECT 1 FROM project WHERE
+  (NEW.relation='derived' AND id=NEW.source_project_id AND NOT (
+    (NEW.source_domain='asset' AND NEW.asset_id IS NEW.source_object_id) OR
+    (NEW.source_domain='manuscript' AND NEW.manuscript_id IS NEW.source_object_id)
+  )) OR (NEW.relation='imported' AND id<>NEW.source_project_id))
+BEGIN SELECT RAISE(ABORT,'invalid identifier origin'); END;
+CREATE TRIGGER identifier_origin_fixed BEFORE UPDATE ON identifier_origins
+BEGIN SELECT RAISE(ABORT,'immutable identifier origin'); END;
 CREATE TRIGGER identifier_lock BEFORE UPDATE OF short_code ON project
 WHEN NEW.short_code<>OLD.short_code AND EXISTS(SELECT 1 FROM identifier_counters WHERE high_water>0)
 BEGIN SELECT RAISE(ABORT,'short code locked'); END;
@@ -93,7 +109,13 @@ WHEN NEW.serial<>OLD.serial OR NEW.number_kind<>OLD.number_kind
 BEGIN SELECT RAISE(ABORT,'asset number change'); END;
 ```
 
-五行齐全、计数不小于对应对象最大序号、来源格式合法等跨行断言由业务读回和整库校验承担。计数表首次建槽和空库恢复用普通 INSERT，重插已有类型由 identifier_counter_once 拒绝。DELETE 守卫在关闭递归触发器时不能防止替换。禁止 REPLACE、用普通创建接口接受序号、清库重插计数器或从可见行推算下一号。序号上限取 JS 最大安全整数。对来源逐条校验非空、无 NUL、合法项目与对象身份、规范完整编号，禁止本项目自指。来源快照没有指向原件的强外键，删除原件不反向删除派生对象。只保留直接来源的身份和编号，不复制原路径、人员及标题。
+两张对象表在 INSERT 前按实际类型检查上限。缺槽、错槽、越界均拒绝，允许恢复小于或等于上限的原号。发号先递增再插入，两者必须由同一事务提交。恢复通过 insertOrder 的 TRIGGER_DEPENDENCIES 明确声明两个对象依赖 identifier_counters、来源依赖 project 和宿主。延迟外键不会延迟触发器。整库还须校验五行齐全、含回收态的最大号和来源合法性。数值上界不能证明某个空号曾否使用，普通创建不得手填序号。计数表首次建槽和空库恢复用普通 INSERT，重插已有类型由 identifier_counter_once 拒绝。DELETE 守卫在关闭递归触发器时不能防止替换。禁止 REPLACE、用普通创建接口接受序号、清库重插计数器或从可见行推算下一号。序号上限取 JS 最大安全整数。对来源逐条校验非空、无 NUL、合法项目与对象身份、规范完整编号，校验 source_domain 与来源编号的类型一致（doc 对应 manuscript，其他对应 asset）。来源快照没有指向原件的强外键，删除原件不反向删除派生对象。只保留直接来源的身份和编号，不复制原路径、人员及标题。
+
+### 直接来源身份
+
+- derived 表示本项目内派生。例如从录音切出新片段，片段取得新编号，指向原录音。同项目合法，禁止同一项目、对象域和对象 ID 三者都相同的自引用。创建时从可信原件读取 ID 和规范编号，先复核权限与源修订。来源行不可原地改写。
+- imported 表示来自另一项目的新对象，保留来源项目、对象域、原 ID 和原编号。跨项目 ID 字符串相同不自动视为同一对象。项目 ID 相同的离线分叉需在 g 判定，当前不伪造 imported。跨项目导入后再派生，派生指向本地导入对象，不递归抄写上游。
+- 恢复时原件可能已清除或不在选稿范围，直接来源仍可作为快照。对同项目派生，核对当前短码、来源类型及计数上限，若原件仍在则精确比对其编号。不可仅凭快照反向查出未获授权内容。校验存在的本地派生链无环，缺失的源端停止追溯。普通选稿需确认来源可披露，视频省略。与原件的关联不使用级联外键。
 
 ## 4. 命令、回执和历史
 
@@ -105,7 +127,7 @@ BEGIN SELECT RAISE(ABORT,'asset number change'); END;
 | `project.updateShortCode({operationId,expectedMetadataRevision,shortCode})` | 复核项目身份、修订及五项均为零，条件更新并提升项目元数据修订，项目历史回放使用同一锁码校验。首号提交后旧修改不能回放改码。 |
 | `readNumberState(db)` | 返回 `{shortCode,locked}`，与项目快照同读。首号提交后刷新项目信息；其他窗口的旧编辑保存时必须重查锁。 |
 | `takeSerial(db,kind)` | 必须在调用方写事务内。校验五行后执行下列 SQL，缺行或耗尽中止。对象 INSERT 后按 ID 回读 `{id,kind,serial,number}`、来源与关联值，不允许返回预估号。 |
-| `readIdentifiers(db,targets)` | 只为当前允许查看的结果附加编号。列表分页批读，完整编号先解析并核对短码，再按 doc.serial 或 (number_kind,serial) 查询，保持目录及可见范围。不得以查号突破敏感原件过滤。 |
+| `readIdentifiers(db,targets)` | 只为当前允许查看的结果附加编号。列表分页批读，完整编号按 ASCII 大小写不敏感解析短码和类型，显示、复制、保存始终保留确认短码原样。校验正安全整数及至少四位的规范十进制表示。编号排序使用类型及数值 serial，末键为稳定 ID，9999 位于 10000 之前。查询先核对短码，再按 doc.serial 或 (number_kind,serial) 查询，保持目录及可见范围。不得以查号突破敏感原件过滤。 |
 
 ```sql
 UPDATE identifier_counters SET high_water=high_water+1

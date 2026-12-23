@@ -66,7 +66,7 @@ INSERT INTO manuscripts(serial,id,title_json,created_at,updated_at,folder_id,loc
 INSERT INTO manuscript_languages VALUES ('m','object','a',NULL,0),('m','working','b',NULL,0),('other','object','a',NULL,0),('other','working','b',NULL,0);
 INSERT INTO attachment_files VALUES ('file','${digest}','${attachment}',5,'image','image/jpeg','ready','t');
 INSERT INTO project_assets(serial,number_kind,id,file_id,display_name,created_at,updated_at,folder_id) VALUES(1,'img','privateasset','file','Private','2026-12-23T00:00:00.000Z','2026-12-23T00:00:00.000Z','private');
-INSERT INTO identifier_origins VALUES ('privateasset',NULL,'imported','source','o','zz_img_0001'),(NULL,'m','imported','source','x','zz_doc_0001');
+INSERT INTO identifier_origins VALUES ('privateasset',NULL,'imported','source','asset','o','zz_img_0001'),(NULL,'m','derived','p','manuscript','other','FN_doc_0002');
 `),
   )();
 }
@@ -81,7 +81,7 @@ function verify(root, name, t, scoped, origins) {
   const file = join(root, name + '.sqlite');
   const out = create(file);
   try {
-    insertProjectPayload(out, t);
+    insertProjectPayload(out, Object.fromEntries(Object.entries(t).reverse()));
   } finally {
     out.close();
   }
@@ -96,7 +96,7 @@ function verify(root, name, t, scoped, origins) {
     assert.equal(db.prepare('SELECT count(*) n FROM identifier_origins').get().n, origins);
     assert.deepEqual(
       db.prepare("SELECT source_number FROM identifier_origins WHERE manuscript_id='m'").get(),
-      origins ? { source_number: 'zz_doc_0001' } : undefined,
+      origins ? { source_number: 'FN_doc_0002' } : undefined,
     );
     assert.equal(db.prepare('SELECT short_code FROM project').get().short_code, 'FN');
     assert.deepEqual(
@@ -138,7 +138,9 @@ function probe(root, db) {
   assert.equal(video.identifier_origins.length, 0);
   const broken = create();
   try {
-    for (const t of [one, video]) {
+    assert.throws(() => insertProjectPayload(broken, video), /doc serial exceeds counter/);
+    assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
+    for (const t of [one, { ...video, identifier_counters: full.identifier_counters }]) {
       assert.throws(() => insertProjectPayload(broken, t), /references are invalid/);
       assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
     }
@@ -155,6 +157,33 @@ function probe(root, db) {
     for (const r of [...t.manuscripts, ...t.project_assets])
       Object.assign(r, { folder_id: null, location_revision: 1 });
   }
+  for (const [kind, error] of [
+    ['img', /asset serial exceeds counter/],
+    ['doc', /doc serial exceeds counter/],
+  ]) {
+    for (const missing of [false, true]) {
+      const bad = structuredClone(full);
+      if (missing)
+        bad.identifier_counters = bad.identifier_counters.filter((row) => row.kind !== kind);
+      else bad.identifier_counters.find((row) => row.kind === kind).high_water = 0;
+      const attempt = create();
+      try {
+        assert.throws(() => insertProjectPayload(attempt, bad), error);
+        for (const table of [
+          'project',
+          'identifier_counters',
+          'project_assets',
+          'manuscripts',
+          'identifier_origins',
+        ]) {
+          assert.equal(attempt.prepare('SELECT count(*) n FROM ' + table).get().n, 0);
+        }
+      } finally {
+        attempt.close();
+      }
+    }
+  }
+  console.log('Missing / low counters: 4 restore attempts rolled back');
   full.project_folders.reverse();
   verify(root, 'full-jyt', full, false, 2);
   verify(root, 'selected-jyt', one, true, 1);

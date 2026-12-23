@@ -204,6 +204,17 @@ def test(root):
         )
         with reject():
             d.execute("UPDATE project SET short_code='a_b'")
+        doc_sql = """INSERT INTO manuscripts(id,serial,title_json,created_at,updated_at)
+        VALUES('bad-doc',?,'{"und":"Out of range"}','t','t')"""
+        asset_sql = """INSERT INTO project_assets(id,serial,number_kind,file_id,display_name,created_at,updated_at)
+        VALUES('bad-asset',?,'img','file','probe','t','t')"""
+        for sql, msg in [(doc_sql, "doc"), (asset_sql, "asset")]:
+            try:
+                d.execute(sql, (1,))
+            except sqlite3.IntegrityError as e:
+                assert str(e) == msg + " serial exceeds counter"
+            else:
+                raise AssertionError("missing slot accepted")
         d.executemany(
             "INSERT INTO identifier_counters VALUES(?,0)",
             [(k,) for k in ("doc", "aud", "vid", "img", "res")],
@@ -263,6 +274,17 @@ def test(root):
             d.execute(
                 "INSERT INTO project_assets(id,number_kind,serial,file_id,display_name,created_at,updated_at) SELECT 'dup',number_kind,serial,file_id,display_name,created_at,updated_at FROM project_assets WHERE id='b'"
             )
+        for sql, n, msg in [(doc_sql, 7, "doc"), (asset_sql, 3, "asset")]:
+            try:
+                d.execute(sql, (n,))
+            except sqlite3.IntegrityError as e:
+                assert str(e) == msg + " serial exceeds counter"
+            else:
+                raise AssertionError("over-limit number accepted")
+        # The allocated doc counter must not cover an out-of-range image serial.
+        assert (
+            one(d, "SELECT high_water FROM identifier_counters WHERE kind='img'") == 2
+        )
         assert issue(d, "retired") == 7
         d.execute("DELETE FROM manuscripts WHERE id='retired'")
         assert issue(d, "next") == 8
@@ -284,7 +306,22 @@ def test(root):
         with reject(OverflowError):
             issue(d, "overflow", "res")
         d.execute(
-            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','other','src','P_img_0001')"
+            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','other','asset','src','P_img_0001')"
+        )
+        d.execute(
+            "INSERT INTO identifier_origins VALUES('b',NULL,'derived','p','asset','a','P_img_0001')"
+        )
+        for sql in [
+            "INSERT INTO identifier_origins VALUES('a',NULL,'derived','p','asset','a','P_img_0001')",
+            "INSERT INTO identifier_origins VALUES(NULL,'next','derived','p','manuscript','next','P_doc_0008')",
+            "INSERT INTO identifier_origins VALUES('a',NULL,'imported','p','asset','b','P_img_0002')",
+            "INSERT INTO identifier_origins VALUES('a',NULL,'derived','other','asset','x','Q_img_0001')",
+            "UPDATE identifier_origins SET source_object_id='b' WHERE asset_id='b'",
+        ]:
+            with reject():
+                d.execute(sql)
+        print(
+            "B missing/over-limit counters, derived/imported and self-reference guards OK"
         )
         print("B concurrent/retry, rollback, shared bytes, purge, replay, bounds OK")
         d.executemany(
@@ -384,6 +421,13 @@ def test(root):
             move(d, [("project_assets", "b", 1)], "y", op="place-b")
             assert (
                 one(d, "SELECT location_revision FROM project_assets WHERE id='b'") == 2
+            )
+            assert (
+                one(
+                    d,
+                    "SELECT source_object_id FROM identifier_origins WHERE asset_id='b'",
+                )
+                == "a"
             )
             assert issue(d, "limit") == 10000 and issue(d, "after") == 10001
             assert hashlib.sha256(payload.read_bytes()).hexdigest() == sha
