@@ -9,7 +9,7 @@
  * @param onEscape - Optional callback when Escape is pressed
  */
 
-import { useEffect, useCallback, useRef, type FocusEvent } from 'react';
+import { useEffect, useLayoutEffect, useCallback, useRef, type FocusEvent } from 'react';
 import { useLatest } from './useLatest';
 
 function focusDialogEntry(root: HTMLElement): void {
@@ -187,7 +187,8 @@ export function useFocusTrap(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  useEffect(() => {
+  // autoFocus runs during commit. Handle the first Escape before the browser can paint.
+  useLayoutEffect(() => {
     if (!active) return;
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
