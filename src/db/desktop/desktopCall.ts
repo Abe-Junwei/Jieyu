@@ -66,7 +66,7 @@ import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
-import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
+import { metadataLanguageRemovalUses, publicMetadata, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
 import { readHistorySummary, historyPath } from './historyJump';
 import {
@@ -83,6 +83,7 @@ import {
   interruptHistory,
   historyHoldsIds,
 } from './sessionHistory';
+import { previewManuscriptName } from './manuscriptNaming';
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
@@ -570,10 +571,20 @@ function registerWithHistory<
     },
   );
 }
-function rememberCreatedManuscript<T extends { id: string }>(ctx: ContractCtx, manuscript: T): T {
+function rememberCreatedManuscript<T extends { id: string }>(
+  ctx: ContractCtx,
+  manuscript: T,
+  guardName = false,
+): T {
   rememberHistoryFrame(
     ctx.sessionId,
-    { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, manuscript.id) },
+    {
+      kind: 'manuscriptCreate',
+      undo: {
+        ...captureManuscriptCreation(ctx.db, manuscript.id),
+        ...(guardName ? { guardName } : {}),
+      },
+    },
     [manuscriptScope(manuscript.id)],
   );
   return manuscript;
@@ -661,6 +672,12 @@ const operationHandlers = {
       reconnectProjectAsset(ctx.db, assetScope(ctx), input),
   },
   'naming.list': { run: (ctx: ContractCtx) => listNamingPresets(ctx.db) },
+  'naming.previewManuscript': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['naming.previewManuscript']['check']>,
+    ) => previewManuscriptName(ctx.db, input),
+  },
   'naming.previewFile': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.previewFile']['check']>) =>
       previewFileImport(ctx.db, assetScope(ctx), input),
@@ -757,7 +774,7 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.metadata.get']['check']>,
-    ) => readMetadata(ctx.db, 'manuscript', input.id),
+    ) => publicMetadata(readMetadata(ctx.db, 'manuscript', input.id)),
   },
   'manuscripts.metadata.update': {
     run: (ctx: ContractCtx, input: MetadataUpdate) =>
@@ -2747,7 +2764,12 @@ const operationHandlers = {
       createConfiguredManuscript(
         ctx.db,
         input,
-        (made) => rememberCreatedManuscript(ctx, made.manuscript),
+        (made) =>
+          rememberCreatedManuscript(
+            ctx,
+            made.manuscript,
+            !!input.naming && input.naming.mode !== 'prefilled',
+          ),
         ctx.folder,
       ),
   },

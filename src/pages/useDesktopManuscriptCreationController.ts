@@ -1,3 +1,4 @@
+import { useManuscriptName } from './useManuscriptName';
 import { featureFlags } from '../ai/config/featureFlags';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import type { CustomFieldDefinition } from '../app/desktopProjectReadPageAccess';
@@ -38,14 +39,19 @@ export function useDesktopManuscriptCreationController(
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [validationAttempt, setValidationAttempt] = useState(0);
-  const [name, setName] = useState(initialAsset?.asset.display_name.replace(/\.[^.]+$/, '') ?? '');
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [allowed, setAllowed] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [mode, setMode] = useState<'existing' | 'import' | 'none'>(
     initialAsset ? 'existing' : initialMode,
   );
-  const [source, setSource] = useState<AssetCatalogItem | null>(initialAsset ?? null);
+  const [source, selectSource] = useState<AssetCatalogItem | null>(initialAsset ?? null);
+  const naming = useManuscriptName(host, sessionId, source);
+  const { name } = naming;
+  const setSource = (item: AssetCatalogItem | null) => {
+    naming.onSourceChange();
+    selectSource(item);
+  };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
@@ -146,7 +152,7 @@ export function useDesktopManuscriptCreationController(
     };
   }, [busy, unknown, host]);
   const submit = async () => {
-    if (pending.current || unknown || failed) return;
+    if (pending.current || unknown || failed || naming.pending || naming.error) return;
     setErrorText(null);
     setValidationAttempt((value) => value + 1);
     if (
@@ -157,14 +163,17 @@ export function useDesktopManuscriptCreationController(
       !validDesktopFields(definitions, fieldValues)
     )
       return;
-    const input = manuscriptCreationInput(
-      name,
-      lists,
-      catalog,
-      fieldValues,
-      mode,
-      source?.asset.id ?? '',
-    );
+    const input = {
+      ...manuscriptCreationInput(
+        naming.validatedName,
+        lists,
+        catalog,
+        fieldValues,
+        mode,
+        source?.asset.id ?? '',
+      ),
+      ...(naming.intent ? { naming: naming.intent } : {}),
+    };
     const operationId = globalThis.crypto.randomUUID();
     attempt.current = { input, operationId };
     pending.current = true;
@@ -177,6 +186,7 @@ export function useDesktopManuscriptCreationController(
     } catch (error) {
       if (current()) {
         if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) setUnknown(true);
+        else if (naming.intent && String(error).includes('naming ')) naming.refresh(true);
         else setErrorText(manuscriptFailureText(locale, error));
       }
     } finally {
@@ -212,13 +222,13 @@ export function useDesktopManuscriptCreationController(
     }
   };
   return {
+    naming,
     errorText,
     validationAttempt,
     manuscriptDefinitions: definitions,
     fieldValues,
     setFieldValues,
     name,
-    setName,
     lists,
     setLists,
     allowed,

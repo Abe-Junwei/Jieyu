@@ -632,6 +632,12 @@ export const enUSDictionary = {
   'app.center.recentMore': 'Recent projects actions',
   'app.workspace.recycleBin': 'Recycle bin…',
 
+  'app.manuscript.naming.conflict': 'This file name is taken. Choose another transcript name.',
+  'app.manuscript.naming.invalid': 'Enter a valid transcript name of up to 200 characters.',
+  'app.manuscript.naming.failed':
+    'Could not check the transcript name. Retry or select the asset again.',
+  'app.manuscript.naming.changed':
+    'The name or source changed. Review it before creating the transcript.',
   'app.manuscript.name': 'Transcript name (required)',
   'app.manuscript.existing': 'Project assets',
   'app.manuscript.import': 'Import recording',
@@ -1226,7 +1232,7 @@ export const enUSDictionary = {
   'app.history.proofUnchanged':
     'The profile, original, evidence link and sensitivity label are unchanged.',
   'app.history.filenameConflict':
-    'This file name is taken. To import the file again, choose a different name.',
+    'This file name is taken. Rename the conflicting file, then redo the action.',
   'app.history.proofReferenced':
     'Another item uses the original. Resolve that reference before trying again. The profile, original, evidence link and sensitivity label are unchanged.',
   'app.history.stale': 'The content has changed. This step is unavailable.',

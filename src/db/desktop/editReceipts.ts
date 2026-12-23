@@ -3,6 +3,7 @@ import { resolveAssignedSpeaker } from './speakerAssign';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
+import { visibleMedia } from './mediaDisplayName';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -195,10 +196,31 @@ export function receiptContext(db: SqliteDatabase, kind: string, payload: Record
   return { projectId, digest: editDigest(kind, { projectId, request }) };
 }
 
-// The bridge must see exactly the original result, including on replay.
-// Only the host's cross-window inspection reads the content-bound identity.
-function replayResult(row: ReceiptRow) {
+// Preserve the committed edit, but never replay a historical source label.
+// A replacement source is not part of that edit, even if it shares the bytes.
+function replayResult(db: SqliteDatabase, row: ReceiptRow) {
   const value: unknown = JSON.parse(row.result_json);
+  if (
+    row.kind === 'manuscriptMetadata' &&
+    value !== null &&
+    typeof value === 'object' &&
+    'source' in value
+  ) {
+    const { id, source } = value as { id?: unknown; source?: { assetId?: unknown } | null };
+    const current =
+      typeof id === 'string' && typeof source?.assetId === 'string'
+        ? db
+            .prepare(
+              `SELECT a.id AS assetId, a.display_name AS displayName
+           FROM manuscripts m JOIN project_assets a ON a.id=m.asset_id
+           JOIN media ON media.id=a.media_id
+           WHERE m.id=? AND a.id=? AND m.deleted_at IS NULL AND a.deleted_at IS NULL AND ${visibleMedia}`,
+            )
+            .get(id, source.assetId)
+        : undefined;
+    return { ...value, source: current ?? null };
+  }
+  // Only the host's cross-window inspection reads the content-bound identity.
   if (
     (row.kind === 'assets.import' || row.kind === 'annotationImport') &&
     value !== null &&
@@ -235,7 +257,7 @@ export function withEditReceipt<T>(
     if (row !== undefined) {
       if (row.digest !== digest || row.project_id !== projectId)
         throw new Error('operation id conflict');
-      return replayResult(row) as T;
+      return replayResult(db, row) as T;
     }
     const importDigest = receipt.importDigest?.();
     const value = exec();
@@ -305,7 +327,7 @@ export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): E
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
   if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
-  const result = replayResult(row);
+  const result = replayResult(db, row);
   if (input.kind === 'layerConversion') {
     const layerId = (result as { layerId?: string })?.layerId;
     if (typeof layerId !== 'string') return { status: 'conflict' };

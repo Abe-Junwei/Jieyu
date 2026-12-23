@@ -129,7 +129,7 @@ jobs:
           VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
           VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED: '1'
           VITE_DESKTOP_ASSET_NAMING_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- naming-import.spec.ts naming-presets.spec.ts
+        run: npm run test:e2e:desktop-project -- naming-import.spec.ts naming-presets.spec.ts naming-manuscript.spec.ts
       - name: Project information workspace (read-only participants, simulated map services)
         env:
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'

@@ -45,6 +45,26 @@ function creation(f: ReturnType<typeof fixture>, params: object) {
   };
 }
 export const coverageScenarios = {
+  'manuscripts.createConfigured|named|desktop:call': (verify) => {
+    const f = fixture(),
+      roles = [{ languageId: 'synthetic-fixture-language', orthographyId: null }];
+    const asset = f.call<{ id: string; display_name: string }[]>('assets.list')[0]!;
+    const c = creation(f, {
+      mode: 'recording',
+      assetId: asset.id,
+      naming: { mode: 'manual', sourceName: asset.display_name },
+      objectLanguages: roles,
+      workingLanguages: roles,
+      newLanguages: [],
+      fieldValues: {},
+    });
+    const result = verify(c.effect) as { manuscript: Manuscript };
+    expect(result.manuscript.assetId).toBe(asset.id);
+    c.replay(
+      result.manuscript,
+      () => f.call<typeof result>('manuscripts.createConfigured', c.effect.input).manuscript,
+    );
+  },
   'manuscripts.createConfigured|roles|desktop:call': (verify) => {
     const f = fixture(),
       roles = [{ languageId: 'synthetic-fixture-language', orthographyId: null }];

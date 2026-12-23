@@ -168,6 +168,14 @@ export const coverageScenarios = {
     });
     expect(verify(readEffect(f))).toEqual([saved]);
   },
+  'naming.previewManuscript|source|desktop:call': (verify) => {
+    const f = fixture();
+    const asset = f.call<{ id: string; display_name: string }[]>('assets.list')[0]!;
+    expect(verify(readEffect(f, { assetId: asset.id }))).toEqual({
+      name: 'audio-03',
+      sourceName: asset.display_name,
+    });
+  },
   'naming.previewFile|single|desktop:call': async (verify) => {
     const f = fixture();
     const candidateId = await candidate(f);

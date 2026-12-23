@@ -577,6 +577,10 @@ export const zhCNDictionary = {
   'app.center.recentMore': '最近项目更多操作',
   'app.workspace.recycleBin': '回收站…',
 
+  'app.manuscript.naming.conflict': '已有同名文件，请更改转写稿名称。',
+  'app.manuscript.naming.invalid': '请输入有效的转写稿名称，最多 200 个字符。',
+  'app.manuscript.naming.failed': '无法核对转写稿名称，请重试或重新选择资料。',
+  'app.manuscript.naming.changed': '名称或来源资料已变更，请核对后再创建。',
   'app.manuscript.name': '转写稿名称（必填）',
   'app.manuscript.existing': '项目资料',
   'app.manuscript.import': '从本机导入',
@@ -1136,7 +1140,7 @@ export const zhCNDictionary = {
   'app.history.proofBlockTitle': '无法撤销此次保存',
   'app.history.proofInUse': '其他对象正在使用这份授权证明原件。请先处理新增引用，再重试撤销。',
   'app.history.proofUnchanged': '人物档案、原件、证明关联和敏感标记均未改变。',
-  'app.history.filenameConflict': '文件名已被占用，无法重做这次导入。可重新导入并选择其他文件名。',
+  'app.history.filenameConflict': '文件名已被占用。请先将同名文件改名，再重做。',
   'app.history.proofReferenced':
     '其他对象正在使用这份授权证明原件。请先处理新增引用，再重试撤销。 人物档案、原件、证明关联和敏感标记均未改变。',
   'app.history.stale': '内容已变化，无法执行这一步。',

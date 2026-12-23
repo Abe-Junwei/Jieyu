@@ -12,7 +12,7 @@ import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ModalPanel } from '../components/ui/ModalPanel';
-import { FormField } from '../components/ui/FormField';
+import { ManuscriptNameField } from './ManuscriptNameField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopManuscriptCreationController } from './useDesktopManuscriptCreationController';
 import { t, useLocale } from '../i18n';
@@ -48,7 +48,9 @@ export function DesktopManuscriptCreationDialog({
   );
   const assets = useDesktopAssetImportPicker(host, sessionId, model.setSource);
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const missingName = model.validationAttempt > 0 && !model.name.trim();
+  const naming = model.naming;
+  const missingName = !naming.pending && model.validationAttempt > 0 && !model.name.trim();
+  const nameProblem = naming.error ?? (missingName ? t(locale, 'app.metadata.nameRequired') : null);
   const missingSource = model.validationAttempt > 0 && model.mode !== 'none' && !model.source;
   const sourceProps = {
     'aria-invalid': missingSource,
@@ -89,7 +91,9 @@ export function DesktopManuscriptCreationDialog({
             </PanelButton>
             <PanelButton
               variant="primary"
-              disabled={model.busy || model.failed}
+              disabled={
+                model.busy || model.failed || (!model.unknown && (naming.pending || !!nameProblem))
+              }
               onClick={() => void (model.unknown ? model.check() : model.submit())}
             >
               {t(locale, model.unknown ? 'app.metadata.check' : 'app.manuscript.create')}
@@ -115,25 +119,7 @@ export function DesktopManuscriptCreationDialog({
           <p role="status">{t(locale, 'app.workspace.loading')}</p>
         ) : (
           <>
-            <FormField
-              label={t(locale, 'app.manuscript.name')}
-              htmlFor="manuscript-name"
-              error={
-                missingName ? (
-                  <span id="manuscript-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
-                ) : undefined
-              }
-            >
-              <input
-                aria-invalid={missingName}
-                aria-describedby={missingName ? 'manuscript-name-error' : undefined}
-                id="manuscript-name"
-                autoFocus
-                value={model.name}
-                disabled={disabled}
-                onChange={(event) => model.setName(event.target.value)}
-              />
-            </FormField>
+            <ManuscriptNameField {...{ naming, disabled, nameProblem }} />
             <fieldset className="manuscript-recording">
               <legend>{t(locale, 'app.material.sourceLabel')}</legend>
               <div>
@@ -162,7 +148,7 @@ export function DesktopManuscriptCreationDialog({
                     setPicking(true);
                   }}
                 >
-                  {model.source?.asset.display_name ?? t(locale, 'app.material.choose')}
+                  {naming.sourceName ?? t(locale, 'app.material.choose')}
                 </PanelButton>
               )}
               {model.mode === 'import' && (
@@ -171,7 +157,7 @@ export function DesktopManuscriptCreationDialog({
                   disabled={disabled || !host.chooseProjectAsset}
                   onClick={() => void assets.choose()}
                 >
-                  {model.source?.asset.display_name ?? t(locale, 'app.assets.import')}
+                  {naming.sourceName ?? t(locale, 'app.assets.import')}
                 </PanelButton>
               )}
               {model.mode === 'import' && assets.chooseFailed ? (

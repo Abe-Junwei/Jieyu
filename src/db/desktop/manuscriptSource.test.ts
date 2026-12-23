@@ -1,5 +1,11 @@
 import { searchReferenceCandidates } from './customFieldReferences';
 import { getMedia, listActiveMedia } from './media';
+import type { MetadataSnapshot } from './metadataSnapshot';
+import { desktopMediaPlayUrl } from './mediaUrl';
+import {
+  bindDesktopMediaSession,
+  resetDesktopMediaGrants,
+} from '../../desktop/skeleton/desktopMediaGrant';
 import { readProjectOverview } from './projectOverview';
 import * as assetFiles from './projectAssetFiles';
 import { prepareAssetCandidate } from './projectAssetCandidates';
@@ -32,6 +38,7 @@ import { openProject } from './openProject';
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();
+  resetDesktopMediaGrants();
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 const directory = () => {
@@ -96,8 +103,12 @@ it('reads the selected current filename per manuscript and protects media aliase
       patch: { displayName },
     });
   };
+  bindDesktopMediaSession(f.sessionId);
+  const playback = () => desktopMediaPlayUrl(f.sessionId, f.a.mediaId, true, first.id);
+  const originalUrl = playback();
   patch(f.a.assetId, 'a.wav');
   patch(f.second, 'b.wav');
+  expect(playback()).toEqual(originalUrl);
   resetDesktopSessions();
   const { sessionId } = openDesktopSession(f.folder, [f.folder]);
   const db = requireDesktopSession(sessionId).db;
@@ -111,6 +122,10 @@ it('reads the selected current filename per manuscript and protects media aliase
   expect(overview.manuscripts.find((row) => row.id === second.id)?.recording?.filename).toBe(
     'b.wav',
   );
+  const source = (id: string) =>
+    (call(sessionId, 'manuscripts.metadata.get', { id }) as MetadataSnapshot).source;
+  expect(source(first.id)).toEqual({ assetId: f.a.assetId, displayName: 'a.wav' });
+  expect(source(second.id)).toEqual({ assetId: f.second, displayName: 'b.wav' });
   const media = () => listActiveMedia(db).find((row) => row.id === f.a.mediaId);
   const search = (query: string) =>
     searchReferenceCandidates(db, ['media'], { query, offset: 0 }).entries;
@@ -141,6 +156,10 @@ it('reads the selected current filename per manuscript and protects media aliase
   expect(search('b.wav')).toEqual([]);
   expect(search('a.wav')).toEqual([]);
   expect(read().manuscripts.map((m) => m.recording?.filename)).toEqual([null, null]);
+  expect(source(first.id)).toBeNull();
+  expect(source(second.id)).toBeNull();
+  expect(getManuscript(db, first.id)?.assetId).toBe(f.a.assetId);
+  expect(getManuscript(db, second.id)?.assetId).toBe(f.second);
 });
 
 it('keeps two selected asset identities through creation receipts, process-equivalent reopen, selected and full packages', () => {

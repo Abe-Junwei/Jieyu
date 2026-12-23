@@ -60,6 +60,7 @@ import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
+import type { ManuscriptPreviewInput, previewManuscriptName } from './manuscriptNaming';
 import type { NamingPreset, PresetEdit } from './namingPresets';
 import type {
   previewPresetImport,
@@ -563,6 +564,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'title',
     'mode',
     'assetId',
+    'naming',
     'layerName',
     'layerLanguages',
     'defaultLanguageId',
@@ -584,6 +586,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
       ? { operationId: configuredId(input.operationId, 'operationId') }
       : {}),
     title: creationTitle(input.title),
+    ...('naming' in input ? { naming: inputChecks.checkManuscriptNaming(input.naming) } : {}),
     mode: input.mode as ConfiguredManuscriptInput['mode'],
     assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
   };
@@ -3064,6 +3067,11 @@ export const desktopOperations = {
     },
     'none',
   ),
+  'naming.previewManuscript': spec<
+    'read',
+    ManuscriptPreviewInput,
+    ReturnType<typeof previewManuscriptName>
+  >('read', inputChecks.checkManuscriptPreview, 'none'),
   'naming.previewFile': spec<'read', FilePreviewInput, ReturnType<typeof previewFileImport>>(
     'read',
     inputChecks.checkFilePreview,

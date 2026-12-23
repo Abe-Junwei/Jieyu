@@ -1,6 +1,7 @@
 export { checkBatchInput, checkBatchSelection } from './fieldworkBatchInput';
 import type { PresetEdit } from './namingPresets';
 import { normalizePrefix, normalizePresetName } from './namingRules';
+import type { ManuscriptNaming, ManuscriptPreviewInput } from './manuscriptNaming';
 import type { PresetPreviewInput, FilePreviewInput } from './namingPresetImport';
 import { checkMaterialEdit } from './materialInput';
 export { checkMaterialEdit };
@@ -353,6 +354,21 @@ export function checkPresetPreview(raw: Record<string, unknown>): PresetPreviewI
 function manualStem(stem: unknown) {
   if (typeof stem !== 'string' || stem.length > 2000) throw Error('naming filename invalid');
   return stem;
+}
+export function checkManuscriptPreview(raw: Record<string, unknown>): ManuscriptPreviewInput {
+  assetKeys(raw, ['assetId', 'name']);
+  const assetId = raw.assetId === null ? null : assetString(raw.assetId);
+  return 'name' in raw ? { assetId, name: manualStem(raw.name) } : { assetId };
+}
+export function checkManuscriptNaming(value: unknown): ManuscriptNaming {
+  const raw = assetObject(value);
+  assetKeys(raw, ['mode', 'sourceName']);
+  if (raw.mode !== 'manual' && raw.mode !== 'suggested' && raw.mode !== 'prefilled')
+    throw Error('naming mode invalid');
+  return {
+    mode: raw.mode,
+    sourceName: raw.sourceName === null ? null : assetString(raw.sourceName),
+  };
 }
 export function checkFilePreview(raw: Record<string, unknown>): FilePreviewInput {
   assetKeys(raw, ['candidateId', 'stem']);

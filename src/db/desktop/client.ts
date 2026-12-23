@@ -23,6 +23,7 @@ import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { PresetChange } from './namingPresets';
+import type { ManuscriptPreviewInput } from './manuscriptNaming';
 import type { PresetPreviewInput, FilePreviewInput } from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { HistoryDropRequest } from './historyCommands';
@@ -431,7 +432,11 @@ export function createDesktopClient(
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
       if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
       // A rejected name requires fresh user confirmation, even if it becomes free now.
-      if (method === 'assets.import' && payload.naming !== undefined) throw error;
+      if (
+        (method === 'assets.import' || method === 'manuscripts.createConfigured') &&
+        payload.naming !== undefined
+      )
+        throw error;
       if (
         (method === 'speakers.assign' || method === 'speakers.clear') &&
         error instanceof Error &&
@@ -561,6 +566,8 @@ export function createDesktopClient(
       operationId?: string,
     ) => receipted(sessionId, 'assets.reconnect', { ...input }, operationId),
     listNamingPresets: (sessionId: string) => once(sessionId, 'naming.list', {}),
+    previewManuscriptName: (sessionId: string, input: ManuscriptPreviewInput) =>
+      once(sessionId, 'naming.previewManuscript', input),
     previewFileImport: (sessionId: string, input: FilePreviewInput) =>
       once(sessionId, 'naming.previewFile', input),
     previewPresetImport: (sessionId: string, input: PresetPreviewInput) =>

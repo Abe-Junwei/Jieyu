@@ -6,6 +6,7 @@ import {
   restoreImportedPeople,
   markRetracted,
 } from './annotationImportHistory';
+import { assertPresetNameFree } from './namingPresetImport';
 import { editDigest } from './editReceipts';
 import { deleteManuscript, restoreManuscript } from './manuscripts';
 
@@ -15,6 +16,7 @@ export interface ManuscriptCreationUndo {
   fingerprint: string;
   lifecycleGeneration: number;
   imported?: boolean;
+  guardName?: boolean;
   people?: { sessionId: string; entries: ReturnType<typeof captureImportedPeople> };
   retractedFingerprint?: string;
   mediaStamp?: { id: string; original: string; expected: string };
@@ -164,6 +166,8 @@ export function replayManuscriptCreation(
     (forward ? current.row.deleted_at === null : current.row.deleted_at !== null)
   )
     throw new Error('manuscript creation undo is stale');
+  if (forward && undo.guardName === true)
+    assertPresetNameFree(db, JSON.parse(String(current.row.title_json)).und);
   if (undo.imported === true && !forward) checkImportedReferences(db, undo.manuscriptId);
   if (undo.people) {
     if (forward) markRetracted(db, undo.manuscriptId, 0);

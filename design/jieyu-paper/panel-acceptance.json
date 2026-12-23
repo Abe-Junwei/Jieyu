@@ -936,18 +936,18 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-22T14:52:43.222Z",
+    "capturedAt": "2026-12-23T16:23:34.441Z",
     "light": {
-      "image": "823af03d883486ac",
+      "image": "0f2d6d1382152c95",
       "focused": 1
     },
     "dark": {
-      "image": "7282696b3950119e",
+      "image": "35c6b2d9af75856c",
       "focused": 1
     },
     "files": {
       "src/pages/DesktopTranscriptionWaveBand.tsx": "1ec5166614dcdedb",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1c88c545a3383c32"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "481ceea06be1e81b"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"
@@ -2130,7 +2130,6 @@
       "focused": 6
     },
     "files": {
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "84b0459ff04888b6",
       "src/components/desktop/useLanguageFilter.tsx": "c3907e2ac06c75db"
     },
     "keyboard": "核对文稿创建的复选框和底部操作焦点。",
@@ -3254,18 +3253,18 @@
     "error": "首次打开的导出范围与主操作已验；导出失败未单独截图"
   },
   {
-    "capturedAt": "2026-12-15T01:59:30.995Z",
+    "capturedAt": "2026-12-23T16:29:24.125Z",
     "scope": "video-proxy-confirm",
     "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
     "files": {
-      "src/pages/DesktopVideoProxyControls.tsx": "edca1f062e38108f"
+      "src/pages/DesktopVideoProxyControls.tsx": "b7c8de723eb55744"
     },
     "light": {
-      "image": "5904109d72520126",
+      "image": "02a56114cc295e9f",
       "focused": 2
     },
     "dark": {
-      "image": "69063d3ef9ef63de",
+      "image": "58ef26eaae70f5fe",
       "focused": 2
     },
     "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
@@ -3343,6 +3342,45 @@
           "focused": 1
         },
         "result": "检查键盘调整与分隔条内框。"
+      },
+      {
+        "scope": "video-proxy-qing",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.120Z",
+        "light": {
+          "image": "106d75942ddcf428",
+          "focused": 2
+        },
+        "dark": {
+          "image": "b1eb4b4d186319e8",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "video-proxy-remove",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.116Z",
+        "light": {
+          "image": "1e4289e3b55677e3",
+          "focused": 3
+        },
+        "dark": {
+          "image": "79267c00b8075d6c",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "video-proxy-remove-qing",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.111Z",
+        "light": {
+          "image": "0f0e86a622889c66",
+          "focused": 3
+        },
+        "dark": {
+          "image": "ac59cb7d95b3b687",
+          "focused": 3
+        }
       }
     ]
   },
@@ -11817,5 +11855,57 @@
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
     "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。"
+  },
+  {
+    "scope": "manuscript-naming-qing",
+    "spec": "tests/e2e-desktop/naming-manuscript.spec.ts",
+    "capturedAt": "2026-12-23T16:29:24.075Z",
+    "light": {
+      "image": "3810df209265832f",
+      "focused": 7
+    },
+    "dark": {
+      "image": "49002e0dfb9d5354",
+      "focused": 7
+    },
+    "files": {
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "22df9e19cd6eee54",
+      "src/pages/ManuscriptNameField.tsx": "81ce7573cf657a4d"
+    },
+    "related": [
+      {
+        "scope": "manuscript-naming-ink",
+        "spec": "tests/e2e-desktop/naming-manuscript.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.075Z",
+        "light": {
+          "image": "dc735ca0dcc3bfd9",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b0f2b8438ca1ef42",
+          "focused": 7
+        }
+      }
+    ],
+    "keyboard": "新建转写稿自动聚焦名称，键盘退出嵌入导入后的建稿表单。检查青绿与墨色明暗两套焦点、标题和页脚。",
+    "error": "同源再次建稿，提交前资料改名必须重新确认。输入同名显示错误并禁用创建，切换媒体保留手填内容。"
+  },
+  {
+    "scope": "material-source-change",
+    "spec": "tests/e2e-desktop/material-source-change.spec.ts",
+    "capturedAt": "2026-12-23T16:23:34.433Z",
+    "light": {
+      "image": "a0f88632f62b50ca",
+      "focused": 11
+    },
+    "dark": {
+      "image": "3107d991eab7c2b2",
+      "focused": 11
+    },
+    "files": {
+      "src/pages/useDesktopRecordingAttach.tsx": "7162cb7eefab4b96"
+    },
+    "keyboard": "回车进入更换录音，Escape 关闭后焦点回到来源按钮。",
+    "error": "校验重新关联错误文件、更换来源、撤销重做及重开后的当前资料名称。"
   }
 ]

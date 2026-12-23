@@ -172,7 +172,10 @@
       "manuscripts.completeSourceAlignment|offset|desktop:call"
     ],
     "manuscripts.create": ["manuscripts.create|media|desktop:call"],
-    "manuscripts.createConfigured": ["manuscripts.createConfigured|roles|desktop:call"],
+    "manuscripts.createConfigured": [
+      "manuscripts.createConfigured|roles|desktop:call",
+      "manuscripts.createConfigured|named|desktop:call"
+    ],
     "manuscripts.createText": ["manuscripts.createText|empty|desktop:call"],
     "manuscripts.delete": ["manuscripts.delete|retained|desktop:call"],
     "manuscripts.detachMedia": ["manuscripts.detachMedia|timed|desktop:call"],
@@ -349,7 +352,8 @@
       "naming.edit|update|desktop:call",
       "naming.edit|delete|desktop:call"
     ],
-    "naming.previewFile": ["naming.previewFile|single|desktop:call"]
+    "naming.previewFile": ["naming.previewFile|single|desktop:call"],
+    "naming.previewManuscript": ["naming.previewManuscript|source|desktop:call"]
   },
   "cases": {
     "layers.convert|shared|desktop:call": {
@@ -3174,6 +3178,24 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.naming.ts"
+    },
+    "naming.previewManuscript|source|desktop:call": {
+      "method": "naming.previewManuscript",
+      "branch": "source",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewManuscript.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.naming.ts"
+    },
+    "manuscripts.createConfigured|named|desktop:call": {
+      "method": "manuscripts.createConfigured",
+      "branch": "named",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.createConfigured.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.creations.ts"
     }
   },
   "writerCases": {
@@ -4312,7 +4334,22 @@
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call"]
     },
-    "src/db/desktop/metadataSnapshot.ts#readMetadata.row|sql:prepare:544927dbdf2e": {
+    "src/db/desktop/editReceipts.ts#replayResult.current|sql:prepare:d33bdbe7b360": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|title|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.metadata.get.run|domain-call:publicMetadata": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.get|switch|desktop:call"]
+    },
+    "src/db/desktop/projectMetadata.ts#updateMetadata.snapshot|domain-call:publicMetadata": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|membership|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call"
+      ]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.row|sql:prepare:1981bc38050e": {
       "count": 1,
       "cases": [
         "project.metadata.update|membership|desktop:call",
@@ -10843,6 +10880,59 @@
     "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewFile.run|domain-call:previewFileImport": {
       "count": 1,
       "cases": ["naming.previewFile|single|desktop:call"]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName.source|domain-call:manuscriptSource": {
+      "count": 1,
+      "cases": [
+        "naming.previewManuscript|source|desktop:call",
+        "manuscripts.createConfigured|named|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName.sourceName|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": [
+        "naming.previewManuscript|source|desktop:call",
+        "manuscripts.createConfigured|named|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName|domain-call:assertFileStem": {
+      "count": 2,
+      "cases": [
+        "naming.previewManuscript|source|desktop:call",
+        "manuscripts.createConfigured|named|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName|domain-call:assertPresetNameFree": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|named|desktop:call"]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName.occupied|domain-call:occupiedNames": {
+      "count": 1,
+      "cases": ["naming.previewManuscript|source|desktop:call"]
+    },
+    "src/db/desktop/manuscriptNaming.ts#previewManuscriptName|domain-call:namingKey": {
+      "count": 1,
+      "cases": ["naming.previewManuscript|source|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewManuscript.run|domain-call:previewManuscriptName": {
+      "count": 1,
+      "cases": ["naming.previewManuscript|source|desktop:call"]
+    },
+    "src/db/desktop/manuscriptCreationHistory.ts#replayManuscriptCreation|domain-call:assertPresetNameFree": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|named|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredManuscript|domain-call:assertManuscriptName": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|named|desktop:call"]
+    },
+    "src/db/desktop/manuscriptNaming.ts#assertManuscriptName|domain-call:manuscriptSource": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|named|desktop:call"]
+    },
+    "src/db/desktop/manuscriptNaming.ts#assertManuscriptName|domain-call:readAssetSensitivity": {
+      "count": 1,
+      "cases": ["manuscripts.createConfigured|named|desktop:call"]
     }
   },
   "decisions": [
@@ -11567,7 +11657,7 @@
     "manuscripts.detachMediaPreview": "DR previewDetachMedia",
     "manuscripts.list": "DR listManuscripts",
     "manuscripts.listDeleted": "DR listDeletedManuscripts",
-    "manuscripts.metadata.get": "AR readMetadata",
+    "manuscripts.metadata.get": "AR publicMetadata readMetadata",
     "manuscripts.metadata.update": "AU updateMetadata",
     "manuscripts.previewDelete": "DR previewManuscriptDelete",
     "manuscripts.previewSourceAlignmentCompletion": "DR previewSourceAlignmentCompletion",
@@ -11703,7 +11793,8 @@
     "naming.list": "BR listNamingPresets",
     "naming.preview": "BR previewPresetImport assetScope",
     "naming.edit": "BU editNamingPreset",
-    "naming.previewFile": "BR previewFileImport assetScope"
+    "naming.previewFile": "BR previewFileImport assetScope",
+    "naming.previewManuscript": "BR previewManuscriptName"
   },
   "coordinated": {
     "assets.purge": "purgeProjectAsset：意图与最终确认分事务，独占送废纸篓／共享保留／失败／未知；回执重入与切会话",

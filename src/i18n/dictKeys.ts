@@ -564,6 +564,10 @@ export const DICT_KEYS = [
   'app.center.recentMore',
   'app.workspace.recycleBin',
 
+  'app.manuscript.naming.conflict',
+  'app.manuscript.naming.invalid',
+  'app.manuscript.naming.failed',
+  'app.manuscript.naming.changed',
   'app.manuscript.name',
   'app.manuscript.existing',
   'app.manuscript.import',

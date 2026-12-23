@@ -291,6 +291,59 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(await desktopCall(reopened, session, 'naming.list', {})).toMatchObject([
         { nextNumber: 46, usedHigh: 45 },
       ]);
+      // An occupied last name is recoverable by description. A consumed
+      // number is not, even when the next candidate is entirely different.
+      const appendix = rows.find((row) => row.display_name === 'Appendix.txt')!;
+      await desktopCall(reopened, session, 'assets.patch', {
+        assetId: appendix.id,
+        assetExpectedRevision: appendix.metadata_revision,
+        assetExpectedGeneration: appendix.lifecycle_generation,
+        operationId: 'occupy-last',
+        patch: { displayName: 'LAST999999999.txt' },
+      });
+      await desktopCall(reopened, session, 'naming.edit', {
+        action: 'create',
+        operationId: 'last-preset',
+        name: 'Final',
+        prefix: 'last',
+        nextNumber: 999999999,
+      });
+      const last = join(root, 'last.txt');
+      writeFileSync(last, 'last synthetic');
+      await stubFolderDialog(app, last);
+      const importButton = label('Import asset', '导入资料');
+      await reopened.getByRole('button', { name: importButton, exact: true }).click();
+      const dialog = reopened.getByRole('dialog', {
+        name: label('Import project asset', '导入项目资料'),
+      });
+      const save = dialog.getByRole('button', { name: importButton, exact: true });
+      const menu = dialog.getByRole('button', { name: /File name preset|文件名预设/ });
+      await menu.click();
+      await reopened.getByRole('menuitemradio', { name: /Final/ }).click();
+      const alert = dialog.locator('#import-name-error');
+      await expect(alert).toContainText(label('last number is taken', '末号已被占用'));
+      await expect(save).toBeDisabled();
+      await dialog.locator('#import-naming-description').fill('New');
+      await expect(dialog.locator('#import-file-name')).toHaveText('last999999999_new.txt');
+      await dialog.getByRole('checkbox', { name: /Keep using|继续使用此预设/ }).check();
+      await save.click();
+      const after = join(root, 'after.txt');
+      writeFileSync(after, 'after synthetic');
+      await stubFolderDialog(app, after);
+      await reopened.getByRole('button', { name: label('Import next file', '导入下一份') }).click();
+      await expect(alert).toContainText(label('No numbers left', '序号已用完'));
+      await expect(save).toBeDisabled();
+      await menu.click();
+      await reopened
+        .getByRole('menuitemradio', { name: label('Use original name', '沿用原名') })
+        .click();
+      await expect(dialog.locator('#import-file-name')).toHaveValue('after');
+      await expect(save).toBeEnabled();
+      await dialog.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
+      await reopened
+        .getByRole('button', { name: /Discard|丢弃修改/ })
+        .first()
+        .click();
     } catch (error) {
       await app
         .firstWindow()

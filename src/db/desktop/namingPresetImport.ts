@@ -28,7 +28,7 @@ export interface PresetImportIntent {
 
 // Until directory membership lands, the project root is the only target.
 // Compare complete names (including the suffix). SQLite NOCASE is ASCII only.
-function occupiedNames(db: Db) {
+export function occupiedNames(db: Db) {
   const result = new Set<string>();
   const rows = db
     .prepare(
@@ -54,6 +54,17 @@ function fileExtension(filename: string) {
   return extension;
 }
 
+export function assertFileStem(stem: string) {
+  if (
+    stem === '' ||
+    stem.trim() !== stem ||
+    /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem) ||
+    /[\\/:*?"<>|\p{Cc}\p{Cs}]|\.$/u.test(stem) ||
+    [...stem].length > 200
+  )
+    throw Error('naming filename invalid');
+}
+
 export function previewFileImport(
   db: Db,
   scope: AssetScope,
@@ -64,14 +75,8 @@ export function previewFileImport(
   const stem = (input.stem ?? filename.slice(0, filename.length - extension.length)).normalize(
     'NFC',
   );
-  if (
-    stem === '' ||
-    stem.trim() !== stem ||
-    /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem) ||
-    /[\\/:*?"<>|\p{Cc}\p{Cs}]|\.$/u.test(stem) ||
-    (extension !== '' && namingKey(stem).endsWith(namingKey(extension))) ||
-    [...stem].length > 200
-  )
+  assertFileStem(stem);
+  if (extension !== '' && namingKey(stem).endsWith(namingKey(extension)))
     throw Error('naming filename invalid');
 
   const occupied = occupiedNames(db);
