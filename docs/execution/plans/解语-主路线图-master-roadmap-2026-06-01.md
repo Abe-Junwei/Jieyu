@@ -89,7 +89,7 @@ CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs
 
 #### 1d-6 依赖与设计成熟度
 
-**2026-12-23 b／c 方向确认，实施待批。** [P0 证据](../specs/desktop-project-file-tree/design.md)、[编号提案](../specs/desktop-fieldwork-identifiers/design.md)、[目录提案](../specs/desktop-fieldwork-folders/design.md)、[交换与备份](desktop-fieldwork-bc-exchange-2026-12-23.md)、[界面候选](desktop-fieldwork-bc-ui-2026-12-23.md)。在开发格式 53 基线上验证候选约束与载荷投影。两片仍可独立交付，[ADR-0201](../../adr/0201-desktop-readable-numbers.md) 和 [ADR-0202](../../adr/0202-desktop-logical-folders.md) 已接受。[对标与增量验证](desktop-bc-practices-2026-12-23.md)不授权生产实施或格式登记。
+**2026-12-23 b 已启动，c 仅设计。** [P0 证据](../specs/desktop-project-file-tree/design.md)、[编号提案](../specs/desktop-fieldwork-identifiers/design.md)、[目录提案](../specs/desktop-fieldwork-folders/design.md)、[交换与备份](desktop-fieldwork-bc-exchange-2026-12-23.md)、[界面候选](desktop-fieldwork-bc-ui-2026-12-23.md)。在开发格式 53 基线上验证候选约束与载荷投影。两片仍可独立交付，[ADR-0201](../../adr/0201-desktop-readable-numbers.md) 和 [ADR-0202](../../adr/0202-desktop-logical-folders.md) 已接受。[对标与增量验证](desktop-bc-practices-2026-12-23.md)后已修订计数器和来源约束，获准启动[编号首批实施](../specs/desktop-fieldwork-identifiers/tasks.md)，未登记新格式。
 
 **2026-12-21 三批本地收尾。** a2a／f2a、a2b／f2b 已完成八项修复与定向联合复验。见[模型读写、历史和恢复](../specs/desktop-fieldwork-metadata-model/design.md#三批联合复核2026-12-21)和[面板与精稿](../specs/desktop-fieldwork-metadata-panels/tasks.md#联合收尾)。单稿裁剪为 JYT，JYM 验整库交换和备份。[本机补验](../specs/desktop-fieldwork-metadata-panels/design.md#三批本机补验)通过指标与地点、同名方案、系统输入法选词和失效桥回放保护。VoiceOver 按用户选择保留，系统候选窗外观未单验。发布前用同一干净候选复验包内驱动、完整 M1／M2／M8、签名与平台、断网音视频和真实地图服务。未开放新开关、未冻结 50／51、a2c／f2c 后续仅完成前置核查。
 

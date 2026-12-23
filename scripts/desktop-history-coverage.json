@@ -8025,6 +8025,66 @@
       "count": 1,
       "cases": ["manuscripts.beginSourceAlignment|timed|desktop:call"]
     },
+    "src/db/desktop/projectIdentifiers.ts#reserveMaterialNumber.serial|sql:prepare:616dc0daabea": {
+      "count": 1,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call",
+        "manuscripts.create|media|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write.allocation|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call",
+        "manuscripts.create|media|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write.allocation|domain-call:reserveMaterialNumber": {
+      "count": 1,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call",
+        "manuscripts.create|media|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write|commit:run": {
+      "count": 2,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call",
+        "manuscripts.create|media|desktop:call"
+      ]
+    },
+    "src/db/desktop/manuscripts.ts#createManuscript.write|sql:prepare:bb45f1f2e20c": {
+      "count": 1,
+      "cases": [
+        "manuscripts.createConfigured|roles|desktop:call",
+        "manuscripts.createText|empty|desktop:call",
+        "manuscripts.create|media|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|domain-call:checkIdentifierInput": {
+      "count": 1,
+      "cases": ["exchange.importFile|annotation|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:hasIdentifierLedger": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertIdentifierIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
     "src/db/desktop/manuscripts.ts#createManuscript.write|sql:prepare:773a6ca346ee": {
       "count": 1,
       "cases": [

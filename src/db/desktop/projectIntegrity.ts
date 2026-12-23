@@ -1,3 +1,4 @@
+import { assertIdentifierIntegrity, hasIdentifierLedger } from './projectIdentifiers';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
 import { assertPeopleIntegrity } from './peopleIntegrity';
@@ -14,6 +15,7 @@ export function assertProjectBusinessIntegrity(
   db: InstanceType<typeof Database>,
   files?: PackageFiles,
 ): void {
+  if (hasIdentifierLedger(db)) assertIdentifierIntegrity(db);
   assertProjectAssetIntegrity(db, files);
   assertPeopleIntegrity(db);
   assertBridgeIntegrity(db);

@@ -82,3 +82,7 @@ TMPDIR="$(mktemp -d -t jieyu-bc-ex)" ./node_modules/.bin/vitest run --maxWorkers
 ## 6. 开工前复验
 
 新增对象上限守卫后，视频原始载荷缺槽会先被拒绝。补回槽后，仍因悬空目录而失败。普通选稿仍有多余来源。额外四组坏包分别少 doc 或 img 槽、下调 doc 或 img 至 0，失败后项目、计数、对象和来源均为空。五条有效载荷逆序传表后重开通过。同项目派生稿 m 的直接来源为 other，选稿中不含 other 实体，已授权合成来源快照 FN_doc_0002 仍可独立读回。视频不带此来源。
+
+### b 首批接入
+
+projectExchangePayload.ts 在候选编号库中先校验原始载荷值，避免 SQLite 类型转换掩盖非法输入。恢复依赖保证计数器先于对象，projectIntegrity.ts 再核对落库数据与来源链。部分非法输入会在外键检查前被拒绝。五种投影仍由探针构造，正式导出待接入。

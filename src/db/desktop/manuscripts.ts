@@ -1,3 +1,4 @@
+import { hasIdentifierLedger, reserveMaterialNumber } from './projectIdentifiers';
 import { resolveManuscriptSource } from './manuscriptSource';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
@@ -65,10 +66,32 @@ export function createManuscript(
   const now = new Date().toISOString();
   const write = db.transaction(() => {
     const assetId = resolveManuscriptSource(db, input);
-    db.prepare(
-      `INSERT INTO manuscripts (id, title_json, asset_id, direct_text, created_at, updated_at)
+    // B1 staging: remove the format-53 branch when the complete format is activated.
+    const allocation = hasIdentifierLedger(db) ? reserveMaterialNumber(db, 'doc') : null;
+    if (allocation) {
+      db.prepare(
+        `INSERT INTO manuscripts (id,title_json,asset_id,direct_text,created_at,updated_at,serial)
+       VALUES (?,?,?,?,?,?,?)`,
+      ).run(
+        id,
+        JSON.stringify(input.title),
+        assetId,
+        origin === 'directText' ? 1 : 0,
+        now,
+        now,
+        allocation.serial,
+      );
+      if (
+        db
+          .prepare('SELECT 1 FROM manuscripts WHERE id=? AND serial=?')
+          .get(id, allocation.serial) === undefined
+      )
+        throw Error('manuscript serial readback failed');
+    } else
+      db.prepare(
+        `INSERT INTO manuscripts (id, title_json, asset_id, direct_text, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(id, JSON.stringify(input.title), assetId, origin === 'directText' ? 1 : 0, now, now);
+      ).run(id, JSON.stringify(input.title), assetId, origin === 'directText' ? 1 : 0, now, now);
     writeRequiredFieldValues(db, 'manuscript', id, input.fieldValues);
     const manuscript = getManuscript(db, id);
     if (

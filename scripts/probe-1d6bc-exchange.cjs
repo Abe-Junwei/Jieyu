@@ -141,7 +141,10 @@ function probe(root, db) {
     assert.throws(() => insertProjectPayload(broken, video), /doc serial exceeds counter/);
     assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
     for (const t of [one, { ...video, identifier_counters: full.identifier_counters }]) {
-      assert.throws(() => insertProjectPayload(broken, t), /references are invalid/);
+      assert.throws(
+        () => insertProjectPayload(broken, t),
+        t === one ? /invalid material identifier/ : /references are invalid/,
+      );
       assert.equal(broken.prepare('SELECT count(*) n FROM project').get().n, 0);
     }
   } finally {

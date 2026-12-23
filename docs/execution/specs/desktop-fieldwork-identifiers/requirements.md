@@ -13,7 +13,7 @@ source_of_truth: desktop-fieldwork-identifiers-spec
 
 唯一归属：**当前规划批次 1d-6b：稳定可读编号**。执行顺序仅由[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)维护；本规格不另排队列。
 
-本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。已进入技术调查与设计，未授权产品实施；无旧项目迁移或历史兼容需求。
+本片属于[整体交付规划](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)，承接[用户决策与来源研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)。已获准启动 b，首批仅接入数据库逻辑；无旧项目迁移或历史兼容需求。
 
 ## 场景与验收
 
