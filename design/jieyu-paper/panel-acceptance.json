@@ -3199,12 +3199,45 @@
     "error": "关系预览失败后更改选项重算"
   },
   {
+    "capturedAt": "2026-12-23T01:35:52.981Z",
+    "scope": "merge-recordings-ready",
+    "spec": "tests/e2e-desktop/project-flow.spec.ts",
+    "files": {
+      "src/pages/useDesktopTranscriptionMergeController.tsx": "e21989db45dece7e"
+    },
+    "light": {
+      "image": "ba5528c3e3261ced",
+      "focused": 18
+    },
+    "dark": {
+      "image": "14e2b28686d92633",
+      "focused": 18
+    },
+    "keyboard": "亮暗主题分别逐项检查 18 个控件焦点，拆分后键盘撤销并读回录音。",
+    "error": "三段六条录音超限时禁止合并。试听并勾选丢弃一条后合并，读回五条，拆分再撤销保留同一组录音。语言标记并发更新由控制器回归覆盖。",
+    "related": [
+      {
+        "scope": "merge-recordings",
+        "spec": "tests/e2e-desktop/project-flow.spec.ts",
+        "capturedAt": "2026-12-23T01:35:52.147Z",
+        "light": {
+          "image": "36d31323252f5e42",
+          "focused": 17
+        },
+        "dark": {
+          "image": "fbc8e1c26f45b363",
+          "focused": 17
+        },
+        "result": "超限时合并不可用，亮暗主题各检查 17 个控件焦点。"
+      }
+    ]
+  },
+  {
     "capturedAt": "2026-12-18T23:59:48.965Z",
     "scope": "merge",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionMergeDialog.tsx": "a054ebd50645ae56",
-      "src/pages/useDesktopTranscriptionMergeController.tsx": "be5a20a325346514"
+      "src/pages/DesktopTranscriptionMergeDialog.tsx": "a054ebd50645ae56"
     },
     "light": {
       "image": "9e8f6750193f60aa",
