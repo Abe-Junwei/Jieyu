@@ -1,14 +1,48 @@
 // @vitest-environment jsdom
+import { Profiler } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
 import { DevErrorAggregationPanel } from './DevErrorAggregationPanel';
-import { recordStructuredError, resetStructuredErrorAggregation } from '../observability/errorAggregation';
+import {
+  recordStructuredError,
+  resetStructuredErrorAggregation,
+} from '../observability/errorAggregation';
 
 describe('DevErrorAggregationPanel', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
     resetStructuredErrorAggregation();
+  });
+
+  it('skips idle ticks and displays repeat counts and resets', () => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    const tick = () =>
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+    const record = () =>
+      recordStructuredError({ category: 'action', action: 'test', recoverable: true });
+    const view = render(
+      <Profiler id="errors" onRender={commit}>
+        <DevErrorAggregationPanel />
+      </Profiler>,
+    );
+    commit.mockClear();
+    tick();
+    expect(commit).not.toHaveBeenCalled();
+    record();
+    tick();
+    expect(screen.getByText(/1x/)).toBeTruthy();
+    record();
+    tick();
+    expect(screen.getByText(/2x/)).toBeTruthy();
+    resetStructuredErrorAggregation();
+    tick();
+    expect(view.container.textContent).toBe('');
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('does not render when there are no aggregated errors', () => {
@@ -61,6 +95,10 @@ describe('DevErrorAggregationPanel', () => {
 
     expect(screen.getByText(/Error Aggregation/)).toBeTruthy();
     expect(screen.getByText(/1x/)).toBeTruthy();
-    expect(screen.getByText(/action · 导入文件 · (i18nKey: )?transcription\.importExport\.failed · recoverable/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /action · 导入文件 · (i18nKey: )?transcription\.importExport\.failed · recoverable/,
+      ),
+    ).toBeTruthy();
   });
 });

@@ -23,6 +23,34 @@ describe('featureFlags environment matrix', () => {
   });
 
   it.each([
+    ['', '', '', true, true, true],
+    ['false', '', '', false, true, true],
+    ['', '0', '', true, false, true],
+    ['', '', 'false', true, true, false],
+  ] as const)(
+    'transcription defaults and independent overrides (%s, %s, %s)',
+    async (local, dense, pending, expectedLocal, expectedDense, expectedPending) => {
+      const flags = await loadFeatureFlagsWithEnv({
+        VITE_DESKTOP_LOCAL_DRAFT_ENABLED: local,
+        VITE_DESKTOP_DENSE_TIMELINE_ENABLED: dense,
+        VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED: pending,
+      });
+      expect(flags.desktopLocalDraftEnabled).toBe(expectedLocal);
+      expect(flags.desktopDenseTimelineEnabled).toBe(expectedDense);
+      expect(flags.desktopPendingVirtualizationEnabled).toBe(expectedPending);
+    },
+  );
+
+  it.each([
+    ['', true],
+    ['0', false],
+    ['false', false],
+    ['1', true],
+  ] as const)('project close %s', async (value, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({ VITE_DESKTOP_PROJECT_CLOSE_ENABLED: value });
+    expect(flags.desktopProjectCloseEnabled).toBe(expected);
+  });
+  it.each([
     ['', '', true],
     ['1', '0', false],
     ['1', '1', true],

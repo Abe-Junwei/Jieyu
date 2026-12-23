@@ -32,6 +32,21 @@ export function groupUntimedUnits(
   return groups;
 }
 
+/** Media rows always exclude untimed cards. Only their owner mounts a queue. */
+export function pendingLayout(
+  units: readonly DesktopPlaybackUnit[],
+  zoom: number,
+  hasAudio: boolean,
+  tierType: string | undefined,
+  enabled: boolean,
+) {
+  const groups =
+    enabled && tierType !== 'symbolic-association' ? groupUntimedUnits(units, zoom, hasAudio) : [];
+  const groupedIds = new Set<string>();
+  if (hasAudio) for (const unit of units) if (unit.timed === false) groupedIds.add(unit.id);
+  return { groups, groupedIds };
+}
+
 export interface AlignmentDraft {
   unitId: string;
   startMs: number;

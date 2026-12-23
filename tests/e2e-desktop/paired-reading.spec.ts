@@ -426,6 +426,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press(key);
         await expect(sharedDelete).toBeVisible();
         await expect(sharedDelete).toContainText(/关联层文本|linked-layer texts/i);
+        await expect(sharedDelete.getByRole('button', { name: /^(Cancel|取消)$/ })).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(sharedDelete).toHaveCount(0);
       }

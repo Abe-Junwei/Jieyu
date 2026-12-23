@@ -19,11 +19,12 @@ type Db = InstanceType<typeof Database>;
 function names(db: Db, host: string, target: string) {
   const rows = db
     .prepare(
-      `SELECT l.name_json FROM layer_links x JOIN layers l ON l.id=x.layer_id
- JOIN layer_languages m ON m.layer_id=l.id WHERE x.host_layer_id=? AND l.deleted_at IS NULL
- AND l.content_type='transcription' AND m.orthography_id=? ORDER BY l.sort_order,l.id`,
+      `SELECT l.name_json FROM layers l JOIN layer_languages m ON m.layer_id=l.id
+ WHERE (l.id=@host OR l.id IN (SELECT layer_id FROM layer_links WHERE host_layer_id=@host))
+ AND l.deleted_at IS NULL
+ AND l.content_type='transcription' AND l.modality='text' AND m.orthography_id=@target ORDER BY l.sort_order,l.id`,
     )
-    .all(host, target) as { name_json: string }[];
+    .all({ host, target }) as { name_json: string }[];
   return rows.flatMap((r) => Object.values(readStringMap(r.name_json)));
 }
 
@@ -42,12 +43,18 @@ export function conversionOptions(db: Db, id: string): ConversionOptions {
   if (!host || host.manuscriptId !== input.manuscriptId) throw Error('invalid conversion host');
   const rows = db
     .prepare(
-      `SELECT m.language_id,l.name_json,m.orthography_id FROM layer_languages m JOIN languages l ON l.id=m.language_id WHERE m.layer_id=? ORDER BY m.sort_order`,
+      `SELECT m.language_id,l.name_json,m.orthography_id,o.name_json AS source_name FROM layer_languages m JOIN languages l ON l.id=m.language_id LEFT JOIN orthographies o ON o.id=m.orthography_id WHERE m.layer_id=? ORDER BY m.sort_order`,
     )
-    .all(id) as { language_id: string; name_json: string; orthography_id: string | null }[];
+    .all(id) as {
+    language_id: string;
+    name_json: string;
+    source_name: string | null;
+    orthography_id: string | null;
+  }[];
   const members = rows.map((r) => ({
     languageId: r.language_id,
     languageName: readStringMap(r.name_json),
+    ...(r.source_name === null ? {} : { sourceName: readStringMap(r.source_name) }),
   }));
   const choices =
     db.prepare(`SELECT a.name_json AS src,b.name_json AS dest,b.id,t.id AS bridge,b.normalization_json AS norm,t.id IS x.bridge_id AS preferred
@@ -154,6 +161,12 @@ export function previewConversion(
   const page = locateBlocked && index >= 0 ? Math.floor(index / conversionPageSize) : requested;
   return {
     ...summary,
+    directions: plan.directions.map(({ languageId, sourceId, targetId, bridgeId }) => ({
+      languageId,
+      sourceId,
+      targetId,
+      bridgeId,
+    })),
     page,
     ...(index >= 0 ? { firstBlocked: { index, unitId: rows[index]!.unitId } } : {}),
     hostLayerId,

@@ -72,6 +72,8 @@ export function useDesktopTranscriptionLayerController(input: {
   layers: readonly StructureLayer[] | undefined;
   links: readonly StructureLink[] | undefined;
   currentLayerId: string | null;
+  selectConvertedLayer: (id: string, current: () => boolean) => Promise<boolean>;
+  revealConvertedHost: (hostId: string) => void;
   refresh: () => Promise<unknown>;
   beforeMetadata?: (open: () => void) => void;
   onLayerMoved?: (layerId: string, hostIds: readonly string[]) => void;

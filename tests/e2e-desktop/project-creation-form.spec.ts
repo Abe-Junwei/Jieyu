@@ -1659,13 +1659,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await capturePanelThemes(editor.locator('aside'), 'directory-navigation');
         const sections = editor.locator('.directory-language-profile .form-disclosure > summary');
         const headings = zh
-          ? ['基本信息', '类型与谱系', '方言与土语', '项目语言角色', '正字法', '语言标识']
+          ? ['基本信息', '类型与谱系', '方言与土语', '项目语言角色', '默认正字法', '语言标识']
           : [
               'Basic information',
               'Type and family',
               'Dialects and local varieties',
               'Project language roles',
-              'Orthographies',
+              'Default orthography',
               'Language identifiers',
             ];
         await expect(sections).toHaveCount(headings.length);
@@ -2201,55 +2201,46 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(characterPreview.locator('.scheme-preview')).toHaveText('b');
         await characterSearch.fill('z');
         await expect(characterPreview.locator('.scheme-preview')).not.toContainText('a b c');
-        const setDefault = action(zh ? '设为默认' : 'Set default');
-        const workingRole = zh ? '工作语言' : 'Working languages';
-        await setDefault.click();
-        await expect(editor.getByRole('radio').first()).toBeFocused();
-        await expectInlineChoices(editor.locator('.language-role-checks .panel-radio'), 3);
-        await capturePanelThemes(editor, 'directory-scheme-default');
-        await editor.getByRole('radio', { name: workingRole }).check();
-        await cancel();
-        await expect(setDefault).toBeFocused();
-        const defaultRoles = editor.locator('.directory-content dd').nth(1);
-        await expect(defaultRoles).toHaveText('—');
-        await setDefault.click();
-        await editor.getByRole('radio', { name: workingRole }).check();
-        await setDefault.click();
-        await expect(defaultRoles).toHaveText(workingRole);
+        await expect(action(zh ? '设为默认' : 'Set default')).toHaveCount(0);
+        await expect(editor.locator('.directory-content dd').nth(1)).toHaveText('—');
         await editor.getByRole('tab').nth(1).click();
         const bindings = editor.locator('.language-bindings');
-        const schemeRow = bindings.getByRole('listitem').filter({ hasText: 'Field script' });
+        const workingDefault = bindings.locator('select[name=workingDefault]');
+        await workingDefault.selectOption({ label: 'Field script · Latn' });
+        await capturePanelThemes(editor, 'directory-scheme-default');
+        await saveLanguage.click();
+        await expect(saveLanguage).toHaveCount(0);
+        await expect(bindings.getByRole('listitem')).toHaveCount(0);
         const manage = bindings.getByRole('button', {
           name: zh ? '管理正字法' : 'Manage orthographies',
         });
-        await expect(schemeRow).toContainText(workingRole);
-        await expect(bindings.locator('select')).toHaveCount(0);
+        await expect(workingDefault.locator('option:checked')).toHaveText('Field script · Latn');
+        await expect(bindings.locator('select')).toHaveCount(2);
         await bindings.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await capturePanelThemes(bindings, 'directory-bindings');
         const bindingSections = bindings.locator('summary');
         const titleBox = (await bindingSections.last().boundingBox())!;
         const manageBox = (await manage.boundingBox())!;
         expect(manageBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
-        expect(Math.abs(manageBox.x + manageBox.width - titleBox.x - titleBox.width)).toBeLessThan(
-          2,
-        );
-        const listBox = (await bindings.getByRole('list').boundingBox())!;
-        expect(manageBox.y).toBeGreaterThan(listBox.y + listBox.height);
+        expect(Math.abs(manageBox.x - titleBox.x)).toBeLessThan(2);
+        const fieldsBox = (await bindings.locator('.language-scheme-defaults').boundingBox())!;
+        expect(manageBox.y).toBeGreaterThan(fieldsBox.y + fieldsBox.height);
         await bindingSections.first().press('Space');
         await expect(bindings.locator('input').first()).toBeHidden();
-        await expect(schemeRow).toBeVisible();
+        await expect(workingDefault).toBeVisible();
         await bindingSections.last().press('Enter');
-        await expect(schemeRow).toBeHidden();
+        await expect(workingDefault).toBeHidden();
         await expect(manage).toBeHidden();
         await bindingSections.first().press('Enter');
         await bindingSections.last().press('Space');
-        await expect(schemeRow).toContainText(workingRole);
+        await expect(workingDefault.locator('option:checked')).toHaveText('Field script · Latn');
         await bindings.locator('input').first().uncheck();
         await expect(manage).toBeDisabled();
+        await expect(bindings.locator('select')).toHaveCount(1);
         await capturePanelThemes(bindings, 'directory-single-binding');
         await bindings.locator('input').first().check();
         await expect(saveLanguage).toHaveCount(0);
-        await schemeRow.click();
+        await workingDefault.focus();
         await expect(editor.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
         await manage.click();
         await expect(editor.getByRole('tab').nth(2)).toHaveAttribute('aria-selected', 'true');
@@ -2761,13 +2752,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(checks).toHaveCount(2);
         await expect(checks.nth(0)).toBeChecked();
         await expect(checks.nth(1)).toBeChecked();
-        await expect(details.locator('.language-bindings select')).toHaveCount(0);
-        await expect(
-          details
-            .locator('.language-bindings')
-            .getByRole('listitem')
-            .filter({ hasText: 'Field script' }),
-        ).toContainText(locale === 'zh-CN' ? '默认用于 工作语言' : 'Default for Working languages');
+        await expect(details.locator('.language-bindings select')).toHaveCount(2);
+        const defaults = details.locator('.language-bindings');
+        await expect(defaults.locator('select[name=workingDefault] option:checked')).toHaveText(
+          'Field script · Latn',
+        );
+        await expect(defaults.locator('select[name=objectDefault]')).toHaveValue('');
         await expect(details.locator('.directory aside .directory-choice')).toHaveCount(2);
         await details.locator('.directory aside .directory-choice[aria-current=false]').click();
         await expect(checks.nth(0)).toBeChecked();

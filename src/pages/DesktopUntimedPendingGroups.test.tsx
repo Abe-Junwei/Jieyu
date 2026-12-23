@@ -125,3 +125,36 @@ it('shows one assignment action and preserves the host index and related text dr
   fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
   expect(screen.queryByRole('textbox')).toBeNull();
 });
+
+it('routes idle row events to current callbacks after a draft update', () => {
+  const first = vi.fn(),
+    next = vi.fn(),
+    navigate = vi.fn();
+  const props = {
+    locale: 'en-US',
+    layerId: 'host',
+    groups: groupUntimedUnits(units, 10, true),
+    selectedIds: [],
+    draft: null,
+    onPick: first,
+    onEdit: vi.fn(),
+    onCommit: vi.fn(),
+    onCompose: vi.fn(),
+    onMenu: vi.fn(),
+  } as const;
+  const view = render(<DesktopUntimedPendingGroups {...props} />);
+  const button = screen.getByText('later body');
+  view.rerender(
+    <DesktopUntimedPendingGroups
+      {...props}
+      draft={{ unitId: 'pending', text: 'changed' }}
+      onPick={next}
+      navigation={() => ({ onKeyDownCapture: navigate })}
+    />,
+  );
+  fireEvent.click(button);
+  fireEvent.keyDown(button, { key: 'ArrowRight' });
+  expect(first).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledWith(units[2], expect.anything());
+  expect(navigate).toHaveBeenCalledOnce();
+});

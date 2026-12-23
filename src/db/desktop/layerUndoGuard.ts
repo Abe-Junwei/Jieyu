@@ -1,10 +1,32 @@
 import { assertConversionIntegrity } from './conversionSource';
 import { assertDefinitionValue, listDefinitions } from './customFields';
 import type Database from 'better-sqlite3';
+import type { LayerHistoryChange } from './layerHistory';
 import { fieldReferenceIds } from './personReferences';
 
 /** Rows outside the layer history snapshot with soft references or cascading deletion. */
-export function assertRemovableLayer(db: InstanceType<typeof Database>, id: string) {
+export function assertRemovableLayer(
+  db: InstanceType<typeof Database>,
+  id: string,
+  changes: LayerHistoryChange['changes'],
+  expected: 'before' | 'after',
+) {
+  // Replay already matched each captured row by key and content. Equal counts
+  // also rule out extra rows that would be lost to cascading text deletes.
+  const counts = db
+    .prepare(
+      `SELECT
+      (SELECT count(*) FROM unit_text_language_ranges WHERE layer_id=@id) AS ranges,
+      (SELECT count(*) FROM unit_text_language_evidence WHERE layer_id=@id) AS evidence`,
+    )
+    .get({ id }) as { ranges: number; evidence: number };
+  const captured = (table: 'unit_text_language_ranges' | 'unit_text_language_evidence') =>
+    changes.filter((c) => c.table === table && c[expected]?.layer_id === id).length;
+  if (
+    counts.ranges !== captured('unit_text_language_ranges') ||
+    counts.evidence !== captured('unit_text_language_evidence')
+  )
+    throw Error('layer undo is stale');
   if (
     db
       .prepare(

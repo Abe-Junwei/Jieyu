@@ -1,3 +1,4 @@
+import { PAYLOAD_VALIDATION_SQL } from './projectPayloadValidation';
 import Database from 'better-sqlite3';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -140,4 +141,59 @@ it('selected-manuscript packages retain text origin but exclude unknown receipts
   expect(data.tables.manuscript_languages?.map((row) => row.manuscript_id)).toEqual(['m', 'm']);
   expect(data.tables.layer_languages?.map((row) => row.language_id)).toEqual(['a', 'b']);
   expect(data.tables.project_languages).toHaveLength(3);
+});
+
+it('matches the project insert constraints for arbitrary package order and speaker groups', () => {
+  const original = seeded();
+  const validation = seeded();
+  validation.exec(PAYLOAD_VALIDATION_SQL);
+  const writers = [original, validation].map((db) => {
+    for (const id of ['a', 'b', 'unset']) {
+      db.prepare(
+        "INSERT INTO speakers(id,code,code_key,created_at,updated_at) VALUES (?,?,?,'t','t')",
+      ).run(id, id, id);
+    }
+    return db.prepare(
+      "INSERT INTO units(id,layer_id,sort_order,start_ms,end_ms,speaker_id,created_at,updated_at) VALUES (?,'l',?,?,?,?,'t','t')",
+    );
+  });
+  let id = 0;
+  function insert(order: number, start: number | null, end: number | null, speaker: string | null) {
+    id++;
+    const outcomes = writers.map((writer) => {
+      try {
+        writer.run(String(id), order, start, end, speaker);
+        return 'accepted';
+      } catch (error) {
+        return (error as Error).message;
+      }
+    });
+    expect(outcomes[1], JSON.stringify({ order, start, end, speaker })).toEqual(outcomes[0]);
+    return outcomes[0];
+  }
+  expect(insert(6, 30, 50, null)).toBe('accepted');
+  expect(insert(1, 0, 10, null)).toBe('accepted');
+  expect(insert(3, null, null, null)).toBe('accepted');
+  expect(insert(4, 10, 30, null)).toBe('accepted');
+  expect(insert(5, 10, 60, 'unset')).toBe('accepted');
+  expect(insert(2, 5, 40, null)).toMatch(/overlap/);
+  expect(insert(7, 31, 45, null)).toMatch(/overlap/);
+  expect(insert(2, 11, 12, 'b')).toMatch(/sort order/);
+  expect(insert(7, 29, 31, 'a')).toMatch(/sort order/);
+  expect(insert(8, 60, null, null)).toMatch(/CHECK/);
+  expect(insert(1, 0, 5, 'a')).toMatch(/UNIQUE/);
+  let seed = 73;
+  const random = (limit: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % limit;
+  };
+  for (let group = 0; group < 40; group++) {
+    for (const db of [original, validation]) db.exec('DELETE FROM units');
+    for (let i = 0; i < 32; i++) {
+      const start = random(41);
+      const speaker = ['a', 'b', null, 'unset'][random(4)] ?? null;
+      if (random(7) === 0) insert(random(30), null, null, speaker);
+      else insert(random(30), start, start + 1 + random(8), speaker);
+    }
+  }
 });

@@ -13,13 +13,14 @@ function mount(
   save: (draft: DesktopTextDraft, operationId: string) => Promise<boolean | TextSaveResult>,
   store?: Parameters<typeof useDesktopDraftGuard>[1],
   navigationGate?: Parameters<typeof useDesktopDraftGuard>[2],
+  local = false,
 ) {
   const seen: { guard: Guard | null; navigate: ((to: string) => void) | null } = {
     guard: null,
     navigate: null,
   };
   function Editor() {
-    seen.guard = useDesktopDraftGuard(save, store, navigationGate);
+    seen.guard = useDesktopDraftGuard(save, store, navigationGate, false, local);
     const navigate = useNavigate();
     seen.navigate = (to) => void navigate(to);
     return <div>editor</div>;
@@ -844,7 +845,8 @@ describe('useDesktopDraftGuard', () => {
       });
       act(() => view.guard().edit('u1', 'AB', 'O'));
       act(() => view.guard().edit('u1', 'B', 'O'));
-      expect(persisted.at(-1)).toBe('A');
+      await flushMicrotasks();
+      expect(persisted.at(-1)).toBe('B');
       await act(async () => {
         pending.resolvers[0]?.(false);
       });
@@ -1263,3 +1265,106 @@ it('drains three input groups in order even when the latest value equals an in-f
     field.remove();
   }
 });
+
+it.each([false, true])(
+  'persists the latest edit while an earlier save is suspended (local=%s)',
+  async (local) => {
+    const { save, resolvers } = deferredSave();
+    let durable = '';
+    const view = mount(
+      save,
+      {
+        persist: async (row) => {
+          durable = row.rawInput;
+        },
+        discard: async () => {},
+      },
+      undefined,
+      local,
+    );
+    act(() => view.guard().edit('l/u', 'first', 'base'));
+    act(() => {
+      void view.guard().commit();
+    });
+    await waitFor(() => expect(resolvers).toHaveLength(1));
+    act(() => {
+      view.guard().edit('l/u', 'second', 'base');
+      view.guard().edit('l/u', 'third', 'base');
+    });
+    await waitFor(() => expect(durable).toBe('third'), { timeout: 300 });
+    expect(resolvers).toHaveLength(1);
+    await act(async () => {
+      resolvers[0]!(true);
+    });
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+    await act(async () => {
+      resolvers[1]!(true);
+    });
+    expect(view.guard().draft).toBeNull();
+  },
+);
+
+it.each([false, true])(
+  'rebuilds a confirmed unsubmitted save around the new successor (local=%s)',
+  async (local) => {
+    const writes: { id: string; draft: DesktopTextDraft }[] = [];
+    const view = mount(
+      async (draft, id) => {
+        writes.push({ id, draft });
+        return writes.length === 1 ? 'unknown' : 'saved';
+      },
+      { persist: async () => {}, discard: async () => {}, inspect: async () => 'not-submitted' },
+      undefined,
+      local,
+    );
+    act(() => view.guard().edit('l/u', 'B', 'A'));
+    expect(await act(() => view.guard().commit())).toBe(false);
+    act(() => view.guard().edit('l/u', 'C', 'A'));
+    expect(await act(() => view.guard().flushForClose())).toBe('saved');
+    expect(writes.map((x) => x.draft.text)).toEqual(['B', 'B', 'C']);
+    expect(writes[1]!.id).not.toBe(writes[0]!.id);
+    expect(writes[1]!.draft.carryRawInput).toBe('C');
+  },
+);
+
+it.each([false, true])(
+  'a rejected predecessor stage cannot suppress the next edit (local=%s)',
+  async (local) => {
+    let reject!: (error: Error) => void;
+    let staging = false;
+    const durable: string[] = [];
+    const view = mount(
+      async () => 'unknown',
+      {
+        discard: async () => {},
+        inspect: async () => 'not-submitted',
+        persist: async (row) => {
+          if (staging && row.rawInput === 'C') {
+            await new Promise<void>((_, fail) => {
+              reject = fail;
+            });
+          }
+          durable.push(row.rawInput);
+        },
+      },
+      undefined,
+      local,
+    );
+    act(() => view.guard().edit('l/u', 'B', 'A'));
+    await act(() => view.guard().commit());
+    await act(async () => view.guard().edit('l/u', 'C', 'A'));
+    staging = true;
+    let pending!: Promise<boolean>;
+    await act(async () => {
+      pending = view.guard().commit();
+    });
+    expect(reject).toBeTypeOf('function');
+    act(() => view.guard().edit('l/u', 'D', 'A'));
+    await act(async () => {
+      reject(new Error('staging interrupted'));
+      expect(await pending).toBe(false);
+    });
+    expect(durable.at(-1)).toBe('D');
+    expect(view.guard().draft?.text).toBe('D');
+  },
+);

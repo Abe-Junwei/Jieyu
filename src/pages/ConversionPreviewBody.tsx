@@ -84,22 +84,22 @@ export function ConversionPreviewBody({
   const table = useRef<HTMLTableElement>(null);
   const choices = selected(options, input);
   const reason = result.blocked
-    ? l(result.blocked === 'name' ? 'nameConflict' : result.blocked)
+    ? l(result.blocked === 'name' ? 'nameConflict' : result.blocked, { name: input.name })
     : '';
   const blockedRow = useRef<HTMLTableRowElement>(null);
-  useLayoutEffect(() => {
-    if (busy) return;
-    const first = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (first) {
-      const details = first.closest('details');
-      if (details) details.open = true;
-      first.focus();
-    }
-  }, [result, busy]);
   useLayoutEffect(() => {
     if (table.current) table.current.closest('.dialog-body')?.scrollTo?.(0, 0);
     blockedRow.current?.scrollIntoView?.({ block: 'nearest' });
   }, [page, result]);
+  useLayoutEffect(() => {
+    if (busy) return;
+    const first = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!first) return;
+    const details = first.closest('details');
+    if (details) details.open = true;
+    first.focus();
+    (first.closest('.dialog-field') ?? first).scrollIntoView?.({ block: 'nearest' });
+  }, [result, busy]);
   return (
     <>
       <div className="conversion-row">
@@ -111,14 +111,10 @@ export function ConversionPreviewBody({
         </PanelButton>
       </div>
       <div className="conversion-note">
-        {options.members
-          .map((m) => {
-            const d = choices.find((c) => c.languageId === m.languageId);
-            return d
-              ? labelOf(d.sourceName, locale) + ' → ' + labelOf(d.targetName, locale)
-              : labelOf(m.languageName, locale) + ' · ' + l('keep');
-          })
+        {choices
+          .map((d) => labelOf(d.sourceName, locale) + ' → ' + labelOf(d.targetName, locale))
           .join('　·　')}
+        {choices.length < options.members.length && '　·　' + l('unselected')}
       </div>
       {stale ? (
         <div role="alert" className="conversion-warning">
@@ -170,6 +166,7 @@ export function ConversionPreviewBody({
                   ))}
                 </tbody>
               </table>
+              <div className="conversion-note">{l('mixed')}</div>
               {result.unmatched > 0 && (
                 <div className="conversion-note">{l('unmatched', { count: result.unmatched })}</div>
               )}
@@ -226,7 +223,7 @@ export function ConversionPreviewBody({
                 </FormDisclosure>
               </div>
             ) : (
-              <span className="conversion-note">{l('independent', { host })}</span>
+              <span className="conversion-independent">{l('independent')}</span>
             ))}
         </>
       )}

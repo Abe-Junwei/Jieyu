@@ -63,6 +63,9 @@ export const coverageScenarios = {
       directions: [{ targetId, preferred: true }],
     });
     expect(f.call('layers.listLanguageMembers', { id: input.inputLayerId })).toHaveLength(1);
+    expect(f.call('layers.conversionOptions', { inputLayerId: input.inputLayerId })).toMatchObject({
+      members: [{ sourceName: { und: 'Alpha' } }],
+    });
   },
   'layers.previewConversion|page|desktop:call': (verify) => {
     const { f, input } = conversionFixture();

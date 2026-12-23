@@ -124,23 +124,44 @@ export function layerPlaybackUnits(
   layers: readonly { tierType?: string; units: readonly DisplayUnit[] }[] | undefined,
   placement: { hasAudio: boolean; playbackSeconds: number },
 ): readonly DesktopPlaybackUnit[] {
+  return createPlaybackProjection(layers, placement)(units);
+}
+
+export type PlaybackProjection = (
+  units: readonly DisplayUnit[] | undefined,
+) => readonly DesktopPlaybackUnit[];
+
+/** One immutable layer snapshot and media placement. Never cache by unit ID alone. */
+export function createPlaybackProjection(
+  layers: Parameters<typeof layerPlaybackUnits>[1],
+  placement: Parameters<typeof layerPlaybackUnits>[2],
+): PlaybackProjection {
   const spans = new Map<string, DesktopPlaybackUnit>();
+  const rows = new WeakMap<readonly DisplayUnit[], readonly DesktopPlaybackUnit[]>();
   for (const layer of layers ?? []) {
     if (layer.tierType === 'symbolic-association') continue;
-    for (const unit of playbackUnits(layer.units, placement)) spans.set(unit.id, unit);
+    const projected = playbackUnits(layer.units, placement);
+    rows.set(layer.units, projected);
+    for (const unit of projected) spans.set(unit.id, unit);
   }
-  return playbackUnits(units, placement).map((unit) => {
-    const span = spans.get(unit.id);
-    return span === undefined
-      ? unit
-      : {
-          ...unit,
-          startTime: span.startTime,
-          endTime: span.endTime,
-          ...(span.pendingGroup ? { pendingGroup: span.pendingGroup } : {}),
-          ...(span.timed === undefined ? {} : { timed: span.timed }),
-        };
-  });
+  return (units) => {
+    if (!units) return [];
+    const cached = rows.get(units);
+    if (cached) return cached;
+    const projected = playbackUnits(units, placement).map((unit) => {
+      const span = spans.get(unit.id);
+      if (!span) return unit;
+      return {
+        ...unit,
+        startTime: span.startTime,
+        endTime: span.endTime,
+        ...(span.pendingGroup ? { pendingGroup: span.pendingGroup } : {}),
+        ...(span.timed === undefined ? {} : { timed: span.timed }),
+      };
+    });
+    rows.set(units, projected);
+    return projected;
+  };
 }
 
 /** Milliseconds of the recording, or the furthest stored end while duration is still 0. */
@@ -182,16 +203,14 @@ export function selectionRow(
   main: readonly DesktopPlaybackUnit[],
   layers: DesktopProjectRead['layers'] | undefined,
   placement?: { hasAudio: boolean; playbackSeconds: number },
+  projectUnits?: PlaybackProjection,
 ) {
+  const row = () => layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.units;
   return main.some((unit) => unit.id === unitId)
     ? main
-    : placement === undefined
-      ? playbackUnits(
-          layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.units,
-        )
-      : layerPlaybackUnits(
-          layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.units,
-          layers,
-          placement,
-        );
+    : projectUnits
+      ? projectUnits(row())
+      : placement === undefined
+        ? playbackUnits(row())
+        : layerPlaybackUnits(row(), layers, placement);
 }

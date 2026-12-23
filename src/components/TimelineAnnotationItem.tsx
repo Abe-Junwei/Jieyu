@@ -55,6 +55,7 @@ export interface TimelineAnnotationItemProps {
     | undefined;
   left: number | string;
   width: number | string;
+  densityAnchor?: boolean;
   isSelected: boolean;
   isSelectionMember?: boolean;
   isLayerCurrent?: boolean;
@@ -127,6 +128,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   navigation,
   left,
   width,
+  densityAnchor,
   isSelected,
   isSelectionMember,
   isLayerCurrent,
@@ -239,7 +241,10 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
 
   useLayoutEffect(() => {
     if (!rendersInlineEditor) return;
-    (textareaRef.current ?? editorRef.current)?.focus({ preventScroll: true });
+    const field = textareaRef.current ?? editorRef.current;
+    // Restoring a conflicting draft opens a modal before its editor mounts.
+    const modal = field?.ownerDocument.activeElement?.closest('[role="dialog"][aria-modal="true"]');
+    if (!modal || modal.contains(field)) field?.focus({ preventScroll: true });
   }, [rendersInlineEditor]);
 
   const showActions = hiddenRoles && !isActive && !skipProcessing && !content && people;
@@ -254,6 +259,8 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     >
       <div
         ref={cardRef}
+        data-density-editor={(densityAnchor && isActive) || undefined}
+        data-density-anchor={(densityAnchor && !isActive) || undefined}
         data-text-flow={textFlow}
         data-layer-records={featureFlags.desktopLayerRecordsEnabled ? '' : undefined}
         data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}

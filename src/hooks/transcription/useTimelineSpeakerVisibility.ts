@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, type CSSProperties, type RefObject } from 'react';
+import { useRef, useState, useLayoutEffect, type CSSProperties, type RefObject } from 'react';
 
 /** A full speaker name yields to readable body text; hidden names remain in the card tip. */
 export function useTimelineSpeakerVisibility(
@@ -10,11 +10,17 @@ export function useTimelineSpeakerVisibility(
   recipientLabel?: string,
 ) {
   const [preview, setPreview] = useState(false);
+  const measured = useRef(false);
   useLayoutEffect(() => {
+    const publish = (next: boolean) => {
+      if (measured.current === next) return;
+      measured.current = next;
+      setPreview(next);
+    };
     const card = cardRef.current;
     const speaker = card?.querySelector<HTMLElement>('.timeline-annotation-speaker-name');
     if (!card || !speaker || textFlow === 'wrap' || !card.closest('.desktop-tx-lane')) {
-      setPreview(false);
+      publish(false);
       return;
     }
     const measure = () => {
@@ -43,7 +49,7 @@ export function useTimelineSpeakerVisibility(
         (time?.offsetWidth ?? 0);
       const hidden =
         needed > card.clientWidth || (interactive && speaker.scrollHeight > card.clientHeight);
-      setPreview(interactive && hidden);
+      publish(interactive && hidden);
       const value = String(hidden);
       if (card.dataset.speakerHidden !== value) card.dataset.speakerHidden = value;
     };

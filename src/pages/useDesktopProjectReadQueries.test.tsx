@@ -101,3 +101,65 @@ it.each([
     await waitFor(() => expect(result.current.model?.manuscriptId).toBe('m'));
   },
 );
+
+it('loads the converted spelling once, refreshes notes, and ignores superseded navigation', async () => {
+  let reads = 0,
+    notes = 0,
+    fail = false;
+  const host = {
+    projectReadEnabled: true,
+    desktopCall: async (_id: string, method: string, args: { layerId?: string }) => {
+      if (method === 'manuscripts.list') return [{ id: 'm', mediaId: null }];
+      if (method === 'layers.list') {
+        reads++;
+        if (fail) throw new Error('read interrupted');
+        return ['a', 'b', 'c'].map((id) => ({
+          id,
+          tierType: id === 'a' ? 'time-aligned' : 'symbolic-association',
+          contentType: 'transcription',
+        }));
+      }
+      if (method === 'units.list') return [{ id: 'shared', text: args.layerId }];
+      if (method === 'notes.list') notes++;
+      if (method === 'project.get') return { title: { und: 'Story' } };
+      return [];
+    },
+  } as unknown as DesktopReadHost;
+  const client = new QueryClient();
+  const { result } = renderHook(
+    () => useDesktopProjectReadQueries(host, 'session', false, { manuscriptId: 'm', layerId: 'a' }),
+    {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.model?.layerId).toBe('a'));
+  const before = notes;
+  await act(async () => {
+    await result.current.selectConvertedLayer('b', () => true);
+  });
+  await waitFor(() => expect(result.current.model?.layerId).toBe('b'));
+  expect(result.current.model?.units[0]?.text).toBe('b');
+  expect(reads).toBe(2);
+  expect(notes).toBeGreaterThan(before);
+  await act(async () => {
+    const pending = result.current.selectConvertedLayer('c', () => true);
+    result.current.selectManuscript('m', 'b');
+    expect(await pending).toBe(false);
+  });
+  expect(result.current.model?.layerId).toBe('b');
+  fail = true;
+  await act(async () => {
+    await expect(result.current.selectConvertedLayer('a', () => true)).rejects.toThrow(
+      'read interrupted',
+    );
+  });
+  expect(result.current.model?.layerId).toBe('b');
+  fail = false;
+  await act(async () => {
+    await result.current.selectConvertedLayer('a', () => true);
+  });
+  expect(result.current.model?.layerId).toBe('a');
+  expect(result.current.model?.units[0]?.text).toBe('a');
+});

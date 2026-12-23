@@ -1,7 +1,5 @@
 import { featureFlags } from '../ai/config/featureFlags';
-import { SchemeDefaultSwitch } from './SchemeDefaultSwitch';
 import { bindingChanges } from './languageDirectoryOptions';
-import { SchemeDefaultForm } from './SchemeDefaultForm';
 import { SchemeEditor, schemeCaption } from './SchemeEditor';
 import { CharacterList } from './OrthographyCharacterList';
 import { FormGrid, FormDeleteConfirmation } from '../components/ui/FormLayout';
@@ -71,26 +69,6 @@ export function DesktopSchemes({
             return { schemeId: schemes[index + 1]?.id ?? schemes[index - 1]?.id ?? '' };
           })
         }
-      />
-    );
-  if ((editing === 'default' || editing === 'clearDefault') && scheme)
-    return (
-      <SchemeDefaultForm
-        schemeId={editing === 'clearDefault' ? null : scheme.id}
-        {...{
-          name,
-          roles: editing === 'clearDefault' ? defaults : roles,
-          language,
-          label,
-          client,
-          sessionId,
-          model,
-          edit,
-          run,
-          clearFailure,
-          failure,
-          saving,
-        }}
       />
     );
   if (!scheme && editing !== 'new') return null;
@@ -184,11 +162,6 @@ export function DesktopSchemes({
       </div>
     </FormDisclosure>
   );
-  const reason = bindings.defaultsChanged
-    ? 'app.directory.saveBindingsFirst'
-    : !roles.length
-      ? 'app.directory.schemeNeedsRole'
-      : null;
   return (
     <>
       <div className="scheme-profile">
@@ -212,36 +185,7 @@ export function DesktopSchemes({
               </select>
             )}
           </div>
-          {modern ? (
-            <SchemeDefaultSwitch
-              {...{ roles, defaults, language, model, client, sessionId, run }}
-              schemeId={scheme.id}
-              blocked={model.recordOpen || !!reason}
-            />
-          ) : (
-            <>
-              <PanelButton
-                variant="ghost"
-                data-scheme-default
-                disabled={model.recordOpen || !!reason || defaults.length === roles.length}
-                onClick={() => edit('default')}
-              >
-                {t(locale, 'app.directory.default')}
-              </PanelButton>
-              {defaults.length > 0 && (
-                <PanelButton
-                  variant="ghost"
-                  data-clear-default
-                  disabled={model.recordOpen || !!reason}
-                  onClick={() => edit('clearDefault')}
-                >
-                  {t(locale, 'app.directory.clearDefault')}
-                </PanelButton>
-              )}
-            </>
-          )}
         </header>
-        {reason && <p>{t(locale, reason)}</p>}
         <FormGrid>
           {property(t(locale, 'app.directory.script'), scheme.scriptTag)}
           {property(

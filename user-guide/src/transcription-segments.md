@@ -22,8 +22,10 @@ title: 句段：调整、拆分与合并
 ## 调整与拆分 {#segments}
 
 1. 已有起止时间时，选中句段，用波形上的边缘控制点调整起止位置。移动整段时先核对它及其子段的范围。
-2. 在目标句段内部的时间位置右键，使用「拆分句段」。波形入口取实际点击的时间。编辑正文时可先把文字光标放在要分开的字间，再打开句段菜单。没有起止时间的段落只能按文字光标拆分；光标不在文字中间时，会提示「把光标放在文字中间再拆分。」靠近边界或目标不适用时，入口可能不出现。
-3. 拆分后检查两段时间及各层正文。还没有时间的两段，时间都仍为空。取消拆分预览不应更改原句段；确认前检查正文分配。
+2. 在波形的目标句段内右键，选择「拆分句段」。点击位置决定两段的时间边界。还没有时间的段落，在正文卡片上右键选择「拆分句段」，拆分后两段仍无时间。
+3. 各层正文和草稿都完整留在左段，右段正文为空。文字光标的位置不影响结果。拆分后再编辑两段，按需把部分文字移到右段。位置不合适时，可以一步撤销拆分。
+4. 原有自定义字段值留在左段。右段使用新建句段的默认值。遇到缺少必填值的提示「原文完整留在左段。请为右段补充以下必填信息。」时，只需填写列出的字段。取消后保留原句段。
+5. 录音已解除关联但仍保留时间时，先核对「解除时间并拆分句段？」中列出的区间。确认后会解除这些时间，正文和子段留在左段。想保留时间就点「取消」。
 
 <figure class="guide-teaching-figure">
 <div class="guide-image-frame">
@@ -36,28 +38,15 @@ title: 句段：调整、拆分与合并
 <img src="/images/transcription-split-before.png" width="340" alt="拆分前，一张句段卡片显示今天。">
 </div>
 </figure>
-<figure class="guide-teaching-figure">
-<div class="guide-image-frame">
-<img src="/images/transcription-split-preview.png" width="560" alt="拆分共享句段确认框，正文今天，字符切点为1。">
-<button type="button" class="guide-image-open" popovertarget="preview-transcription-split-preview" aria-label="放大：拆分预览"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
-</div>
-<figcaption>把字符切点设为 1；确认后将「今天」分成「今」和「天」。</figcaption>
-<div id="preview-transcription-split-preview" class="guide-image-popover" popover role="dialog" aria-label="拆分预览">
-<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-preview" popovertargetaction="hide" autofocus>关闭大图</button></div>
-<img src="/images/transcription-split-preview.png" width="1120" alt="拆分共享句段确认框，正文今天，字符切点为1。">
-</div>
-</figure>
-<figure class="guide-teaching-figure">
-<div class="guide-image-frame">
-<img src="/images/transcription-split-result.png" width="170" alt="拆分后两张相邻句段卡片，分别是今和天。">
-<button type="button" class="guide-image-open" popovertarget="preview-transcription-split-result" aria-label="放大：拆分后"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
-</div>
-<figcaption>两张相邻卡片分别显示「今」和「天」。</figcaption>
-<div id="preview-transcription-split-result" class="guide-image-popover" popover role="dialog" aria-label="拆分后">
-<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-result" popovertargetaction="hide" autofocus>关闭大图</button></div>
-<img src="/images/transcription-split-result.png" width="340" alt="拆分后两张相邻句段卡片，分别是今和天。">
-</div>
-</figure>
+
+即使光标放在「今」和「天」之间，拆分也会保留完整正文。
+
+| 拆分前 | 拆分后左段 | 拆分后右段 |
+| --- | --- | --- |
+| 今天 | 今天 | 空 |
+
+有时间的子段按时间分到两边，跨越切点的子段也会拆分，正文留在左边。无时间的子段随原文留在左边。原有录音和备注留在左段。
+
 <figure class="guide-teaching-figure">
 <div class="guide-image-frame">
 <img src="/images/transcription-wave-menu.png" width="264" alt="波形句段右键菜单，可见拆分和句段操作。">
@@ -102,7 +91,7 @@ title: 句段：调整、拆分与合并
 3. 若菜单中有「指派」，在「受话人」里选「指派」，点选一人立即生效。再次打开可加选他人，或点已选的人取消。重名时请核对编号。选择「全体在场人员」或「不明确」会替换已选人物。选「清除」可移除全部受话人。各层共用选择，子段继承父段的受话人。点击句段头部的受话人标签也能改选。一个人不能同时是同一段的说话人和受话人。单段冲突时，确认「改派」会移除原身份。批量操作遇到冲突时，所有选中段都保持原样。
 4. 在转写层正文上右键，打开「合法性」，选择「可疑」或「不合语法」。要去掉标记，选「清除合法性标记」。没有标记时，合并预览里这一项写作「无语法标记」。
 5. 在转写层正文里选中一段文字，再右键，选择「设为实际形式」或「设为目标形式」。对话框标题是「形式对照」。选中的一侧显示为「实际形式」或「目标形式」，另一侧填写对应的「目标形式」或「实际形式」，然后「保存」。已保存的对照出现在「形式对照」子菜单。需要重新选择正文时，出现在「形式待复核」；对话框写着「选择这组对照要挂接的正文」。选区为空，或与其他对照重叠时，界面写「请选择一段非空且与其它对照不重叠的正文。」
-6. 拆分时若有受话人，先选择归左、归右或两段。拆分已有语段记录的句段时，预览中的「语段记录」为每一项提供「请选择」，以及「归左」「归右」「两段」。未选全时，界面写「请为每条语段记录选择归左、归右或两段，才能拆分。」
+6. 拆分后，两段沿用原来的说话人和受话人。合法性标记、实际形式和目标形式随正文留在左段。
 7. 合并时若受话人不同，选择要保留哪一段的受话人。再看预览里的「语段记录」。值相同的记录会留下，界面写「合并后保留值相同的语段记录。」值不同时，逐项选择后再合并。语法标记的选项是「可疑」「不合语法」和「无语法标记」。其他记录可以选择某一段的原值、「输入新值」或「清空」。未处理完时，界面写「请先处理语段记录中的不同值，才能合并。」确认后，用撤销和重做核对记录分配。
 
 结果尚未回来时，按钮改为「检查保存结果」，界面写「暂未收到保存结果。请先检查此次保存。」

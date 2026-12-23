@@ -593,7 +593,7 @@ test('layer hosts moves a translation layer to another host', async () => {
       const layerMenu = await openLayerHeaderMenu(reopened, /Transcription|转写/);
       await layerMenu.getByRole('button', { name: /^(层|Layer)$/ }).click();
       await reopened.getByRole('menuitem', { name: /^(Delete|删除)$/ }).click();
-      const removal = reopened.getByRole('dialog', { name: /^(Delete layer|删除层)$/ });
+      const removal = reopened.getByRole('dialog', { name: /^(Delete “|删除「)/ });
       await capturePanelThemes(removal, 'layer-delete-confirm');
       await removal.getByRole('button', { name: /^(Close|关闭)$/ }).click();
       const moveMenu = await openLayerHeaderMenu(reopened, /Transcription|转写/);
@@ -2608,8 +2608,6 @@ test('split unit survives close and reopen', async () => {
       {
         unitId: made.id,
         time: 1200,
-        cutIndex: 5,
-        rawInput: 'split-me',
         operationId: 'e2e-split',
       },
     );
@@ -2636,8 +2634,8 @@ test('split unit survives close and reopen', async () => {
       'units.get',
       { id: split.right.id },
     );
-    expect(left).toMatchObject({ text: 'split', startMs: 1000, endMs: 1200 });
-    expect(right).toMatchObject({ text: '-me', startMs: 1200, endMs: 1400 });
+    expect(left).toMatchObject({ text: 'split-me', startMs: 1000, endMs: 1200 });
+    expect(right).toMatchObject({ text: '', startMs: 1200, endMs: 1400 });
     expect(await desktopCall(reopened, nextSession, 'units.get', { id: made.id })).toBeNull();
   } finally {
     await app?.close();
@@ -2713,7 +2711,6 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
         await card.click({ button: 'right', position: { x: 5, y: 5 } });
       }
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-      if (!entry.endsWith('empty')) await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
       await expect.poll(() => desktopCall(page, session, 'units.get', { id: target.id })).toBeNull();
       const after = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: clip.layerId });
       const halves = after.filter(unit => unit.startMs !== null && unit.endMs !== null && unit.startMs >= 400 && unit.endMs <= 800)
@@ -2724,7 +2721,8 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
       expect(left.startMs).toBe(400);
       expect(left.endMs).toBe(right.startMs);
       expect(right.endMs).toBe(800);
-      expect(halves.map(unit => unit.text)).toEqual(entry.endsWith('empty') ? ['', ''] : entry === 'text-caret' ? ['t', 'wo'] : ['two', '']);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(halves.map(unit => unit.text)).toEqual(entry.endsWith('empty') ? ['', ''] : ['two', '']);
     } finally { await app.close(); }
   });
 }
@@ -3786,7 +3784,6 @@ test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard previe
     if (!waveBox) throw new Error('recorded split target missing');
     await page.mouse.click(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2, {button: 'right'});
     await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {name: /^(拆分句段|Split segment)$/}).click();
-    await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
     await expect(page.getByText(/5 条录音已完整保留在左段|5 recordings were kept intact in the left segment/)).toBeVisible();
     const splitClips = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
     expect(splitClips.map(clip => [clip.id, clip.fileId])).toEqual(beforeSplit.map(clip => [clip.id, clip.fileId]));
@@ -3794,6 +3791,7 @@ test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard previe
     expect(halves).toHaveLength(2);
     const leftHalf = halves.sort((a,b) => a.startMs! - b.startMs!)[0]!;
     expect(splitClips.every(clip => clip.unitId === leftHalf.id)).toBe(true);
+    expect(halves.map(unit => unit.text)).toEqual([joined.text, '']);
     await page.keyboard.press('Meta+z');
     await expect.poll(() => desktopCall(page, session, 'units.get', {id: joined.id})).not.toBeNull();
     expect(await desktopCall(page, session, 'recordings.list', {layerId: pair.audioLayerId})).toEqual(beforeSplit);
@@ -4108,14 +4106,23 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect(restored).toMatchObject({ rawInput: 'kaa', matchesCurrent: false });
     await desktopCall(page, sessionId, 'units.discardTextDraft', draftTarget);
     await desktopCall(page, sessionId, 'units.putTextDraft', { ...draftTarget, rawInput: restored.rawInput });
-    const splitPreview = await desktopCall<{ baseline: string }>(page, sessionId, 'units.splitPreview', { unitId: first.id });
+    const splitPreview = await desktopCall<{ baseline: string }>(page, sessionId, 'units.splitPreview', { unitId: first.id, time: 200 });
     await desktopCall(page, sessionId, 'units.split', {
       unitId: first.id, time: 200, textLayerId: layerId, baseline: splitPreview.baseline,
-      formalCuts: [{ layerId, cutIndex: first.text.length }, { layerId: spelling.id, cutIndex: 1 }],
     });
     const splitRows = await desktopCall<{ id: string; text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id });
-    expect(splitRows[0]).toMatchObject({ text: 'k', draftText: 'kaa' });
-    expect(splitRows[1]).toMatchObject({ text: 'a', draftText: null });
+    expect(splitRows[0]).toMatchObject({ text: 'ka', draftText: 'kaa' });
+    expect(splitRows[1]).toMatchObject({ text: '', draftText: null });
+    const roots = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
+    expect(roots.slice(0, 2).map(unit => unit.text)).toEqual([first.text, '']);
+    expect(roots.slice(0, 2).map(unit => unit.id)).toEqual(splitRows.slice(0, 2).map(unit => unit.id));
+    // Clearing and undoing the spelling changes its draft basis. A direct split alone keeps it valid.
+    const leftDraft = { unitId: splitRows[0]!.id, textLayerId: spelling.id };
+    await expect(desktopCall(page, sessionId, 'units.readTextDraft', leftDraft)).resolves.toMatchObject({ rawInput: 'kaa', matchesCurrent: true });
+    const { fingerprint } = await desktopCall<{ fingerprint: string }>(page, sessionId, 'units.deletePreview', leftDraft);
+    await desktopCall(page, sessionId, 'units.delete', { ...leftDraft, fingerprint });
+    await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
+    await expect(desktopCall(page, sessionId, 'units.readTextDraft', leftDraft)).resolves.toMatchObject({ rawInput: 'kaa', matchesCurrent: false });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const leftCard = page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .timeline-annotation[data-unit-id="${splitRows[0]!.id}"]`);
     await expect(leftCard).toBeVisible();
@@ -4134,7 +4141,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await conflict.getByRole('button', { name: /^(用草稿覆盖左段|Overwrite left segment with draft)$/ }).click();
     await expect(conflict).toHaveCount(0);
     await expect.poll(async () => (await desktopCall<{ text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[0]).toMatchObject({ text: 'kaa', draftText: null });
-    expect((await desktopCall<{ text: string }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[1]?.text).toBe('a');
+    expect((await desktopCall<{ text: string }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[1]?.text).toBe('');
     await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .desktop-tx-layer-label`).click({ button: 'right' });
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
     await page.getByRole('menuitem', { name: /^(新建翻译层|New translation layer)(?:$| · )/ }).click();
@@ -5311,12 +5318,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await editor.press('ArrowRight');
       expect(await editor.evaluate(el => (el as HTMLInputElement).selectionStart)).toBe(2);
       await editor.press(process.platform === 'darwin' ? 'Meta+Shift+s' : 'Control+Shift+s');
-      await page.getByRole('dialog').getByRole('button', {name:/^(Split shared segment|拆分共享句段)$/}).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).length).toBe(before.length+1);
       const split = await desktopCall<Unit[]>(page, session, 'units.list', {layerId});
       expect(split.slice(-2).map(unit => ({text:unit.text,startMs:unit.startMs,endMs:unit.endMs}))).toEqual([
-        {text:'𠀀',startMs:null,endMs:null}, {text:'甲',startMs:null,endMs:null},
+        {text:untimed.text,startMs:null,endMs:null}, {text:'',startMs:null,endMs:null},
       ]);
       await desktopCall(page, session, 'units.undo', {manuscriptId});
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);

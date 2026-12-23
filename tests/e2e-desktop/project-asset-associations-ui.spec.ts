@@ -113,22 +113,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .first()
           .click({ button: 'right', position: { x: 5, y: 5 } });
         await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-        const splitDialog = page.getByRole('dialog', {
-          name: /^(Split shared segment|拆分共享句段)$/,
-        });
-        await expect(splitDialog).toBeVisible();
-        await expect(splitDialog.locator('.desktop-asset-allocation')).toHaveCount(0);
+        await expect.poll(async () => (await units()).length).toBe(3);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.locator('.desktop-asset-allocation')).toHaveCount(0);
         await expect(
-          splitDialog.getByRole('textbox', { name: /^(Additional restriction|追加限制)/ }),
+          page.getByRole('textbox', { name: /^(Additional restriction|追加限制)/ }),
         ).toHaveCount(0);
         await page.screenshot({ path: info.outputPath('split-without-allocation.png') });
-        await splitDialog.locator('button.panel-button--primary').click();
-        await expect(splitDialog).toHaveCount(0);
-        await expect.poll(async () => (await units()).length).toBe(3);
         const parts = (await units())
           .filter((u) => !original.some((old) => old.id === u.id))
           .sort((a, b) => a.startMs! - b.startMs!);
         expect(parts).toHaveLength(2);
+        expect(parts.map((u) => u.text)).toEqual([target.text, '']);
         expect((await clips())[0]).toMatchObject({
           id: before[0]!.id,
           fileId: before[0]!.fileId,

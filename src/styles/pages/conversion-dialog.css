@@ -1,3 +1,6 @@
+.conversion-dialog :is(.dialog-header, .dialog-body, .dialog-footer) {
+  padding-inline: 24px;
+}
 .conversion-body,
 .conversion-feedback {
   --input-min-height: 32px;
@@ -25,8 +28,7 @@
   border: 0;
   min-width: 0;
 }
-.conversion-body .creation-custom-fields,
-.conversion-pair {
+.conversion-body .creation-custom-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
   align-items: start;
@@ -41,9 +43,50 @@
 }
 .conversion-language {
   display: grid;
-  gap: 10px;
-  padding-block-start: 12px;
+  gap: 16px;
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+.conversion-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+.conversion-source {
+  display: grid;
+  gap: 8px;
+}
+.conversion-pair > span,
+.conversion-source > :last-child {
+  display: flex;
+  align-items: center;
+  min-height: var(--input-min-height);
+}
+.conversion-source strong,
+.conversion-row strong {
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+.conversion-pair .dialog-field {
+  min-width: 0;
+}
+.conversion-independent {
   border-block-start: 1px solid var(--border-subtle);
+  padding-block-start: 16px;
+}
+.conversion-note,
+.conversion-feedback,
+.conversion-body th,
+.conversion-stamp {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+.conversion-body th {
+  background-color: var(--gray-3);
+}
+.conversion-body th:first-child {
+  width: 28%;
 }
 .conversion-row {
   display: flex;
@@ -84,4 +127,8 @@
   display: flex;
   flex-wrap: wrap;
   column-gap: 10px;
+}
+/* A recheck must expose the invalid control before the dialog recovers lost focus. */
+.conversion-body .form-disclosure[open]:has([aria-invalid='true'])::details-content {
+  transition: none;
 }

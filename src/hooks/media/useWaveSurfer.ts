@@ -53,6 +53,7 @@ export interface UseWaveSurferOptions {
   mediaUrl: string | undefined;
   /** Region descriptors rendered on the waveform. Memoize for stability. */
   regions?: WaveSurferRegion[];
+  regionWindow?: { at: (duration: number, left: number) => WaveSurferRegion[]; left: number };
   /** IDs of all selected regions (highlighted differently). */
   activeRegionIds?: Set<string>;
   /** ID of the primary selected region (yellow highlight). */
@@ -137,7 +138,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     playbackSourceIdentity,
     videoOnly = false,
     playbackScope,
-    regions,
+    regions: allRegions,
+    regionWindow,
     activeRegionIds,
     primaryRegionId,
     startMarker,
@@ -198,6 +200,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const regions = regionWindow?.at(duration, regionWindow.left) ?? allRegions;
   const [playbackRate, _setRate] = useState(1);
   const [volume, _setVol] = useState(0.9);
   /** 媒体加载失败时的错误信息；null 表示无错误 | Error message when media load fails; null means no error */
@@ -905,6 +908,10 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         }
       }
     });
+
+    // A viewport change only retires ordinary region handles.
+    const subSelection = prevHandles.get('__sub_selection__');
+    if (subSelection) nextHandles.set('__sub_selection__', subSelection);
 
     // Always rebuild start marker (lightweight, no drag state to preserve)
     const oldMarker = prevHandles.get('__start_marker__') ?? nextHandles.get('__start_marker__');

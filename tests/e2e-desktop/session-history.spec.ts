@@ -194,6 +194,11 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     // The first SQL commit is visible but its IPC reply is still held.
     await expect(editor).toHaveValue('AdraftB');
     expect((await state()).undo).toHaveLength(beforeQueued.undo.length + 1);
+    await expect
+      .poll(() =>
+        desktopCall(page, sessionId, 'units.readTextDraft', { unitId, textLayerId: layerId }),
+      )
+      .toMatchObject({ rawInput: 'AdraftB', baseBody: 'draft', matchesCurrent: true });
     await app.evaluate(() =>
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
     );

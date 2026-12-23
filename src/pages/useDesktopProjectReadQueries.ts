@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createDesktopClient,
@@ -19,6 +19,7 @@ interface Picked {
   layerId: string | undefined;
   /** A manuscript picked in the page falls back to the first one when it is gone (e.g. just deleted). */
   fallback: boolean;
+  prepared?: boolean;
 }
 
 /** Project read model, shown notes, and title, each keyed by session so a slow old-session answer cannot land. */
@@ -31,6 +32,10 @@ export function useDesktopProjectReadQueries(
   const queryClient = useQueryClient();
   const locateKey = `${locate.manuscriptId ?? ''}\n${locate.layerId ?? ''}`;
   const [picked, setPicked] = useState<Picked | null>(null);
+  const navigation = useRef(0);
+  useLayoutEffect(() => {
+    navigation.current++;
+  }, [sessionId, locateKey, picked, includeMedia]);
   const selection =
     picked !== null && picked.sessionId === sessionId && picked.locateKey === locateKey
       ? picked
@@ -42,9 +47,16 @@ export function useDesktopProjectReadQueries(
     includeMedia,
   );
 
+  // Consume only the successful read prepared for this switch. Subsequent
+  // switches, refreshes and domain invalidations keep their normal semantics.
+  useEffect(() => {
+    if (picked?.prepared)
+      setPicked((current) => (current === picked ? { ...picked, prepared: false } : current));
+  }, [picked]);
   const read = useQuery({
     ...DESKTOP_READ_QUERY,
     queryKey: readKey,
+    staleTime: selection === picked && picked.prepared ? Infinity : 0,
     enabled: host !== null && sessionId !== null,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === sessionId ? previous : undefined,
@@ -113,7 +125,43 @@ export function useDesktopProjectReadQueries(
     notes: notes.data ?? [],
     projectTitle: project.data ?? '',
     loadFailed: read.isError || notes.isError || project.isError,
+    selectConvertedLayer: async (layerId: string, isCurrent: () => boolean) => {
+      const origin = navigation.current;
+      const current = () => origin === navigation.current && isCurrent();
+      if (!sessionId || !manuscriptId || !host || !current()) return false;
+      const scope = desktopQueryKeys.projectReads(sessionId);
+      const key = desktopQueryKeys.projectRead(sessionId, manuscriptId, layerId, includeMedia);
+      const cache = queryClient.getQueryCache();
+      const old = cache.find({ queryKey: readKey, exact: true });
+      const target = cache.find({ queryKey: key, exact: true });
+      // Cancel pre-write work before reading the authoritative state. Notes share
+      // the projectRead prefix, so the scoped refresh below includes them once.
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      await queryClient.invalidateQueries({ queryKey: scope, refetchType: 'none' });
+      if (!current()) return false;
+      const [model] = await Promise.all([
+        queryClient.fetchQuery({
+          ...DESKTOP_READ_QUERY,
+          queryKey: key,
+          queryFn: () =>
+            loadDesktopProjectRead(readApi(host), sessionId, manuscriptId, includeMedia, layerId),
+        }),
+        queryClient.refetchQueries(
+          {
+            queryKey: scope,
+            type: 'active',
+            predicate: (q) => q !== target && (q !== old || q.getObserversCount() > 1),
+          },
+          { throwOnError: true },
+        ),
+      ]);
+      if (!current()) return false;
+      if (model.layerId !== layerId) throw new Error('converted layer unavailable');
+      setPicked({ sessionId, locateKey, manuscriptId, layerId, fallback: true, prepared: true });
+      return true;
+    },
     selectManuscript: (id: string, layerId: string | undefined, nextSessionId?: string) => {
+      navigation.current++;
       const seen = nextSessionId ?? sessionId;
       if (seen === null) return;
       setPicked({ sessionId: seen, locateKey, manuscriptId: id, layerId, fallback: true });

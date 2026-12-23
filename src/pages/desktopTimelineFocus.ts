@@ -60,7 +60,39 @@ export function revealTimelineTarget(
   card: TimelineTarget,
 ) {
   if (card.pending) {
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const reveal = () => el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    reveal();
+    // Newly mounted neighbours can shift the keyboard target after measurement.
+    // Only follow that focus through the initial layout frames, never an editor.
+    const list = el.closest('li[data-index]')?.closest('ol');
+    const tiers = props.tierRootRef?.current;
+    if (!list || !tiers || document.activeElement !== el) return;
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    for (const event of ['blur', 'compositionstart', 'wheel', 'touchstart', 'pointerdown']) {
+      (event === 'blur' ? el : document).addEventListener(event, cancel, {
+        capture: true,
+        passive: true,
+        signal: controller.signal,
+      });
+    }
+    let remaining = 4;
+    const correct = () => {
+      if (controller.signal.aborted || document.activeElement !== el) return cancel();
+      const box = el.getBoundingClientRect();
+      const inner = list.getBoundingClientRect();
+      const outer = tiers.getBoundingClientRect();
+      const top = Math.max(inner.top, outer.top);
+      const bottom = Math.min(inner.bottom, outer.bottom);
+      const outside =
+        box.height <= bottom - top
+          ? box.top < top || box.bottom > bottom
+          : box.bottom <= top || box.top >= bottom;
+      if (outside) reveal();
+      if (--remaining) requestAnimationFrame(correct);
+      else cancel();
+    };
+    requestAnimationFrame(correct);
     return;
   }
   const root = props.tierRootRef?.current,

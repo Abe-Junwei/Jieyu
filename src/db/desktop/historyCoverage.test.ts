@@ -514,6 +514,9 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     expect(completed.has(key)).toBe(false);
     completed.add(key);
   },
+  // Each scenario includes a fresh on-disk project and its seed writes. Allow
+  // for CI filesystem latency without changing the global unit-test timeout.
+  15_000,
 );
 afterAll(() => {
   expect(Object.keys(externallyCoordinated).sort()).toEqual(

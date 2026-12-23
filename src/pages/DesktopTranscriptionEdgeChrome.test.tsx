@@ -8,7 +8,7 @@ import {
   DesktopTranscriptionStatusBar,
 } from '../components/transcription/DesktopTranscriptionStatusBar';
 afterEach(cleanup);
-it('hides unavailable link, split and clear actions, then shows them when executable', () => {
+function edgeProps() {
   const noop = vi.fn();
   const props = {
     locale: 'zh-CN' as const,
@@ -37,6 +37,44 @@ it('hides unavailable link, split and clear actions, then shows them when execut
     onCancelDelete: noop,
     onConfirmDelete: noop,
   };
+  return { props, noop };
+}
+
+it.each([['one'], ['one', 'two']].map((unitIds) => ({ unitIds })))(
+  'distinguishes shared deletion from clearing $unitIds',
+  ({ unitIds }) => {
+    const { props } = edgeProps();
+    const counts = {
+      sharedSpelling: true as const,
+      linkedTexts: 0,
+      tokens: 0,
+      morphemes: 0,
+      notes: 0,
+      lexemeLinks: 0,
+      analysisCandidates: 0,
+      customFieldValues: 0,
+      drafts: 0,
+      receptionRecords: 0,
+    };
+    const prompt = { unitIds, counts };
+    const view = render(
+      <DesktopTranscriptionEdgeChrome {...props} menu={null} deletePrompt={prompt} />,
+    );
+    const warning = '其他写法层中的对应语段也会一起删除。';
+    expect(screen.getByRole('dialog').textContent).toContain(warning);
+    view.rerender(
+      <DesktopTranscriptionEdgeChrome
+        {...props}
+        menu={null}
+        deletePrompt={{ ...prompt, textLayerId: 'b' }}
+      />,
+    );
+    expect(screen.getByRole('dialog').textContent).not.toContain(warning);
+  },
+);
+
+it('hides unavailable link, split and clear actions, then shows them when executable', () => {
+  const { props, noop } = edgeProps();
   const view = render(<DesktopTranscriptionEdgeChrome {...props} splitDisabledReason="outside" />);
   expect(screen.queryByRole('menuitem', { name: '拆分句段' })).toBeNull();
   expect(screen.queryByText(/联动共用边界/)).toBeNull();

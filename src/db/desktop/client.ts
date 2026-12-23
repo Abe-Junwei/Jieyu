@@ -974,6 +974,7 @@ export function createDesktopClient(
     splitUnit: (
       sessionId: string,
       input: {
+        rightFieldValues?: Record<string, Record<string, unknown>>;
         recipientSide?: 'left' | 'right' | 'both';
         recordChoices?: SplitRecordChoice[];
         clearAlignment?: boolean;

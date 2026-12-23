@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TimelineAnnotationItem, type TimelineAnnotationItemProps } from './TimelineAnnotationItem';
 
@@ -135,4 +135,60 @@ it('keeps focus when an aligned segment loses its last newline', () => {
   expect(document.activeElement).toBe(field);
   fireEvent.change(field!, { target: { value: '甲乙丙' } });
   expect(typed).toBe('甲乙丙');
+});
+
+it('shares lane measurement and updates collapsed labels without resubscribing to identical styles', () => {
+  let notify!: ResizeObserverCallback;
+  const observe = vi.fn(),
+    disconnect = vi.fn(),
+    unobserve = vi.fn();
+  const observer = { observe, disconnect, unobserve };
+  const makeObserver = vi.fn(function (callback: ResizeObserverCallback) {
+    notify = callback;
+    return observer;
+  });
+  vi.stubGlobal('ResizeObserver', makeObserver);
+  try {
+    const lane = (editing = false) => (
+      <div className="desktop-tx-lane">
+        {['a', 'b'].map((id) => (
+          <TimelineAnnotationItem
+            key={id}
+            {...props}
+            unitId={id}
+            isActive={editing && id === 'a'}
+            layerStyle={{ fontSize: '14px' }}
+          />
+        ))}
+      </div>
+    );
+    const view = render(lane());
+    const card = view.container.querySelector('.timeline-annotation')!;
+    const target = card.querySelector('.timeline-annotation-text')!;
+    expect(makeObserver).toHaveBeenCalledTimes(1);
+    view.rerender(lane());
+    expect(observe).toHaveBeenCalledTimes(2);
+    const resize = (width: number) =>
+      act(() =>
+        notify(
+          [{ target, contentRect: new DOMRect(0, 0, width, 20) } as ResizeObserverEntry],
+          observer,
+        ),
+      );
+    resize(0);
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(true);
+    resize(200);
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
+    resize(0);
+    view.rerender(lane(true));
+    expect(document.activeElement).toBe(card.querySelector('.timeline-annotation-input'));
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
+    view.rerender(lane());
+    resize(0); // notification for the detached label
+    expect(card.classList.contains('timeline-annotation-text-collapsed')).toBe(false);
+    view.unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
