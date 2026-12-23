@@ -51,12 +51,15 @@ INSERT INTO project (id,title_json,created_at,updated_at) VALUES ('p','{"und":"F
 INSERT INTO languages (id,name_json,source_type,created_at,updated_at) VALUES
  ('a','{"und":"A"}','user-custom','t','t'),('b','{"und":"B"}','user-custom','t','t');
 INSERT INTO project_languages (project_id,role,language_id,orthography_id,sort_order) VALUES ('p','object','a',NULL,0),('p','working','b',NULL,0);
-INSERT INTO project_folders(id,parent_id,name) VALUES ('root',NULL,'Root'),('keep','root','Keep'),('private','root','Private');
+INSERT INTO project_folders(id,parent_id,name,name_key) VALUES ('root',NULL,'Root','root'),('keep','root','Keep','keep'),('private','root','Private','private'),('empty','root','Empty','empty');
 INSERT INTO manuscripts(id,title_json,created_at,updated_at,folder_id,location_revision) VALUES
  ('m','{"und":"Clip"}','t','t','keep',2),('other','{"und":"Other"}','t','t','private',2);
 INSERT INTO manuscript_languages VALUES ('m','object','a',NULL,0),('m','working','b',NULL,0),('other','object','a',NULL,0),('other','working','b',NULL,0);
 INSERT INTO attachment_files VALUES ('file','${digest}','${attachment}',5,'image','image/jpeg','ready','t');
-INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at,folder_id) VALUES('privateasset','file','Private','2026-12-23T00:00:00.000Z','2026-12-23T00:00:00.000Z','private');
+INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at,folder_id) VALUES('privateasset','file','Private','2026-12-23T00:00:00.000Z','2026-12-23T00:00:00.000Z' ,'private');
+INSERT INTO project_asset_links(id,asset_id,manuscript_id,created_at,updated_at)
+ VALUES('linked','privateasset','m','t','t');
+UPDATE project_assets SET location_revision=7 WHERE id='privateasset';
 `),
   )();
 }
@@ -78,14 +81,32 @@ function verify(root, name, t, scoped) {
   const db = new Database(file, { readonly: true });
   try {
     assert.deepEqual(db.pragma('foreign_key_check'), []);
-    assert.equal(db.prepare('SELECT count(*) n FROM project_folders').get().n, scoped ? 0 : 3);
+    assert.equal(db.prepare('SELECT count(*) n FROM project_folders').get().n, scoped ? 0 : 4);
     assert.deepEqual(
       db.prepare("SELECT folder_id,location_revision FROM manuscripts WHERE id='m'").get(),
       { folder_id: scoped ? null : 'keep', location_revision: scoped ? 1 : 2 },
     );
     assert.deepEqual(
-      db.prepare('SELECT folder_id FROM project_assets').all(),
-      scoped ? [] : [{ folder_id: 'private' }],
+      db.prepare('SELECT id, folder_id, location_revision FROM project_assets').raw().all(),
+      name === 'video-annotations-jyt'
+        ? []
+        : [['privateasset', scoped ? null : 'private', scoped ? 1 : 7]],
+    );
+    assert.equal(
+      db
+        .prepare(
+          "SELECT count(*) FROM project_asset_links WHERE asset_id='privateasset' AND manuscript_id='m'",
+        )
+        .pluck()
+        .get(),
+      name === 'video-annotations-jyt' ? 0 : 1,
+    );
+    assert.equal(
+      db
+        .prepare("SELECT count(*) FROM project_folders WHERE id='empty' AND name_key='empty'")
+        .pluck()
+        .get(),
+      scoped ? 0 : 1,
     );
     console.log(name, 'reopen OK');
   } finally {
@@ -104,10 +125,12 @@ function probe(root, db) {
   const backup = unpack(exportDesktopJym(db, root, 'backup'), 'jym');
   assert.deepEqual(full.project_folders, []);
   assert.deepEqual(ordinary.project_folders, []);
-  assert.equal(backup.project_folders.length, 3);
+  assert.equal(backup.project_folders.length, 4);
   assert.equal(video.project_folders.length, 0);
   assert.equal(video.manuscripts[0].folder_id, 'keep');
-  assert.equal(one.project_assets.length, 0);
+  assert.equal(one.project_assets.length, 1);
+  assert.equal(one.project_assets[0].folder_id, 'private');
+  assert.equal(one.project_assets[0].location_revision, 7);
   const broken = create();
   try {
     assert.throws(() => insertProjectPayload(broken, video), /references are invalid/);

@@ -163,14 +163,14 @@ def test(root):
             [('a', 'one.png'), ('b', 'two.png')],
         )
         d.executemany(
-            "INSERT INTO project_folders VALUES(?,?,?,1)",
+            "INSERT INTO project_folders VALUES(?,?,?,lower(?3),1)",
             [("x", None, "X"), ("y", "x", "Y"), ("z", None, "Z")],
         )
         for sql in [
-            "INSERT INTO project_folders VALUES('dup',NULL,'X',1)",
-            "INSERT INTO project_folders VALUES('dup','x','Y',1)",
+            "INSERT INTO project_folders VALUES('dup',NULL,'X','x',1)",
+            "INSERT INTO project_folders VALUES('dup','x','Y','y',1)",
             "UPDATE manuscripts SET folder_id='missing'",
-            "UPDATE project_folders SET parent_id=id",
+            "UPDATE project_folders SET revision=revision+1,parent_id=id",
         ]:
             with reject():
                 d.execute(sql)
@@ -178,7 +178,7 @@ def test(root):
             move(d, [("project_folders", "x", 1)], "y")
         assert reachable(d)
         with reject(ValueError), txn(d):
-            d.execute("UPDATE project_folders SET parent_id='y' WHERE id='x'")
+            d.execute("UPDATE project_folders SET revision=revision+1,parent_id='y' WHERE id='x'")
             assert not d.execute("PRAGMA foreign_key_check").fetchall()
             if not reachable(d):
                 raise ValueError("disconnected cycle")
@@ -258,7 +258,7 @@ def test(root):
     with closing(connect(":memory:")) as d:
         d.executescript(base + c)
         d.executemany(
-            "INSERT INTO project_folders VALUES(?,?,?,1)",
+            "INSERT INTO project_folders VALUES(?,?,?,lower(?3),1)",
             [(str(i), str((i - 1) // 10) if i else None, str(i)) for i in range(10000)],
         )
         assert reachable(d)
@@ -277,7 +277,7 @@ def test(root):
         )
         with txn(d):
             d.execute(
-                "UPDATE project_folders SET parent_id=CAST(CAST(id AS INTEGER)-1 AS TEXT) WHERE id!='0'"
+                "UPDATE project_folders SET revision=revision+1,parent_id=CAST(CAST(id AS INTEGER)-1 AS TEXT) WHERE id!='0'"
             )
         start = time.perf_counter()
         assert len(descendants(d, "0")) == 10000
