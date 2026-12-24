@@ -421,7 +421,7 @@ export const DICT_KEYS = [
   'app.naming.ack',
   'app.naming.pending',
   'app.naming.unavailable',
-  'app.naming.not-found',
+  'app.naming.notFound',
   'app.naming.mismatch',
   'app.naming.explain',
   'app.naming.operation',

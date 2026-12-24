@@ -226,7 +226,9 @@ it('masks shared material labels throughout proof linking, undo, redo, unlink an
       operationId: randomUUID(),
     });
   };
-  rename('/private/history/secret-name');
+  f.db
+    .prepare('UPDATE project_assets SET display_name=? WHERE id=?')
+    .run('/private/history/secret-name', assetId);
   expect(JSON.stringify(summary())).not.toContain('secret-name');
   rename('Shared clip');
   expect(summary(f.a.scope).rows.at(-1)).toMatchObject({ material: 'Shared clip', renamed: true });

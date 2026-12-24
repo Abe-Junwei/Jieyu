@@ -11887,17 +11887,17 @@
   {
     "scope": "import-status",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-24T03:47:18.105Z",
+    "capturedAt": "2026-12-24T12:19:58.429Z",
     "light": {
-      "image": "c420cad22d74f76a",
+      "image": "9e32ba43ea6438eb",
       "focused": 1
     },
     "dark": {
-      "image": "7ec039b49134b794",
+      "image": "a364d0079765d30a",
       "focused": 1
     },
     "files": {
-      "src/pages/ImportOutcomePanel.tsx": "4bda92407756c6ff"
+      "src/pages/ImportOutcomePanel.tsx": "7291c0856a337e4e"
     },
     "keyboard": "恢复提示显示在资料页内。亮暗主题下核对按钮可获得可见键盘焦点，不打开成功对话框。",
     "error": "重开后检查不存在的操作，保留核对按钮且不锁定导入入口。命中真实票据后自动清除待核对记录。"

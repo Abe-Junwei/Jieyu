@@ -460,7 +460,7 @@ export const enUSDictionary = {
   'app.naming.ack': 'Confirm and close',
   'app.naming.pending': 'Import is still in progress. Check again later.',
   'app.naming.unavailable': 'A record was found. The asset is currently unavailable.',
-  'app.naming.not-found': 'No record found yet. Review project assets and check again.',
+  'app.naming.notFound': 'No record found yet. Review project assets and check again.',
   'app.naming.mismatch': 'Operation details differ. Check the project assets first.',
   'app.naming.explain': 'This checks the existing record without selecting the file again.',
   'app.naming.operation': 'Operation',

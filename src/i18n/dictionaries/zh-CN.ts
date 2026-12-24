@@ -426,7 +426,7 @@ export const zhCNDictionary = {
   'app.naming.ack': '确认并关闭',
   'app.naming.pending': '导入仍在处理中，请稍后再次核对。',
   'app.naming.unavailable': '已找到记录，资料当前不可见。',
-  'app.naming.not-found': '暂未查到记录，请先查看项目资料，再次核对。',
+  'app.naming.notFound': '暂未查到记录，请先查看项目资料，再次核对。',
   'app.naming.mismatch': '操作记录不一致，请先查看项目资料。',
   'app.naming.explain': '只读取原记录，无需重新选择文件。',
   'app.naming.operation': '操作号',

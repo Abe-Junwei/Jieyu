@@ -124,7 +124,7 @@ export function ImportOutcomePanel({
           : state.issue === 'failed'
             ? t(locale, 'app.workspace.loadFailed')
             : state.issue === 'not-found'
-              ? t(locale, 'app.naming.not-found')
+              ? t(locale, 'app.naming.notFound')
               : state.issue === 'conflict'
                 ? t(locale, 'app.naming.mismatch')
                 : tf(locale, 'app.naming.outstanding', { count: state.count })}
