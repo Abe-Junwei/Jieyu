@@ -1,19 +1,11 @@
-import { NamingFileLine } from './NamingFileLine';
-import { ImportOutcomePanel } from './ImportOutcomePanel';
 import { useRef, useState } from 'react';
-import type {
-  AssetSnapshot,
-  AssetCandidateView,
-  AssetCatalogItem,
-} from '../app/desktopProjectReadPageAccess';
+import { featureFlags } from '../ai/config/featureFlags';
+import type { AssetCandidateView } from '../app/desktopProjectReadPageAccess';
+import { useToast } from '../contexts/ToastContext';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { ModalPanel } from '../components/ui/ModalPanel';
-import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
 import { DesktopAssetForm } from './DesktopAssetForm';
-import { assetDialogClasses } from './DesktopAssetPreview';
-import { transcriptionAssetAvailable } from './desktopAssetDisplay';
-import { featureFlags } from '../ai/config/featureFlags';
+import { ImportOutcomePanel } from './ImportOutcomePanel';
 
 export function ProjectAssetImportFlow({
   host,
@@ -21,25 +13,24 @@ export function ProjectAssetImportFlow({
   candidate,
   close,
   choose,
-  catalog,
-  onCreate,
+  locate,
+  setBlocked,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   candidate: AssetCandidateView | null;
-  close: () => void;
+  close: (returnFocus?: boolean) => void;
   choose: () => Promise<boolean>;
-  catalog: AssetCatalogItem[] | undefined;
-  onCreate: (item: AssetCatalogItem) => void;
+  locate: (id: string) => void;
+  setBlocked: (value: boolean) => void;
 }) {
   const locale = useLocale();
+  const { showToast } = useToast();
   const next = useRef('');
-  const [done, setDone] = useState<{ snapshot: AssetSnapshot; reused: boolean }>();
-  const committed = useRef(false);
   const [operation, setOperation] = useState('');
   if (!candidate)
     return featureFlags.desktopAssetNamingEnabled ? (
-      <ImportOutcomePanel {...{ host, sessionId, operation }} />
+      <ImportOutcomePanel {...{ host, sessionId, operation, locate, setBlocked }} />
     ) : null;
   const source = { kind: 'import' as const, candidate };
   if (!featureFlags.desktopAssetNamingEnabled)
@@ -50,83 +41,44 @@ export function ProjectAssetImportFlow({
         onClose={close}
       />
     );
-  if (!done)
-    return (
-      <DesktopAssetForm
-        key={candidate.candidateId}
-        {...{ host, sessionId }}
-        source={{
-          ...source,
-          namingSession: next.current,
-          onUnconfirmed: (id) => {
-            next.current = '';
-            setOperation(id);
-            close();
-          },
-        }}
-        onSaved={(snapshot, id, reused) => {
-          committed.current = true;
-          if (!reused) next.current = id ?? '';
-          setDone({ snapshot, reused: !!reused });
-        }}
-        onClose={() => {
-          if (!committed.current) {
-            next.current = '';
-            close();
-          }
-        }}
-      />
-    );
-  const item = catalog?.find((row) => row.asset.id === done.snapshot.asset.id);
-  const finish = () => {
-    next.current = '';
-    committed.current = false;
-    setDone(undefined);
-    close();
-  };
   return (
-    <ModalPanel
-      isOpen
-      hideCloseButton
-      {...assetDialogClasses}
-      className={assetDialogClasses.className + ' naming-dialog'}
-      title={t(locale, done.reused ? 'app.naming.reused' : 'app.naming.saved')}
-      closeLabel={t(locale, 'app.dashboard.close')}
-      onClose={finish}
-      footer={
-        <div className="metadata-actions">
-          <PanelButton variant="ghost" onClick={finish}>
-            {t(locale, 'app.naming.view')}
-          </PanelButton>
-          <PanelButton
-            variant="primary"
-            onClick={() => {
-              committed.current = false;
-              setDone(undefined);
-              close();
-              void choose().then((ok) => {
-                if (!ok) next.current = '';
-              });
-            }}
-          >
-            {t(locale, 'app.naming.next')}
-          </PanelButton>
-        </div>
-      }
-    >
-      <NamingFileLine filename={done.snapshot.asset.display_name} mimeType={candidate.mimeType} />
-      {done.reused && <p>{t(locale, 'app.naming.continued')}</p>}
-      {item && transcriptionAssetAvailable(item) && (
-        <PanelButton
-          variant="subtle"
-          onClick={() => {
-            finish();
-            onCreate(item);
-          }}
-        >
-          {t(locale, 'app.naming.create')}
-        </PanelButton>
-      )}
-    </ModalPanel>
+    <DesktopAssetForm
+      key={candidate.candidateId}
+      {...{ host, sessionId }}
+      source={{
+        ...source,
+        namingSession: next.current,
+        onUnconfirmed: (id) => {
+          next.current = '';
+          setOperation(id);
+          setBlocked(true);
+          close();
+        },
+      }}
+      onSaved={(snapshot, id, reused, continueImport, refreshed) => {
+        if (!refreshed) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning', 0);
+        else
+          showToast(
+            t(locale, reused ? 'app.naming.reused' : 'app.naming.saved'),
+            'success',
+            undefined,
+            'asset-import-result',
+          );
+        close(false);
+        if (continueImport && !reused) {
+          next.current = id ?? '';
+          void choose().then((ok) => {
+            if (!ok) next.current = '';
+          });
+        } else {
+          next.current = '';
+          locate(snapshot.asset.id);
+        }
+      }}
+      onClose={() => {
+        next.current = '';
+        close();
+      }}
+    />
   );
 }

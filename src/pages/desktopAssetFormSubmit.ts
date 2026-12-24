@@ -46,13 +46,22 @@ export async function submitAssetFormAttempt(
       : client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
 }
 
+export type OnAssetSaved = (
+  snapshot: AssetSnapshot,
+  nextPreset?: string,
+  reused?: boolean,
+  continueImport?: boolean,
+  refreshed?: boolean,
+) => void;
+
 export async function completeAssetFormSave(input: {
   sessionId: string;
   source: AssetFormSource;
   result: unknown;
   saved: AssetFormAttempt | null;
   nextPreset: string;
-  onSaved?: ((snapshot: AssetSnapshot, nextPreset?: string, reused?: boolean) => void) | undefined;
+  continueImport?: boolean;
+  onSaved?: OnAssetSaved | undefined;
   onClose: () => void;
   proceed?: (() => void) | undefined;
   returningToTranscript: boolean;
@@ -75,8 +84,16 @@ export async function completeAssetFormSave(input: {
       input.result as AssetSnapshot,
       input.nextPreset,
       input.saved?.kind === 'assets.import' && input.saved.payload.choice.kind === 'reuse',
+      input.continueImport,
+      refreshed,
     );
-  input.onClose();
+  // The standalone import flow closes before starting the next system picker.
+  if (!(
+    input.onSaved &&
+    input.source.kind === 'import' &&
+    input.source.namingSession !== undefined
+  ))
+    input.onClose();
   input.proceed?.();
   // Embedded pickers present the committed record themselves; a global toast can cover their next action.
   if (

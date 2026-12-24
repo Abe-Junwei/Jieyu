@@ -41,7 +41,7 @@ export function LegacyInfoPage({
   const loaded = !!model.snapshot;
   const idle = !model.recordOpen && !model.dirty && !model.unknown && !model.busy;
   const buttons = {
-    cancel: model.close,
+    cancel: model.cancel,
     cancelDisabled: model.busy || model.unknown,
     disabled: model.busy || !loaded || !!model.conflict,
     onSave: save,

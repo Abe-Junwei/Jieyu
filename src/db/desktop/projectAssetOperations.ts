@@ -1,3 +1,4 @@
+import { assertAssetRename } from './namingPresetImport';
 import { writeRelations, materialReceipt } from './materialRelations';
 import { suspendDirectText, type DirectTextChange } from './manuscriptDirectText';
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
@@ -95,6 +96,8 @@ export function patchProjectAsset(
     if (before.asset.lifecycle_generation !== input.assetExpectedGeneration)
       throw new Error('asset lifecycle conflict');
     assertAssetFileReady(db, assetFileOf(before.asset));
+    if (input.patch.displayName !== undefined)
+      assertAssetRename(db, before.asset.display_name, input.patch.displayName);
     const fields = {
       displayName: 'display_name',
       description: 'description',

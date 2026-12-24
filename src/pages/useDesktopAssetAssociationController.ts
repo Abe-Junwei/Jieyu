@@ -208,10 +208,7 @@ export function useDesktopAssetAssociationController(
     save,
     check,
     close: () => {
-      if (!pending.current && !unknown) {
-        if (dirty) setLeaving(true);
-        else onClose();
-      }
+      if (!pending.current && !unknown) onClose();
     },
     stay: () => {
       if (!pending.current && !unknown) {

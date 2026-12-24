@@ -1,3 +1,5 @@
+import { FileNameSuffix } from './FileNameSuffix';
+import { useNamingMenu } from './NamingPresetMenu';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useState, useEffect } from 'react';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
@@ -22,8 +24,7 @@ export function ImportNamingFields({
   disabled: boolean;
 }) {
   const locale = useLocale();
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [manager, setManager] = useState<'new' | 'manage'>();
+  const { menu, manager, closeMenu, closeManager, openManager, buttonProps } = useNamingMenu(282);
   const [samples, setSamples] = useState<Record<string, string>>({});
   const { desktopCall } = host;
   useEffect(() => {
@@ -78,12 +79,10 @@ export function ImportNamingFields({
     });
   }
   items.push({
-    label: t(locale, 'app.naming.manager.new'),
+    label: t(locale, 'app.naming.manage'),
     separatorBefore: true,
-    onClick: () => setManager('new'),
+    onClick: openManager,
   });
-  if (n.presets?.length)
-    items.push({ label: t(locale, 'app.naming.manage'), onClick: () => setManager('manage') });
   const alert = n.error ? (
     <span role="alert" id="import-name-error">
       {t(locale, `app.naming.${n.error}`)}
@@ -106,13 +105,11 @@ export function ImportNamingFields({
             disabled={disabled}
             variant="subtle"
             size="compact"
-            aria-haspopup="menu"
-            aria-expanded={!!menu}
+            {...buttonProps}
             aria-label={t(locale, 'app.naming.preset') + ' · ' + label}
-            onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
+            onClick={() => {
               setSamples({});
-              setMenu({ x: box.left, y: box.bottom + 4 });
+              buttonProps.onClick();
             }}
           >
             <span>{label}</span>
@@ -134,26 +131,7 @@ export function ImportNamingFields({
               value={n.stem}
               onChange={(e) => n.setManual(e.target.value)}
             />
-            {n.extension && (
-              <span
-                id="import-suffix"
-                ref={(node) => {
-                  if (!node) return;
-                  const update = () =>
-                    node.parentElement?.style.setProperty(
-                      '--suffix-width',
-                      node.offsetWidth + 'px',
-                    );
-                  update();
-                  const observer = new ResizeObserver(update);
-                  observer.observe(node);
-                  return () => observer.disconnect();
-                }}
-                dir="ltr"
-              >
-                {n.extension}
-              </span>
-            )}
+            {n.extension && <FileNameSuffix id="import-suffix" extension={n.extension} />}
           </div>
         )}
         {n.suggested && (
@@ -197,7 +175,14 @@ export function ImportNamingFields({
           {t(locale, 'app.dashboard.retry')}
         </PanelButton>
       )}
-      {menu && <ContextMenu {...menu} items={items} onClose={() => setMenu(null)} />}
+      {menu && (
+        <ContextMenu
+          {...menu}
+          items={items}
+          className="desktop-action-menu desktop-action-menu--choices"
+          onClose={closeMenu}
+        />
+      )}
       {manager && (
         <NamingPresetManager
           host={host}
@@ -205,9 +190,9 @@ export function ImportNamingFields({
           candidateId={n.candidateId}
           extension={n.extension}
           continuousId={n.keep ? n.presetId : ''}
-          createOnly={manager === 'new'}
-          onChanged={(id) => (manager === 'new' ? n.select(id) : n.reload())}
-          onClose={() => setManager(undefined)}
+          onUse={n.select}
+          onChanged={n.reload}
+          onClose={closeManager}
         />
       )}
     </>

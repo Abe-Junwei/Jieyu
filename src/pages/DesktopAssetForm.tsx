@@ -1,3 +1,5 @@
+import type { OnAssetSaved } from './desktopAssetFormSubmit';
+import { DesktopAssetFormFooter } from './DesktopAssetFormFooter';
 import { NamingFileLine } from './NamingFileLine';
 import { AssetMetadataFields } from './AssetMetadataFields';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
@@ -10,7 +12,7 @@ import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { FormField } from '../components/ui/FormField';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import {
   assetListSummary,
@@ -42,11 +44,7 @@ export function DesktopAssetForm({
   onClose: () => void;
   hideAssociationInformation?: boolean;
   returningToTranscript?: boolean;
-  onSaved?: (
-    snapshot: import('../app/desktopProjectReadPageAccess').AssetSnapshot,
-    nextPreset?: string,
-    reused?: boolean,
-  ) => void;
+  onSaved?: OnAssetSaved;
 }) {
   const locale = useLocale();
   const model = useDesktopAssetFormController(
@@ -84,59 +82,7 @@ export function DesktopAssetForm({
         closeLabel={t(locale, 'app.dashboard.close')}
         closeDisabled={model.busy || model.unknown}
         title={t(locale, source.kind === 'import' ? 'app.assets.importTitle' : 'app.assets.info')}
-        footer={
-          <>
-            {model.captureEnabled && model.snapshot && (
-              <time className="metadata-stamp" dateTime={model.snapshot.asset.updated_at}>
-                {assetModified(model.snapshot.asset, locale)}
-              </time>
-            )}
-            {model.pendingPeople > 0 && (
-              <span className="metadata-stamp" role="status">
-                {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
-              </span>
-            )}
-            <div className="metadata-actions">
-              <PanelButton
-                variant="ghost"
-                onClick={model.close}
-                disabled={model.busy || model.unknown}
-              >
-                {t(locale, 'app.dashboard.cancel')}
-              </PanelButton>
-              <PanelButton
-                variant="primary"
-                disabled={
-                  retained ||
-                  (!model.unknown && model.naming?.blocked) ||
-                  model.choicePending ||
-                  (!model.dirty && !model.unknown && model.captureEnabled) ||
-                  model.busy ||
-                  !ready ||
-                  model.conflict !== null
-                }
-                onClick={() => void (model.unknown ? model.check() : model.save())}
-              >
-                {t(
-                  locale,
-                  model.unknown
-                    ? 'app.metadata.check'
-                    : source.kind === 'import'
-                      ? model.naming
-                        ? typeof model.reuse === 'string'
-                          ? 'app.naming.reuse'
-                          : model.naming.changed
-                            ? 'app.naming.confirm'
-                            : 'app.assets.import'
-                        : model.importFields
-                          ? 'app.assets.saveImport'
-                          : 'app.assets.import'
-                      : 'app.metadata.save',
-                )}
-              </PanelButton>
-            </div>
-          </>
-        }
+        footer={<DesktopAssetFormFooter {...{ model, source, ready, retained }} />}
       >
         {source.kind === 'import' && (
           <>

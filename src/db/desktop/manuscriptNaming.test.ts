@@ -172,3 +172,53 @@ it('does not copy a protected name via a second record or a stale preview', asyn
   expect(manual.sourceName).toBeNull();
   expect((await save(alias, manual, 'manual', 'manual')).manuscript.title.und).toBe('Independent');
 });
+
+it('tracks all live source bindings after a rename without charging cancelled previews', async () => {
+  const { f, source, preview, save } = setup();
+  const asset = source('Before.WAV');
+  for (const op of ['one', 'two']) await save(asset, await preview(asset), op);
+  const rename = (displayName: string) => {
+    const { asset: a } = f.call<AssetSnapshot>('assets.get', { assetId: asset });
+    return f.call('assets.patch', {
+      assetId: asset,
+      operationId: crypto.randomUUID(),
+      assetExpectedRevision: a.metadata_revision,
+      assetExpectedGeneration: a.lifecycle_generation,
+      patch: { displayName },
+    });
+  };
+  expect(() => rename('After.wav.WAV')).toThrow('naming filename invalid');
+  expect(() => rename('A/B.WAV')).toThrow('naming filename invalid');
+  rename('After.WAV');
+  expect((await preview(asset)).name).toBe('After-02');
+  expect((await preview(asset)).name).toBe('After-02');
+  await save(asset, await preview(asset, 'Different'), 'three', 'manual');
+  expect((await preview(asset)).name).toBe('After-03');
+  source('Café.wav');
+  expect(() => rename('CAFE\u0301.WAV')).toThrow('naming filename conflict');
+  expect((await preview(asset)).sourceName).toBe('After.WAV');
+  rename('AFTER.WAV');
+  expect((await preview(asset)).sourceName).toBe('AFTER.WAV');
+});
+
+it('rejects a manuscript rename to an occupied material name, even after NFC and case folding', async () => {
+  const { f, source, save, preview } = setup();
+  const asset = source('Café.WAV');
+  const id = (await save(asset, await preview(asset), 'own')).manuscript.id;
+  const m = f.call<MetadataSnapshot>('manuscripts.metadata.get', { id });
+  expect(() =>
+    f.call('manuscripts.metadata.update', {
+      id,
+      operationId: 'collision',
+      expectedRevision: m.revision,
+      expectedGeneration: m.lifecycleGeneration,
+      patch: {
+        title: 'CAFE\u0301.wav',
+        objectLanguages: m.objectLanguages,
+        workingLanguages: m.workingLanguages,
+        newLanguages: [],
+      },
+    }),
+  ).toThrow('naming filename conflict');
+  expect(f.call<MetadataSnapshot>('manuscripts.metadata.get', { id }).title).toEqual(m.title);
+});

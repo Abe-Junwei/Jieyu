@@ -1,4 +1,4 @@
-import { assertPresetNameFree } from './namingPresetImport';
+import { assertChangedNameFree, assertPresetNameFree } from './namingPresetImport';
 import { retargetBatch } from './fieldworkBatchHistory';
 import { retargetMetadataHistory } from './projectMetadata';
 import { materialScopes, replayMaterial, type ReplayContext } from './materialHistory';
@@ -156,6 +156,8 @@ export function replayAssetChange(
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  if (current && target && target.asset.deleted_at === null)
+    assertChangedNameFree(db, current.asset.display_name, target.asset.display_name);
   if (forward && undo.checkImportName && target)
     assertPresetNameFree(db, target.asset.display_name);
   if (undo.material) undo.material = replayMaterial(db, undo.material, forward, context);

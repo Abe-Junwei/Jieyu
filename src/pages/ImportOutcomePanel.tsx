@@ -1,157 +1,146 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
+import { useToast } from '../contexts/ToastContext';
 import { tf, t, useLocale } from '../i18n';
-import { assetDialogClasses } from './DesktopAssetPreview';
 
-type Results = Awaited<
-  ReturnType<ReturnType<typeof createDesktopClient>['reconcilePendingImports']>
->;
+type Check = {
+  busy: boolean;
+  count: number;
+  issue?: 'conflict' | 'not-found' | 'failed' | undefined;
+};
 export function ImportOutcomePanel({
   host,
   sessionId,
   operation,
+  locate,
+  setBlocked,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   operation: string;
+  locate: (id: string) => void;
+  setBlocked: (value: boolean) => void;
 }) {
   const locale = useLocale();
-  const [results, setResults] = useState<Results>([]);
+  const { showToast } = useToast();
+  const callbacks = useRef({ locate, showToast, locale });
+  useEffect(() => {
+    callbacks.current = { locate, showToast, locale };
+  });
   const [retry, setRetry] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(true);
-  const [dismissed, setDismissed] = useState(false);
+  const [state, setState] = useState<Check>({ busy: !!operation, count: 0 });
   const { desktopCall } = host;
+  useLayoutEffect(() => {
+    setBlocked(true);
+  }, [desktopCall, sessionId, operation, retry, setBlocked]);
   useEffect(() => {
     let stopped = false;
-    setBusy(true);
-    setFailed(false);
-    void createDesktopClient({ desktopCall })
-      .reconcilePendingImports(sessionId)
-      .then((rows) => {
-        if (stopped) return;
-        const relevant = rows.filter(
-          (row) => row.ticket.method === 'assets.import' && row.outcome.status !== 'wrong-library',
-        );
-        setResults([
-          ...relevant.filter((r) => r.ticket.operationId === operation),
-          ...relevant.filter((r) => r.ticket.operationId !== operation),
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const client = createDesktopClient({ desktopCall });
+    const progress = setTimeout(() => {
+      if (!stopped) setState((s) => ({ ...s, busy: true }));
+    }, 250);
+    const read = async (again: boolean) => {
+      try {
+        const rows = await Promise.race([
+          client.reconcilePendingImports(sessionId),
+          new Promise<never>((_, reject) => {
+            deadline = setTimeout(() => reject(Error('import status timeout')), 10000);
+          }),
         ]);
-        if (relevant.some((row) => row.outcome.status === 'committed'))
-          void emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
-      })
-      .catch(() => {
-        if (!stopped) setFailed(true);
-      })
-      .finally(() => {
-        if (!stopped) setBusy(false);
-      });
+        clearTimeout(deadline);
+        if (stopped) return;
+        let count = 0,
+          assetId = '',
+          unavailable = false,
+          pending = false;
+        let issue: Check['issue'];
+        for (const { ticket, outcome } of rows) {
+          if (ticket.method !== 'assets.import' || outcome.status === 'wrong-library') continue;
+          if (outcome.status === 'committed') {
+            const id = outcome.items.find((item) => item.kind === 'asset')?.id;
+            if (id && (!assetId || ticket.operationId === operation)) assetId = id;
+          } else if (outcome.status === 'unavailable') unavailable = true;
+          else {
+            count++;
+            if (outcome.status === 'pending') pending = true;
+            else if (outcome.status === 'conflict') issue = 'conflict';
+            else issue ??= 'not-found';
+            continue;
+          }
+          client.acknowledgeImportOutcome(ticket);
+        }
+        const ui = callbacks.current;
+        if (unavailable) ui.showToast(t(ui.locale, 'app.naming.unavailable'), 'warning');
+        if (assetId) {
+          const refreshed = await emitDesktopDomainEvent({
+            type: 'project.metadataSaved',
+            sessionId,
+          });
+          if (stopped) return;
+          ui.showToast(
+            t(ui.locale, refreshed ? 'app.naming.confirmed' : 'app.workspace.refreshAfterWrite'),
+            refreshed ? 'success' : 'warning',
+            undefined,
+            'asset-import-result',
+          );
+          ui.locate(assetId);
+        }
+        clearTimeout(progress);
+        // A missing or mismatched historical ticket is never a reason to replay a write
+        // or prevent starting another import. Only an active submission holds the entry.
+        setBlocked(pending);
+        if (pending && again) {
+          setState({ busy: true, count });
+          timer = setTimeout(() => void read(false), 1200);
+        } else setState({ busy: false, count, issue: pending ? undefined : issue });
+      } catch {
+        clearTimeout(progress);
+        clearTimeout(deadline);
+        if (!stopped) {
+          setBlocked(true);
+          setState((s) => ({ ...s, busy: false, issue: 'failed' }));
+        }
+      }
+    };
+    void read(true);
     return () => {
       stopped = true;
+      clearTimeout(timer);
+      clearTimeout(deadline);
+      clearTimeout(progress);
     };
-  }, [desktopCall, sessionId, operation, retry]);
-  const [position, setPosition] = useState(0);
-  const current = results[position] ?? results[0];
-  if (!current && !failed) return null;
-  if (dismissed)
-    return (
-      <PanelButton
-        variant="subtle"
-        size="compact"
-        onClick={() => {
-          setDismissed(false);
-          setBusy(true);
-          setRetry((r) => r + 1);
-        }}
-      >
-        {failed
-          ? t(locale, 'app.dashboard.retry')
-          : tf(locale, 'app.naming.outstanding', { count: results.length })}
-      </PanelButton>
-    );
-  const outcome = failed || busy ? undefined : current?.outcome;
-  const status = outcome?.status;
-  const acknowledged = status === 'committed' || status === 'unavailable';
-  const later = () => setDismissed(true);
-  const act = () => {
-    if (current && acknowledged) {
-      try {
-        createDesktopClient({ desktopCall }).acknowledgeImportOutcome(current.ticket);
-        setResults((rest) => rest.filter((row) => row !== current));
-        setPosition(0);
-        if (results.length > 1) {
-          setBusy(true);
-          setRetry((r) => r + 1);
-        }
-      } catch {
-        setFailed(true);
-      }
-    } else setRetry((r) => r + 1);
-  };
+  }, [desktopCall, sessionId, operation, retry, setBlocked]);
+  if (!state.busy && !state.count && !state.issue) return null;
   return (
-    <ModalPanel
-      {...assetDialogClasses}
-      hideCloseButton
-      className={assetDialogClasses.className + ' naming-dialog'}
-      isOpen
-      onClose={later}
-      title={t(locale, status === 'committed' ? 'app.naming.confirmed' : 'app.naming.check')}
-      closeLabel={t(locale, 'app.dashboard.close')}
-      footer={
-        <div className="metadata-actions">
-          {results.length > 1 && (
-            <PanelButton
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                setPosition((results.indexOf(current!) + 1) % results.length);
-                setRetry((r) => r + 1);
-              }}
-            >
-              {t(locale, 'app.naming.skip')}
-            </PanelButton>
-          )}
-          <PanelButton variant="ghost" onClick={later}>
-            {t(locale, 'app.naming.later')}
-          </PanelButton>
-          <PanelButton variant="primary" disabled={busy} onClick={act}>
-            {t(locale, acknowledged ? 'app.naming.ack' : 'app.naming.read')}
-          </PanelButton>
-        </div>
-      }
-    >
-      <div role="status">
-        {busy
-          ? t(locale, 'app.workspace.loading')
-          : failed
+    <div className="asset-import-status">
+      <span role="status">
+        {state.busy
+          ? t(locale, 'app.naming.checking')
+          : state.issue === 'failed'
             ? t(locale, 'app.workspace.loadFailed')
-            : outcome?.status === 'committed'
-              ? outcome.items.map((item) => (
-                  <p key={item.id} dir="auto">
-                    {item.name}
-                  </p>
-                ))
-              : t(
-                  locale,
-                  status === 'pending' || status === 'not-found' || status === 'unavailable'
-                    ? `app.naming.${status}`
-                    : 'app.naming.mismatch',
-                )}
-      </div>
-      {current && (
-        <div>
-          {t(locale, 'app.naming.operation')} · {current.ticket.operationId.slice(0, 8)}…
-          {current.ticket.operationId.slice(-4)}
-        </div>
-      )}
-      <span className="dialog-field-hint">
-        {t(locale, acknowledged ? 'app.naming.ackHint' : 'app.naming.explain')}
+            : state.issue === 'not-found'
+              ? t(locale, 'app.naming.not-found')
+              : state.issue === 'conflict'
+                ? t(locale, 'app.naming.mismatch')
+                : tf(locale, 'app.naming.outstanding', { count: state.count })}
       </span>
-    </ModalPanel>
+      {!state.busy && (
+        <PanelButton
+          variant="ghost"
+          size="compact"
+          onClick={() => {
+            setState({ ...state, busy: true });
+            setRetry((n) => n + 1);
+          }}
+        >
+          {t(locale, 'app.naming.read')}
+        </PanelButton>
+      )}
+    </div>
   );
 }

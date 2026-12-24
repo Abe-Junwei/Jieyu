@@ -6,6 +6,7 @@ import {
   runProjectTask,
   runStartupProjectTask,
 } from './projectClose';
+import { routeHistoryKeys } from './projectHistoryShortcut';
 import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
 import { basemapPreferences, placeSearchPreferences } from './distributionPreferences';
@@ -1042,6 +1043,11 @@ async function openWindow(): Promise<BrowserWindow> {
       sandbox: true,
     },
   });
+  if (process.platform === 'darwin') {
+    routeHistoryKeys(win.webContents, () =>
+      Boolean(Menu.getApplicationMenu()?.getMenuItemById('operation-history')),
+    );
+  }
   win.webContents.on('context-menu', (_event, params) => {
     if (!params.isEditable) return;
     Menu.buildFromTemplate([

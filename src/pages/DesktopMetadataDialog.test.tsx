@@ -117,7 +117,14 @@ function fixture(
   let failDetail = false;
   let failRemove = false;
   let roleOnly = false;
+  let requestClose: ((token: string) => void) | undefined;
   const host: DesktopReadHost = {
+    onTextClose(listener) {
+      requestClose = listener;
+      return () => {
+        requestClose = undefined;
+      };
+    },
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
@@ -193,6 +200,7 @@ function fixture(
   return {
     folder,
     sessionId,
+    requestWindowClose: () => act(() => requestClose?.('window-close')),
     close,
     read,
     host,
@@ -247,7 +255,7 @@ it('edits through registered SQL operations, keeps draft on leave, and persists 
   const context = fixture();
   const name = await screen.findByDisplayValue('Original');
   fireEvent.change(name, { target: { value: 'Revised' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  context.requestWindowClose();
   expect(await screen.findByRole('dialog', { name: 'Save your changes?' })).toBeVisible();
   expect(context.read().title.und).toBe('Original');
   fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
@@ -289,7 +297,7 @@ it('keeps unknown results read-only until the exact receipt is queried, without 
   fireEvent.change(await screen.findByDisplayValue('Original'), {
     target: { value: 'Committed once' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  context.requestWindowClose();
   await screen.findByRole('dialog', { name: 'Save your changes?' });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   const check = await screen.findByRole('button', { name: 'Check save result' });
@@ -306,20 +314,20 @@ it('returns a conflicting leave-save to comparison, and permits staying or expli
   const context = fixture();
   fireEvent.change(await screen.findByDisplayValue('Original'), { target: { value: 'My draft' } });
   context.renameExternally();
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  context.requestWindowClose();
   await screen.findByRole('dialog', { name: 'Save your changes?' });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await screen.findByText('External name');
   expect(screen.queryByText(/Could not save|Save failed|Changes were not saved/i)).toBeNull();
   expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
   expect(screen.getByDisplayValue('My draft')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  context.requestWindowClose();
   await screen.findByRole('dialog', { name: 'Save your changes?' });
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
   expect(screen.getByDisplayValue('My draft')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+  expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
   expect(context.close).toHaveBeenCalledOnce();
   expect(context.read().title.und).toBe('External name');
 });
@@ -358,7 +366,7 @@ it('refreshes a mounted overview from the latest committed state when the confli
     await screen.findByText('External name');
     await waitFor(() => expect(client.getQueryData(activeKey)).toBe('External name'));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
     expect(context.read().title.und).toBe('External name');
   } finally {
     stopActive();
@@ -418,7 +426,7 @@ it('retains project drafts across tabs, reveals invalid fields and commits all t
     fireEvent.change(name, { target: { value: 'Revised project' } });
     expect(name).not.toHaveAttribute('aria-describedby');
     fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    context.requestWindowClose();
     fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByRole('tab', { name: 'Project languages' })).toHaveAttribute(
       'aria-selected',
@@ -1002,7 +1010,7 @@ it('retries the same scheme operation after losing both the commit and inspectio
     fireEvent.click(screen.getByRole('tab', { name: 'Basic information' }));
     expect(await screen.findByDisplayValue('Discard me')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
     await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
     expect(f.read().title.und).toBe('Original');
     cleanup();

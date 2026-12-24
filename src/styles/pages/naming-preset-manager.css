@@ -92,3 +92,36 @@
     margin-block-start: var(--space-2);
   }
 }
+
+.naming-preset-manager[role='dialog'] .creation-dialog-header:has([data-dialog-close]) {
+  --icon-btn-height: var(--control-32);
+  --icon-btn-min-width: var(--control-32);
+  padding-block-start: var(--space-3);
+  padding-inline-end: var(--space-4);
+}
+.naming-preset-manager .preset-create {
+  margin-inline-end: auto;
+}
+.naming-preset-manager .preset-row:not(.preset-head) {
+  padding-block: var(--space-2);
+}
+.naming-preset-manager .preset-row > span {
+  min-inline-size: 0;
+}
+.naming-preset-manager .preset-preview output {
+  font-weight: 600;
+}
+.preset-overflow[aria-haspopup='menu'] {
+  min-width: var(--control-32);
+  min-height: var(--control-32);
+  padding: 0;
+  color: var(--text-secondary);
+}
+.preset-overflow[aria-haspopup='menu'] svg {
+  width: var(--control-16);
+  height: var(--control-16);
+  transform: rotate(90deg);
+}
+.preset-overflow[aria-haspopup='menu'][aria-expanded='true'] {
+  background: var(--action-subtle-hover);
+}

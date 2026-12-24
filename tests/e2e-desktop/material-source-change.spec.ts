@@ -189,7 +189,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await desktopCall(page, session, 'assets.inspect', { assetId: original.id }),
         ).toMatchObject({ status: damaged });
         await wrong.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
-        await wrong.getByRole('button', { name: /^(Discard changes|丢弃修改)$/ }).click();
+        await expect(wrong).toHaveCount(0);
         const reconnect = await beginReconnect(backup);
         await reconnect.getByRole('button', { name: reconnectName }).click();
         await expect(reconnect).toHaveCount(0);

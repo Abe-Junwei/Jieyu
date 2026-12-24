@@ -202,10 +202,7 @@ export function useFieldworkBatchController(props: BatchProps) {
     reload,
     save,
     close() {
-      if (!locked) {
-        if (dirty) leave(true);
-        else onClose(false);
-      }
+      if (!locked) onClose(false);
     },
     stay() {
       leave(false);

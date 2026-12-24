@@ -73,7 +73,7 @@
 .import-naming-stem {
   position: relative;
 }
-.naming-dialog[role='dialog'] .import-naming-stem:has(span) .panel-input {
+[role='dialog'] .import-naming-stem:has(span) .panel-input {
   padding-inline-end: calc(var(--suffix-width) + var(--control-10));
 }
 .import-naming-stem span {

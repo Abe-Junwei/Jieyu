@@ -123,3 +123,15 @@
   align-items: baseline;
   gap: 8px;
 }
+
+.asset-import-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border-soft);
+}
+.desktop-asset-item[data-asset-id][data-just-imported='true'] {
+  background-color: var(--brand-tint);
+}

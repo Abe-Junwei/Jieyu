@@ -10979,8 +10979,32 @@
       "count": 1,
       "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call"]
     },
+    "electron/main.ts#openWindow|domain-call:routeHistoryKeys": {
+      "count": 1,
+      "cases": ["history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
+    },
+    "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|domain-call:assertChangedNameFree": {
+      "count": 1,
+      "cases": ["manuscripts.metadata.update|title|desktop:call"]
+    },
+    "src/db/desktop/namingPresetImport.ts#assertChangedNameFree|domain-call:namingKey": {
+      "count": 2,
+      "cases": ["assets.patch|shared|desktop:call", "manuscripts.metadata.update|title|desktop:call"]
+    },
+    "src/db/desktop/namingPresetImport.ts#assertStemAndSuffix|domain-call:namingKey": {
+      "count": 2,
+      "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call", "assets.patch|shared|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertChangedNameFree": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call", "history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:assertAssetRename": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call"]
+    },
     "src/db/desktop/namingPresetImport.ts#previewFileImport|domain-call:namingKey": {
-      "count": 4,
+      "count": 2,
       "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call"]
     },
     "src/db/desktop/desktopCall.ts#operationHandlers.naming.previewFile.run|domain-call:previewFileImport": {

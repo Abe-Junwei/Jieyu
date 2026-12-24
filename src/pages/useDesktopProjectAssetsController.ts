@@ -10,6 +10,7 @@ export function useDesktopProjectAssetsController(
   sessionId: string,
   deleted = false,
 ) {
+  const [importBlocked, setImportBlocked] = useState(false);
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const picker = useDesktopAssetImportPicker(host, sessionId);
@@ -40,6 +41,8 @@ export function useDesktopProjectAssetsController(
   );
   return {
     catalog,
+    importBlocked,
+    setImportBlocked,
     reminders,
     items,
     input,

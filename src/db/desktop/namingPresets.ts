@@ -7,6 +7,8 @@ export interface NamingPreset {
   prefix: string;
   nextNumber: number;
   usedHigh: number;
+  /** Read-only list projection; excludes the current prefix. */
+  claimedPrefixes?: string[];
   active: boolean;
   revision: number;
 }
@@ -31,7 +33,24 @@ export function listNamingPresets(db: Db): NamingPreset[] {
       'SELECT id,name,prefix,next_number AS nextNumber,used_high AS usedHigh,active,revision FROM naming_presets ORDER BY active DESC,name_key,id',
     )
     .all() as Row[];
-  return rows.map(view);
+  const claims = new Map<string, string[]>();
+  const previous = db
+    .prepare(
+      `
+    SELECT preset_id, p.prefix FROM naming_prefixes p JOIN naming_presets n ON n.id=p.preset_id
+    WHERE p.prefix<>n.prefix ORDER BY preset_id,p.prefix
+  `,
+    )
+    .iterate() as Iterable<{ preset_id: string; prefix: string }>;
+  for (const { preset_id, prefix } of previous) {
+    const list = claims.get(preset_id) ?? [];
+    list.push(prefix);
+    claims.set(preset_id, list);
+  }
+  return rows.map((row) => {
+    const claimedPrefixes = claims.get(row.id);
+    return claimedPrefixes ? { ...view(row), claimedPrefixes } : view(row);
+  });
 }
 
 export function getNamingPreset(db: Db, id: string): NamingPreset {

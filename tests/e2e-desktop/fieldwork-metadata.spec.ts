@@ -599,10 +599,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const add = fields.getByRole('button', { name: 'Add participant' });
         const sources = fields.getByRole('button', { name: 'From source' });
         expect((await add.boundingBox())!.x).toEqual((await sources.boundingBox())!.x);
-        await expect(fields.getByRole('button', { name: 'From source' })).toHaveCSS(
-          'padding-right',
-          '12px',
-        );
+        // The English scenario sets the font slider to its maximum. Compare with the scaled design token.
+        const padding = await sources.evaluate((button) => {
+          const probe = document.createElement('span');
+          probe.style.paddingRight = 'var(--control-12)';
+          button.append(probe);
+          const value = getComputedStyle(probe).paddingRight;
+          probe.remove();
+          return value;
+        });
+        expect(parseFloat(padding)).toBeGreaterThan(12);
+        await expect(sources).toHaveCSS('padding-right', padding);
         await fields.getByRole('button', { name: 'From source' }).press('Enter');
         const previewDialog = page.getByRole('dialog', { name: 'From source' });
         await previewDialog.getByRole('checkbox', { name: /River/ }).check();

@@ -29,11 +29,9 @@ function Manager(props: ManagerProps) {
       ? t(locale, 'app.naming.manager.manage')
       : view.kind === 'editor'
         ? t(locale, view.preset ? 'app.naming.manager.update' : 'app.naming.manager.create')
-        : view.kind === 'discard'
-          ? t(locale, 'app.naming.manager.discardTitle')
-          : view.action === 'delete'
-            ? t(locale, 'app.naming.manager.removeTitle')
-            : tf(locale, 'app.naming.manager.disableTitle', { name: view.preset.name });
+        : view.action === 'delete'
+          ? t(locale, 'app.naming.manager.removeTitle')
+          : tf(locale, 'app.naming.manager.disableTitle', { name: view.preset.name });
 
   useEffect(() => {
     const panel = root.current;
@@ -64,6 +62,8 @@ function Manager(props: ManagerProps) {
       return (
         <>
           <PanelButton
+            className="preset-create"
+            data-preset-origin="new"
             data-preset-focus
             variant="ghost"
             disabled={disabled}
@@ -78,10 +78,7 @@ function Manager(props: ManagerProps) {
       );
     const cancel = (
       <PanelButton data-preset-focus disabled={locked} variant="ghost" onClick={leave}>
-        {t(
-          locale,
-          view.kind === 'discard' ? 'app.naming.manager.continue' : 'app.dashboard.cancel',
-        )}
+        {t(locale, 'app.dashboard.cancel')}
       </PanelButton>
     );
     if (view.kind === 'editor')
@@ -94,16 +91,7 @@ function Manager(props: ManagerProps) {
             form="naming-preset-edit"
             disabled={disabled || Object.keys(model.errors).length > 0}
           >
-            {t(locale, props.createOnly ? 'app.naming.manager.saveUse' : 'app.metadata.save')}
-          </PanelButton>
-        </>
-      );
-    if (view.kind === 'discard')
-      return (
-        <>
-          {cancel}
-          <PanelButton variant="danger" onClick={model.finish}>
-            {t(locale, 'app.naming.manager.discard')}
+            {t(locale, props.onUse ? 'app.naming.manager.saveUse' : 'app.metadata.save')}
           </PanelButton>
         </>
       );
@@ -129,7 +117,9 @@ function Manager(props: ManagerProps) {
   return (
     <ModalPanel
       isOpen
-      hideCloseButton
+      hideCloseButton={view.kind === 'confirm'}
+      closeDisabled={locked}
+      closeLabel={t(locale, 'app.dashboard.close')}
       className="desktop-creation-dialog naming-dialog naming-preset-manager"
       headerClassName="creation-dialog-header"
       titleClassName="creation-dialog-title"
@@ -153,8 +143,6 @@ function Manager(props: ManagerProps) {
         <PresetList model={model} extension={props.extension ?? ''} />
       ) : view.kind === 'editor' ? (
         <PresetEditor model={model} extension={props.extension ?? ''} />
-      ) : view.kind === 'discard' ? (
-        <p>{t(locale, 'app.naming.manager.discardBody')}</p>
       ) : view.action === 'delete' ? (
         <p>{tf(locale, 'app.naming.manager.removeBody', { name: view.preset.name })}</p>
       ) : (

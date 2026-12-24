@@ -3,7 +3,7 @@ import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { isQualifiedMedia } from '../desktop/mediaQualification';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopDashboardEntry } from './DesktopDashboardEntry';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { ProjectContentView } from '../desktop/workspaceView';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -16,6 +16,7 @@ import {
 } from './desktopAssetDisplay';
 
 export function DesktopAssetCollection({
+  target,
   selection,
   items,
   view,
@@ -24,6 +25,7 @@ export function DesktopAssetCollection({
   grouped = false,
   refreshing = false,
 }: {
+  target?: string;
   selection?: DashboardSelection | undefined;
   items: AssetCatalogItem[];
   view: ProjectContentView;
@@ -35,6 +37,15 @@ export function DesktopAssetCollection({
   const locale = useLocale();
   const [limit, setLimit] = useState(100);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+  useEffect(() => {
+    if (!target) return;
+    // Count the visible order, including sections before this item's type.
+    const ordered = grouped
+      ? assetTypeGroups.flatMap((group) => items.filter((item) => assetTypeGroup(item) === group))
+      : items;
+    const position = ordered.findIndex((item) => item.asset.id === target);
+    if (position >= limit) setLimit(Math.ceil((position + 1) / 100) * 100);
+  }, [target, items, grouped, limit]);
   let remaining = limit;
   const sections = (grouped ? assetTypeGroups : [null]).flatMap((group) => {
     const rows = group === null ? items : items.filter((item) => assetTypeGroup(item) === group);
@@ -82,6 +93,7 @@ export function DesktopAssetCollection({
                 <DesktopDashboardEntry
                   selection={selection}
                   asset
+                  imported={target === asset.id}
                   key={asset.id}
                   id={asset.id}
                   icon={assetIcons[assetTypeGroup(item)]}

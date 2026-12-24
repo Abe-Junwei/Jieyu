@@ -74,14 +74,6 @@ async function capture(panel: Locator, scope: string) {
       await capturePanelThemes(panel, 'preset-editor-qing');
     if (scope === 'preset-editor' && name === 'ink')
       await capturePanelThemes(panel, 'preset-editor-ink');
-    if (scope === 'import-success' && name === 'qing')
-      await capturePanelThemes(panel, 'import-success-qing');
-    if (scope === 'import-success' && name === 'ink')
-      await capturePanelThemes(panel, 'import-success-ink');
-    if (scope === 'import-outcome' && name === 'qing')
-      await capturePanelThemes(panel, 'import-outcome-qing');
-    if (scope === 'import-outcome' && name === 'ink')
-      await capturePanelThemes(panel, 'import-outcome-ink');
   }
   await palette(previous);
 }
@@ -110,13 +102,56 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('tab', { name: label('Project materials', '项目资料') }).click();
       await stubFolderDialog(app, source);
       const button = (name: string) => page.getByRole('button', { name, exact: true });
+      const more = page.locator('.preset-overflow');
+      await more.click();
+      await more.click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await more.click();
+      await page
+        .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
+        .click();
+      await button(label('New preset…', '新建预设…')).click();
+      await page.locator('#preset-name').fill('Test');
+      await page.locator('#preset-prefix').fill('TEST');
+      await expect(page.locator('.preset-preview output')).toHaveText('test0001');
+      await button(label('Cancel', '取消')).click();
+      await expect(page.locator('#preset-name')).toHaveCount(0);
+      await button(label('Done', '完成')).click();
+      await expect(more).toBeFocused();
+      await more.click();
+      await page
+        .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
+        .click();
+      const independent = page.getByRole('dialog', {
+        name: label('Manage naming presets', '管理命名预设'),
+      });
+      await independent.getByRole('button', { name: label('New preset…', '新建预设…') }).click();
+      await page.locator('#preset-name').fill('Independent');
+      await page.locator('#preset-prefix').fill('TMP');
+      await page
+        .locator('.naming-preset-manager')
+        .getByRole('button', { name: label('Save', '保存'), exact: true })
+        .click();
+      await expect(independent.getByText('tmp0001', { exact: true })).toBeVisible();
+      await independent
+        .getByRole('button', { name: /Delete.*Independent|删除.*Independent/ })
+        .click();
+      await page
+        .locator('.naming-preset-manager')
+        .getByRole('button', { name: label('Delete', '删除'), exact: true })
+        .click();
+      await expect(
+        independent.getByText(label('No naming presets yet', '还没有命名预设')),
+      ).toBeVisible();
+      await independent.locator('[data-dialog-close]').click();
+      await expect(more).toBeFocused();
       await button(label('Import asset', '导入资料')).click();
       const panel = page.getByRole('dialog', {
         name: label('Import project asset', '导入项目资料'),
       });
       const mode = panel.getByRole('button', { name: /File name preset|文件名预设/ });
       const submit = panel.getByRole('button', {
-        name: label('Import asset', '导入资料'),
+        name: label('Import', '导入'),
         exact: true,
       });
       const stem = page.locator('#import-file-name');
@@ -153,10 +188,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         scaleBefore,
       );
       await page.setViewportSize({ width: 1280, height: 800 });
+      await mode.click();
+      await expect(
+        page.getByRole('menuitem', { name: label('New preset…', '新建预设…') }),
+      ).toHaveCount(0);
+      await panel.locator('.creation-dialog-title').click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
       await mode.press('Enter');
       await page.keyboard.press('ArrowDown');
       await expect(
-        page.getByRole('menuitem', { name: label('New preset…', '新建预设…') }),
+        page.getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') }),
       ).toBeFocused({
         timeout: 3000,
       });
@@ -165,8 +206,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await mode.press('Enter');
       await expect(page.getByRole('menu')).toBeVisible({ timeout: 3000 });
       await page
-        .getByRole('menuitem', { name: label('New preset…', '新建预设…') })
+        .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
         .click({ timeout: 5000 });
+      await button(label('New preset…', '新建预设…')).click();
       const editor = page.getByRole('dialog', { name: label('New naming preset', '新建命名预设') });
       await expect(editor).toBeVisible({ timeout: 4000 });
       await editor.locator('#preset-name').fill('Stories');
@@ -181,7 +223,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await panel.getByRole('checkbox', { name: /Keep using|继续使用此预设/ }).check();
       await capture(panel, 'import-preset');
       await mode.click();
-      await page.getByRole('menuitem', { name: label('Manage presets…', '管理预设…') }).click();
+      await page
+        .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
+        .click();
       const list = page.getByRole('dialog', {
         name: label('Manage naming presets', '管理命名预设'),
       });
@@ -215,67 +259,68 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           }
         };
       });
-      await button(label('Confirm and import', '确认并导入')).click();
-      const success = page.getByRole('dialog', {
-        name: label('Project asset imported', '已导入项目资料'),
-      });
-      await expect(success).toBeVisible();
-      await capture(success, 'import-success');
+      await expect(button(label('Confirm and import', '确认并导入'))).toBeEnabled();
       await stubFolderDialog(app, source);
-      await button(label('Import next file', '导入下一份')).click();
+      await button(label('Import and continue', '导入并继续')).click();
       await expect(stem).toHaveCount(0);
       await panel.getByRole('radio', { name: /independent|独立资料记录/ }).check();
       await expect(description).toHaveValue('');
       await expect(stem).toHaveText('story0046.txt');
       await panel.getByRole('radio', { name: /Reuse existing|复用已有资料/ }).check();
       await button(label('Reuse asset', '复用资料')).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(
+        page.getByText(
+          label(
+            'Reused the existing asset without using another number.',
+            '已复用已有资料，未占用新序号。',
+          ),
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(button('story0045_three_children.txt')).toBeVisible();
       const third = join(root, 'different.txt');
       writeFileSync(third, 'A second text');
       await stubFolderDialog(app, third);
-      await button(label('Import next file', '导入下一份')).click();
-      await expect(stem).toHaveText('story0046.txt');
-      await expect(description).toHaveValue('');
-      await mode.click();
-      await page
-        .getByRole('menuitemradio', { name: label('Use original name', '沿用原名') })
-        .click();
+      await button(label('Import asset', '导入资料')).click();
+      await expect(stem).toHaveValue('different');
       await stem.fill('STORY0045_THREE_CHILDREN');
       await expect(panel.getByRole('alert')).toContainText(label('taken', '同名文件'));
       await expect(submit).toBeDisabled();
       await stem.fill('Appendix');
       await expect(submit).toBeEnabled();
+      await submit.click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(
+        page.locator('.toast-success:not(.transcription-toast-exiting) .transcription-toast-text'),
+      ).toHaveText([label('Project asset imported', '已导入项目资料')]);
+      await expect(
+        page.locator('[data-asset-id]').filter({ has: button('Appendix.txt') }),
+      ).toBeFocused();
+      await stubFolderDialog(app, third);
+      await button(label('Import asset', '导入资料')).click();
+      await panel.getByRole('radio', { name: /independent|独立资料记录/ }).check();
+      await expect(stem).toHaveValue('different');
+      await panel.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.evaluate(() => {
         const [key, data] = JSON.parse(localStorage.getItem('test-ticket')!);
         localStorage.setItem(key, data);
       });
-      await submit.click();
-      await expect(success.getByText('Appendix.txt')).toBeVisible();
-      await stubFolderDialog(app, third);
-      await button(label('Import next file', '导入下一份')).click();
-      await panel.getByRole('radio', { name: /independent|独立资料记录/ }).check();
-      await expect(stem).toHaveValue('different');
-      await panel.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
-      await page
-        .getByRole('button', { name: /Discard|丢弃修改/, exact: false })
-        .first()
-        .click();
-
       await app.close();
       app = await launch('naming-form-reopen', profile, undefined, undefined, locale);
       const reopened = await app.firstWindow();
       const session = await restoreStartupSession(reopened);
       await reopened.getByRole('tab', { name: label('Project materials', '项目资料') }).click();
-      const result = reopened.getByRole('dialog', {
-        name: label('Import confirmed', '已确认导入'),
-      });
-      await expect(result.getByText('story0045_three_children.txt')).toBeVisible();
-      await result.getByRole('button', { name: label('Check later', '稍后核对') }).click();
-      await reopened
-        .getByRole('button', { name: label('Imports to check (1)', '待核对的导入（1）') })
-        .click();
-      await capture(result, 'import-outcome');
-      await result.getByRole('button', { name: label('Confirm and close', '确认并关闭') }).click();
-      await expect(result).toHaveCount(0);
+      await expect(
+        reopened.getByText(label('Import confirmed', '已确认导入'), { exact: true }),
+      ).toBeVisible();
+      await expect(reopened.getByRole('dialog')).toHaveCount(0);
+      expect(
+        await reopened.evaluate(() =>
+          localStorage.getItem(JSON.parse(localStorage.getItem('test-ticket')!)[0]),
+        ),
+      ).toBeNull();
       const rows = await desktopCall<AssetSnapshot['asset'][]>(
         reopened,
         session,
@@ -316,7 +361,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const dialog = reopened.getByRole('dialog', {
         name: label('Import project asset', '导入项目资料'),
       });
-      const save = dialog.getByRole('button', { name: importButton, exact: true });
+      const save = dialog.getByRole('button', { name: label('Import', '导入'), exact: true });
       const menu = dialog.getByRole('button', { name: /File name preset|文件名预设/ });
       await menu.click();
       await reopened.getByRole('menuitemradio', { name: /Final/ }).click();
@@ -326,11 +371,12 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await dialog.locator('#import-naming-description').fill('New');
       await expect(dialog.locator('#import-file-name')).toHaveText('last999999999_new.txt');
       await dialog.getByRole('checkbox', { name: /Keep using|继续使用此预设/ }).check();
-      await save.click();
       const after = join(root, 'after.txt');
       writeFileSync(after, 'after synthetic');
       await stubFolderDialog(app, after);
-      await reopened.getByRole('button', { name: label('Import next file', '导入下一份') }).click();
+      await dialog
+        .getByRole('button', { name: label('Import and continue', '导入并继续') })
+        .click();
       await expect(alert).toContainText(label('No numbers left', '序号已用完'));
       await expect(save).toBeDisabled();
       await menu.click();
@@ -340,10 +386,26 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(dialog.locator('#import-file-name')).toHaveValue('after');
       await expect(save).toBeEnabled();
       await dialog.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
-      await reopened
-        .getByRole('button', { name: /Discard|丢弃修改/ })
-        .first()
-        .click();
+      await expect(reopened.getByRole('dialog')).toHaveCount(0);
+      await reopened.evaluate(() => {
+        const [, data] = JSON.parse(localStorage.getItem('test-ticket')!);
+        const ticket = { ...JSON.parse(data), operationId: crypto.randomUUID() };
+        localStorage.setItem(
+          'jieyu.pending-import.v1/' + JSON.stringify([ticket.projectId, ticket.operationId]),
+          JSON.stringify(ticket),
+        );
+      });
+      await app.close();
+      app = await launch('naming-missing-ticket', profile, undefined, undefined, locale);
+      const recovered = await app.firstWindow();
+      await restoreStartupSession(recovered);
+      await recovered.getByRole('tab', { name: label('Project materials', '项目资料') }).click();
+      const status = recovered.locator('.asset-import-status');
+      await expect(status.getByRole('button')).toBeVisible();
+      await expect(
+        recovered.getByRole('button', { name: importButton, exact: true }),
+      ).toBeEnabled();
+      await capturePanelThemes(status, 'import-status');
     } catch (error) {
       await app
         .firstWindow()

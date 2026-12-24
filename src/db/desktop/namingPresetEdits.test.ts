@@ -114,7 +114,7 @@ it.each([false, true])(
       name: compound ? 'Long' : 'Song',
       prefix: compound ? 'long' : 'sg',
     } as const;
-    expect(() => edit({ ...change, nextNumber: 39 })).toThrow('number');
+    expect(() => edit({ ...change, nextNumber: 0 })).toThrow('number');
     edit(change);
     step('undo');
     expect(read()[0]).toMatchObject({ nextNumber: 40, name: 'Song', prefix: 'sg' });
@@ -260,4 +260,21 @@ it('reports the exact blocked import in a multi-step redo and rolls back earlier
     .run(other.display_name, other.id);
   expect(jump()).toMatchObject({ status: 'committed', moved: 2 });
   expect(read()[0]).toMatchObject({ prefix: 'new', nextNumber: 81 });
+});
+
+it('allows reusing skipped numbers but never issued numbers and lists previous prefix claims', async () => {
+  const { edit, take, read, step } = setup();
+  const a = edit({ ...create, nextNumber: 3 })!;
+  await take(a.id);
+  const change = (nextNumber: number) =>
+    edit({ action: 'update', ...target(read()[0]!), name: 'Words', prefix: 'lex', nextNumber });
+  change(100);
+  expect(read()[0]).toMatchObject({ usedHigh: 3, nextNumber: 100, claimedPrefixes: ['sg'] });
+  change(4);
+  expect(() => change(3)).toThrow('number');
+  expect(read()[0]?.nextNumber).toBe(4);
+  step('undo');
+  expect(read()[0]?.nextNumber).toBe(100);
+  step('redo');
+  expect(read()[0]?.nextNumber).toBe(4);
 });

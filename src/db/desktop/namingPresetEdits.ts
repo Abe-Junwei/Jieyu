@@ -146,7 +146,7 @@ function target(before: NamingPreset | null, input: PresetEdit): NamingPreset | 
     nextNumber:
       input.nextNumber === undefined
         ? before.nextNumber
-        : checkedNumber(input.nextNumber, before.nextNumber),
+        : checkedNumber(input.nextNumber, before.usedHigh + 1),
   };
 }
 

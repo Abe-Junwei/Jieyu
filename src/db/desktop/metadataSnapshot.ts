@@ -1,3 +1,4 @@
+import { assertChangedNameFree } from './namingPresetImport';
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
 import { visibleMedia } from './mediaDisplayName';
@@ -202,6 +203,8 @@ export function writeMetadataSnapshot(
   if (current.revision >= Number.MAX_SAFE_INTEGER)
     throw new Error('metadata revision is exhausted');
   assertLanguageRemoval(db, current, target, retiringRegistrations);
+  if (target.kind === 'manuscript' && target.title.und !== undefined)
+    assertChangedNameFree(db, current.title.und ?? '', target.title.und);
   const table = target.kind === 'project' ? 'project' : 'manuscripts';
   db.prepare(
     `UPDATE ${table} SET title_json=?,description=?,metadata_revision=?,updated_at=? WHERE id=?`,

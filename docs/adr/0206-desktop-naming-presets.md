@@ -12,7 +12,7 @@ depends_on:
 
 # ADR 0206 · 项目命名预设
 
-依照 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 和 [ADR-0205](0205-desktop-file-naming.md)，本次新增项目级预设与前缀归属。开发格式从 53 递增至 54，基线为 d26d26de3。首发前另行冻结。旧库、旧包及同版结构漂移须拒绝，保留原字节，不原地迁移。真实试用资料的跨版迁移仍需独立决定。
+依照 [ADR-0154](0154-workspace-foundation-format-and-coordination.md) 和 [ADR-0205](0205-desktop-file-naming.md)，本次新增项目级预设与前缀归属。命名分支从 53 递增至 54，基线为 d26d26de3。合入 72d1df58c 的项目语言展示设置后，当前开发格式为 55。首发前另行冻结。旧库、旧包及同版结构漂移须拒绝，保留原字节，不原地迁移。真实试用资料的跨版迁移仍需独立决定。
 
 ## 持久化边界
 
@@ -28,4 +28,7 @@ depends_on:
 
 两表均使用 STRICT、WITHOUT ROWID。实测仅限制业务主键的 INSERT 和 UPDATE 时，指定旧归属行 rowid 的 REPLACE 仍可能删除原归属。取消隐式行键后，此写法和直接替换键、转让、降低下限、删除归属均被拒绝。
 
-开发格式 54 含 71 表、655 列、62 个显式索引、78 个触发器。结构摘要为 5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862。[逐版读写矩阵](../../scripts/check-fieldwork-formats.sh)以 53 的真实归档及新代码分别创建合成项目，核对异版拒绝、伪造头拒绝及原字节保护。[预设格式测试](../../src/db/desktop/namingPresetSchema.test.ts)核对归属、停用、耗尽、普通交换与备份隔离、损坏包拒绝及重开。[恢复测试](../../tests/format-preflight/current51.test.ts)另验日备份与独立恢复。
+命名分支的历史格式 54（矩阵标识 54b）含 71 表、655 列、62 个显式索引、78 个触发器。结构摘要为 5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862。
+主线格式 54 增加语言展示表，与命名分支的 54 结构不同。开发格式 55 合并两者，含 72 表、659 列、63 个显式索引、78 个触发器。结构摘要为 d76686031c4957a0e354b0ac6365778067933f9fdcee86a1ffee417bdff27f2b。两种旧库均拒绝打开，修改版本头也不能绕过结构检查。保留原件，不自动升级。
+
+[逐版读写矩阵](../../scripts/check-fieldwork-formats.sh)以 53、两种 54 的真实归档及当前代码分别创建合成项目，核对异版拒绝、伪造头拒绝及原字节保护。[预设格式测试](../../src/db/desktop/namingPresetSchema.test.ts)核对归属、停用、耗尽、普通交换与备份隔离、损坏包拒绝及重开。[恢复测试](../../tests/format-preflight/current51.test.ts)另验日备份与独立恢复。

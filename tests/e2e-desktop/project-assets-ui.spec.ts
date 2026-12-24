@@ -31,12 +31,20 @@ async function captureFilenamePanel(panel: Locator, scope: string) {
       const key = scope + '-' + palette;
       if (!process.env.JIEYU_PANEL_THEME_SCOPE?.split(',').includes(key)) continue;
       await setAppearance(palette === 'qing' ? 'qing' : null);
-      const input = panel.getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ });
+      const input = panel.getByRole('textbox', {
+        name: /^(File name \(required\)|文件名（必填）)$/,
+      });
       await expect(input).toBeVisible();
-      expect(await input.evaluate((node) => {
-        const dialog = node.closest('[role="dialog"]')!;
-        return node.getBoundingClientRect().left - dialog.getBoundingClientRect().left - dialog.clientLeft;
-      })).toBe(24);
+      expect(
+        await input.evaluate((node) => {
+          const dialog = node.closest('[role="dialog"]')!;
+          return (
+            node.getBoundingClientRect().left -
+            dialog.getBoundingClientRect().left -
+            dialog.clientLeft
+          );
+        }),
+      ).toBe(24);
       await expect(panel.locator('.creation-dialog-footer')).toHaveCSS('border-top-width', '1px');
       await capturePanelThemes(panel, key);
     }
@@ -337,7 +345,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await assetCard.click({ position: { x: 4, y: 4 } });
       await expect(assetCard).toBeFocused();
       const entryMenu = assetCard.locator('.dashboard-entry-menu');
-      const tip = page.locator('.jieyu-icon-tip').filter({ hasText: /^(Project actions|项目操作)$/ });
+      const tip = page
+        .locator('.jieyu-icon-tip')
+        .filter({ hasText: /^(Project actions|项目操作)$/ });
       // Re-enter from the focused card if the native pointer left during the hover delay.
       await expect(async () => {
         await assetCard.hover({ position: { x: 4, y: 4 } });
@@ -394,9 +404,12 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const search = page.getByRole('textbox', { name: /^(Search file names|搜索文件名)$/ });
       await search.fill('no-such-material-072');
       await expect(
-        page.locator('#dashboard-assets').getByRole('status').getByRole('heading', {
-          name: /^(No matching project materials|没有匹配的项目资料)$/,
-        }),
+        page
+          .locator('#dashboard-assets')
+          .getByRole('status')
+          .getByRole('heading', {
+            name: /^(No matching project materials|没有匹配的项目资料)$/,
+          }),
       ).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'asset-no-results');
       await search.press('Escape');
@@ -718,7 +731,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await association.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
         await expect(association).toHaveCount(0);
         const discard = page.getByRole('button', { name: /^(Discard changes|丢弃修改)$/ });
-        if (await discard.isVisible()) await discard.click();
+        await expect(discard).toHaveCount(0);
         await expect(
           page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }),
         ).toBeFocused();
@@ -898,8 +911,7 @@ test('project assets filters and plays an imported silent video after reopening'
 
 test('silent video transcript saves and reopens from both creation entries', async () => {
   test.skip(
-    !silentVideo ||
-      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    !silentVideo || process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

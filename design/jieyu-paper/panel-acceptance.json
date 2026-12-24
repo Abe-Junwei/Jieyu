@@ -461,18 +461,18 @@
   {
     "scope": "batch-selection-assets",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-22T03:45:46.254Z",
+    "capturedAt": "2026-12-24T03:38:40.388Z",
     "light": {
-      "image": "605bc48bc5d47800",
+      "image": "f5b51cfb358d5cb2",
       "focused": 16
     },
     "dark": {
-      "image": "7fcc0fc93636246f",
+      "image": "a8077fb569d4bd8d",
       "focused": 16
     },
     "files": {
-      "src/pages/DesktopDashboardEntry.tsx": "cc6a366c1c7d6561",
-      "src/pages/DesktopAssetCollection.tsx": "bc9f9a4f1b0dc01e"
+      "src/pages/DesktopDashboardEntry.tsx": "10cbdc359876ea5e",
+      "src/pages/DesktopAssetCollection.tsx": "88f43aa700150ca6"
     },
     "keyboard": "资料列表用空格勾选第一行，核对勾选与打开按钮各自的焦点。",
     "error": "零选择时禁用。联验资料被单项编辑后整批拒绝。"
@@ -569,18 +569,18 @@
   {
     "scope": "rule-schemes",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T03:48:45.379Z",
+    "capturedAt": "2026-12-24T03:43:48.532Z",
     "light": {
-      "image": "c74e3f3fdea05d26",
-      "focused": 24
+      "image": "4f8da26e421e2c93",
+      "focused": 22
     },
     "dark": {
-      "image": "a825e5a35929e532",
-      "focused": 24
+      "image": "60c6344629c6dc41",
+      "focused": 22
     },
     "files": {
       "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
-      "src/pages/SchemeCatalog.tsx": "7310f578ed43b120"
+      "src/pages/SchemeCatalog.tsx": "8f392b6f4a274f17"
     },
     "keyboard": "项目语言目录与方案表单沿用原焦点序。切换英语方案后从更多进入转换规则，返回仍在正字法页。",
     "error": "日语方案改名未保存时切换英语，选择继续编辑保留输入，取消恢复原名，再切换可读回英语方案字符。指定不存在的本机字体显示回退提示。"
@@ -1921,17 +1921,17 @@
   {
     "scope": "motion-context-menu",
     "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-22T05:26:03.936Z",
+    "capturedAt": "2026-12-24T03:46:50.911Z",
     "light": {
-      "image": "2686ead956bacfd9",
+      "image": "6e8025ef0eca4e75",
       "focused": 10
     },
     "dark": {
-      "image": "c65c4254f0dacc28",
+      "image": "6db637322cfdf9ff",
       "focused": 10
     },
     "files": {
-      "src/styles/foundation/context-menu.css": "977e54a019690887"
+      "src/styles/foundation/context-menu.css": "cb4f0da4866ad441"
     },
     "keyboard": "上下文菜单按键关闭后还原焦点。",
     "error": "关闭与重开不丢失选项。",
@@ -1983,13 +1983,13 @@
       {
         "scope": "motion-context-menu",
         "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-16T02:50:01.609Z",
+        "capturedAt": "2026-12-24T03:46:50.911Z",
         "light": {
-          "image": "6857ba1802a84a18",
+          "image": "6e8025ef0eca4e75",
           "focused": 10
         },
         "dark": {
-          "image": "37ebd49cda91c8d4",
+          "image": "6db637322cfdf9ff",
           "focused": 10
         },
         "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
@@ -5533,17 +5533,17 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "232dcc78ebf37b69"
+      "src/pages/DesktopLanguageDirectory.tsx": "483ae65345e63deb"
     },
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T14:53:46.880Z",
+    "capturedAt": "2026-12-24T03:44:03.363Z",
     "light": {
-      "image": "febb15c8db26dac7",
+      "image": "fcc8540d82942ec1",
       "focused": 14
     },
     "dark": {
-      "image": "92e51a9642597742",
+      "image": "e484d9dac1fe2035",
       "focused": 14
     },
     "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
@@ -7215,18 +7215,18 @@
   },
   {
     "files": {
-      "src/styles/pages/desktop-project-assets.css": "6972ba3a6f72c720"
+      "src/styles/pages/desktop-project-assets.css": "a35171ba769bd114"
     },
     "scope": "capture-form",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T23:43:12.071Z",
+    "capturedAt": "2026-12-24T03:38:40.399Z",
     "light": {
-      "image": "a23f7650c77d3d63",
-      "focused": 14
+      "image": "b7b4082557df0908",
+      "focused": 13
     },
     "dark": {
-      "image": "c5bdbeb0e4acee83",
-      "focused": 14
+      "image": "8b842908ee3d304a",
+      "focused": 13
     },
     "related": [
       {
@@ -9066,17 +9066,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T03:05:03.823Z",
+    "capturedAt": "2026-12-24T03:42:41.371Z",
     "light": {
-      "image": "a573772c6abcaf7e",
+      "image": "76a827d7d38c7731",
       "focused": 22
     },
     "dark": {
-      "image": "6c0b967f1211ae3d",
+      "image": "c38c722c528b0870",
       "focused": 22
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "d0f9ea0d70ff5cca"
+      "src/pages/DesktopMetadataDialog.tsx": "5b000e72817cb637"
     },
     "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
     "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
@@ -11402,33 +11402,36 @@
   {
     "scope": "import-name-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.653Z",
+    "capturedAt": "2026-12-24T03:47:06.395Z",
     "light": {
-      "image": "c4ebb6e516ece300",
-      "focused": 4
+      "image": "236d97928cc6f355",
+      "focused": 5
     },
     "dark": {
-      "image": "0a3c6f355fa87915",
-      "focused": 4
+      "image": "7377d571c6520fd6",
+      "focused": 5
     },
     "files": {
-      "src/pages/DesktopProjectAssets.tsx": "6c078dfa9f7d773f",
-      "src/pages/DesktopAssetForm.tsx": "92b6987b38aa32ef",
-      "src/pages/ImportNamingFields.tsx": "200df95bdf9f5e30",
-      "src/styles/pages/import-naming.css": "8a69b94773900b80"
+      "src/pages/DesktopProjectAssets.tsx": "21622a219e4b7544",
+      "src/pages/DesktopAssetForm.tsx": "29fd02da328d9290",
+      "src/pages/ImportNamingFields.tsx": "22f4906d51e2f242",
+      "src/styles/pages/import-naming.css": "f7215325e81ffae2",
+      "src/pages/DesktopAssetFormFooter.tsx": "4efcfbc455c59d33",
+      "src/pages/ProjectAssetImportFlow.tsx": "2f7d2c212bf32f6a",
+      "src/pages/NamingPresetMenu.tsx": "7df456f1dd5bc3a4"
     },
     "related": [
       {
         "scope": "import-name-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.658Z",
+        "capturedAt": "2026-12-24T03:47:06.580Z",
         "light": {
-          "image": "bf0f8d72ef4a6944",
-          "focused": 4
+          "image": "4f9977888f99380f",
+          "focused": 5
         },
         "dark": {
-          "image": "40f9fe94ba7bafe3",
-          "focused": 4
+          "image": "de247eac3ea38b65",
+          "focused": 5
         }
       },
       {
@@ -11564,13 +11567,13 @@
       {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.708Z",
+        "capturedAt": "2026-12-24T03:38:40.399Z",
         "light": {
-          "image": "4b8216277b5a9062",
+          "image": "b7b4082557df0908",
           "focused": 13
         },
         "dark": {
-          "image": "80423ed1af4c4dc3",
+          "image": "8b842908ee3d304a",
           "focused": 13
         }
       },
@@ -11602,39 +11605,39 @@
       }
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。",
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。",
     "exceptions": {
       "8fb964e924169e7b": "复用创建弹窗壳层，普通弹窗页脚的公共按钮使用操作文字 13/20，保留创建文稿的独立规格。",
-      "bfe266af3315de19": "只读后缀与主名共用公共输入框，按后缀实测宽度增加末端内距，避免长名称与后缀重叠。"
+      "4fb0bfbd73cbd375": "文件名使用共享输入框，仅在有固定扩展名时为只读后缀预留末端内边距，避免编辑文字覆盖后缀和分隔线。"
     }
   },
   {
     "scope": "import-preset-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.655Z",
+    "capturedAt": "2026-12-24T03:47:08.627Z",
     "light": {
-      "image": "7f4b5c1b34818ae1",
-      "focused": 5
+      "image": "544f5e1015e2a34f",
+      "focused": 6
     },
     "dark": {
-      "image": "008bd3579eea6f05",
-      "focused": 5
+      "image": "f79dfad67601f3b3",
+      "focused": 6
     },
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "9732081b905b248a"
+      "src/pages/AssetMetadataFields.tsx": "299381b7c8caad58"
     },
     "related": [
       {
         "scope": "import-preset-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.675Z",
+        "capturedAt": "2026-12-24T03:47:08.911Z",
         "light": {
-          "image": "e89f85b558541722",
-          "focused": 5
+          "image": "1c6588267fd53955",
+          "focused": 6
         },
         "dark": {
-          "image": "cfbc5dc68b628426",
-          "focused": 5
+          "image": "dedb78cfaf1ee69d",
+          "focused": 6
         }
       },
       {
@@ -11770,13 +11773,13 @@
       {
         "scope": "capture-form",
         "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.708Z",
+        "capturedAt": "2026-12-24T03:38:40.399Z",
         "light": {
-          "image": "4b8216277b5a9062",
+          "image": "b7b4082557df0908",
           "focused": 13
         },
         "dark": {
-          "image": "80423ed1af4c4dc3",
+          "image": "8b842908ee3d304a",
           "focused": 13
         }
       },
@@ -11808,41 +11811,41 @@
       }
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。"
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。"
   },
   {
     "scope": "preset-manager-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.661Z",
+    "capturedAt": "2026-12-24T03:47:09.428Z",
     "light": {
-      "image": "8c0bf26324d9b7c3",
-      "focused": 4
+      "image": "f648fdc847b5ebd6",
+      "focused": 5
     },
     "dark": {
-      "image": "cbdbccc8cad4343e",
-      "focused": 4
+      "image": "c354669495b2475c",
+      "focused": 5
     },
     "files": {
-      "src/pages/NamingPresetManager.tsx": "6b8188fa5515919a",
-      "src/styles/pages/naming-preset-manager.css": "79ddcfea69cb91b2"
+      "src/pages/NamingPresetManager.tsx": "8b64abc6d5ac4407",
+      "src/styles/pages/naming-preset-manager.css": "e71cfb08b8e4e94b"
     },
     "related": [
       {
         "scope": "preset-manager-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.665Z",
+        "capturedAt": "2026-12-24T03:47:09.647Z",
         "light": {
-          "image": "f97c5a0e9c890a60",
-          "focused": 4
+          "image": "71e9bddc5d4db843",
+          "focused": 5
         },
         "dark": {
-          "image": "2bc4ed94fb22adf2",
-          "focused": 4
+          "image": "53e1f339fbbc3d82",
+          "focused": 5
         }
       }
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。",
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。",
     "exceptions": {
       "4c6fb65246cad70f": "停用与删除确认使用设计系统危险描边和危险文字色，沿用 PanelButton 危险操作语义。",
       "be9efe58edde3dc0": "危险描边按钮悬停、聚焦按采用稿使用危险底色变量，保留公共焦点环。"
@@ -11851,14 +11854,14 @@
   {
     "scope": "preset-editor-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.655Z",
+    "capturedAt": "2026-12-24T03:47:07.605Z",
     "light": {
-      "image": "9a87b68012d87258",
-      "focused": 5
+      "image": "42892d7dc9aee10e",
+      "focused": 6
     },
     "dark": {
-      "image": "09c025b17b58ab73",
-      "focused": 5
+      "image": "0cbeadd4be4cda4a",
+      "focused": 6
     },
     "files": {
       "src/pages/NamingPresetManagerEditor.tsx": "588b968a53ea1e46"
@@ -11867,85 +11870,37 @@
       {
         "scope": "preset-editor-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.659Z",
+        "capturedAt": "2026-12-24T03:47:07.810Z",
         "light": {
-          "image": "fbefcaa408d60972",
-          "focused": 5
+          "image": "db57e7fcaede2273",
+          "focused": 6
         },
         "dark": {
-          "image": "e2840bb03c3adb04",
-          "focused": 5
+          "image": "0455bbade9cc9d27",
+          "focused": 6
         }
       }
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。"
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。"
   },
   {
-    "scope": "import-success-qing",
+    "scope": "import-status",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.669Z",
+    "capturedAt": "2026-12-24T03:47:18.105Z",
     "light": {
-      "image": "fc2cfb3b323fb51d",
-      "focused": 2
+      "image": "c420cad22d74f76a",
+      "focused": 1
     },
     "dark": {
-      "image": "937f53098503f87c",
-      "focused": 2
+      "image": "7ec039b49134b794",
+      "focused": 1
     },
     "files": {
-      "src/pages/ProjectAssetImportFlow.tsx": "cb929e07cc76d392"
+      "src/pages/ImportOutcomePanel.tsx": "4bda92407756c6ff"
     },
-    "related": [
-      {
-        "scope": "import-success-ink",
-        "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.671Z",
-        "light": {
-          "image": "009436d258fe47b9",
-          "focused": 2
-        },
-        "dark": {
-          "image": "df3c988f1af9114b",
-          "focused": 2
-        }
-      }
-    ],
-    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。"
-  },
-  {
-    "scope": "import-outcome-qing",
-    "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-23T15:50:14.658Z",
-    "light": {
-      "image": "a179fedfdb2c9bd7",
-      "focused": 2
-    },
-    "dark": {
-      "image": "ec5b4cff3e200abb",
-      "focused": 2
-    },
-    "files": {
-      "src/pages/ImportOutcomePanel.tsx": "888bd580cb577578"
-    },
-    "related": [
-      {
-        "scope": "import-outcome-ink",
-        "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-23T15:50:14.664Z",
-        "light": {
-          "image": "6dc974bacf9bca5d",
-          "focused": 2
-        },
-        "dark": {
-          "image": "e19d2c22c97614bc",
-          "focused": 2
-        }
-      }
-    ],
-    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "手动重名时阻止提交，跨窗口调号后展示新名再次确认。复用不耗号，重开后可稍后核对。预设冲突和耗尽见 NamingPresetManager.test.tsx。"
+    "keyboard": "恢复提示显示在资料页内。亮暗主题下核对按钮可获得可见键盘焦点，不打开成功对话框。",
+    "error": "重开后检查不存在的操作，保留核对按钮且不锁定导入入口。命中真实票据后自动清除待核对记录。"
   },
   {
     "scope": "manuscript-naming-qing",

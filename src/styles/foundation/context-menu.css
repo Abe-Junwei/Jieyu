@@ -382,3 +382,59 @@ details:not([open]) > .desktop-action-menu {
 .desktop-choice-menu .context-menu-item-selection-check-icon {
   color: currentColor;
 }
+
+/* Compact action menus and single-selection menus with trailing metadata. */
+.desktop-action-menu[role='menu'] {
+  width: min(calc(282px * var(--ui-control-scale, 1)), 100vw - 24px);
+  min-width: 0;
+  padding: var(--space-1);
+  scrollbar-gutter: auto;
+  border-color: var(--popover-border);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-popover);
+}
+.desktop-action-menu.desktop-action-menu--narrow {
+  width: min(calc(200px * var(--ui-control-scale, 1)), 100vw - 24px);
+  border: none;
+  outline: 1px solid var(--popover-border);
+  outline-offset: -1px;
+}
+.desktop-action-menu .context-menu-item {
+  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-32);
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.desktop-action-menu .context-menu-item-separator-before {
+  margin-top: 1px;
+}
+.desktop-action-menu .context-menu-item-separator-before::before {
+  inset: -1px 0 auto;
+  border-color: var(--border-soft);
+}
+.desktop-action-menu .context-menu-item-main {
+  flex-shrink: 0;
+  max-width: 55%;
+}
+.desktop-action-menu .context-menu-item[role='menuitem'] .context-menu-item-main {
+  max-width: 100%;
+}
+.desktop-action-menu--choices .context-menu-item[role='menuitem'] {
+  padding-inline-start: var(--control-32);
+}
+.desktop-action-menu .context-menu-item-selection-check {
+  width: var(--control-16);
+  height: var(--control-16);
+}
+.desktop-action-menu .context-menu-item-trailing {
+  margin-inline-start: var(--space-2);
+  min-width: 0;
+}
+.desktop-action-menu .context-menu-item-meta {
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+  white-space: normal;
+  text-align: end;
+}

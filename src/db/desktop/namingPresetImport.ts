@@ -43,6 +43,10 @@ export function occupiedNames(db: Db) {
   return result;
 }
 
+export function assertChangedNameFree(db: Db, previous: string, next: string) {
+  if (namingKey(previous) !== namingKey(next)) assertPresetNameFree(db, next);
+}
+
 export function assertPresetNameFree(db: Db, name: string) {
   if (occupiedNames(db).has(namingKey(name))) throw Error('naming filename conflict');
 }
@@ -65,6 +69,19 @@ export function assertFileStem(stem: string) {
     throw Error('naming filename invalid');
 }
 
+function assertStemAndSuffix(stem: string, extension: string) {
+  assertFileStem(stem);
+  if (extension !== '' && namingKey(stem).endsWith(namingKey(extension)))
+    throw Error('naming filename invalid');
+}
+
+export function assertAssetRename(db: Db, previous: string, next: string) {
+  if (previous === next) return;
+  const extension = fileExtension(next);
+  assertStemAndSuffix(next.slice(0, next.length - extension.length).normalize('NFC'), extension);
+  assertChangedNameFree(db, previous, next);
+}
+
 export function previewFileImport(
   db: Db,
   scope: AssetScope,
@@ -75,9 +92,7 @@ export function previewFileImport(
   const stem = (input.stem ?? filename.slice(0, filename.length - extension.length)).normalize(
     'NFC',
   );
-  assertFileStem(stem);
-  if (extension !== '' && namingKey(stem).endsWith(namingKey(extension)))
-    throw Error('naming filename invalid');
+  assertStemAndSuffix(stem, extension);
 
   const occupied = occupiedNames(db);
   let displayName = stem + extension;

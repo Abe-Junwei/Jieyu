@@ -1,3 +1,4 @@
+import type { OnAssetSaved } from './desktopAssetFormSubmit';
 import { useImportNaming } from './useImportNaming';
 import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft } from './desktopCaptureDraft';
@@ -38,7 +39,7 @@ export function useDesktopAssetFormController(
   sessionId: string,
   source: AssetFormSource,
   onClose: () => void,
-  onSaved?: (snapshot: AssetSnapshot, nextPreset?: string, reused?: boolean) => void,
+  onSaved?: OnAssetSaved,
   returningToTranscript = false,
 ) {
   const locale = useLocale();
@@ -139,13 +140,14 @@ export function useDesktopAssetFormController(
     () => bindAssetFormUnload(host, dirty, busy, unknown, setLeaving),
     [host, dirty, busy, unknown],
   );
-  const complete = (result: unknown) =>
+  const complete = (result: unknown, continueImport = false) =>
     completeAssetFormSave({
       sessionId,
       source,
       result,
       saved: attempt.current,
       onSaved,
+      continueImport,
       nextPreset: naming?.keep && reuse === null ? naming.presetId : '',
       onClose,
       proceed: blocker.state === 'blocked' ? () => blocker.proceed() : undefined,
@@ -175,7 +177,7 @@ export function useDesktopAssetFormController(
         keepCandidate.current = false;
       },
     });
-  const save = async () => {
+  const save = async (continueImport = false) => {
     if (pending.current || unknown || conflict || naming?.blocked || choicePending) return;
     if (source.kind !== 'import' && !snapshot) return;
     const prepared = prepareAssetFormSave({
@@ -208,7 +210,7 @@ export function useDesktopAssetFormController(
     setLeaving(false);
     try {
       const result = await submitAssetFormAttempt(client, sessionId, saved);
-      if (current()) await complete(result);
+      if (current()) await complete(result, continueImport && blocker.state !== 'blocked');
     } catch (error) {
       if (current()) {
         if (naming && source.kind === 'import' && source.onUnconfirmed) {
@@ -277,7 +279,7 @@ export function useDesktopAssetFormController(
     save,
     check,
     close: () => {
-      if (idle()) dirty ? setLeaving(true) : onClose();
+      if (idle()) onClose();
     },
     stay: () => {
       if (!idle()) return;

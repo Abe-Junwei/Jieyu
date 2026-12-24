@@ -1,3 +1,4 @@
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -12,8 +13,8 @@ export interface ManagerProps {
   host: DesktopReadHost;
   sessionId: string;
   onClose: () => void;
-  onChanged: (id: string) => void;
-  createOnly?: boolean;
+  onChanged?: () => void;
+  onUse?: (id: string) => void;
   candidateId?: string;
   continuousId?: string;
   extension?: string;
@@ -33,8 +34,7 @@ export type Draft = ReturnType<typeof draftOf>;
 type View =
   | { kind: 'list' }
   | { kind: 'confirm'; preset: NamingPreset; action: 'delete' | 'disable' }
-  | { kind: 'editor'; preset?: NamingPreset; draft: Draft }
-  | { kind: 'discard'; preset?: NamingPreset; draft: Draft };
+  | { kind: 'editor'; preset?: NamingPreset; draft: Draft };
 type Errors = Partial<Record<keyof Draft, string>>;
 function validate(locale: Locale, draft: Draft, rows: NamingPreset[], preset?: NamingPreset) {
   const errors: Errors = {};
@@ -42,7 +42,10 @@ function validate(locale: Locale, draft: Draft, rows: NamingPreset[], preset?: N
   const prefix = draft.prefix.trim();
   const number = Number(draft.number);
   const others = rows.filter((row) => row.id !== preset?.id);
-  const conflict = others.find((row) => row.prefix === prefix.toLowerCase());
+  const conflict = others.find(
+    (row) =>
+      row.prefix === prefix.toLowerCase() || row.claimedPrefixes?.includes(prefix.toLowerCase()),
+  );
   if (!name) errors.name = t(locale, 'app.naming.manager.required');
   else if ([...name].length > 40) errors.name = t(locale, 'app.naming.manager.long');
   else if (/[\p{Cc}\p{Cs}]/u.test(name)) errors.name = t(locale, 'app.naming.manager.invalid');
@@ -55,8 +58,8 @@ function validate(locale: Locale, draft: Draft, rows: NamingPreset[], preset?: N
   if (!/^\d+$/.test(draft.number) || number < 1)
     errors.number = t(locale, 'app.naming.manager.positive');
   else if (number > lastNumber) errors.number = t(locale, 'app.naming.manager.max');
-  else if (preset && number < preset.nextNumber)
-    errors.number = tf(locale, 'app.naming.manager.min', { number: preset.nextNumber });
+  else if (preset && number <= preset.usedHigh)
+    errors.number = tf(locale, 'app.naming.manager.min', { number: preset.usedHigh + 1 });
   return errors;
 }
 
@@ -70,7 +73,7 @@ export function usePresetManager({
   sessionId,
   onChanged,
   onClose,
-  createOnly,
+  onUse,
   candidateId,
 }: ManagerProps) {
   const locale = useLocale();
@@ -82,9 +85,7 @@ export function usePresetManager({
       ),
     [host.desktopCall],
   );
-  const [view, setView] = useState<View>(
-    createOnly ? { kind: 'editor', draft: draftOf() } : { kind: 'list' },
-  );
+  const [view, setView] = useState<View>({ kind: 'list' });
   const [catalog, setCatalog] = useState<{ rows: NamingPreset[]; previews: Map<string, string> }>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [version, refresh] = useState(0);
@@ -114,7 +115,7 @@ export function usePresetManager({
       .then(async (items) => {
         if (!active) return;
         const previews = new Map<string, string>();
-        if (candidateId && !createOnly) {
+        if (candidateId) {
           for (const row of items) {
             if (!active) return;
             if (!row.active || row.nextNumber > lastNumber) continue;
@@ -147,7 +148,7 @@ export function usePresetManager({
       active = false;
       alive.current = false;
     };
-  }, [client, sessionId, version, candidateId, locale, createOnly]);
+  }, [client, sessionId, version, candidateId, locale]);
 
   function open(next: View, from?: string) {
     if (from) trigger.current = from;
@@ -157,24 +158,10 @@ export function usePresetManager({
   }
   function leave() {
     if (locked) return;
-    if (view.kind === 'discard') {
-      setView({ ...view, kind: 'editor' });
-      return;
-    }
-    if (view.kind === 'editor') {
-      const initial = draftOf(view.preset);
-      if ((Object.keys(initial) as (keyof Draft)[]).some((k) => initial[k] !== view.draft[k])) {
-        setView({ ...view, kind: 'discard' });
-        return;
-      }
-    }
-    finish();
-  }
-  function finish() {
-    if (createOnly || view.kind === 'list') onClose();
+    if (view.kind === 'list') onClose();
     else {
       open({ kind: 'list' });
-      reload();
+      if (message || Object.keys(serverErrors).length) reload();
     }
   }
   function update(field: keyof Draft, value: string) {
@@ -195,12 +182,16 @@ export function usePresetManager({
     const { change, operationId } = request;
     try {
       const result = await request.client.editNamingPreset(sessionId, change, operationId);
+      void emitDesktopDomainEvent({ type: 'project.contentsChanged', sessionId });
       if (!alive.current) return;
       setPending(undefined);
       const id = result?.id ?? (change.action === 'create' ? null : change.id);
-      if (id) onChanged(id);
-      if (createOnly) onClose();
-      else {
+      if (id && onUse && (change.action === 'create' || change.action === 'update')) {
+        onUse(id);
+        onClose();
+      } else {
+        onChanged?.();
+        if (id && change.action === 'create') trigger.current = id;
         if (change.action === 'delete') trigger.current = 'new';
         if (change.action === 'enable' || change.action === 'disable') trigger.current = change.id;
         open({ kind: 'list' });
@@ -257,7 +248,6 @@ export function usePresetManager({
     pending,
     open,
     leave,
-    finish,
     update,
     submit,
     commit,

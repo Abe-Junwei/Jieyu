@@ -255,6 +255,9 @@ export function useDesktopMetadataController(
     },
     save,
     check,
+    cancel: () => {
+      if (!pending.current && !unknown && !recordOpen) onClose();
+    },
     close: () => {
       if (!pending.current && !unknown) {
         if (dirty) setLeaving(true);

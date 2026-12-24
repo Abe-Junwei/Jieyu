@@ -77,13 +77,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       const mode = panel.getByRole('button', { name: /File name preset|文件名预设/ });
       const submit = panel.getByRole('button', {
-        name: label('Import asset', '导入资料'),
+        name: label('Import', '导入'),
         exact: true,
       });
       await expect(submit).toBeEnabled();
 
       await mode.click();
-      await page.getByRole('menuitem', { name: label('New preset…', '新建预设…') }).click();
+      await page
+        .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
+        .click();
+      await button(label('New preset…', '新建预设…')).click();
       await page.locator('#preset-name').fill('Stories');
       await page.locator('#preset-prefix').fill('STORY');
       await page.locator('#preset-number').fill('39');
@@ -92,7 +95,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const stem = 'story0039_three_children';
       await expect(panel.getByText(stem + '.wav', { exact: true })).toBeVisible();
       await submit.click();
-      await button(label('Create transcript from this asset', '用此资料新建转写稿')).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await button(stem + '.wav').click();
+      await button(label('Create manuscript from this asset…', '用此资料新建转写稿…')).click();
       const form = page.getByRole('dialog', {
         name: label('New transcript', '新建转写稿'),
         exact: true,

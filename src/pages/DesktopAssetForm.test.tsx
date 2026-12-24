@@ -225,12 +225,11 @@ it('keeps the import draft on a definite write failure and retries only after ex
     f.call<AssetSnapshot['asset'][]>('assets.list').map((asset) => asset.display_name),
   ).toEqual(['Retained input']);
 });
-it('confirms cancellation before dropping a prepared import and leaves the original file alone', async () => {
+it('cancels immediately when dropping a prepared import and leaves the original file alone', async () => {
   const f = await fixture();
   const app = show(f, { kind: 'import', candidate: f.candidate });
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(app.closed()).toBe(false);
-  fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+  expect(screen.queryByRole('button', { name: 'Discard changes' })).toBeNull();
   expect(app.closed()).toBe(true);
   app.unmount();
   await waitFor(() =>
@@ -531,5 +530,32 @@ it('keeps hidden document bindings when adding a language and reopening the proj
       { languageId, orthographyId },
       { languageId: project.workingLanguages[0]!.languageId, orthographyId: null },
     ]),
+  );
+});
+
+it('preserves the exact extension when editing a file name and reopening the project', async () => {
+  const old = featureFlags.desktopAssetNamingEnabled;
+  Object.assign(featureFlags, { desktopAssetNamingEnabled: true });
+  onTestFinished(() => {
+    Object.assign(featureFlags, { desktopAssetNamingEnabled: old });
+  });
+  const f = await fixture();
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Lesson.one.TXT' } },
+    association: null,
+  });
+  const edit = show(f, { kind: 'edit', assetId: saved.asset.id });
+  const input = await screen.findByRole('textbox', { name: 'File name (required)' });
+  expect((input as HTMLInputElement).value).toBe('Lesson.one');
+  expect(screen.getByText('.TXT')).toBeTruthy();
+  fireEvent.change(input, { target: { value: 'Lesson.two' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(edit.closed()).toBe(true));
+  edit.unmount();
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset.display_name).toBe(
+    'Lesson.two.TXT',
   );
 });
