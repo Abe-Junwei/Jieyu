@@ -291,21 +291,24 @@ if (rev === '50' || rev === '51' || version >= 52) {
       ? [String(version - 1)]
       : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
-  it('rejects the previous real schema even with a current version header', () => {
-    const dest = fresh();
-    const file = join(dest, 'project.sqlite');
-    writeFileSync(file, readFileSync(join(dir(String(version - 1)), 'project.sqlite')));
-    const copy = new Database(file);
-    try {
-      copy.pragma('user_version=' + version);
-    } finally {
-      copy.close();
-    }
-    const bytes = readFileSync(file);
-    expect(() => openProject(dest)).toThrow(/not a Jieyu project library/);
-    expect(readFileSync(file).equals(bytes)).toBe(true);
-    expect(readdirSync(dest)).toEqual(['project.sqlite']);
-  });
+  it.each(version === 55 ? ['54', '54b'] : [String(version - 1)])(
+    'rejects schema %s even with a current version header',
+    (previous) => {
+      const dest = fresh();
+      const file = join(dest, 'project.sqlite');
+      writeFileSync(file, readFileSync(join(dir(previous), 'project.sqlite')));
+      const copy = new Database(file);
+      try {
+        copy.pragma('user_version=' + version);
+      } finally {
+        copy.close();
+      }
+      const bytes = readFileSync(file);
+      expect(() => openProject(dest)).toThrow(/not a Jieyu project library/);
+      expect(readFileSync(file).equals(bytes)).toBe(true);
+      expect(readdirSync(dest)).toEqual(['project.sqlite']);
+    },
+  );
   it('rejects altered columns and broken ownership without installing a database', () => {
     for (const [kind, path] of Object.entries(paths(rev))) {
       const install = kind === 'jyt' ? importDesktopJyt : importDesktopJym;

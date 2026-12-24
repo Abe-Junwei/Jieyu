@@ -44,7 +44,7 @@ it('drops retired fields and replays the original identity without reissuing an 
           "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
         )
         .get(),
-    ).toEqual({ n: 70 });
+    ).toEqual({ n: 72 });
     for (const column of ['role', 'language_ids_json'])
       expect(() => db.prepare('SELECT ' + column + ' FROM speakers')).toThrow('no such column');
     expect(() => db.prepare('UPDATE units SET addressee=NULL')).toThrow('no such column');

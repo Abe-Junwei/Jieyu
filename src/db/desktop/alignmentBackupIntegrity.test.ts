@@ -86,6 +86,11 @@ function setup() {
   declareFixtureRoles(db);
   const layer = callDesktopFixture(sessionId, 'layers.create', {
     manuscriptId: manuscript.id,
+    languageId: (
+      db.prepare("SELECT language_id AS id FROM project_languages WHERE role='object'").get() as {
+        id: string;
+      }
+    ).id,
     key: 'tx',
     name: { und: 'Transcription' },
     tierType: 'time-aligned',
