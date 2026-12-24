@@ -3,7 +3,7 @@ title: 逻辑文件夹 P0 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-project-file-tree-spec
 ---
 
@@ -15,7 +15,7 @@ source_of_truth: desktop-project-file-tree-spec
 
 只完成本批次合同、技术方案及隔离探针的准备与审阅，不实施产品。单库、逻辑目录与原哈希存储不变。目录模型、计数器、批次回收记录和字段方案必须在对应片写实，不以模板充当技术设计。
 
-生产需求分别由目录、编号、元数据、导入与生命周期规格承载，入口见[规格归属索引](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)。逐项用户决策保留在研究中，不在 P0 复制一份功能验收。
+生产需求分别由目录、命名、元数据、导入与生命周期规格承载，入口见[规格归属索引](../../plans/desktop-fieldwork-delivery-plan-2026-12-11.md)。逐项用户决策保留在研究中，不在 P0 复制一份功能验收。
 
 成果范围／命名／依赖文件／损失／敏感文档／安全发布只见后续 [export-common](../desktop-fieldwork-export-common/requirements.md)，格式及三馆归属以主路线图为准，不是本 P0 的开工或退出前置。
 
@@ -27,10 +27,10 @@ source_of_truth: desktop-project-file-tree-spec
 
 - [ ] 核对 schema、overview／assets、创建／导入、历史／回执、回收及新增数据的交换备份闭包。
 - [ ] a／f 联合评审安排、a–g 真实依赖及逐片验收与首发前统一冻结策略明确；各片设计阻断列明。
-- [ ] 对应片在实施前写实目录归属、编号事务、回收批次等技术方案，并审阅相关 ADR。
+- [ ] 对应片在实施前写实目录归属、命名事务、回收批次等技术方案，并审阅相关 ADR。
 - [ ] 审阅隔离 schema／事务探针计划，覆盖循环／跨项目／重名／修订冲突、失败回滚及连接重开。
 - [ ] 获准运行探针后留下可运行证据；未运行不标通过，P0 本身不批准产品实施。
-- [ ] 沿 ADR-0154：不兼容旧格式项目与包拒绝且原字节不变；无 migrator、无无编号旧对象过渡模式。
+- [ ] 沿 ADR-0154：不兼容旧格式项目与包拒绝且原字节不变；无 migrator。
 
 ## 代码与验证边界
 

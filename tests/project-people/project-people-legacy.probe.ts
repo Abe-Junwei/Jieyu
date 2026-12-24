@@ -35,6 +35,16 @@ export async function readers50() {
         throw Error('unexpected format 50 layer columns');
     },
   }));
+  vi.doMock('../../src/db/desktop/namingPresetSchema', () => ({
+    assertNamingIntegrity(db: import('better-sqlite3').Database) {
+      if (
+        db
+          .prepare("SELECT 1 FROM sqlite_master WHERE name IN ('naming_presets','naming_prefixes')")
+          .get()
+      )
+        throw Error('unexpected format 50 naming tables');
+    },
+  }));
   vi.doMock('../../src/db/desktop/schema', () => ({
     ...baseline,
     DESKTOP_PROJECT_SCHEMA_SQL: ddl,
@@ -46,6 +56,7 @@ export async function readers50() {
     return { openProject, exchange };
   } finally {
     vi.doUnmock('../../src/db/desktop/conversionSource');
+    vi.doUnmock('../../src/db/desktop/namingPresetSchema');
     vi.doUnmock('../../src/db/desktop/schema');
     vi.resetModules();
   }

@@ -395,7 +395,7 @@ it('shares one frame across two real metadata objects, refuses a later edit and 
       f.db,
       [a, b].map((id) => ({
         kind: 'manuscript',
-        input: f.input(f.read('manuscript', id), 'Shared', `s-${id}`),
+        input: f.input(f.read('manuscript', id), 'Shared-' + id, `s-${id}`),
       })),
     );
     rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
@@ -412,7 +412,7 @@ it('shares one frame across two real metadata objects, refuses a later edit and 
   expect(() => f.call('history.undo', f.request(scopeB, 'undo', 'blocked'))).toThrow(
     'revision is stale',
   );
-  expect(f.read('manuscript', b).title.und).toBe('Shared');
+  expect(f.read('manuscript', b).title.und).toBe('Shared-' + b);
   f.call('history.undo', f.request(scopeA, 'undo', 'undo-later'));
   f.call('history.undo', f.request(scopeB, 'undo', 'undo-shared'));
   expect(f.read('manuscript', a).title.und).toBe('A');
@@ -618,7 +618,7 @@ it('publishes neither object nor shared indices when the shared receipt fails af
             f.db,
             before.map((current) => ({
               kind: 'manuscript',
-              input: f.input(current, 'Rejected', `shared-${current.id}`),
+              input: f.input(current, 'Rejected-' + current.id, `shared-${current.id}`),
             })),
           );
           rememberHistoryFrame(
@@ -1483,7 +1483,7 @@ it('cuts only through a shared step, leaves later independent edits reachable an
       f.db,
       [a, b].map(({ manuscript: { id } }) => ({
         kind: 'manuscript',
-        input: f.input(f.read('manuscript', id), 'Shared', 'shared-' + id),
+        input: f.input(f.read('manuscript', id), 'Shared-' + id, 'shared-' + id),
       })),
     );
     rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
@@ -1542,7 +1542,7 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   expect(f.state(first).undo).toEqual([]);
   expect(f.state(second).undo).toEqual(before[1]!.undo.slice(-1));
   f.call('history.undo', f.request(second, 'undo', 'undo-later'));
-  expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Shared');
+  expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Shared-' + b.manuscript.id);
   expect(f.state(second).undo).toEqual([]);
   f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again');
   const after = f.state(first);
@@ -1576,7 +1576,7 @@ it('rolls back a blocked second step in both directions and commits only confirm
       f.db,
       [a, b].map((id) => ({
         kind: 'manuscript',
-        input: f.input(f.read('manuscript', id), 'Both', 'both-' + id),
+        input: f.input(f.read('manuscript', id), 'Both-' + id, 'both-' + id),
       })),
     );
     rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
@@ -1609,7 +1609,7 @@ it('rolls back a blocked second step in both directions and commits only confirm
   expect(current()).toEqual(original);
   const safe = { ...jump('safe', shared), revisions: { [first]: before.revisions[first] } };
   expect(f.call('history.jump', safe)).toMatchObject({ status: 'committed', moved: 1 });
-  expect(f.read('manuscript', a).title.und).toBe('Both');
+  expect(f.read('manuscript', a).title.und).toBe('Both-' + a);
   expect(f.read('manuscript', b).title.und).toBe('Later B');
   expect(f.call('history.jump', jump('still-blocked', prior))).toMatchObject({
     status: 'blocked',
@@ -1679,7 +1679,7 @@ it('rolls back a blocked second step in both directions and commits only confirm
   expect(f.state(second).undo.at(-1)?.frameId).toBe(shared);
   f.call('reopen');
   expect(f.read('manuscript', a).title.und).toBe('Later A');
-  expect(f.read('manuscript', b).title.und).toBe('Both');
+  expect(f.read('manuscript', b).title.und).toBe('Both-' + b);
   expect(summary().epoch).not.toBe(before.epoch);
   expect(() => f.call('history.jump', { ...redo, operationId: 'stale-connection' })).toThrow(
     'session is stale',

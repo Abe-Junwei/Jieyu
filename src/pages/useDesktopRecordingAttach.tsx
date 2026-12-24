@@ -1,7 +1,9 @@
 import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useToast } from '../contexts/ToastContext';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useAfterFullView } from './useDesktopFullViewCommand';
@@ -36,7 +38,27 @@ export function useDesktopRecordingAttach(input: Input) {
   const sourceButton = useRef<HTMLButtonElement>(null);
   const live = useRef(input);
   live.current = input;
-  const [name, setName] = useState('');
+  const { host, sessionId } = input;
+  // A rename or history move keeps the same media and asset IDs. Only the label
+  // follows session invalidations, independently of the player and proxy job.
+  const source = useQuery({
+    queryKey: [...desktopQueryKeys.assets(sessionId ?? ''), 'source-name', assetId],
+    enabled: !!host && !!sessionId && !!assetId,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+    initialData: null,
+    queryFn: async () => {
+      if (!host || !sessionId || !assetId) return null;
+      const { asset, sensitivity } = await createDesktopClient(host).getProjectAsset(
+        sessionId,
+        assetId,
+      );
+      return sensitivity || asset.deleted_at !== null ? null : asset.display_name;
+    },
+  });
+  const name = (!source.isError && source.data) || t(input.locale, 'app.material.sourceLabel');
   const [offer, setOffer] = useState<{
     sessionId: string;
     manuscriptId: string;
@@ -72,22 +94,6 @@ export function useDesktopRecordingAttach(input: Input) {
             ? t(input.locale, 'app.material.durationUnavailable')
             : viewFailure(caught, t(input.locale, 'app.desktopTranscription.untimedFailed')),
     );
-  useEffect(() => {
-    let active = true;
-    setName('');
-    if (input.host && input.sessionId && assetId)
-      void createDesktopClient(input.host)
-        .getProjectAsset(input.sessionId, assetId)
-        .then((item) => {
-          if (active) setName(item.asset.display_name);
-        })
-        .catch(() => {
-          if (active) setName(t(input.locale, 'app.material.sourceLabel'));
-        });
-    return () => {
-      active = false;
-    };
-  }, [input.host, input.sessionId, assetId, input.locale]);
   function ask() {
     if (busy || frozen) return;
     const { sessionId, manuscriptId, host, leave } = live.current;
@@ -230,6 +236,7 @@ export function useDesktopRecordingAttach(input: Input) {
         onClose={cancel}
       />
     ),
+    sourceName: name,
     sourceControl: assetId ? (
       <DesktopTranscriptionSourceMenu
         key={`${input.sessionId}/${input.manuscriptId}`}

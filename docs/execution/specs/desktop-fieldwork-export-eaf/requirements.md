@@ -3,7 +3,7 @@ title: 桌面 EAF 成果 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-export-eaf-spec
 ---
 
@@ -19,7 +19,7 @@ source_of_truth: desktop-fieldwork-export-eaf-spec
 
 研究者在真实桌面项目完成本片操作，结果可重开读回或在输出目录独立验证。
 
-- [ ] 同一稿四格式共用编号＋标题基名，不另占号。
+- [ ] 同一稿四格式共用当前稿名作为基名，不推进预设。
 - [ ] 从 SQLite 统一读模型适配 EAF，保留可表达的时间、层、参与者和引用；不可表达内容预览说明。
 - [ ] 媒体引用使用本次导出映射，不引用开发机绝对路径；多稿共享同一媒体输出。
 

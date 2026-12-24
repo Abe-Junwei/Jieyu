@@ -1,3 +1,5 @@
+import { assetDialogClasses } from './DesktopAssetPreview';
+import '../styles/pages/import-naming.css';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useState, type ReactNode } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -6,11 +8,13 @@ import type { useDesktopVideoProxy } from './useDesktopVideoProxy';
 
 export function DesktopVideoProxyControls({
   proxy,
+  sourceName,
   locale,
   failed,
   audioFallback,
 }: {
   proxy: ReturnType<typeof useDesktopVideoProxy>;
+  sourceName: string;
   locale: Locale;
   failed: boolean;
   audioFallback?: ReactNode;
@@ -98,6 +102,8 @@ export function DesktopVideoProxyControls({
         )}
       </div>
       <ModalPanel
+        {...assetDialogClasses}
+        className={assetDialogClasses.className + ' naming-dialog'}
         hideCloseButton
         isOpen={!!canRemove && confirmRemoval}
         title={remove}
@@ -106,12 +112,12 @@ export function DesktopVideoProxyControls({
         closeLabel={t(locale, 'app.dashboard.close')}
         footer={
           <>
-            <PanelButton type="button" onClick={() => setConfirmRemoval(false)}>
+            <PanelButton type="button" variant="ghost" onClick={() => setConfirmRemoval(false)}>
               {cancel}
             </PanelButton>
             <PanelButton
               type="button"
-              variant="primary"
+              variant="danger"
               onClick={() => {
                 setConfirmRemoval(false);
                 proxy.remove();
@@ -125,6 +131,8 @@ export function DesktopVideoProxyControls({
         <p>{t(locale, 'transcription.video.proxyRemoveDescription')}</p>
       </ModalPanel>
       <ModalPanel
+        {...assetDialogClasses}
+        className={assetDialogClasses.className + ' naming-dialog'}
         hideCloseButton
         isOpen={proxy.confirmation}
         title={confirm}
@@ -133,7 +141,7 @@ export function DesktopVideoProxyControls({
         closeLabel={cancel}
         footer={
           <>
-            <PanelButton type="button" onClick={proxy.dismiss}>
+            <PanelButton type="button" variant="ghost" onClick={proxy.dismiss}>
               {cancel}
             </PanelButton>
             <PanelButton type="button" variant="primary" onClick={proxy.generate}>
@@ -142,7 +150,7 @@ export function DesktopVideoProxyControls({
           </>
         }
       >
-        <div>{state.filename}</div>
+        <div>{sourceName}</div>
         <div>{t(locale, 'transcription.video.proxyDescription')}</div>
       </ModalPanel>
     </>

@@ -49,8 +49,7 @@ async function openFromHome(page: Page) {
 for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as const) {
   test(`video proxy workspace generates switches and reopens ${codec}`, async ({}, info) => {
     test.skip(
-      !videoProxy ||
-        process.env.JIEYU_VIDEO_PROXY_TEST_ENCODER !== 'h264_videotoolbox',
+      !videoProxy || process.env.JIEYU_VIDEO_PROXY_TEST_ENCODER !== 'h264_videotoolbox',
       'requires the development proxy toolchain',
     );
     const vendor = codec === 'braw' || codec === 'red';
@@ -222,7 +221,40 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
       }
       await panel().getByRole('button', { name: 'Create compatible playback copy' }).click();
       const dialog = page.getByRole('dialog', { name: 'Create compatible playback copy' });
+      const checkDialog = async (target: typeof dialog) => {
+        const footer = target.locator('.dialog-footer');
+        await expect(footer).toHaveCSS('border-top-width', '1px');
+        await expect(footer).toHaveCSS('padding', '12px 24px');
+        for (const [selector, size, line] of [
+          ['.creation-dialog-title', 16, 24],
+          ['.creation-dialog-body', 14, 22],
+          ['.dialog-footer button', 13, 20],
+        ] as const) {
+          const item = target.locator(selector).first();
+          const scale = await item.evaluate(
+            (el) => Number(getComputedStyle(el).getPropertyValue('--ui-font-scale')) || 1,
+          );
+          await expect(item).toHaveCSS('font-size', Number((size * scale).toFixed(2)) + 'px');
+          await expect(item).toHaveCSS('line-height', Number((line * scale).toFixed(2)) + 'px');
+        }
+      };
+      const palette = page.locator('html');
+      const prior = await palette.getAttribute('data-appearance');
+      const setPalette = (value: string | null) =>
+        page
+          .locator('html')
+          .evaluate(
+            (el, v) =>
+              v ? el.setAttribute('data-appearance', v) : el.removeAttribute('data-appearance'),
+            value,
+          );
+      await setPalette(null);
+      await checkDialog(dialog);
       await capturePanelThemes(dialog, 'video-proxy-confirm');
+      await setPalette('qing');
+      await checkDialog(dialog);
+      await capturePanelThemes(dialog, 'video-proxy-qing');
+      await setPalette(prior);
       await dialog.screenshot({ path: info.outputPath(`proxy-confirm-${codec}.png`) });
       await dialog.getByRole('button', { name: 'Create copy', exact: true }).click();
       const switcher = panel().getByRole('button', { name: 'Switch to compatible copy' });
@@ -296,10 +328,15 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         const remove = 'Move playback copy to Trash';
         const confirmRemoval = async () => {
           await panel().getByRole('button', { name: remove, exact: true }).click();
-          await page
-            .getByRole('dialog', { name: remove })
-            .getByRole('button', { name: remove, exact: true })
-            .click();
+          const removal = page.getByRole('dialog', { name: remove });
+          await setPalette(null);
+          await checkDialog(removal);
+          await capturePanelThemes(removal, 'video-proxy-remove');
+          await setPalette('qing');
+          await checkDialog(removal);
+          await capturePanelThemes(removal, 'video-proxy-remove-qing');
+          await setPalette(prior);
+          await removal.getByRole('button', { name: remove, exact: true }).click();
         };
         await confirmRemoval();
         await expect(page.locator('.transcription-toast.toast-error')).toContainText(
@@ -428,11 +465,16 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         const shared = join(root, 'shared.jym');
         const openedExchange = join(root, 'opened-exchange');
         if (codec === 'prores') {
-          const { speaker } = await desktopCall<{ speaker: { id: string } }>(page, session, 'speakers.createAndAssign', {
-            name: 'Private source name',
-            unitIds: [segment.id],
-            operationId: crypto.randomUUID(),
-          });
+          const { speaker } = await desktopCall<{ speaker: { id: string } }>(
+            page,
+            session,
+            'speakers.createAndAssign',
+            {
+              name: 'Private source name',
+              unitIds: [segment.id],
+              operationId: crypto.randomUUID(),
+            },
+          );
           const readIdentities = () => desktopCall(page, session, 'units.get', { id: segment.id });
           const listener = 'Private listener name';
           const { id: personId } = await desktopCall<{ id: string }>(
@@ -441,11 +483,12 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
             'speakers.create',
             { name: listener, operationId: crypto.randomUUID() },
           );
-          for (const id of [speaker.id, personId]) await desktopCall(page, session, 'speakers.patch', {
-            id,
-            operationId: crypto.randomUUID(),
-            consentStatus: { value: 'granted', expectedRevision: 0 },
-          });
+          for (const id of [speaker.id, personId])
+            await desktopCall(page, session, 'speakers.patch', {
+              id,
+              operationId: crypto.randomUUID(),
+              consentStatus: { value: 'granted', expectedRevision: 0 },
+            });
           await desktopCall(page, session, 'speakers.assign', {
             unitIds: [segment.id],
             recipientIds: [personId],

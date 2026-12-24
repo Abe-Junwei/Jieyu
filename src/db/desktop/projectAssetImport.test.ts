@@ -235,13 +235,14 @@ it('rolls back asset, association, receipt and history on receipt failure and ke
   expect(f.call('assets.candidate', { candidateId: f.input.candidateId })).toMatchObject({
     candidateId: f.input.candidateId,
   });
+  expect(readdirSync(join(f.folder, 'attachments/objects'))).toEqual([]);
+  f.db.exec('DROP TRIGGER fail_asset_receipt');
+  const saved = f.call<AssetSnapshot>('assets.import', f.input);
   const names = readdirSync(join(f.folder, 'attachments/objects'));
   expect(names).toHaveLength(1);
   expect(readFileSync(join(f.folder, 'attachments/objects', names[0]!), 'utf8')).toBe(
     'confirmed bytes',
   );
-  f.db.exec('DROP TRIGGER fail_asset_receipt');
-  const saved = f.call<AssetSnapshot>('assets.import', f.input);
   expect(saved.asset.display_name).toBe('Independent name');
   expect(f.state().undo).toHaveLength(1);
 });
@@ -420,7 +421,7 @@ it('restores newly confirmed standalone information and file bytes from a full p
   }
 });
 
-it('preserves a single-manuscript asset receipt through the selected JYT roundtrip', async () => {
+it('preserves links but excludes import receipts from selected JYT and keeps them in backups', async () => {
   const f = await fixture();
   const manuscript = callDesktopFixture(f.sessionId, 'manuscripts.create', {
     title: { und: 'Host' },
@@ -445,9 +446,24 @@ it('preserves a single-manuscript asset receipt through the selected JYT roundtr
       restored.db
         .prepare('SELECT manuscript_id FROM edit_receipts WHERE operation_id=?')
         .get(input.operationId),
-    ).toEqual({ manuscript_id: manuscript.id });
+    ).toBeUndefined();
   } finally {
     restored.close();
+  }
+  const backup = mkdtempSync(join(tmpdir(), 'jieyu-backup-asset-receipt-'));
+  roots.push(backup);
+  importDesktopJym(backup, exportDesktopJym(f.db, f.folder, 'backup'), {
+    expectedProjectId: (f.db.prepare('SELECT id FROM project').get() as { id: string }).id,
+  });
+  const copy = openProject(backup);
+  try {
+    expect(
+      copy.db
+        .prepare('SELECT manuscript_id FROM edit_receipts WHERE operation_id=?')
+        .get(input.operationId),
+    ).toEqual({ manuscript_id: manuscript.id });
+  } finally {
+    copy.close();
   }
 });
 

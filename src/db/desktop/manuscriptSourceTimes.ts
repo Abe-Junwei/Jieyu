@@ -74,6 +74,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'fieldValue':
     case 'fieldDefinition':
     case 'lexicon':
+    case 'namingPreset':
     case 'projectRecord':
     case 'analysis':
     case 'liftImport':

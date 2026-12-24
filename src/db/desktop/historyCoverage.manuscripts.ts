@@ -312,10 +312,23 @@ it('keeps history on stale manual confirmation and removes the live book on succ
 });
 
 it('preserves creation time and metadata history across a source replacement and its reversal', () => {
+  verifySourceHistory(false);
+});
+it('keeps the protected source identity for undo after a source replacement without exposing its name', () => {
+  verifySourceHistory(true);
+});
+function verifySourceHistory(protectedSource: boolean) {
   const f = fixture();
   const { params } = replacement(f);
   const { id } = params;
   const read = () => f.call<MetadataSnapshot>('manuscripts.metadata.get', { id });
+  if (protectedSource) {
+    const { assetId } = read().source!;
+    f.db
+      .prepare("INSERT INTO asset_sensitivity(asset_id,category) VALUES(?,'identity')")
+      .run(assetId);
+    expect(read().source).toBeNull();
+  }
   const initial = read();
   const patch = {
     title: 'Before replacement',
@@ -324,13 +337,14 @@ it('preserves creation time and metadata history across a source replacement and
     workingLanguages: initial.workingLanguages,
     newLanguages: [],
   };
-  f.call('manuscripts.metadata.update', {
+  const result = f.call<MetadataSnapshot>('manuscripts.metadata.update', {
     id,
     operationId: 'context',
     patch,
     expectedRevision: initial.revision,
     expectedGeneration: initial.lifecycleGeneration,
   });
+  expect(result.source).toEqual(initial.source);
   const saved = read();
   const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', params);
   f.call('manuscripts.attachMedia', {
@@ -377,4 +391,67 @@ it('preserves creation time and metadata history across a source replacement and
   } finally {
     restored.close();
   }
+}
+
+it('replays only the current visible label of the original manuscript source without rewriting the receipt', () => {
+  const f = fixture();
+  const { params } = replacement(f);
+  const { id } = params;
+  const initial = f.call<MetadataSnapshot>('manuscripts.metadata.get', { id });
+  const { assetId } = initial.source!;
+  const input = {
+    id,
+    expectedRevision: initial.revision,
+    expectedGeneration: initial.lifecycleGeneration,
+    operationId: 'context-rename',
+    patch: {
+      title: 'Committed edit',
+      objectLanguages: initial.objectLanguages,
+      workingLanguages: initial.workingLanguages,
+      newLanguages: [],
+    },
+  };
+  const submit = () => f.call<MetadataSnapshot>('manuscripts.metadata.update', input);
+  const saved = submit();
+  const stored = () =>
+    f.db
+      .prepare('SELECT result_json FROM edit_receipts WHERE operation_id=?')
+      .get(input.operationId);
+  const before = stored();
+  const check = (source: MetadataSnapshot['source']) => {
+    const expected = { ...saved, source };
+    expect(submit()).toEqual(expected);
+    expect(
+      f.call('units.inspectEdit', {
+        kind: 'manuscriptMetadata',
+        operationId: input.operationId,
+        payload: input,
+      }),
+    ).toEqual({ status: 'committed', result: expected });
+    expect(stored()).toEqual(before);
+  };
+  const { asset } = f.call<import('./projectAssets').AssetSnapshot>('assets.get', { assetId });
+  f.call('assets.patch', {
+    assetId,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    assetExpectedRevision: asset.metadata_revision,
+    operationId: 'rename-media',
+    patch: { displayName: 'current.wav' },
+  });
+  f.reopen();
+  check({ assetId, displayName: 'current.wav' });
+  const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', params);
+  f.call('manuscripts.attachMedia', {
+    ...params,
+    baseline,
+    confirmed: true,
+    operationId: 'replace',
+  });
+  check(null);
+  f.call('history.undo', f.request(f.a.scope, 'undo', 'undo-replace'));
+  check({ assetId, displayName: 'current.wav' });
+  f.db
+    .prepare("INSERT INTO asset_sensitivity(asset_id,category) VALUES(?,'identity')")
+    .run(assetId);
+  check(null);
 });

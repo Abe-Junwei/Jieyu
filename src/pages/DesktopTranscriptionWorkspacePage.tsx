@@ -365,6 +365,7 @@ function DesktopTranscriptionWorkspace() {
     refresh: read.refresh,
     leave: filter.leaveRef.current,
   });
+  const videoWorkspace = { ...playback.videoWorkspace, sourceName: recordingAttach.sourceName };
   const untimed = useDesktopUntimedCommands({
     creationHost: host ?? undefined,
     adoptSession: read.adoptOpenedSession,
@@ -479,7 +480,7 @@ function DesktopTranscriptionWorkspace() {
             host={host}
             refresh={read.refresh}
           />
-          <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired} frameEdit={frameEdit}>
+          <DesktopVideoWorkspace {...videoWorkspace} paired={paired} frameEdit={frameEdit}>
             {hasMedia ? (
               <DesktopTranscriptionWaveBand
                 locale={locale}

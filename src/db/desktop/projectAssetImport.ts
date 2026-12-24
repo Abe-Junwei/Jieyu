@@ -1,3 +1,10 @@
+import { projectFileName } from '../../utils/projectFileName';
+import {
+  consumeImportName,
+  type PresetImportIntent,
+  type FileImportIntent,
+} from './namingPresetImport';
+import { assetImportDigest } from './importOutcome';
 import { beginSourceStep } from './manuscriptDirectTextHistory';
 import { timingForImport } from './projectAssetProbe';
 import { importTimedMedia, verifyFile, existingFile } from './projectAssetTimedImport';
@@ -6,7 +13,7 @@ import { lstatSync } from 'node:fs';
 import type Database from 'better-sqlite3';
 import { assetPreviewDuration, type DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { withEditReceipt } from './editReceipts';
-import { createMedia } from './media';
+import { storeMediaRow } from './media';
 import {
   cancelAssetCandidate,
   extensionForMediaMime,
@@ -32,10 +39,11 @@ import {
   type AssetSnapshot,
   type AssetTarget,
 } from './projectAssets';
-import { withHistoryTransaction } from './sessionHistory';
+import { withHistoryTransaction, onHistoryRollback } from './sessionHistory';
 
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetImport {
+  naming?: PresetImportIntent | FileImportIntent;
   candidateId: string;
   operationId: string;
   choice:
@@ -59,11 +67,23 @@ export function importProjectAsset(
           operationId: input.operationId,
           kind: 'assets.import',
           payload: { ...input, ownerWindowId: scope.ownerId },
+          importDigest: () => assetImportDigest(db, scope, { ...input }),
           manuscriptId: (result) => assetReceiptManuscript(db, result.links),
         },
         () => {
           const candidate = requireAssetCandidate(scope, input.candidateId);
           candidate.staged.verify();
+          if (input.naming) {
+            if (input.choice.kind !== 'new' || input.operationId.trim() === '')
+              throw Error('invalid naming request');
+            consumeImportName(
+              db,
+              scope,
+              input.candidateId,
+              input.naming,
+              input.choice.information.displayName,
+            );
+          }
           const finish = beginSourceStep(db, scope.sessionId, 'assets.import', {
             target: input.association?.target,
             assetId: input.choice.kind === 'reuse' ? input.choice.assetId : undefined,
@@ -88,8 +108,7 @@ export function importProjectAsset(
                 throw Error('audio or video does not accept orthography');
               const imported = importTimedMedia(db, scope, candidate, duration);
               saved = imported.saved;
-              const mediaId = getProjectAsset(db, imported.assetId).asset.media_id;
-              db.prepare('DELETE FROM project_assets WHERE id=?').run(imported.assetId);
+              const mediaId = imported.mediaId;
               db.prepare(
                 'UPDATE project_assets SET file_id=NULL,source_file_id=NULL,media_id=? WHERE id=?',
               ).run(mediaId, assetId);
@@ -97,7 +116,13 @@ export function importProjectAsset(
                 queueUnreferencedAttachment(db, before.asset.file_id);
             }
           } else if (duration !== undefined) {
-            ({ assetId, saved } = importTimedMedia(db, scope, candidate, duration));
+            const imported = importTimedMedia(db, scope, candidate, duration);
+            saved = imported.saved;
+            assetId = registerProjectAsset(
+              db,
+              { kind: 'media', id: imported.mediaId },
+              input.choice.information.displayName,
+            );
           } else {
             let file =
               candidate.mediaQualification === null
@@ -107,7 +132,7 @@ export function importProjectAsset(
                     .get(candidate.digest) as AssetFile | undefined);
             if (file) verifyFile(db, scope.folder, file, candidate.digest);
             else {
-              candidate.staged.publish();
+              candidate.staged.reconnect(undefined, onHistoryRollback);
               file = { kind: 'attachment', id: randomUUID() };
               db.prepare(
                 `INSERT INTO attachment_files(id,sha256,relpath,byte_size,kind,mime_type,state,created_at) VALUES (?,?,?,?,?,?,'ready',?)`,
@@ -128,7 +153,7 @@ export function importProjectAsset(
             db.prepare(
               'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=?,sharing_allowed=? WHERE id=?',
             ).run(
-              info.displayName,
+              projectFileName(info.displayName),
               info.description,
               info.sourceText,
               info.licenseText,
@@ -179,7 +204,16 @@ export function importProjectAsset(
               input.association.information,
             );
           }
-          rememberAssetChange(db, scope.sessionId, before, assetId, saved, directText);
+          rememberAssetChange(
+            db,
+            scope.sessionId,
+            before,
+            assetId,
+            saved,
+            directText,
+            undefined,
+            input.naming !== undefined,
+          );
           finish?.();
           return getProjectAsset(db, assetId);
         },
@@ -214,7 +248,6 @@ function attachUniqueObjectLanguage(db: Sqlite, folder: string, assetId: string)
 interface UnavailableMediaRow {
   file_id: string;
   id: string;
-  display_name: string;
   relpath: string;
   sha256: string;
   mime_type: string;
@@ -230,7 +263,7 @@ export async function requalifyUnavailableAssets(
 ): Promise<void> {
   const rows = db
     .prepare(
-      `SELECT a.id, a.display_name, a.file_id, f.relpath, f.sha256, f.mime_type
+      `SELECT a.id, a.file_id, f.relpath, f.sha256, f.mime_type
        FROM project_assets a JOIN attachment_files f ON f.id=a.file_id
        WHERE a.deleted_at IS NULL AND a.media_qualification_status='unavailable'
          AND f.state='ready' AND (f.mime_type LIKE 'audio/%' OR f.mime_type LIKE 'video/%' OR f.kind='audio')
@@ -293,42 +326,50 @@ async function promoteUnavailableMedia(
   const existing = db
     .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
     .get(row.sha256) as { id: string } | undefined;
+  let undoCopy: (() => void) | undefined;
   if (existing) verifyFile(db, folder, { kind: 'media', id: existing.id }, row.sha256);
   else {
     const staged = await stageManagedAsset(folder, relpath, absolute, row.sha256);
     try {
       if (!available()) return;
-      staged.publish();
+      staged.publish((action) => {
+        undoCopy = action;
+      });
     } finally {
       staged.discard();
     }
   }
-  const now = new Date().toISOString();
-  db.transaction(() => {
-    const mediaId =
-      existing?.id ??
-      createMedia(db, folder, {
-        relpath,
-        sha256: row.sha256,
-        filename: row.display_name,
-        duration,
-      }).id;
-    db.prepare(
-      `UPDATE project_assets SET file_id=NULL, source_file_id=NULL, media_id=?, media_qualification_status='ready',
+  try {
+    const now = new Date().toISOString();
+    db.transaction(() => {
+      if (!available()) throw Error('asset qualification changed');
+      const mediaId =
+        existing?.id ??
+        storeMediaRow(db, folder, {
+          relpath,
+          sha256: row.sha256,
+          filename: row.mime_type === 'video/quicktime' ? 'media.mov' : relpath,
+          duration,
+        }).id;
+      db.prepare(
+        `UPDATE project_assets SET file_id=NULL, source_file_id=NULL, media_id=?, media_qualification_status='ready',
          metadata_revision=metadata_revision+1, updated_at=?
        WHERE id=? AND media_qualification_status='unavailable' AND deleted_at IS NULL`,
-    ).run(mediaId, now, row.id);
-    const current = db
-      .prepare('SELECT media_id, media_qualification_status FROM project_assets WHERE id=?')
-      .get(row.id) as { media_id: string | null; media_qualification_status: string | null };
-    if (current.media_id !== mediaId || current.media_qualification_status !== 'ready')
-      throw new Error('asset qualification changed');
-    queueUnreferencedAttachment(db, row.file_id);
-    if (existing)
-      db.prepare('UPDATE media SET duration=? WHERE id=? AND deleted_at IS NULL').run(
-        duration,
-        mediaId,
-      );
-    else db.prepare('DELETE FROM project_assets WHERE media_id=? AND id<>?').run(mediaId, row.id);
-  })();
+      ).run(mediaId, now, row.id);
+      const current = db
+        .prepare('SELECT media_id, media_qualification_status FROM project_assets WHERE id=?')
+        .get(row.id) as { media_id: string | null; media_qualification_status: string | null };
+      if (current.media_id !== mediaId || current.media_qualification_status !== 'ready')
+        throw new Error('asset qualification changed');
+      queueUnreferencedAttachment(db, row.file_id);
+      if (existing)
+        db.prepare('UPDATE media SET duration=? WHERE id=? AND deleted_at IS NULL').run(
+          duration,
+          mediaId,
+        );
+    })();
+  } catch (error) {
+    undoCopy?.();
+    throw error;
+  }
 }

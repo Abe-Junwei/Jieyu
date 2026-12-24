@@ -48,6 +48,8 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
+  '55': 'd76686031c4957a0e354b0ac6365778067933f9fdcee86a1ffee417bdff27f2b',
+  '54b': '5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862',
   '54': '940236387c2df96ba85af5bc0bbcb63070a6b83a25c02a99b0c4d21d893f3e27',
   '53': 'af43968bbd67a81db4e183af1eb676f75cb3cbbb1c5dfcfbfc08bda56751294e',
   '52': 'a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407',
@@ -90,7 +92,7 @@ function build() {
     SELECT id,'object','child','scheme',2 FROM project${ancestorRole};
     INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES ('place','child',0,0,0);
     INSERT INTO language_observations(id,language_id,kind,year,is_preferred,literacy_rate) VALUES ('obs','child','literacy',NULL,1,0);`);
-      if (version >= 54)
+      if (version >= 54 && rev !== '54b')
         db.exec(
           "INSERT INTO project_language_display SELECT id,'child','custom','Shown' FROM project",
         );
@@ -147,11 +149,15 @@ function verify(folder: string, label: string, selected = false) {
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
         rev === '50'
           ? [55, 555, 49, 57]
-          : version >= 54
-            ? [70, 647, 62, 72]
-            : version >= 52
-              ? [69, 643, 61, 72]
-              : [69, 642, 60, 72],
+          : version === 55
+            ? [72, 659, 63, 78]
+            : rev === '54b'
+              ? [71, 655, 62, 78]
+              : version >= 54
+                ? [70, 647, 62, 72]
+                : version >= 52
+                  ? [69, 643, 61, 72]
+                  : [69, 642, 60, 72],
       );
     }
     expect(db.prepare('SELECT id FROM manuscripts').all()).toHaveLength(selected ? 1 : 2);
@@ -187,7 +193,7 @@ function verify(folder: string, label: string, selected = false) {
         db.prepare('SELECT language_id,orthography_id FROM fieldwork_asset_languages').all(),
       ).toEqual([{ language_id: 'child', orthography_id: mediaScheme }]);
     }
-    if (version >= 54)
+    if (version >= 54 && rev !== '54b')
       expect(
         db
           .prepare('SELECT language_id,display_mode,custom_value FROM project_language_display')
@@ -279,23 +285,30 @@ it(
   30000,
 );
 if (rev === '50' || rev === '51' || version >= 52) {
-  for (const label of version >= 52 ? [String(version - 1)] : [String(version - 1), rev + 'a'])
+  for (const label of version === 55
+    ? ['54', '54b']
+    : version >= 52
+      ? [String(version - 1)]
+      : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
-  it('rejects the previous real schema even with a current version header', () => {
-    const dest = fresh();
-    const file = join(dest, 'project.sqlite');
-    writeFileSync(file, readFileSync(join(dir(String(version - 1)), 'project.sqlite')));
-    const copy = new Database(file);
-    try {
-      copy.pragma('user_version=' + version);
-    } finally {
-      copy.close();
-    }
-    const bytes = readFileSync(file);
-    expect(() => openProject(dest)).toThrow(/not a Jieyu project library/);
-    expect(readFileSync(file).equals(bytes)).toBe(true);
-    expect(readdirSync(dest)).toEqual(['project.sqlite']);
-  });
+  it.each(version === 55 ? ['54', '54b'] : [String(version - 1)])(
+    'rejects schema %s even with a current version header',
+    (previous) => {
+      const dest = fresh();
+      const file = join(dest, 'project.sqlite');
+      writeFileSync(file, readFileSync(join(dir(previous), 'project.sqlite')));
+      const copy = new Database(file);
+      try {
+        copy.pragma('user_version=' + version);
+      } finally {
+        copy.close();
+      }
+      const bytes = readFileSync(file);
+      expect(() => openProject(dest)).toThrow(/not a Jieyu project library/);
+      expect(readFileSync(file).equals(bytes)).toBe(true);
+      expect(readdirSync(dest)).toEqual(['project.sqlite']);
+    },
+  );
   it('rejects altered columns and broken ownership without installing a database', () => {
     for (const [kind, path] of Object.entries(paths(rev))) {
       const install = kind === 'jyt' ? importDesktopJyt : importDesktopJym;

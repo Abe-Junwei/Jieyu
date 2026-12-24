@@ -16,6 +16,7 @@ import {
   type CreationLanguages,
 } from './projectLanguages';
 import {
+  publicMetadata,
   readMetadata,
   writeMetadataSnapshot,
   type MetadataKind,
@@ -202,9 +203,10 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
+      const snapshot = publicMetadata(undo.after[0]!);
       const result = undo.material
-        ? { ...undo.after[0]!, materialReceipt: materialReceipt(undo.material) }
-        : undo.after[0]!;
+        ? { ...snapshot, materialReceipt: materialReceipt(undo.material) }
+        : snapshot;
       if (undo.before[0]!.revision === undo.after[0]!.revision) return result;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),

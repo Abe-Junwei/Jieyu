@@ -1,7 +1,7 @@
 import type { DesktopVideoProxyState } from '../src/desktop/videoProxyTypes';
 import { grantDesktopMedia } from '../src/desktop/skeleton/desktopMediaGrant';
 import { getManuscript } from '../src/db/desktop/manuscripts';
-import { getMedia } from '../src/db/desktop/media';
+import { getAssetMedia } from '../src/db/desktop/media';
 import { rejectPendingSourceEdit } from '../src/db/desktop/sourceAlignmentGuard';
 import { assertAssetFileReady } from '../src/db/desktop/projectAssetReferences';
 import {
@@ -25,7 +25,7 @@ export function sourceFor(session: string, manuscriptId: string) {
   const manuscript = getManuscript(db, manuscriptId);
   if (!manuscript?.mediaId || manuscript.deletedAt) throw new Error('video manuscript is missing');
   rejectPendingSourceEdit(db, manuscriptId);
-  const media = getMedia(db, manuscript.mediaId);
+  const media = getAssetMedia(db, manuscript.mediaId, manuscript.assetId);
   if (!media) throw new Error('video media is missing');
   assertAssetFileReady(db, { kind: 'media', id: media.id }, true);
   const folder = desktopSessionFolder(session);
@@ -108,7 +108,7 @@ export async function verifiedProxyPlayback(
     const url = `jieyu-media://local/${token}`;
     return {
       kind: 'active',
-      filename: source.media.filename,
+      filename: current.media.filename,
       url: peaks ? markDesktopPeakOverview(url) : url,
       ...(problem ? { originalProblem: problem } : {}),
     };

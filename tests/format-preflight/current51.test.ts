@@ -133,9 +133,15 @@ async function register() {
   return { f, id, other, witness, proof, speaker, recipient, manuscript, assetId, asset, interval };
 }
 
-it('round-trips one 54 project across scoped JYT, project JYM and two independent backup paths', async () => {
+it('round-trips one 55 project across scoped JYT, project JYM and two independent backup paths', async () => {
   const { f, id, other, witness, proof, speaker, recipient, manuscript, assetId, asset, interval } =
     await register();
+  f.db.exec(`INSERT INTO naming_presets VALUES('rule','Story','story','story',81,80,0,5,2);
+    INSERT INTO naming_prefixes VALUES('words','rule',40),('story','rule',80)`);
+  const presets = (db: Db) => db.prepare('SELECT * FROM naming_presets').all();
+  const prefixes = (db: Db) => db.prepare('SELECT * FROM naming_prefixes ORDER BY prefix').all();
+  const originalPresets = presets(f.db),
+    originalPrefixes = prefixes(f.db);
   const originalEdits = edits(f.db),
     originalSaves = saves(f.db);
   expect(originalEdits.map((r) => r.operation_id)).toEqual(
@@ -144,7 +150,7 @@ it('round-trips one 54 project across scoped JYT, project JYM and two independen
   expect(originalSaves.map((r) => r.operation_id)).toEqual(['Excluded', 'Selected']);
   const verify = (db: Db, folder: string, kind: 'scoped' | 'exchange' | 'backup') => {
     const scoped = kind === 'scoped';
-    expect(db.pragma('user_version', { simple: true })).toBe(54);
+    expect(db.pragma('user_version', { simple: true })).toBe(55);
     expect(db.pragma('foreign_key_check')).toEqual([]);
     expect(getUnit(db, f.a.unit.id)).toMatchObject({
       text: 'Selected',
@@ -172,14 +178,10 @@ it('round-trips one 54 project across scoped JYT, project JYM and two independen
     expect(checkSerials(db)).toEqual(
       scoped ? { high: 0, used: new Set([2, 3]) } : { high: 3, used: new Set([1, 2, 3]) },
     );
-    expect(edits(db)).toEqual(
-      kind === 'backup'
-        ? originalEdits
-        : originalEdits.filter((r) => !scoped && r.operation_id === 'proof-link'),
-    );
-    expect(saves(db)).toEqual(
-      originalSaves.filter((r) => !scoped || r.operation_id === 'Selected'),
-    );
+    expect(edits(db)).toEqual(kind === 'backup' ? originalEdits : []);
+    expect(saves(db)).toEqual(kind === 'backup' ? originalSaves : []);
+    expect(presets(db)).toEqual(kind === 'backup' ? originalPresets : []);
+    expect(prefixes(db)).toEqual(kind === 'backup' ? originalPrefixes : []);
     expect(existsSync(join(folder, assetContentFile(db, assetId).relpath))).toBe(!scoped);
     if (scoped) {
       expect(db.prepare('SELECT id FROM manuscripts').all()).toEqual([{ id }]);

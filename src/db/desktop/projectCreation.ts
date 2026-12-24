@@ -1,3 +1,4 @@
+import { assertManuscriptName, type ManuscriptNaming } from './manuscriptNaming';
 import { manuscriptSource } from './manuscriptSource';
 import type Database from 'better-sqlite3';
 import { writeLanguageDisplays } from './languageDisplay';
@@ -31,6 +32,7 @@ export interface ConfiguredManuscriptInput extends CreationLanguages {
   title: Record<string, string>;
   mode: 'text' | 'recording';
   assetId: string | null;
+  naming?: ManuscriptNaming;
   /** Legacy starting-layer fields: still validated for old receipts, never used to create a layer. */
   layerName?: Record<string, string>;
   layerLanguages?: LanguageSelection[];
@@ -116,6 +118,7 @@ export function createConfiguredManuscript(
     },
     () => {
       if (input.assetId !== null) manuscriptSource(db, input.assetId, folder);
+      if (input.naming) assertManuscriptName(db, input.assetId, input.title.und!, input.naming);
       const lists = prepareCreationLanguages(db, input, input.layerLanguages);
       for (const row of [
         ...lists.objectLanguages,

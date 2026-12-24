@@ -7,6 +7,7 @@ import { t, tf, useLocale } from '../i18n';
 export function DesktopDashboardEntry({
   selection,
   asset = false,
+  imported = false,
   id,
   title,
   icon,
@@ -19,6 +20,7 @@ export function DesktopDashboardEntry({
 }: {
   selection?: DashboardSelection | undefined;
   asset?: boolean;
+  imported?: boolean;
   id: string;
   title: string;
   icon: string;
@@ -36,6 +38,7 @@ export function DesktopDashboardEntry({
       className={asset ? 'desktop-asset-item dashboard-entry' : 'dashboard-item dashboard-entry'}
       data-manuscript-id={asset ? undefined : id}
       data-asset-id={asset ? id : undefined}
+      data-just-imported={imported || undefined}
       tabIndex={-1}
       onClick={(event) => {
         if (!(event.target as Element).closest('button,label,input')) event.currentTarget.focus();

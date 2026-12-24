@@ -3,6 +3,7 @@ import { resolveAssignedSpeaker } from './speakerAssign';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
+import { visibleMedia } from './mediaDisplayName';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -43,6 +44,7 @@ export type EditReceiptKind =
   | 'unitRecord'
   | 'manuscriptRestore'
   | 'manuscriptDelete'
+  | 'naming.edit'
   | 'projectMetadata'
   | 'manuscriptMetadata'
   | 'historyJump'
@@ -159,6 +161,7 @@ export function editDigest(kind: string, payload: Record<string, unknown>): stri
 }
 
 interface ReceiptRow {
+  kind: string;
   project_id: string;
   digest: string;
   result_json: string;
@@ -174,19 +177,59 @@ export function hasFieldDelivery(db: SqliteDatabase, operationId: string): boole
   );
 }
 
-function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
+export function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
   return db
-    .prepare(`SELECT digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`)
+    .prepare(
+      `SELECT kind,digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`,
+    )
     .get(operationId) as ReceiptRow | undefined;
 }
 
-function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
+export function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const { operationId: _ignored, ...request } = payload;
+  // The transport fingerprint guards the first write. Replay still binds the original grant.
+  if (kind === 'annotationImport') delete request.importFingerprint;
   if (kind === 'recordings.attach' && request.bytes instanceof Uint8Array)
     request.bytes = createHash('sha256').update(request.bytes).digest('hex');
   return { projectId, digest: editDigest(kind, { projectId, request }) };
+}
+
+// Preserve the committed edit, but never replay a historical source label.
+// A replacement source is not part of that edit, even if it shares the bytes.
+function replayResult(db: SqliteDatabase, row: ReceiptRow) {
+  const value: unknown = JSON.parse(row.result_json);
+  if (
+    row.kind === 'manuscriptMetadata' &&
+    value !== null &&
+    typeof value === 'object' &&
+    'source' in value
+  ) {
+    const { id, source } = value as { id?: unknown; source?: { assetId?: unknown } | null };
+    const current =
+      typeof id === 'string' && typeof source?.assetId === 'string'
+        ? db
+            .prepare(
+              `SELECT a.id AS assetId, a.display_name AS displayName
+           FROM manuscripts m JOIN project_assets a ON a.id=m.asset_id
+           JOIN media ON media.id=a.media_id
+           WHERE m.id=? AND a.id=? AND m.deleted_at IS NULL AND a.deleted_at IS NULL AND ${visibleMedia}`,
+            )
+            .get(id, source.assetId)
+        : undefined;
+    return { ...value, source: current ?? null };
+  }
+  // Only the host's cross-window inspection reads the content-bound identity.
+  if (
+    (row.kind === 'assets.import' || row.kind === 'annotationImport') &&
+    value !== null &&
+    typeof value === 'object'
+  ) {
+    if ('_importDigest' in value) Reflect.deleteProperty(value, '_importDigest');
+    if ('_importObjects' in value) Reflect.deleteProperty(value, '_importObjects');
+  }
+  return value;
 }
 
 /**
@@ -200,6 +243,8 @@ export function withEditReceipt<T>(
     kind: string;
     payload: Record<string, unknown>;
     manuscriptId: (value: T) => string | null;
+    importDigest?: () => string;
+    importObjects?: import('./importResultIds').ImportRef[];
   },
   exec: () => T,
 ): T {
@@ -212,8 +257,9 @@ export function withEditReceipt<T>(
     if (row !== undefined) {
       if (row.digest !== digest || row.project_id !== projectId)
         throw new Error('operation id conflict');
-      return JSON.parse(row.result_json) as T;
+      return replayResult(db, row) as T;
     }
+    const importDigest = receipt.importDigest?.();
     const value = exec();
     const manuscriptId = receipt.manuscriptId(value);
     if (
@@ -222,7 +268,11 @@ export function withEditReceipt<T>(
       db.prepare('SELECT id FROM manuscripts WHERE id = ?').get(manuscriptId) === undefined
     )
       throw new Error('receipt manuscript is missing');
-    const resultJson = JSON.stringify(value ?? null);
+    const resultJson = JSON.stringify(
+      importDigest === undefined
+        ? (value ?? null)
+        : { ...value, _importDigest: importDigest, _importObjects: receipt.importObjects },
+    );
     db.prepare(
       `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at, project_id)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -277,7 +327,7 @@ export function inspectEditReceipt(db: SqliteDatabase, input: ReceiptRequest): E
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
   if (!matchesReceipt(db, input, row)) return { status: 'conflict' };
-  const result: unknown = JSON.parse(row.result_json);
+  const result = replayResult(db, row);
   if (input.kind === 'layerConversion') {
     const layerId = (result as { layerId?: string })?.layerId;
     if (typeof layerId !== 'string') return { status: 'conflict' };

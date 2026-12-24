@@ -1,3 +1,6 @@
+import type { OnAssetSaved } from './desktopAssetFormSubmit';
+import { DesktopAssetFormFooter } from './DesktopAssetFormFooter';
+import { NamingFileLine } from './NamingFileLine';
 import { AssetMetadataFields } from './AssetMetadataFields';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
 import '../styles/pages/desktop-fieldwork.css';
@@ -9,7 +12,7 @@ import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { FormField } from '../components/ui/FormField';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import {
   assetListSummary,
@@ -41,7 +44,7 @@ export function DesktopAssetForm({
   onClose: () => void;
   hideAssociationInformation?: boolean;
   returningToTranscript?: boolean;
-  onSaved?: (snapshot: import('../app/desktopProjectReadPageAccess').AssetSnapshot) => void;
+  onSaved?: OnAssetSaved;
 }) {
   const locale = useLocale();
   const model = useDesktopAssetFormController(
@@ -52,13 +55,9 @@ export function DesktopAssetForm({
     onSaved,
     returningToTranscript,
   );
-  const original =
+  const fileInfo =
     model.captureEnabled && item
-      ? [
-          item.content.filename,
-          t(locale, `app.assets.${assetTypeGroup(item)}`),
-          assetListSummary(item.content, locale),
-        ]
+      ? [t(locale, `app.assets.${assetTypeGroup(item)}`), assetListSummary(item.content, locale)]
           .filter(Boolean)
           .join(' · ')
       : '';
@@ -71,8 +70,9 @@ export function DesktopAssetForm({
       <ModalPanel
         hideCloseButton
         {...assetDialogClasses}
+        className={assetDialogClasses.className + (model.naming ? ' naming-dialog' : '')}
         titleClassName={
-          source.kind === 'edit' || model.importFields
+          source.kind === 'edit' || (model.importFields && !model.naming)
             ? 'form-page-title'
             : assetDialogClasses.titleClassName
         }
@@ -82,56 +82,13 @@ export function DesktopAssetForm({
         closeLabel={t(locale, 'app.dashboard.close')}
         closeDisabled={model.busy || model.unknown}
         title={t(locale, source.kind === 'import' ? 'app.assets.importTitle' : 'app.assets.info')}
-        footer={
-          <>
-            {model.captureEnabled && model.snapshot && (
-              <time className="metadata-stamp" dateTime={model.snapshot.asset.updated_at}>
-                {assetModified(model.snapshot.asset, locale)}
-              </time>
-            )}
-            {model.pendingPeople > 0 && (
-              <span className="metadata-stamp" role="status">
-                {tf(locale, 'app.directory.pendingCount', { count: model.pendingPeople })}
-              </span>
-            )}
-            <div className="metadata-actions">
-              <PanelButton
-                variant="ghost"
-                onClick={model.close}
-                disabled={model.busy || model.unknown}
-              >
-                {t(locale, 'app.dashboard.cancel')}
-              </PanelButton>
-              <PanelButton
-                variant="primary"
-                disabled={
-                  retained ||
-                  model.choicePending ||
-                  (!model.dirty && !model.unknown && model.captureEnabled) ||
-                  model.busy ||
-                  !ready ||
-                  model.conflict !== null
-                }
-                onClick={() => void (model.unknown ? model.check() : model.save())}
-              >
-                {t(
-                  locale,
-                  model.unknown
-                    ? 'app.metadata.check'
-                    : source.kind === 'import'
-                      ? model.importFields
-                        ? 'app.assets.saveImport'
-                        : 'app.assets.import'
-                      : 'app.metadata.save',
-                )}
-              </PanelButton>
-            </div>
-          </>
-        }
+        footer={<DesktopAssetFormFooter {...{ model, source, ready, retained }} />}
       >
         {source.kind === 'import' && (
           <>
-            {model.importFields ? (
+            {model.naming ? (
+              <NamingFileLine {...source.candidate} />
+            ) : model.importFields ? (
               <>
                 <p className="desktop-asset-import-name">{source.candidate.filename}</p>
                 <p className="desktop-asset-import-meta">
@@ -204,7 +161,7 @@ export function DesktopAssetForm({
         )}
         {ready && model.reuse === null && (
           <AssetMetadataFields
-            {...{ model, host, sessionId, disabled, original, hideAssociationInformation }}
+            {...{ model, host, sessionId, disabled, fileInfo, hideAssociationInformation }}
           />
         )}
         {source.kind === 'import' &&
@@ -237,7 +194,7 @@ export function DesktopAssetForm({
               />
             </FormField>
           ))}
-        {source.kind === 'import' && model.importFields && (
+        {source.kind === 'import' && model.importFields && !model.naming && (
           <p>{t(locale, 'app.assets.importKept')}</p>
         )}
         {model.failed && <p role="alert">{model.failed}</p>}
@@ -256,6 +213,7 @@ export function DesktopAssetForm({
         <ModalPanel
           hideCloseButton
           {...assetDialogClasses}
+          className={assetDialogClasses.className + (model.naming ? ' naming-dialog' : '')}
           isOpen
           onClose={model.stay}
           closeLabel={t(locale, 'app.dashboard.close')}
@@ -266,7 +224,7 @@ export function DesktopAssetForm({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={model.conflict !== null}
+                disabled={model.naming?.blocked || model.choicePending || model.conflict !== null}
                 onClick={() => void model.save()}
               >
                 {t(locale, 'app.metadata.save')}
@@ -274,7 +232,11 @@ export function DesktopAssetForm({
             </>
           }
         >
-          <p>{model.fields.displayName}</p>
+          <p>
+            {source.kind === 'import' && typeof model.reuse === 'string'
+              ? source.candidate.duplicates.find((asset) => asset.id === model.reuse)?.display_name
+              : (model.naming?.value?.displayName ?? model.fields.displayName)}
+          </p>
         </ModalPanel>
       )}
     </>

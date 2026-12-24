@@ -1,3 +1,4 @@
+import { replayNamingPreset, type NamingPresetUndo } from './namingPresetEdits';
 import {
   retargetBatch,
   replayFieldworkBatch,
@@ -139,6 +140,7 @@ export type SessionEdit =
   | { kind: 'fieldValue'; undo: FieldValueUndo }
   | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
   | { kind: 'lexicon'; undo: LexiconUndo }
+  | { kind: 'namingPreset'; undo: NamingPresetUndo }
   | { kind: 'projectRecord'; undo: ProjectRecordUndo }
   | { kind: 'analysis'; undo: AnalysisUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
@@ -226,6 +228,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [];
     case 'lexicon':
       return [];
+    case 'namingPreset':
     case 'projectRecord':
       return [];
     case 'analysis':
@@ -318,6 +321,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'catalog':
     case 'fieldValue':
     case 'fieldDefinition':
+    case 'namingPreset':
     case 'projectRecord':
     case 'liftImport':
     case 'projectAsset':
@@ -594,6 +598,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'fieldValue':
     case 'fieldDefinition':
     case 'lexicon':
+    case 'namingPreset':
     case 'projectRecord':
     case 'analysis':
     case 'liftImport':
@@ -670,6 +675,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 }
 
 function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
+  if (edit.kind === 'namingPreset') return;
   if (edit.kind === 'participant' || edit.kind === 'speaker' || edit.kind === 'mediaLifecycle')
     return;
   const id = manuscriptOf(edit);
@@ -711,6 +717,9 @@ export function applyUndo(
       return [];
     case 'lexicon':
       replayLexicon(db, edit.undo, false);
+      return [];
+    case 'namingPreset':
+      replayNamingPreset(db, context.sessionId, edit.undo, false);
       return [];
     case 'projectRecord':
       replayProjectRecord(db, edit.undo, false);
@@ -849,6 +858,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'lexicon':
       replayLexicon(db, edit.undo, true);
+      return { value: [], edit };
+    case 'namingPreset':
+      replayNamingPreset(db, context.sessionId, edit.undo, true);
       return { value: [], edit };
     case 'projectRecord':
       replayProjectRecord(db, edit.undo, true);

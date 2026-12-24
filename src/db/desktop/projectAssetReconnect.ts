@@ -1,3 +1,4 @@
+import { assetImportDigest } from './importOutcome';
 import { assertReconnectOrthographies } from './assetOrthography';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
@@ -24,6 +25,7 @@ export function reconnectProjectAsset(
       operationId: input.operationId,
       kind: 'assets.import',
       payload: { ...input, ownerWindowId: scope.ownerId },
+      importDigest: () => assetImportDigest(db, scope, { ...input }),
       manuscriptId: () => null,
     },
     () => {

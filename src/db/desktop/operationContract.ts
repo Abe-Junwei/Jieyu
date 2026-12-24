@@ -1,3 +1,4 @@
+import type { ImportTicket, ImportMethod, OutcomeRequest, ImportOutcome } from './importOutcome';
 import type { BatchSelection, BatchInput, BatchRead, BatchResult } from './fieldworkBatchTypes';
 import type { MaterialOptions, MaterialTarget } from './materialTypes';
 import type { ParticipantRow, ParticipantDetail, ParticipantSave } from './participantTypes';
@@ -59,6 +60,14 @@ import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
+import type { ManuscriptPreviewInput, previewManuscriptName } from './manuscriptNaming';
+import type { NamingPreset, PresetEdit } from './namingPresets';
+import type {
+  previewPresetImport,
+  PresetPreviewInput,
+  previewFileImport,
+  FilePreviewInput,
+} from './namingPresetImport';
 import type { MetadataUpdate } from './projectMetadata';
 import type { LanguageDisplay, LanguageDisplayMode } from '../../desktop/languageDisplay';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
@@ -586,6 +595,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'title',
     'mode',
     'assetId',
+    'naming',
     'layerName',
     'layerLanguages',
     'defaultLanguageId',
@@ -607,6 +617,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
       ? { operationId: configuredId(input.operationId, 'operationId') }
       : {}),
     title: creationTitle(input.title),
+    ...('naming' in input ? { naming: inputChecks.checkManuscriptNaming(input.naming) } : {}),
     mode: input.mode as ConfiguredManuscriptInput['mode'],
     assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
   };
@@ -2169,6 +2180,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'notes',
   'noteCreate',
   'viewText',
+  'naming.edit',
   'projectMetadata',
   'manuscriptMetadata',
   'historyJump',
@@ -2963,11 +2975,25 @@ function importChoices(raw: unknown): import('./annotationParticipants').ImportP
 function exchangeImport(input: Record<string, unknown>): {
   grantId: string;
   rolesGrantId?: string;
+  importFingerprint?: string;
   configuration?: AnnotationImportFields;
   participants?: ReturnType<typeof importChoices>;
   operationId?: string;
 } {
-  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'participants', 'operationId']);
+  knownKeys(input, [
+    'grantId',
+    'rolesGrantId',
+    'configuration',
+    'participants',
+    'operationId',
+    'importFingerprint',
+  ]);
+  const fingerprint = input.importFingerprint;
+  if (
+    fingerprint !== undefined &&
+    (typeof fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(fingerprint))
+  )
+    throw Error('invalid import fingerprint');
   const rolesGrantId =
     input.rolesGrantId === undefined
       ? undefined
@@ -2981,6 +3007,7 @@ function exchangeImport(input: Record<string, unknown>): {
       ? {}
       : { configuration: inputChecks.checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
+    ...(fingerprint === undefined ? {} : { importFingerprint: fingerprint }),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
 }
@@ -3065,6 +3092,34 @@ export const desktopOperations = {
   'assets.reconnect': spec<'preserve', AssetReconnect, { assetId: string; status: 'ready' }>(
     'preserve',
     inputChecks.checkAssetReconnect,
+  ),
+  'naming.list': spec<'read', Record<string, never>, NamingPreset[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {};
+    },
+    'none',
+  ),
+  'naming.previewManuscript': spec<
+    'read',
+    ManuscriptPreviewInput,
+    ReturnType<typeof previewManuscriptName>
+  >('read', inputChecks.checkManuscriptPreview, 'none'),
+  'naming.previewFile': spec<'read', FilePreviewInput, ReturnType<typeof previewFileImport>>(
+    'read',
+    inputChecks.checkFilePreview,
+    'none',
+  ),
+  'naming.preview': spec<'read', PresetPreviewInput, ReturnType<typeof previewPresetImport>>(
+    'read',
+    inputChecks.checkPresetPreview,
+    'none',
+  ),
+  'naming.edit': spec<'undoable', PresetEdit, NamingPreset | null>(
+    'undoable',
+    inputChecks.checkPresetEdit,
+    'none',
   ),
   'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
     'undoable',
@@ -4504,6 +4559,38 @@ export const desktopOperations = {
   'units.dropRedo': spec<'history', { manuscriptId?: string }, { dropped: boolean }>(
     'history',
     unitStackDrop,
+  ),
+  'imports.reconcile': spec<'read', OutcomeRequest, ImportTicket | ImportOutcome | null>(
+    'read',
+    (raw) => {
+      function method(m: unknown): ImportMethod {
+        if (m === 'assets.import' || m === 'assets.reconnect' || m === 'exchange.importFile')
+          return m;
+        throw Error('invalid import method');
+      }
+      if (raw.action === 'prepare') {
+        knownKeys(raw, ['action', 'method', 'args']);
+        return { action: 'prepare', method: method(raw.method), args: objectArg(raw.args) };
+      }
+      knownKeys(raw, ['action', 'ticket']);
+      if (raw.action !== 'inspect') throw Error('invalid import action');
+      const t = objectArg(raw.ticket);
+      knownKeys(t, ['method', 'operationId', 'projectId', 'library', 'fingerprint']);
+      const library = requiredString(t.library, 'library');
+      if (!/^[0-9a-f]{64}$/.test(library)) throw Error('invalid library');
+      const fingerprint = requiredString(t.fingerprint, 'fingerprint');
+      if (!/^[0-9a-f]{64}$/.test(fingerprint)) throw Error('invalid import fingerprint');
+      return {
+        action: 'inspect',
+        ticket: {
+          method: method(t.method),
+          projectId: requiredString(t.projectId, 'projectId'),
+          operationId: requiredString(t.operationId, 'operationId'),
+          library,
+          fingerprint,
+        },
+      };
+    },
   ),
   'units.inspectEdit': spec<
     'read',

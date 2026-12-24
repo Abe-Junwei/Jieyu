@@ -141,9 +141,15 @@ it('requires a duplicate choice before import and hides new fields when reusing'
     screen.getByRole('radio', { name: 'Create an independent asset record' }),
   ).not.toBeChecked();
   expect(screen.getByRole('button', { name: 'Save as project asset' })).toBeDisabled();
-  expect(screen.queryByRole('textbox', { name: 'Asset name (required)' })).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'File name (required)' })).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: 'Create an independent asset record' }));
+  expect(screen.getByRole('textbox', { name: 'File name (required)' })).toBeVisible();
+  fireEvent.click(screen.getByText('Capture'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Date' }), {
+    target: { value: '2025-02-29' },
+  });
   fireEvent.click(screen.getByRole('radio', { name: /Reuse existing asset/ }));
-  expect(screen.queryByRole('textbox', { name: 'Asset name (required)' })).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'File name (required)' })).toBeNull();
   expect(
     screen.getByText('The existing name, information, capture and languages will be kept.'),
   ).toBeTruthy();

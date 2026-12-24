@@ -1,3 +1,4 @@
+import { checkFooterDivider } from './footer-divider';
 import { checkControlEdges } from './control-edges';
 import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
@@ -34,6 +35,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
       fs.mkdirSync(parent);
       const entry = await buildCreationTestApp(output);
       let savedPoint = '';
+      let parentLanguageId = '';
       let app = await launch(
         'creation-directory',
         path.join(root, 'profile'),
@@ -87,6 +89,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           .getByRole('button', { name: title, exact: true })
           .click();
         const form = page.getByRole('dialog', { name: title });
+        await checkFooterDivider(form);
         await form
           .getByLabel(zh ? '项目名称（必填）' : 'Project name (required)')
           .fill('Fieldwork');
@@ -435,6 +438,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(bar).toHaveCount(0);
             await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
             await expect(field).toHaveValue(saved);
+            parentLanguageId = (await directory
+              .locator('.directory-choice[aria-current=true]')
+              .getAttribute('data-node'))!;
+            expect(parentLanguageId).toBeTruthy();
             await capturePanelThemes(workspace, 'info-variety-saved');
           }
           if (id === 'people') {
@@ -1116,7 +1123,12 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           }
           if (id === 'orthographies') {
             // Roles sit on the most specific node, so defaults are edited on the variety.
-            await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
+            const riverRow = workspace
+              .locator('.directory-tree-row')
+              .filter({ hasText: 'South › River' });
+            await riverRow.locator('.directory-choice').click();
+            await expect(riverRow).toHaveAttribute('data-selected', 'true');
+            await expect(riverRow).toHaveCSS('background-image', 'none');
             const toggle = workspace.getByRole('switch', {
               name: zh ? '默认' : 'Default',
               exact: true,
@@ -1241,7 +1253,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
             await setDefault('working', true);
-            const riverChoice = workspace.locator('.directory-choice').filter({ hasText: 'River' });
+            const riverChoice = workspace
+              .locator('.directory-choice')
+              .filter({ hasText: 'River' })
+              .first();
             const japanese = workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '日语' : 'Japanese' })
@@ -1481,7 +1496,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await expect.poll(scrollPosition).toEqual(beforeEdit);
         await workspace.locator('.directory-return').click();
         await workspace.locator('.info-heading select').selectOption('orthographies');
-        await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
+        await workspace.locator('.directory-choice').filter({ hasText: 'River' }).first().click();
         await expect(workspace.locator('.scheme-profile')).toBeVisible();
         expect(
           await workspace
@@ -1614,6 +1629,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             'catalog.listLanguages',
             {},
           );
+          expect(catalog.map(({ id }) => id)).toContain(parentLanguageId);
           const languages = await Promise.all(
             catalog.map(({ id }) =>
               desktopCall<{

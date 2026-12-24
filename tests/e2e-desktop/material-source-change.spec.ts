@@ -2,6 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
+import { capturePanelThemes } from './panel-theme-capture';
 import type { AssetSnapshot, ProjectAssetRow } from '../../src/db/desktop/projectAssets';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
 import type { Unit } from '../../src/db/desktop/units';
@@ -73,12 +74,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         session = restored.sessionId;
       };
       const sourceAction = () =>
-        page.getByRole('button', { name: zh ? '关联新录音…' : 'Link new recording…', exact: true }).click();
+        page
+          .getByRole('button', { name: zh ? '关联新录音…' : 'Link new recording…', exact: true })
+          .click();
       const attach = (dialog: ReturnType<typeof page.getByRole>) =>
-        dialog.getByRole('button', {
-          name: zh ? '更改转写媒体' : 'Change transcription media',
-          exact: true,
-        }).click();
+        dialog
+          .getByRole('button', {
+            name: zh ? '更改转写媒体' : 'Change transcription media',
+            exact: true,
+          })
+          .click();
       try {
         await page.setViewportSize({ width: 1440, height: 900 });
         await open();
@@ -184,7 +189,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await desktopCall(page, session, 'assets.inspect', { assetId: original.id }),
         ).toMatchObject({ status: damaged });
         await wrong.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
-        await wrong.getByRole('button', { name: /^(Discard changes|丢弃修改)$/ }).click();
+        await expect(wrong).toHaveCount(0);
         const reconnect = await beginReconnect(backup);
         await reconnect.getByRole('button', { name: reconnectName }).click();
         await expect(reconnect).toHaveCount(0);
@@ -243,6 +248,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await sourceAction();
         let dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('radio', { name: /Noise-reduced/ })).toHaveCount(1);
+        await capturePanelThemes(dialog, 'material-source-change');
         await dialog.getByRole('radio', { name: /Same-byte source/ }).check();
         await dialog.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
         expect(await source()).toBe(original.id);
@@ -257,10 +263,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .click();
         await expect(dialog).toHaveCount(0);
         expect(await source()).toBe(same.asset.id);
+        await expect(page.locator('.desktop-tx-source-name')).toHaveText(same.asset.display_name);
         await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+z`);
         await expect.poll(source).toBe(original.id);
+        await expect(page.locator('.desktop-tx-source-name')).toHaveText(original.display_name);
         await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Shift+z`);
         await expect.poll(source).toBe(same.asset.id);
+        await expect(page.locator('.desktop-tx-source-name')).toHaveText(same.asset.display_name);
         await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+z`);
         await expect.poll(source).toBe(original.id);
         expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(
@@ -367,7 +376,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await expect.poll(position).toBeGreaterThan(start);
             await page.getByRole('button', { name: /^(Operation history|操作历史)/ }).click();
             await expect(panel()).toBeVisible();
-            await expect.poll(() => media.evaluate((el) => (el as HTMLMediaElement).paused)).toBe(true);
+            await expect
+              .poll(() => media.evaluate((el) => (el as HTMLMediaElement).paused))
+              .toBe(true);
             await page.keyboard.press('Escape');
             expect(waveformErrors).toEqual([]);
           } else
@@ -376,18 +387,26 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             );
           const expected = action === 'undo' ? original.id : version.asset.id;
           await expect.poll(source).toBe(expected);
-          expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
-            layerId: layer.id,
-          }))).toEqual(comparable(before));
+          expect(
+            comparable(
+              await desktopCall<Unit[]>(page, session, 'units.list', {
+                layerId: layer.id,
+              }),
+            ),
+          ).toEqual(comparable(before));
           await page.screenshot({ path: info.outputPath(`source-${action}.png`) });
         }
         await reopen();
         const finalAssetId = readback === 'undo' ? original.id : version.asset.id;
         expect(await source()).toBe(finalAssetId);
         expect(readFileSync(managed)).toEqual(bytes);
-        expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
-          layerId: layer.id,
-        }))).toEqual(comparable(before));
+        expect(
+          comparable(
+            await desktopCall<Unit[]>(page, session, 'units.list', {
+              layerId: layer.id,
+            }),
+          ),
+        ).toEqual(comparable(before));
         const uses = await desktopCall<{ entries: { origin: string; id: string }[] }>(
           page,
           session,

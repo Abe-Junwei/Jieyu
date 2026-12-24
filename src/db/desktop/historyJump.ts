@@ -1,3 +1,4 @@
+import { namingHistoryChange } from './namingPresetEdits';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
 import {
@@ -102,7 +103,9 @@ export function readHistorySummary(
         ? metadataChange(frame.edit.undo)
         : frame.edit.kind === 'catalog'
           ? catalogHistoryChange(frame.edit.undo)
-          : undefined;
+          : frame.edit.kind === 'namingPreset'
+            ? namingHistoryChange(frame.edit.undo)
+            : undefined;
     const material = asset && materialFor?.(asset.id);
     return {
       frameId: frame.frameId,

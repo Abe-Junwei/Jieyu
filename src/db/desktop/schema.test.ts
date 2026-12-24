@@ -392,6 +392,8 @@ describe('desktop project schema', () => {
       { name: 'messages' },
       { name: 'model_runs' },
       { name: 'morphemes' },
+      { name: 'naming_prefixes' },
+      { name: 'naming_presets' },
       { name: 'notes' },
       { name: 'orthographies' },
       { name: 'orthography_bridges' },

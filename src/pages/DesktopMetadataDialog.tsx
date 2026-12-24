@@ -159,7 +159,7 @@ export function DesktopMetadataDialog({
     !loaded ||
     model.conflict !== null;
   const cancelDisabled = model.busy || model.unknown;
-  const buttons = { cancel: model.close, cancelDisabled, disabled: saveDisabled, onSave: save };
+  const buttons = { cancel: model.cancel, cancelDisabled, disabled: saveDisabled, onSave: save };
   const actions = (
     <>
       {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
@@ -251,7 +251,7 @@ export function DesktopMetadataDialog({
           {...controls}
           titleClassName="form-page-title"
           isOpen={!location && registration === null && !model.leaving}
-          onClose={model.close}
+          onClose={model.cancel}
           closeDisabled={model.busy || model.unknown}
           title={t(
             locale,

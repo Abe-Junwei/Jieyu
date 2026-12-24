@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { assetPreviewDuration } from '../../desktop/mediaQualification';
 import { timingForImport } from './projectAssetProbe';
-import { createMedia } from './media';
+import { storeMediaRow } from './media';
 import { registration } from './mediaRegistrationHistory';
 import type { ParticipantEvidence } from './participantTypes';
 import {
@@ -81,16 +81,14 @@ function createOriginal(
   let attachment: Attachment | undefined;
   let saved;
   if (duration !== undefined) {
-    const media = createMedia(db, scope.folder, {
+    const media = storeMediaRow(db, scope.folder, {
       relpath,
       sha256: digest,
       filename: candidate.filename,
       duration,
     });
     saved = registration(db, media.id);
-    assetId = (
-      db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as { id: string }
-    ).id;
+    assetId = registerProjectAsset(db, { kind: 'media', id: media.id }, name);
   } else {
     attachment = {
       id: randomUUID(),

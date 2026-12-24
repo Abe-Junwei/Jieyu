@@ -1,3 +1,5 @@
+import { projectFileName } from '../../utils/projectFileName';
+import { recordImportedObject } from './importResultIds';
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
 import { readAssetCapture, type AssetCapture, type CapturePatch } from './assetCapture';
@@ -108,6 +110,7 @@ export function assetFileOf(row: ProjectAssetRow): AssetFile {
 }
 export function registerProjectAsset(db: Sqlite, file: AssetFile, displayName: string): string {
   assertAssetFileReady(db, file);
+  displayName = projectFileName(displayName);
   if (displayName.trim() === '' || displayName.includes('\0'))
     throw new Error('attachment display name is invalid');
   const column = ({ attachment: 'file_id', media: 'media_id', source: 'source_file_id' } as const)[
@@ -121,6 +124,7 @@ export function registerProjectAsset(db: Sqlite, file: AssetFile, displayName: s
   const row = getProjectAsset(db, id).asset;
   if (row[column] !== file.id || row.display_name !== displayName || row.deleted_at !== null)
     throw Error('asset registration readback failed');
+  recordImportedObject(db, 'asset', id);
   return id;
 }
 export function registerMediaAsset(db: Sqlite, mediaId: string, name: string): void {

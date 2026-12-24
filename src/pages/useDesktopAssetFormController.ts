@@ -1,15 +1,18 @@
+import { useImportNaming } from './useImportNaming';
 import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft } from './desktopCaptureDraft';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
-import { useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { useBlocker } from 'react-router-dom';
-import { createDesktopClient, type AssetSnapshot } from '../app/desktopProjectReadPageAccess';
+import { EDIT_OUTCOME_UNKNOWN, createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { assetInformation } from './desktopAssetDisplay';
 import {
+  type OnAssetSaved,
+  type AssetDetails,
   bindAssetFormUnload,
   completeAssetFormSave,
   inspectAssetFormAttempt,
@@ -26,34 +29,34 @@ import {
   initialImportReuse,
   type ImportReuse,
 } from './desktopAssetImportDraft';
-type AssetDetails = Awaited<ReturnType<ReturnType<typeof createDesktopClient>['getProjectAsset']>>;
 export type { AssetFormSource } from './desktopAssetFormDraft';
 export function useDesktopAssetFormController(
   host: DesktopReadHost,
   sessionId: string,
   source: AssetFormSource,
   onClose: () => void,
-  onSaved?: (snapshot: AssetSnapshot) => void,
+  onSaved?: OnAssetSaved,
   returningToTranscript = false,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
-  const initial = initialAssetInformation(source);
   const { resetMaterial, ...draft } = useMaterialDraft();
-  const [fields, setFields] = useState(initial);
-  const [association, setAssociation] = useState(
-    source.kind === 'import' ? (source.association ?? null) : null,
-  );
-  const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
-  const importFields = featureFlags.desktopAssetImportFieldsEnabled && source.kind === 'import';
+  const [fields, setFields] = useState(() => initialAssetInformation(source));
+  const link = source.kind === 'import' ? source.association : null;
+  const [association, setAssociation] = useState(link ?? null);
+  const [languages, setLanguages] = useState<NonNullable<AssetDetails['languages']>>([]);
+  const importFields =
+    source.kind === 'import' &&
+    (featureFlags.desktopAssetImportFieldsEnabled || source.namingSession !== undefined);
   const captureEnabled =
     (featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit') || importFields;
   const [capture, setCapture] = useState(() => captureDraft(null));
-  const [baseline, setBaseline] = useState(initial);
+  const [baseline, setBaseline] = useState(fields);
   const [snapshot, setSnapshot] = useState<AssetDetails | null>(null);
   const [reuse, setReuse] = useState<ImportReuse>(() => initialImportReuse(source, importFields));
+  const naming = useImportNaming(host, sessionId, source, reuse === null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<string>();
+  const [failed, setFailed] = useState<string | { nameError: string }>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<AssetDetails | null>(null);
@@ -63,7 +66,10 @@ export function useDesktopAssetFormController(
     pending = useRef(false),
     keepCandidate = useRef(false);
   const attempt = useRef<AssetFormAttempt | null>(null);
-  const client = createDesktopClient({ desktopCall: host.desktopCall });
+  const client = createDesktopClient(
+    { desktopCall: host.desktopCall },
+    { reconcileAssetImports: !!naming },
+  );
   const current = () => live.current && readOpenProjectSession() === sessionId;
   const adopt = (value: AssetDetails) => {
     const next = assetInformation(value.asset);
@@ -128,13 +134,15 @@ export function useDesktopAssetFormController(
     () => bindAssetFormUnload(host, dirty, busy, unknown, setLeaving),
     [host, dirty, busy, unknown],
   );
-  const complete = (result: unknown) =>
+  const complete = (result: unknown, continueImport = false) =>
     completeAssetFormSave({
       sessionId,
       source,
       result,
       saved: attempt.current,
       onSaved,
+      continueImport,
+      nextPreset: naming?.keep && reuse === null ? naming.presetId : '',
       onClose,
       proceed: blocker.state === 'blocked' ? () => blocker.proceed() : undefined,
       returningToTranscript,
@@ -163,19 +171,14 @@ export function useDesktopAssetFormController(
         keepCandidate.current = false;
       },
     });
-  const save = async () => {
-    if (
-      pending.current ||
-      unknown ||
-      conflict ||
-      choicePending ||
-      (source.kind !== 'import' && !snapshot)
-    )
-      return;
+  const save = async (continueImport = false) => {
+    if (pending.current || unknown || conflict || naming?.blocked || choicePending) return;
+    if (source.kind !== 'import' && !snapshot) return;
     const prepared = prepareAssetFormSave({
       source: source.kind === 'import' ? { ...source, association } : source,
       snapshot,
       fields,
+      preview: naming?.value,
       reuse,
       capture,
       captureChanged,
@@ -201,9 +204,20 @@ export function useDesktopAssetFormController(
     setLeaving(false);
     try {
       const result = await submitAssetFormAttempt(client, sessionId, saved);
-      if (current()) await complete(result);
+      if (current()) await complete(result, continueImport && blocker.state !== 'blocked');
     } catch (error) {
       if (current()) {
+        if (naming && source.kind === 'import' && source.onUnconfirmed) {
+          if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN)
+            source.onUnconfirmed(saved.operationId);
+          else {
+            attempt.current = null;
+            keepCandidate.current = false;
+            naming.recheck(error);
+            if (!String(error).includes('naming ')) setFailed(t(locale, 'app.assets.saveFailed'));
+          }
+          return;
+        }
         try {
           await inspect(saved, error);
         } catch {
@@ -231,6 +245,7 @@ export function useDesktopAssetFormController(
   const idle = () => !pending.current && !unknown;
   return {
     fields,
+    naming,
     ...draft,
     dirty,
     captureEnabled,
@@ -240,14 +255,19 @@ export function useDesktopAssetFormController(
     setLanguages,
     capture,
     setCapture,
-    setFields,
+    setFields: (next: typeof fields) => {
+      if (fields.displayName !== next.displayName && typeof failed === 'object')
+        setFailed(undefined);
+      setFields(next);
+    },
     association,
     setAssociation,
     snapshot,
     reuse,
     setReuse,
     busy,
-    failed,
+    failed: typeof failed === 'string' ? failed : undefined,
+    nameError: typeof failed === 'object' ? failed.nameError : undefined,
     loadFailed,
     unknown,
     conflict,
@@ -258,7 +278,7 @@ export function useDesktopAssetFormController(
     save,
     check,
     close: () => {
-      if (idle()) dirty ? setLeaving(true) : onClose();
+      if (idle()) onClose();
     },
     stay: () => {
       if (!idle()) return;

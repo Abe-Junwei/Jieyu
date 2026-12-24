@@ -3,11 +3,13 @@ title: 田野资料命名、保管与存档综合方案
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: execution-plan
 ---
 
 # 田野资料命名、保管与存档综合方案
+
+> 2026-12-23 更新：涉及材料短码、强制编号及其界面、交换和验证的内容仅供追溯。当前以 [ADR-0205](../../adr/0205-desktop-file-naming.md) 和 [1d-6b 规格](../specs/desktop-fieldwork-identifiers/requirements.md) 为准。
 
 用户要求同时规划文件自动命名，先调研 ELDP 培训，再扩展参考 PARADISEC 及田野调查资料存档保管指南，综合形成完整方案并逐项探讨。本篇与[逻辑文件夹规划](desktop-project-content-organization-research-2026-12-06.md)协同，已逐项确认主要命名及交付范围；后续交付以[整体切片与验证计划](desktop-fieldwork-delivery-plan-2026-12-11.md)为入口。本轮不实施代码，不改变产品显示名称或物理路径。
 

@@ -1,3 +1,5 @@
+import { projectFileName } from '../../utils/projectFileName';
+import { assertAssetRename } from './namingPresetImport';
 import { writeRelations, materialReceipt } from './materialRelations';
 import { suspendDirectText, type DirectTextChange } from './manuscriptDirectText';
 import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
@@ -95,6 +97,11 @@ export function patchProjectAsset(
     if (before.asset.lifecycle_generation !== input.assetExpectedGeneration)
       throw new Error('asset lifecycle conflict');
     assertAssetFileReady(db, assetFileOf(before.asset));
+    const patch = { ...input.patch };
+    if (patch.displayName !== undefined && patch.displayName !== before.asset.display_name) {
+      patch.displayName = projectFileName(patch.displayName);
+      assertAssetRename(db, before.asset.display_name, patch.displayName);
+    }
     const fields = {
       displayName: 'display_name',
       description: 'description',
@@ -119,11 +126,11 @@ export function patchProjectAsset(
       mergeAssetCapture(prior, input.patch),
     );
     const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter(
-      (key) => input.patch[key] !== undefined && before.asset[fields[key]] !== input.patch[key],
+      (key) => patch[key] !== undefined && before.asset[fields[key]] !== patch[key],
     );
     if (keys.length === 0) return changed || languagesChanged;
     db.prepare(`UPDATE project_assets SET ${keys.map((key) => `${fields[key]}=?`)} WHERE id=?`).run(
-      ...keys.map((key) => input.patch[key]!),
+      ...keys.map((key) => patch[key]!),
       input.assetId,
     );
     return true;

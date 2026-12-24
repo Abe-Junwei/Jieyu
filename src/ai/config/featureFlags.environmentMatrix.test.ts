@@ -379,8 +379,10 @@ describe('desktop project close and synchronized video', () => {
   ] as const)('asset import fields %s', async (value, expected) => {
     const flags = await loadFeatureFlagsWithEnv({
       VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED: value,
+      VITE_DESKTOP_ASSET_NAMING_ENABLED: value,
     });
     expect(flags.desktopAssetImportFieldsEnabled).toBe(expected);
+    expect(flags.desktopAssetNamingEnabled).toBe(expected);
   });
 
   it.each([

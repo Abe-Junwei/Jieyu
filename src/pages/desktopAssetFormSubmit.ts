@@ -6,7 +6,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetFormAttempt, AssetFormSource } from './desktopAssetFormDraft';
 
 type Client = ReturnType<typeof createDesktopClient>;
-type AssetDetails = Awaited<ReturnType<Client['getProjectAsset']>>;
+export type AssetDetails = Awaited<ReturnType<Client['getProjectAsset']>>;
 
 export function bindAssetFormUnload(
   host: DesktopReadHost,
@@ -46,12 +46,22 @@ export async function submitAssetFormAttempt(
       : client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
 }
 
+export type OnAssetSaved = (
+  snapshot: AssetSnapshot,
+  nextPreset?: string,
+  reused?: boolean,
+  continueImport?: boolean,
+  refreshed?: boolean,
+) => void;
+
 export async function completeAssetFormSave(input: {
   sessionId: string;
   source: AssetFormSource;
   result: unknown;
   saved: AssetFormAttempt | null;
-  onSaved?: ((snapshot: AssetSnapshot) => void) | undefined;
+  nextPreset: string;
+  continueImport?: boolean;
+  onSaved?: OnAssetSaved | undefined;
   onClose: () => void;
   proceed?: (() => void) | undefined;
   returningToTranscript: boolean;
@@ -69,8 +79,21 @@ export async function completeAssetFormSave(input: {
     sessionId: input.sessionId,
   });
   if (!input.current()) return;
-  if (input.onSaved && input.source.kind === 'import') input.onSaved(input.result as AssetSnapshot);
-  input.onClose();
+  if (input.onSaved && input.source.kind === 'import')
+    input.onSaved(
+      input.result as AssetSnapshot,
+      input.nextPreset,
+      input.saved?.kind === 'assets.import' && input.saved.payload.choice.kind === 'reuse',
+      input.continueImport,
+      refreshed,
+    );
+  // The standalone import flow closes before starting the next system picker.
+  if (!(
+    input.onSaved &&
+    input.source.kind === 'import' &&
+    input.source.namingSession !== undefined
+  ))
+    input.onClose();
   input.proceed?.();
   // Embedded pickers present the committed record themselves; a global toast can cover their next action.
   if (
@@ -103,7 +126,7 @@ export async function inspectAssetFormAttempt(input: {
   current: () => boolean;
   complete: (result: unknown) => Promise<void>;
   setUnknown: (value: boolean) => void;
-  setFailed: (value: string | undefined) => void;
+  setFailed: (value: ReturnType<typeof materialFailure> | undefined) => void;
   setConflict: (value: AssetDetails | null) => void;
   clearAttempt: () => void;
   releaseCandidate: () => void;

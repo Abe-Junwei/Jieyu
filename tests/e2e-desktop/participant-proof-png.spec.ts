@@ -68,7 +68,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
           name: /^(Import project asset|导入项目资料)$/,
         });
         await importer
-          .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+          .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
           .fill('Audit24.png');
         await importer.getByRole('button', { name: importName }).click();
         await expect(importer).toBeHidden();

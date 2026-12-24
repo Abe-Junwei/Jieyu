@@ -49,6 +49,7 @@ describe('desktop operation contract', () => {
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
+      "import { normalizePrefix, normalizePresetName } from './namingRules';",
       "import { checkMaterialEdit } from './materialInput';",
       "import { isParticipantYears } from '../../desktop/participantYears';",
       "import { capturePeriod } from './capturePeriod';",
@@ -60,6 +61,9 @@ describe('desktop operation contract', () => {
     expect(
       readFileSync(fileURLToPath(new URL('./fieldworkBatchInput.ts', import.meta.url)), 'utf8'),
     ).not.toMatch(/node:|better-sqlite3|^import (?!type )/m);
+    expect(
+      readFileSync(fileURLToPath(new URL('./namingRules.ts', import.meta.url)), 'utf8'),
+    ).not.toMatch(/node:|better-sqlite3|^import /m);
     const years = readFileSync(
       fileURLToPath(new URL('../../desktop/participantYears.ts', import.meta.url)),
       'utf8',
@@ -129,6 +133,11 @@ describe('desktop operation contract', () => {
     expect(unique(contract)).toEqual(contract);
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
+      'naming.list',
+      'naming.previewManuscript',
+      'naming.previewFile',
+      'naming.preview',
+      'naming.edit',
       'assets.previewPurge',
       'assets.purge',
       'assets.previewDelete',
@@ -190,6 +199,7 @@ describe('desktop operation contract', () => {
       'units.deleteMany',
       'units.deleteManyPreview',
       'units.deletePreview',
+      'imports.reconcile',
       'units.inspectEdit',
       'units.dropUndo',
       'units.dropRedo',

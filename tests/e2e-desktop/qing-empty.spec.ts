@@ -149,7 +149,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           .getByRole('button', { name: zh ? '导入资料' : 'Import asset', exact: true })
           .click();
         const dialog = page.getByRole('dialog');
-        await dialog.getByLabel(zh ? '资料名称（必填）' : 'Asset name (required)').fill('Sample');
+        await dialog.getByLabel(zh ? '文件名（必填）' : 'File name (required)').fill('Sample');
         await dialog
           .getByRole('button', { name: zh ? '导入资料' : 'Import asset', exact: true })
           .click();

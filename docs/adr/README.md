@@ -3,7 +3,7 @@ title: ADR 目录说明
 doc_type: adr-index
 status: accepted
 owner: repo
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 source_of_truth: decision-index
 ---
 
@@ -21,7 +21,7 @@ source_of_truth: decision-index
 
 [ADR-0181](./0181-multilingual-text-ranges-format.md) 接受多语言正文范围、草稿基准及物理格式合同。
 
-[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。[ADR-0183](./0183-desktop-write-history-coverage.md) 记录桌面持久写入的历史覆盖与例外审批。[ADR-0184](./0184-manuscript-creation-time-and-asset-capture.md) 将采集时间地点限定到资料，转写稿只读创建时间。[ADR-0185](./0185-project-and-fieldwork-metadata.md) 记录原 3b 并入田野元信息。[ADR-0186](./0186-basic-orthography-conversion.md) 确认基础正字法转换。[ADR-0187](./0187-project-language-directory-format.md) 记录项目语言目录本地存储决策。[ADR-0188](./0188-project-people-and-interlocutors.md) 记录项目人物、角色归属和语段会话人语义。[ADR-0189](./0189-segment-interlocutor-exclusion.md) 记录语段会话人身份互斥与批量改派。[ADR-0190](./0190-desktop-exchange-people.md) 区分普通导出、匿名视频分享和完整备份的人物信息。[ADR-0191](./0191-annotation-import-people-undo.md) 记录候选 51 标注导入的人物撤销范围。[ADR-0192](./0192-desktop-color-palettes.md) 记录桌面墨色与青绿双外观。[ADR-0193](./0193-pixso-workspaces-and-node-identity.md) 规定 Pixso 分文件和节点身份。[ADR-0194](./0194-fieldwork-rosters-and-permissions.md) 确认语言层级、材料名单、用途许可与撤销边界。[ADR-0195](./0195-defer-fieldwork-permissions-to-export.md) 将许可授权与发布分享后移至切片 6。[ADR-0196](./0196-language-identity-and-batch-add.md) 确认同级可重名、资料语言只批量追加。[ADR-0197](./0197-orthography-shared-units.md) 明确正字法转换共用语段、文字独立。[ADR-0198](./0198-no-layer-access-rights.md) 取消层级访问限制。[ADR-0199](./0199-orthography-conversion-format.md) 记录正字法转换的格式边界。[ADR-0200](./0200-desktop-fieldwork-review.md) 记录正字法管理、语段拆分与项目操作的手测决定。[ADR-0203](./0203-tooltip-toast-duration.md) 记录提示等待与提示条时长。[ADR-0204](./0204-project-language-roles-and-display-names.md) 记录项目语言角色、语料归属与展示名称，已由 [ADR-0205](./0205-object-language-leaves-and-display-names.md) 取代其中的角色层级与展示名称默认条款。[ADR-0205](./0205-object-language-leaves-and-display-names.md) 记录对象语言只取最细节点、打开时拒绝非最细对象语言，以及展示名称默认用节点名称。`codex/1d6bc-prep` 占用 0201、0202。下一号是 **0206**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。[ADR-0183](./0183-desktop-write-history-coverage.md) 记录桌面持久写入的历史覆盖与例外审批。[ADR-0184](./0184-manuscript-creation-time-and-asset-capture.md) 将采集时间地点限定到资料，转写稿只读创建时间。[ADR-0185](./0185-project-and-fieldwork-metadata.md) 记录原 3b 并入田野元信息。[ADR-0186](./0186-basic-orthography-conversion.md) 确认基础正字法转换。[ADR-0187](./0187-project-language-directory-format.md) 记录项目语言目录本地存储决策。[ADR-0188](./0188-project-people-and-interlocutors.md) 记录项目人物、角色归属和语段会话人语义。[ADR-0189](./0189-segment-interlocutor-exclusion.md) 记录语段会话人身份互斥与批量改派。[ADR-0190](./0190-desktop-exchange-people.md) 区分普通导出、匿名视频分享和完整备份的人物信息。[ADR-0191](./0191-annotation-import-people-undo.md) 记录候选 51 标注导入的人物撤销范围。[ADR-0192](./0192-desktop-color-palettes.md) 记录桌面墨色与青绿双外观。[ADR-0193](./0193-pixso-workspaces-and-node-identity.md) 规定 Pixso 分文件和节点身份。[ADR-0194](./0194-fieldwork-rosters-and-permissions.md) 确认语言层级、材料名单、用途许可与撤销边界。[ADR-0195](./0195-defer-fieldwork-permissions-to-export.md) 将许可授权与发布分享后移至切片 6。[ADR-0196](./0196-language-identity-and-batch-add.md) 确认同级可重名、资料语言只批量追加。[ADR-0197](./0197-orthography-shared-units.md) 明确正字法转换共用语段、文字独立。[ADR-0198](./0198-no-layer-access-rights.md) 取消层级访问限制。[ADR-0199](./0199-orthography-conversion-format.md) 记录正字法转换的格式边界。[ADR-0200](./0200-desktop-fieldwork-review.md) 记录正字法管理、语段拆分与项目操作的手测决定。[ADR-0201](./0201-desktop-readable-numbers.md) 已由 [ADR-0205](./0205-desktop-file-naming.md) 取代，材料只保留内部身份与可编辑名称。[ADR-0202](./0202-desktop-logical-folders.md) 确认目录名称、单父归属和整批移动。[ADR-0203](./0203-tooltip-toast-duration.md) 记录提示等待与提示条时长。[ADR-0204](./0204-project-language-roles-and-display-names.md) 记录项目语言角色、语料归属与展示名称，已由 [ADR-0205](./0205-object-language-leaves-and-display-names.md) 取代其中的角色层级与展示名称默认条款。[ADR-0205](./0205-object-language-leaves-and-display-names.md) 记录对象语言只取最细节点、打开时拒绝非最细对象语言，以及展示名称默认用节点名称。[ADR-0205](./0205-desktop-file-naming.md) 记录材料身份与文件命名分离。[ADR-0206](./0206-desktop-naming-presets.md) 记录开发格式 55 的项目命名预设、历史前缀与备份边界。下一号是 **0207**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 0179 同号的[视频原件授权与兼容副本](./0179-video-proxy-backup-and-sharing.md)与 CLI 写入授权分别保留原文件名，引用时带标题区分。
 
@@ -168,6 +168,8 @@ source_of_truth: decision-index
 R1 的字段编码留在[执行规格](../execution/specs/annotation-graph-rebuild/design.md)，取舍已接受为 ADR-0090，代码未改。附件 R5 已接受为 ADR-0095，表未建。删除周期列已接受为 ADR-0096，并已写入 schema。
 
 ## superseded
+
+- [0201](./0201-desktop-readable-numbers.md) → [0205](./0205-desktop-file-naming.md)
 
 - [0001-当前事实统一收口到-architecture.md](./0001-当前事实统一收口到-architecture.md) → [0049](./0049-decisions-not-current-state-inventories.md)
 - [0043-superseded-by-project-owned-catalogs.md](./0043-superseded-by-project-owned-catalogs.md) → [0044](./0044-project-owned-catalogs.md)

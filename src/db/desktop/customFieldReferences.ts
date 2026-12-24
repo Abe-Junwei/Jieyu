@@ -1,3 +1,4 @@
+import { matchingMediaName, mediaDisplayName } from './mediaDisplayName';
 import { languageChoiceRows, languageChoicePaths } from './languageChoices';
 import type Database from 'better-sqlite3';
 import { requireDefinition } from './customFields';
@@ -53,7 +54,12 @@ const SOURCES: Record<CustomFieldTarget, Source> = {
     context: UNIT_CONTEXT,
     where: 'l.deleted_at IS NULL AND m.deleted_at IS NULL',
   },
-  media: { from: 'media a', label: 'a.filename', where: 'a.deleted_at IS NULL' },
+  media: {
+    from: 'media',
+    id: 'media.id',
+    label: mediaDisplayName,
+    where: 'media.deleted_at IS NULL',
+  },
   source: { from: 'sources a', label: 'a.label', context: 'a.external_id' },
   speaker: {
     from: 'speakers a',
@@ -129,9 +135,9 @@ interface ReferenceRow {
   unit_id: string | null;
   lexeme_id: string | null;
 }
-function sourceSql(type: CustomFieldTarget): string {
+function sourceSql(type: CustomFieldTarget, searching = false): string {
   const source = SOURCES[type];
-  return `SELECT '${type}' AS type, ${source.id ?? 'a.id'} AS id, ${source.label} AS label,
+  return `SELECT '${type}' AS type, ${source.id ?? 'a.id'} AS id, ${searching && type === 'media' ? matchingMediaName : source.label} AS label,
     ${source.context ?? 'NULL'} AS context, ${source.unitId ?? 'NULL'} AS unit_id, ${source.lexemeId ?? 'NULL'} AS lexeme_id
     FROM ${source.from} WHERE ${source.where ?? '1'}`;
 }
@@ -143,7 +149,10 @@ function candidate(row: ReferenceRow): CustomReferenceCandidate {
       ...(row.unit_id === null ? {} : { unitId: row.unit_id }),
       ...(row.lexeme_id === null ? {} : { lexemeId: row.lexeme_id }),
     },
-    label: label(row.label),
+    label:
+      row.type === 'media' && typeof row.label === 'string' && row.label !== ''
+        ? { und: row.label }
+        : label(row.label),
     context: label(row.context),
   };
 }
@@ -188,7 +197,7 @@ export function searchReferenceCandidates(
       .get(ref.targetId, ref.unitId ?? null, ref.lexemeId ?? null) as ReferenceRow | undefined;
     return row === undefined ? { ref, label: {}, context: {} } : describe(row);
   });
-  const union = targets.map(sourceSql).join(' UNION ALL ');
+  const union = targets.map((type) => sourceSql(type, true)).join(' UNION ALL ');
   if (union === '') return { entries: [], next: null, selected };
   const pattern = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`;
   const query = input.query.trim();
@@ -196,12 +205,12 @@ export function searchReferenceCandidates(
   const normalized = pattern(query.normalize('NFKC').toLowerCase());
   const rows = db
     .prepare(
-      `SELECT * FROM (${union}) AS entry WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\'
+      `SELECT * FROM (${union}) AS entry WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE @term ESCAPE '\\' OR COALESCE(context,'') LIKE @term ESCAPE '\\'
         OR (entry.type='language' AND EXISTS(
-          SELECT 1 FROM language_aliases WHERE language_id=entry.id AND alias_type='search' AND normalized_alias LIKE ? ESCAPE '\\'
-        ))) ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
+          SELECT 1 FROM language_aliases WHERE language_id=entry.id AND alias_type='search' AND normalized_alias LIKE @normalized ESCAPE '\\'
+        ))) ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET @offset`,
     )
-    .all(term, term, normalized, input.offset) as ReferenceRow[];
+    .all({ term, normalized, offset: input.offset }) as ReferenceRow[];
   return {
     next: rows.length > 50 ? input.offset + 50 : null,
     entries: rows.slice(0, 50).map(describe),

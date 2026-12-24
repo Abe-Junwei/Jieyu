@@ -153,3 +153,27 @@ it('groups every type and lays out one filtered type without headings', async ()
   expect(screen.queryByRole('heading')).toBeNull();
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
 });
+
+it('reveals an imported asset beyond the first hundred grouped entries', async () => {
+  await preloadLocaleDictionary('en-US');
+  const items = [
+    item('target', 'image', 'image/png'),
+    ...Array.from({ length: 100 }, (_, n) => item('clip' + n, 'audio', 'audio/wav')),
+  ];
+  render(
+    <LocaleProvider locale="en-US">
+      <DesktopAssetCollection
+        items={items}
+        view="list"
+        grouped
+        onOpen={() => {}}
+        showMenu={() => {}}
+        target="target"
+      />
+    </LocaleProvider>,
+  );
+  expect((await screen.findByRole('button', { name: 'target' })).closest('li')).toHaveAttribute(
+    'data-just-imported',
+    'true',
+  );
+});

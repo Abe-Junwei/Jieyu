@@ -1,3 +1,4 @@
+import { ASSET_MIME_BY_EXTENSION } from './mediaStorageLabel';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
@@ -32,39 +33,6 @@ export interface AssetCandidateView {
   mediaQualification: DesktopMediaProbe | null;
   previewDurationSec?: number;
 }
-const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.wav': 'audio/wav',
-  '.mp3': 'audio/mpeg',
-  '.m4a': 'audio/mp4',
-  '.aac': 'audio/aac',
-  '.flac': 'audio/flac',
-  '.ogg': 'audio/ogg',
-  '.aiff': 'audio/aiff',
-  '.aif': 'audio/aiff',
-  '.caf': 'audio/x-caf',
-  '.opus': 'audio/ogg',
-  '.wma': 'audio/x-ms-wma',
-  '.weba': 'audio/webm',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.mkv': 'video/x-matroska',
-  '.avi': 'video/x-msvideo',
-  '.wmv': 'video/x-ms-wmv',
-  '.mpeg': 'video/mpeg',
-  '.mpg': 'video/mpeg',
-  '.3gp': 'video/3gpp',
-  '.mov': 'video/quicktime',
-  '.m4v': 'video/mp4',
-  '.braw': 'video/x-blackmagic-raw',
-  '.r3d': 'video/x-red-r3d',
-  '.pdf': 'application/pdf',
-  '.txt': 'text/plain',
-};
 const MEDIA_EXTENSION_BY_MIME: Record<string, string> = {};
 for (const [ext, mime] of Object.entries(ASSET_MIME_BY_EXTENSION)) {
   if (

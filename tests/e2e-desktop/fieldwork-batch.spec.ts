@@ -165,7 +165,6 @@ if (
         await expectFormType(dialog.locator('.batch-line .dialog-field-label'), 'label');
         await capturePanelThemes(dialog, 'batch-replace');
         await page.keyboard.press('Escape');
-        await dialog.getByRole('button', { name: /^(丢弃修改|Discard changes)$/ }).click();
         await expect(dialog).toBeHidden();
         expect(
           (await read('manuscript')).every((row) => row.relations.people[0]?.roles.length === 1),

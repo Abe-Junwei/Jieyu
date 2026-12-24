@@ -3,7 +3,7 @@ title: 手动完整性检查与逐项恢复 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-integrity-recovery-spec
 ---
 
@@ -21,7 +21,7 @@ source_of_truth: desktop-fieldwork-integrity-recovery-spec
 
 - [ ] 本片交付可手动检查托管文件缺失、大小及 SHA-256，展示范围／进度／结果，可取消，取消不报全部通过。
 - [ ] 异常保留原基线，不自动修复或重算覆盖；导入／导出／备份／恢复各自必要检查不取消。
-- [ ] 逐项选择替代文件，仅原大小与 hash 匹配才恢复，保留编号及引用，完成后读回核验。
+- [ ] 逐项选择替代文件，仅原大小与 hash 匹配才恢复，保留对象 ID、名称及引用，完成后读回核验。
 - [ ] 共享字节恢复需明确全部受影响资料，保持 leases、历史持有与状态保护；本片不增加定时巡检或云复制。
 
 ## 代码与依赖

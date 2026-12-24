@@ -289,6 +289,20 @@ export const coverageScenarios = {
     expect(verify(readEffect(f, input))).toBe('committed');
     expect(f.call('units.inspectTextSave', { ...input, text: 'Different' })).toBe('conflict');
   },
+  'imports.reconcile|receipt|desktop:call': (verify) => {
+    const f = fixture();
+    const input = {
+      action: 'inspect',
+      ticket: {
+        method: 'assets.import',
+        operationId: 'missing',
+        projectId: f.call<{ id: string }>('project.get').id,
+        library: '0'.repeat(64),
+        fingerprint: '0'.repeat(64),
+      },
+    };
+    expect(verify(readEffect(f, input))).toEqual({ status: 'wrong-library' });
+  },
   'units.inspectEdit|receipt|desktop:call': (verify) => {
     const f = fixture();
     const payload = { ...f.input, skip: false };

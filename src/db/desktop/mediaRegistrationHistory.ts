@@ -1,5 +1,6 @@
+import { mediaStorageLabel } from './mediaStorageLabel';
 import type Database from 'better-sqlite3';
-import { getMedia, type Media } from './media';
+import { getStoredMedia, type Media } from './media';
 import { writeRequiredFieldValues } from './customFields';
 import { registrationHeld, assertAssetFileReady } from './projectAssetReferences';
 import { assertAssetFileDigest, managedAssetPath } from './projectAssetFiles';
@@ -8,7 +9,7 @@ import { projectFolder } from './manuscriptSourceAlignment';
 type Db = InstanceType<typeof Database>;
 export type Registration = { media: Media; fields: Record<string, unknown> };
 export function registration(db: Db, id: string): Registration {
-  const media = getMedia(db, id);
+  const media = getStoredMedia(db, id);
   if (!media) throw new Error('media is missing');
   const values = db
     .prepare(
@@ -28,7 +29,14 @@ export function restoreRegistration(db: Db, { media, fields }: Registration) {
   assertAssetFileDigest(managedAssetPath(folder, media.relpath), media.sha256);
   db.prepare(
     'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,?,?)',
-  ).run(media.id, media.relpath, media.sha256, media.filename, media.duration, media.createdAt);
+  ).run(
+    media.id,
+    media.relpath,
+    media.sha256,
+    mediaStorageLabel(media.filename, media.relpath),
+    media.duration,
+    media.createdAt,
+  );
   writeRequiredFieldValues(db, 'media', media.id, fields);
 }
 export function removeRegistration(db: Db, saved: Registration, assetId: string) {

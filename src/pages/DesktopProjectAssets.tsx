@@ -1,3 +1,7 @@
+import { useImportResultFocus } from './useImportResultFocus';
+import { NamingPresetMenu } from './NamingPresetMenu';
+import { featureFlags } from '../ai/config/featureFlags';
+import { ProjectAssetImportFlow } from './ProjectAssetImportFlow';
 import { useDashboardBatchSelection } from './useDashboardBatchSelection';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopCollectionState } from './DesktopCollectionState';
@@ -58,15 +62,7 @@ export function DesktopProjectAssets({
   const model = useDesktopProjectAssetsController(host, sessionId);
   const [kind, setKind] = useState<AssetTypeGroup | ''>('');
   const items = dashboardAssets(model.items, kind, sort, locale);
-  const importButton = useRef<HTMLButtonElement>(null);
-  const returnImportFocus = useRef(false);
-  useEffect(() => {
-    if (model.choosing || !returnImportFocus.current) return;
-    returnImportFocus.current = false;
-    if (model.candidate) return;
-    const frame = requestAnimationFrame(() => importButton.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [model.choosing, model.candidate]);
+  const focus = useImportResultFocus(model, () => setKind(''));
   const batch = useDashboardBatchSelection({
     host,
     sessionId,
@@ -96,10 +92,6 @@ export function DesktopProjectAssets({
     target.focus();
     const rect = target.getBoundingClientRect();
     setMenu({ id: item.asset.id, x: x ?? rect.left, y: y ?? rect.bottom + 4 });
-  };
-  const closeImport = () => {
-    model.closeImport();
-    requestAnimationFrame(() => importButton.current?.focus());
   };
   return (
     <>
@@ -142,22 +134,38 @@ export function DesktopProjectAssets({
       >
         {batch.button}
         <PanelButton
-          ref={importButton}
+          ref={focus.importButton}
           size="compact"
           variant="primary"
           className="dashboard-collection-action"
-          disabled={model.choosing || !host.chooseProjectAsset}
+          disabled={model.importBlocked || model.choosing || !host.chooseProjectAsset}
           onClick={() => {
             setRepair(null);
-            returnImportFocus.current = true;
+            focus.returnImportFocus.current = true;
             void model.choose();
           }}
         >
           <JieyuIcon name="FolderOpen" />
           {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
         </PanelButton>
+        {featureFlags.desktopAssetNamingEnabled && (
+          <NamingPresetMenu
+            key={sessionId}
+            {...{ host, sessionId }}
+            disabled={model.choosing || model.importBlocked}
+          />
+        )}
       </DesktopDashboardToolbar>
       {batch.dialog}
+      <ProjectAssetImportFlow
+        key={sessionId}
+        {...{ host, sessionId }}
+        locate={focus.locate}
+        setBlocked={model.setImportBlocked}
+        candidate={repair ? null : model.candidate}
+        close={focus.closeImport}
+        choose={model.choose}
+      />
       <div
         ref={collection}
         className="dashboard-collection"
@@ -185,6 +193,7 @@ export function DesktopProjectAssets({
         />
         {model.catalog.data && (
           <DesktopAssetCollection
+            target={focus.target}
             selection={batch.selection}
             refreshing={model.catalog.isFetching || model.catalog.isError}
             key={JSON.stringify([kind, model.query])}
@@ -282,14 +291,6 @@ export function DesktopProjectAssets({
           {...{ host, sessionId }}
           source={{ kind: 'reconnect', candidate: model.candidate, assetId: repair }}
           onClose={model.closeImport}
-        />
-      )}
-      {model.candidate && !repair && (
-        <DesktopAssetForm
-          key={model.candidate.candidateId}
-          {...{ host, sessionId }}
-          source={{ kind: 'import', candidate: model.candidate }}
-          onClose={closeImport}
         />
       )}
     </>

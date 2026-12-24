@@ -33,7 +33,7 @@ export function useDesktopMetadataController(
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
-  const [errorText, setErrorText] = useState<string | null>(null);
+  const [errorText, setErrorText] = useState<string | { nameError: string } | null>(null);
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<boolean | { revision: number }>(false);
@@ -233,7 +233,8 @@ export function useDesktopMetadataController(
   };
   return {
     guard: { host, dirty, busy, unknown: unknown || recordOpen, setLeaving, blockerRef: blocker },
-    errorText,
+    errorText: typeof errorText === 'string' ? errorText : null,
+    nameError: errorText && typeof errorText === 'object' ? errorText.nameError : null,
     validationAttempt,
     ...draft,
     setConflict,
@@ -255,6 +256,9 @@ export function useDesktopMetadataController(
     },
     save,
     check,
+    cancel: () => {
+      if (!pending.current && !unknown && !recordOpen) onClose();
+    },
     close: () => {
       if (!pending.current && !unknown) {
         if (dirty) setLeaving(true);

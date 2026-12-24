@@ -91,6 +91,8 @@ describe('media reregistration', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-live', 'live.wav', digest, 'live.wav', 1, PAST);
+    // An unowned legacy row must not fall back to its stored label or physical path.
+    expect(project.media.get('media-live')?.filename).toBe('');
     writeFileSync(join(dir, 'copy.wav'), bytes);
     expect(() => reregisterMedia(project.db, dir, { relpath: 'copy.wav', duration: 1 })).toThrow(
       'media hash is already registered',

@@ -1,3 +1,4 @@
+import { projectFileName } from '../utils/projectFileName';
 import type {
   AssetCandidateView,
   AssetInformation,
@@ -15,7 +16,13 @@ export type AssetFormAttempt = { operationId: string } & (
   | { kind: 'assets.reconnect'; payload: Omit<AssetReconnect, 'operationId'> }
 );
 export type AssetFormSource =
-  | { kind: 'import'; candidate: AssetCandidateView; association?: AssetImport['association'] }
+  | {
+      kind: 'import';
+      namingSession?: string;
+      onUnconfirmed?: (operationId: string) => void;
+      candidate: AssetCandidateView;
+      association?: AssetImport['association'];
+    }
   | { kind: 'reconnect'; candidate: AssetCandidateView; assetId: string }
   | { kind: 'edit'; assetId: string };
 
@@ -74,6 +81,7 @@ export function prepareAssetFormSave(input: {
   source: AssetFormSource;
   snapshot: AssetSnapshot | null;
   fields: AssetInformation;
+  preview: (NonNullable<AssetImport['naming']> & { displayName: string }) | undefined;
   reuse: string | null | undefined;
   capture: CaptureDraft;
   captureChanged: boolean;
@@ -83,7 +91,7 @@ export function prepareAssetFormSave(input: {
 }): { invalid: true } | { invalid: false; attempt: AssetFormAttempt } {
   const missingName =
     input.source.kind !== 'reconnect' && input.reuse == null && !input.fields.displayName.trim();
-  const parsed = input.captureChanged ? parseCapture(input.capture) : null;
+  const parsed = input.captureChanged && input.reuse == null ? parseCapture(input.capture) : null;
   if (missingName || (parsed && 'error' in parsed)) return { invalid: true };
   const attempt = withImportCapture(
     buildAssetFormAttempt(input.source, input.snapshot, input.fields, input.reuse),
@@ -91,6 +99,11 @@ export function prepareAssetFormSave(input: {
       ? parsed.patch
       : undefined,
   );
+  if (attempt.kind === 'assets.import' && attempt.payload.choice.kind === 'new' && input.preview) {
+    const { displayName, ...intent } = input.preview;
+    attempt.payload.naming = intent;
+    attempt.payload.choice.information = { ...attempt.payload.choice.information, displayName };
+  }
   if (attempt.kind === 'assets.patch' && input.material)
     attempt.payload.patch.material = input.material;
   if (input.languageChanged && attempt.kind === 'assets.patch')
@@ -102,7 +115,7 @@ export function prepareAssetFormSave(input: {
 
 export function initialAssetInformation(source: AssetFormSource): AssetInformation {
   return {
-    displayName: source.kind === 'import' ? source.candidate.filename : '',
+    displayName: source.kind === 'import' ? projectFileName(source.candidate.filename) : '',
     description: null,
     sourceText: null,
     licenseText: null,

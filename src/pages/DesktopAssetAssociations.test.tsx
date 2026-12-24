@@ -188,6 +188,17 @@ it('keeps dictionary compatibility associations, edits notes, unlinks to zero an
   expect(f.get().links).toEqual([]);
   expect(f.get().asset.display_name).toBe('Field asset');
 });
+it('cancels a draft association without saving or prompting again', async () => {
+  const f = fixture();
+  fireEvent.click(await screen.findByRole('radio', { name: 'Target' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Purpose note (optional)' }), {
+    target: { value: 'Temporary note' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByText('Save your changes?')).toBeNull();
+  expect(screen.queryByDisplayValue('Temporary note')).toBeNull();
+  expect(f.get().links).toHaveLength(1);
+});
 it('holds an uncertain association open and resolves its original receipt without adding a duplicate', async () => {
   const f = fixture();
   await screen.findByRole('radio', { name: 'Target' });

@@ -1,3 +1,4 @@
+import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
 import { assertLanguageDisplayIntegrity } from './languageDisplay';
@@ -19,6 +20,7 @@ export function assertProjectBusinessIntegrity(
   assertPeopleIntegrity(db);
   assertBridgeIntegrity(db);
   assertConversionIntegrity(db);
+  assertNamingIntegrity(db);
   assertLanguageDisplayIntegrity(db);
   if (
     db

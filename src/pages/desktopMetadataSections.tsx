@@ -36,7 +36,11 @@ export function desktopMetadataSections({
   onRegister: (role: CreationRole) => void;
 }) {
   const disabled = model.busy || model.unknown || model.conflict !== null;
-  const missingName = model.validationAttempt > 0 && !model.name.trim();
+  const nameError =
+    model.validationAttempt > 0 && !model.name.trim()
+      ? t(locale, 'app.metadata.nameRequired')
+      : model.nameError;
+  const missingName = !!nameError;
   const grouped = kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled;
   const description = (
     <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
@@ -71,7 +75,9 @@ export function desktopMetadataSections({
         htmlFor="metadata-name"
         error={
           missingName ? (
-            <span id="metadata-name-error">{t(locale, 'app.metadata.nameRequired')}</span>
+            <span id="metadata-name-error" role="alert">
+              {nameError}
+            </span>
           ) : undefined
         }
       >

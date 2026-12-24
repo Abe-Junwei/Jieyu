@@ -1,10 +1,11 @@
+import { projectFileName } from '../../utils/projectFileName';
+import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import {
   analysisGraphFingerprint,
   type AnalysisGraphPayload,
 } from '../../annotation/analysisGraphDomain';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
-import { readAssetSnapshot } from './projectAssets';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
@@ -33,6 +34,11 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { openProject } from './openProject';
 import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import {
+  EXCHANGE_TABLES,
+  VIDEO_MANUSCRIPT_TABLES,
+  projectMediaLabels,
+} from './projectExchangeProjection';
 import { projectManuscriptCatalog } from './projectExchangeCatalog';
 import {
   insertProjectPayload,
@@ -169,6 +175,7 @@ export function exportDesktopJym(
         ...(tables.lexemes ?? []),
       ]),
       videoProxies,
+      purpose,
     );
   });
 }
@@ -239,53 +246,6 @@ function removeSpeakerFields(fields: Row): boolean {
   }
   return changed;
 }
-
-// A video manuscript package carries its annotations and the catalog rows they need.
-const VIDEO_MANUSCRIPT_TABLES = new Set([
-  'project',
-  'project_languages',
-  'project_language_display',
-  'media',
-  'project_assets',
-  'fieldwork_metadata',
-  'speakers',
-  'asset_people',
-  'asset_roles',
-  'asset_terms',
-  'manuscript_people',
-  'manuscript_roles',
-  'manuscript_terms',
-  'participant_terms',
-  'unit_recipients',
-  'speaker_consent_evidence',
-  'asset_sensitivity',
-  'languages',
-  'language_display_names',
-  'language_aliases',
-  'language_catalog_history',
-  'language_distribution_places',
-  'language_observations',
-  'fieldwork_asset_languages',
-  'orthographies',
-  'orthography_bridges',
-  'manuscripts',
-  'manuscript_languages',
-  'layers',
-  'layer_languages',
-  'layer_links',
-  'units',
-  'layer_lane_locks',
-  'unit_texts',
-  'unit_text_language_ranges',
-  'unit_text_language_evidence',
-  'points',
-  'tokens',
-  'morphemes',
-  'notes',
-  'custom_field_definitions',
-  'custom_field_options',
-  'custom_field_values',
-]);
 
 function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record<string, Row[]> {
   rejectPendingSourceEdit(db, manuscriptId);
@@ -426,7 +386,7 @@ export function exportDesktopVideoManuscript(
 export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: string): boolean {
   try {
     const parsed = readPackage(bytes);
-    if (parsed.kind !== 'jym') return false;
+    if (parsed.kind !== 'jym' || parsed.selected || parsed.purpose === 'exchange') return false;
     if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
       return false;
     assertCurrentProjectPayload(parsed.tables, parsed);
@@ -449,8 +409,13 @@ export function importDesktopJyt(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jyt');
 }
 
-export function importDesktopJym(folder: string, bytes: Uint8Array): void {
-  installPackage(folder, bytes, 'jym');
+type BackupRequirement = { expectedProjectId?: string };
+export function importDesktopJym(
+  folder: string,
+  bytes: Uint8Array,
+  backup?: BackupRequirement,
+): void {
+  installPackage(folder, bytes, 'jym', backup);
 }
 
 export function openDesktopManuscriptPackage(folder: string, file: string): void {
@@ -463,15 +428,36 @@ export function openDesktopManuscriptPackage(folder: string, file: string): void
   installPackage(folder, readFileSync(file), extension === '.jyt' ? 'jyt' : 'jym');
 }
 
-function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jym'): void {
+function installPackage(
+  folder: string,
+  bytes: Uint8Array,
+  expected: 'jyt' | 'jym',
+  backup?: BackupRequirement,
+): void {
   const parsed = readPackage(bytes);
   if (parsed.kind !== expected) throw new Error('desktop package is unreadable');
+  if (
+    backup &&
+    (parsed.selected ||
+      parsed.purpose === 'exchange' ||
+      (backup.expectedProjectId !== undefined &&
+        parsed.tables.project?.[0]?.id !== backup.expectedProjectId))
+  )
+    throw Error('backup identity changed');
   if (existsSync(folder) && readdirSync(folder).length > 0) {
     throw new Error('import destination is not empty');
   }
-  // Validate track-dependent bindings before creating media directories or publishing files.
-  if (parsed.tables.fieldwork_asset_languages?.some((row) => row.orthography_id !== null) === true)
-    assertCurrentProjectPayload(parsed.tables, parsed);
+  // Validate the complete payload before creating the target or publishing any originals.
+  assertCurrentProjectPayload(parsed.tables, parsed);
+  if (parsed.purpose === 'exchange' || parsed.kind === 'jyt' || parsed.selected) {
+    // Older exchanges can include local operations. Validate their original shape
+    // above, then retain only the evidence needed by the installed project.
+    parsed.tables.edit_receipts = exchangeReceipts(parsed.tables);
+    parsed.tables.text_save_receipts = [];
+    for (const [name, rows] of Object.entries(parsed.tables))
+      if (rows.length > 0 && !EXCHANGE_TABLES.has(name))
+        throw Error('desktop package scope is invalid');
+  }
   const target = path.join(folder, 'project.sqlite');
   const files =
     expected === 'jym'
@@ -516,23 +502,23 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
 }
 
 // Ordinary packages carry current records. Old edit results can still contain retired identities.
-// Text origin is derived from creation receipts. Asset snapshots also need scope checks in keepRow.
-const EXCHANGE_ASSET_RECEIPTS = new Set([
-  'assets.import',
-  'assets.link',
-  'assets.unlink',
-  'assets.patch',
-]);
-
-function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Row[] {
+// Keep only redacted text origins and pending cleanup, never local import results.
+function exchangeReceipts(tables: Record<string, Row[]>): Row[] {
   const manuscripts = new Set(tables.manuscripts?.map((row) => row.id));
-  const assets = new Map<string, string>();
   const retained: Row[] = [];
   for (const row of tables.edit_receipts ?? []) {
     // A retained file with unresolved cleanup requires the matching purge receipt on reopen.
     if (row.kind === 'assets.purge' && row.manuscript_id === null) {
       const result: unknown = JSON.parse(String(row.result_json));
-      if (isRecord(result) && result.state === 'unknown') retained.push(row);
+      if (isRecord(result) && result.state === 'unknown' && typeof result.assetId === 'string')
+        retained.push({
+          ...row,
+          result_json: JSON.stringify({
+            assetId: result.assetId,
+            state: 'unknown',
+            fileRemoved: false,
+          }),
+        });
       continue;
     }
     if (!manuscripts.has(row.manuscript_id)) continue;
@@ -547,16 +533,7 @@ function exchangeReceipts(db: SqliteDatabase, tables: Record<string, Row[]>): Ro
         digest: '0'.repeat(64),
         result_json: row.kind === 'createText' ? 'null' : '{"mode":"text"}',
       });
-      continue;
     }
-    if (typeof row.kind !== 'string' || !EXCHANGE_ASSET_RECEIPTS.has(row.kind)) continue;
-    const result: unknown = JSON.parse(String(row.result_json));
-    if (!isRecord(result) || !isRecord(result.asset) || typeof result.asset.id !== 'string')
-      continue;
-    const id = result.asset.id;
-    if (!assets.has(id)) assets.set(id, JSON.stringify(readAssetSnapshot(db, id)));
-    // A scoped asset can outlive its original description, capture data or link notes.
-    if (assets.get(id) === row.result_json) retained.push(row);
   }
   return retained;
 }
@@ -568,14 +545,17 @@ function snapshot(
   assertProjectAssetIntegrity(db);
   assertPeopleIntegrity(db);
   assertConversionIntegrity(db);
+  assertNamingIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) {
-    // Diagnostic delivery summaries can reference people outside the exported manuscript.
-    tables[name] =
-      name === 'diagnostic_deliveries' && purpose !== 'backup' ? [] : selectAll(db, name);
+    tables[name] = purpose === 'backup' || EXCHANGE_TABLES.has(name) ? selectAll(db, name) : [];
   }
-  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(db, tables);
+  projectMediaLabels(tables.media ?? []);
+  if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(tables);
   if (purpose !== 'backup') {
+    for (const row of tables.project_assets ?? [])
+      if (typeof row.display_name === 'string')
+        row.display_name = projectFileName(row.display_name);
     for (const row of tables.manuscripts!)
       Object.assign(row, { direct_text: 0, cloud_processing: 'unknown' });
     for (const row of tables.project_assets!)
@@ -669,20 +649,11 @@ function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
-  if (name === 'edit_receipts') {
-    if (row.manuscript_id == null || !scope.wanted.has(String(row.manuscript_id))) return false;
-    if (row.kind === 'createText' || row.kind === 'createConfigured') return true;
-    const result: unknown = JSON.parse(String(row.result_json));
+  if (name === 'edit_receipts')
     return (
-      isRecord(result) &&
-      isRecord(result.asset) &&
-      scope.assetIds.has(String(result.asset.id)) &&
-      Array.isArray(result.links) &&
-      result.links.every(
-        (link: unknown) => isRecord(link) && scope.assetLinkIds.has(String(link.id)),
-      )
+      (row.kind === 'createText' || row.kind === 'createConfigured') &&
+      scope.wanted.has(String(row.manuscript_id))
     );
-  }
   if (name === 'manuscripts') return scope.wanted.has(String(row.id));
   if (name === 'media') return scope.mediaIds.has(String(row.id));
   if (name === 'token_lexeme_links') {
@@ -731,6 +702,7 @@ function pack(
   attachments: Map<string, Uint8Array> | null,
   sources: Map<string, Uint8Array> | null,
   videoProxies?: Map<string, Uint8Array>,
+  purpose: 'exchange' | 'backup' = 'exchange',
 ): Uint8Array {
   const kind = media === null ? 'jyt' : 'jym';
   if (media && attachments && sources) {
@@ -746,7 +718,13 @@ function pack(
     manuscripts: manuscriptIds,
     created: new Date().toISOString(),
   };
-  const payload = { payload: 'desktop-sqlite', userVersion: DESKTOP_PROJECT_USER_VERSION, tables };
+  const payload = {
+    payload: 'desktop-sqlite',
+    userVersion: DESKTOP_PROJECT_USER_VERSION,
+    tables,
+    selection: manuscriptIds !== null,
+    purpose,
+  };
   const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
     [MIME_PATH]: [strToU8(kind === 'jyt' ? JYT_MIMETYPE : JYM_MIMETYPE), { level: 0 }],
     [MANIFEST_PATH]: strToU8(JSON.stringify(manifest)),
@@ -765,7 +743,29 @@ function pack(
   return zipped;
 }
 
+function checkedSelection(ids: unknown, tables: Record<string, Row[]>, selected: unknown) {
+  const scoped = ids !== null;
+  if (selected !== scoped) throw Error('desktop package selection is invalid');
+  if (!scoped) return false;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length !== tables.manuscripts?.length ||
+    ids.some((id) => typeof id !== 'string' || id.trim() === '')
+  )
+    throw Error('desktop package selection is invalid');
+  const remaining = new Set<unknown>(ids);
+  if (
+    remaining.size !== ids.length ||
+    tables.manuscripts.some((row) => row.deleted_at !== null || !remaining.delete(row.id))
+  )
+    throw Error('desktop package selection is invalid');
+  return true;
+}
+
 function readPackage(bytes: Uint8Array): {
+  selected: boolean;
+  purpose: 'exchange' | 'backup';
   kind: 'jyt' | 'jym';
   tables: Record<string, Row[]>;
   media: Map<string, Uint8Array>;
@@ -850,6 +850,10 @@ function readPackage(bytes: Uint8Array): {
     }
     tables[name] = rows;
   }
+  const selected = checkedSelection(manifest.manuscripts, tables, data.selection);
+  const purpose = data.purpose;
+  if (purpose !== 'exchange' && !(purpose === 'backup' && kind === 'jym' && !selected))
+    throw Error('desktop package purpose is invalid');
   const { files: videoProxies, recovered } = restoreBackupVideoProxies(
     tables,
     media,
@@ -870,7 +874,8 @@ function readPackage(bytes: Uint8Array): {
     }
     if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
-  return { kind, tables, media, attachments, sources, videoProxies };
+  projectMediaLabels(tables.media ?? []);
+  return { kind, tables, media, attachments, sources, videoProxies, selected, purpose };
 }
 
 function checkAttachmentBytes(rows: Row[], files: Map<string, Uint8Array>): void {

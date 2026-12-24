@@ -272,7 +272,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
                 await add.focus();
                 await page.keyboard.press('Enter');
                 const search = page.getByRole('searchbox', {
-                  name: label('Search asset names', '搜索资料名称'),
+                  name: label('Search file names', '搜索文件名'),
                   exact: true,
                 });
                 await expect(search).toBeFocused();

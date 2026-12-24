@@ -1,3 +1,4 @@
+import { visibleMedia } from './mediaDisplayName';
 import { readOverviewActivity } from './projectOverviewActivity';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -27,7 +28,6 @@ interface LanguageLists {
 }
 interface RecordingRow {
   id: string;
-  filename: string;
   relpath: string;
   duration: number;
   deleted_at: string | null;
@@ -172,7 +172,7 @@ function recording(folder: string, row: RecordingRow): OverviewRecording {
   }
   return {
     id: row.id,
-    filename: row.filename,
+    filename: null,
     availability,
     durationSeconds: Number.isFinite(row.duration) && row.duration >= 0 ? row.duration : null,
   };
@@ -196,7 +196,7 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
     const activity = readOverviewActivity(db);
     const media = db
       .prepare(
-        `SELECT id, filename, relpath, duration, deleted_at FROM media
+        `SELECT id, relpath, duration, deleted_at FROM media
       WHERE (deleted_at IS NULL AND ${playableRecording}) OR id IN (SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts WHERE deleted_at IS NULL)
       ORDER BY id`,
       )
@@ -222,6 +222,16 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
           .all() as { id: string }[]
       ).map(({ id }) => id),
     );
+    const names = new Map(
+      (
+        db
+          .prepare(
+            `SELECT a.id, a.display_name AS name FROM project_assets a
+        JOIN media ON media.id=a.media_id WHERE a.deleted_at IS NULL AND ${visibleMedia}`,
+          )
+          .all() as { id: string; name: string }[]
+      ).map(({ id, name }) => [id, name]),
+    );
     const manuscripts: OverviewManuscript[] = listManuscripts(db).map((item) => ({
       id: item.id,
       title: item.title,
@@ -239,12 +249,13 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
       recording:
         item.mediaId === null
           ? null
-          : (recordings.get(item.mediaId) ?? {
+          : {
               id: item.mediaId,
-              filename: null,
               durationSeconds: null,
               availability: 'unavailable',
-            }),
+              ...recordings.get(item.mediaId),
+              filename: item.assetId !== null ? (names.get(item.assetId) ?? null) : null,
+            },
       progress: progress.get(item.id) ?? { state: 'unknown', reason: 'no-transcription-layer' },
     }));
     const contentCounts = db

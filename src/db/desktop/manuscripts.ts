@@ -1,3 +1,4 @@
+import { recordImportedObject } from './importResultIds';
 import { resolveManuscriptSource } from './manuscriptSource';
 import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
@@ -81,6 +82,7 @@ export function createManuscript(
         .get(id, origin === 'directText' ? 1 : 0) === undefined
     )
       throw new Error('manuscript readback failed');
+    recordImportedObject(db, 'manuscript', id);
     return manuscript;
   });
   return write();

@@ -461,19 +461,18 @@
   {
     "scope": "batch-selection-assets",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-22T03:45:46.254Z",
+    "capturedAt": "2026-12-24T03:38:40.388Z",
     "light": {
-      "image": "605bc48bc5d47800",
+      "image": "f5b51cfb358d5cb2",
       "focused": 16
     },
     "dark": {
-      "image": "7fcc0fc93636246f",
+      "image": "a8077fb569d4bd8d",
       "focused": 16
     },
     "files": {
-      "src/pages/DesktopDashboardEntry.tsx": "cc6a366c1c7d6561",
-      "src/pages/DesktopProjectAssets.tsx": "052f8df936d6c17b",
-      "src/pages/DesktopAssetCollection.tsx": "bc9f9a4f1b0dc01e"
+      "src/pages/DesktopDashboardEntry.tsx": "10cbdc359876ea5e",
+      "src/pages/DesktopAssetCollection.tsx": "88f43aa700150ca6"
     },
     "keyboard": "资料列表用空格勾选第一行，核对勾选与打开按钮各自的焦点。",
     "error": "零选择时禁用。联验资料被单项编辑后整批拒绝。"
@@ -937,18 +936,18 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-22T14:52:43.222Z",
+    "capturedAt": "2026-12-23T16:23:34.441Z",
     "light": {
-      "image": "823af03d883486ac",
+      "image": "0f2d6d1382152c95",
       "focused": 1
     },
     "dark": {
-      "image": "7282696b3950119e",
+      "image": "35c6b2d9af75856c",
       "focused": 1
     },
     "files": {
       "src/pages/DesktopTranscriptionWaveBand.tsx": "1ec5166614dcdedb",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1c88c545a3383c32"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "481ceea06be1e81b"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"
@@ -1922,13 +1921,13 @@
   {
     "scope": "motion-context-menu",
     "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-22T05:26:03.936Z",
+    "capturedAt": "2026-12-24T04:27:44.856Z",
     "light": {
-      "image": "2686ead956bacfd9",
+      "image": "f1fe9022b41d4557",
       "focused": 10
     },
     "dark": {
-      "image": "c65c4254f0dacc28",
+      "image": "08e2f39094c7db0f",
       "focused": 10
     },
     "files": {
@@ -1984,13 +1983,13 @@
       {
         "scope": "motion-context-menu",
         "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-16T02:50:01.609Z",
+        "capturedAt": "2026-12-24T04:27:44.856Z",
         "light": {
-          "image": "6857ba1802a84a18",
+          "image": "f1fe9022b41d4557",
           "focused": 10
         },
         "dark": {
-          "image": "37ebd49cda91c8d4",
+          "image": "08e2f39094c7db0f",
           "focused": 10
         },
         "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
@@ -2121,7 +2120,7 @@
   {
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-24T08:08:06.522Z",
+    "capturedAt": "2026-12-21T04:25:35.293Z",
     "light": {
       "image": "3a048390e7a15405",
       "focused": 6
@@ -2131,7 +2130,6 @@
       "focused": 6
     },
     "files": {
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "411a08dc4215453c",
       "src/components/desktop/useLanguageFilter.tsx": "c3907e2ac06c75db"
     },
     "keyboard": "核对文稿创建的复选框和底部操作焦点。",
@@ -3255,18 +3253,18 @@
     "error": "首次打开的导出范围与主操作已验；导出失败未单独截图"
   },
   {
-    "capturedAt": "2026-12-15T01:59:30.995Z",
+    "capturedAt": "2026-12-23T16:29:24.125Z",
     "scope": "video-proxy-confirm",
     "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
     "files": {
-      "src/pages/DesktopVideoProxyControls.tsx": "edca1f062e38108f"
+      "src/pages/DesktopVideoProxyControls.tsx": "b7c8de723eb55744"
     },
     "light": {
-      "image": "5904109d72520126",
+      "image": "02a56114cc295e9f",
       "focused": 2
     },
     "dark": {
-      "image": "69063d3ef9ef63de",
+      "image": "58ef26eaae70f5fe",
       "focused": 2
     },
     "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
@@ -3344,6 +3342,45 @@
           "focused": 1
         },
         "result": "检查键盘调整与分隔条内框。"
+      },
+      {
+        "scope": "video-proxy-qing",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.120Z",
+        "light": {
+          "image": "106d75942ddcf428",
+          "focused": 2
+        },
+        "dark": {
+          "image": "b1eb4b4d186319e8",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "video-proxy-remove",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.116Z",
+        "light": {
+          "image": "1e4289e3b55677e3",
+          "focused": 3
+        },
+        "dark": {
+          "image": "79267c00b8075d6c",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "video-proxy-remove-qing",
+        "spec": "tests/e2e-desktop/video-proxy-workspace.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.111Z",
+        "light": {
+          "image": "0f0e86a622889c66",
+          "focused": 3
+        },
+        "dark": {
+          "image": "ac59cb7d95b3b687",
+          "focused": 3
+        }
       }
     ]
   },
@@ -3955,17 +3992,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-24T09:28:24.879Z",
+    "capturedAt": "2026-12-24T15:12:29.834Z",
     "light": {
-      "image": "2043967cbdd8b502",
+      "image": "8b9142097093ad84",
       "focused": 22
     },
     "dark": {
-      "image": "3d281d895f2b31ce",
+      "image": "ec0fefb6db8978bf",
       "focused": 22
     },
     "files": {
-      "src/pages/desktopMetadataSections.tsx": "99508fb3af357347"
+      "src/pages/desktopMetadataSections.tsx": "b7177e295788928e"
     },
     "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
     "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
@@ -7178,18 +7215,18 @@
   },
   {
     "files": {
-      "src/styles/pages/desktop-project-assets.css": "6972ba3a6f72c720"
+      "src/styles/pages/desktop-project-assets.css": "a35171ba769bd114"
     },
     "scope": "capture-form",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-21T23:43:12.071Z",
+    "capturedAt": "2026-12-24T03:38:40.399Z",
     "light": {
-      "image": "a23f7650c77d3d63",
-      "focused": 14
+      "image": "b7b4082557df0908",
+      "focused": 13
     },
     "dark": {
-      "image": "c5bdbeb0e4acee83",
-      "focused": 14
+      "image": "8b842908ee3d304a",
+      "focused": 13
     },
     "related": [
       {
@@ -7208,130 +7245,6 @@
     ],
     "keyboard": "采集日期失焦后显示错误，收起分组再保存会展开并回焦。更正闰日后重启读回。",
     "error": "输入未完成时不提前报错。非法日期保留原值，字段提示无警告框背景和边框，换行后左对齐。"
-  },
-  {
-    "files": {
-      "src/pages/DesktopAssetForm.tsx": "532983df4a04065c"
-    },
-    "scope": "asset-import-fields",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "capturedAt": "2026-12-23T11:13:10.635Z",
-    "light": {
-      "image": "d605c7f9082af9bc",
-      "focused": 3
-    },
-    "dark": {
-      "image": "c64fa39e5235538c",
-      "focused": 3
-    },
-    "keyboard": "导入弹窗名称框自动聚焦。Tab 可到取消和保存为项目资料。折叠组用摘要展开。",
-    "error": "名称为空时保存会提示必填。重复文件未选择前保存不可用。",
-    "related": [
-      {
-        "scope": "capture-date-error",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.385Z",
-        "light": {
-          "image": "34832aac0067c587",
-          "focused": 2
-        },
-        "dark": {
-          "image": "adf0d4b43d362d68",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-22T00:20:38.042Z",
-        "light": {
-          "image": "afb63d75d7c7e9bd",
-          "focused": 11
-        },
-        "dark": {
-          "image": "a8604b7a2183d830",
-          "focused": 11
-        }
-      },
-      {
-        "scope": "consent-retained-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-22T00:20:38.048Z",
-        "light": {
-          "image": "17e90eb7f43900ea",
-          "focused": 11
-        },
-        "dark": {
-          "image": "300df3b0f66492e8",
-          "focused": 11
-        }
-      },
-      {
-        "scope": "material-asset-top",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:34.213Z",
-        "light": {
-          "image": "0b6f94717974a880",
-          "focused": 6
-        },
-        "dark": {
-          "image": "f2cc5cd23c97844d",
-          "focused": 6
-        }
-      },
-      {
-        "scope": "material-asset-bound",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:47:53.369Z",
-        "light": {
-          "image": "531e63f3c1c719bf",
-          "focused": 8
-        },
-        "dark": {
-          "image": "343057e8be620294",
-          "focused": 8
-        }
-      },
-      {
-        "scope": "capture-form",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.708Z",
-        "light": {
-          "image": "4b8216277b5a9062",
-          "focused": 13
-        },
-        "dark": {
-          "image": "80423ed1af4c4dc3",
-          "focused": 13
-        }
-      },
-      {
-        "scope": "material-language-picker",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:47:52.896Z",
-        "light": {
-          "image": "245ea0ed57be80aa",
-          "focused": 7
-        },
-        "dark": {
-          "image": "28c03660af8853fb",
-          "focused": 7
-        }
-      },
-      {
-        "scope": "media-language-video",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-22T02:48:14.664Z",
-        "light": {
-          "image": "3d0f967da92a853c",
-          "focused": 9
-        },
-        "dark": {
-          "image": "b348378bfccb2051",
-          "focused": 9
-        }
-      }
-    ]
   },
   {
     "scope": "consent-uses",
@@ -9153,17 +9066,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-24T09:28:24.879Z",
+    "capturedAt": "2026-12-24T03:42:41.371Z",
     "light": {
-      "image": "2043967cbdd8b502",
+      "image": "76a827d7d38c7731",
       "focused": 22
     },
     "dark": {
-      "image": "3d281d895f2b31ce",
+      "image": "c38c722c528b0870",
       "focused": 22
     },
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "d0f9ea0d70ff5cca"
+      "src/pages/DesktopMetadataDialog.tsx": "5b000e72817cb637"
     },
     "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
     "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
@@ -10089,143 +10002,6 @@
       "5a9b1dcd842a56d9": "移除按钮固定为单行文字高度且不压缩，避免长值把移除入口挤出边界。",
       "6377c12a653aa056": "多值输入框整体沿用输入框外边界，内部编辑区使用公共 input 焦点，移除重复边框并允许跟随条目换行。"
     }
-  },
-  {
-    "files": {
-      "src/pages/AssetMetadataFields.tsx": "22f1a56b564da1ae"
-    },
-    "scope": "asset-import-fields",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "capturedAt": "2026-12-23T11:13:10.635Z",
-    "light": {
-      "image": "d605c7f9082af9bc",
-      "focused": 3
-    },
-    "dark": {
-      "image": "c64fa39e5235538c",
-      "focused": 3
-    },
-    "keyboard": "导入时名称常显，基本信息、采集信息、许可与访问默认折叠。展开后字段可键盘填写。",
-    "error": "名称为空或采集日期不合法时不能保存，草稿保留。",
-    "related": [
-      {
-        "scope": "capture-date-error",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.385Z",
-        "light": {
-          "image": "34832aac0067c587",
-          "focused": 2
-        },
-        "dark": {
-          "image": "adf0d4b43d362d68",
-          "focused": 2
-        }
-      },
-      {
-        "scope": "consent-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-22T00:20:38.042Z",
-        "light": {
-          "image": "afb63d75d7c7e9bd",
-          "focused": 11
-        },
-        "dark": {
-          "image": "a8604b7a2183d830",
-          "focused": 11
-        }
-      },
-      {
-        "scope": "media-language-video",
-        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-        "capturedAt": "2026-12-22T02:48:14.664Z",
-        "light": {
-          "image": "3d0f967da92a853c",
-          "focused": 9
-        },
-        "dark": {
-          "image": "b348378bfccb2051",
-          "focused": 9
-        }
-      },
-      {
-        "scope": "consent-retained-info",
-        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-        "capturedAt": "2026-12-22T00:20:38.048Z",
-        "light": {
-          "image": "17e90eb7f43900ea",
-          "focused": 11
-        },
-        "dark": {
-          "image": "300df3b0f66492e8",
-          "focused": 11
-        }
-      },
-      {
-        "scope": "material-asset-top",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:34.213Z",
-        "light": {
-          "image": "0b6f94717974a880",
-          "focused": 6
-        },
-        "dark": {
-          "image": "f2cc5cd23c97844d",
-          "focused": 6
-        }
-      },
-      {
-        "scope": "material-asset-bound",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:47:53.369Z",
-        "light": {
-          "image": "531e63f3c1c719bf",
-          "focused": 8
-        },
-        "dark": {
-          "image": "343057e8be620294",
-          "focused": 8
-        }
-      },
-      {
-        "scope": "capture-form",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:00:35.708Z",
-        "light": {
-          "image": "4b8216277b5a9062",
-          "focused": 13
-        },
-        "dark": {
-          "image": "80423ed1af4c4dc3",
-          "focused": 13
-        }
-      },
-      {
-        "scope": "material-language-picker",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:47:52.896Z",
-        "light": {
-          "image": "245ea0ed57be80aa",
-          "focused": 7
-        },
-        "dark": {
-          "image": "28c03660af8853fb",
-          "focused": 7
-        }
-      },
-      {
-        "scope": "asset-sharing-choice",
-        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-        "capturedAt": "2026-12-22T02:57:01.100Z",
-        "light": {
-          "image": "0c7972f6469a3ff7",
-          "focused": 10
-        },
-        "dark": {
-          "image": "bbd4d3da8afc16e6",
-          "focused": 10
-        }
-      }
-    ]
   },
   {
     "files": {
@@ -11622,6 +11398,561 @@
     },
     "keyboard": "开发版原生摘要按 Enter 展开，键盘焦点在重复错误刷新后仍保留，空格折叠。",
     "error": "注入两次相同的可恢复校验错误，计数从 1 增至 2，亮暗主题核对摘要和次数均使用正文前景色。"
+  },
+  {
+    "scope": "import-name-qing",
+    "spec": "tests/e2e-desktop/naming-import.spec.ts",
+    "capturedAt": "2026-12-24T11:05:06.686Z",
+    "light": {
+      "image": "efed0fc7ca529030",
+      "focused": 5
+    },
+    "dark": {
+      "image": "be4c4577499d7e76",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/DesktopProjectAssets.tsx": "21622a219e4b7544",
+      "src/pages/DesktopAssetForm.tsx": "29fd02da328d9290",
+      "src/pages/ImportNamingFields.tsx": "e749acce5e630c66",
+      "src/styles/pages/import-naming.css": "66a7d3b59b1dfb47",
+      "src/pages/DesktopAssetFormFooter.tsx": "4efcfbc455c59d33",
+      "src/pages/ProjectAssetImportFlow.tsx": "2f7d2c212bf32f6a",
+      "src/pages/NamingPresetMenu.tsx": "d0a2f3e8eff98ad0"
+    },
+    "related": [
+      {
+        "scope": "import-name-ink",
+        "spec": "tests/e2e-desktop/naming-import.spec.ts",
+        "capturedAt": "2026-12-24T11:05:06.917Z",
+        "light": {
+          "image": "84d8f7a998e4380c",
+          "focused": 5
+        },
+        "dark": {
+          "image": "815ba441fc5121c7",
+          "focused": 5
+        }
+      },
+      {
+        "scope": "asset-import-fields",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.427Z",
+        "light": {
+          "image": "4520567e4c8e35a3",
+          "focused": 3
+        },
+        "dark": {
+          "image": "b5975bbb8d638646",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "asset-document-import",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.428Z",
+        "light": {
+          "image": "841b4bebac97943c",
+          "focused": 3
+        },
+        "dark": {
+          "image": "4f7eea3962916549",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "asset-document-import-ink",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.425Z",
+        "light": {
+          "image": "7d61eee55494d3e3",
+          "focused": 3
+        },
+        "dark": {
+          "image": "ac05aa8b48c6f3f6",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "asset-document-import-qing",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.423Z",
+        "light": {
+          "image": "841b4bebac97943c",
+          "focused": 3
+        },
+        "dark": {
+          "image": "4f7eea3962916549",
+          "focused": 3
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:55.946Z",
+        "light": {
+          "image": "d310f7eb304fc0b3",
+          "focused": 18
+        },
+        "dark": {
+          "image": "ae36ec0bfc4476df",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:00:35.385Z",
+        "light": {
+          "image": "34832aac0067c587",
+          "focused": 2
+        },
+        "dark": {
+          "image": "adf0d4b43d362d68",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.042Z",
+        "light": {
+          "image": "afb63d75d7c7e9bd",
+          "focused": 11
+        },
+        "dark": {
+          "image": "a8604b7a2183d830",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.048Z",
+        "light": {
+          "image": "17e90eb7f43900ea",
+          "focused": 11
+        },
+        "dark": {
+          "image": "300df3b0f66492e8",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:00:34.213Z",
+        "light": {
+          "image": "0b6f94717974a880",
+          "focused": 6
+        },
+        "dark": {
+          "image": "f2cc5cd23c97844d",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
+        "light": {
+          "image": "531e63f3c1c719bf",
+          "focused": 8
+        },
+        "dark": {
+          "image": "343057e8be620294",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "capture-form",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-24T03:38:40.399Z",
+        "light": {
+          "image": "b7b4082557df0908",
+          "focused": 13
+        },
+        "dark": {
+          "image": "8b842908ee3d304a",
+          "focused": 13
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
+        "light": {
+          "image": "245ea0ed57be80aa",
+          "focused": 7
+        },
+        "dark": {
+          "image": "28c03660af8853fb",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "media-language-video",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-22T02:48:14.664Z",
+        "light": {
+          "image": "3d0f967da92a853c",
+          "focused": 9
+        },
+        "dark": {
+          "image": "b348378bfccb2051",
+          "focused": 9
+        }
+      }
+    ],
+    "keyboard": "标准菜单不加分隔线。Enter 打开，方向键移动，Esc 回到按钮。中英文导入核对只读小写扩展名及亮暗键盘焦点。",
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。",
+    "exceptions": {
+      "8fb964e924169e7b": "复用创建弹窗壳层，普通弹窗页脚的公共按钮使用操作文字 13/20，保留创建文稿的独立规格。",
+      "4fb0bfbd73cbd375": "文件名使用共享输入框，仅在有固定扩展名时为只读后缀预留末端内边距，避免编辑文字覆盖后缀和分隔线。"
+    }
+  },
+  {
+    "scope": "import-preset-qing",
+    "spec": "tests/e2e-desktop/naming-import.spec.ts",
+    "capturedAt": "2026-12-24T04:27:44.839Z",
+    "light": {
+      "image": "0c7b7af4117a3f79",
+      "focused": 6
+    },
+    "dark": {
+      "image": "cae2f37d7d54c6a9",
+      "focused": 6
+    },
+    "files": {
+      "src/pages/AssetMetadataFields.tsx": "51541e9d98552c90"
+    },
+    "related": [
+      {
+        "scope": "import-preset-ink",
+        "spec": "tests/e2e-desktop/naming-import.spec.ts",
+        "capturedAt": "2026-12-24T04:27:44.847Z",
+        "light": {
+          "image": "b9f9d86c915fa495",
+          "focused": 6
+        },
+        "dark": {
+          "image": "c9761f630731b27a",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "asset-information",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.434Z",
+        "light": {
+          "image": "8cf20c7977d6437e",
+          "focused": 7
+        },
+        "dark": {
+          "image": "92ee6af31223e637",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "asset-information-ink",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.438Z",
+        "light": {
+          "image": "2dd4c955c21b816b",
+          "focused": 7
+        },
+        "dark": {
+          "image": "c38a6ff24ff814ff",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "asset-information-qing",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-23T15:45:12.423Z",
+        "light": {
+          "image": "8cf20c7977d6437e",
+          "focused": 7
+        },
+        "dark": {
+          "image": "92ee6af31223e637",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "material-asset",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:57:05.918Z",
+        "light": {
+          "image": "e2ace4503947a1b5",
+          "focused": 18
+        },
+        "dark": {
+          "image": "ef9563c6557a303f",
+          "focused": 18
+        }
+      },
+      {
+        "scope": "capture-date-error",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:00:35.385Z",
+        "light": {
+          "image": "34832aac0067c587",
+          "focused": 2
+        },
+        "dark": {
+          "image": "adf0d4b43d362d68",
+          "focused": 2
+        }
+      },
+      {
+        "scope": "consent-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.042Z",
+        "light": {
+          "image": "afb63d75d7c7e9bd",
+          "focused": 11
+        },
+        "dark": {
+          "image": "a8604b7a2183d830",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "media-language-video",
+        "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
+        "capturedAt": "2026-12-22T02:48:14.664Z",
+        "light": {
+          "image": "3d0f967da92a853c",
+          "focused": 9
+        },
+        "dark": {
+          "image": "b348378bfccb2051",
+          "focused": 9
+        }
+      },
+      {
+        "scope": "consent-retained-info",
+        "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
+        "capturedAt": "2026-12-22T00:20:38.048Z",
+        "light": {
+          "image": "17e90eb7f43900ea",
+          "focused": 11
+        },
+        "dark": {
+          "image": "300df3b0f66492e8",
+          "focused": 11
+        }
+      },
+      {
+        "scope": "material-asset-top",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:00:34.213Z",
+        "light": {
+          "image": "0b6f94717974a880",
+          "focused": 6
+        },
+        "dark": {
+          "image": "f2cc5cd23c97844d",
+          "focused": 6
+        }
+      },
+      {
+        "scope": "material-asset-bound",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:53.369Z",
+        "light": {
+          "image": "531e63f3c1c719bf",
+          "focused": 8
+        },
+        "dark": {
+          "image": "343057e8be620294",
+          "focused": 8
+        }
+      },
+      {
+        "scope": "capture-form",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-24T03:38:40.399Z",
+        "light": {
+          "image": "b7b4082557df0908",
+          "focused": 13
+        },
+        "dark": {
+          "image": "8b842908ee3d304a",
+          "focused": 13
+        }
+      },
+      {
+        "scope": "material-language-picker",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:47:52.896Z",
+        "light": {
+          "image": "245ea0ed57be80aa",
+          "focused": 7
+        },
+        "dark": {
+          "image": "28c03660af8853fb",
+          "focused": 7
+        }
+      },
+      {
+        "scope": "asset-sharing-choice",
+        "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
+        "capturedAt": "2026-12-22T02:57:01.100Z",
+        "light": {
+          "image": "0c7972f6469a3ff7",
+          "focused": 10
+        },
+        "dark": {
+          "image": "bbd4d3da8afc16e6",
+          "focused": 10
+        }
+      }
+    ],
+    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
+    "error": "资料重名错误关联文件名下方提示，修改主名即清除。DesktopAssetForm.test.tsx 核对未提交状态及改名后重开。"
+  },
+  {
+    "scope": "preset-manager-qing",
+    "spec": "tests/e2e-desktop/naming-import.spec.ts",
+    "capturedAt": "2026-12-24T03:47:09.428Z",
+    "light": {
+      "image": "f648fdc847b5ebd6",
+      "focused": 5
+    },
+    "dark": {
+      "image": "c354669495b2475c",
+      "focused": 5
+    },
+    "files": {
+      "src/pages/NamingPresetManager.tsx": "8b64abc6d5ac4407",
+      "src/styles/pages/naming-preset-manager.css": "e71cfb08b8e4e94b"
+    },
+    "related": [
+      {
+        "scope": "preset-manager-ink",
+        "spec": "tests/e2e-desktop/naming-import.spec.ts",
+        "capturedAt": "2026-12-24T03:47:09.647Z",
+        "light": {
+          "image": "71e9bddc5d4db843",
+          "focused": 5
+        },
+        "dark": {
+          "image": "53e1f339fbbc3d82",
+          "focused": 5
+        }
+      }
+    ],
+    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。",
+    "exceptions": {
+      "4c6fb65246cad70f": "停用与删除确认使用设计系统危险描边和危险文字色，沿用 PanelButton 危险操作语义。",
+      "be9efe58edde3dc0": "危险描边按钮悬停、聚焦按采用稿使用危险底色变量，保留公共焦点环。"
+    }
+  },
+  {
+    "scope": "preset-editor-qing",
+    "spec": "tests/e2e-desktop/naming-import.spec.ts",
+    "capturedAt": "2026-12-24T03:47:07.605Z",
+    "light": {
+      "image": "42892d7dc9aee10e",
+      "focused": 6
+    },
+    "dark": {
+      "image": "0cbeadd4be4cda4a",
+      "focused": 6
+    },
+    "files": {
+      "src/pages/NamingPresetManagerEditor.tsx": "588b968a53ea1e46"
+    },
+    "related": [
+      {
+        "scope": "preset-editor-ink",
+        "spec": "tests/e2e-desktop/naming-import.spec.ts",
+        "capturedAt": "2026-12-24T03:47:07.810Z",
+        "light": {
+          "image": "db57e7fcaede2273",
+          "focused": 6
+        },
+        "dark": {
+          "image": "0455bbade9cc9d27",
+          "focused": 6
+        }
+      }
+    ],
+    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
+    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。"
+  },
+  {
+    "scope": "import-status",
+    "spec": "tests/e2e-desktop/naming-import.spec.ts",
+    "capturedAt": "2026-12-24T12:19:58.429Z",
+    "light": {
+      "image": "9e32ba43ea6438eb",
+      "focused": 1
+    },
+    "dark": {
+      "image": "a364d0079765d30a",
+      "focused": 1
+    },
+    "files": {
+      "src/pages/ImportOutcomePanel.tsx": "7291c0856a337e4e"
+    },
+    "keyboard": "恢复提示显示在资料页内。亮暗主题下核对按钮可获得可见键盘焦点，不打开成功对话框。",
+    "error": "重开后检查不存在的操作，保留核对按钮且不锁定导入入口。命中真实票据后自动清除待核对记录。"
+  },
+  {
+    "scope": "manuscript-naming-qing",
+    "spec": "tests/e2e-desktop/naming-manuscript.spec.ts",
+    "capturedAt": "2026-12-24T15:11:59.527Z",
+    "light": {
+      "image": "a002f7d0663a6461",
+      "focused": 8
+    },
+    "dark": {
+      "image": "a9a5aadbb0867c90",
+      "focused": 8
+    },
+    "files": {
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "4dd7861927e069c5",
+      "src/pages/ManuscriptNameField.tsx": "81ce7573cf657a4d"
+    },
+    "related": [
+      {
+        "scope": "manuscript-naming-ink",
+        "spec": "tests/e2e-desktop/naming-manuscript.spec.ts",
+        "capturedAt": "2026-12-23T16:29:24.075Z",
+        "light": {
+          "image": "dc735ca0dcc3bfd9",
+          "focused": 7
+        },
+        "dark": {
+          "image": "b0f2b8438ca1ef42",
+          "focused": 7
+        }
+      }
+    ],
+    "keyboard": "新建转写稿自动聚焦名称，键盘退出嵌入导入后的建稿表单。检查青绿与墨色明暗两套焦点、标题和页脚。",
+    "error": "同源再次建稿，提交前资料改名必须重新确认。输入同名显示错误并禁用创建，切换媒体保留手填内容。"
+  },
+  {
+    "scope": "material-source-change",
+    "spec": "tests/e2e-desktop/material-source-change.spec.ts",
+    "capturedAt": "2026-12-23T16:23:34.433Z",
+    "light": {
+      "image": "a0f88632f62b50ca",
+      "focused": 11
+    },
+    "dark": {
+      "image": "3107d991eab7c2b2",
+      "focused": 11
+    },
+    "files": {
+      "src/pages/useDesktopRecordingAttach.tsx": "7162cb7eefab4b96"
+    },
+    "keyboard": "回车进入更换录音，Escape 关闭后焦点回到来源按钮。",
+    "error": "校验重新关联错误文件、更换来源、撤销重做及重开后的当前资料名称。"
   },
   {
     "scope": "creation-display",

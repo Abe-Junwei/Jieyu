@@ -1,3 +1,6 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { FileNameSuffix } from './FileNameSuffix';
+import { ImportNamingFields } from './ImportNamingFields';
 import { FormSectionHeading } from '../components/ui/FormLayout';
 import { DesktopAssetSensitivity } from './DesktopAssetSensitivity';
 import { MaterialFields } from './MaterialFields';
@@ -19,18 +22,28 @@ export function AssetMetadataFields({
   host,
   sessionId,
   disabled,
-  original,
+  fileInfo,
   hideAssociationInformation = false,
 }: {
   model: ReturnType<typeof useDesktopAssetFormController>;
   host: DesktopReadHost;
   sessionId: string;
   disabled: boolean;
-  original: string;
+  fileInfo: string;
   hideAssociationInformation?: boolean;
 }) {
   const locale = useLocale();
-  const missingName = model.invalid && !model.fields.displayName.trim();
+  const nameError =
+    model.invalid && !model.fields.displayName.trim()
+      ? t(locale, 'app.assets.nameRequired')
+      : model.nameError;
+  const missingName = !!nameError;
+  const original = model.snapshot?.asset.display_name ?? '';
+  const dot = original.lastIndexOf('.');
+  const suffix =
+    featureFlags.desktopAssetNamingEnabled && dot > 0 && dot < original.length - 1
+      ? original.slice(dot).toLowerCase()
+      : '';
   const field = (key: FieldKey) => {
     const Field =
       model.captureEnabled && !model.importFields && key !== 'displayName' ? 'textarea' : 'input';
@@ -42,35 +55,59 @@ export function AssetMetadataFields({
           error={
             key === 'displayName' && missingName ? (
               <span id="asset-name-error" role="alert">
-                {t(locale, 'app.assets.nameRequired')}
+                {nameError}
               </span>
             ) : null
           }
         >
-          <Field
-            {...(Field === 'textarea' ? { rows: 2 } : {})}
-            id={`asset-${key}`}
-            autoFocus={key === 'displayName'}
-            value={model.fields[key] ?? ''}
-            disabled={disabled}
-            required={key === 'displayName'}
-            aria-invalid={key === 'displayName' && missingName}
-            aria-describedby={key === 'displayName' && missingName ? 'asset-name-error' : undefined}
-            placeholder={key === 'displayName' ? undefined : t(locale, 'app.assets.notDeclared')}
-            onChange={(event) =>
-              model.setFields({
-                ...model.fields,
-                [key]:
-                  event.target.value.trim() === '' && key !== 'displayName'
-                    ? null
-                    : event.target.value,
-              })
-            }
-          />
+          {key === 'displayName' && suffix ? (
+            <div className="import-naming-stem">
+              <input
+                id="asset-displayName"
+                className="panel-input"
+                autoFocus
+                required
+                disabled={disabled}
+                aria-invalid={missingName}
+                aria-describedby={missingName ? 'asset-name-error asset-suffix' : 'asset-suffix'}
+                value={model.fields.displayName.slice(0, -suffix.length)}
+                onChange={(e) =>
+                  model.setFields({
+                    ...model.fields,
+                    displayName: e.target.value.trim() ? e.target.value + suffix : '',
+                  })
+                }
+              />
+              <FileNameSuffix id="asset-suffix" extension={suffix} />
+            </div>
+          ) : (
+            <Field
+              {...(Field === 'textarea' ? { rows: 2 } : {})}
+              id={`asset-${key}`}
+              autoFocus={key === 'displayName'}
+              value={model.fields[key] ?? ''}
+              disabled={disabled}
+              required={key === 'displayName'}
+              aria-invalid={key === 'displayName' && missingName}
+              aria-describedby={
+                key === 'displayName' && missingName ? 'asset-name-error' : undefined
+              }
+              placeholder={key === 'displayName' ? undefined : t(locale, 'app.assets.notDeclared')}
+              onChange={(event) =>
+                model.setFields({
+                  ...model.fields,
+                  [key]:
+                    event.target.value.trim() === '' && key !== 'displayName'
+                      ? null
+                      : event.target.value,
+                })
+              }
+            />
+          )}
         </FormField>
-        {key === 'displayName' && original !== '' && (
+        {key === 'displayName' && fileInfo !== '' && (
           <div className="metadata-original">
-            {t(locale, 'app.metadata.original')} · {original}
+            {t(locale, 'app.assets.fileInfo')} · {fileInfo}
           </div>
         )}
       </Fragment>
@@ -128,12 +165,24 @@ export function AssetMetadataFields({
         : null;
     return (
       <div className="metadata-groups">
-        {field('displayName')}
-        <FormDisclosure title={t(locale, 'app.metadata.basic')} caption={captions.basic}>
+        {model.naming ? (
+          <ImportNamingFields naming={model.naming} {...{ host, sessionId, disabled }} />
+        ) : (
+          field('displayName')
+        )}
+        <FormDisclosure
+          compact={!!model.naming}
+          title={t(locale, 'app.metadata.basic')}
+          caption={captions.basic}
+        >
           {field('description')}
           {field('sourceText')}
         </FormDisclosure>
-        <FormDisclosure title={t(locale, 'app.assets.importCapture')} caption={captions.capture}>
+        <FormDisclosure
+          compact={!!model.naming}
+          title={t(locale, 'app.assets.importCapture')}
+          caption={captions.capture}
+        >
           <DesktopCaptureFields
             disabled={disabled}
             draft={model.capture}
@@ -141,7 +190,11 @@ export function AssetMetadataFields({
             attempted={model.validationAttempt}
           />
         </FormDisclosure>
-        <FormDisclosure title={t(locale, 'app.assets.importAccess')} caption={captions.access}>
+        <FormDisclosure
+          compact={!!model.naming}
+          title={t(locale, 'app.assets.importAccess')}
+          caption={captions.access}
+        >
           {access}
           {association}
         </FormDisclosure>

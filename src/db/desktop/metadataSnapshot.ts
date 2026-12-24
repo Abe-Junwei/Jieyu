@@ -1,5 +1,7 @@
+import { assertChangedNameFree } from './namingPresetImport';
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
+import { visibleMedia } from './mediaDisplayName';
 import type Database from 'better-sqlite3';
 import type { LanguageDisplay } from '../../desktop/languageDisplay';
 import { readLanguageDisplays, writeLanguageDisplays } from './languageDisplay';
@@ -31,18 +33,28 @@ export interface MetadataSnapshot {
   fieldValues: Record<string, unknown>;
   definitionRevisions: Record<string, number>;
 }
+// Session history and fieldwork digests still need the binding when the
+// label is protected. Public reads and edit receipts omit the whole source.
+export function publicMetadata(snapshot: MetadataSnapshot): MetadataSnapshot {
+  return snapshot.source?.displayName === '' ? { ...snapshot, source: null } : snapshot;
+}
 export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string): MetadataSnapshot {
   const table = kind === 'project' ? 'project' : 'manuscripts';
+  const sourceColumns =
+    kind === 'manuscript'
+      ? `asset_id,(SELECT a.display_name FROM project_assets a JOIN media ON media.id=a.media_id
+        WHERE a.id=manuscripts.asset_id AND a.deleted_at IS NULL AND ${visibleMedia}) AS sourceName,`
+      : '';
   const row = db
     .prepare(
       `SELECT title_json,description,metadata_revision,created_at,
-      ${kind === 'manuscript' ? 'asset_id,(SELECT display_name FROM project_assets WHERE id=manuscripts.asset_id) AS sourceName,' : ''}${kind === 'project' ? 'NULL' : 'lifecycle_generation'} AS lifecycleGeneration FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
+      ${sourceColumns}${kind === 'project' ? 'NULL' : 'lifecycle_generation'} AS lifecycleGeneration FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
     )
     .get(id) as
     | {
         created_at: string;
         asset_id: string | null;
-        sourceName: string;
+        sourceName: string | null;
         title_json: string;
         description: string | null;
         metadata_revision: number;
@@ -72,7 +84,9 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
           relations: readRelations(db, { kind: 'manuscript', id }),
           createdAt: row.created_at,
           source:
-            row.asset_id === null ? null : { assetId: row.asset_id, displayName: row.sourceName },
+            row.asset_id === null
+              ? null
+              : { assetId: row.asset_id, displayName: row.sourceName ?? '' },
         }
       : {}),
     title: readStringMap(row.title_json),
@@ -189,6 +203,8 @@ export function writeMetadataSnapshot(
   if (current.revision >= Number.MAX_SAFE_INTEGER)
     throw new Error('metadata revision is exhausted');
   assertLanguageRemoval(db, current, target, retiringRegistrations);
+  if (target.kind === 'manuscript' && target.title.und !== undefined)
+    assertChangedNameFree(db, current.title.und ?? '', target.title.und);
   const table = target.kind === 'project' ? 'project' : 'manuscripts';
   db.prepare(
     `UPDATE ${table} SET title_json=?,description=?,metadata_revision=?,updated_at=? WHERE id=?`,

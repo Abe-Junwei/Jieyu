@@ -98,7 +98,7 @@ function replayStep(
 
 export interface JumpBlocked {
   status: 'blocked';
-  reason: 'shared' | 'stale' | 'alignment' | 'proofReferenced';
+  reason: 'shared' | 'stale' | 'alignment' | 'proofReferenced' | 'filenameConflict';
   scopeId: HistoryScope;
   frameId: string;
   safeSteps: number;
@@ -171,6 +171,8 @@ export function jumpHistory(
         } catch (error) {
           if (error instanceof Error && error.message === 'participant proof referenced')
             throw blocked('proofReferenced', input.scopeId);
+          if (error instanceof Error && error.message === 'naming filename conflict')
+            throw blocked('filenameConflict', input.scopeId);
           if (error instanceof StaleEditError) throw blocked('stale', input.scopeId);
           throw error;
         }

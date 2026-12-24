@@ -132,3 +132,4 @@ export type {
   ParticipantMaterial,
   ParticipantRole,
 } from '../db/desktop/participantTypes';
+export type { NamingPreset, PresetChange } from '../db/desktop/namingPresets';

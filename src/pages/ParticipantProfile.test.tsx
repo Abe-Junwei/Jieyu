@@ -201,7 +201,7 @@ async function attach() {
   click('Add local file');
   click('Choose file');
   const dialog = within(screen.getByRole('dialog'));
-  await dialog.findByLabelText('Asset name (required)');
+  await dialog.findByLabelText('File name (required)');
   fireEvent.change(dialog.getByLabelText('Source (optional)'), {
     target: { value: 'Field visit' },
   });

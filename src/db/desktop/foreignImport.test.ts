@@ -111,7 +111,7 @@ describe('foreign file import', () => {
     ).toMatchObject({ written: 1 });
     expect(texts(project)).toEqual(['kept sentence']);
     const named = openProject(project);
-    expect(named.db.prepare('SELECT filename FROM media').get()).toEqual({ filename: 'kept.wav' });
+    expect(named.db.prepare('SELECT filename FROM media').get()).toEqual({ filename: 'media.wav' });
     expect(
       named.db.prepare('SELECT display_name FROM project_assets WHERE media_id IS NOT NULL').get(),
     ).toEqual({ display_name: 'kept.wav' });

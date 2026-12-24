@@ -105,11 +105,11 @@ it('requires a nonempty name, bounded times and a new sensitivity confirmation a
   const { onApply, host, unmount } = open(
     vi.fn().mockResolvedValueOnce(candidate).mockResolvedValueOnce(next),
   );
-  expect(await screen.findByLabelText('Asset name (required)')).toHaveValue('local.wav');
-  fill('Asset name (required)', '  ');
+  expect(await screen.findByLabelText('File name (required)')).toHaveValue('local.wav');
+  fill('File name (required)', '  ');
   confirm();
   expect(button('Apply to draft')).toBeDisabled();
-  fill('Asset name (required)', 'recording');
+  fill('File name (required)', 'recording');
   fill('Start time', '00:00:01.000');
   fill('End time', '00:00:03.501');
   expect(button('Apply to draft')).toBeDisabled();
@@ -148,7 +148,7 @@ it('requires explicit selection and reuse, honors the existing duration and subm
   expect(screen.queryByRole('checkbox')).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: 'two.wav' }));
   fireEvent.click(action);
-  expect(screen.queryByLabelText('Asset name (required)')).toBeNull();
+  expect(screen.queryByLabelText('File name (required)')).toBeNull();
   fill('Start time', '00:00:01.000');
   fill('End time', '00:00:02.501');
   confirm();
@@ -234,14 +234,14 @@ it('retains edited file information only for matching content and requests fresh
       .mockResolvedValueOnce(candidate)
       .mockResolvedValueOnce({ ...candidate, candidateId: 'new', filename: 'renamed.wav' }),
   );
-  await screen.findByLabelText('Asset name (required)');
-  fill('Asset name (required)', 'Interview');
+  await screen.findByLabelText('File name (required)');
+  fill('File name (required)', 'Interview');
   fill('Source (optional)', 'Survey');
   fill('Start time', '00:00:00.500');
   confirm();
   fireEvent.click(button('Choose another file'));
   await screen.findByText('renamed.wav');
-  expect(screen.getByLabelText('Asset name (required)')).toHaveValue('Interview');
+  expect(screen.getByLabelText('File name (required)')).toHaveValue('Interview');
   expect(screen.getByLabelText('Source (optional)')).toHaveValue('Survey');
   expect(screen.getByLabelText('Start time')).toHaveValue('');
   expect(screen.getByRole('checkbox')).not.toBeChecked();
@@ -294,14 +294,14 @@ it('keeps the current file, details, range and confirmation when the system choo
   const { host, unmount } = open(
     vi.fn().mockResolvedValueOnce(candidate).mockResolvedValueOnce({ cancelled: true }),
   );
-  await screen.findByLabelText('Asset name (required)');
-  fill('Asset name (required)', 'Statement');
+  await screen.findByLabelText('File name (required)');
+  fill('File name (required)', 'Statement');
   fill('Source (optional)', 'Fieldwork');
   fill('Start time', '00:00:00.500');
   fill('End time', '00:00:01.250');
   confirm();
   fireEvent.click(button('Choose another file'));
-  expect(await screen.findByLabelText('Asset name (required)')).toHaveValue('Statement');
+  expect(await screen.findByLabelText('File name (required)')).toHaveValue('Statement');
   expect(screen.getByLabelText('Source (optional)')).toHaveValue('Fieldwork');
   expect(screen.getByLabelText('Start time')).toHaveValue('00:00:00.500');
   expect(screen.getByLabelText('End time')).toHaveValue('00:00:01.250');

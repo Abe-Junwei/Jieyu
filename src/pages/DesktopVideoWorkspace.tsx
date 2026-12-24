@@ -29,6 +29,7 @@ export function DesktopVideoWorkspace({
   children,
   paired,
   sourceUrl,
+  sourceName,
   frameEdit,
   proxy,
 }: {
@@ -38,6 +39,7 @@ export function DesktopVideoWorkspace({
   children: ReactNode;
   paired: boolean;
   sourceUrl?: string | null;
+  sourceName: string;
   proxy?: ReturnType<typeof useDesktopVideoProxy>;
   frameEdit?: VideoFrameEdit | undefined;
 }) {
@@ -234,6 +236,7 @@ export function DesktopVideoWorkspace({
             {proxy && video.visible && (
               <DesktopVideoProxyControls
                 proxy={proxy}
+                sourceName={sourceName}
                 locale={locale}
                 failed={video.failed}
                 audioFallback={audioFallback}

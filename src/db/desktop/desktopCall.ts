@@ -1,3 +1,4 @@
+import { inspectImportTicket, prepareImportTicket, type OutcomeRequest } from './importOutcome';
 import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
 import { materialOptions } from './materialOptions';
 import { checkParticipantReceipt } from './desktopInputChecks';
@@ -45,6 +46,9 @@ import {
 } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
+import { listNamingPresets } from './namingPresets';
+import { editNamingPreset } from './namingPresetEdits';
+import { previewPresetImport, previewFileImport } from './namingPresetImport';
 import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
 import { getProjectAsset, listProjectAssets } from './projectAssets';
@@ -62,7 +66,7 @@ import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
-import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
+import { metadataLanguageRemovalUses, publicMetadata, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
 import { readHistorySummary, historyPath } from './historyJump';
 import {
@@ -79,6 +83,7 @@ import {
   interruptHistory,
   historyHoldsIds,
 } from './sessionHistory';
+import { previewManuscriptName } from './manuscriptNaming';
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
@@ -450,6 +455,7 @@ const EDIT_METHODS = {
   moveUnit: 'units.moveUnit',
   delete: 'units.delete',
   deleteMany: 'units.deleteMany',
+  'naming.edit': 'naming.edit',
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
   layerConversion: 'layers.convert',
@@ -566,10 +572,20 @@ function registerWithHistory<
     },
   );
 }
-function rememberCreatedManuscript<T extends { id: string }>(ctx: ContractCtx, manuscript: T): T {
+function rememberCreatedManuscript<T extends { id: string }>(
+  ctx: ContractCtx,
+  manuscript: T,
+  guardName = false,
+): T {
   rememberHistoryFrame(
     ctx.sessionId,
-    { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, manuscript.id) },
+    {
+      kind: 'manuscriptCreate',
+      undo: {
+        ...captureManuscriptCreation(ctx.db, manuscript.id),
+        ...(guardName ? { guardName } : {}),
+      },
+    },
     [manuscriptScope(manuscript.id)],
   );
   return manuscript;
@@ -656,6 +672,25 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.reconnect']['check']>) =>
       reconnectProjectAsset(ctx.db, assetScope(ctx), input),
   },
+  'naming.list': { run: (ctx: ContractCtx) => listNamingPresets(ctx.db) },
+  'naming.previewManuscript': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['naming.previewManuscript']['check']>,
+    ) => previewManuscriptName(ctx.db, input),
+  },
+  'naming.previewFile': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.previewFile']['check']>) =>
+      previewFileImport(ctx.db, assetScope(ctx), input),
+  },
+  'naming.preview': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.preview']['check']>) =>
+      previewPresetImport(ctx.db, assetScope(ctx), input),
+  },
+  'naming.edit': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['naming.edit']['check']>) =>
+      editNamingPreset(ctx.db, ctx.sessionId, input),
+  },
   'assets.import': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.import']['check']>) =>
       importProjectAsset(ctx.db, assetScope(ctx), input),
@@ -740,7 +775,7 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.metadata.get']['check']>,
-    ) => readMetadata(ctx.db, 'manuscript', input.id),
+    ) => publicMetadata(readMetadata(ctx.db, 'manuscript', input.id)),
   },
   'manuscripts.metadata.update': {
     run: (ctx: ContractCtx, input: MetadataUpdate) =>
@@ -1415,6 +1450,14 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.dropRedo']['check']>) => ({
       dropped: dropSessionEdit(ctx.sessionId, 'redo', input.manuscriptId),
     }),
+  },
+  'imports.reconcile': {
+    run: (ctx: ContractCtx, input: OutcomeRequest) =>
+      input.action === 'inspect'
+        ? inspectImportTicket(ctx.db, input.ticket)
+        : prepareImportTicket(ctx.db, assetScope(ctx), input.method, {
+            ...desktopOperations[input.method].check(input.args),
+          }),
   },
   'units.inspectEdit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
@@ -2723,7 +2766,12 @@ const operationHandlers = {
       createConfiguredManuscript(
         ctx.db,
         input,
-        (made) => rememberCreatedManuscript(ctx, made.manuscript),
+        (made) =>
+          rememberCreatedManuscript(
+            ctx,
+            made.manuscript,
+            !!input.naming && input.naming.mode !== 'prefilled',
+          ),
         ctx.folder,
       ),
   },

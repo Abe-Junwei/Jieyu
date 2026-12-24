@@ -1,0 +1,92 @@
+/* Shared regular dialog footer for asset naming and preset management. */
+.naming-dialog[role='dialog'] .creation-dialog-footer {
+  padding-block: var(--space-3);
+  flex-wrap: wrap;
+}
+.naming-dialog[role='dialog'] .creation-dialog-footer .panel-button {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+.import-naming {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.import-naming-heading,
+.import-naming-stem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.import-naming-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.import-naming-heading button {
+  max-inline-size: 100%;
+}
+.import-naming-heading button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.import-naming-stem input {
+  flex: 1;
+  min-inline-size: 0;
+}
+.naming-menu {
+  min-inline-size: 0;
+}
+.import-naming-stem span {
+  color: var(--text-secondary);
+  max-inline-size: 40%;
+}
+.import-naming output {
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+  font-weight: 600;
+  user-select: text;
+}
+.naming-dialog .creation-dialog-body {
+  overflow-wrap: anywhere;
+  scroll-padding: var(--space-3);
+}
+.naming-dialog .creation-dialog-body > * {
+  flex: none;
+}
+.naming-file-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  user-select: text;
+}
+.naming-file-line svg {
+  width: var(--control-20);
+  height: var(--control-20);
+  flex: none;
+}
+.naming-file-line small {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+  color: var(--text-secondary);
+}
+.import-naming-stem {
+  position: relative;
+}
+[role='dialog'] .import-naming-stem:has(span) .panel-input {
+  padding-inline-end: calc(var(--suffix-width) + var(--control-10));
+}
+.import-naming-stem span {
+  position: absolute;
+  inset-inline-end: 1px;
+  padding-inline: var(--control-10);
+  border-inline-start: 1px solid var(--border-soft);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  user-select: text;
+  white-space: nowrap;
+  overflow: auto;
+}

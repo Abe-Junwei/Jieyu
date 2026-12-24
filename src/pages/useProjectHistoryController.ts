@@ -10,7 +10,7 @@ import { edgeKeyAction } from '../desktop/edgeKeys';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useLatest } from '../hooks/ui/useLatest';
 import { useToast } from '../contexts/ToastContext';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 
 type Attempt = {
   sessionId: string;
@@ -158,6 +158,17 @@ export function useProjectHistoryController({
         throw error;
       }
       await refresh(sessionId);
+      // The manager is closed when replaying its changes, so the list cannot show the result.
+      if (active(sessionId) && frame.kind === 'namingPreset') {
+        showToast(
+          tf(locale, `transcription.${action}.done`, {
+            label: t(locale, 'app.history.kind.namingPreset'),
+          }),
+          'success',
+          undefined,
+          'project-preset-replay',
+        );
+      }
     } catch (error) {
       if (!active(sessionId)) return;
       if (String(error).includes('participant proof referenced')) setBlockedProof(true);

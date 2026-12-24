@@ -1,5 +1,4 @@
-import { basename } from 'node:path';
-import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import { readAssetSensitivity, type AssetSensitivity } from './projectAssetSensitivity';
 import type Database from 'better-sqlite3';
 import {
@@ -9,7 +8,8 @@ import {
   type ProjectAssetRow,
   type ProjectAssetLinkRow,
 } from './projectAssets';
-import { readAssetMediaContainer } from './projectAssetVideoFormat';
+import { previewFormat, readAssetMediaContainer } from './projectAssetVideoFormat';
+export { previewFormat } from './projectAssetVideoFormat';
 import { assetMime } from './projectAssetCandidates';
 import { getManuscript } from './manuscripts';
 import {
@@ -42,7 +42,8 @@ export interface AssetContentFile {
   ready: boolean;
 }
 export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile {
-  const file = assetFileOf(getProjectAsset(db, assetId).asset);
+  const { asset } = getProjectAsset(db, assetId);
+  const file = assetFileOf(asset);
   if (file.kind === 'media') {
     const row = db
       .prepare(
@@ -62,7 +63,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     return {
       file,
       relpath: row.relpath,
-      filename: basename(row.filename),
+      filename: asset.display_name,
       sha256: row.sha256,
       mimeType: /\.(mov|braw|r3d)$/i.test(row.filename)
         ? assetMime(row.filename)
@@ -95,50 +96,6 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     kind: row.kind ?? 'document',
     durationSec: null,
     ready: row.state === 'ready',
-  };
-}
-/** Only recognized raster and media signatures can receive a serving capability. */
-export function previewFormat(
-  source: string | Uint8Array,
-  hint: string,
-): {
-  previewKind: 'image' | 'audio' | 'video' | null;
-  mimeType: string | null;
-} {
-  const bytes = Buffer.alloc(16);
-  if (typeof source === 'string') {
-    const fd = openSync(source, 'r');
-    try {
-      readSync(fd, bytes, 0, bytes.length, 0);
-    } finally {
-      closeSync(fd);
-    }
-  } else bytes.set(source.subarray(0, bytes.length));
-  const ascii = bytes.toString('ascii');
-  let mimeType: string | null = null;
-  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
-    mimeType = 'image/png';
-  else if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) mimeType = 'image/jpeg';
-  else if (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a')) mimeType = 'image/gif';
-  else if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') mimeType = 'image/webp';
-  else if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WAVE') mimeType = 'audio/wav';
-  else if (ascii.startsWith('fLaC')) mimeType = 'audio/flac';
-  else if (ascii.startsWith('OggS')) mimeType = 'audio/ogg';
-  else if (ascii.startsWith('ID3') || (bytes[0] === 255 && ((bytes[1] ?? 0) & 0xe0) === 0xe0))
-    mimeType = 'audio/mpeg';
-  else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
-    mimeType = 'audio/aiff';
-  else mimeType = readAssetMediaContainer(source, hint)?.mimeType ?? null;
-  return {
-    mimeType,
-    previewKind:
-      mimeType !== null && mimeType.startsWith('image/')
-        ? 'image'
-        : mimeType !== null && mimeType.startsWith('video/')
-          ? 'video'
-          : mimeType !== null
-            ? 'audio'
-            : null,
   };
 }
 function failureStatus(error: unknown): 'missing' | 'unsafe' {

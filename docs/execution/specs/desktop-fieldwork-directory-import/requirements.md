@@ -3,7 +3,7 @@ title: 整目录导入与失败重试 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-23
 source_of_truth: desktop-fieldwork-directory-import-spec
 ---
 
@@ -22,7 +22,7 @@ source_of_truth: desktop-fieldwork-directory-import-spec
 - [ ] 预览层级、数量、资格问题与冲突，复制导入并保留源目录，拒绝越界链接，不建立磁盘同步。
 - [ ] 根目录重名建议新名称并确认，保留两者不合并；同字节创建独立资料与独立元数据、底层字节复用。
 - [ ] 允许部分成功；预检问题先确认，执行新失败保留成功项，报告成功／失败／未执行，取消不伪称全成功。
-- [ ] 重试使用原任务及逐项身份，只处理未成功项，不能重复登记、分配新编号或复制已完成文件。
+- [ ] 重试使用原任务及逐项身份，只处理未成功项，不能重复登记、消耗命名预设序号或复制已完成文件。
 
 ## 代码与依赖
 

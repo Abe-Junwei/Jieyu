@@ -43,9 +43,15 @@ export function saveDailyProjectBackup(input: {
   if (isInside(folderRoot, backupRoot)) throw new Error('backup directory is inside the project');
   const day = localDay(input.now ?? new Date());
   if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
+  const project = input.db.prepare('SELECT id FROM project').get() as { id: string } | undefined;
+  if (!project || typeof project.id !== 'string' || project.id.trim() === '')
+    throw Error('project identity is missing');
   const bytes = exportDesktopJym(input.db, input.folder, 'backup');
   const target = path.join(backupRoot, `${day}.jym`);
-  if (existsSync(target) && !isCurrentDesktopBackup(readFileSync(target)))
+  if (
+    existsSync(target) &&
+    (!lstatSync(target).isFile() || !isCurrentDesktopBackup(readFileSync(target), project.id))
+  )
     throw new Error('backup file format is incompatible');
   const temporary = path.join(backupRoot, `.${day}.${process.pid}.jym.tmp`);
   try {
@@ -54,7 +60,7 @@ export function saveDailyProjectBackup(input: {
     if (Buffer.compare(stored, Buffer.from(bytes)) !== 0) {
       throw new Error('backup readback failed');
     }
-    if (!isCurrentDesktopBackup(stored)) throw new Error('backup is not restorable');
+    if (!isCurrentDesktopBackup(stored, project.id)) throw new Error('backup is not restorable');
     renameSync(temporary, target);
   } catch (error) {
     rmSync(temporary, { force: true });
@@ -63,7 +69,7 @@ export function saveDailyProjectBackup(input: {
   // Valid backups are a subset of the candidates. Only pruning needs their identities.
   const candidates = backupDayCandidates(backupRoot);
   if (candidates.length <= DAILY_BACKUP_KEEP) return target;
-  const names = backupDayFiles(backupRoot, undefined, undefined, {
+  const names = backupDayFiles(backupRoot, project.id, undefined, {
     name: path.basename(target),
     bytes,
     candidates,
@@ -104,12 +110,11 @@ export function restoreDailyBackup(input: {
     desktopBackupCreatedAt(bytes) !== input.expectedCreatedAt
   )
     throw new Error('backup changed');
-  if (
-    input.expectedProjectId !== undefined &&
-    !isCurrentDesktopBackup(bytes, input.expectedProjectId)
-  )
-    throw new Error('backup identity changed');
-  importDesktopJym(input.destination, bytes);
+  importDesktopJym(
+    input.destination,
+    bytes,
+    input.expectedProjectId === undefined ? {} : { expectedProjectId: input.expectedProjectId },
+  );
 }
 
 function formatBackupRoot(base: string): string {
@@ -140,15 +145,11 @@ function backupDayFiles(
         const file = path.join(backupRoot, name);
         if (lstatSync(file).isFile()) {
           const bytes = readFileSync(file);
-          // Only reuse the verified publication within this save and without an identity filter.
-          if (
-            expectedProjectId === undefined &&
-            verified?.name === name &&
-            bytes.equals(verified.bytes)
-          )
-            return true;
+          // The published bytes were already checked against this project in this save.
+          if (verified?.name === name && bytes.equals(verified.bytes)) return true;
           if (isCurrentDesktopBackup(bytes, expectedProjectId)) return true;
-          if (expectedProjectId !== undefined && isCurrentDesktopBackup(bytes)) return false;
+          if (expectedProjectId !== undefined && (!onFailure || isCurrentDesktopBackup(bytes)))
+            return false;
         }
       } catch (error) {
         if (!onFailure) throw error;
