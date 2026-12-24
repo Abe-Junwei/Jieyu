@@ -57,6 +57,15 @@ export function assertProjectBusinessIntegrity(
       .get() !== undefined
   )
     throw Error('project object language role includes an ancestor of another object language');
+  if (
+    db
+      .prepare(
+        `SELECT 1 FROM project_languages d
+ JOIN languages c ON c.parent_id=d.language_id WHERE d.role='object' LIMIT 1`,
+      )
+      .get() !== undefined
+  )
+    throw Error('project object language still has a child language');
   for (const row of db
     .prepare(
       'SELECT description FROM project UNION ALL SELECT description FROM manuscripts UNION ALL SELECT location_text AS description FROM fieldwork_metadata',
